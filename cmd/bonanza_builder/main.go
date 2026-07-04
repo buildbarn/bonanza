@@ -233,8 +233,8 @@ type queues[TReference object.BasicReference, TMetadata model_core.ReferenceMeta
 
 func (q *queues[TReference, TMetadata]) PickQueue(keyFormat model_format.Format) *model_evaluation.RecursiveComputerEvaluationQueue[TReference, TMetadata] {
 	switch keyFormat.View().GetProto().String() {
-	case "bonanza.model.analysis.HttpFileContents.Key":
-	case "bonanza.model.analysis.RawActionResult.Key":
+	case "bonanza.model.analysis.HttpFileContents.Key",
+		"bonanza.model.analysis.RawActionResult.Key":
 		// Run evaluation steps that call into the remote
 		// execution client with a higher concurrency.
 		return q.remote.PickQueue(keyFormat)
