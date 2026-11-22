@@ -103,6 +103,9 @@ const (
 	HttpArchiveContents_Key_TAR_GZ  HttpArchiveContents_Key_Format = 1
 	HttpArchiveContents_Key_TAR_XZ  HttpArchiveContents_Key_Format = 2
 	HttpArchiveContents_Key_ZIP     HttpArchiveContents_Key_Format = 3
+	HttpArchiveContents_Key_TAR     HttpArchiveContents_Key_Format = 4
+	HttpArchiveContents_Key_TAR_BZ2 HttpArchiveContents_Key_Format = 5
+	HttpArchiveContents_Key_TAR_ZST HttpArchiveContents_Key_Format = 6
 )
 
 // Enum value maps for HttpArchiveContents_Key_Format.
@@ -112,12 +115,18 @@ var (
 		1: "TAR_GZ",
 		2: "TAR_XZ",
 		3: "ZIP",
+		4: "TAR",
+		5: "TAR_BZ2",
+		6: "TAR_ZST",
 	}
 	HttpArchiveContents_Key_Format_value = map[string]int32{
 		"UNKNOWN": 0,
 		"TAR_GZ":  1,
 		"TAR_XZ":  2,
 		"ZIP":     3,
+		"TAR":     4,
+		"TAR_BZ2": 5,
+		"TAR_ZST": 6,
 	}
 )
 
