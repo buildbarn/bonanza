@@ -173,3 +173,61 @@ bazel_dep(name = "a", repo_name = None, dev_dependency = True)
 		require.Empty(t, handler.dependencies)
 	})
 }
+
+func TestResolveModuleToCheck(t *testing.T) {
+	newModule := func(name string) label.Module {
+		return util.Must(label.NewModule(name))
+	}
+	newVersion := func(version string) *label.ModuleVersion {
+		v := util.Must(label.NewModuleVersion(version))
+		return &v
+	}
+	root := newModule("root")
+	other := newModule("other")
+
+	t.Run("NoOverride", func(t *testing.T) {
+		dependency, err := resolveModuleToCheck(nil, nil, root, true, newModule("a"), newVersion("1.0"))
+		require.NoError(t, err)
+		require.Equal(t, moduleToCheck{name: newModule("a"), version: *newVersion("1.0")}, dependency)
+
+		_, err = resolveModuleToCheck(nil, nil, root, true, newModule("a"), nil)
+		require.EqualError(t, err, "module root depends on module a without specifying a version number, while no override is in place")
+	})
+
+	t.Run("SingleVersionOverrideWithVersion", func(t *testing.T) {
+		// single_version_override(version = ...) pins the
+		// module, regardless of the version that is requested.
+		singleVersionOverrides := map[label.Module]singleVersionOverride{
+			newModule("a"): {version: newVersion("1.5")},
+		}
+		for _, requestedVersion := range []*label.ModuleVersion{nil, newVersion("1.0"), newVersion("2.0")} {
+			dependency, err := resolveModuleToCheck(nil, singleVersionOverrides, other, false, newModule("a"), requestedVersion)
+			require.NoError(t, err)
+			require.Equal(t, moduleToCheck{name: newModule("a"), version: *newVersion("1.5")}, dependency)
+		}
+	})
+
+	t.Run("SingleVersionOverrideLowerThanRootModule", func(t *testing.T) {
+		// The root module may not request a version that is
+		// higher than the one it pins the module to.
+		singleVersionOverrides := map[label.Module]singleVersionOverride{
+			newModule("a"): {version: newVersion("1.5")},
+		}
+		dependency, err := resolveModuleToCheck(nil, singleVersionOverrides, root, true, newModule("a"), newVersion("1.0"))
+		require.NoError(t, err)
+		require.Equal(t, moduleToCheck{name: newModule("a"), version: *newVersion("1.5")}, dependency)
+
+		_, err = resolveModuleToCheck(nil, singleVersionOverrides, root, true, newModule("a"), newVersion("2.0"))
+		require.EqualError(t, err, "module a is overridden to use version 1.5, which is lower than the version 2.0 requested by the root module")
+	})
+
+	t.Run("SingleVersionOverrideWithoutVersion", func(t *testing.T) {
+		// Without a version, minimal version selection applies.
+		singleVersionOverrides := map[label.Module]singleVersionOverride{
+			newModule("a"): {registry: "https://registry.example.com"},
+		}
+		dependency, err := resolveModuleToCheck(nil, singleVersionOverrides, other, false, newModule("a"), newVersion("1.0"))
+		require.NoError(t, err)
+		require.Equal(t, moduleToCheck{name: newModule("a"), version: *newVersion("1.0")}, dependency)
+	})
+}
