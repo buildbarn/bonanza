@@ -11,6 +11,11 @@ proto_library(
 
 go_proto_library(
     name = "chunking_go_proto",
+    compilers = [
+        "@rules_go//proto:go_proto",
+        "//cmd/protoc-gen-go-view:go_view",
+        "//cmd/protoc-gen-go-builder:go_builder",
+    ],
     importpath = "bonanza.build/pkg/proto/model/chunking",
     proto = ":chunking_proto",
     visibility = ["//visibility:public"],

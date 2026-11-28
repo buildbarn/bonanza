@@ -1,0 +1,3 @@
+# Generate views and builders for stored model messages, in addition to
+# regular messages.
+# gazelle:go_proto_compilers @rules_go//proto:go_proto,//cmd/protoc-gen-go-view:go_view,//cmd/protoc-gen-go-builder:go_builder
