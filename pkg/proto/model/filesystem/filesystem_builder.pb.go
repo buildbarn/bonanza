@@ -118,20 +118,6 @@ func (b *FilePropertiesBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewFilePropertiesBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFilePropertiesBuilderFromProto(m *FileProperties) *FilePropertiesBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FilePropertiesBuilder{}
-	if value := m.GetContents(); value != nil {
-		b.SetContents(NewFileContentsBuilderFromProto(value).Build())
-	}
-	b.SetIsExecutable(m.GetIsExecutable())
-	return b
-}
-
 // SymlinkPropertiesBuilder constructs message bonanza.model.filesystem.SymlinkProperties.
 type SymlinkPropertiesBuilder struct {
 	f1    string
@@ -204,17 +190,6 @@ func (b *SymlinkPropertiesBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewSymlinkPropertiesBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewSymlinkPropertiesBuilderFromProto(m *SymlinkProperties) *SymlinkPropertiesBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &SymlinkPropertiesBuilder{}
-	b.f1 = m.GetTarget()
-	return b
-}
-
 // DirectoryPropertiesBuilder constructs message bonanza.model.filesystem.DirectoryProperties.
 type DirectoryPropertiesBuilder struct {
 	f1    uint32
@@ -285,17 +260,6 @@ func (b *DirectoryPropertiesBuilder) Build() protorecord.Built[DirectoryProperti
 // MarshalBinary marshals the message.
 func (b *DirectoryPropertiesBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewDirectoryPropertiesBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDirectoryPropertiesBuilderFromProto(m *DirectoryProperties) *DirectoryPropertiesBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &DirectoryPropertiesBuilder{}
-	b.f1 = m.GetDirectoriesCount()
-	return b
 }
 
 // DirectoryEntryBuilder constructs message bonanza.model.filesystem.DirectoryEntry.
@@ -423,24 +387,6 @@ func (b *DirectoryEntryBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewDirectoryEntryBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDirectoryEntryBuilderFromProto(m *DirectoryEntry) *DirectoryEntryBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &DirectoryEntryBuilder{}
-	switch m.WhichLevel() {
-	case DirectoryEntry_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewDirectoryEntry_ParentBuilderFromProto(m.GetParent())).Build())
-	case DirectoryEntry_Node_case:
-		b.SetNode(protorecord.OrEmptyBuilder(NewDirectoryEntry_NodeBuilderFromProto(m.GetNode())).Build())
-	case DirectoryEntry_DirectoryContents_case:
-		b.SetDirectoryContents(protorecord.OrEmptyBuilder(NewDirectoryEntry_DirectoryContentsBuilderFromProto(m.GetDirectoryContents())).Build())
-	}
-	return b
-}
-
 // DirectoryEntry_DirectoryContentsBuilder constructs message bonanza.model.filesystem.DirectoryEntry.DirectoryContents.
 type DirectoryEntry_DirectoryContentsBuilder struct {
 	f1    []protorecord.Built[DirectoryEntryView]
@@ -515,19 +461,6 @@ func (b *DirectoryEntry_DirectoryContentsBuilder) Build() protorecord.Built[Dire
 // MarshalBinary marshals the message.
 func (b *DirectoryEntry_DirectoryContentsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewDirectoryEntry_DirectoryContentsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDirectoryEntry_DirectoryContentsBuilderFromProto(m *DirectoryEntry_DirectoryContents) *DirectoryEntry_DirectoryContentsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &DirectoryEntry_DirectoryContentsBuilder{}
-	for _, element := range m.GetEntries() {
-		b.AddEntries(NewDirectoryEntryBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // DirectoryEntry_ParentBuilder constructs message bonanza.model.filesystem.DirectoryEntry.Parent.
@@ -734,26 +667,6 @@ func (b *DirectoryEntry_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewDirectoryEntry_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDirectoryEntry_ParentBuilderFromProto(m *DirectoryEntry_Parent) *DirectoryEntry_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &DirectoryEntry_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetFirstName()
-	b.f3 = m.GetLeafNodesCount()
-	b.f4 = m.GetDirectoryNodesCount()
-	b.f5 = m.GetDirectoryContentsCount()
-	if m.HasMaximumSymlinkEscapementLevels() {
-		b.SetMaximumSymlinkEscapementLevels(m.GetMaximumSymlinkEscapementLevels())
-	}
-	return b
-}
-
 // DirectoryEntry_NodeBuilder constructs message bonanza.model.filesystem.DirectoryEntry.Node.
 type DirectoryEntry_NodeBuilder struct {
 	f1               string
@@ -904,25 +817,6 @@ func (b *DirectoryEntry_NodeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewDirectoryEntry_NodeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDirectoryEntry_NodeBuilderFromProto(m *DirectoryEntry_Node) *DirectoryEntry_NodeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &DirectoryEntry_NodeBuilder{}
-	b.f1 = m.GetName()
-	switch m.WhichKind() {
-	case DirectoryEntry_Node_File_case:
-		b.SetFile(protorecord.OrEmptyBuilder(NewFilePropertiesBuilderFromProto(m.GetFile())).Build())
-	case DirectoryEntry_Node_Symlink_case:
-		b.SetSymlink(protorecord.OrEmptyBuilder(NewSymlinkPropertiesBuilderFromProto(m.GetSymlink())).Build())
-	case DirectoryEntry_Node_Directory_case:
-		b.SetDirectory(protorecord.OrEmptyBuilder(NewDirectoryPropertiesBuilderFromProto(m.GetDirectory())).Build())
-	}
-	return b
-}
-
 // DirectoryReferenceBuilder constructs message bonanza.model.filesystem.DirectoryReference.
 type DirectoryReferenceBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -1050,23 +944,6 @@ func (b *DirectoryReferenceBuilder) Build() protorecord.Built[DirectoryReference
 // MarshalBinary marshals the message.
 func (b *DirectoryReferenceBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewDirectoryReferenceBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDirectoryReferenceBuilderFromProto(m *DirectoryReference) *DirectoryReferenceBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &DirectoryReferenceBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetDirectoriesCount()
-	if m.HasMaximumSymlinkEscapementLevels() {
-		b.SetMaximumSymlinkEscapementLevels(m.GetMaximumSymlinkEscapementLevels())
-	}
-	return b
 }
 
 // FileContentsBuilder constructs message bonanza.model.filesystem.FileContents.
@@ -1244,26 +1121,6 @@ func (b *FileContentsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewFileContentsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFileContentsBuilderFromProto(m *FileContents) *FileContentsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FileContentsBuilder{}
-	b.f4 = m.GetTotalSizeBytes()
-	b.f5 = m.GetUtf8Stat()
-	switch m.WhichLevel() {
-	case FileContents_List_case:
-		b.SetList(protorecord.OrEmptyBuilder(NewFileContents_ListBuilderFromProto(m.GetList())).Build())
-	case FileContents_ChunkReference_case:
-		b.SetChunkReference(protorecord.OrEmptyBuilder(core.NewDecodableReferenceBuilderFromProto(m.GetChunkReference())).Build())
-	case FileContents_Hole_case:
-		b.SetHole(protorecord.OrEmptyBuilder(wellknown.NewEmptyBuilderFromProto(m.GetHole())).Build())
-	}
-	return b
-}
-
 // FileContents_ListBuilder constructs message bonanza.model.filesystem.FileContents.List.
 type FileContents_ListBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -1368,20 +1225,6 @@ func (b *FileContents_ListBuilder) Build() protorecord.Built[FileContents_ListVi
 // MarshalBinary marshals the message.
 func (b *FileContents_ListBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFileContents_ListBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFileContents_ListBuilderFromProto(m *FileContents_List) *FileContents_ListBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FileContents_ListBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.SetSparse(m.GetSparse())
-	return b
 }
 
 // MaybeInlineFileContentsBuilder constructs message bonanza.model.filesystem.MaybeInlineFileContents.
@@ -1505,22 +1348,6 @@ func (b *MaybeInlineFileContentsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewMaybeInlineFileContentsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewMaybeInlineFileContentsBuilderFromProto(m *MaybeInlineFileContents) *MaybeInlineFileContentsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &MaybeInlineFileContentsBuilder{}
-	switch m.WhichLevel() {
-	case MaybeInlineFileContents_ContentsInline_case:
-		b.SetContentsInline(m.GetContentsInline())
-	case MaybeInlineFileContents_ContentsExternal_case:
-		b.SetContentsExternal(protorecord.OrEmptyBuilder(NewFileContentsBuilderFromProto(m.GetContentsExternal())).Build())
-	}
-	return b
-}
-
 // DirectoryAccessParametersBuilder constructs message bonanza.model.filesystem.DirectoryAccessParameters.
 type DirectoryAccessParametersBuilder struct {
 	f1    []protorecord.Built[encoding.BinaryEncoderView]
@@ -1595,19 +1422,6 @@ func (b *DirectoryAccessParametersBuilder) Build() protorecord.Built[DirectoryAc
 // MarshalBinary marshals the message.
 func (b *DirectoryAccessParametersBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewDirectoryAccessParametersBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDirectoryAccessParametersBuilderFromProto(m *DirectoryAccessParameters) *DirectoryAccessParametersBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &DirectoryAccessParametersBuilder{}
-	for _, element := range m.GetEncoders() {
-		b.AddEncoders(encoding.NewBinaryEncoderBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // DirectoryCreationParametersBuilder constructs message bonanza.model.filesystem.DirectoryCreationParameters.
@@ -1719,22 +1533,6 @@ func (b *DirectoryCreationParametersBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewDirectoryCreationParametersBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDirectoryCreationParametersBuilderFromProto(m *DirectoryCreationParameters) *DirectoryCreationParametersBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &DirectoryCreationParametersBuilder{}
-	if value := m.GetAccess(); value != nil {
-		b.SetAccess(NewDirectoryAccessParametersBuilderFromProto(value).Build())
-	}
-	if value := m.GetDirectoriesParameters(); value != nil {
-		b.SetDirectoriesParameters(chunking.NewParametersBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // FileAccessParametersBuilder constructs message bonanza.model.filesystem.FileAccessParameters.
 type FileAccessParametersBuilder struct {
 	f1    []protorecord.Built[encoding.BinaryEncoderView]
@@ -1838,22 +1636,6 @@ func (b *FileAccessParametersBuilder) Build() protorecord.Built[FileAccessParame
 // MarshalBinary marshals the message.
 func (b *FileAccessParametersBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFileAccessParametersBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFileAccessParametersBuilderFromProto(m *FileAccessParameters) *FileAccessParametersBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FileAccessParametersBuilder{}
-	for _, element := range m.GetChunkEncoders() {
-		b.AddChunkEncoders(encoding.NewBinaryEncoderBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetFileContentsListEncoders() {
-		b.AddFileContentsListEncoders(encoding.NewBinaryEncoderBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // FileCreationParametersBuilder constructs message bonanza.model.filesystem.FileCreationParameters.
@@ -2019,24 +1801,4 @@ func (b *FileCreationParametersBuilder) Build() protorecord.Built[FileCreationPa
 // MarshalBinary marshals the message.
 func (b *FileCreationParametersBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFileCreationParametersBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFileCreationParametersBuilderFromProto(m *FileCreationParameters) *FileCreationParametersBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FileCreationParametersBuilder{}
-	if value := m.GetAccess(); value != nil {
-		b.SetAccess(NewFileAccessParametersBuilderFromProto(value).Build())
-	}
-	if value := m.GetChunkParameters(); value != nil {
-		b.SetChunkParameters(chunking.NewParametersBuilderFromProto(value).Build())
-	}
-	b.f3 = m.GetChunkGearTableSeed()
-	if value := m.GetFileContentsListParameters(); value != nil {
-		b.SetFileContentsListParameters(chunking.NewParametersBuilderFromProto(value).Build())
-	}
-	return b
 }

@@ -104,15 +104,3 @@ func (v ParametersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) 
 func (v ParametersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ParametersView) ToProto() *Parameters {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Parameters{}
-	m.SetMinimumSizeBytes(v.GetMinimumSizeBytes())
-	m.SetHorizonSizeBytes(v.GetHorizonSizeBytes())
-	return m
-}

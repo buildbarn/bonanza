@@ -107,18 +107,6 @@ func (b *SubresourceIntegrityBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewSubresourceIntegrityBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewSubresourceIntegrityBuilderFromProto(m *SubresourceIntegrity) *SubresourceIntegrityBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &SubresourceIntegrityBuilder{}
-	b.f1 = m.GetHashAlgorithm()
-	b.f2 = m.GetHash()
-	return b
-}
-
 // TargetBuilder constructs message bonanza.model.fetch.Target.
 type TargetBuilder struct {
 	f1    []string
@@ -254,23 +242,6 @@ func (b *TargetBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetBuilderFromProto(m *Target) *TargetBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetBuilder{}
-	b.f1 = m.GetUrls()
-	if value := m.GetIntegrity(); value != nil {
-		b.SetIntegrity(NewSubresourceIntegrityBuilderFromProto(value).Build())
-	}
-	for _, element := range m.GetHeaders() {
-		b.AddHeaders(NewTarget_HeaderBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // Target_HeaderBuilder constructs message bonanza.model.fetch.Target.Header.
 type Target_HeaderBuilder struct {
 	f1    string
@@ -366,18 +337,6 @@ func (b *Target_HeaderBuilder) Build() protorecord.Built[Target_HeaderView] {
 // MarshalBinary marshals the message.
 func (b *Target_HeaderBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTarget_HeaderBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTarget_HeaderBuilderFromProto(m *Target_Header) *Target_HeaderBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Target_HeaderBuilder{}
-	b.f1 = m.GetName()
-	b.f2 = m.GetValue()
-	return b
 }
 
 // ActionBuilder constructs message bonanza.model.fetch.Action.
@@ -487,22 +446,6 @@ func (b *ActionBuilder) Build() protorecord.Built[ActionView] {
 // MarshalBinary marshals the message.
 func (b *ActionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewActionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewActionBuilderFromProto(m *Action) *ActionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ActionBuilder{}
-	if value := m.GetFileCreationParameters(); value != nil {
-		b.SetFileCreationParameters(filesystem.NewFileCreationParametersBuilderFromProto(value).Build())
-	}
-	if value := m.GetTarget(); value != nil {
-		b.SetTarget(NewTargetBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // EventBuilder constructs message bonanza.model.fetch.Event.
@@ -627,19 +570,6 @@ func (b *EventBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewEventBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewEventBuilderFromProto(m *Event) *EventBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &EventBuilder{}
-	b.f1 = m.GetUrl()
-	b.f2 = m.GetDownloadedSizeBytes()
-	b.f3 = m.GetTotalSizeBytes()
-	return b
-}
-
 // ResultBuilder constructs message bonanza.model.fetch.Result.
 type ResultBuilder struct {
 	oneofOutcomePayload protorecord.BuiltPayload
@@ -748,22 +678,6 @@ func (b *ResultBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewResultBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewResultBuilderFromProto(m *Result) *ResultBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ResultBuilder{}
-	switch m.WhichOutcome() {
-	case Result_Failure_case:
-		b.SetFailure(protorecord.OrEmptyBuilder(wellknown.NewStatusBuilderFromProto(m.GetFailure())).Build())
-	case Result_Success_case:
-		b.SetSuccess(protorecord.OrEmptyBuilder(NewResult_SuccessBuilderFromProto(m.GetSuccess())).Build())
-	}
-	return b
-}
-
 // Result_SuccessBuilder constructs message bonanza.model.fetch.Result.Success.
 type Result_SuccessBuilder struct {
 	f1    protorecord.Built[filesystem.FileContentsView]
@@ -865,18 +779,4 @@ func (b *Result_SuccessBuilder) Build() protorecord.Built[Result_SuccessView] {
 // MarshalBinary marshals the message.
 func (b *Result_SuccessBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewResult_SuccessBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewResult_SuccessBuilderFromProto(m *Result_Success) *Result_SuccessBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Result_SuccessBuilder{}
-	if value := m.GetContents(); value != nil {
-		b.SetContents(filesystem.NewFileContentsBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetSha256()
-	return b
 }

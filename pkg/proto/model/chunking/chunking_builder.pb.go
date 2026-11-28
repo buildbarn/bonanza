@@ -103,15 +103,3 @@ func (b *ParametersBuilder) Build() protorecord.Built[ParametersView] {
 func (b *ParametersBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
-
-// NewParametersBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewParametersBuilderFromProto(m *Parameters) *ParametersBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ParametersBuilder{}
-	b.f1 = m.GetMinimumSizeBytes()
-	b.f2 = m.GetHorizonSizeBytes()
-	return b
-}

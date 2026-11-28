@@ -7,8 +7,46 @@ import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
-	status "google.golang.org/genproto/googleapis/rpc/status"
+	strconv "strconv"
 )
+
+type SubresourceIntegrity_HashAlgorithm int32
+
+const (
+	SubresourceIntegrity_SHA256 SubresourceIntegrity_HashAlgorithm = 0
+	SubresourceIntegrity_SHA384 SubresourceIntegrity_HashAlgorithm = 1
+	SubresourceIntegrity_SHA512 SubresourceIntegrity_HashAlgorithm = 2
+)
+
+// Enum value maps for SubresourceIntegrity_HashAlgorithm.
+var (
+	SubresourceIntegrity_HashAlgorithm_name = map[int32]string{
+		0: "SHA256",
+		1: "SHA384",
+		2: "SHA512",
+	}
+	SubresourceIntegrity_HashAlgorithm_value = map[string]int32{
+		"SHA256": 0,
+		"SHA384": 1,
+		"SHA512": 2,
+	}
+)
+
+// Enum returns a pointer to a copy of the enum value.
+func (x SubresourceIntegrity_HashAlgorithm) Enum() *SubresourceIntegrity_HashAlgorithm {
+	p := new(SubresourceIntegrity_HashAlgorithm)
+	*p = x
+	return p
+}
+
+// String returns the name of the enum value, or its number if it
+// does not have a name.
+func (x SubresourceIntegrity_HashAlgorithm) String() string {
+	if name, ok := SubresourceIntegrity_HashAlgorithm_name[int32(x)]; ok {
+		return name
+	}
+	return strconv.Itoa(int(x))
+}
 
 // SubresourceIntegrityView is a read-only view of message bonanza.model.fetch.SubresourceIntegrity.
 type SubresourceIntegrityView struct {
@@ -109,18 +147,6 @@ func (v SubresourceIntegrityView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v SubresourceIntegrityView) ToProto() *SubresourceIntegrity {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &SubresourceIntegrity{}
-	m.SetHashAlgorithm(v.GetHashAlgorithm())
-	m.SetHash(protorecord.CloneBytes(v.GetHash()))
-	return m
-}
-
 // TargetView is a read-only view of message bonanza.model.fetch.Target.
 type TargetView struct {
 	protorecord.Message
@@ -215,33 +241,6 @@ func (v TargetView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pr
 // including those contained in fields that are unknown to the schema.
 func (v TargetView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v TargetView) ToProto() *Target {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Target{}
-	if elements := v.GetUrls(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetUrls(values)
-	}
-	if value := v.GetIntegrity().ToProto(); value != nil {
-		m.SetIntegrity(value)
-	}
-	if elements := v.GetHeaders(); !elements.IsEmpty() {
-		values := make([]*Target_Header, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetHeaders(values)
-	}
-	return m
 }
 
 // Target_HeaderView is a read-only view of message bonanza.model.fetch.Target.Header.
@@ -344,18 +343,6 @@ func (v Target_HeaderView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Target_HeaderView) ToProto() *Target_Header {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Target_Header{}
-	m.SetName(protorecord.CloneString(v.GetName()))
-	m.SetValue(protorecord.CloneString(v.GetValue()))
-	return m
-}
-
 // ActionView is a read-only view of message bonanza.model.fetch.Action.
 type ActionView struct {
 	protorecord.Message
@@ -436,22 +423,6 @@ func (v ActionView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pr
 // including those contained in fields that are unknown to the schema.
 func (v ActionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ActionView) ToProto() *Action {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Action{}
-	if value := v.GetFileCreationParameters().ToProto(); value != nil {
-		m.SetFileCreationParameters(value)
-	}
-	if value := v.GetTarget().ToProto(); value != nil {
-		m.SetTarget(value)
-	}
-	return m
 }
 
 // EventView is a read-only view of message bonanza.model.fetch.Event.
@@ -570,19 +541,6 @@ func (v EventView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v EventView) ToProto() *Event {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Event{}
-	m.SetUrl(protorecord.CloneString(v.GetUrl()))
-	m.SetDownloadedSizeBytes(v.GetDownloadedSizeBytes())
-	m.SetTotalSizeBytes(v.GetTotalSizeBytes())
-	return m
-}
-
 // ResultView is a read-only view of message bonanza.model.fetch.Result.
 type ResultView struct {
 	protorecord.Message
@@ -645,6 +603,27 @@ func (v *ResultView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_Result_Outcome indicates which member of oneof bonanza.model.fetch.Result.outcome is set.
+type case_Result_Outcome protorecord.Number
+
+const Result_Outcome_not_set_case case_Result_Outcome = 0
+const Result_Failure_case case_Result_Outcome = 1
+const Result_Success_case case_Result_Outcome = 2
+
+// String returns the name of the member of the oneof.
+func (x case_Result_Outcome) String() string {
+	switch x {
+	case Result_Outcome_not_set_case:
+		return "not set"
+	case Result_Failure_case:
+		return "failure"
+	case Result_Success_case:
+		return "success"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichOutcome returns which member of oneof outcome is set.
 func (v ResultView) WhichOutcome() case_Result_Outcome {
 	return case_Result_Outcome(protorecord.WhichRecordField(v.Raw(), 0xc))
@@ -671,30 +650,6 @@ func (v ResultView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pr
 // including those contained in fields that are unknown to the schema.
 func (v ResultView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ResultView) ToProto() *Result {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Result{}
-	switch v.WhichOutcome() {
-	case Result_Failure_case:
-		value := v.GetFailure().ToProto()
-		if value == nil {
-			value = &status.Status{}
-		}
-		m.SetFailure(value)
-	case Result_Success_case:
-		value := v.GetSuccess().ToProto()
-		if value == nil {
-			value = &Result_Success{}
-		}
-		m.SetSuccess(value)
-	}
-	return m
 }
 
 // Result_SuccessView is a read-only view of message bonanza.model.fetch.Result.Success.
@@ -786,18 +741,4 @@ func (v Result_SuccessView) AppendLinkSlots(dst []protorecord.LinkSlot, offset i
 // including those contained in fields that are unknown to the schema.
 func (v Result_SuccessView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Result_SuccessView) ToProto() *Result_Success {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Result_Success{}
-	if value := v.GetContents().ToProto(); value != nil {
-		m.SetContents(value)
-	}
-	m.SetSha256(protorecord.CloneBytes(v.GetSha256()))
-	return m
 }

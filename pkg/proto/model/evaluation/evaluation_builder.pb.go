@@ -83,17 +83,6 @@ func (b *MessageDescriptionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewMessageDescriptionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewMessageDescriptionBuilderFromProto(m *MessageDescription) *MessageDescriptionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &MessageDescriptionBuilder{}
-	b.f1 = m.GetTemplate()
-	return b
-}
-
 // ProgressCounterBuilder constructs message bonanza.model.evaluation.ProgressCounter.
 type ProgressCounterBuilder struct {
 	f1    uint64
@@ -216,19 +205,6 @@ func (b *ProgressCounterBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewProgressCounterBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewProgressCounterBuilderFromProto(m *ProgressCounter) *ProgressCounterBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ProgressCounterBuilder{}
-	b.f1 = m.GetCurrent()
-	b.f2 = m.GetTotal()
-	b.f3 = m.GetUnit()
-	return b
-}
-
 // KeysBuilder constructs message bonanza.model.evaluation.Keys.
 type KeysBuilder struct {
 	oneofLevelPayload protorecord.BuiltPayload
@@ -337,22 +313,6 @@ func (b *KeysBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewKeysBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewKeysBuilderFromProto(m *Keys) *KeysBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &KeysBuilder{}
-	switch m.WhichLevel() {
-	case Keys_Leaf_case:
-		b.SetLeaf(protorecord.OrEmptyBuilder(core.NewAnyBuilderFromProto(m.GetLeaf())).Build())
-	case Keys_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewKeys_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
-}
-
 // Keys_ParentBuilder constructs message bonanza.model.evaluation.Keys.Parent.
 type Keys_ParentBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -429,19 +389,6 @@ func (b *Keys_ParentBuilder) Build() protorecord.Built[Keys_ParentView] {
 // MarshalBinary marshals the message.
 func (b *Keys_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewKeys_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewKeys_ParentBuilderFromProto(m *Keys_Parent) *Keys_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Keys_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // EvaluationBuilder constructs message bonanza.model.evaluation.Evaluation.
@@ -549,22 +496,6 @@ func (b *EvaluationBuilder) Build() protorecord.Built[EvaluationView] {
 // MarshalBinary marshals the message.
 func (b *EvaluationBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewEvaluationBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewEvaluationBuilderFromProto(m *Evaluation) *EvaluationBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &EvaluationBuilder{}
-	if value := m.GetValue(); value != nil {
-		b.SetValue(core.NewOpaqueBuilderFromProto(value).Build())
-	}
-	for _, element := range m.GetDirectVariableDependencyKeys() {
-		b.AddDirectVariableDependencyKeys(NewKeysBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // GraphletBuilder constructs message bonanza.model.evaluation.Graphlet.
@@ -704,25 +635,6 @@ func (b *GraphletBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewGraphletBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewGraphletBuilderFromProto(m *Graphlet) *GraphletBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &GraphletBuilder{}
-	for _, element := range m.GetDependencyEvaluations() {
-		b.AddDependencyEvaluations(NewEvaluationsBuilderFromProto(element).Build())
-	}
-	switch m.WhichEvaluation() {
-	case Graphlet_EvaluationInline_case:
-		b.SetEvaluationInline(protorecord.OrEmptyBuilder(NewEvaluationBuilderFromProto(m.GetEvaluationInline())).Build())
-	case Graphlet_EvaluationExternal_case:
-		b.SetEvaluationExternal(protorecord.OrEmptyBuilder(core.NewDecodableReferenceBuilderFromProto(m.GetEvaluationExternal())).Build())
-	}
-	return b
-}
-
 // EvaluationsBuilder constructs message bonanza.model.evaluation.Evaluations.
 type EvaluationsBuilder struct {
 	oneofLevelPayload protorecord.BuiltPayload
@@ -831,22 +743,6 @@ func (b *EvaluationsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewEvaluationsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewEvaluationsBuilderFromProto(m *Evaluations) *EvaluationsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &EvaluationsBuilder{}
-	switch m.WhichLevel() {
-	case Evaluations_Leaf_case:
-		b.SetLeaf(protorecord.OrEmptyBuilder(NewEvaluations_LeafBuilderFromProto(m.GetLeaf())).Build())
-	case Evaluations_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewEvaluations_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
-}
-
 // Evaluations_ParentBuilder constructs message bonanza.model.evaluation.Evaluations.Parent.
 type Evaluations_ParentBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -950,20 +846,6 @@ func (b *Evaluations_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewEvaluations_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewEvaluations_ParentBuilderFromProto(m *Evaluations_Parent) *Evaluations_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Evaluations_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetFirstKeyReference()
-	return b
-}
-
 // Evaluations_LeafBuilder constructs message bonanza.model.evaluation.Evaluations.Leaf.
 type Evaluations_LeafBuilder struct {
 	f1    []byte
@@ -1065,20 +947,6 @@ func (b *Evaluations_LeafBuilder) Build() protorecord.Built[Evaluations_LeafView
 // MarshalBinary marshals the message.
 func (b *Evaluations_LeafBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewEvaluations_LeafBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewEvaluations_LeafBuilderFromProto(m *Evaluations_Leaf) *Evaluations_LeafBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Evaluations_LeafBuilder{}
-	b.f1 = m.GetKeyReference()
-	if value := m.GetGraphlet(); value != nil {
-		b.SetGraphlet(NewGraphletBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // ActionBuilder constructs message bonanza.model.evaluation.Action.
@@ -1217,25 +1085,6 @@ func (b *ActionBuilder) Build() protorecord.Built[ActionView] {
 // MarshalBinary marshals the message.
 func (b *ActionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewActionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewActionBuilderFromProto(m *Action) *ActionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ActionBuilder{}
-	if value := m.GetOverridesReference(); value != nil {
-		b.SetOverridesReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	for _, element := range m.GetRequestedKeys() {
-		b.AddRequestedKeys(NewKeysBuilderFromProto(element).Build())
-	}
-	if value := m.GetChunkingParameters(); value != nil {
-		b.SetChunkingParameters(chunking.NewParametersBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // ProgressBuilder constructs message bonanza.model.evaluation.Progress.
@@ -1464,25 +1313,6 @@ func (b *ProgressBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewProgressBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewProgressBuilderFromProto(m *Progress) *ProgressBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ProgressBuilder{}
-	b.f1 = m.GetBlockedKeysCount()
-	b.f2 = m.GetEvaluatableKeysCount()
-	for _, element := range m.GetOldestEvaluatingKeys() {
-		b.AddOldestEvaluatingKeys(NewProgress_EvaluatingKeyBuilderFromProto(element).Build())
-	}
-	b.f4 = m.GetAdditionalEvaluatingKeysCount()
-	b.f5 = m.GetEvaluatedKeysCount()
-	b.f6 = m.GetUploadingKeysCount()
-	b.f7 = m.GetCompletedKeysCount()
-	return b
-}
-
 // Progress_EvaluatingKeyBuilder constructs message bonanza.model.evaluation.Progress.EvaluatingKey.
 type Progress_EvaluatingKeyBuilder struct {
 	f1    protorecord.Built[core.AnyView]
@@ -1674,29 +1504,6 @@ func (b *Progress_EvaluatingKeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewProgress_EvaluatingKeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewProgress_EvaluatingKeyBuilderFromProto(m *Progress_EvaluatingKey) *Progress_EvaluatingKeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Progress_EvaluatingKeyBuilder{}
-	if value := m.GetKey(); value != nil {
-		b.SetKey(core.NewAnyBuilderFromProto(value).Build())
-	}
-	if value := m.GetFirstEvaluationStart(); value != nil {
-		b.SetFirstEvaluationStart(wellknown.NewTimestampBuilderFromProto(value).Build())
-	}
-	if value := m.GetCurrentEvaluationStart(); value != nil {
-		b.SetCurrentEvaluationStart(wellknown.NewTimestampBuilderFromProto(value).Build())
-	}
-	b.f4 = m.GetRestarts()
-	if m.HasProgress() {
-		b.SetProgress(m.GetProgress())
-	}
-	return b
-}
-
 // ResultBuilder constructs message bonanza.model.evaluation.Result.
 type ResultBuilder struct {
 	f1    protorecord.Built[Result_FailureView]
@@ -1806,22 +1613,6 @@ func (b *ResultBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewResultBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewResultBuilderFromProto(m *Result) *ResultBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ResultBuilder{}
-	if value := m.GetFailure(); value != nil {
-		b.SetFailure(NewResult_FailureBuilderFromProto(value).Build())
-	}
-	if value := m.GetOutcomesReference(); value != nil {
-		b.SetOutcomesReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // Result_FailureBuilder constructs message bonanza.model.evaluation.Result.Failure.
 type Result_FailureBuilder struct {
 	f1    []protorecord.Built[core.AnyView]
@@ -1927,20 +1718,4 @@ func (b *Result_FailureBuilder) Build() protorecord.Built[Result_FailureView] {
 // MarshalBinary marshals the message.
 func (b *Result_FailureBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewResult_FailureBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewResult_FailureBuilderFromProto(m *Result_Failure) *Result_FailureBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Result_FailureBuilder{}
-	for _, element := range m.GetStackTraceKeys() {
-		b.AddStackTraceKeys(core.NewAnyBuilderFromProto(element).Build())
-	}
-	if value := m.GetStatus(); value != nil {
-		b.SetStatus(wellknown.NewStatusBuilderFromProto(value).Build())
-	}
-	return b
 }

@@ -9,7 +9,7 @@ import (
 	chunking "bonanza.build/pkg/proto/model/chunking"
 	core "bonanza.build/pkg/proto/model/core"
 	encoding "bonanza.build/pkg/proto/model/encoding"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
+	strconv "strconv"
 )
 
 // FilePropertiesView is a read-only view of message bonanza.model.filesystem.FileProperties.
@@ -102,20 +102,6 @@ func (v FilePropertiesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v FilePropertiesView) ToProto() *FileProperties {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &FileProperties{}
-	if value := v.GetContents().ToProto(); value != nil {
-		m.SetContents(value)
-	}
-	m.SetIsExecutable(v.GetIsExecutable())
-	return m
-}
-
 // SymlinkPropertiesView is a read-only view of message bonanza.model.filesystem.SymlinkProperties.
 type SymlinkPropertiesView struct {
 	protorecord.Message
@@ -196,17 +182,6 @@ func (v SymlinkPropertiesView) AppendLinkSlots(dst []protorecord.LinkSlot, offse
 // including those contained in fields that are unknown to the schema.
 func (v SymlinkPropertiesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v SymlinkPropertiesView) ToProto() *SymlinkProperties {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &SymlinkProperties{}
-	m.SetTarget(protorecord.CloneString(v.GetTarget()))
-	return m
 }
 
 // DirectoryPropertiesView is a read-only view of message bonanza.model.filesystem.DirectoryProperties.
@@ -290,17 +265,6 @@ func (v DirectoryPropertiesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v DirectoryPropertiesView) ToProto() *DirectoryProperties {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &DirectoryProperties{}
-	m.SetDirectoriesCount(v.GetDirectoriesCount())
-	return m
-}
-
 // DirectoryEntryView is a read-only view of message bonanza.model.filesystem.DirectoryEntry.
 type DirectoryEntryView struct {
 	protorecord.Message
@@ -367,6 +331,30 @@ func (v *DirectoryEntryView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_DirectoryEntry_Level indicates which member of oneof bonanza.model.filesystem.DirectoryEntry.level is set.
+type case_DirectoryEntry_Level protorecord.Number
+
+const DirectoryEntry_Level_not_set_case case_DirectoryEntry_Level = 0
+const DirectoryEntry_Parent_case case_DirectoryEntry_Level = 1
+const DirectoryEntry_Node_case case_DirectoryEntry_Level = 2
+const DirectoryEntry_DirectoryContents_case case_DirectoryEntry_Level = 3
+
+// String returns the name of the member of the oneof.
+func (x case_DirectoryEntry_Level) String() string {
+	switch x {
+	case DirectoryEntry_Level_not_set_case:
+		return "not set"
+	case DirectoryEntry_Parent_case:
+		return "parent"
+	case DirectoryEntry_Node_case:
+		return "node"
+	case DirectoryEntry_DirectoryContents_case:
+		return "directory_contents"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichLevel returns which member of oneof level is set.
 func (v DirectoryEntryView) WhichLevel() case_DirectoryEntry_Level {
 	return case_DirectoryEntry_Level(protorecord.WhichRecordField(v.Raw(), 0x1c))
@@ -398,36 +386,6 @@ func (v DirectoryEntryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset i
 // including those contained in fields that are unknown to the schema.
 func (v DirectoryEntryView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v DirectoryEntryView) ToProto() *DirectoryEntry {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &DirectoryEntry{}
-	switch v.WhichLevel() {
-	case DirectoryEntry_Parent_case:
-		value := v.GetParent().ToProto()
-		if value == nil {
-			value = &DirectoryEntry_Parent{}
-		}
-		m.SetParent(value)
-	case DirectoryEntry_Node_case:
-		value := v.GetNode().ToProto()
-		if value == nil {
-			value = &DirectoryEntry_Node{}
-		}
-		m.SetNode(value)
-	case DirectoryEntry_DirectoryContents_case:
-		value := v.GetDirectoryContents().ToProto()
-		if value == nil {
-			value = &DirectoryEntry_DirectoryContents{}
-		}
-		m.SetDirectoryContents(value)
-	}
-	return m
 }
 
 // DirectoryEntry_DirectoryContentsView is a read-only view of message bonanza.model.filesystem.DirectoryEntry.DirectoryContents.
@@ -501,23 +459,6 @@ func (v DirectoryEntry_DirectoryContentsView) AppendLinkSlots(dst []protorecord.
 // including those contained in fields that are unknown to the schema.
 func (v DirectoryEntry_DirectoryContentsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v DirectoryEntry_DirectoryContentsView) ToProto() *DirectoryEntry_DirectoryContents {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &DirectoryEntry_DirectoryContents{}
-	if elements := v.GetEntries(); !elements.IsEmpty() {
-		values := make([]*DirectoryEntry, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetEntries(values)
-	}
-	return m
 }
 
 // DirectoryEntry_ParentView is a read-only view of message bonanza.model.filesystem.DirectoryEntry.Parent.
@@ -681,26 +622,6 @@ func (v DirectoryEntry_ParentView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v DirectoryEntry_ParentView) ToProto() *DirectoryEntry_Parent {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &DirectoryEntry_Parent{}
-	if value := v.GetReference().ToProto(); value != nil {
-		m.SetReference(value)
-	}
-	m.SetFirstName(protorecord.CloneString(v.GetFirstName()))
-	m.SetLeafNodesCount(v.GetLeafNodesCount())
-	m.SetDirectoryNodesCount(v.GetDirectoryNodesCount())
-	m.SetDirectoryContentsCount(v.GetDirectoryContentsCount())
-	if v.HasMaximumSymlinkEscapementLevels() {
-		m.SetMaximumSymlinkEscapementLevels(v.GetMaximumSymlinkEscapementLevels())
-	}
-	return m
-}
-
 // DirectoryEntry_NodeView is a read-only view of message bonanza.model.filesystem.DirectoryEntry.Node.
 type DirectoryEntry_NodeView struct {
 	protorecord.Message
@@ -779,6 +700,30 @@ func (v *DirectoryEntry_NodeView) Parse(b []byte, depth, linkTableSize int) erro
 	return nil
 }
 
+// case_DirectoryEntry_Node_Kind indicates which member of oneof bonanza.model.filesystem.DirectoryEntry.Node.kind is set.
+type case_DirectoryEntry_Node_Kind protorecord.Number
+
+const DirectoryEntry_Node_Kind_not_set_case case_DirectoryEntry_Node_Kind = 0
+const DirectoryEntry_Node_File_case case_DirectoryEntry_Node_Kind = 2
+const DirectoryEntry_Node_Symlink_case case_DirectoryEntry_Node_Kind = 3
+const DirectoryEntry_Node_Directory_case case_DirectoryEntry_Node_Kind = 4
+
+// String returns the name of the member of the oneof.
+func (x case_DirectoryEntry_Node_Kind) String() string {
+	switch x {
+	case DirectoryEntry_Node_Kind_not_set_case:
+		return "not set"
+	case DirectoryEntry_Node_File_case:
+		return "file"
+	case DirectoryEntry_Node_Symlink_case:
+		return "symlink"
+	case DirectoryEntry_Node_Directory_case:
+		return "directory"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichKind returns which member of oneof kind is set.
 func (v DirectoryEntry_NodeView) WhichKind() case_DirectoryEntry_Node_Kind {
 	return case_DirectoryEntry_Node_Kind(protorecord.WhichRecordField(v.Raw(), 0x38))
@@ -816,37 +761,6 @@ func (v DirectoryEntry_NodeView) AppendLinkSlots(dst []protorecord.LinkSlot, off
 // including those contained in fields that are unknown to the schema.
 func (v DirectoryEntry_NodeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v DirectoryEntry_NodeView) ToProto() *DirectoryEntry_Node {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &DirectoryEntry_Node{}
-	m.SetName(protorecord.CloneString(v.GetName()))
-	switch v.WhichKind() {
-	case DirectoryEntry_Node_File_case:
-		value := v.GetFile().ToProto()
-		if value == nil {
-			value = &FileProperties{}
-		}
-		m.SetFile(value)
-	case DirectoryEntry_Node_Symlink_case:
-		value := v.GetSymlink().ToProto()
-		if value == nil {
-			value = &SymlinkProperties{}
-		}
-		m.SetSymlink(value)
-	case DirectoryEntry_Node_Directory_case:
-		value := v.GetDirectory().ToProto()
-		if value == nil {
-			value = &DirectoryProperties{}
-		}
-		m.SetDirectory(value)
-	}
-	return m
 }
 
 // DirectoryReferenceView is a read-only view of message bonanza.model.filesystem.DirectoryReference.
@@ -958,23 +872,6 @@ func (v DirectoryReferenceView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v DirectoryReferenceView) ToProto() *DirectoryReference {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &DirectoryReference{}
-	if value := v.GetReference().ToProto(); value != nil {
-		m.SetReference(value)
-	}
-	m.SetDirectoriesCount(v.GetDirectoriesCount())
-	if v.HasMaximumSymlinkEscapementLevels() {
-		m.SetMaximumSymlinkEscapementLevels(v.GetMaximumSymlinkEscapementLevels())
-	}
-	return m
-}
-
 // FileContentsView is a read-only view of message bonanza.model.filesystem.FileContents.
 type FileContentsView struct {
 	protorecord.Message
@@ -1063,6 +960,30 @@ func (v *FileContentsView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_FileContents_Level indicates which member of oneof bonanza.model.filesystem.FileContents.level is set.
+type case_FileContents_Level protorecord.Number
+
+const FileContents_Level_not_set_case case_FileContents_Level = 0
+const FileContents_List_case case_FileContents_Level = 1
+const FileContents_ChunkReference_case case_FileContents_Level = 2
+const FileContents_Hole_case case_FileContents_Level = 3
+
+// String returns the name of the member of the oneof.
+func (x case_FileContents_Level) String() string {
+	switch x {
+	case FileContents_Level_not_set_case:
+		return "not set"
+	case FileContents_List_case:
+		return "list"
+	case FileContents_ChunkReference_case:
+		return "chunk_reference"
+	case FileContents_Hole_case:
+		return "hole"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichLevel returns which member of oneof level is set.
 func (v FileContentsView) WhichLevel() case_FileContents_Level {
 	return case_FileContents_Level(protorecord.WhichRecordField(v.Raw(), 0x1c))
@@ -1106,38 +1027,6 @@ func (v FileContentsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int
 // including those contained in fields that are unknown to the schema.
 func (v FileContentsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v FileContentsView) ToProto() *FileContents {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &FileContents{}
-	m.SetTotalSizeBytes(v.GetTotalSizeBytes())
-	m.SetUtf8Stat(v.GetUtf8Stat())
-	switch v.WhichLevel() {
-	case FileContents_List_case:
-		value := v.GetList().ToProto()
-		if value == nil {
-			value = &FileContents_List{}
-		}
-		m.SetList(value)
-	case FileContents_ChunkReference_case:
-		value := v.GetChunkReference().ToProto()
-		if value == nil {
-			value = &core.DecodableReference{}
-		}
-		m.SetChunkReference(value)
-	case FileContents_Hole_case:
-		value := v.GetHole().ToProto()
-		if value == nil {
-			value = &emptypb.Empty{}
-		}
-		m.SetHole(value)
-	}
-	return m
 }
 
 // FileContents_ListView is a read-only view of message bonanza.model.filesystem.FileContents.List.
@@ -1230,20 +1119,6 @@ func (v FileContents_ListView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v FileContents_ListView) ToProto() *FileContents_List {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &FileContents_List{}
-	if value := v.GetReference().ToProto(); value != nil {
-		m.SetReference(value)
-	}
-	m.SetSparse(v.GetSparse())
-	return m
-}
-
 // MaybeInlineFileContentsView is a read-only view of message bonanza.model.filesystem.MaybeInlineFileContents.
 type MaybeInlineFileContentsView struct {
 	protorecord.Message
@@ -1311,6 +1186,27 @@ func (v *MaybeInlineFileContentsView) Parse(b []byte, depth, linkTableSize int) 
 	return nil
 }
 
+// case_MaybeInlineFileContents_Level indicates which member of oneof bonanza.model.filesystem.MaybeInlineFileContents.level is set.
+type case_MaybeInlineFileContents_Level protorecord.Number
+
+const MaybeInlineFileContents_Level_not_set_case case_MaybeInlineFileContents_Level = 0
+const MaybeInlineFileContents_ContentsInline_case case_MaybeInlineFileContents_Level = 1
+const MaybeInlineFileContents_ContentsExternal_case case_MaybeInlineFileContents_Level = 2
+
+// String returns the name of the member of the oneof.
+func (x case_MaybeInlineFileContents_Level) String() string {
+	switch x {
+	case MaybeInlineFileContents_Level_not_set_case:
+		return "not set"
+	case MaybeInlineFileContents_ContentsInline_case:
+		return "contents_inline"
+	case MaybeInlineFileContents_ContentsExternal_case:
+		return "contents_external"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichLevel returns which member of oneof level is set.
 func (v MaybeInlineFileContentsView) WhichLevel() case_MaybeInlineFileContents_Level {
 	return case_MaybeInlineFileContents_Level(protorecord.WhichRecordField(v.Raw(), 0xc))
@@ -1338,26 +1234,6 @@ func (v MaybeInlineFileContentsView) AppendLinkSlots(dst []protorecord.LinkSlot,
 // including those contained in fields that are unknown to the schema.
 func (v MaybeInlineFileContentsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v MaybeInlineFileContentsView) ToProto() *MaybeInlineFileContents {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &MaybeInlineFileContents{}
-	switch v.WhichLevel() {
-	case MaybeInlineFileContents_ContentsInline_case:
-		m.SetContentsInline(protorecord.CloneBytes(v.GetContentsInline()))
-	case MaybeInlineFileContents_ContentsExternal_case:
-		value := v.GetContentsExternal().ToProto()
-		if value == nil {
-			value = &FileContents{}
-		}
-		m.SetContentsExternal(value)
-	}
-	return m
 }
 
 // DirectoryAccessParametersView is a read-only view of message bonanza.model.filesystem.DirectoryAccessParameters.
@@ -1431,23 +1307,6 @@ func (v DirectoryAccessParametersView) AppendLinkSlots(dst []protorecord.LinkSlo
 // including those contained in fields that are unknown to the schema.
 func (v DirectoryAccessParametersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v DirectoryAccessParametersView) ToProto() *DirectoryAccessParameters {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &DirectoryAccessParameters{}
-	if elements := v.GetEncoders(); !elements.IsEmpty() {
-		values := make([]*encoding.BinaryEncoder, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetEncoders(values)
-	}
-	return m
 }
 
 // DirectoryCreationParametersView is a read-only view of message bonanza.model.filesystem.DirectoryCreationParameters.
@@ -1532,22 +1391,6 @@ func (v DirectoryCreationParametersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v DirectoryCreationParametersView) ToProto() *DirectoryCreationParameters {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &DirectoryCreationParameters{}
-	if value := v.GetAccess().ToProto(); value != nil {
-		m.SetAccess(value)
-	}
-	if value := v.GetDirectoriesParameters().ToProto(); value != nil {
-		m.SetDirectoriesParameters(value)
-	}
-	return m
-}
-
 // FileAccessParametersView is a read-only view of message bonanza.model.filesystem.FileAccessParameters.
 type FileAccessParametersView struct {
 	protorecord.Message
@@ -1628,30 +1471,6 @@ func (v FileAccessParametersView) AppendLinkSlots(dst []protorecord.LinkSlot, of
 // including those contained in fields that are unknown to the schema.
 func (v FileAccessParametersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v FileAccessParametersView) ToProto() *FileAccessParameters {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &FileAccessParameters{}
-	if elements := v.GetChunkEncoders(); !elements.IsEmpty() {
-		values := make([]*encoding.BinaryEncoder, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetChunkEncoders(values)
-	}
-	if elements := v.GetFileContentsListEncoders(); !elements.IsEmpty() {
-		values := make([]*encoding.BinaryEncoder, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetFileContentsListEncoders(values)
-	}
-	return m
 }
 
 // FileCreationParametersView is a read-only view of message bonanza.model.filesystem.FileCreationParameters.
@@ -1761,24 +1580,4 @@ func (v FileCreationParametersView) AppendLinkSlots(dst []protorecord.LinkSlot, 
 // including those contained in fields that are unknown to the schema.
 func (v FileCreationParametersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v FileCreationParametersView) ToProto() *FileCreationParameters {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &FileCreationParameters{}
-	if value := v.GetAccess().ToProto(); value != nil {
-		m.SetAccess(value)
-	}
-	if value := v.GetChunkParameters().ToProto(); value != nil {
-		m.SetChunkParameters(value)
-	}
-	m.SetChunkGearTableSeed(protorecord.CloneBytes(v.GetChunkGearTableSeed()))
-	if value := v.GetFileContentsListParameters().ToProto(); value != nil {
-		m.SetFileContentsListParameters(value)
-	}
-	return m
 }

@@ -9,7 +9,7 @@ import (
 	core "bonanza.build/pkg/proto/model/core"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
 	errors "errors"
-	anypb "google.golang.org/protobuf/types/known/anypb"
+	strconv "strconv"
 )
 
 // CommandView is a read-only view of message bonanza.model.command.Command.
@@ -174,42 +174,6 @@ func (v CommandView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v CommandView) ToProto() *Command {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Command{}
-	if elements := v.GetArguments(); !elements.IsEmpty() {
-		values := make([]*ArgumentList_Element, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetArguments(values)
-	}
-	if elements := v.GetEnvironmentVariables(); !elements.IsEmpty() {
-		values := make([]*EnvironmentVariableList_Element, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetEnvironmentVariables(values)
-	}
-	if value := v.GetDirectoryCreationParameters().ToProto(); value != nil {
-		m.SetDirectoryCreationParameters(value)
-	}
-	if value := v.GetFileCreationParameters().ToProto(); value != nil {
-		m.SetFileCreationParameters(value)
-	}
-	if value := v.GetOutputPathPattern().ToProto(); value != nil {
-		m.SetOutputPathPattern(value)
-	}
-	m.SetWorkingDirectory(protorecord.CloneString(v.GetWorkingDirectory()))
-	m.SetStableInputRootPathUuid(protorecord.CloneString(v.GetStableInputRootPathUuid()))
-	m.SetNeedsWritableInputFiles(v.GetNeedsWritableInputFiles())
-	return m
-}
-
 // PathPatternView is a read-only view of message bonanza.model.command.PathPattern.
 type PathPatternView struct {
 	protorecord.Message
@@ -272,6 +236,27 @@ func (v *PathPatternView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_PathPattern_Children indicates which member of oneof bonanza.model.command.PathPattern.children is set.
+type case_PathPattern_Children protorecord.Number
+
+const PathPattern_Children_not_set_case case_PathPattern_Children = 0
+const PathPattern_ChildrenExternal_case case_PathPattern_Children = 1
+const PathPattern_ChildrenInline_case case_PathPattern_Children = 2
+
+// String returns the name of the member of the oneof.
+func (x case_PathPattern_Children) String() string {
+	switch x {
+	case PathPattern_Children_not_set_case:
+		return "not set"
+	case PathPattern_ChildrenExternal_case:
+		return "children_external"
+	case PathPattern_ChildrenInline_case:
+		return "children_inline"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichChildren returns which member of oneof children is set.
 func (v PathPatternView) WhichChildren() case_PathPattern_Children {
 	return case_PathPattern_Children(protorecord.WhichRecordField(v.Raw(), 0xc))
@@ -298,30 +283,6 @@ func (v PathPatternView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int)
 // including those contained in fields that are unknown to the schema.
 func (v PathPatternView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v PathPatternView) ToProto() *PathPattern {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &PathPattern{}
-	switch v.WhichChildren() {
-	case PathPattern_ChildrenExternal_case:
-		value := v.GetChildrenExternal().ToProto()
-		if value == nil {
-			value = &core.DecodableReference{}
-		}
-		m.SetChildrenExternal(value)
-	case PathPattern_ChildrenInline_case:
-		value := v.GetChildrenInline().ToProto()
-		if value == nil {
-			value = &PathPattern_Children{}
-		}
-		m.SetChildrenInline(value)
-	}
-	return m
 }
 
 // PathPattern_ChildView is a read-only view of message bonanza.model.command.PathPattern.Child.
@@ -415,20 +376,6 @@ func (v PathPattern_ChildView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v PathPattern_ChildView) ToProto() *PathPattern_Child {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &PathPattern_Child{}
-	m.SetName(protorecord.CloneString(v.GetName()))
-	if value := v.GetPattern().ToProto(); value != nil {
-		m.SetPattern(value)
-	}
-	return m
-}
-
 // PathPattern_ChildrenView is a read-only view of message bonanza.model.command.PathPattern.Children.
 type PathPattern_ChildrenView struct {
 	protorecord.Message
@@ -500,23 +447,6 @@ func (v PathPattern_ChildrenView) AppendLinkSlots(dst []protorecord.LinkSlot, of
 // including those contained in fields that are unknown to the schema.
 func (v PathPattern_ChildrenView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v PathPattern_ChildrenView) ToProto() *PathPattern_Children {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &PathPattern_Children{}
-	if elements := v.GetChildren(); !elements.IsEmpty() {
-		values := make([]*PathPattern_Child, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetChildren(values)
-	}
-	return m
 }
 
 // ArgumentListView is a read-only view of message bonanza.model.command.ArgumentList.
@@ -592,23 +522,6 @@ func (v ArgumentListView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ArgumentListView) ToProto() *ArgumentList {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &ArgumentList{}
-	if elements := v.GetElements(); !elements.IsEmpty() {
-		values := make([]*ArgumentList_Element, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetElements(values)
-	}
-	return m
-}
-
 // ArgumentList_ElementView is a read-only view of message bonanza.model.command.ArgumentList.Element.
 type ArgumentList_ElementView struct {
 	protorecord.Message
@@ -676,6 +589,27 @@ func (v *ArgumentList_ElementView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// case_ArgumentList_Element_Level indicates which member of oneof bonanza.model.command.ArgumentList.Element.level is set.
+type case_ArgumentList_Element_Level protorecord.Number
+
+const ArgumentList_Element_Level_not_set_case case_ArgumentList_Element_Level = 0
+const ArgumentList_Element_Leaf_case case_ArgumentList_Element_Level = 1
+const ArgumentList_Element_Parent_case case_ArgumentList_Element_Level = 2
+
+// String returns the name of the member of the oneof.
+func (x case_ArgumentList_Element_Level) String() string {
+	switch x {
+	case ArgumentList_Element_Level_not_set_case:
+		return "not set"
+	case ArgumentList_Element_Leaf_case:
+		return "leaf"
+	case ArgumentList_Element_Parent_case:
+		return "parent"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichLevel returns which member of oneof level is set.
 func (v ArgumentList_ElementView) WhichLevel() case_ArgumentList_Element_Level {
 	return case_ArgumentList_Element_Level(protorecord.WhichRecordField(v.Raw(), 0xc))
@@ -703,26 +637,6 @@ func (v ArgumentList_ElementView) AppendLinkSlots(dst []protorecord.LinkSlot, of
 // including those contained in fields that are unknown to the schema.
 func (v ArgumentList_ElementView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ArgumentList_ElementView) ToProto() *ArgumentList_Element {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &ArgumentList_Element{}
-	switch v.WhichLevel() {
-	case ArgumentList_Element_Leaf_case:
-		m.SetLeaf(protorecord.CloneString(v.GetLeaf()))
-	case ArgumentList_Element_Parent_case:
-		value := v.GetParent().ToProto()
-		if value == nil {
-			value = &core.DecodableReference{}
-		}
-		m.SetParent(value)
-	}
-	return m
 }
 
 // EnvironmentVariableListView is a read-only view of message bonanza.model.command.EnvironmentVariableList.
@@ -798,23 +712,6 @@ func (v EnvironmentVariableListView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v EnvironmentVariableListView) ToProto() *EnvironmentVariableList {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &EnvironmentVariableList{}
-	if elements := v.GetElements(); !elements.IsEmpty() {
-		values := make([]*EnvironmentVariableList_Element, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetElements(values)
-	}
-	return m
-}
-
 // EnvironmentVariableList_ElementView is a read-only view of message bonanza.model.command.EnvironmentVariableList.Element.
 type EnvironmentVariableList_ElementView struct {
 	protorecord.Message
@@ -877,6 +774,27 @@ func (v *EnvironmentVariableList_ElementView) Parse(b []byte, depth, linkTableSi
 	return nil
 }
 
+// case_EnvironmentVariableList_Element_Level indicates which member of oneof bonanza.model.command.EnvironmentVariableList.Element.level is set.
+type case_EnvironmentVariableList_Element_Level protorecord.Number
+
+const EnvironmentVariableList_Element_Level_not_set_case case_EnvironmentVariableList_Element_Level = 0
+const EnvironmentVariableList_Element_Leaf_case case_EnvironmentVariableList_Element_Level = 1
+const EnvironmentVariableList_Element_Parent_case case_EnvironmentVariableList_Element_Level = 2
+
+// String returns the name of the member of the oneof.
+func (x case_EnvironmentVariableList_Element_Level) String() string {
+	switch x {
+	case EnvironmentVariableList_Element_Level_not_set_case:
+		return "not set"
+	case EnvironmentVariableList_Element_Leaf_case:
+		return "leaf"
+	case EnvironmentVariableList_Element_Parent_case:
+		return "parent"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichLevel returns which member of oneof level is set.
 func (v EnvironmentVariableList_ElementView) WhichLevel() case_EnvironmentVariableList_Element_Level {
 	return case_EnvironmentVariableList_Element_Level(protorecord.WhichRecordField(v.Raw(), 0xc))
@@ -903,30 +821,6 @@ func (v EnvironmentVariableList_ElementView) AppendLinkSlots(dst []protorecord.L
 // including those contained in fields that are unknown to the schema.
 func (v EnvironmentVariableList_ElementView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v EnvironmentVariableList_ElementView) ToProto() *EnvironmentVariableList_Element {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &EnvironmentVariableList_Element{}
-	switch v.WhichLevel() {
-	case EnvironmentVariableList_Element_Leaf_case:
-		value := v.GetLeaf().ToProto()
-		if value == nil {
-			value = &EnvironmentVariableList_Element_Leaf{}
-		}
-		m.SetLeaf(value)
-	case EnvironmentVariableList_Element_Parent_case:
-		value := v.GetParent().ToProto()
-		if value == nil {
-			value = &core.DecodableReference{}
-		}
-		m.SetParent(value)
-	}
-	return m
 }
 
 // EnvironmentVariableList_Element_LeafView is a read-only view of message bonanza.model.command.EnvironmentVariableList.Element.Leaf.
@@ -1029,18 +923,6 @@ func (v EnvironmentVariableList_Element_LeafView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v EnvironmentVariableList_Element_LeafView) ToProto() *EnvironmentVariableList_Element_Leaf {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &EnvironmentVariableList_Element_Leaf{}
-	m.SetName(protorecord.CloneString(v.GetName()))
-	m.SetValue(protorecord.CloneString(v.GetValue()))
-	return m
-}
-
 // OutputsView is a read-only view of message bonanza.model.command.Outputs.
 type OutputsView struct {
 	protorecord.Message
@@ -1121,30 +1003,6 @@ func (v OutputsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []p
 // including those contained in fields that are unknown to the schema.
 func (v OutputsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v OutputsView) ToProto() *Outputs {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Outputs{}
-	if elements := v.GetLogs(); !elements.IsEmpty() {
-		values := make([]*Log, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetLogs(values)
-	}
-	if elements := v.GetOutputRoot(); !elements.IsEmpty() {
-		values := make([]*filesystem.DirectoryEntry, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetOutputRoot(values)
-	}
-	return m
 }
 
 // LogView is a read-only view of message bonanza.model.command.Log.
@@ -1236,20 +1094,6 @@ func (v LogView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []proto
 // including those contained in fields that are unknown to the schema.
 func (v LogView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v LogView) ToProto() *Log {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Log{}
-	m.SetName(protorecord.CloneString(v.GetName()))
-	if value := v.GetContents().ToProto(); value != nil {
-		m.SetContents(value)
-	}
-	return m
 }
 
 // LogTimingView is a read-only view of message bonanza.model.command.LogTiming.
@@ -1349,25 +1193,6 @@ func (v LogTimingView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v LogTimingView) ToProto() *LogTiming {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &LogTiming{}
-	if value := v.GetTotalDelay().ToProto(); value != nil {
-		m.SetTotalDelay(value)
-	}
-	if elements := v.GetLogSizesBytes(); len(elements) > 0 {
-		m.SetLogSizesBytes(elements)
-	}
-	if value := v.GetParentReference().ToProto(); value != nil {
-		m.SetParentReference(value)
-	}
-	return m
-}
-
 // ActionView is a read-only view of message bonanza.model.command.Action.
 type ActionView struct {
 	protorecord.Message
@@ -1448,22 +1273,6 @@ func (v ActionView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pr
 // including those contained in fields that are unknown to the schema.
 func (v ActionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ActionView) ToProto() *Action {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Action{}
-	if value := v.GetCommandReference().ToProto(); value != nil {
-		m.SetCommandReference(value)
-	}
-	if value := v.GetInputRootReference().ToProto(); value != nil {
-		m.SetInputRootReference(value)
-	}
-	return m
 }
 
 // ResultView is a read-only view of message bonanza.model.command.Result.
@@ -1600,44 +1409,6 @@ func (v ResultView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pr
 // including those contained in fields that are unknown to the schema.
 func (v ResultView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ResultView) ToProto() *Result {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Result{}
-	if value := v.GetStatus().ToProto(); value != nil {
-		m.SetStatus(value)
-	}
-	m.SetExitCode(v.GetExitCode())
-	if value := v.GetOutputsReference().ToProto(); value != nil {
-		m.SetOutputsReference(value)
-	}
-	if elements := v.GetAuxiliaryMetadata(); !elements.IsEmpty() {
-		values := make([]*anypb.Any, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetAuxiliaryMetadata(values)
-	}
-	if entries := v.GetWorkerId(); len(entries) > 0 {
-		values := make(map[string]string, len(entries))
-		for _, entry := range entries {
-			values[protorecord.CloneString(entry.GetKey())] = protorecord.CloneString(entry.GetValue())
-		}
-		m.SetWorkerId(values)
-	}
-	if elements := v.GetLogTimings(); !elements.IsEmpty() {
-		values := make([]*LogTiming, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetLogTimings(values)
-	}
-	return m
 }
 
 // Result_WorkerIdEntryView is a read-only view of message bonanza.model.command.Result.WorkerIdEntry.

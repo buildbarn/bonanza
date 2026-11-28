@@ -64,16 +64,6 @@ func (b *ReferenceBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewReferenceBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewReferenceBuilderFromProto(m *Reference) *ReferenceBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ReferenceBuilder{}
-	return b
-}
-
 // DecodableReferenceBuilder constructs message bonanza.model.core.DecodableReference.
 type DecodableReferenceBuilder struct {
 	f1    protorecord.Built[ReferenceView]
@@ -177,20 +167,6 @@ func (b *DecodableReferenceBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewDecodableReferenceBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDecodableReferenceBuilderFromProto(m *DecodableReference) *DecodableReferenceBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &DecodableReferenceBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(NewReferenceBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetDecodingParameters()
-	return b
-}
-
 // WeakDecodableReferenceBuilder constructs message bonanza.model.core.WeakDecodableReference.
 type WeakDecodableReferenceBuilder struct {
 	f1    []byte
@@ -288,18 +264,6 @@ func (b *WeakDecodableReferenceBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewWeakDecodableReferenceBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewWeakDecodableReferenceBuilderFromProto(m *WeakDecodableReference) *WeakDecodableReferenceBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &WeakDecodableReferenceBuilder{}
-	b.f1 = m.GetReference()
-	b.f2 = m.GetDecodingParameters()
-	return b
-}
-
 // ReferenceSetBuilder constructs message bonanza.model.core.ReferenceSet.
 type ReferenceSetBuilder struct {
 	indices []uint32
@@ -356,16 +320,6 @@ func (b *ReferenceSetBuilder) Build() protorecord.Built[ReferenceSetView] {
 // MarshalBinary marshals the message.
 func (b *ReferenceSetBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewReferenceSetBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewReferenceSetBuilderFromProto(m *ReferenceSet) *ReferenceSetBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ReferenceSetBuilder{}
-	return b
 }
 
 // TopLevelAnyBuilder constructs message bonanza.model.core.TopLevelAny.
@@ -478,20 +432,6 @@ func (b *TopLevelAnyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTopLevelAnyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTopLevelAnyBuilderFromProto(m *TopLevelAny) *TopLevelAnyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TopLevelAnyBuilder{}
-	if value := m.GetFormat(); value != nil {
-		b.SetFormat(format.NewFormatBuilderFromProto(value).Build())
-	}
-	b.SetValue(m.GetValue())
-	return b
-}
-
 // AnyBuilder constructs message bonanza.model.core.Any.
 type AnyBuilder struct {
 	f1    protorecord.Built[TopLevelAnyView]
@@ -599,22 +539,6 @@ func (b *AnyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewAnyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAnyBuilderFromProto(m *Any) *AnyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &AnyBuilder{}
-	if value := m.GetValue(); value != nil {
-		b.SetValue(NewTopLevelAnyBuilderFromProto(value).Build())
-	}
-	if value := m.GetReferences(); value != nil {
-		b.SetReferences(NewReferenceSetBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // OpaqueBuilder constructs message bonanza.model.core.Opaque.
 type OpaqueBuilder struct {
 	f1    []byte
@@ -714,18 +638,4 @@ func (b *OpaqueBuilder) Build() protorecord.Built[OpaqueView] {
 // MarshalBinary marshals the message.
 func (b *OpaqueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewOpaqueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewOpaqueBuilderFromProto(m *Opaque) *OpaqueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &OpaqueBuilder{}
-	b.f1 = m.GetValue()
-	if value := m.GetReferences(); value != nil {
-		b.SetReferences(NewReferenceSetBuilderFromProto(value).Build())
-	}
-	return b
 }

@@ -8,7 +8,6 @@ package mount_directory
 
 import (
 	parser "bonanza.build/pkg/proto/configuration/model/parser"
-	core "bonanza.build/pkg/proto/model/core"
 	encoding "bonanza.build/pkg/proto/model/encoding"
 	object "bonanza.build/pkg/proto/storage/object"
 	virtual "github.com/buildbarn/bb-remote-execution/pkg/proto/configuration/filesystem/virtual"
@@ -28,17 +27,17 @@ const (
 )
 
 type ApplicationConfiguration struct {
-	state                               protoimpl.MessageState       `protogen:"opaque.v1"`
-	xxx_hidden_Global                   *global.Configuration        `protobuf:"bytes,1,opt,name=global"`
-	xxx_hidden_Mount                    *virtual.MountConfiguration  `protobuf:"bytes,2,opt,name=mount"`
-	xxx_hidden_ParsedObjectPool         *parser.ParsedObjectPool     `protobuf:"bytes,3,opt,name=parsed_object_pool,json=parsedObjectPool"`
-	xxx_hidden_GrpcClient               *grpc.ClientConfiguration    `protobuf:"bytes,4,opt,name=grpc_client,json=grpcClient"`
-	xxx_hidden_Namespace                *object.Namespace            `protobuf:"bytes,5,opt,name=namespace"`
-	xxx_hidden_RootDirectoryReference   *core.WeakDecodableReference `protobuf:"bytes,6,opt,name=root_directory_reference,json=rootDirectoryReference"`
-	xxx_hidden_DirectoryEncoders        *[]*encoding.BinaryEncoder   `protobuf:"bytes,7,rep,name=directory_encoders,json=directoryEncoders"`
-	xxx_hidden_SmallFileEncoders        *[]*encoding.BinaryEncoder   `protobuf:"bytes,8,rep,name=small_file_encoders,json=smallFileEncoders"`
-	xxx_hidden_ConcatenatedFileEncoders *[]*encoding.BinaryEncoder   `protobuf:"bytes,9,rep,name=concatenated_file_encoders,json=concatenatedFileEncoders"`
-	xxx_hidden_ObjectStoreConcurrency   int64                        `protobuf:"varint,10,opt,name=object_store_concurrency,json=objectStoreConcurrency"`
+	state                               protoimpl.MessageState      `protogen:"opaque.v1"`
+	xxx_hidden_Global                   *global.Configuration       `protobuf:"bytes,1,opt,name=global"`
+	xxx_hidden_Mount                    *virtual.MountConfiguration `protobuf:"bytes,2,opt,name=mount"`
+	xxx_hidden_ParsedObjectPool         *parser.ParsedObjectPool    `protobuf:"bytes,3,opt,name=parsed_object_pool,json=parsedObjectPool"`
+	xxx_hidden_GrpcClient               *grpc.ClientConfiguration   `protobuf:"bytes,4,opt,name=grpc_client,json=grpcClient"`
+	xxx_hidden_Namespace                *object.Namespace           `protobuf:"bytes,5,opt,name=namespace"`
+	xxx_hidden_RootDirectoryReference   *DecodableReference         `protobuf:"bytes,6,opt,name=root_directory_reference,json=rootDirectoryReference"`
+	xxx_hidden_DirectoryEncoders        *[]*encoding.BinaryEncoder  `protobuf:"bytes,7,rep,name=directory_encoders,json=directoryEncoders"`
+	xxx_hidden_SmallFileEncoders        *[]*encoding.BinaryEncoder  `protobuf:"bytes,8,rep,name=small_file_encoders,json=smallFileEncoders"`
+	xxx_hidden_ConcatenatedFileEncoders *[]*encoding.BinaryEncoder  `protobuf:"bytes,9,rep,name=concatenated_file_encoders,json=concatenatedFileEncoders"`
+	xxx_hidden_ObjectStoreConcurrency   int64                       `protobuf:"varint,10,opt,name=object_store_concurrency,json=objectStoreConcurrency"`
 	unknownFields                       protoimpl.UnknownFields
 	sizeCache                           protoimpl.SizeCache
 }
@@ -103,7 +102,7 @@ func (x *ApplicationConfiguration) GetNamespace() *object.Namespace {
 	return nil
 }
 
-func (x *ApplicationConfiguration) GetRootDirectoryReference() *core.WeakDecodableReference {
+func (x *ApplicationConfiguration) GetRootDirectoryReference() *DecodableReference {
 	if x != nil {
 		return x.xxx_hidden_RootDirectoryReference
 	}
@@ -164,7 +163,7 @@ func (x *ApplicationConfiguration) SetNamespace(v *object.Namespace) {
 	x.xxx_hidden_Namespace = v
 }
 
-func (x *ApplicationConfiguration) SetRootDirectoryReference(v *core.WeakDecodableReference) {
+func (x *ApplicationConfiguration) SetRootDirectoryReference(v *DecodableReference) {
 	x.xxx_hidden_RootDirectoryReference = v
 }
 
@@ -258,7 +257,7 @@ type ApplicationConfiguration_builder struct {
 	ParsedObjectPool         *parser.ParsedObjectPool
 	GrpcClient               *grpc.ClientConfiguration
 	Namespace                *object.Namespace
-	RootDirectoryReference   *core.WeakDecodableReference
+	RootDirectoryReference   *DecodableReference
 	DirectoryEncoders        []*encoding.BinaryEncoder
 	SmallFileEncoders        []*encoding.BinaryEncoder
 	ConcatenatedFileEncoders []*encoding.BinaryEncoder
@@ -282,43 +281,123 @@ func (b0 ApplicationConfiguration_builder) Build() *ApplicationConfiguration {
 	return m0
 }
 
+type DecodableReference struct {
+	state                         protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Reference          []byte                 `protobuf:"bytes,1,opt,name=reference"`
+	xxx_hidden_DecodingParameters []byte                 `protobuf:"bytes,2,opt,name=decoding_parameters,json=decodingParameters"`
+	unknownFields                 protoimpl.UnknownFields
+	sizeCache                     protoimpl.SizeCache
+}
+
+func (x *DecodableReference) Reset() {
+	*x = DecodableReference{}
+	mi := &file_bonanza_build_pkg_proto_configuration_mount_directory_mount_directory_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DecodableReference) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DecodableReference) ProtoMessage() {}
+
+func (x *DecodableReference) ProtoReflect() protoreflect.Message {
+	mi := &file_bonanza_build_pkg_proto_configuration_mount_directory_mount_directory_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *DecodableReference) GetReference() []byte {
+	if x != nil {
+		return x.xxx_hidden_Reference
+	}
+	return nil
+}
+
+func (x *DecodableReference) GetDecodingParameters() []byte {
+	if x != nil {
+		return x.xxx_hidden_DecodingParameters
+	}
+	return nil
+}
+
+func (x *DecodableReference) SetReference(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Reference = v
+}
+
+func (x *DecodableReference) SetDecodingParameters(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_DecodingParameters = v
+}
+
+type DecodableReference_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Reference          []byte
+	DecodingParameters []byte
+}
+
+func (b0 DecodableReference_builder) Build() *DecodableReference {
+	m0 := &DecodableReference{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Reference = b.Reference
+	x.xxx_hidden_DecodingParameters = b.DecodingParameters
+	return m0
+}
+
 var File_bonanza_build_pkg_proto_configuration_mount_directory_mount_directory_proto protoreflect.FileDescriptor
 
 const file_bonanza_build_pkg_proto_configuration_mount_directory_mount_directory_proto_rawDesc = "" +
 	"\n" +
-	"Kbonanza.build/pkg/proto/configuration/mount_directory/mount_directory.proto\x12%bonanza.configuration.mount_directory\x1a?bonanza.build/pkg/proto/configuration/model/parser/parser.proto\x1a-bonanza.build/pkg/proto/model/core/core.proto\x1a5bonanza.build/pkg/proto/model/encoding/encoding.proto\x1a3bonanza.build/pkg/proto/storage/object/object.proto\x1aagithub.com/buildbarn/bb-remote-execution/pkg/proto/configuration/filesystem/virtual/virtual.proto\x1aKgithub.com/buildbarn/bb-storage/pkg/proto/configuration/global/global.proto\x1aGgithub.com/buildbarn/bb-storage/pkg/proto/configuration/grpc/grpc.proto\"\x92\a\n" +
+	"Kbonanza.build/pkg/proto/configuration/mount_directory/mount_directory.proto\x12%bonanza.configuration.mount_directory\x1a?bonanza.build/pkg/proto/configuration/model/parser/parser.proto\x1a5bonanza.build/pkg/proto/model/encoding/encoding.proto\x1a3bonanza.build/pkg/proto/storage/object/object.proto\x1aagithub.com/buildbarn/bb-remote-execution/pkg/proto/configuration/filesystem/virtual/virtual.proto\x1aKgithub.com/buildbarn/bb-storage/pkg/proto/configuration/global/global.proto\x1aGgithub.com/buildbarn/bb-storage/pkg/proto/configuration/grpc/grpc.proto\"\xf1\x06\n" +
 	"\x18ApplicationConfiguration\x12E\n" +
 	"\x06global\x18\x01 \x01(\v2-.buildbarn.configuration.global.ConfigurationR\x06global\x12T\n" +
 	"\x05mount\x18\x02 \x01(\v2>.buildbarn.configuration.filesystem.virtual.MountConfigurationR\x05mount\x12b\n" +
 	"\x12parsed_object_pool\x18\x03 \x01(\v24.bonanza.configuration.model.parser.ParsedObjectPoolR\x10parsedObjectPool\x12R\n" +
 	"\vgrpc_client\x18\x04 \x01(\v21.buildbarn.configuration.grpc.ClientConfigurationR\n" +
 	"grpcClient\x12?\n" +
-	"\tnamespace\x18\x05 \x01(\v2!.bonanza.storage.object.NamespaceR\tnamespace\x12\x93\x01\n" +
-	"\x18root_directory_reference\x18\x06 \x01(\v2*.bonanza.model.core.WeakDecodableReferenceB-\xea\xd7 )\x1a'bonanza.model.filesystem.DirectoryEntryR\x16rootDirectoryReference\x12T\n" +
+	"\tnamespace\x18\x05 \x01(\v2!.bonanza.storage.object.NamespaceR\tnamespace\x12s\n" +
+	"\x18root_directory_reference\x18\x06 \x01(\v29.bonanza.configuration.mount_directory.DecodableReferenceR\x16rootDirectoryReference\x12T\n" +
 	"\x12directory_encoders\x18\a \x03(\v2%.bonanza.model.encoding.BinaryEncoderR\x11directoryEncoders\x12U\n" +
 	"\x13small_file_encoders\x18\b \x03(\v2%.bonanza.model.encoding.BinaryEncoderR\x11smallFileEncoders\x12c\n" +
 	"\x1aconcatenated_file_encoders\x18\t \x03(\v2%.bonanza.model.encoding.BinaryEncoderR\x18concatenatedFileEncoders\x128\n" +
 	"\x18object_store_concurrency\x18\n" +
-	" \x01(\x03R\x16objectStoreConcurrencyB<Z5bonanza.build/pkg/proto/configuration/mount_directory\x92\x03\x02\b\x02b\beditionsp\xe9\a"
+	" \x01(\x03R\x16objectStoreConcurrency\"c\n" +
+	"\x12DecodableReference\x12\x1c\n" +
+	"\treference\x18\x01 \x01(\fR\treference\x12/\n" +
+	"\x13decoding_parameters\x18\x02 \x01(\fR\x12decodingParametersB<Z5bonanza.build/pkg/proto/configuration/mount_directory\x92\x03\x02\b\x02b\beditionsp\xe9\a"
 
-var file_bonanza_build_pkg_proto_configuration_mount_directory_mount_directory_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_bonanza_build_pkg_proto_configuration_mount_directory_mount_directory_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_bonanza_build_pkg_proto_configuration_mount_directory_mount_directory_proto_goTypes = []any{
-	(*ApplicationConfiguration)(nil),    // 0: bonanza.configuration.mount_directory.ApplicationConfiguration
-	(*global.Configuration)(nil),        // 1: buildbarn.configuration.global.Configuration
-	(*virtual.MountConfiguration)(nil),  // 2: buildbarn.configuration.filesystem.virtual.MountConfiguration
-	(*parser.ParsedObjectPool)(nil),     // 3: bonanza.configuration.model.parser.ParsedObjectPool
-	(*grpc.ClientConfiguration)(nil),    // 4: buildbarn.configuration.grpc.ClientConfiguration
-	(*object.Namespace)(nil),            // 5: bonanza.storage.object.Namespace
-	(*core.WeakDecodableReference)(nil), // 6: bonanza.model.core.WeakDecodableReference
-	(*encoding.BinaryEncoder)(nil),      // 7: bonanza.model.encoding.BinaryEncoder
+	(*ApplicationConfiguration)(nil),   // 0: bonanza.configuration.mount_directory.ApplicationConfiguration
+	(*DecodableReference)(nil),         // 1: bonanza.configuration.mount_directory.DecodableReference
+	(*global.Configuration)(nil),       // 2: buildbarn.configuration.global.Configuration
+	(*virtual.MountConfiguration)(nil), // 3: buildbarn.configuration.filesystem.virtual.MountConfiguration
+	(*parser.ParsedObjectPool)(nil),    // 4: bonanza.configuration.model.parser.ParsedObjectPool
+	(*grpc.ClientConfiguration)(nil),   // 5: buildbarn.configuration.grpc.ClientConfiguration
+	(*object.Namespace)(nil),           // 6: bonanza.storage.object.Namespace
+	(*encoding.BinaryEncoder)(nil),     // 7: bonanza.model.encoding.BinaryEncoder
 }
 var file_bonanza_build_pkg_proto_configuration_mount_directory_mount_directory_proto_depIdxs = []int32{
-	1, // 0: bonanza.configuration.mount_directory.ApplicationConfiguration.global:type_name -> buildbarn.configuration.global.Configuration
-	2, // 1: bonanza.configuration.mount_directory.ApplicationConfiguration.mount:type_name -> buildbarn.configuration.filesystem.virtual.MountConfiguration
-	3, // 2: bonanza.configuration.mount_directory.ApplicationConfiguration.parsed_object_pool:type_name -> bonanza.configuration.model.parser.ParsedObjectPool
-	4, // 3: bonanza.configuration.mount_directory.ApplicationConfiguration.grpc_client:type_name -> buildbarn.configuration.grpc.ClientConfiguration
-	5, // 4: bonanza.configuration.mount_directory.ApplicationConfiguration.namespace:type_name -> bonanza.storage.object.Namespace
-	6, // 5: bonanza.configuration.mount_directory.ApplicationConfiguration.root_directory_reference:type_name -> bonanza.model.core.WeakDecodableReference
+	2, // 0: bonanza.configuration.mount_directory.ApplicationConfiguration.global:type_name -> buildbarn.configuration.global.Configuration
+	3, // 1: bonanza.configuration.mount_directory.ApplicationConfiguration.mount:type_name -> buildbarn.configuration.filesystem.virtual.MountConfiguration
+	4, // 2: bonanza.configuration.mount_directory.ApplicationConfiguration.parsed_object_pool:type_name -> bonanza.configuration.model.parser.ParsedObjectPool
+	5, // 3: bonanza.configuration.mount_directory.ApplicationConfiguration.grpc_client:type_name -> buildbarn.configuration.grpc.ClientConfiguration
+	6, // 4: bonanza.configuration.mount_directory.ApplicationConfiguration.namespace:type_name -> bonanza.storage.object.Namespace
+	1, // 5: bonanza.configuration.mount_directory.ApplicationConfiguration.root_directory_reference:type_name -> bonanza.configuration.mount_directory.DecodableReference
 	7, // 6: bonanza.configuration.mount_directory.ApplicationConfiguration.directory_encoders:type_name -> bonanza.model.encoding.BinaryEncoder
 	7, // 7: bonanza.configuration.mount_directory.ApplicationConfiguration.small_file_encoders:type_name -> bonanza.model.encoding.BinaryEncoder
 	7, // 8: bonanza.configuration.mount_directory.ApplicationConfiguration.concatenated_file_encoders:type_name -> bonanza.model.encoding.BinaryEncoder
@@ -340,7 +419,7 @@ func file_bonanza_build_pkg_proto_configuration_mount_directory_mount_directory_
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_bonanza_build_pkg_proto_configuration_mount_directory_mount_directory_proto_rawDesc), len(file_bonanza_build_pkg_proto_configuration_mount_directory_mount_directory_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   1,
+			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

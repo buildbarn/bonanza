@@ -111,32 +111,6 @@ func (v ActionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ActionView) ToProto() *Action {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Action{}
-	if value := v.GetNamespace().ToProto(); value != nil {
-		m.SetNamespace(value)
-	}
-	if elements := v.GetActionEncoders(); !elements.IsEmpty() {
-		values := make([]*encoding.BinaryEncoder, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetActionEncoders(values)
-	}
-	if value := v.GetActionReference().ToProto(); value != nil {
-		m.SetActionReference(value)
-	}
-	if value := v.GetActionFormat().ToProto(); value != nil {
-		m.SetActionFormat(value)
-	}
-	return m
-}
-
 // EventView is a read-only view of message bonanza.model.executewithstorage.Event.
 type EventView struct {
 	protorecord.Message
@@ -210,19 +184,6 @@ func (v EventView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v EventView) ToProto() *Event {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Event{}
-	if value := v.GetEventReference().ToProto(); value != nil {
-		m.SetEventReference(value)
-	}
-	return m
-}
-
 // ResultView is a read-only view of message bonanza.model.executewithstorage.Result.
 type ResultView struct {
 	protorecord.Message
@@ -294,17 +255,4 @@ func (v ResultView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pr
 // including those contained in fields that are unknown to the schema.
 func (v ResultView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ResultView) ToProto() *Result {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Result{}
-	if value := v.GetResultReference().ToProto(); value != nil {
-		m.SetResultReference(value)
-	}
-	return m
 }

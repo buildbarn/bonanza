@@ -8,8 +8,7 @@ import (
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
 	core "bonanza.build/pkg/proto/model/core"
 	errors "errors"
-	durationpb "google.golang.org/protobuf/types/known/durationpb"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
+	strconv "strconv"
 )
 
 // PreviousExecutionView is a read-only view of message bonanza.model.initialsizeclass.PreviousExecution.
@@ -78,6 +77,30 @@ func (v *PreviousExecutionView) Parse(b []byte, depth, linkTableSize int) error 
 	return nil
 }
 
+// case_PreviousExecution_Outcome indicates which member of oneof bonanza.model.initialsizeclass.PreviousExecution.outcome is set.
+type case_PreviousExecution_Outcome protorecord.Number
+
+const PreviousExecution_Outcome_not_set_case case_PreviousExecution_Outcome = 0
+const PreviousExecution_Failed_case case_PreviousExecution_Outcome = 1
+const PreviousExecution_TimedOut_case case_PreviousExecution_Outcome = 2
+const PreviousExecution_Succeeded_case case_PreviousExecution_Outcome = 3
+
+// String returns the name of the member of the oneof.
+func (x case_PreviousExecution_Outcome) String() string {
+	switch x {
+	case PreviousExecution_Outcome_not_set_case:
+		return "not set"
+	case PreviousExecution_Failed_case:
+		return "failed"
+	case PreviousExecution_TimedOut_case:
+		return "timed_out"
+	case PreviousExecution_Succeeded_case:
+		return "succeeded"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichOutcome returns which member of oneof outcome is set.
 func (v PreviousExecutionView) WhichOutcome() case_PreviousExecution_Outcome {
 	return case_PreviousExecution_Outcome(protorecord.WhichRecordField(v.Raw(), 0x1c))
@@ -109,36 +132,6 @@ func (v PreviousExecutionView) AppendLinkSlots(dst []protorecord.LinkSlot, offse
 // including those contained in fields that are unknown to the schema.
 func (v PreviousExecutionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v PreviousExecutionView) ToProto() *PreviousExecution {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &PreviousExecution{}
-	switch v.WhichOutcome() {
-	case PreviousExecution_Failed_case:
-		value := v.GetFailed().ToProto()
-		if value == nil {
-			value = &emptypb.Empty{}
-		}
-		m.SetFailed(value)
-	case PreviousExecution_TimedOut_case:
-		value := v.GetTimedOut().ToProto()
-		if value == nil {
-			value = &durationpb.Duration{}
-		}
-		m.SetTimedOut(value)
-	case PreviousExecution_Succeeded_case:
-		value := v.GetSucceeded().ToProto()
-		if value == nil {
-			value = &durationpb.Duration{}
-		}
-		m.SetSucceeded(value)
-	}
-	return m
 }
 
 // PerSizeClassStatsView is a read-only view of message bonanza.model.initialsizeclass.PerSizeClassStats.
@@ -231,24 +224,6 @@ func (v PerSizeClassStatsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v PerSizeClassStatsView) ToProto() *PerSizeClassStats {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &PerSizeClassStats{}
-	if elements := v.GetPreviousExecutions(); !elements.IsEmpty() {
-		values := make([]*PreviousExecution, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetPreviousExecutions(values)
-	}
-	m.SetInitialPageRankProbability(v.GetInitialPageRankProbability())
-	return m
-}
-
 // PreviousExecutionStatsView is a read-only view of message bonanza.model.initialsizeclass.PreviousExecutionStats.
 type PreviousExecutionStatsView struct {
 	protorecord.Message
@@ -339,30 +314,6 @@ func (v PreviousExecutionStatsView) AppendLinkSlots(dst []protorecord.LinkSlot, 
 // including those contained in fields that are unknown to the schema.
 func (v PreviousExecutionStatsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v PreviousExecutionStatsView) ToProto() *PreviousExecutionStats {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &PreviousExecutionStats{}
-	if entries := v.GetSizeClasses(); len(entries) > 0 {
-		values := make(map[uint32]*PerSizeClassStats, len(entries))
-		for _, entry := range entries {
-			value := entry.GetValue().ToProto()
-			if value == nil {
-				value = &PerSizeClassStats{}
-			}
-			values[entry.GetKey()] = value
-		}
-		m.SetSizeClasses(values)
-	}
-	if value := v.GetLastSeenFailure().ToProto(); value != nil {
-		m.SetLastSeenFailure(value)
-	}
-	return m
 }
 
 // PreviousExecutionStats_SizeClassesEntryView is a read-only view of message bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry.
@@ -562,19 +513,4 @@ func (v TagKeyDataView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) 
 // including those contained in fields that are unknown to the schema.
 func (v TagKeyDataView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v TagKeyDataView) ToProto() *TagKeyData {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &TagKeyData{}
-	if value := v.GetCommonKeyDataReference().ToProto(); value != nil {
-		m.SetCommonKeyDataReference(value)
-	}
-	m.SetPlatformPkixPublicKey(protorecord.CloneBytes(v.GetPlatformPkixPublicKey()))
-	m.SetStableFingerprint(protorecord.CloneBytes(v.GetStableFingerprint()))
-	return m
 }

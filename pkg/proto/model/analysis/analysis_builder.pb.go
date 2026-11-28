@@ -55,16 +55,6 @@ func (b *ActionEncodersBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewActionEncodersBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewActionEncodersBuilderFromProto(m *ActionEncoders) *ActionEncodersBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ActionEncodersBuilder{}
-	return b
-}
-
 // ActionEncoders_KeyBuilder constructs message bonanza.model.analysis.ActionEncoders.Key.
 type ActionEncoders_KeyBuilder struct {
 	state uint8
@@ -102,16 +92,6 @@ func (b *ActionEncoders_KeyBuilder) Build() protorecord.Built[ActionEncoders_Key
 // MarshalBinary marshals the message.
 func (b *ActionEncoders_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewActionEncoders_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewActionEncoders_KeyBuilderFromProto(m *ActionEncoders_Key) *ActionEncoders_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ActionEncoders_KeyBuilder{}
-	return b
 }
 
 // ActionEncoders_ValueBuilder constructs message bonanza.model.analysis.ActionEncoders.Value.
@@ -188,19 +168,6 @@ func (b *ActionEncoders_ValueBuilder) Build() protorecord.Built[ActionEncoders_V
 // MarshalBinary marshals the message.
 func (b *ActionEncoders_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewActionEncoders_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewActionEncoders_ValueBuilderFromProto(m *ActionEncoders_Value) *ActionEncoders_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ActionEncoders_ValueBuilder{}
-	for _, element := range m.GetActionEncoders() {
-		b.AddActionEncoders(encoding.NewBinaryEncoderBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // ExecuteRequestBuilder constructs message bonanza.model.analysis.ExecuteRequest.
@@ -337,23 +304,6 @@ func (b *ExecuteRequestBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewExecuteRequestBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewExecuteRequestBuilderFromProto(m *ExecuteRequest) *ExecuteRequestBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ExecuteRequestBuilder{}
-	b.f1 = m.GetPlatformPkixPublicKey()
-	if value := m.GetActionReference(); value != nil {
-		b.SetActionReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	if value := m.GetExecutionTimeout(); value != nil {
-		b.SetExecutionTimeout(wellknown.NewDurationBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // AnalysisEncodersBuilder constructs message bonanza.model.analysis.AnalysisEncoders.
 type AnalysisEncodersBuilder struct {
 	state uint8
@@ -393,16 +343,6 @@ func (b *AnalysisEncodersBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewAnalysisEncodersBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAnalysisEncodersBuilderFromProto(m *AnalysisEncoders) *AnalysisEncodersBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &AnalysisEncodersBuilder{}
-	return b
-}
-
 // AnalysisEncoders_KeyBuilder constructs message bonanza.model.analysis.AnalysisEncoders.Key.
 type AnalysisEncoders_KeyBuilder struct {
 	state uint8
@@ -440,16 +380,6 @@ func (b *AnalysisEncoders_KeyBuilder) Build() protorecord.Built[AnalysisEncoders
 // MarshalBinary marshals the message.
 func (b *AnalysisEncoders_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewAnalysisEncoders_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAnalysisEncoders_KeyBuilderFromProto(m *AnalysisEncoders_Key) *AnalysisEncoders_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &AnalysisEncoders_KeyBuilder{}
-	return b
 }
 
 // AnalysisEncoders_ValueBuilder constructs message bonanza.model.analysis.AnalysisEncoders.Value.
@@ -528,19 +458,6 @@ func (b *AnalysisEncoders_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewAnalysisEncoders_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAnalysisEncoders_ValueBuilderFromProto(m *AnalysisEncoders_Value) *AnalysisEncoders_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &AnalysisEncoders_ValueBuilder{}
-	for _, element := range m.GetAnalysisEncoders() {
-		b.AddAnalysisEncoders(encoding.NewBinaryEncoderBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // ActionResultBuilder constructs message bonanza.model.analysis.ActionResult.
 type ActionResultBuilder struct {
 	state uint8
@@ -578,16 +495,6 @@ func (b *ActionResultBuilder) Build() protorecord.Built[ActionResultView] {
 // MarshalBinary marshals the message.
 func (b *ActionResultBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewActionResultBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewActionResultBuilderFromProto(m *ActionResult) *ActionResultBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ActionResultBuilder{}
-	return b
 }
 
 // ActionResult_KeyBuilder constructs message bonanza.model.analysis.ActionResult.Key.
@@ -666,19 +573,6 @@ func (b *ActionResult_KeyBuilder) Build() protorecord.Built[ActionResult_KeyView
 // MarshalBinary marshals the message.
 func (b *ActionResult_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewActionResult_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewActionResult_KeyBuilderFromProto(m *ActionResult_Key) *ActionResult_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ActionResult_KeyBuilder{}
-	if value := m.GetExecuteRequest(); value != nil {
-		b.SetExecuteRequest(NewExecuteRequestBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // ActionResult_ValueBuilder constructs message bonanza.model.analysis.ActionResult.Value.
@@ -784,20 +678,6 @@ func (b *ActionResult_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewActionResult_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewActionResult_ValueBuilderFromProto(m *ActionResult_Value) *ActionResult_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ActionResult_ValueBuilder{}
-	b.f1 = m.GetExitCode()
-	if value := m.GetOutputsReference(); value != nil {
-		b.SetOutputsReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // BuildSpecificationBuilder constructs message bonanza.model.analysis.BuildSpecification.
 type BuildSpecificationBuilder struct {
 	state uint8
@@ -837,16 +717,6 @@ func (b *BuildSpecificationBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewBuildSpecificationBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildSpecificationBuilderFromProto(m *BuildSpecification) *BuildSpecificationBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildSpecificationBuilder{}
-	return b
-}
-
 // BuildSpecification_KeyBuilder constructs message bonanza.model.analysis.BuildSpecification.Key.
 type BuildSpecification_KeyBuilder struct {
 	state uint8
@@ -884,16 +754,6 @@ func (b *BuildSpecification_KeyBuilder) Build() protorecord.Built[BuildSpecifica
 // MarshalBinary marshals the message.
 func (b *BuildSpecification_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewBuildSpecification_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildSpecification_KeyBuilderFromProto(m *BuildSpecification_Key) *BuildSpecification_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildSpecification_KeyBuilder{}
-	return b
 }
 
 // BuildSpecification_ValueBuilder constructs message bonanza.model.analysis.BuildSpecification.Value.
@@ -1386,46 +1246,6 @@ func (b *BuildSpecification_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewBuildSpecification_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildSpecification_ValueBuilderFromProto(m *BuildSpecification_Value) *BuildSpecification_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildSpecification_ValueBuilder{}
-	for _, element := range m.GetModules() {
-		b.AddModules(NewBuildSpecification_Value_ModuleBuilderFromProto(element).Build())
-	}
-	b.f2 = m.GetRootModuleName()
-	if value := m.GetDirectoryCreationParameters(); value != nil {
-		b.SetDirectoryCreationParameters(filesystem.NewDirectoryCreationParametersBuilderFromProto(value).Build())
-	}
-	if value := m.GetFileCreationParameters(); value != nil {
-		b.SetFileCreationParameters(filesystem.NewFileCreationParametersBuilderFromProto(value).Build())
-	}
-	if value := m.GetUseLockfile(); value != nil {
-		b.SetUseLockfile(NewBuildSpecification_Value_UseLockfileBuilderFromProto(value).Build())
-	}
-	b.f7 = m.GetModuleRegistryUrls()
-	b.SetIgnoreRootModuleDevDependencies(m.GetIgnoreRootModuleDevDependencies())
-	b.f9 = m.GetBuiltinsModuleNames()
-	b.f10 = m.GetRepoPlatformLabel()
-	for _, element := range m.GetActionEncoders() {
-		b.AddActionEncoders(encoding.NewBinaryEncoderBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetAnalysisEncoders() {
-		b.AddAnalysisEncoders(encoding.NewBinaryEncoderBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetStarlarkValueEncoders() {
-		b.AddStarlarkValueEncoders(encoding.NewBinaryEncoderBuilderFromProto(element).Build())
-	}
-	b.f13 = m.GetRuleImplementationWrapperIdentifier()
-	b.f14 = m.GetSubruleImplementationWrapperIdentifier()
-	b.f18 = m.GetAspectImplementationWrapperIdentifier()
-	b.f15 = m.GetFetchPlatformPkixPublicKey()
-	return b
-}
-
 // BuildSpecification_Value_ModuleBuilder constructs message bonanza.model.analysis.BuildSpecification.Value.Module.
 type BuildSpecification_Value_ModuleBuilder struct {
 	f1    string
@@ -1527,20 +1347,6 @@ func (b *BuildSpecification_Value_ModuleBuilder) Build() protorecord.Built[Build
 // MarshalBinary marshals the message.
 func (b *BuildSpecification_Value_ModuleBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewBuildSpecification_Value_ModuleBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildSpecification_Value_ModuleBuilderFromProto(m *BuildSpecification_Value_Module) *BuildSpecification_Value_ModuleBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildSpecification_Value_ModuleBuilder{}
-	b.f1 = m.GetName()
-	if value := m.GetRootDirectoryReference(); value != nil {
-		b.SetRootDirectoryReference(filesystem.NewDirectoryReferenceBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // BuildSpecification_Value_UseLockfileBuilder constructs message bonanza.model.analysis.BuildSpecification.Value.UseLockfile.
@@ -1649,20 +1455,6 @@ func (b *BuildSpecification_Value_UseLockfileBuilder) MarshalBinary() ([]byte, e
 	return protorecord.Marshal(b), nil
 }
 
-// NewBuildSpecification_Value_UseLockfileBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildSpecification_Value_UseLockfileBuilderFromProto(m *BuildSpecification_Value_UseLockfile) *BuildSpecification_Value_UseLockfileBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildSpecification_Value_UseLockfileBuilder{}
-	b.SetError(m.GetError())
-	if value := m.GetMaximumCacheDuration(); value != nil {
-		b.SetMaximumCacheDuration(wellknown.NewDurationBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // BuiltinsModuleNamesBuilder constructs message bonanza.model.analysis.BuiltinsModuleNames.
 type BuiltinsModuleNamesBuilder struct {
 	state uint8
@@ -1702,16 +1494,6 @@ func (b *BuiltinsModuleNamesBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewBuiltinsModuleNamesBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuiltinsModuleNamesBuilderFromProto(m *BuiltinsModuleNames) *BuiltinsModuleNamesBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuiltinsModuleNamesBuilder{}
-	return b
-}
-
 // BuiltinsModuleNames_KeyBuilder constructs message bonanza.model.analysis.BuiltinsModuleNames.Key.
 type BuiltinsModuleNames_KeyBuilder struct {
 	state uint8
@@ -1749,16 +1531,6 @@ func (b *BuiltinsModuleNames_KeyBuilder) Build() protorecord.Built[BuiltinsModul
 // MarshalBinary marshals the message.
 func (b *BuiltinsModuleNames_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewBuiltinsModuleNames_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuiltinsModuleNames_KeyBuilderFromProto(m *BuiltinsModuleNames_Key) *BuiltinsModuleNames_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuiltinsModuleNames_KeyBuilder{}
-	return b
 }
 
 // BuiltinsModuleNames_ValueBuilder constructs message bonanza.model.analysis.BuiltinsModuleNames.Value.
@@ -1834,17 +1606,6 @@ func (b *BuiltinsModuleNames_ValueBuilder) Build() protorecord.Built[BuiltinsMod
 // MarshalBinary marshals the message.
 func (b *BuiltinsModuleNames_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewBuiltinsModuleNames_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuiltinsModuleNames_ValueBuilderFromProto(m *BuiltinsModuleNames_Value) *BuiltinsModuleNames_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuiltinsModuleNames_ValueBuilder{}
-	b.f1 = m.GetBuiltinsModuleNames()
-	return b
 }
 
 // OutputSelectionBuilder constructs message bonanza.model.analysis.OutputSelection.
@@ -1950,18 +1711,6 @@ func (b *OutputSelectionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewOutputSelectionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewOutputSelectionBuilderFromProto(m *OutputSelection) *OutputSelectionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &OutputSelectionBuilder{}
-	b.SetDefaultInfoFiles(m.GetDefaultInfoFiles())
-	b.f2 = m.GetOutputGroups()
-	return b
-}
-
 // BuildResultBuilder constructs message bonanza.model.analysis.BuildResult.
 type BuildResultBuilder struct {
 	state uint8
@@ -1999,16 +1748,6 @@ func (b *BuildResultBuilder) Build() protorecord.Built[BuildResultView] {
 // MarshalBinary marshals the message.
 func (b *BuildResultBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewBuildResultBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildResultBuilderFromProto(m *BuildResult) *BuildResultBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildResultBuilder{}
-	return b
 }
 
 // BuildResult_KeyBuilder constructs message bonanza.model.analysis.BuildResult.Key.
@@ -2228,28 +1967,6 @@ func (b *BuildResult_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewBuildResult_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildResult_KeyBuilderFromProto(m *BuildResult_Key) *BuildResult_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildResult_KeyBuilder{}
-	for _, element := range m.GetConfigurations() {
-		b.AddConfigurations(NewBuildResult_Key_ConfigurationBuilderFromProto(element).Build())
-	}
-	b.f2 = m.GetQuery()
-	b.f3 = m.GetAspects()
-	for _, element := range m.GetAspectParameters() {
-		b.AddAspectParameters(NewBuildResult_Key_AspectParameterBuilderFromProto(element).Build())
-	}
-	if value := m.GetOutputs(); value != nil {
-		b.SetOutputs(NewOutputSelectionBuilderFromProto(value).Build())
-	}
-	b.f6 = m.GetRequiredOutputGroups()
-	return b
-}
-
 // BuildResult_Key_BuildSettingOverrideBuilder constructs message bonanza.model.analysis.BuildResult.Key.BuildSettingOverride.
 type BuildResult_Key_BuildSettingOverrideBuilder struct {
 	f1    string
@@ -2347,18 +2064,6 @@ func (b *BuildResult_Key_BuildSettingOverrideBuilder) MarshalBinary() ([]byte, e
 	return protorecord.Marshal(b), nil
 }
 
-// NewBuildResult_Key_BuildSettingOverrideBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildResult_Key_BuildSettingOverrideBuilderFromProto(m *BuildResult_Key_BuildSettingOverride) *BuildResult_Key_BuildSettingOverrideBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildResult_Key_BuildSettingOverrideBuilder{}
-	b.f1 = m.GetLabel()
-	b.f2 = m.GetValue()
-	return b
-}
-
 // BuildResult_Key_ConfigurationBuilder constructs message bonanza.model.analysis.BuildResult.Key.Configuration.
 type BuildResult_Key_ConfigurationBuilder struct {
 	f1    []protorecord.Built[BuildResult_Key_BuildSettingOverrideView]
@@ -2433,19 +2138,6 @@ func (b *BuildResult_Key_ConfigurationBuilder) Build() protorecord.Built[BuildRe
 // MarshalBinary marshals the message.
 func (b *BuildResult_Key_ConfigurationBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewBuildResult_Key_ConfigurationBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildResult_Key_ConfigurationBuilderFromProto(m *BuildResult_Key_Configuration) *BuildResult_Key_ConfigurationBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildResult_Key_ConfigurationBuilder{}
-	for _, element := range m.GetBuildSettingOverrides() {
-		b.AddBuildSettingOverrides(NewBuildResult_Key_BuildSettingOverrideBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // BuildResult_Key_AspectParameterBuilder constructs message bonanza.model.analysis.BuildResult.Key.AspectParameter.
@@ -2545,18 +2237,6 @@ func (b *BuildResult_Key_AspectParameterBuilder) MarshalBinary() ([]byte, error)
 	return protorecord.Marshal(b), nil
 }
 
-// NewBuildResult_Key_AspectParameterBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildResult_Key_AspectParameterBuilderFromProto(m *BuildResult_Key_AspectParameter) *BuildResult_Key_AspectParameterBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildResult_Key_AspectParameterBuilder{}
-	b.f1 = m.GetName()
-	b.f2 = m.GetValue()
-	return b
-}
-
 // BuildResult_ValueBuilder constructs message bonanza.model.analysis.BuildResult.Value.
 type BuildResult_ValueBuilder struct {
 	state uint8
@@ -2596,16 +2276,6 @@ func (b *BuildResult_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewBuildResult_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildResult_ValueBuilderFromProto(m *BuildResult_Value) *BuildResult_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildResult_ValueBuilder{}
-	return b
-}
-
 // CanonicalRepoNameBuilder constructs message bonanza.model.analysis.CanonicalRepoName.
 type CanonicalRepoNameBuilder struct {
 	state uint8
@@ -2643,16 +2313,6 @@ func (b *CanonicalRepoNameBuilder) Build() protorecord.Built[CanonicalRepoNameVi
 // MarshalBinary marshals the message.
 func (b *CanonicalRepoNameBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewCanonicalRepoNameBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCanonicalRepoNameBuilderFromProto(m *CanonicalRepoName) *CanonicalRepoNameBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CanonicalRepoNameBuilder{}
-	return b
 }
 
 // CanonicalRepoName_KeyBuilder constructs message bonanza.model.analysis.CanonicalRepoName.Key.
@@ -2752,18 +2412,6 @@ func (b *CanonicalRepoName_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewCanonicalRepoName_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCanonicalRepoName_KeyBuilderFromProto(m *CanonicalRepoName_Key) *CanonicalRepoName_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CanonicalRepoName_KeyBuilder{}
-	b.f1 = m.GetFromCanonicalRepo()
-	b.f2 = m.GetToApparentRepo()
-	return b
-}
-
 // CanonicalRepoName_ValueBuilder constructs message bonanza.model.analysis.CanonicalRepoName.Value.
 type CanonicalRepoName_ValueBuilder struct {
 	f1    string
@@ -2836,17 +2484,6 @@ func (b *CanonicalRepoName_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewCanonicalRepoName_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCanonicalRepoName_ValueBuilderFromProto(m *CanonicalRepoName_Value) *CanonicalRepoName_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CanonicalRepoName_ValueBuilder{}
-	b.f1 = m.GetToCanonicalRepo()
-	return b
-}
-
 // CompatibleExecutionPlatformsBuilder constructs message bonanza.model.analysis.CompatibleExecutionPlatforms.
 type CompatibleExecutionPlatformsBuilder struct {
 	state uint8
@@ -2884,16 +2521,6 @@ func (b *CompatibleExecutionPlatformsBuilder) Build() protorecord.Built[Compatib
 // MarshalBinary marshals the message.
 func (b *CompatibleExecutionPlatformsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewCompatibleExecutionPlatformsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCompatibleExecutionPlatformsBuilderFromProto(m *CompatibleExecutionPlatforms) *CompatibleExecutionPlatformsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CompatibleExecutionPlatformsBuilder{}
-	return b
 }
 
 // CompatibleExecutionPlatforms_KeyBuilder constructs message bonanza.model.analysis.CompatibleExecutionPlatforms.Key.
@@ -2972,19 +2599,6 @@ func (b *CompatibleExecutionPlatforms_KeyBuilder) MarshalBinary() ([]byte, error
 	return protorecord.Marshal(b), nil
 }
 
-// NewCompatibleExecutionPlatforms_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCompatibleExecutionPlatforms_KeyBuilderFromProto(m *CompatibleExecutionPlatforms_Key) *CompatibleExecutionPlatforms_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CompatibleExecutionPlatforms_KeyBuilder{}
-	for _, element := range m.GetConstraints() {
-		b.AddConstraints(NewConstraintBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // CompatibleExecutionPlatforms_ValueBuilder constructs message bonanza.model.analysis.CompatibleExecutionPlatforms.Value.
 type CompatibleExecutionPlatforms_ValueBuilder struct {
 	f1    []protorecord.Built[ExecutionPlatformView]
@@ -3061,19 +2675,6 @@ func (b *CompatibleExecutionPlatforms_ValueBuilder) MarshalBinary() ([]byte, err
 	return protorecord.Marshal(b), nil
 }
 
-// NewCompatibleExecutionPlatforms_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCompatibleExecutionPlatforms_ValueBuilderFromProto(m *CompatibleExecutionPlatforms_Value) *CompatibleExecutionPlatforms_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CompatibleExecutionPlatforms_ValueBuilder{}
-	for _, element := range m.GetExecutionPlatforms() {
-		b.AddExecutionPlatforms(NewExecutionPlatformBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // CompatibleToolchainsForTypeBuilder constructs message bonanza.model.analysis.CompatibleToolchainsForType.
 type CompatibleToolchainsForTypeBuilder struct {
 	state uint8
@@ -3111,16 +2712,6 @@ func (b *CompatibleToolchainsForTypeBuilder) Build() protorecord.Built[Compatibl
 // MarshalBinary marshals the message.
 func (b *CompatibleToolchainsForTypeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewCompatibleToolchainsForTypeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCompatibleToolchainsForTypeBuilderFromProto(m *CompatibleToolchainsForType) *CompatibleToolchainsForTypeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CompatibleToolchainsForTypeBuilder{}
-	return b
 }
 
 // CompatibleToolchainsForType_KeyBuilder constructs message bonanza.model.analysis.CompatibleToolchainsForType.Key.
@@ -3226,20 +2817,6 @@ func (b *CompatibleToolchainsForType_KeyBuilder) MarshalBinary() ([]byte, error)
 	return protorecord.Marshal(b), nil
 }
 
-// NewCompatibleToolchainsForType_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCompatibleToolchainsForType_KeyBuilderFromProto(m *CompatibleToolchainsForType_Key) *CompatibleToolchainsForType_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CompatibleToolchainsForType_KeyBuilder{}
-	b.f1 = m.GetToolchainType()
-	if value := m.GetConfigurationReference(); value != nil {
-		b.SetConfigurationReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // CompatibleToolchainsForType_ValueBuilder constructs message bonanza.model.analysis.CompatibleToolchainsForType.Value.
 type CompatibleToolchainsForType_ValueBuilder struct {
 	f2    []protorecord.Built[RegisteredToolchainView]
@@ -3316,19 +2893,6 @@ func (b *CompatibleToolchainsForType_ValueBuilder) MarshalBinary() ([]byte, erro
 	return protorecord.Marshal(b), nil
 }
 
-// NewCompatibleToolchainsForType_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCompatibleToolchainsForType_ValueBuilderFromProto(m *CompatibleToolchainsForType_Value) *CompatibleToolchainsForType_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CompatibleToolchainsForType_ValueBuilder{}
-	for _, element := range m.GetToolchains() {
-		b.AddToolchains(NewRegisteredToolchainBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // CompiledBzlFileBuilder constructs message bonanza.model.analysis.CompiledBzlFile.
 type CompiledBzlFileBuilder struct {
 	state uint8
@@ -3366,16 +2930,6 @@ func (b *CompiledBzlFileBuilder) Build() protorecord.Built[CompiledBzlFileView] 
 // MarshalBinary marshals the message.
 func (b *CompiledBzlFileBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewCompiledBzlFileBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCompiledBzlFileBuilderFromProto(m *CompiledBzlFile) *CompiledBzlFileBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CompiledBzlFileBuilder{}
-	return b
 }
 
 // CompiledBzlFile_KeyBuilder constructs message bonanza.model.analysis.CompiledBzlFile.Key.
@@ -3478,18 +3032,6 @@ func (b *CompiledBzlFile_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewCompiledBzlFile_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCompiledBzlFile_KeyBuilderFromProto(m *CompiledBzlFile_Key) *CompiledBzlFile_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CompiledBzlFile_KeyBuilder{}
-	b.f1 = m.GetLabel()
-	b.f2 = m.GetBuiltinsModuleNames()
-	return b
-}
-
 // CompiledBzlFile_ValueBuilder constructs message bonanza.model.analysis.CompiledBzlFile.Value.
 type CompiledBzlFile_ValueBuilder struct {
 	f1    protorecord.Built[starlark.CompiledProgramView]
@@ -3568,19 +3110,6 @@ func (b *CompiledBzlFile_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewCompiledBzlFile_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCompiledBzlFile_ValueBuilderFromProto(m *CompiledBzlFile_Value) *CompiledBzlFile_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CompiledBzlFile_ValueBuilder{}
-	if value := m.GetCompiledProgram(); value != nil {
-		b.SetCompiledProgram(starlark.NewCompiledProgramBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // CompiledBzlFileGlobalBuilder constructs message bonanza.model.analysis.CompiledBzlFileGlobal.
 type CompiledBzlFileGlobalBuilder struct {
 	state uint8
@@ -3618,16 +3147,6 @@ func (b *CompiledBzlFileGlobalBuilder) Build() protorecord.Built[CompiledBzlFile
 // MarshalBinary marshals the message.
 func (b *CompiledBzlFileGlobalBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewCompiledBzlFileGlobalBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCompiledBzlFileGlobalBuilderFromProto(m *CompiledBzlFileGlobal) *CompiledBzlFileGlobalBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CompiledBzlFileGlobalBuilder{}
-	return b
 }
 
 // CompiledBzlFileGlobal_KeyBuilder constructs message bonanza.model.analysis.CompiledBzlFileGlobal.Key.
@@ -3700,17 +3219,6 @@ func (b *CompiledBzlFileGlobal_KeyBuilder) Build() protorecord.Built[CompiledBzl
 // MarshalBinary marshals the message.
 func (b *CompiledBzlFileGlobal_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewCompiledBzlFileGlobal_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCompiledBzlFileGlobal_KeyBuilderFromProto(m *CompiledBzlFileGlobal_Key) *CompiledBzlFileGlobal_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CompiledBzlFileGlobal_KeyBuilder{}
-	b.f1 = m.GetIdentifier()
-	return b
 }
 
 // CompiledBzlFileGlobal_ValueBuilder constructs message bonanza.model.analysis.CompiledBzlFileGlobal.Value.
@@ -3789,19 +3297,6 @@ func (b *CompiledBzlFileGlobal_ValueBuilder) Build() protorecord.Built[CompiledB
 // MarshalBinary marshals the message.
 func (b *CompiledBzlFileGlobal_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewCompiledBzlFileGlobal_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCompiledBzlFileGlobal_ValueBuilderFromProto(m *CompiledBzlFileGlobal_Value) *CompiledBzlFileGlobal_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CompiledBzlFileGlobal_ValueBuilder{}
-	if value := m.GetGlobal(); value != nil {
-		b.SetGlobal(starlark.NewValueBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // BuildSettingOverrideBuilder constructs message bonanza.model.analysis.BuildSettingOverride.
@@ -3912,22 +3407,6 @@ func (b *BuildSettingOverrideBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewBuildSettingOverrideBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildSettingOverrideBuilderFromProto(m *BuildSettingOverride) *BuildSettingOverrideBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildSettingOverrideBuilder{}
-	switch m.WhichLevel() {
-	case BuildSettingOverride_Leaf_case:
-		b.SetLeaf(protorecord.OrEmptyBuilder(NewBuildSettingOverride_LeafBuilderFromProto(m.GetLeaf())).Build())
-	case BuildSettingOverride_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewBuildSettingOverride_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
-}
-
 // BuildSettingOverride_LeafBuilder constructs message bonanza.model.analysis.BuildSettingOverride.Leaf.
 type BuildSettingOverride_LeafBuilder struct {
 	f1    string
@@ -4031,20 +3510,6 @@ func (b *BuildSettingOverride_LeafBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewBuildSettingOverride_LeafBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildSettingOverride_LeafBuilderFromProto(m *BuildSettingOverride_Leaf) *BuildSettingOverride_LeafBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildSettingOverride_LeafBuilder{}
-	b.f1 = m.GetLabel()
-	if value := m.GetValue(); value != nil {
-		b.SetValue(starlark.NewValueBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // BuildSettingOverride_ParentBuilder constructs message bonanza.model.analysis.BuildSettingOverride.Parent.
 type BuildSettingOverride_ParentBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -4146,20 +3611,6 @@ func (b *BuildSettingOverride_ParentBuilder) Build() protorecord.Built[BuildSett
 // MarshalBinary marshals the message.
 func (b *BuildSettingOverride_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewBuildSettingOverride_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildSettingOverride_ParentBuilderFromProto(m *BuildSettingOverride_Parent) *BuildSettingOverride_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildSettingOverride_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetFirstLabel()
-	return b
 }
 
 // ArgsBuilder constructs message bonanza.model.analysis.Args.
@@ -4270,22 +3721,6 @@ func (b *ArgsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewArgsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewArgsBuilderFromProto(m *Args) *ArgsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ArgsBuilder{}
-	switch m.WhichLevel() {
-	case Args_Leaf_case:
-		b.SetLeaf(protorecord.OrEmptyBuilder(NewArgs_LeafBuilderFromProto(m.GetLeaf())).Build())
-	case Args_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewArgs_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
-}
-
 // Args_ParentBuilder constructs message bonanza.model.analysis.Args.Parent.
 type Args_ParentBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -4362,19 +3797,6 @@ func (b *Args_ParentBuilder) Build() protorecord.Built[Args_ParentView] {
 // MarshalBinary marshals the message.
 func (b *Args_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewArgs_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewArgs_ParentBuilderFromProto(m *Args_Parent) *Args_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Args_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // Args_LeafBuilder constructs message bonanza.model.analysis.Args.Leaf.
@@ -4482,22 +3904,6 @@ func (b *Args_LeafBuilder) Build() protorecord.Built[Args_LeafView] {
 // MarshalBinary marshals the message.
 func (b *Args_LeafBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewArgs_LeafBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewArgs_LeafBuilderFromProto(m *Args_Leaf) *Args_LeafBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Args_LeafBuilder{}
-	for _, element := range m.GetAdds() {
-		b.AddAdds(NewArgs_Leaf_AddBuilderFromProto(element).Build())
-	}
-	if value := m.GetUseParamFile(); value != nil {
-		b.SetUseParamFile(NewArgs_Leaf_UseParamFileBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // Args_Leaf_AddBuilder constructs message bonanza.model.analysis.Args.Leaf.Add.
@@ -4608,22 +4014,6 @@ func (b *Args_Leaf_AddBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewArgs_Leaf_AddBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewArgs_Leaf_AddBuilderFromProto(m *Args_Leaf_Add) *Args_Leaf_AddBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Args_Leaf_AddBuilder{}
-	switch m.WhichLevel() {
-	case Args_Leaf_Add_Leaf_case:
-		b.SetLeaf(protorecord.OrEmptyBuilder(NewArgs_Leaf_Add_LeafBuilderFromProto(m.GetLeaf())).Build())
-	case Args_Leaf_Add_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewArgs_Leaf_Add_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
-}
-
 // Args_Leaf_Add_ParentBuilder constructs message bonanza.model.analysis.Args.Leaf.Add.Parent.
 type Args_Leaf_Add_ParentBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -4700,19 +4090,6 @@ func (b *Args_Leaf_Add_ParentBuilder) Build() protorecord.Built[Args_Leaf_Add_Pa
 // MarshalBinary marshals the message.
 func (b *Args_Leaf_Add_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewArgs_Leaf_Add_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewArgs_Leaf_Add_ParentBuilderFromProto(m *Args_Leaf_Add_Parent) *Args_Leaf_Add_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Args_Leaf_Add_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // Args_Leaf_Add_LeafBuilder constructs message bonanza.model.analysis.Args.Leaf.Add.Leaf.
@@ -5020,35 +4397,6 @@ func (b *Args_Leaf_Add_LeafBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewArgs_Leaf_Add_LeafBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewArgs_Leaf_Add_LeafBuilderFromProto(m *Args_Leaf_Add_Leaf) *Args_Leaf_Add_LeafBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Args_Leaf_Add_LeafBuilder{}
-	if m.HasStartWith() {
-		b.SetStartWith(m.GetStartWith())
-	}
-	if value := m.GetValues(); value != nil {
-		b.SetValues(starlark.NewValueBuilderFromProto(value).Build())
-	}
-	b.SetExpandDirectories(m.GetExpandDirectories())
-	if value := m.GetMapEach(); value != nil {
-		b.SetMapEach(starlark.NewFunctionBuilderFromProto(value).Build())
-	}
-	b.f5 = m.GetFormatEach()
-	b.SetOmitIfEmpty(m.GetOmitIfEmpty())
-	b.SetUniquify(m.GetUniquify())
-	switch m.WhichStyle() {
-	case Args_Leaf_Add_Leaf_Separate_case:
-		b.SetSeparate(protorecord.OrEmptyBuilder(NewArgs_Leaf_Add_Leaf_SeparateBuilderFromProto(m.GetSeparate())).Build())
-	case Args_Leaf_Add_Leaf_Joined_case:
-		b.SetJoined(protorecord.OrEmptyBuilder(NewArgs_Leaf_Add_Leaf_JoinedBuilderFromProto(m.GetJoined())).Build())
-	}
-	return b
-}
-
 // Args_Leaf_Add_Leaf_SeparateBuilder constructs message bonanza.model.analysis.Args.Leaf.Add.Leaf.Separate.
 type Args_Leaf_Add_Leaf_SeparateBuilder struct {
 	f1    string
@@ -5148,22 +4496,6 @@ func (b *Args_Leaf_Add_Leaf_SeparateBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewArgs_Leaf_Add_Leaf_SeparateBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewArgs_Leaf_Add_Leaf_SeparateBuilderFromProto(m *Args_Leaf_Add_Leaf_Separate) *Args_Leaf_Add_Leaf_SeparateBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Args_Leaf_Add_Leaf_SeparateBuilder{}
-	if m.HasBeforeEach() {
-		b.SetBeforeEach(m.GetBeforeEach())
-	}
-	if m.HasTerminateWith() {
-		b.SetTerminateWith(m.GetTerminateWith())
-	}
-	return b
-}
-
 // Args_Leaf_Add_Leaf_JoinedBuilder constructs message bonanza.model.analysis.Args.Leaf.Add.Leaf.Joined.
 type Args_Leaf_Add_Leaf_JoinedBuilder struct {
 	f1    string
@@ -5259,18 +4591,6 @@ func (b *Args_Leaf_Add_Leaf_JoinedBuilder) Build() protorecord.Built[Args_Leaf_A
 // MarshalBinary marshals the message.
 func (b *Args_Leaf_Add_Leaf_JoinedBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewArgs_Leaf_Add_Leaf_JoinedBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewArgs_Leaf_Add_Leaf_JoinedBuilderFromProto(m *Args_Leaf_Add_Leaf_Joined) *Args_Leaf_Add_Leaf_JoinedBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Args_Leaf_Add_Leaf_JoinedBuilder{}
-	b.f1 = m.GetJoinWith()
-	b.f2 = m.GetFormatJoined()
-	return b
 }
 
 // Args_Leaf_UseParamFileBuilder constructs message bonanza.model.analysis.Args.Leaf.UseParamFile.
@@ -5398,19 +4718,6 @@ func (b *Args_Leaf_UseParamFileBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewArgs_Leaf_UseParamFileBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewArgs_Leaf_UseParamFileBuilderFromProto(m *Args_Leaf_UseParamFile) *Args_Leaf_UseParamFileBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Args_Leaf_UseParamFileBuilder{}
-	b.f1 = m.GetFormat()
-	b.f2 = m.GetParamFileArg()
-	b.SetUseAlways(m.GetUseAlways())
-	return b
-}
-
 // FilesToRunProviderBuilder constructs message bonanza.model.analysis.FilesToRunProvider.
 type FilesToRunProviderBuilder struct {
 	oneofLevelPayload protorecord.BuiltPayload
@@ -5519,22 +4826,6 @@ func (b *FilesToRunProviderBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewFilesToRunProviderBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFilesToRunProviderBuilderFromProto(m *FilesToRunProvider) *FilesToRunProviderBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FilesToRunProviderBuilder{}
-	switch m.WhichLevel() {
-	case FilesToRunProvider_Leaf_case:
-		b.SetLeaf(protorecord.OrEmptyBuilder(NewFilesToRunProvider_LeafBuilderFromProto(m.GetLeaf())).Build())
-	case FilesToRunProvider_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewFilesToRunProvider_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
-}
-
 // FilesToRunProvider_ParentBuilder constructs message bonanza.model.analysis.FilesToRunProvider.Parent.
 type FilesToRunProvider_ParentBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -5611,19 +4902,6 @@ func (b *FilesToRunProvider_ParentBuilder) Build() protorecord.Built[FilesToRunP
 // MarshalBinary marshals the message.
 func (b *FilesToRunProvider_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFilesToRunProvider_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFilesToRunProvider_ParentBuilderFromProto(m *FilesToRunProvider_Parent) *FilesToRunProvider_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FilesToRunProvider_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // FilesToRunProvider_LeafBuilder constructs message bonanza.model.analysis.FilesToRunProvider.Leaf.
@@ -5789,28 +5067,6 @@ func (b *FilesToRunProvider_LeafBuilder) Build() protorecord.Built[FilesToRunPro
 // MarshalBinary marshals the message.
 func (b *FilesToRunProvider_LeafBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFilesToRunProvider_LeafBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFilesToRunProvider_LeafBuilderFromProto(m *FilesToRunProvider_Leaf) *FilesToRunProvider_LeafBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FilesToRunProvider_LeafBuilder{}
-	if value := m.GetExecutable(); value != nil {
-		b.SetExecutable(starlark.NewFileBuilderFromProto(value).Build())
-	}
-	for _, element := range m.GetRunfilesFiles() {
-		b.AddRunfilesFiles(starlark.NewList_ElementBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetRunfilesSymlinks() {
-		b.AddRunfilesSymlinks(starlark.NewList_ElementBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetRunfilesRootSymlinks() {
-		b.AddRunfilesRootSymlinks(starlark.NewList_ElementBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // TargetActionDefinitionBuilder constructs message bonanza.model.analysis.TargetActionDefinition.
@@ -6089,36 +5345,6 @@ func (b *TargetActionDefinitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetActionDefinitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetActionDefinitionBuilderFromProto(m *TargetActionDefinition) *TargetActionDefinitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetActionDefinitionBuilder{}
-	for _, element := range m.GetInputs() {
-		b.AddInputs(starlark.NewList_ElementBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetTools() {
-		b.AddTools(NewFilesToRunProviderBuilderFromProto(element).Build())
-	}
-	b.f3 = m.GetPlatformPkixPublicKey()
-	for _, element := range m.GetArguments() {
-		b.AddArguments(NewArgsBuilderFromProto(element).Build())
-	}
-	if value := m.GetOutputPathPattern(); value != nil {
-		b.SetOutputPathPattern(command.NewPathPatternBuilderFromProto(value).Build())
-	}
-	for _, element := range m.GetInitialOutputDirectory() {
-		b.AddInitialOutputDirectory(filesystem.NewDirectoryEntryBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetEnv() {
-		b.AddEnv(command.NewEnvironmentVariableList_ElementBuilderFromProto(element).Build())
-	}
-	b.SetUseDefaultShellEnv(m.GetUseDefaultShellEnv())
-	return b
-}
-
 // TargetOutputDefinitionBuilder constructs message bonanza.model.analysis.TargetOutputDefinition.
 type TargetOutputDefinitionBuilder struct {
 	oneofSourceBytes   []byte
@@ -6291,28 +5517,6 @@ func (b *TargetOutputDefinitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetOutputDefinitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetOutputDefinitionBuilderFromProto(m *TargetOutputDefinition) *TargetOutputDefinitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetOutputDefinitionBuilder{}
-	switch m.WhichSource() {
-	case TargetOutputDefinition_ActionId_case:
-		b.SetActionId(m.GetActionId())
-	case TargetOutputDefinition_ExpandTemplate_case:
-		b.SetExpandTemplate(protorecord.OrEmptyBuilder(NewTargetOutputDefinition_ExpandTemplateBuilderFromProto(m.GetExpandTemplate())).Build())
-	case TargetOutputDefinition_StaticPackageDirectory_case:
-		b.SetStaticPackageDirectory(protorecord.OrEmptyBuilder(NewTargetOutputDefinition_StaticPackageDirectoryBuilderFromProto(m.GetStaticPackageDirectory())).Build())
-	case TargetOutputDefinition_Symlink_case:
-		b.SetSymlink(protorecord.OrEmptyBuilder(NewTargetOutputDefinition_SymlinkBuilderFromProto(m.GetSymlink())).Build())
-	case TargetOutputDefinition_Write_case:
-		b.SetWrite(protorecord.OrEmptyBuilder(NewTargetOutputDefinition_WriteBuilderFromProto(m.GetWrite())).Build())
-	}
-	return b
-}
-
 // TargetOutputDefinition_StaticPackageDirectoryBuilder constructs message bonanza.model.analysis.TargetOutputDefinition.StaticPackageDirectory.
 type TargetOutputDefinition_StaticPackageDirectoryBuilder struct {
 	f1    []protorecord.Built[filesystem.DirectoryEntryView]
@@ -6387,19 +5591,6 @@ func (b *TargetOutputDefinition_StaticPackageDirectoryBuilder) Build() protoreco
 // MarshalBinary marshals the message.
 func (b *TargetOutputDefinition_StaticPackageDirectoryBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTargetOutputDefinition_StaticPackageDirectoryBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetOutputDefinition_StaticPackageDirectoryBuilderFromProto(m *TargetOutputDefinition_StaticPackageDirectory) *TargetOutputDefinition_StaticPackageDirectoryBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetOutputDefinition_StaticPackageDirectoryBuilder{}
-	for _, element := range m.GetEntries() {
-		b.AddEntries(filesystem.NewDirectoryEntryBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // TargetOutputDefinition_ExpandTemplateBuilder constructs message bonanza.model.analysis.TargetOutputDefinition.ExpandTemplate.
@@ -6537,23 +5728,6 @@ func (b *TargetOutputDefinition_ExpandTemplateBuilder) MarshalBinary() ([]byte, 
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetOutputDefinition_ExpandTemplateBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetOutputDefinition_ExpandTemplateBuilderFromProto(m *TargetOutputDefinition_ExpandTemplate) *TargetOutputDefinition_ExpandTemplateBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetOutputDefinition_ExpandTemplateBuilder{}
-	if value := m.GetTemplate(); value != nil {
-		b.SetTemplate(starlark.NewFileBuilderFromProto(value).Build())
-	}
-	b.SetIsExecutable(m.GetIsExecutable())
-	for _, element := range m.GetSubstitutions() {
-		b.AddSubstitutions(NewTargetOutputDefinition_ExpandTemplate_SubstitutionBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder constructs message bonanza.model.analysis.TargetOutputDefinition.ExpandTemplate.Substitution.
 type TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder struct {
 	f1    []byte
@@ -6649,18 +5823,6 @@ func (b *TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder) Build() prot
 // MarshalBinary marshals the message.
 func (b *TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTargetOutputDefinition_ExpandTemplate_SubstitutionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetOutputDefinition_ExpandTemplate_SubstitutionBuilderFromProto(m *TargetOutputDefinition_ExpandTemplate_Substitution) *TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder{}
-	b.f1 = m.GetNeedle()
-	b.f2 = m.GetReplacement()
-	return b
 }
 
 // TargetOutputDefinition_SymlinkBuilder constructs message bonanza.model.analysis.TargetOutputDefinition.Symlink.
@@ -6769,20 +5931,6 @@ func (b *TargetOutputDefinition_SymlinkBuilder) MarshalBinary() ([]byte, error) 
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetOutputDefinition_SymlinkBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetOutputDefinition_SymlinkBuilderFromProto(m *TargetOutputDefinition_Symlink) *TargetOutputDefinition_SymlinkBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetOutputDefinition_SymlinkBuilder{}
-	if value := m.GetTarget(); value != nil {
-		b.SetTarget(starlark.NewFileBuilderFromProto(value).Build())
-	}
-	b.SetIsExecutable(m.GetIsExecutable())
-	return b
-}
-
 // TargetOutputDefinition_WriteBuilder constructs message bonanza.model.analysis.TargetOutputDefinition.Write.
 type TargetOutputDefinition_WriteBuilder struct {
 	f1    protorecord.Built[Args_LeafView]
@@ -6889,20 +6037,6 @@ func (b *TargetOutputDefinition_WriteBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetOutputDefinition_WriteBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetOutputDefinition_WriteBuilderFromProto(m *TargetOutputDefinition_Write) *TargetOutputDefinition_WriteBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetOutputDefinition_WriteBuilder{}
-	if value := m.GetContent(); value != nil {
-		b.SetContent(NewArgs_LeafBuilderFromProto(value).Build())
-	}
-	b.SetIsExecutable(m.GetIsExecutable())
-	return b
-}
-
 // LabelAttrAspectsBuilder constructs message bonanza.model.analysis.LabelAttrAspects.
 type LabelAttrAspectsBuilder struct {
 	state uint8
@@ -6940,16 +6074,6 @@ func (b *LabelAttrAspectsBuilder) Build() protorecord.Built[LabelAttrAspectsView
 // MarshalBinary marshals the message.
 func (b *LabelAttrAspectsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewLabelAttrAspectsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewLabelAttrAspectsBuilderFromProto(m *LabelAttrAspects) *LabelAttrAspectsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &LabelAttrAspectsBuilder{}
-	return b
 }
 
 // LabelAttrAspects_KeyBuilder constructs message bonanza.model.analysis.LabelAttrAspects.Key.
@@ -7027,17 +6151,6 @@ func (b *LabelAttrAspects_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewLabelAttrAspects_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewLabelAttrAspects_KeyBuilderFromProto(m *LabelAttrAspects_Key) *LabelAttrAspects_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &LabelAttrAspects_KeyBuilder{}
-	b.f1 = m.GetAspectIdentifiers()
-	return b
-}
-
 // LabelAttrAspects_ValueBuilder constructs message bonanza.model.analysis.LabelAttrAspects.Value.
 type LabelAttrAspects_ValueBuilder struct {
 	f1    []protorecord.Built[LabelAttrAspects_Value_AspectView]
@@ -7112,19 +6225,6 @@ func (b *LabelAttrAspects_ValueBuilder) Build() protorecord.Built[LabelAttrAspec
 // MarshalBinary marshals the message.
 func (b *LabelAttrAspects_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewLabelAttrAspects_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewLabelAttrAspects_ValueBuilderFromProto(m *LabelAttrAspects_Value) *LabelAttrAspects_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &LabelAttrAspects_ValueBuilder{}
-	for _, element := range m.GetAspects() {
-		b.AddAspects(NewLabelAttrAspects_Value_AspectBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // LabelAttrAspects_Value_AspectBuilder constructs message bonanza.model.analysis.LabelAttrAspects.Value.Aspect.
@@ -7228,20 +6328,6 @@ func (b *LabelAttrAspects_Value_AspectBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewLabelAttrAspects_Value_AspectBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewLabelAttrAspects_Value_AspectBuilderFromProto(m *LabelAttrAspects_Value_Aspect) *LabelAttrAspects_Value_AspectBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &LabelAttrAspects_Value_AspectBuilder{}
-	b.f1 = m.GetIdentifier()
-	for _, element := range m.GetPublicAttrs() {
-		b.AddPublicAttrs(starlark.NewNamedAttrBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // AspectChainBuilder constructs message bonanza.model.analysis.AspectChain.
 type AspectChainBuilder struct {
 	state uint8
@@ -7279,16 +6365,6 @@ func (b *AspectChainBuilder) Build() protorecord.Built[AspectChainView] {
 // MarshalBinary marshals the message.
 func (b *AspectChainBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewAspectChainBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAspectChainBuilderFromProto(m *AspectChain) *AspectChainBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &AspectChainBuilder{}
-	return b
 }
 
 // AspectChain_KeyBuilder constructs message bonanza.model.analysis.AspectChain.Key.
@@ -7364,17 +6440,6 @@ func (b *AspectChain_KeyBuilder) Build() protorecord.Built[AspectChain_KeyView] 
 // MarshalBinary marshals the message.
 func (b *AspectChain_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewAspectChain_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAspectChain_KeyBuilderFromProto(m *AspectChain_Key) *AspectChain_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &AspectChain_KeyBuilder{}
-	b.f1 = m.GetAspectIdentifiers()
-	return b
 }
 
 // AspectChain_ValueBuilder constructs message bonanza.model.analysis.AspectChain.Value.
@@ -7540,23 +6605,6 @@ func (b *AspectChain_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewAspectChain_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAspectChain_ValueBuilderFromProto(m *AspectChain_Value) *AspectChain_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &AspectChain_ValueBuilder{}
-	b.f1 = m.GetVisibleAspectIndices()
-	if value := m.GetAttrPropagatingAspects(); value != nil {
-		b.SetAttrPropagatingAspects(NewAspectChain_Value_PropagatingAspectsBuilderFromProto(value).Build())
-	}
-	if value := m.GetToolchainPropagatingAspects(); value != nil {
-		b.SetToolchainPropagatingAspects(NewAspectChain_Value_PropagatingAspectsBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // AspectChain_Value_PropagatingAspectsBuilder constructs message bonanza.model.analysis.AspectChain.Value.PropagatingAspects.
 type AspectChain_Value_PropagatingAspectsBuilder struct {
 	f1    []uint32
@@ -7687,20 +6735,6 @@ func (b *AspectChain_Value_PropagatingAspectsBuilder) MarshalBinary() ([]byte, e
 	return protorecord.Marshal(b), nil
 }
 
-// NewAspectChain_Value_PropagatingAspectsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAspectChain_Value_PropagatingAspectsBuilderFromProto(m *AspectChain_Value_PropagatingAspects) *AspectChain_Value_PropagatingAspectsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &AspectChain_Value_PropagatingAspectsBuilder{}
-	b.f1 = m.GetAllAspectIndices()
-	for _, element := range m.GetEdges() {
-		b.AddEdges(NewAspectChain_Value_PropagatingAspects_EdgeBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // AspectChain_Value_PropagatingAspects_EdgeBuilder constructs message bonanza.model.analysis.AspectChain.Value.PropagatingAspects.Edge.
 type AspectChain_Value_PropagatingAspects_EdgeBuilder struct {
 	f1    string
@@ -7827,18 +6861,6 @@ func (b *AspectChain_Value_PropagatingAspects_EdgeBuilder) MarshalBinary() ([]by
 	return protorecord.Marshal(b), nil
 }
 
-// NewAspectChain_Value_PropagatingAspects_EdgeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAspectChain_Value_PropagatingAspects_EdgeBuilderFromProto(m *AspectChain_Value_PropagatingAspects_Edge) *AspectChain_Value_PropagatingAspects_EdgeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &AspectChain_Value_PropagatingAspects_EdgeBuilder{}
-	b.f1 = m.GetName()
-	b.f2 = m.GetAspectIndices()
-	return b
-}
-
 // GeneratingRuleAspectsBuilder constructs message bonanza.model.analysis.GeneratingRuleAspects.
 type GeneratingRuleAspectsBuilder struct {
 	state uint8
@@ -7876,16 +6898,6 @@ func (b *GeneratingRuleAspectsBuilder) Build() protorecord.Built[GeneratingRuleA
 // MarshalBinary marshals the message.
 func (b *GeneratingRuleAspectsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewGeneratingRuleAspectsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewGeneratingRuleAspectsBuilderFromProto(m *GeneratingRuleAspects) *GeneratingRuleAspectsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &GeneratingRuleAspectsBuilder{}
-	return b
 }
 
 // GeneratingRuleAspects_KeyBuilder constructs message bonanza.model.analysis.GeneratingRuleAspects.Key.
@@ -7961,17 +6973,6 @@ func (b *GeneratingRuleAspects_KeyBuilder) Build() protorecord.Built[GeneratingR
 // MarshalBinary marshals the message.
 func (b *GeneratingRuleAspects_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewGeneratingRuleAspects_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewGeneratingRuleAspects_KeyBuilderFromProto(m *GeneratingRuleAspects_Key) *GeneratingRuleAspects_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &GeneratingRuleAspects_KeyBuilder{}
-	b.f1 = m.GetAspectIdentifiers()
-	return b
 }
 
 // GeneratingRuleAspects_ValueBuilder constructs message bonanza.model.analysis.GeneratingRuleAspects.Value.
@@ -8075,17 +7076,6 @@ func (b *GeneratingRuleAspects_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewGeneratingRuleAspects_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewGeneratingRuleAspects_ValueBuilderFromProto(m *GeneratingRuleAspects_Value) *GeneratingRuleAspects_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &GeneratingRuleAspects_ValueBuilder{}
-	b.f1 = m.GetAspectIndices()
-	return b
-}
-
 // ConfiguredTargetBuilder constructs message bonanza.model.analysis.ConfiguredTarget.
 type ConfiguredTargetBuilder struct {
 	state uint8
@@ -8123,16 +7113,6 @@ func (b *ConfiguredTargetBuilder) Build() protorecord.Built[ConfiguredTargetView
 // MarshalBinary marshals the message.
 func (b *ConfiguredTargetBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewConfiguredTargetBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredTargetBuilderFromProto(m *ConfiguredTarget) *ConfiguredTargetBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredTargetBuilder{}
-	return b
 }
 
 // ConfiguredTarget_KeyBuilder constructs message bonanza.model.analysis.ConfiguredTarget.Key.
@@ -8236,20 +7216,6 @@ func (b *ConfiguredTarget_KeyBuilder) Build() protorecord.Built[ConfiguredTarget
 // MarshalBinary marshals the message.
 func (b *ConfiguredTarget_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewConfiguredTarget_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredTarget_KeyBuilderFromProto(m *ConfiguredTarget_Key) *ConfiguredTarget_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredTarget_KeyBuilder{}
-	b.f1 = m.GetLabel()
-	if value := m.GetVariant(); value != nil {
-		b.SetVariant(starlark.NewTargetVariantBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // ConfiguredTarget_ValueBuilder constructs message bonanza.model.analysis.ConfiguredTarget.Value.
@@ -8414,26 +7380,6 @@ func (b *ConfiguredTarget_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewConfiguredTarget_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredTarget_ValueBuilderFromProto(m *ConfiguredTarget_Value) *ConfiguredTarget_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredTarget_ValueBuilder{}
-	for _, element := range m.GetProviderInstances() {
-		b.AddProviderInstances(starlark.NewStructBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetOutputs() {
-		b.AddOutputs(NewConfiguredTarget_Value_OutputBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetActions() {
-		b.AddActions(NewConfiguredTarget_Value_ActionBuilderFromProto(element).Build())
-	}
-	b.SetIsFileTarget(m.GetIsFileTarget())
-	return b
-}
-
 // ConfiguredTarget_Value_OutputBuilder constructs message bonanza.model.analysis.ConfiguredTarget.Value.Output.
 type ConfiguredTarget_Value_OutputBuilder struct {
 	oneofLevelPayload protorecord.BuiltPayload
@@ -8542,22 +7488,6 @@ func (b *ConfiguredTarget_Value_OutputBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewConfiguredTarget_Value_OutputBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredTarget_Value_OutputBuilderFromProto(m *ConfiguredTarget_Value_Output) *ConfiguredTarget_Value_OutputBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredTarget_Value_OutputBuilder{}
-	switch m.WhichLevel() {
-	case ConfiguredTarget_Value_Output_Leaf_case:
-		b.SetLeaf(protorecord.OrEmptyBuilder(NewConfiguredTarget_Value_Output_LeafBuilderFromProto(m.GetLeaf())).Build())
-	case ConfiguredTarget_Value_Output_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewConfiguredTarget_Value_Output_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
-}
-
 // ConfiguredTarget_Value_Output_ParentBuilder constructs message bonanza.model.analysis.ConfiguredTarget.Value.Output.Parent.
 type ConfiguredTarget_Value_Output_ParentBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -8661,20 +7591,6 @@ func (b *ConfiguredTarget_Value_Output_ParentBuilder) MarshalBinary() ([]byte, e
 	return protorecord.Marshal(b), nil
 }
 
-// NewConfiguredTarget_Value_Output_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredTarget_Value_Output_ParentBuilderFromProto(m *ConfiguredTarget_Value_Output_Parent) *ConfiguredTarget_Value_Output_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredTarget_Value_Output_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetFirstPackageRelativePath()
-	return b
-}
-
 // ConfiguredTarget_Value_Output_LeafBuilder constructs message bonanza.model.analysis.ConfiguredTarget.Value.Output.Leaf.
 type ConfiguredTarget_Value_Output_LeafBuilder struct {
 	f1    string
@@ -8776,20 +7692,6 @@ func (b *ConfiguredTarget_Value_Output_LeafBuilder) Build() protorecord.Built[Co
 // MarshalBinary marshals the message.
 func (b *ConfiguredTarget_Value_Output_LeafBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewConfiguredTarget_Value_Output_LeafBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredTarget_Value_Output_LeafBuilderFromProto(m *ConfiguredTarget_Value_Output_Leaf) *ConfiguredTarget_Value_Output_LeafBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredTarget_Value_Output_LeafBuilder{}
-	b.f1 = m.GetPackageRelativePath()
-	if value := m.GetDefinition(); value != nil {
-		b.SetDefinition(NewTargetOutputDefinitionBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // ConfiguredTarget_Value_ActionBuilder constructs message bonanza.model.analysis.ConfiguredTarget.Value.Action.
@@ -8900,22 +7802,6 @@ func (b *ConfiguredTarget_Value_ActionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewConfiguredTarget_Value_ActionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredTarget_Value_ActionBuilderFromProto(m *ConfiguredTarget_Value_Action) *ConfiguredTarget_Value_ActionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredTarget_Value_ActionBuilder{}
-	switch m.WhichLevel() {
-	case ConfiguredTarget_Value_Action_Leaf_case:
-		b.SetLeaf(protorecord.OrEmptyBuilder(NewConfiguredTarget_Value_Action_LeafBuilderFromProto(m.GetLeaf())).Build())
-	case ConfiguredTarget_Value_Action_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewConfiguredTarget_Value_Action_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
-}
-
 // ConfiguredTarget_Value_Action_ParentBuilder constructs message bonanza.model.analysis.ConfiguredTarget.Value.Action.Parent.
 type ConfiguredTarget_Value_Action_ParentBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -9017,20 +7903,6 @@ func (b *ConfiguredTarget_Value_Action_ParentBuilder) Build() protorecord.Built[
 // MarshalBinary marshals the message.
 func (b *ConfiguredTarget_Value_Action_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewConfiguredTarget_Value_Action_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredTarget_Value_Action_ParentBuilderFromProto(m *ConfiguredTarget_Value_Action_Parent) *ConfiguredTarget_Value_Action_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredTarget_Value_Action_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetFirstId()
-	return b
 }
 
 // ConfiguredTarget_Value_Action_LeafBuilder constructs message bonanza.model.analysis.ConfiguredTarget.Value.Action.Leaf.
@@ -9136,20 +8008,6 @@ func (b *ConfiguredTarget_Value_Action_LeafBuilder) MarshalBinary() ([]byte, err
 	return protorecord.Marshal(b), nil
 }
 
-// NewConfiguredTarget_Value_Action_LeafBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredTarget_Value_Action_LeafBuilderFromProto(m *ConfiguredTarget_Value_Action_Leaf) *ConfiguredTarget_Value_Action_LeafBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredTarget_Value_Action_LeafBuilder{}
-	b.f1 = m.GetId()
-	if value := m.GetDefinition(); value != nil {
-		b.SetDefinition(NewTargetActionDefinitionBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // ConfiguredLabelAttrBuilder constructs message bonanza.model.analysis.ConfiguredLabelAttr.
 type ConfiguredLabelAttrBuilder struct {
 	f1    []protorecord.Built[ConfiguredLabelAttr_EntryView]
@@ -9252,20 +8110,6 @@ func (b *ConfiguredLabelAttrBuilder) Build() protorecord.Built[ConfiguredLabelAt
 // MarshalBinary marshals the message.
 func (b *ConfiguredLabelAttrBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewConfiguredLabelAttrBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredLabelAttrBuilderFromProto(m *ConfiguredLabelAttr) *ConfiguredLabelAttrBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredLabelAttrBuilder{}
-	for _, element := range m.GetEntries() {
-		b.AddEntries(NewConfiguredLabelAttr_EntryBuilderFromProto(element).Build())
-	}
-	b.SetDefaultValueLabelsResolved(m.GetDefaultValueLabelsResolved())
-	return b
 }
 
 // ConfiguredLabelAttr_EntryBuilder constructs message bonanza.model.analysis.ConfiguredLabelAttr.Entry.
@@ -9399,21 +8243,6 @@ func (b *ConfiguredLabelAttr_EntryBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewConfiguredLabelAttr_EntryBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredLabelAttr_EntryBuilderFromProto(m *ConfiguredLabelAttr_Entry) *ConfiguredLabelAttr_EntryBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredLabelAttr_EntryBuilder{}
-	b.f1 = m.GetKey()
-	if value := m.GetOutputConfigurationReference(); value != nil {
-		b.SetOutputConfigurationReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.f3 = m.GetResolvedLabels()
-	return b
-}
-
 // ConfiguredExecGroupBuilder constructs message bonanza.model.analysis.ConfiguredExecGroup.
 type ConfiguredExecGroupBuilder struct {
 	f1    []string
@@ -9539,19 +8368,6 @@ func (b *ConfiguredExecGroupBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewConfiguredExecGroupBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredExecGroupBuilderFromProto(m *ConfiguredExecGroup) *ConfiguredExecGroupBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredExecGroupBuilder{}
-	b.f1 = m.GetToolchainIdentifiers()
-	b.f2 = m.GetPlatformLabel()
-	b.f3 = m.GetPlatformPkixPublicKey()
-	return b
-}
-
 // ConfiguredSubruleBuilder constructs message bonanza.model.analysis.ConfiguredSubrule.
 type ConfiguredSubruleBuilder struct {
 	f1    string
@@ -9651,20 +8467,6 @@ func (b *ConfiguredSubruleBuilder) Build() protorecord.Built[ConfiguredSubruleVi
 // MarshalBinary marshals the message.
 func (b *ConfiguredSubruleBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewConfiguredSubruleBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredSubruleBuilderFromProto(m *ConfiguredSubrule) *ConfiguredSubruleBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredSubruleBuilder{}
-	b.f1 = m.GetIdentifier()
-	for _, element := range m.GetAttrs() {
-		b.AddAttrs(NewConfiguredLabelAttrBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // IndexedConfiguredLabelAttrBuilder constructs message bonanza.model.analysis.IndexedConfiguredLabelAttr.
@@ -9770,20 +8572,6 @@ func (b *IndexedConfiguredLabelAttrBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewIndexedConfiguredLabelAttrBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewIndexedConfiguredLabelAttrBuilderFromProto(m *IndexedConfiguredLabelAttr) *IndexedConfiguredLabelAttrBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &IndexedConfiguredLabelAttrBuilder{}
-	b.f1 = m.GetAttrIndex()
-	if value := m.GetConfigured(); value != nil {
-		b.SetConfigured(NewConfiguredLabelAttrBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // ConfiguredRuleBuilder constructs message bonanza.model.analysis.ConfiguredRule.
 type ConfiguredRuleBuilder struct {
 	state uint8
@@ -9821,16 +8609,6 @@ func (b *ConfiguredRuleBuilder) Build() protorecord.Built[ConfiguredRuleView] {
 // MarshalBinary marshals the message.
 func (b *ConfiguredRuleBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewConfiguredRuleBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredRuleBuilderFromProto(m *ConfiguredRule) *ConfiguredRuleBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredRuleBuilder{}
-	return b
 }
 
 // ConfiguredRule_KeyBuilder constructs message bonanza.model.analysis.ConfiguredRule.Key.
@@ -9934,20 +8712,6 @@ func (b *ConfiguredRule_KeyBuilder) Build() protorecord.Built[ConfiguredRule_Key
 // MarshalBinary marshals the message.
 func (b *ConfiguredRule_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewConfiguredRule_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredRule_KeyBuilderFromProto(m *ConfiguredRule_Key) *ConfiguredRule_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredRule_KeyBuilder{}
-	b.f1 = m.GetIdentifier()
-	if value := m.GetConfigurationReference(); value != nil {
-		b.SetConfigurationReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // ConfiguredRule_ValueBuilder constructs message bonanza.model.analysis.ConfiguredRule.Value.
@@ -10084,25 +8848,6 @@ func (b *ConfiguredRule_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewConfiguredRule_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredRule_ValueBuilderFromProto(m *ConfiguredRule_Value) *ConfiguredRule_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredRule_ValueBuilder{}
-	for _, element := range m.GetExecGroups() {
-		b.AddExecGroups(NewConfiguredExecGroupBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetSubrules() {
-		b.AddSubrules(NewConfiguredSubruleBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetLabelAttrs() {
-		b.AddLabelAttrs(NewIndexedConfiguredLabelAttrBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // ConfiguredRuleUsageBuilder constructs message bonanza.model.analysis.ConfiguredRuleUsage.
 type ConfiguredRuleUsageBuilder struct {
 	state uint8
@@ -10140,16 +8885,6 @@ func (b *ConfiguredRuleUsageBuilder) Build() protorecord.Built[ConfiguredRuleUsa
 // MarshalBinary marshals the message.
 func (b *ConfiguredRuleUsageBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewConfiguredRuleUsageBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredRuleUsageBuilderFromProto(m *ConfiguredRuleUsage) *ConfiguredRuleUsageBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredRuleUsageBuilder{}
-	return b
 }
 
 // ConfiguredRuleUsage_KeyBuilder constructs message bonanza.model.analysis.ConfiguredRuleUsage.Key.
@@ -10309,21 +9044,6 @@ func (b *ConfiguredRuleUsage_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewConfiguredRuleUsage_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredRuleUsage_KeyBuilderFromProto(m *ConfiguredRuleUsage_Key) *ConfiguredRuleUsage_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredRuleUsage_KeyBuilder{}
-	b.f1 = m.GetIdentifier()
-	if value := m.GetConfigurationReference(); value != nil {
-		b.SetConfigurationReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.f3 = m.GetExplicitPublicAttrIndices()
-	return b
-}
-
 // ConfiguredRuleUsage_ValueBuilder constructs message bonanza.model.analysis.ConfiguredRuleUsage.Value.
 type ConfiguredRuleUsage_ValueBuilder struct {
 	f1    []protorecord.Built[IndexedConfiguredLabelAttrView]
@@ -10400,19 +9120,6 @@ func (b *ConfiguredRuleUsage_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewConfiguredRuleUsage_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredRuleUsage_ValueBuilderFromProto(m *ConfiguredRuleUsage_Value) *ConfiguredRuleUsage_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredRuleUsage_ValueBuilder{}
-	for _, element := range m.GetLabelAttrs() {
-		b.AddLabelAttrs(NewIndexedConfiguredLabelAttrBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // ConfiguredAspectBuilder constructs message bonanza.model.analysis.ConfiguredAspect.
 type ConfiguredAspectBuilder struct {
 	state uint8
@@ -10450,16 +9157,6 @@ func (b *ConfiguredAspectBuilder) Build() protorecord.Built[ConfiguredAspectView
 // MarshalBinary marshals the message.
 func (b *ConfiguredAspectBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewConfiguredAspectBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredAspectBuilderFromProto(m *ConfiguredAspect) *ConfiguredAspectBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredAspectBuilder{}
-	return b
 }
 
 // ConfiguredAspect_KeyBuilder constructs message bonanza.model.analysis.ConfiguredAspect.Key.
@@ -10563,20 +9260,6 @@ func (b *ConfiguredAspect_KeyBuilder) Build() protorecord.Built[ConfiguredAspect
 // MarshalBinary marshals the message.
 func (b *ConfiguredAspect_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewConfiguredAspect_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredAspect_KeyBuilderFromProto(m *ConfiguredAspect_Key) *ConfiguredAspect_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredAspect_KeyBuilder{}
-	b.f1 = m.GetIdentifier()
-	if value := m.GetConfigurationReference(); value != nil {
-		b.SetConfigurationReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // ConfiguredAspect_ValueBuilder constructs message bonanza.model.analysis.ConfiguredAspect.Value.
@@ -10713,25 +9396,6 @@ func (b *ConfiguredAspect_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewConfiguredAspect_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConfiguredAspect_ValueBuilderFromProto(m *ConfiguredAspect_Value) *ConfiguredAspect_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConfiguredAspect_ValueBuilder{}
-	for _, element := range m.GetExecGroups() {
-		b.AddExecGroups(NewConfiguredExecGroupBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetSubrules() {
-		b.AddSubrules(NewConfiguredSubruleBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetLabelAttrs() {
-		b.AddLabelAttrs(NewIndexedConfiguredLabelAttrBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // RuleUsageIncomingEdgeTransitionBuilder constructs message bonanza.model.analysis.RuleUsageIncomingEdgeTransition.
 type RuleUsageIncomingEdgeTransitionBuilder struct {
 	state uint8
@@ -10769,16 +9433,6 @@ func (b *RuleUsageIncomingEdgeTransitionBuilder) Build() protorecord.Built[RuleU
 // MarshalBinary marshals the message.
 func (b *RuleUsageIncomingEdgeTransitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRuleUsageIncomingEdgeTransitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRuleUsageIncomingEdgeTransitionBuilderFromProto(m *RuleUsageIncomingEdgeTransition) *RuleUsageIncomingEdgeTransitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RuleUsageIncomingEdgeTransitionBuilder{}
-	return b
 }
 
 // RuleUsageIncomingEdgeTransition_KeyBuilder constructs message bonanza.model.analysis.RuleUsageIncomingEdgeTransition.Key.
@@ -10938,21 +9592,6 @@ func (b *RuleUsageIncomingEdgeTransition_KeyBuilder) MarshalBinary() ([]byte, er
 	return protorecord.Marshal(b), nil
 }
 
-// NewRuleUsageIncomingEdgeTransition_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRuleUsageIncomingEdgeTransition_KeyBuilderFromProto(m *RuleUsageIncomingEdgeTransition_Key) *RuleUsageIncomingEdgeTransition_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RuleUsageIncomingEdgeTransition_KeyBuilder{}
-	b.f1 = m.GetIdentifier()
-	if value := m.GetConfigurationReference(); value != nil {
-		b.SetConfigurationReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.f3 = m.GetExplicitPublicAttrIndices()
-	return b
-}
-
 // RuleUsageIncomingEdgeTransition_ValueBuilder constructs message bonanza.model.analysis.RuleUsageIncomingEdgeTransition.Value.
 type RuleUsageIncomingEdgeTransition_ValueBuilder struct {
 	oneofResultPayload protorecord.BuiltPayload
@@ -11061,22 +9700,6 @@ func (b *RuleUsageIncomingEdgeTransition_ValueBuilder) MarshalBinary() ([]byte, 
 	return protorecord.Marshal(b), nil
 }
 
-// NewRuleUsageIncomingEdgeTransition_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRuleUsageIncomingEdgeTransition_ValueBuilderFromProto(m *RuleUsageIncomingEdgeTransition_Value) *RuleUsageIncomingEdgeTransition_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RuleUsageIncomingEdgeTransition_ValueBuilder{}
-	switch m.WhichResult() {
-	case RuleUsageIncomingEdgeTransition_Value_OutputConfigurationReference_case:
-		b.SetOutputConfigurationReference(protorecord.OrEmptyBuilder(core.NewDecodableReferenceBuilderFromProto(m.GetOutputConfigurationReference())).Build())
-	case RuleUsageIncomingEdgeTransition_Value_DependsOnExplicitAttrs_case:
-		b.SetDependsOnExplicitAttrs(protorecord.OrEmptyBuilder(wellknown.NewEmptyBuilderFromProto(m.GetDependsOnExplicitAttrs())).Build())
-	}
-	return b
-}
-
 // TargetIncomingEdgeTransitionBuilder constructs message bonanza.model.analysis.TargetIncomingEdgeTransition.
 type TargetIncomingEdgeTransitionBuilder struct {
 	state uint8
@@ -11114,16 +9737,6 @@ func (b *TargetIncomingEdgeTransitionBuilder) Build() protorecord.Built[TargetIn
 // MarshalBinary marshals the message.
 func (b *TargetIncomingEdgeTransitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTargetIncomingEdgeTransitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetIncomingEdgeTransitionBuilderFromProto(m *TargetIncomingEdgeTransition) *TargetIncomingEdgeTransitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetIncomingEdgeTransitionBuilder{}
-	return b
 }
 
 // TargetIncomingEdgeTransition_KeyBuilder constructs message bonanza.model.analysis.TargetIncomingEdgeTransition.Key.
@@ -11229,20 +9842,6 @@ func (b *TargetIncomingEdgeTransition_KeyBuilder) MarshalBinary() ([]byte, error
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetIncomingEdgeTransition_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetIncomingEdgeTransition_KeyBuilderFromProto(m *TargetIncomingEdgeTransition_Key) *TargetIncomingEdgeTransition_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetIncomingEdgeTransition_KeyBuilder{}
-	b.f1 = m.GetLabel()
-	if value := m.GetConfigurationReference(); value != nil {
-		b.SetConfigurationReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // TargetIncomingEdgeTransition_ValueBuilder constructs message bonanza.model.analysis.TargetIncomingEdgeTransition.Value.
 type TargetIncomingEdgeTransition_ValueBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -11321,19 +9920,6 @@ func (b *TargetIncomingEdgeTransition_ValueBuilder) MarshalBinary() ([]byte, err
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetIncomingEdgeTransition_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetIncomingEdgeTransition_ValueBuilderFromProto(m *TargetIncomingEdgeTransition_Value) *TargetIncomingEdgeTransition_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetIncomingEdgeTransition_ValueBuilder{}
-	if value := m.GetOutputConfigurationReference(); value != nil {
-		b.SetOutputConfigurationReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // TargetOutputBuilder constructs message bonanza.model.analysis.TargetOutput.
 type TargetOutputBuilder struct {
 	state uint8
@@ -11371,16 +9957,6 @@ func (b *TargetOutputBuilder) Build() protorecord.Built[TargetOutputView] {
 // MarshalBinary marshals the message.
 func (b *TargetOutputBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTargetOutputBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetOutputBuilderFromProto(m *TargetOutput) *TargetOutputBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetOutputBuilder{}
-	return b
 }
 
 // TargetOutput_KeyBuilder constructs message bonanza.model.analysis.TargetOutput.Key.
@@ -11511,21 +10087,6 @@ func (b *TargetOutput_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetOutput_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetOutput_KeyBuilderFromProto(m *TargetOutput_Key) *TargetOutput_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetOutput_KeyBuilder{}
-	b.f1 = m.GetLabel()
-	if value := m.GetVariant(); value != nil {
-		b.SetVariant(starlark.NewTargetVariantBuilderFromProto(value).Build())
-	}
-	b.f3 = m.GetPackageRelativePath()
-	return b
-}
-
 // TargetOutput_ValueBuilder constructs message bonanza.model.analysis.TargetOutput.Value.
 type TargetOutput_ValueBuilder struct {
 	f1    protorecord.Built[TargetOutputDefinitionView]
@@ -11604,19 +10165,6 @@ func (b *TargetOutput_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetOutput_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetOutput_ValueBuilderFromProto(m *TargetOutput_Value) *TargetOutput_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetOutput_ValueBuilder{}
-	if value := m.GetDefinition(); value != nil {
-		b.SetDefinition(NewTargetOutputDefinitionBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // DirectoryAccessParametersBuilder constructs message bonanza.model.analysis.DirectoryAccessParameters.
 type DirectoryAccessParametersBuilder struct {
 	state uint8
@@ -11656,16 +10204,6 @@ func (b *DirectoryAccessParametersBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewDirectoryAccessParametersBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDirectoryAccessParametersBuilderFromProto(m *DirectoryAccessParameters) *DirectoryAccessParametersBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &DirectoryAccessParametersBuilder{}
-	return b
-}
-
 // DirectoryAccessParameters_KeyBuilder constructs message bonanza.model.analysis.DirectoryAccessParameters.Key.
 type DirectoryAccessParameters_KeyBuilder struct {
 	state uint8
@@ -11703,16 +10241,6 @@ func (b *DirectoryAccessParameters_KeyBuilder) Build() protorecord.Built[Directo
 // MarshalBinary marshals the message.
 func (b *DirectoryAccessParameters_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewDirectoryAccessParameters_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDirectoryAccessParameters_KeyBuilderFromProto(m *DirectoryAccessParameters_Key) *DirectoryAccessParameters_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &DirectoryAccessParameters_KeyBuilder{}
-	return b
 }
 
 // DirectoryAccessParameters_ValueBuilder constructs message bonanza.model.analysis.DirectoryAccessParameters.Value.
@@ -11793,19 +10321,6 @@ func (b *DirectoryAccessParameters_ValueBuilder) MarshalBinary() ([]byte, error)
 	return protorecord.Marshal(b), nil
 }
 
-// NewDirectoryAccessParameters_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDirectoryAccessParameters_ValueBuilderFromProto(m *DirectoryAccessParameters_Value) *DirectoryAccessParameters_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &DirectoryAccessParameters_ValueBuilder{}
-	if value := m.GetDirectoryAccessParameters(); value != nil {
-		b.SetDirectoryAccessParameters(filesystem.NewDirectoryAccessParametersBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // DirectoryCreationParametersBuilder constructs message bonanza.model.analysis.DirectoryCreationParameters.
 type DirectoryCreationParametersBuilder struct {
 	state uint8
@@ -11845,16 +10360,6 @@ func (b *DirectoryCreationParametersBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewDirectoryCreationParametersBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDirectoryCreationParametersBuilderFromProto(m *DirectoryCreationParameters) *DirectoryCreationParametersBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &DirectoryCreationParametersBuilder{}
-	return b
-}
-
 // DirectoryCreationParameters_KeyBuilder constructs message bonanza.model.analysis.DirectoryCreationParameters.Key.
 type DirectoryCreationParameters_KeyBuilder struct {
 	state uint8
@@ -11892,16 +10397,6 @@ func (b *DirectoryCreationParameters_KeyBuilder) Build() protorecord.Built[Direc
 // MarshalBinary marshals the message.
 func (b *DirectoryCreationParameters_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewDirectoryCreationParameters_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDirectoryCreationParameters_KeyBuilderFromProto(m *DirectoryCreationParameters_Key) *DirectoryCreationParameters_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &DirectoryCreationParameters_KeyBuilder{}
-	return b
 }
 
 // DirectoryCreationParameters_ValueBuilder constructs message bonanza.model.analysis.DirectoryCreationParameters.Value.
@@ -11982,19 +10477,6 @@ func (b *DirectoryCreationParameters_ValueBuilder) MarshalBinary() ([]byte, erro
 	return protorecord.Marshal(b), nil
 }
 
-// NewDirectoryCreationParameters_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDirectoryCreationParameters_ValueBuilderFromProto(m *DirectoryCreationParameters_Value) *DirectoryCreationParameters_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &DirectoryCreationParameters_ValueBuilder{}
-	if value := m.GetDirectoryCreationParameters(); value != nil {
-		b.SetDirectoryCreationParameters(filesystem.NewDirectoryCreationParametersBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // EmptyDefaultInfoBuilder constructs message bonanza.model.analysis.EmptyDefaultInfo.
 type EmptyDefaultInfoBuilder struct {
 	state uint8
@@ -12034,16 +10516,6 @@ func (b *EmptyDefaultInfoBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewEmptyDefaultInfoBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewEmptyDefaultInfoBuilderFromProto(m *EmptyDefaultInfo) *EmptyDefaultInfoBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &EmptyDefaultInfoBuilder{}
-	return b
-}
-
 // EmptyDefaultInfo_KeyBuilder constructs message bonanza.model.analysis.EmptyDefaultInfo.Key.
 type EmptyDefaultInfo_KeyBuilder struct {
 	state uint8
@@ -12081,16 +10553,6 @@ func (b *EmptyDefaultInfo_KeyBuilder) Build() protorecord.Built[EmptyDefaultInfo
 // MarshalBinary marshals the message.
 func (b *EmptyDefaultInfo_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewEmptyDefaultInfo_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewEmptyDefaultInfo_KeyBuilderFromProto(m *EmptyDefaultInfo_Key) *EmptyDefaultInfo_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &EmptyDefaultInfo_KeyBuilder{}
-	return b
 }
 
 // EmptyDefaultInfo_ValueBuilder constructs message bonanza.model.analysis.EmptyDefaultInfo.Value.
@@ -12171,19 +10633,6 @@ func (b *EmptyDefaultInfo_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewEmptyDefaultInfo_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewEmptyDefaultInfo_ValueBuilderFromProto(m *EmptyDefaultInfo_Value) *EmptyDefaultInfo_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &EmptyDefaultInfo_ValueBuilder{}
-	if value := m.GetDefaultInfo(); value != nil {
-		b.SetDefaultInfo(starlark.NewStructBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // ExecTransitionBuilder constructs message bonanza.model.analysis.ExecTransition.
 type ExecTransitionBuilder struct {
 	state uint8
@@ -12221,16 +10670,6 @@ func (b *ExecTransitionBuilder) Build() protorecord.Built[ExecTransitionView] {
 // MarshalBinary marshals the message.
 func (b *ExecTransitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewExecTransitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewExecTransitionBuilderFromProto(m *ExecTransition) *ExecTransitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ExecTransitionBuilder{}
-	return b
 }
 
 // ExecTransition_KeyBuilder constructs message bonanza.model.analysis.ExecTransition.Key.
@@ -12336,20 +10775,6 @@ func (b *ExecTransition_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewExecTransition_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewExecTransition_KeyBuilderFromProto(m *ExecTransition_Key) *ExecTransition_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ExecTransition_KeyBuilder{}
-	b.f1 = m.GetPlatformLabel()
-	if value := m.GetInputConfigurationReference(); value != nil {
-		b.SetInputConfigurationReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // ExecTransition_ValueBuilder constructs message bonanza.model.analysis.ExecTransition.Value.
 type ExecTransition_ValueBuilder struct {
 	f2    protorecord.Built[core.DecodableReferenceView]
@@ -12428,19 +10853,6 @@ func (b *ExecTransition_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewExecTransition_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewExecTransition_ValueBuilderFromProto(m *ExecTransition_Value) *ExecTransition_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ExecTransition_ValueBuilder{}
-	if value := m.GetOutputConfigurationReference(); value != nil {
-		b.SetOutputConfigurationReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // FileAccessParametersBuilder constructs message bonanza.model.analysis.FileAccessParameters.
 type FileAccessParametersBuilder struct {
 	state uint8
@@ -12480,16 +10892,6 @@ func (b *FileAccessParametersBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewFileAccessParametersBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFileAccessParametersBuilderFromProto(m *FileAccessParameters) *FileAccessParametersBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FileAccessParametersBuilder{}
-	return b
-}
-
 // FileAccessParameters_KeyBuilder constructs message bonanza.model.analysis.FileAccessParameters.Key.
 type FileAccessParameters_KeyBuilder struct {
 	state uint8
@@ -12527,16 +10929,6 @@ func (b *FileAccessParameters_KeyBuilder) Build() protorecord.Built[FileAccessPa
 // MarshalBinary marshals the message.
 func (b *FileAccessParameters_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFileAccessParameters_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFileAccessParameters_KeyBuilderFromProto(m *FileAccessParameters_Key) *FileAccessParameters_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FileAccessParameters_KeyBuilder{}
-	return b
 }
 
 // FileAccessParameters_ValueBuilder constructs message bonanza.model.analysis.FileAccessParameters.Value.
@@ -12617,19 +11009,6 @@ func (b *FileAccessParameters_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewFileAccessParameters_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFileAccessParameters_ValueBuilderFromProto(m *FileAccessParameters_Value) *FileAccessParameters_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FileAccessParameters_ValueBuilder{}
-	if value := m.GetFileAccessParameters(); value != nil {
-		b.SetFileAccessParameters(filesystem.NewFileAccessParametersBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // FileCreationParametersBuilder constructs message bonanza.model.analysis.FileCreationParameters.
 type FileCreationParametersBuilder struct {
 	state uint8
@@ -12669,16 +11048,6 @@ func (b *FileCreationParametersBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewFileCreationParametersBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFileCreationParametersBuilderFromProto(m *FileCreationParameters) *FileCreationParametersBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FileCreationParametersBuilder{}
-	return b
-}
-
 // FileCreationParameters_KeyBuilder constructs message bonanza.model.analysis.FileCreationParameters.Key.
 type FileCreationParameters_KeyBuilder struct {
 	state uint8
@@ -12716,16 +11085,6 @@ func (b *FileCreationParameters_KeyBuilder) Build() protorecord.Built[FileCreati
 // MarshalBinary marshals the message.
 func (b *FileCreationParameters_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFileCreationParameters_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFileCreationParameters_KeyBuilderFromProto(m *FileCreationParameters_Key) *FileCreationParameters_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FileCreationParameters_KeyBuilder{}
-	return b
 }
 
 // FileCreationParameters_ValueBuilder constructs message bonanza.model.analysis.FileCreationParameters.Value.
@@ -12806,19 +11165,6 @@ func (b *FileCreationParameters_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewFileCreationParameters_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFileCreationParameters_ValueBuilderFromProto(m *FileCreationParameters_Value) *FileCreationParameters_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FileCreationParameters_ValueBuilder{}
-	if value := m.GetFileCreationParameters(); value != nil {
-		b.SetFileCreationParameters(filesystem.NewFileCreationParametersBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // FilePropertiesBuilder constructs message bonanza.model.analysis.FileProperties.
 type FilePropertiesBuilder struct {
 	state uint8
@@ -12856,16 +11202,6 @@ func (b *FilePropertiesBuilder) Build() protorecord.Built[FilePropertiesView] {
 // MarshalBinary marshals the message.
 func (b *FilePropertiesBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFilePropertiesBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFilePropertiesBuilderFromProto(m *FileProperties) *FilePropertiesBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FilePropertiesBuilder{}
-	return b
 }
 
 // FileProperties_KeyBuilder constructs message bonanza.model.analysis.FileProperties.Key.
@@ -12965,18 +11301,6 @@ func (b *FileProperties_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewFileProperties_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFileProperties_KeyBuilderFromProto(m *FileProperties_Key) *FileProperties_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FileProperties_KeyBuilder{}
-	b.f1 = m.GetCanonicalRepo()
-	b.f2 = m.GetPath()
-	return b
-}
-
 // FileProperties_ValueBuilder constructs message bonanza.model.analysis.FileProperties.Value.
 type FileProperties_ValueBuilder struct {
 	f1    protorecord.Built[filesystem.FilePropertiesView]
@@ -13055,19 +11379,6 @@ func (b *FileProperties_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewFileProperties_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFileProperties_ValueBuilderFromProto(m *FileProperties_Value) *FileProperties_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FileProperties_ValueBuilder{}
-	if value := m.GetExists(); value != nil {
-		b.SetExists(filesystem.NewFilePropertiesBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // FileRootBuilder constructs message bonanza.model.analysis.FileRoot.
 type FileRootBuilder struct {
 	state uint8
@@ -13105,16 +11416,6 @@ func (b *FileRootBuilder) Build() protorecord.Built[FileRootView] {
 // MarshalBinary marshals the message.
 func (b *FileRootBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFileRootBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFileRootBuilderFromProto(m *FileRoot) *FileRootBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FileRootBuilder{}
-	return b
 }
 
 // FileRoot_KeyBuilder constructs message bonanza.model.analysis.FileRoot.Key.
@@ -13220,20 +11521,6 @@ func (b *FileRoot_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewFileRoot_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFileRoot_KeyBuilderFromProto(m *FileRoot_Key) *FileRoot_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FileRoot_KeyBuilder{}
-	if value := m.GetFile(); value != nil {
-		b.SetFile(starlark.NewFileBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetDirectoryLayout()
-	return b
-}
-
 // FileRoot_ValueBuilder constructs message bonanza.model.analysis.FileRoot.Value.
 type FileRoot_ValueBuilder struct {
 	f1    []protorecord.Built[filesystem.DirectoryEntryView]
@@ -13310,19 +11597,6 @@ func (b *FileRoot_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewFileRoot_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFileRoot_ValueBuilderFromProto(m *FileRoot_Value) *FileRoot_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FileRoot_ValueBuilder{}
-	for _, element := range m.GetRootDirectory() {
-		b.AddRootDirectory(filesystem.NewDirectoryEntryBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // FilesInPackageBuilder constructs message bonanza.model.analysis.FilesInPackage.
 type FilesInPackageBuilder struct {
 	state uint8
@@ -13360,16 +11634,6 @@ func (b *FilesInPackageBuilder) Build() protorecord.Built[FilesInPackageView] {
 // MarshalBinary marshals the message.
 func (b *FilesInPackageBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFilesInPackageBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFilesInPackageBuilderFromProto(m *FilesInPackage) *FilesInPackageBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FilesInPackageBuilder{}
-	return b
 }
 
 // FilesInPackage_KeyBuilder constructs message bonanza.model.analysis.FilesInPackage.Key.
@@ -13442,17 +11706,6 @@ func (b *FilesInPackage_KeyBuilder) Build() protorecord.Built[FilesInPackage_Key
 // MarshalBinary marshals the message.
 func (b *FilesInPackage_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFilesInPackage_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFilesInPackage_KeyBuilderFromProto(m *FilesInPackage_Key) *FilesInPackage_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FilesInPackage_KeyBuilder{}
-	b.f1 = m.GetPackage()
-	return b
 }
 
 // FilesInPackage_ValueBuilder constructs message bonanza.model.analysis.FilesInPackage.Value.
@@ -13531,19 +11784,6 @@ func (b *FilesInPackage_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewFilesInPackage_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFilesInPackage_ValueBuilderFromProto(m *FilesInPackage_Value) *FilesInPackage_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FilesInPackage_ValueBuilder{}
-	for _, element := range m.GetDirectory() {
-		b.AddDirectory(filesystem.NewDirectoryEntryBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // FilesRootBuilder constructs message bonanza.model.analysis.FilesRoot.
 type FilesRootBuilder struct {
 	state uint8
@@ -13581,16 +11821,6 @@ func (b *FilesRootBuilder) Build() protorecord.Built[FilesRootView] {
 // MarshalBinary marshals the message.
 func (b *FilesRootBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFilesRootBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFilesRootBuilderFromProto(m *FilesRoot) *FilesRootBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FilesRootBuilder{}
-	return b
 }
 
 // FilesRoot_KeyBuilder constructs message bonanza.model.analysis.FilesRoot.Key.
@@ -13696,20 +11926,6 @@ func (b *FilesRoot_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewFilesRoot_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFilesRoot_KeyBuilderFromProto(m *FilesRoot_Key) *FilesRoot_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FilesRoot_KeyBuilder{}
-	if value := m.GetListReference(); value != nil {
-		b.SetListReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetDirectoryLayout()
-	return b
-}
-
 // FilesRoot_ValueBuilder constructs message bonanza.model.analysis.FilesRoot.Value.
 type FilesRoot_ValueBuilder struct {
 	f1    []protorecord.Built[filesystem.DirectoryEntryView]
@@ -13786,19 +12002,6 @@ func (b *FilesRoot_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewFilesRoot_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFilesRoot_ValueBuilderFromProto(m *FilesRoot_Value) *FilesRoot_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FilesRoot_ValueBuilder{}
-	for _, element := range m.GetRootDirectory() {
-		b.AddRootDirectory(filesystem.NewDirectoryEntryBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // GlobBuilder constructs message bonanza.model.analysis.Glob.
 type GlobBuilder struct {
 	state uint8
@@ -13836,16 +12039,6 @@ func (b *GlobBuilder) Build() protorecord.Built[GlobView] {
 // MarshalBinary marshals the message.
 func (b *GlobBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewGlobBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewGlobBuilderFromProto(m *Glob) *GlobBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &GlobBuilder{}
-	return b
 }
 
 // Glob_KeyBuilder constructs message bonanza.model.analysis.Glob.Key.
@@ -13973,19 +12166,6 @@ func (b *Glob_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewGlob_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewGlob_KeyBuilderFromProto(m *Glob_Key) *Glob_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Glob_KeyBuilder{}
-	b.f1 = m.GetPackage()
-	b.f2 = m.GetPattern()
-	b.SetIncludeDirectories(m.GetIncludeDirectories())
-	return b
-}
-
 // Glob_ValueBuilder constructs message bonanza.model.analysis.Glob.Value.
 type Glob_ValueBuilder struct {
 	f1    []string
@@ -14059,17 +12239,6 @@ func (b *Glob_ValueBuilder) Build() protorecord.Built[Glob_ValueView] {
 // MarshalBinary marshals the message.
 func (b *Glob_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewGlob_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewGlob_ValueBuilderFromProto(m *Glob_Value) *Glob_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Glob_ValueBuilder{}
-	b.f1 = m.GetMatchedPaths()
-	return b
 }
 
 // HttpFetchOptionsBuilder constructs message bonanza.model.analysis.HttpFetchOptions.
@@ -14178,20 +12347,6 @@ func (b *HttpFetchOptionsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewHttpFetchOptionsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewHttpFetchOptionsBuilderFromProto(m *HttpFetchOptions) *HttpFetchOptionsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &HttpFetchOptionsBuilder{}
-	if value := m.GetTarget(); value != nil {
-		b.SetTarget(fetch.NewTargetBuilderFromProto(value).Build())
-	}
-	b.SetAllowFail(m.GetAllowFail())
-	return b
-}
-
 // HttpArchiveContentsBuilder constructs message bonanza.model.analysis.HttpArchiveContents.
 type HttpArchiveContentsBuilder struct {
 	state uint8
@@ -14229,16 +12384,6 @@ func (b *HttpArchiveContentsBuilder) Build() protorecord.Built[HttpArchiveConten
 // MarshalBinary marshals the message.
 func (b *HttpArchiveContentsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewHttpArchiveContentsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewHttpArchiveContentsBuilderFromProto(m *HttpArchiveContents) *HttpArchiveContentsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &HttpArchiveContentsBuilder{}
-	return b
 }
 
 // HttpArchiveContents_KeyBuilder constructs message bonanza.model.analysis.HttpArchiveContents.Key.
@@ -14344,20 +12489,6 @@ func (b *HttpArchiveContents_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewHttpArchiveContents_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewHttpArchiveContents_KeyBuilderFromProto(m *HttpArchiveContents_Key) *HttpArchiveContents_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &HttpArchiveContents_KeyBuilder{}
-	if value := m.GetFetchOptions(); value != nil {
-		b.SetFetchOptions(NewHttpFetchOptionsBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetFormat()
-	return b
-}
-
 // HttpArchiveContents_ProgressBuilder constructs message bonanza.model.analysis.HttpArchiveContents.Progress.
 type HttpArchiveContents_ProgressBuilder struct {
 	f1    protorecord.Built[evaluation.ProgressCounterView]
@@ -14436,19 +12567,6 @@ func (b *HttpArchiveContents_ProgressBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewHttpArchiveContents_ProgressBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewHttpArchiveContents_ProgressBuilderFromProto(m *HttpArchiveContents_Progress) *HttpArchiveContents_ProgressBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &HttpArchiveContents_ProgressBuilder{}
-	if value := m.GetExtracted(); value != nil {
-		b.SetExtracted(evaluation.NewProgressCounterBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // HttpArchiveContents_ValueBuilder constructs message bonanza.model.analysis.HttpArchiveContents.Value.
 type HttpArchiveContents_ValueBuilder struct {
 	f1    protorecord.Built[HttpArchiveContents_Value_ExistsView]
@@ -14525,19 +12643,6 @@ func (b *HttpArchiveContents_ValueBuilder) Build() protorecord.Built[HttpArchive
 // MarshalBinary marshals the message.
 func (b *HttpArchiveContents_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewHttpArchiveContents_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewHttpArchiveContents_ValueBuilderFromProto(m *HttpArchiveContents_Value) *HttpArchiveContents_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &HttpArchiveContents_ValueBuilder{}
-	if value := m.GetExists(); value != nil {
-		b.SetExists(NewHttpArchiveContents_Value_ExistsBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // HttpArchiveContents_Value_ExistsBuilder constructs message bonanza.model.analysis.HttpArchiveContents.Value.Exists.
@@ -14643,20 +12748,6 @@ func (b *HttpArchiveContents_Value_ExistsBuilder) MarshalBinary() ([]byte, error
 	return protorecord.Marshal(b), nil
 }
 
-// NewHttpArchiveContents_Value_ExistsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewHttpArchiveContents_Value_ExistsBuilderFromProto(m *HttpArchiveContents_Value_Exists) *HttpArchiveContents_Value_ExistsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &HttpArchiveContents_Value_ExistsBuilder{}
-	if value := m.GetContents(); value != nil {
-		b.SetContents(filesystem.NewDirectoryReferenceBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetSha256()
-	return b
-}
-
 // HttpFileContentsBuilder constructs message bonanza.model.analysis.HttpFileContents.
 type HttpFileContentsBuilder struct {
 	state uint8
@@ -14694,16 +12785,6 @@ func (b *HttpFileContentsBuilder) Build() protorecord.Built[HttpFileContentsView
 // MarshalBinary marshals the message.
 func (b *HttpFileContentsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewHttpFileContentsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewHttpFileContentsBuilderFromProto(m *HttpFileContents) *HttpFileContentsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &HttpFileContentsBuilder{}
-	return b
 }
 
 // HttpFileContents_KeyBuilder constructs message bonanza.model.analysis.HttpFileContents.Key.
@@ -14784,19 +12865,6 @@ func (b *HttpFileContents_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewHttpFileContents_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewHttpFileContents_KeyBuilderFromProto(m *HttpFileContents_Key) *HttpFileContents_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &HttpFileContents_KeyBuilder{}
-	if value := m.GetFetchOptions(); value != nil {
-		b.SetFetchOptions(NewHttpFetchOptionsBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // HttpFileContents_ProgressBuilder constructs message bonanza.model.analysis.HttpFileContents.Progress.
 type HttpFileContents_ProgressBuilder struct {
 	f1    protorecord.Built[evaluation.ProgressCounterView]
@@ -14873,19 +12941,6 @@ func (b *HttpFileContents_ProgressBuilder) Build() protorecord.Built[HttpFileCon
 // MarshalBinary marshals the message.
 func (b *HttpFileContents_ProgressBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewHttpFileContents_ProgressBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewHttpFileContents_ProgressBuilderFromProto(m *HttpFileContents_Progress) *HttpFileContents_ProgressBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &HttpFileContents_ProgressBuilder{}
-	if value := m.GetDownloaded(); value != nil {
-		b.SetDownloaded(evaluation.NewProgressCounterBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // HttpFileContents_ValueBuilder constructs message bonanza.model.analysis.HttpFileContents.Value.
@@ -14966,19 +13021,6 @@ func (b *HttpFileContents_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewHttpFileContents_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewHttpFileContents_ValueBuilderFromProto(m *HttpFileContents_Value) *HttpFileContents_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &HttpFileContents_ValueBuilder{}
-	if value := m.GetExists(); value != nil {
-		b.SetExists(fetch.NewResult_SuccessBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // MacroExpansionContextBuilder constructs message bonanza.model.analysis.MacroExpansionContext.
 type MacroExpansionContextBuilder struct {
 	state uint8
@@ -15016,16 +13058,6 @@ func (b *MacroExpansionContextBuilder) Build() protorecord.Built[MacroExpansionC
 // MarshalBinary marshals the message.
 func (b *MacroExpansionContextBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewMacroExpansionContextBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewMacroExpansionContextBuilderFromProto(m *MacroExpansionContext) *MacroExpansionContextBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &MacroExpansionContextBuilder{}
-	return b
 }
 
 // MacroExpansionContext_KeyBuilder constructs message bonanza.model.analysis.MacroExpansionContext.Key.
@@ -15128,18 +13160,6 @@ func (b *MacroExpansionContext_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewMacroExpansionContext_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewMacroExpansionContext_KeyBuilderFromProto(m *MacroExpansionContext_Key) *MacroExpansionContext_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &MacroExpansionContext_KeyBuilder{}
-	b.f1 = m.GetPackage()
-	b.f2 = m.GetMacroInstanceName()
-	return b
-}
-
 // MacroExpansionContext_ValueBuilder constructs message bonanza.model.analysis.MacroExpansionContext.Value.
 type MacroExpansionContext_ValueBuilder struct {
 	f1    protorecord.Built[starlark.MacroExpansionContext_DefinitionView]
@@ -15218,19 +13238,6 @@ func (b *MacroExpansionContext_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewMacroExpansionContext_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewMacroExpansionContext_ValueBuilderFromProto(m *MacroExpansionContext_Value) *MacroExpansionContext_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &MacroExpansionContext_ValueBuilder{}
-	if value := m.GetDefinition(); value != nil {
-		b.SetDefinition(starlark.NewMacroExpansionContext_DefinitionBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // ModuleDotBazelContentsBuilder constructs message bonanza.model.analysis.ModuleDotBazelContents.
 type ModuleDotBazelContentsBuilder struct {
 	state uint8
@@ -15268,16 +13275,6 @@ func (b *ModuleDotBazelContentsBuilder) Build() protorecord.Built[ModuleDotBazel
 // MarshalBinary marshals the message.
 func (b *ModuleDotBazelContentsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleDotBazelContentsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleDotBazelContentsBuilderFromProto(m *ModuleDotBazelContents) *ModuleDotBazelContentsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleDotBazelContentsBuilder{}
-	return b
 }
 
 // ModuleDotBazelContents_KeyBuilder constructs message bonanza.model.analysis.ModuleDotBazelContents.Key.
@@ -15350,17 +13347,6 @@ func (b *ModuleDotBazelContents_KeyBuilder) Build() protorecord.Built[ModuleDotB
 // MarshalBinary marshals the message.
 func (b *ModuleDotBazelContents_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleDotBazelContents_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleDotBazelContents_KeyBuilderFromProto(m *ModuleDotBazelContents_Key) *ModuleDotBazelContents_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleDotBazelContents_KeyBuilder{}
-	b.f1 = m.GetModuleInstance()
-	return b
 }
 
 // ModuleDotBazelContents_ValueBuilder constructs message bonanza.model.analysis.ModuleDotBazelContents.Value.
@@ -15441,19 +13427,6 @@ func (b *ModuleDotBazelContents_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleDotBazelContents_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleDotBazelContents_ValueBuilderFromProto(m *ModuleDotBazelContents_Value) *ModuleDotBazelContents_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleDotBazelContents_ValueBuilder{}
-	if value := m.GetContents(); value != nil {
-		b.SetContents(filesystem.NewFileContentsBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // ModuleRegistryUrlsBuilder constructs message bonanza.model.analysis.ModuleRegistryUrls.
 type ModuleRegistryUrlsBuilder struct {
 	state uint8
@@ -15493,16 +13466,6 @@ func (b *ModuleRegistryUrlsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleRegistryUrlsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleRegistryUrlsBuilderFromProto(m *ModuleRegistryUrls) *ModuleRegistryUrlsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleRegistryUrlsBuilder{}
-	return b
-}
-
 // ModuleRegistryUrls_KeyBuilder constructs message bonanza.model.analysis.ModuleRegistryUrls.Key.
 type ModuleRegistryUrls_KeyBuilder struct {
 	state uint8
@@ -15540,16 +13503,6 @@ func (b *ModuleRegistryUrls_KeyBuilder) Build() protorecord.Built[ModuleRegistry
 // MarshalBinary marshals the message.
 func (b *ModuleRegistryUrls_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleRegistryUrls_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleRegistryUrls_KeyBuilderFromProto(m *ModuleRegistryUrls_Key) *ModuleRegistryUrls_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleRegistryUrls_KeyBuilder{}
-	return b
 }
 
 // ModuleRegistryUrls_ValueBuilder constructs message bonanza.model.analysis.ModuleRegistryUrls.Value.
@@ -15627,17 +13580,6 @@ func (b *ModuleRegistryUrls_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleRegistryUrls_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleRegistryUrls_ValueBuilderFromProto(m *ModuleRegistryUrls_Value) *ModuleRegistryUrls_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleRegistryUrls_ValueBuilder{}
-	b.f1 = m.GetRegistryUrls()
-	return b
-}
-
 // ModuleRepoMappingBuilder constructs message bonanza.model.analysis.ModuleRepoMapping.
 type ModuleRepoMappingBuilder struct {
 	state uint8
@@ -15675,16 +13617,6 @@ func (b *ModuleRepoMappingBuilder) Build() protorecord.Built[ModuleRepoMappingVi
 // MarshalBinary marshals the message.
 func (b *ModuleRepoMappingBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleRepoMappingBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleRepoMappingBuilderFromProto(m *ModuleRepoMapping) *ModuleRepoMappingBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleRepoMappingBuilder{}
-	return b
 }
 
 // ModuleRepoMapping_KeyBuilder constructs message bonanza.model.analysis.ModuleRepoMapping.Key.
@@ -15757,17 +13689,6 @@ func (b *ModuleRepoMapping_KeyBuilder) Build() protorecord.Built[ModuleRepoMappi
 // MarshalBinary marshals the message.
 func (b *ModuleRepoMapping_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleRepoMapping_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleRepoMapping_KeyBuilderFromProto(m *ModuleRepoMapping_Key) *ModuleRepoMapping_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleRepoMapping_KeyBuilder{}
-	b.f1 = m.GetModuleInstance()
-	return b
 }
 
 // ModuleRepoMapping_ValueBuilder constructs message bonanza.model.analysis.ModuleRepoMapping.Value.
@@ -15846,19 +13767,6 @@ func (b *ModuleRepoMapping_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleRepoMapping_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleRepoMapping_ValueBuilderFromProto(m *ModuleRepoMapping_Value) *ModuleRepoMapping_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleRepoMapping_ValueBuilder{}
-	for _, element := range m.GetMappings() {
-		b.AddMappings(NewRepoMappingBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // ModuleExtensionRepoBuilder constructs message bonanza.model.analysis.ModuleExtensionRepo.
 type ModuleExtensionRepoBuilder struct {
 	state uint8
@@ -15896,16 +13804,6 @@ func (b *ModuleExtensionRepoBuilder) Build() protorecord.Built[ModuleExtensionRe
 // MarshalBinary marshals the message.
 func (b *ModuleExtensionRepoBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleExtensionRepoBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionRepoBuilderFromProto(m *ModuleExtensionRepo) *ModuleExtensionRepoBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionRepoBuilder{}
-	return b
 }
 
 // ModuleExtensionRepo_KeyBuilder constructs message bonanza.model.analysis.ModuleExtensionRepo.Key.
@@ -15978,17 +13876,6 @@ func (b *ModuleExtensionRepo_KeyBuilder) Build() protorecord.Built[ModuleExtensi
 // MarshalBinary marshals the message.
 func (b *ModuleExtensionRepo_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleExtensionRepo_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionRepo_KeyBuilderFromProto(m *ModuleExtensionRepo_Key) *ModuleExtensionRepo_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionRepo_KeyBuilder{}
-	b.f1 = m.GetCanonicalRepo()
-	return b
 }
 
 // ModuleExtensionRepo_ValueBuilder constructs message bonanza.model.analysis.ModuleExtensionRepo.Value.
@@ -16069,19 +13956,6 @@ func (b *ModuleExtensionRepo_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleExtensionRepo_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionRepo_ValueBuilderFromProto(m *ModuleExtensionRepo_Value) *ModuleExtensionRepo_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionRepo_ValueBuilder{}
-	if value := m.GetDefinition(); value != nil {
-		b.SetDefinition(starlark.NewRepo_DefinitionBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // ModuleExtensionRepoMappingBuilder constructs message bonanza.model.analysis.ModuleExtensionRepoMapping.
 type ModuleExtensionRepoMappingBuilder struct {
 	state uint8
@@ -16119,16 +13993,6 @@ func (b *ModuleExtensionRepoMappingBuilder) Build() protorecord.Built[ModuleExte
 // MarshalBinary marshals the message.
 func (b *ModuleExtensionRepoMappingBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleExtensionRepoMappingBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionRepoMappingBuilderFromProto(m *ModuleExtensionRepoMapping) *ModuleExtensionRepoMappingBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionRepoMappingBuilder{}
-	return b
 }
 
 // ModuleExtensionRepoMapping_KeyBuilder constructs message bonanza.model.analysis.ModuleExtensionRepoMapping.Key.
@@ -16201,17 +14065,6 @@ func (b *ModuleExtensionRepoMapping_KeyBuilder) Build() protorecord.Built[Module
 // MarshalBinary marshals the message.
 func (b *ModuleExtensionRepoMapping_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleExtensionRepoMapping_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionRepoMapping_KeyBuilderFromProto(m *ModuleExtensionRepoMapping_Key) *ModuleExtensionRepoMapping_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionRepoMapping_KeyBuilder{}
-	b.f1 = m.GetModuleExtension()
-	return b
 }
 
 // ModuleExtensionRepoMapping_ValueBuilder constructs message bonanza.model.analysis.ModuleExtensionRepoMapping.Value.
@@ -16288,19 +14141,6 @@ func (b *ModuleExtensionRepoMapping_ValueBuilder) Build() protorecord.Built[Modu
 // MarshalBinary marshals the message.
 func (b *ModuleExtensionRepoMapping_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleExtensionRepoMapping_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionRepoMapping_ValueBuilderFromProto(m *ModuleExtensionRepoMapping_Value) *ModuleExtensionRepoMapping_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionRepoMapping_ValueBuilder{}
-	for _, element := range m.GetMappings() {
-		b.AddMappings(NewModuleExtensionRepoMapping_Value_MappingBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // ModuleExtensionRepoMapping_Value_MappingBuilder constructs message bonanza.model.analysis.ModuleExtensionRepoMapping.Value.Mapping.
@@ -16411,22 +14251,6 @@ func (b *ModuleExtensionRepoMapping_Value_MappingBuilder) MarshalBinary() ([]byt
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleExtensionRepoMapping_Value_MappingBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionRepoMapping_Value_MappingBuilderFromProto(m *ModuleExtensionRepoMapping_Value_Mapping) *ModuleExtensionRepoMapping_Value_MappingBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionRepoMapping_Value_MappingBuilder{}
-	switch m.WhichLevel() {
-	case ModuleExtensionRepoMapping_Value_Mapping_Leaf_case:
-		b.SetLeaf(protorecord.OrEmptyBuilder(NewRepoMappingBuilderFromProto(m.GetLeaf())).Build())
-	case ModuleExtensionRepoMapping_Value_Mapping_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewModuleExtensionRepoMapping_Value_Mapping_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
-}
-
 // ModuleExtensionRepoMapping_Value_Mapping_ParentBuilder constructs message bonanza.model.analysis.ModuleExtensionRepoMapping.Value.Mapping.Parent.
 type ModuleExtensionRepoMapping_Value_Mapping_ParentBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -16530,20 +14354,6 @@ func (b *ModuleExtensionRepoMapping_Value_Mapping_ParentBuilder) MarshalBinary()
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleExtensionRepoMapping_Value_Mapping_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionRepoMapping_Value_Mapping_ParentBuilderFromProto(m *ModuleExtensionRepoMapping_Value_Mapping_Parent) *ModuleExtensionRepoMapping_Value_Mapping_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionRepoMapping_Value_Mapping_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetFirstFromApparentRepo()
-	return b
-}
-
 // ModuleExtensionRepoOverridesBuilder constructs message bonanza.model.analysis.ModuleExtensionRepoOverrides.
 type ModuleExtensionRepoOverridesBuilder struct {
 	state uint8
@@ -16581,16 +14391,6 @@ func (b *ModuleExtensionRepoOverridesBuilder) Build() protorecord.Built[ModuleEx
 // MarshalBinary marshals the message.
 func (b *ModuleExtensionRepoOverridesBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleExtensionRepoOverridesBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionRepoOverridesBuilderFromProto(m *ModuleExtensionRepoOverrides) *ModuleExtensionRepoOverridesBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionRepoOverridesBuilder{}
-	return b
 }
 
 // ModuleExtensionRepoOverrides_KeyBuilder constructs message bonanza.model.analysis.ModuleExtensionRepoOverrides.Key.
@@ -16663,17 +14463,6 @@ func (b *ModuleExtensionRepoOverrides_KeyBuilder) Build() protorecord.Built[Modu
 // MarshalBinary marshals the message.
 func (b *ModuleExtensionRepoOverrides_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleExtensionRepoOverrides_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionRepoOverrides_KeyBuilderFromProto(m *ModuleExtensionRepoOverrides_Key) *ModuleExtensionRepoOverrides_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionRepoOverrides_KeyBuilder{}
-	b.f1 = m.GetModuleExtension()
-	return b
 }
 
 // ModuleExtensionRepoOverrides_ValueBuilder constructs message bonanza.model.analysis.ModuleExtensionRepoOverrides.Value.
@@ -16750,19 +14539,6 @@ func (b *ModuleExtensionRepoOverrides_ValueBuilder) Build() protorecord.Built[Mo
 // MarshalBinary marshals the message.
 func (b *ModuleExtensionRepoOverrides_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleExtensionRepoOverrides_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionRepoOverrides_ValueBuilderFromProto(m *ModuleExtensionRepoOverrides_Value) *ModuleExtensionRepoOverrides_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionRepoOverrides_ValueBuilder{}
-	for _, element := range m.GetOverrides() {
-		b.AddOverrides(NewModuleExtensionRepoOverrides_Value_OverrideBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // ModuleExtensionRepoOverrides_Value_OverrideBuilder constructs message bonanza.model.analysis.ModuleExtensionRepoOverrides.Value.Override.
@@ -16890,19 +14666,6 @@ func (b *ModuleExtensionRepoOverrides_Value_OverrideBuilder) MarshalBinary() ([]
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleExtensionRepoOverrides_Value_OverrideBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionRepoOverrides_Value_OverrideBuilderFromProto(m *ModuleExtensionRepoOverrides_Value_Override) *ModuleExtensionRepoOverrides_Value_OverrideBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionRepoOverrides_Value_OverrideBuilder{}
-	b.f1 = m.GetFromApparentRepo()
-	b.f2 = m.GetToCanonicalRepo()
-	b.SetMustExist(m.GetMustExist())
-	return b
-}
-
 // ModuleExtensionReposBuilder constructs message bonanza.model.analysis.ModuleExtensionRepos.
 type ModuleExtensionReposBuilder struct {
 	state uint8
@@ -16940,16 +14703,6 @@ func (b *ModuleExtensionReposBuilder) Build() protorecord.Built[ModuleExtensionR
 // MarshalBinary marshals the message.
 func (b *ModuleExtensionReposBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleExtensionReposBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionReposBuilderFromProto(m *ModuleExtensionRepos) *ModuleExtensionReposBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionReposBuilder{}
-	return b
 }
 
 // ModuleExtensionRepos_KeyBuilder constructs message bonanza.model.analysis.ModuleExtensionRepos.Key.
@@ -17022,17 +14775,6 @@ func (b *ModuleExtensionRepos_KeyBuilder) Build() protorecord.Built[ModuleExtens
 // MarshalBinary marshals the message.
 func (b *ModuleExtensionRepos_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleExtensionRepos_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionRepos_KeyBuilderFromProto(m *ModuleExtensionRepos_Key) *ModuleExtensionRepos_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionRepos_KeyBuilder{}
-	b.f1 = m.GetModuleExtension()
-	return b
 }
 
 // ModuleExtensionRepos_ValueBuilder constructs message bonanza.model.analysis.ModuleExtensionRepos.Value.
@@ -17109,19 +14851,6 @@ func (b *ModuleExtensionRepos_ValueBuilder) Build() protorecord.Built[ModuleExte
 // MarshalBinary marshals the message.
 func (b *ModuleExtensionRepos_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleExtensionRepos_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionRepos_ValueBuilderFromProto(m *ModuleExtensionRepos_Value) *ModuleExtensionRepos_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionRepos_ValueBuilder{}
-	for _, element := range m.GetRepos() {
-		b.AddRepos(NewModuleExtensionRepos_Value_RepoBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // ModuleExtensionRepos_Value_RepoBuilder constructs message bonanza.model.analysis.ModuleExtensionRepos.Value.Repo.
@@ -17232,22 +14961,6 @@ func (b *ModuleExtensionRepos_Value_RepoBuilder) MarshalBinary() ([]byte, error)
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleExtensionRepos_Value_RepoBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionRepos_Value_RepoBuilderFromProto(m *ModuleExtensionRepos_Value_Repo) *ModuleExtensionRepos_Value_RepoBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionRepos_Value_RepoBuilder{}
-	switch m.WhichLevel() {
-	case ModuleExtensionRepos_Value_Repo_Leaf_case:
-		b.SetLeaf(protorecord.OrEmptyBuilder(starlark.NewRepoBuilderFromProto(m.GetLeaf())).Build())
-	case ModuleExtensionRepos_Value_Repo_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewModuleExtensionRepos_Value_Repo_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
-}
-
 // ModuleExtensionRepos_Value_Repo_ParentBuilder constructs message bonanza.model.analysis.ModuleExtensionRepos.Value.Repo.Parent.
 type ModuleExtensionRepos_Value_Repo_ParentBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -17349,20 +15062,6 @@ func (b *ModuleExtensionRepos_Value_Repo_ParentBuilder) Build() protorecord.Buil
 // MarshalBinary marshals the message.
 func (b *ModuleExtensionRepos_Value_Repo_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleExtensionRepos_Value_Repo_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionRepos_Value_Repo_ParentBuilderFromProto(m *ModuleExtensionRepos_Value_Repo_Parent) *ModuleExtensionRepos_Value_Repo_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionRepos_Value_Repo_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetFirstName()
-	return b
 }
 
 // BuildListModuleBuilder constructs message bonanza.model.analysis.BuildListModule.
@@ -17468,20 +15167,6 @@ func (b *BuildListModuleBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewBuildListModuleBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildListModuleBuilderFromProto(m *BuildListModule) *BuildListModuleBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildListModuleBuilder{}
-	b.f1 = m.GetName()
-	if value := m.GetDefinition(); value != nil {
-		b.SetDefinition(NewBuildListModule_DefinitionBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // BuildListModule_DefinitionBuilder constructs message bonanza.model.analysis.BuildListModule.Definition.
 type BuildListModule_DefinitionBuilder struct {
 	f1    string
@@ -17579,18 +15264,6 @@ func (b *BuildListModule_DefinitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewBuildListModule_DefinitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildListModule_DefinitionBuilderFromProto(m *BuildListModule_Definition) *BuildListModule_DefinitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildListModule_DefinitionBuilder{}
-	b.f1 = m.GetVersion()
-	b.f2 = m.GetRegistryUrl()
-	return b
-}
-
 // ModuleFinalBuildListBuilder constructs message bonanza.model.analysis.ModuleFinalBuildList.
 type ModuleFinalBuildListBuilder struct {
 	state uint8
@@ -17630,16 +15303,6 @@ func (b *ModuleFinalBuildListBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleFinalBuildListBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleFinalBuildListBuilderFromProto(m *ModuleFinalBuildList) *ModuleFinalBuildListBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleFinalBuildListBuilder{}
-	return b
-}
-
 // ModuleFinalBuildList_KeyBuilder constructs message bonanza.model.analysis.ModuleFinalBuildList.Key.
 type ModuleFinalBuildList_KeyBuilder struct {
 	state uint8
@@ -17677,16 +15340,6 @@ func (b *ModuleFinalBuildList_KeyBuilder) Build() protorecord.Built[ModuleFinalB
 // MarshalBinary marshals the message.
 func (b *ModuleFinalBuildList_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleFinalBuildList_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleFinalBuildList_KeyBuilderFromProto(m *ModuleFinalBuildList_Key) *ModuleFinalBuildList_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleFinalBuildList_KeyBuilder{}
-	return b
 }
 
 // ModuleFinalBuildList_ValueBuilder constructs message bonanza.model.analysis.ModuleFinalBuildList.Value.
@@ -17765,19 +15418,6 @@ func (b *ModuleFinalBuildList_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleFinalBuildList_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleFinalBuildList_ValueBuilderFromProto(m *ModuleFinalBuildList_Value) *ModuleFinalBuildList_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleFinalBuildList_ValueBuilder{}
-	for _, element := range m.GetBuildList() {
-		b.AddBuildList(NewBuildListModuleBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // FinalBuildListModuleDefinitionBuilder constructs message bonanza.model.analysis.FinalBuildListModuleDefinition.
 type FinalBuildListModuleDefinitionBuilder struct {
 	state uint8
@@ -17815,16 +15455,6 @@ func (b *FinalBuildListModuleDefinitionBuilder) Build() protorecord.Built[FinalB
 // MarshalBinary marshals the message.
 func (b *FinalBuildListModuleDefinitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFinalBuildListModuleDefinitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFinalBuildListModuleDefinitionBuilderFromProto(m *FinalBuildListModuleDefinition) *FinalBuildListModuleDefinitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FinalBuildListModuleDefinitionBuilder{}
-	return b
 }
 
 // FinalBuildListModuleDefinition_KeyBuilder constructs message bonanza.model.analysis.FinalBuildListModuleDefinition.Key.
@@ -17897,17 +15527,6 @@ func (b *FinalBuildListModuleDefinition_KeyBuilder) Build() protorecord.Built[Fi
 // MarshalBinary marshals the message.
 func (b *FinalBuildListModuleDefinition_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFinalBuildListModuleDefinition_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFinalBuildListModuleDefinition_KeyBuilderFromProto(m *FinalBuildListModuleDefinition_Key) *FinalBuildListModuleDefinition_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FinalBuildListModuleDefinition_KeyBuilder{}
-	b.f1 = m.GetModuleName()
-	return b
 }
 
 // FinalBuildListModuleDefinition_ValueBuilder constructs message bonanza.model.analysis.FinalBuildListModuleDefinition.Value.
@@ -17988,19 +15607,6 @@ func (b *FinalBuildListModuleDefinition_ValueBuilder) MarshalBinary() ([]byte, e
 	return protorecord.Marshal(b), nil
 }
 
-// NewFinalBuildListModuleDefinition_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFinalBuildListModuleDefinition_ValueBuilderFromProto(m *FinalBuildListModuleDefinition_Value) *FinalBuildListModuleDefinition_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FinalBuildListModuleDefinition_ValueBuilder{}
-	if value := m.GetDefinition(); value != nil {
-		b.SetDefinition(NewBuildListModule_DefinitionBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // ModuleRoughBuildListBuilder constructs message bonanza.model.analysis.ModuleRoughBuildList.
 type ModuleRoughBuildListBuilder struct {
 	state uint8
@@ -18040,16 +15646,6 @@ func (b *ModuleRoughBuildListBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleRoughBuildListBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleRoughBuildListBuilderFromProto(m *ModuleRoughBuildList) *ModuleRoughBuildListBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleRoughBuildListBuilder{}
-	return b
-}
-
 // ModuleRoughBuildList_KeyBuilder constructs message bonanza.model.analysis.ModuleRoughBuildList.Key.
 type ModuleRoughBuildList_KeyBuilder struct {
 	state uint8
@@ -18087,16 +15683,6 @@ func (b *ModuleRoughBuildList_KeyBuilder) Build() protorecord.Built[ModuleRoughB
 // MarshalBinary marshals the message.
 func (b *ModuleRoughBuildList_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleRoughBuildList_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleRoughBuildList_KeyBuilderFromProto(m *ModuleRoughBuildList_Key) *ModuleRoughBuildList_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleRoughBuildList_KeyBuilder{}
-	return b
 }
 
 // ModuleRoughBuildList_ValueBuilder constructs message bonanza.model.analysis.ModuleRoughBuildList.Value.
@@ -18173,19 +15759,6 @@ func (b *ModuleRoughBuildList_ValueBuilder) Build() protorecord.Built[ModuleRoug
 // MarshalBinary marshals the message.
 func (b *ModuleRoughBuildList_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleRoughBuildList_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleRoughBuildList_ValueBuilderFromProto(m *ModuleRoughBuildList_Value) *ModuleRoughBuildList_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleRoughBuildList_ValueBuilder{}
-	for _, element := range m.GetBuildList() {
-		b.AddBuildList(NewBuildListModuleBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // OverridesListModuleBuilder constructs message bonanza.model.analysis.OverridesListModule.
@@ -18288,18 +15861,6 @@ func (b *OverridesListModuleBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewOverridesListModuleBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewOverridesListModuleBuilderFromProto(m *OverridesListModule) *OverridesListModuleBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &OverridesListModuleBuilder{}
-	b.f1 = m.GetName()
-	b.f2 = m.GetVersions()
-	return b
-}
-
 // ModuleWithLocalOverrideRootDirectoryBuilder constructs message bonanza.model.analysis.ModuleWithLocalOverrideRootDirectory.
 type ModuleWithLocalOverrideRootDirectoryBuilder struct {
 	state uint8
@@ -18337,16 +15898,6 @@ func (b *ModuleWithLocalOverrideRootDirectoryBuilder) Build() protorecord.Built[
 // MarshalBinary marshals the message.
 func (b *ModuleWithLocalOverrideRootDirectoryBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleWithLocalOverrideRootDirectoryBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleWithLocalOverrideRootDirectoryBuilderFromProto(m *ModuleWithLocalOverrideRootDirectory) *ModuleWithLocalOverrideRootDirectoryBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleWithLocalOverrideRootDirectoryBuilder{}
-	return b
 }
 
 // ModuleWithLocalOverrideRootDirectory_KeyBuilder constructs message bonanza.model.analysis.ModuleWithLocalOverrideRootDirectory.Key.
@@ -18419,17 +15970,6 @@ func (b *ModuleWithLocalOverrideRootDirectory_KeyBuilder) Build() protorecord.Bu
 // MarshalBinary marshals the message.
 func (b *ModuleWithLocalOverrideRootDirectory_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleWithLocalOverrideRootDirectory_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleWithLocalOverrideRootDirectory_KeyBuilderFromProto(m *ModuleWithLocalOverrideRootDirectory_Key) *ModuleWithLocalOverrideRootDirectory_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleWithLocalOverrideRootDirectory_KeyBuilder{}
-	b.f1 = m.GetModuleName()
-	return b
 }
 
 // ModuleWithLocalOverrideRootDirectory_ValueBuilder constructs message bonanza.model.analysis.ModuleWithLocalOverrideRootDirectory.Value.
@@ -18510,19 +16050,6 @@ func (b *ModuleWithLocalOverrideRootDirectory_ValueBuilder) MarshalBinary() ([]b
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleWithLocalOverrideRootDirectory_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleWithLocalOverrideRootDirectory_ValueBuilderFromProto(m *ModuleWithLocalOverrideRootDirectory_Value) *ModuleWithLocalOverrideRootDirectory_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleWithLocalOverrideRootDirectory_ValueBuilder{}
-	if value := m.GetRootDirectoryReference(); value != nil {
-		b.SetRootDirectoryReference(filesystem.NewDirectoryReferenceBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // ModulesWithLocalOverridesBuilder constructs message bonanza.model.analysis.ModulesWithLocalOverrides.
 type ModulesWithLocalOverridesBuilder struct {
 	state uint8
@@ -18562,16 +16089,6 @@ func (b *ModulesWithLocalOverridesBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModulesWithLocalOverridesBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModulesWithLocalOverridesBuilderFromProto(m *ModulesWithLocalOverrides) *ModulesWithLocalOverridesBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModulesWithLocalOverridesBuilder{}
-	return b
-}
-
 // ModulesWithLocalOverrides_KeyBuilder constructs message bonanza.model.analysis.ModulesWithLocalOverrides.Key.
 type ModulesWithLocalOverrides_KeyBuilder struct {
 	state uint8
@@ -18609,16 +16126,6 @@ func (b *ModulesWithLocalOverrides_KeyBuilder) Build() protorecord.Built[Modules
 // MarshalBinary marshals the message.
 func (b *ModulesWithLocalOverrides_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModulesWithLocalOverrides_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModulesWithLocalOverrides_KeyBuilderFromProto(m *ModulesWithLocalOverrides_Key) *ModulesWithLocalOverrides_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModulesWithLocalOverrides_KeyBuilder{}
-	return b
 }
 
 // ModulesWithLocalOverrides_ValueBuilder constructs message bonanza.model.analysis.ModulesWithLocalOverrides.Value.
@@ -18696,17 +16203,6 @@ func (b *ModulesWithLocalOverrides_ValueBuilder) MarshalBinary() ([]byte, error)
 	return protorecord.Marshal(b), nil
 }
 
-// NewModulesWithLocalOverrides_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModulesWithLocalOverrides_ValueBuilderFromProto(m *ModulesWithLocalOverrides_Value) *ModulesWithLocalOverrides_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModulesWithLocalOverrides_ValueBuilder{}
-	b.f1 = m.GetModuleNames()
-	return b
-}
-
 // ModulesWithMultipleVersionsBuilder constructs message bonanza.model.analysis.ModulesWithMultipleVersions.
 type ModulesWithMultipleVersionsBuilder struct {
 	state uint8
@@ -18746,16 +16242,6 @@ func (b *ModulesWithMultipleVersionsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModulesWithMultipleVersionsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModulesWithMultipleVersionsBuilderFromProto(m *ModulesWithMultipleVersions) *ModulesWithMultipleVersionsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModulesWithMultipleVersionsBuilder{}
-	return b
-}
-
 // ModulesWithMultipleVersions_KeyBuilder constructs message bonanza.model.analysis.ModulesWithMultipleVersions.Key.
 type ModulesWithMultipleVersions_KeyBuilder struct {
 	state uint8
@@ -18793,16 +16279,6 @@ func (b *ModulesWithMultipleVersions_KeyBuilder) Build() protorecord.Built[Modul
 // MarshalBinary marshals the message.
 func (b *ModulesWithMultipleVersions_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModulesWithMultipleVersions_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModulesWithMultipleVersions_KeyBuilderFromProto(m *ModulesWithMultipleVersions_Key) *ModulesWithMultipleVersions_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModulesWithMultipleVersions_KeyBuilder{}
-	return b
 }
 
 // ModulesWithMultipleVersions_ValueBuilder constructs message bonanza.model.analysis.ModulesWithMultipleVersions.Value.
@@ -18881,19 +16357,6 @@ func (b *ModulesWithMultipleVersions_ValueBuilder) MarshalBinary() ([]byte, erro
 	return protorecord.Marshal(b), nil
 }
 
-// NewModulesWithMultipleVersions_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModulesWithMultipleVersions_ValueBuilderFromProto(m *ModulesWithMultipleVersions_Value) *ModulesWithMultipleVersions_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModulesWithMultipleVersions_ValueBuilder{}
-	for _, element := range m.GetOverridesList() {
-		b.AddOverridesList(NewOverridesListModuleBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // ModulesWithOverridesBuilder constructs message bonanza.model.analysis.ModulesWithOverrides.
 type ModulesWithOverridesBuilder struct {
 	state uint8
@@ -18933,16 +16396,6 @@ func (b *ModulesWithOverridesBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModulesWithOverridesBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModulesWithOverridesBuilderFromProto(m *ModulesWithOverrides) *ModulesWithOverridesBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModulesWithOverridesBuilder{}
-	return b
-}
-
 // ModulesWithOverrides_KeyBuilder constructs message bonanza.model.analysis.ModulesWithOverrides.Key.
 type ModulesWithOverrides_KeyBuilder struct {
 	state uint8
@@ -18980,16 +16433,6 @@ func (b *ModulesWithOverrides_KeyBuilder) Build() protorecord.Built[ModulesWithO
 // MarshalBinary marshals the message.
 func (b *ModulesWithOverrides_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModulesWithOverrides_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModulesWithOverrides_KeyBuilderFromProto(m *ModulesWithOverrides_Key) *ModulesWithOverrides_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModulesWithOverrides_KeyBuilder{}
-	return b
 }
 
 // ModulesWithOverrides_ValueBuilder constructs message bonanza.model.analysis.ModulesWithOverrides.Value.
@@ -19066,19 +16509,6 @@ func (b *ModulesWithOverrides_ValueBuilder) Build() protorecord.Built[ModulesWit
 // MarshalBinary marshals the message.
 func (b *ModulesWithOverrides_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModulesWithOverrides_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModulesWithOverrides_ValueBuilderFromProto(m *ModulesWithOverrides_Value) *ModulesWithOverrides_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModulesWithOverrides_ValueBuilder{}
-	for _, element := range m.GetOverridesList() {
-		b.AddOverridesList(NewOverridesListModuleBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // ModuleOverrideBuilder constructs message bonanza.model.analysis.ModuleOverride.
@@ -19182,20 +16612,6 @@ func (b *ModuleOverrideBuilder) Build() protorecord.Built[ModuleOverrideView] {
 // MarshalBinary marshals the message.
 func (b *ModuleOverrideBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleOverrideBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleOverrideBuilderFromProto(m *ModuleOverride) *ModuleOverrideBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleOverrideBuilder{}
-	b.f1 = m.GetName()
-	if value := m.GetDefinition(); value != nil {
-		b.SetDefinition(NewModuleOverride_DefinitionBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // ModuleOverride_SingleVersionBuilder constructs message bonanza.model.analysis.ModuleOverride.SingleVersion.
@@ -19376,21 +16792,6 @@ func (b *ModuleOverride_SingleVersionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleOverride_SingleVersionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleOverride_SingleVersionBuilderFromProto(m *ModuleOverride_SingleVersion) *ModuleOverride_SingleVersionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleOverride_SingleVersionBuilder{}
-	b.f1 = m.GetVersion()
-	b.f2 = m.GetRegistry()
-	b.f4 = m.GetPatchLabels()
-	b.f5 = m.GetPatchCommands()
-	b.f6 = m.GetPatchStrip()
-	return b
-}
-
 // ModuleOverride_MultipleVersionsBuilder constructs message bonanza.model.analysis.ModuleOverride.MultipleVersions.
 type ModuleOverride_MultipleVersionsBuilder struct {
 	f1    []string
@@ -19489,18 +16890,6 @@ func (b *ModuleOverride_MultipleVersionsBuilder) Build() protorecord.Built[Modul
 // MarshalBinary marshals the message.
 func (b *ModuleOverride_MultipleVersionsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleOverride_MultipleVersionsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleOverride_MultipleVersionsBuilderFromProto(m *ModuleOverride_MultipleVersions) *ModuleOverride_MultipleVersionsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleOverride_MultipleVersionsBuilder{}
-	b.f1 = m.GetVersions()
-	b.f2 = m.GetRegistry()
-	return b
 }
 
 // ModuleOverride_DefinitionBuilder constructs message bonanza.model.analysis.ModuleOverride.Definition.
@@ -19628,24 +17017,6 @@ func (b *ModuleOverride_DefinitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleOverride_DefinitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleOverride_DefinitionBuilderFromProto(m *ModuleOverride_Definition) *ModuleOverride_DefinitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleOverride_DefinitionBuilder{}
-	switch m.WhichKind() {
-	case ModuleOverride_Definition_SingleVersion_case:
-		b.SetSingleVersion(protorecord.OrEmptyBuilder(NewModuleOverride_SingleVersionBuilderFromProto(m.GetSingleVersion())).Build())
-	case ModuleOverride_Definition_MultipleVersions_case:
-		b.SetMultipleVersions(protorecord.OrEmptyBuilder(NewModuleOverride_MultipleVersionsBuilderFromProto(m.GetMultipleVersions())).Build())
-	case ModuleOverride_Definition_RepositoryRule_case:
-		b.SetRepositoryRule(protorecord.OrEmptyBuilder(starlark.NewRepo_DefinitionBuilderFromProto(m.GetRepositoryRule())).Build())
-	}
-	return b
-}
-
 // ModulesWithRemoteOverridesBuilder constructs message bonanza.model.analysis.ModulesWithRemoteOverrides.
 type ModulesWithRemoteOverridesBuilder struct {
 	state uint8
@@ -19685,16 +17056,6 @@ func (b *ModulesWithRemoteOverridesBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModulesWithRemoteOverridesBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModulesWithRemoteOverridesBuilderFromProto(m *ModulesWithRemoteOverrides) *ModulesWithRemoteOverridesBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModulesWithRemoteOverridesBuilder{}
-	return b
-}
-
 // ModulesWithRemoteOverrides_KeyBuilder constructs message bonanza.model.analysis.ModulesWithRemoteOverrides.Key.
 type ModulesWithRemoteOverrides_KeyBuilder struct {
 	state uint8
@@ -19732,16 +17093,6 @@ func (b *ModulesWithRemoteOverrides_KeyBuilder) Build() protorecord.Built[Module
 // MarshalBinary marshals the message.
 func (b *ModulesWithRemoteOverrides_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModulesWithRemoteOverrides_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModulesWithRemoteOverrides_KeyBuilderFromProto(m *ModulesWithRemoteOverrides_Key) *ModulesWithRemoteOverrides_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModulesWithRemoteOverrides_KeyBuilder{}
-	return b
 }
 
 // ModulesWithRemoteOverrides_ValueBuilder constructs message bonanza.model.analysis.ModulesWithRemoteOverrides.Value.
@@ -19820,19 +17171,6 @@ func (b *ModulesWithRemoteOverrides_ValueBuilder) MarshalBinary() ([]byte, error
 	return protorecord.Marshal(b), nil
 }
 
-// NewModulesWithRemoteOverrides_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModulesWithRemoteOverrides_ValueBuilderFromProto(m *ModulesWithRemoteOverrides_Value) *ModulesWithRemoteOverrides_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModulesWithRemoteOverrides_ValueBuilder{}
-	for _, element := range m.GetModuleOverrides() {
-		b.AddModuleOverrides(NewModuleOverrideBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // ModuleOverrideDefinitionBuilder constructs message bonanza.model.analysis.ModuleOverrideDefinition.
 type ModuleOverrideDefinitionBuilder struct {
 	state uint8
@@ -19870,16 +17208,6 @@ func (b *ModuleOverrideDefinitionBuilder) Build() protorecord.Built[ModuleOverri
 // MarshalBinary marshals the message.
 func (b *ModuleOverrideDefinitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleOverrideDefinitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleOverrideDefinitionBuilderFromProto(m *ModuleOverrideDefinition) *ModuleOverrideDefinitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleOverrideDefinitionBuilder{}
-	return b
 }
 
 // ModuleOverrideDefinition_KeyBuilder constructs message bonanza.model.analysis.ModuleOverrideDefinition.Key.
@@ -19952,17 +17280,6 @@ func (b *ModuleOverrideDefinition_KeyBuilder) Build() protorecord.Built[ModuleOv
 // MarshalBinary marshals the message.
 func (b *ModuleOverrideDefinition_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleOverrideDefinition_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleOverrideDefinition_KeyBuilderFromProto(m *ModuleOverrideDefinition_Key) *ModuleOverrideDefinition_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleOverrideDefinition_KeyBuilder{}
-	b.f1 = m.GetModuleName()
-	return b
 }
 
 // ModuleOverrideDefinition_ValueBuilder constructs message bonanza.model.analysis.ModuleOverrideDefinition.Value.
@@ -20043,19 +17360,6 @@ func (b *ModuleOverrideDefinition_ValueBuilder) MarshalBinary() ([]byte, error) 
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleOverrideDefinition_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleOverrideDefinition_ValueBuilderFromProto(m *ModuleOverrideDefinition_Value) *ModuleOverrideDefinition_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleOverrideDefinition_ValueBuilder{}
-	if value := m.GetDefinition(); value != nil {
-		b.SetDefinition(NewModuleOverride_DefinitionBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // PackageBuilder constructs message bonanza.model.analysis.Package.
 type PackageBuilder struct {
 	state uint8
@@ -20093,16 +17397,6 @@ func (b *PackageBuilder) Build() protorecord.Built[PackageView] {
 // MarshalBinary marshals the message.
 func (b *PackageBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewPackageBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPackageBuilderFromProto(m *Package) *PackageBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PackageBuilder{}
-	return b
 }
 
 // Package_KeyBuilder constructs message bonanza.model.analysis.Package.Key.
@@ -20203,18 +17497,6 @@ func (b *Package_KeyBuilder) Build() protorecord.Built[Package_KeyView] {
 // MarshalBinary marshals the message.
 func (b *Package_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewPackage_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPackage_KeyBuilderFromProto(m *Package_Key) *Package_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Package_KeyBuilder{}
-	b.f1 = m.GetLabel()
-	b.f2 = m.GetMacroInstanceName()
-	return b
 }
 
 // Package_ValueBuilder constructs message bonanza.model.analysis.Package.Value.
@@ -20320,22 +17602,6 @@ func (b *Package_ValueBuilder) Build() protorecord.Built[Package_ValueView] {
 // MarshalBinary marshals the message.
 func (b *Package_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewPackage_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPackage_ValueBuilderFromProto(m *Package_Value) *Package_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Package_ValueBuilder{}
-	for _, element := range m.GetTargets() {
-		b.AddTargets(NewPackage_Value_TargetBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetMacroExpansionContexts() {
-		b.AddMacroExpansionContexts(starlark.NewMacroExpansionContext_EntryBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // Package_Value_TargetBuilder constructs message bonanza.model.analysis.Package.Value.Target.
@@ -20444,22 +17710,6 @@ func (b *Package_Value_TargetBuilder) Build() protorecord.Built[Package_Value_Ta
 // MarshalBinary marshals the message.
 func (b *Package_Value_TargetBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewPackage_Value_TargetBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPackage_Value_TargetBuilderFromProto(m *Package_Value_Target) *Package_Value_TargetBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Package_Value_TargetBuilder{}
-	switch m.WhichLevel() {
-	case Package_Value_Target_Leaf_case:
-		b.SetLeaf(protorecord.OrEmptyBuilder(starlark.NewTargetBuilderFromProto(m.GetLeaf())).Build())
-	case Package_Value_Target_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewPackage_Value_Target_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
 }
 
 // Package_Value_Target_ParentBuilder constructs message bonanza.model.analysis.Package.Value.Target.Parent.
@@ -20590,21 +17840,6 @@ func (b *Package_Value_Target_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewPackage_Value_Target_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPackage_Value_Target_ParentBuilderFromProto(m *Package_Value_Target_Parent) *Package_Value_Target_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Package_Value_Target_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetFirstName()
-	b.f3 = m.GetLastName()
-	return b
-}
-
 // PackageGroupContainsBuilder constructs message bonanza.model.analysis.PackageGroupContains.
 type PackageGroupContainsBuilder struct {
 	state uint8
@@ -20642,16 +17877,6 @@ func (b *PackageGroupContainsBuilder) Build() protorecord.Built[PackageGroupCont
 // MarshalBinary marshals the message.
 func (b *PackageGroupContainsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewPackageGroupContainsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPackageGroupContainsBuilderFromProto(m *PackageGroupContains) *PackageGroupContainsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PackageGroupContainsBuilder{}
-	return b
 }
 
 // PackageGroupContains_KeyBuilder constructs message bonanza.model.analysis.PackageGroupContains.Key.
@@ -20751,18 +17976,6 @@ func (b *PackageGroupContains_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewPackageGroupContains_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPackageGroupContains_KeyBuilderFromProto(m *PackageGroupContains_Key) *PackageGroupContains_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PackageGroupContains_KeyBuilder{}
-	b.f1 = m.GetPackageGroupLabel()
-	b.f2 = m.GetPackage()
-	return b
-}
-
 // PackageGroupContains_ValueBuilder constructs message bonanza.model.analysis.PackageGroupContains.Value.
 type PackageGroupContains_ValueBuilder struct {
 	state uint8
@@ -20838,17 +18051,6 @@ func (b *PackageGroupContains_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewPackageGroupContains_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPackageGroupContains_ValueBuilderFromProto(m *PackageGroupContains_Value) *PackageGroupContains_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PackageGroupContains_ValueBuilder{}
-	b.SetContains(m.GetContains())
-	return b
-}
-
 // PackageTargetsBuilder constructs message bonanza.model.analysis.PackageTargets.
 type PackageTargetsBuilder struct {
 	state uint8
@@ -20886,16 +18088,6 @@ func (b *PackageTargetsBuilder) Build() protorecord.Built[PackageTargetsView] {
 // MarshalBinary marshals the message.
 func (b *PackageTargetsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewPackageTargetsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPackageTargetsBuilderFromProto(m *PackageTargets) *PackageTargetsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PackageTargetsBuilder{}
-	return b
 }
 
 // PackageTargets_KeyBuilder constructs message bonanza.model.analysis.PackageTargets.Key.
@@ -21026,19 +18218,6 @@ func (b *PackageTargets_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewPackageTargets_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPackageTargets_KeyBuilderFromProto(m *PackageTargets_Key) *PackageTargets_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PackageTargets_KeyBuilder{}
-	b.f1 = m.GetPackage()
-	b.f2 = m.GetMacroInstanceName()
-	b.SetExcludeFinalizers(m.GetExcludeFinalizers())
-	return b
-}
-
 // PackageTargets_ValueBuilder constructs message bonanza.model.analysis.PackageTargets.Value.
 type PackageTargets_ValueBuilder struct {
 	f1    []protorecord.Built[Package_Value_TargetView]
@@ -21115,19 +18294,6 @@ func (b *PackageTargets_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewPackageTargets_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPackageTargets_ValueBuilderFromProto(m *PackageTargets_Value) *PackageTargets_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PackageTargets_ValueBuilder{}
-	for _, element := range m.GetTargets() {
-		b.AddTargets(NewPackage_Value_TargetBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // PackagesAtAndBelowBuilder constructs message bonanza.model.analysis.PackagesAtAndBelow.
 type PackagesAtAndBelowBuilder struct {
 	state uint8
@@ -21165,16 +18331,6 @@ func (b *PackagesAtAndBelowBuilder) Build() protorecord.Built[PackagesAtAndBelow
 // MarshalBinary marshals the message.
 func (b *PackagesAtAndBelowBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewPackagesAtAndBelowBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPackagesAtAndBelowBuilderFromProto(m *PackagesAtAndBelow) *PackagesAtAndBelowBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PackagesAtAndBelowBuilder{}
-	return b
 }
 
 // PackagesAtAndBelow_KeyBuilder constructs message bonanza.model.analysis.PackagesAtAndBelow.Key.
@@ -21272,18 +18428,6 @@ func (b *PackagesAtAndBelow_KeyBuilder) Build() protorecord.Built[PackagesAtAndB
 // MarshalBinary marshals the message.
 func (b *PackagesAtAndBelow_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewPackagesAtAndBelow_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPackagesAtAndBelow_KeyBuilderFromProto(m *PackagesAtAndBelow_Key) *PackagesAtAndBelow_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PackagesAtAndBelow_KeyBuilder{}
-	b.f1 = m.GetBasePackage()
-	b.f2 = m.GetPattern()
-	return b
 }
 
 // PackagesAtAndBelow_ValueBuilder constructs message bonanza.model.analysis.PackagesAtAndBelow.Value.
@@ -21389,18 +18533,6 @@ func (b *PackagesAtAndBelow_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewPackagesAtAndBelow_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPackagesAtAndBelow_ValueBuilderFromProto(m *PackagesAtAndBelow_Value) *PackagesAtAndBelow_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PackagesAtAndBelow_ValueBuilder{}
-	b.SetPackageAtBasePackage(m.GetPackageAtBasePackage())
-	b.f2 = m.GetPackagesBelowBasePackage()
-	return b
-}
-
 // QueryExpansionBuilder constructs message bonanza.model.analysis.QueryExpansion.
 type QueryExpansionBuilder struct {
 	state uint8
@@ -21438,16 +18570,6 @@ func (b *QueryExpansionBuilder) Build() protorecord.Built[QueryExpansionView] {
 // MarshalBinary marshals the message.
 func (b *QueryExpansionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewQueryExpansionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewQueryExpansionBuilderFromProto(m *QueryExpansion) *QueryExpansionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &QueryExpansionBuilder{}
-	return b
 }
 
 // QueryExpansion_KeyBuilder constructs message bonanza.model.analysis.QueryExpansion.Key.
@@ -21550,18 +18672,6 @@ func (b *QueryExpansion_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewQueryExpansion_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewQueryExpansion_KeyBuilderFromProto(m *QueryExpansion_Key) *QueryExpansion_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &QueryExpansion_KeyBuilder{}
-	b.f1 = m.GetQuery()
-	b.SetIncludeImplicitDeps(m.GetIncludeImplicitDeps())
-	return b
-}
-
 // QueryExpansion_ValueBuilder constructs message bonanza.model.analysis.QueryExpansion.Value.
 type QueryExpansion_ValueBuilder struct {
 	f1    []protorecord.Built[TargetLabelView]
@@ -21638,19 +18748,6 @@ func (b *QueryExpansion_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewQueryExpansion_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewQueryExpansion_ValueBuilderFromProto(m *QueryExpansion_Value) *QueryExpansion_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &QueryExpansion_ValueBuilder{}
-	for _, element := range m.GetTargetLabels() {
-		b.AddTargetLabels(NewTargetLabelBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // QueryResultBuilder constructs message bonanza.model.analysis.QueryResult.
 type QueryResultBuilder struct {
 	state uint8
@@ -21688,16 +18785,6 @@ func (b *QueryResultBuilder) Build() protorecord.Built[QueryResultView] {
 // MarshalBinary marshals the message.
 func (b *QueryResultBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewQueryResultBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewQueryResultBuilderFromProto(m *QueryResult) *QueryResultBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &QueryResultBuilder{}
-	return b
 }
 
 // QueryResult_KeyBuilder constructs message bonanza.model.analysis.QueryResult.Key.
@@ -21825,19 +18912,6 @@ func (b *QueryResult_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewQueryResult_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewQueryResult_KeyBuilderFromProto(m *QueryResult_Key) *QueryResult_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &QueryResult_KeyBuilder{}
-	b.f1 = m.GetQuery()
-	b.SetIncludeImplicitDeps(m.GetIncludeImplicitDeps())
-	b.f3 = m.GetDefinitionDetail()
-	return b
-}
-
 // QueryResult_ValueBuilder constructs message bonanza.model.analysis.QueryResult.Value.
 type QueryResult_ValueBuilder struct {
 	f1    []protorecord.Built[QueryTargetView]
@@ -21912,19 +18986,6 @@ func (b *QueryResult_ValueBuilder) Build() protorecord.Built[QueryResult_ValueVi
 // MarshalBinary marshals the message.
 func (b *QueryResult_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewQueryResult_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewQueryResult_ValueBuilderFromProto(m *QueryResult_Value) *QueryResult_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &QueryResult_ValueBuilder{}
-	for _, element := range m.GetTargets() {
-		b.AddTargets(NewQueryTargetBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // QueryTargetBuilder constructs message bonanza.model.analysis.QueryTarget.
@@ -22033,22 +19094,6 @@ func (b *QueryTargetBuilder) Build() protorecord.Built[QueryTargetView] {
 // MarshalBinary marshals the message.
 func (b *QueryTargetBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewQueryTargetBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewQueryTargetBuilderFromProto(m *QueryTarget) *QueryTargetBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &QueryTargetBuilder{}
-	switch m.WhichLevel() {
-	case QueryTarget_Leaf_case:
-		b.SetLeaf(protorecord.OrEmptyBuilder(NewQueryTarget_LeafBuilderFromProto(m.GetLeaf())).Build())
-	case QueryTarget_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewQueryTarget_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
 }
 
 // QueryTarget_LeafBuilder constructs message bonanza.model.analysis.QueryTarget.Leaf.
@@ -22182,21 +19227,6 @@ func (b *QueryTarget_LeafBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewQueryTarget_LeafBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewQueryTarget_LeafBuilderFromProto(m *QueryTarget_Leaf) *QueryTarget_LeafBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &QueryTarget_LeafBuilder{}
-	b.f1 = m.GetLabel()
-	if value := m.GetDefinition(); value != nil {
-		b.SetDefinition(starlark.NewTarget_DefinitionBuilderFromProto(value).Build())
-	}
-	b.f3 = m.GetPublicAttrNames()
-	return b
-}
-
 // QueryTarget_ParentBuilder constructs message bonanza.model.analysis.QueryTarget.Parent.
 type QueryTarget_ParentBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -22275,19 +19305,6 @@ func (b *QueryTarget_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewQueryTarget_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewQueryTarget_ParentBuilderFromProto(m *QueryTarget_Parent) *QueryTarget_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &QueryTarget_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // QueryTargetsBuilder constructs message bonanza.model.analysis.QueryTargets.
 type QueryTargetsBuilder struct {
 	state uint8
@@ -22325,16 +19342,6 @@ func (b *QueryTargetsBuilder) Build() protorecord.Built[QueryTargetsView] {
 // MarshalBinary marshals the message.
 func (b *QueryTargetsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewQueryTargetsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewQueryTargetsBuilderFromProto(m *QueryTargets) *QueryTargetsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &QueryTargetsBuilder{}
-	return b
 }
 
 // QueryTargets_KeyBuilder constructs message bonanza.model.analysis.QueryTargets.Key.
@@ -22440,20 +19447,6 @@ func (b *QueryTargets_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewQueryTargets_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewQueryTargets_KeyBuilderFromProto(m *QueryTargets_Key) *QueryTargets_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &QueryTargets_KeyBuilder{}
-	if value := m.GetTargetLabelsReference(); value != nil {
-		b.SetTargetLabelsReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetDefinitionDetail()
-	return b
-}
-
 // QueryTargets_ValueBuilder constructs message bonanza.model.analysis.QueryTargets.Value.
 type QueryTargets_ValueBuilder struct {
 	f1    []protorecord.Built[QueryTargetView]
@@ -22530,19 +19523,6 @@ func (b *QueryTargets_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewQueryTargets_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewQueryTargets_ValueBuilderFromProto(m *QueryTargets_Value) *QueryTargets_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &QueryTargets_ValueBuilder{}
-	for _, element := range m.GetTargets() {
-		b.AddTargets(NewQueryTargetBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // RawActionResultBuilder constructs message bonanza.model.analysis.RawActionResult.
 type RawActionResultBuilder struct {
 	state uint8
@@ -22580,16 +19560,6 @@ func (b *RawActionResultBuilder) Build() protorecord.Built[RawActionResultView] 
 // MarshalBinary marshals the message.
 func (b *RawActionResultBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRawActionResultBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRawActionResultBuilderFromProto(m *RawActionResult) *RawActionResultBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RawActionResultBuilder{}
-	return b
 }
 
 // RawActionResult_KeyBuilder constructs message bonanza.model.analysis.RawActionResult.Key.
@@ -22670,19 +19640,6 @@ func (b *RawActionResult_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRawActionResult_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRawActionResult_KeyBuilderFromProto(m *RawActionResult_Key) *RawActionResult_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RawActionResult_KeyBuilder{}
-	if value := m.GetExecuteRequest(); value != nil {
-		b.SetExecuteRequest(NewExecuteRequestBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // RawActionResult_ProgressBuilder constructs message bonanza.model.analysis.RawActionResult.Progress.
 type RawActionResult_ProgressBuilder struct {
 	f1    RawActionResult_Progress_Stage
@@ -22753,17 +19710,6 @@ func (b *RawActionResult_ProgressBuilder) Build() protorecord.Built[RawActionRes
 // MarshalBinary marshals the message.
 func (b *RawActionResult_ProgressBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRawActionResult_ProgressBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRawActionResult_ProgressBuilderFromProto(m *RawActionResult_Progress) *RawActionResult_ProgressBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RawActionResult_ProgressBuilder{}
-	b.f1 = m.GetStage()
-	return b
 }
 
 // RawActionResult_ValueBuilder constructs message bonanza.model.analysis.RawActionResult.Value.
@@ -22842,19 +19788,6 @@ func (b *RawActionResult_ValueBuilder) Build() protorecord.Built[RawActionResult
 // MarshalBinary marshals the message.
 func (b *RawActionResult_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRawActionResult_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRawActionResult_ValueBuilderFromProto(m *RawActionResult_Value) *RawActionResult_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RawActionResult_ValueBuilder{}
-	if value := m.GetResultReference(); value != nil {
-		b.SetResultReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // ConstraintBuilder constructs message bonanza.model.analysis.Constraint.
@@ -22952,18 +19885,6 @@ func (b *ConstraintBuilder) Build() protorecord.Built[ConstraintView] {
 // MarshalBinary marshals the message.
 func (b *ConstraintBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewConstraintBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewConstraintBuilderFromProto(m *Constraint) *ConstraintBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ConstraintBuilder{}
-	b.f1 = m.GetSetting()
-	b.f2 = m.GetValue()
-	return b
 }
 
 // ExecutionPlatformBuilder constructs message bonanza.model.analysis.ExecutionPlatform.
@@ -23092,21 +20013,6 @@ func (b *ExecutionPlatformBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewExecutionPlatformBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewExecutionPlatformBuilderFromProto(m *ExecutionPlatform) *ExecutionPlatformBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ExecutionPlatformBuilder{}
-	b.f1 = m.GetLabel()
-	for _, element := range m.GetConstraints() {
-		b.AddConstraints(NewConstraintBuilderFromProto(element).Build())
-	}
-	b.f3 = m.GetExecPkixPublicKey()
-	return b
-}
-
 // RegisteredExecutionPlatformsBuilder constructs message bonanza.model.analysis.RegisteredExecutionPlatforms.
 type RegisteredExecutionPlatformsBuilder struct {
 	state uint8
@@ -23146,16 +20052,6 @@ func (b *RegisteredExecutionPlatformsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRegisteredExecutionPlatformsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredExecutionPlatformsBuilderFromProto(m *RegisteredExecutionPlatforms) *RegisteredExecutionPlatformsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredExecutionPlatformsBuilder{}
-	return b
-}
-
 // RegisteredExecutionPlatforms_KeyBuilder constructs message bonanza.model.analysis.RegisteredExecutionPlatforms.Key.
 type RegisteredExecutionPlatforms_KeyBuilder struct {
 	state uint8
@@ -23193,16 +20089,6 @@ func (b *RegisteredExecutionPlatforms_KeyBuilder) Build() protorecord.Built[Regi
 // MarshalBinary marshals the message.
 func (b *RegisteredExecutionPlatforms_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRegisteredExecutionPlatforms_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredExecutionPlatforms_KeyBuilderFromProto(m *RegisteredExecutionPlatforms_Key) *RegisteredExecutionPlatforms_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredExecutionPlatforms_KeyBuilder{}
-	return b
 }
 
 // RegisteredExecutionPlatforms_ValueBuilder constructs message bonanza.model.analysis.RegisteredExecutionPlatforms.Value.
@@ -23281,19 +20167,6 @@ func (b *RegisteredExecutionPlatforms_ValueBuilder) MarshalBinary() ([]byte, err
 	return protorecord.Marshal(b), nil
 }
 
-// NewRegisteredExecutionPlatforms_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredExecutionPlatforms_ValueBuilderFromProto(m *RegisteredExecutionPlatforms_Value) *RegisteredExecutionPlatforms_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredExecutionPlatforms_ValueBuilder{}
-	for _, element := range m.GetExecutionPlatforms() {
-		b.AddExecutionPlatforms(NewExecutionPlatformBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // RegisteredFetchPlatformBuilder constructs message bonanza.model.analysis.RegisteredFetchPlatform.
 type RegisteredFetchPlatformBuilder struct {
 	state uint8
@@ -23333,16 +20206,6 @@ func (b *RegisteredFetchPlatformBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRegisteredFetchPlatformBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredFetchPlatformBuilderFromProto(m *RegisteredFetchPlatform) *RegisteredFetchPlatformBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredFetchPlatformBuilder{}
-	return b
-}
-
 // RegisteredFetchPlatform_KeyBuilder constructs message bonanza.model.analysis.RegisteredFetchPlatform.Key.
 type RegisteredFetchPlatform_KeyBuilder struct {
 	state uint8
@@ -23380,16 +20243,6 @@ func (b *RegisteredFetchPlatform_KeyBuilder) Build() protorecord.Built[Registere
 // MarshalBinary marshals the message.
 func (b *RegisteredFetchPlatform_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRegisteredFetchPlatform_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredFetchPlatform_KeyBuilderFromProto(m *RegisteredFetchPlatform_Key) *RegisteredFetchPlatform_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredFetchPlatform_KeyBuilder{}
-	return b
 }
 
 // RegisteredFetchPlatform_ValueBuilder constructs message bonanza.model.analysis.RegisteredFetchPlatform.Value.
@@ -23464,17 +20317,6 @@ func (b *RegisteredFetchPlatform_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRegisteredFetchPlatform_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredFetchPlatform_ValueBuilderFromProto(m *RegisteredFetchPlatform_Value) *RegisteredFetchPlatform_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredFetchPlatform_ValueBuilder{}
-	b.f1 = m.GetFetchPlatformPkixPublicKey()
-	return b
-}
-
 // RegisteredRepoPlatformBuilder constructs message bonanza.model.analysis.RegisteredRepoPlatform.
 type RegisteredRepoPlatformBuilder struct {
 	state uint8
@@ -23514,16 +20356,6 @@ func (b *RegisteredRepoPlatformBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRegisteredRepoPlatformBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredRepoPlatformBuilderFromProto(m *RegisteredRepoPlatform) *RegisteredRepoPlatformBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredRepoPlatformBuilder{}
-	return b
-}
-
 // RegisteredRepoPlatform_KeyBuilder constructs message bonanza.model.analysis.RegisteredRepoPlatform.Key.
 type RegisteredRepoPlatform_KeyBuilder struct {
 	state uint8
@@ -23561,16 +20393,6 @@ func (b *RegisteredRepoPlatform_KeyBuilder) Build() protorecord.Built[Registered
 // MarshalBinary marshals the message.
 func (b *RegisteredRepoPlatform_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRegisteredRepoPlatform_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredRepoPlatform_KeyBuilderFromProto(m *RegisteredRepoPlatform_Key) *RegisteredRepoPlatform_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredRepoPlatform_KeyBuilder{}
-	return b
 }
 
 // RegisteredRepoPlatform_ValueBuilder constructs message bonanza.model.analysis.RegisteredRepoPlatform.Value.
@@ -23724,22 +20546,6 @@ func (b *RegisteredRepoPlatform_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRegisteredRepoPlatform_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredRepoPlatform_ValueBuilderFromProto(m *RegisteredRepoPlatform_Value) *RegisteredRepoPlatform_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredRepoPlatform_ValueBuilder{}
-	b.f1 = m.GetExecPkixPublicKey()
-	b.f2 = m.GetRepositoryOsArch()
-	for _, element := range m.GetRepositoryOsEnviron() {
-		b.AddRepositoryOsEnviron(NewRegisteredRepoPlatform_Value_EnvironmentVariableBuilderFromProto(element).Build())
-	}
-	b.f4 = m.GetRepositoryOsName()
-	return b
-}
-
 // RegisteredRepoPlatform_Value_EnvironmentVariableBuilder constructs message bonanza.model.analysis.RegisteredRepoPlatform.Value.EnvironmentVariable.
 type RegisteredRepoPlatform_Value_EnvironmentVariableBuilder struct {
 	f1    string
@@ -23835,18 +20641,6 @@ func (b *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder) Build() protor
 // MarshalBinary marshals the message.
 func (b *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRegisteredRepoPlatform_Value_EnvironmentVariableBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredRepoPlatform_Value_EnvironmentVariableBuilderFromProto(m *RegisteredRepoPlatform_Value_EnvironmentVariable) *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredRepoPlatform_Value_EnvironmentVariableBuilder{}
-	b.f1 = m.GetName()
-	b.f2 = m.GetValue()
-	return b
 }
 
 // RegisteredToolchainBuilder constructs message bonanza.model.analysis.RegisteredToolchain.
@@ -23980,21 +20774,6 @@ func (b *RegisteredToolchainBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRegisteredToolchainBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredToolchainBuilderFromProto(m *RegisteredToolchain) *RegisteredToolchainBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredToolchainBuilder{}
-	if value := m.GetCompatibleWith(); value != nil {
-		b.SetCompatibleWith(NewRegisteredToolchain_CompatibleWithBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetTargetSettings()
-	b.f3 = m.GetToolchain()
-	return b
-}
-
 // RegisteredToolchain_CompatibleWithBuilder constructs message bonanza.model.analysis.RegisteredToolchain.CompatibleWith.
 type RegisteredToolchain_CompatibleWithBuilder struct {
 	f1    []protorecord.Built[ConstraintView]
@@ -24100,22 +20879,6 @@ func (b *RegisteredToolchain_CompatibleWithBuilder) MarshalBinary() ([]byte, err
 	return protorecord.Marshal(b), nil
 }
 
-// NewRegisteredToolchain_CompatibleWithBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredToolchain_CompatibleWithBuilderFromProto(m *RegisteredToolchain_CompatibleWith) *RegisteredToolchain_CompatibleWithBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredToolchain_CompatibleWithBuilder{}
-	for _, element := range m.GetExec() {
-		b.AddExec(NewConstraintBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetTarget() {
-		b.AddTarget(NewConstraintBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // RegisteredToolchainsBuilder constructs message bonanza.model.analysis.RegisteredToolchains.
 type RegisteredToolchainsBuilder struct {
 	state uint8
@@ -24155,16 +20918,6 @@ func (b *RegisteredToolchainsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRegisteredToolchainsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredToolchainsBuilderFromProto(m *RegisteredToolchains) *RegisteredToolchainsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredToolchainsBuilder{}
-	return b
-}
-
 // RegisteredToolchains_KeyBuilder constructs message bonanza.model.analysis.RegisteredToolchains.Key.
 type RegisteredToolchains_KeyBuilder struct {
 	state uint8
@@ -24202,16 +20955,6 @@ func (b *RegisteredToolchains_KeyBuilder) Build() protorecord.Built[RegisteredTo
 // MarshalBinary marshals the message.
 func (b *RegisteredToolchains_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRegisteredToolchains_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredToolchains_KeyBuilderFromProto(m *RegisteredToolchains_Key) *RegisteredToolchains_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredToolchains_KeyBuilder{}
-	return b
 }
 
 // RegisteredToolchains_ValueBuilder constructs message bonanza.model.analysis.RegisteredToolchains.Value.
@@ -24288,19 +21031,6 @@ func (b *RegisteredToolchains_ValueBuilder) Build() protorecord.Built[Registered
 // MarshalBinary marshals the message.
 func (b *RegisteredToolchains_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRegisteredToolchains_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredToolchains_ValueBuilderFromProto(m *RegisteredToolchains_Value) *RegisteredToolchains_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredToolchains_ValueBuilder{}
-	for _, element := range m.GetToolchainTypes() {
-		b.AddToolchainTypes(NewRegisteredToolchains_Value_RegisteredToolchainTypeBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // RegisteredToolchains_Value_RegisteredToolchainTypeBuilder constructs message bonanza.model.analysis.RegisteredToolchains.Value.RegisteredToolchainType.
@@ -24404,20 +21134,6 @@ func (b *RegisteredToolchains_Value_RegisteredToolchainTypeBuilder) MarshalBinar
 	return protorecord.Marshal(b), nil
 }
 
-// NewRegisteredToolchains_Value_RegisteredToolchainTypeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredToolchains_Value_RegisteredToolchainTypeBuilderFromProto(m *RegisteredToolchains_Value_RegisteredToolchainType) *RegisteredToolchains_Value_RegisteredToolchainTypeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredToolchains_Value_RegisteredToolchainTypeBuilder{}
-	b.f1 = m.GetToolchainType()
-	for _, element := range m.GetToolchains() {
-		b.AddToolchains(NewRegisteredToolchainBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // RegisteredToolchainsForTypeBuilder constructs message bonanza.model.analysis.RegisteredToolchainsForType.
 type RegisteredToolchainsForTypeBuilder struct {
 	state uint8
@@ -24455,16 +21171,6 @@ func (b *RegisteredToolchainsForTypeBuilder) Build() protorecord.Built[Registere
 // MarshalBinary marshals the message.
 func (b *RegisteredToolchainsForTypeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRegisteredToolchainsForTypeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredToolchainsForTypeBuilderFromProto(m *RegisteredToolchainsForType) *RegisteredToolchainsForTypeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredToolchainsForTypeBuilder{}
-	return b
 }
 
 // RegisteredToolchainsForType_KeyBuilder constructs message bonanza.model.analysis.RegisteredToolchainsForType.Key.
@@ -24537,17 +21243,6 @@ func (b *RegisteredToolchainsForType_KeyBuilder) Build() protorecord.Built[Regis
 // MarshalBinary marshals the message.
 func (b *RegisteredToolchainsForType_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRegisteredToolchainsForType_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredToolchainsForType_KeyBuilderFromProto(m *RegisteredToolchainsForType_Key) *RegisteredToolchainsForType_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredToolchainsForType_KeyBuilder{}
-	b.f1 = m.GetToolchainType()
-	return b
 }
 
 // RegisteredToolchainsForType_ValueBuilder constructs message bonanza.model.analysis.RegisteredToolchainsForType.Value.
@@ -24626,19 +21321,6 @@ func (b *RegisteredToolchainsForType_ValueBuilder) MarshalBinary() ([]byte, erro
 	return protorecord.Marshal(b), nil
 }
 
-// NewRegisteredToolchainsForType_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRegisteredToolchainsForType_ValueBuilderFromProto(m *RegisteredToolchainsForType_Value) *RegisteredToolchainsForType_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RegisteredToolchainsForType_ValueBuilder{}
-	for _, element := range m.GetToolchains() {
-		b.AddToolchains(NewRegisteredToolchainBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // RepoBuilder constructs message bonanza.model.analysis.Repo.
 type RepoBuilder struct {
 	state uint8
@@ -24676,16 +21358,6 @@ func (b *RepoBuilder) Build() protorecord.Built[RepoView] {
 // MarshalBinary marshals the message.
 func (b *RepoBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRepoBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRepoBuilderFromProto(m *Repo) *RepoBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RepoBuilder{}
-	return b
 }
 
 // Repo_KeyBuilder constructs message bonanza.model.analysis.Repo.Key.
@@ -24758,17 +21430,6 @@ func (b *Repo_KeyBuilder) Build() protorecord.Built[Repo_KeyView] {
 // MarshalBinary marshals the message.
 func (b *Repo_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRepo_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRepo_KeyBuilderFromProto(m *Repo_Key) *Repo_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Repo_KeyBuilder{}
-	b.f1 = m.GetCanonicalRepo()
-	return b
 }
 
 // Repo_ValueBuilder constructs message bonanza.model.analysis.Repo.Value.
@@ -24847,19 +21508,6 @@ func (b *Repo_ValueBuilder) Build() protorecord.Built[Repo_ValueView] {
 // MarshalBinary marshals the message.
 func (b *Repo_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRepo_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRepo_ValueBuilderFromProto(m *Repo_Value) *Repo_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Repo_ValueBuilder{}
-	if value := m.GetRootDirectoryReference(); value != nil {
-		b.SetRootDirectoryReference(filesystem.NewDirectoryReferenceBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // RepoMappingBuilder constructs message bonanza.model.analysis.RepoMapping.
@@ -24959,18 +21607,6 @@ func (b *RepoMappingBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRepoMappingBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRepoMappingBuilderFromProto(m *RepoMapping) *RepoMappingBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RepoMappingBuilder{}
-	b.f1 = m.GetFromApparentRepo()
-	b.f2 = m.GetToCanonicalRepo()
-	return b
-}
-
 // RepoDefaultAttrsBuilder constructs message bonanza.model.analysis.RepoDefaultAttrs.
 type RepoDefaultAttrsBuilder struct {
 	state uint8
@@ -25008,16 +21644,6 @@ func (b *RepoDefaultAttrsBuilder) Build() protorecord.Built[RepoDefaultAttrsView
 // MarshalBinary marshals the message.
 func (b *RepoDefaultAttrsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRepoDefaultAttrsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRepoDefaultAttrsBuilderFromProto(m *RepoDefaultAttrs) *RepoDefaultAttrsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RepoDefaultAttrsBuilder{}
-	return b
 }
 
 // RepoDefaultAttrs_KeyBuilder constructs message bonanza.model.analysis.RepoDefaultAttrs.Key.
@@ -25090,17 +21716,6 @@ func (b *RepoDefaultAttrs_KeyBuilder) Build() protorecord.Built[RepoDefaultAttrs
 // MarshalBinary marshals the message.
 func (b *RepoDefaultAttrs_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRepoDefaultAttrs_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRepoDefaultAttrs_KeyBuilderFromProto(m *RepoDefaultAttrs_Key) *RepoDefaultAttrs_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RepoDefaultAttrs_KeyBuilder{}
-	b.f1 = m.GetCanonicalRepo()
-	return b
 }
 
 // RepoDefaultAttrs_ValueBuilder constructs message bonanza.model.analysis.RepoDefaultAttrs.Value.
@@ -25181,19 +21796,6 @@ func (b *RepoDefaultAttrs_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRepoDefaultAttrs_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRepoDefaultAttrs_ValueBuilderFromProto(m *RepoDefaultAttrs_Value) *RepoDefaultAttrs_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RepoDefaultAttrs_ValueBuilder{}
-	if value := m.GetInheritableAttrs(); value != nil {
-		b.SetInheritableAttrs(starlark.NewInheritableAttrsBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // RepoPlatformHostPathBuilder constructs message bonanza.model.analysis.RepoPlatformHostPath.
 type RepoPlatformHostPathBuilder struct {
 	state uint8
@@ -25231,16 +21833,6 @@ func (b *RepoPlatformHostPathBuilder) Build() protorecord.Built[RepoPlatformHost
 // MarshalBinary marshals the message.
 func (b *RepoPlatformHostPathBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRepoPlatformHostPathBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRepoPlatformHostPathBuilderFromProto(m *RepoPlatformHostPath) *RepoPlatformHostPathBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RepoPlatformHostPathBuilder{}
-	return b
 }
 
 // RepoPlatformHostPath_KeyBuilder constructs message bonanza.model.analysis.RepoPlatformHostPath.Key.
@@ -25313,17 +21905,6 @@ func (b *RepoPlatformHostPath_KeyBuilder) Build() protorecord.Built[RepoPlatform
 // MarshalBinary marshals the message.
 func (b *RepoPlatformHostPath_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRepoPlatformHostPath_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRepoPlatformHostPath_KeyBuilderFromProto(m *RepoPlatformHostPath_Key) *RepoPlatformHostPath_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RepoPlatformHostPath_KeyBuilder{}
-	b.f1 = m.GetAbsolutePath()
-	return b
 }
 
 // RepoPlatformHostPath_ValueBuilder constructs message bonanza.model.analysis.RepoPlatformHostPath.Value.
@@ -25434,22 +22015,6 @@ func (b *RepoPlatformHostPath_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRepoPlatformHostPath_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRepoPlatformHostPath_ValueBuilderFromProto(m *RepoPlatformHostPath_Value) *RepoPlatformHostPath_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RepoPlatformHostPath_ValueBuilder{}
-	switch m.WhichCapturedPath() {
-	case RepoPlatformHostPath_Value_File_case:
-		b.SetFile(protorecord.OrEmptyBuilder(filesystem.NewFilePropertiesBuilderFromProto(m.GetFile())).Build())
-	case RepoPlatformHostPath_Value_Directory_case:
-		b.SetDirectory(protorecord.OrEmptyBuilder(NewRepoPlatformHostPath_Value_DirectoryBuilderFromProto(m.GetDirectory())).Build())
-	}
-	return b
-}
-
 // RepoPlatformHostPath_Value_DirectoryBuilder constructs message bonanza.model.analysis.RepoPlatformHostPath.Value.Directory.
 type RepoPlatformHostPath_Value_DirectoryBuilder struct {
 	f1    []protorecord.Built[filesystem.DirectoryEntryView]
@@ -25526,19 +22091,6 @@ func (b *RepoPlatformHostPath_Value_DirectoryBuilder) MarshalBinary() ([]byte, e
 	return protorecord.Marshal(b), nil
 }
 
-// NewRepoPlatformHostPath_Value_DirectoryBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRepoPlatformHostPath_Value_DirectoryBuilderFromProto(m *RepoPlatformHostPath_Value_Directory) *RepoPlatformHostPath_Value_DirectoryBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RepoPlatformHostPath_Value_DirectoryBuilder{}
-	for _, element := range m.GetEntries() {
-		b.AddEntries(filesystem.NewDirectoryEntryBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // RepoPlatformLabelBuilder constructs message bonanza.model.analysis.RepoPlatformLabel.
 type RepoPlatformLabelBuilder struct {
 	state uint8
@@ -25578,16 +22130,6 @@ func (b *RepoPlatformLabelBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRepoPlatformLabelBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRepoPlatformLabelBuilderFromProto(m *RepoPlatformLabel) *RepoPlatformLabelBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RepoPlatformLabelBuilder{}
-	return b
-}
-
 // RepoPlatformLabel_KeyBuilder constructs message bonanza.model.analysis.RepoPlatformLabel.Key.
 type RepoPlatformLabel_KeyBuilder struct {
 	state uint8
@@ -25625,16 +22167,6 @@ func (b *RepoPlatformLabel_KeyBuilder) Build() protorecord.Built[RepoPlatformLab
 // MarshalBinary marshals the message.
 func (b *RepoPlatformLabel_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRepoPlatformLabel_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRepoPlatformLabel_KeyBuilderFromProto(m *RepoPlatformLabel_Key) *RepoPlatformLabel_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RepoPlatformLabel_KeyBuilder{}
-	return b
 }
 
 // RepoPlatformLabel_ValueBuilder constructs message bonanza.model.analysis.RepoPlatformLabel.Value.
@@ -25709,17 +22241,6 @@ func (b *RepoPlatformLabel_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRepoPlatformLabel_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRepoPlatformLabel_ValueBuilderFromProto(m *RepoPlatformLabel_Value) *RepoPlatformLabel_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RepoPlatformLabel_ValueBuilder{}
-	b.f1 = m.GetApparentLabel()
-	return b
-}
-
 // ResolvedToolchainsBuilder constructs message bonanza.model.analysis.ResolvedToolchains.
 type ResolvedToolchainsBuilder struct {
 	state uint8
@@ -25757,16 +22278,6 @@ func (b *ResolvedToolchainsBuilder) Build() protorecord.Built[ResolvedToolchains
 // MarshalBinary marshals the message.
 func (b *ResolvedToolchainsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewResolvedToolchainsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewResolvedToolchainsBuilderFromProto(m *ResolvedToolchains) *ResolvedToolchainsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ResolvedToolchainsBuilder{}
-	return b
 }
 
 // ResolvedToolchains_KeyBuilder constructs message bonanza.model.analysis.ResolvedToolchains.Key.
@@ -25905,25 +22416,6 @@ func (b *ResolvedToolchains_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewResolvedToolchains_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewResolvedToolchains_KeyBuilderFromProto(m *ResolvedToolchains_Key) *ResolvedToolchains_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ResolvedToolchains_KeyBuilder{}
-	for _, element := range m.GetExecCompatibleWith() {
-		b.AddExecCompatibleWith(NewConstraintBuilderFromProto(element).Build())
-	}
-	if value := m.GetConfigurationReference(); value != nil {
-		b.SetConfigurationReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	for _, element := range m.GetToolchains() {
-		b.AddToolchains(starlark.NewToolchainTypeBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // ResolvedToolchains_ValueBuilder constructs message bonanza.model.analysis.ResolvedToolchains.Value.
 type ResolvedToolchains_ValueBuilder struct {
 	f1    []string
@@ -26049,19 +22541,6 @@ func (b *ResolvedToolchains_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewResolvedToolchains_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewResolvedToolchains_ValueBuilderFromProto(m *ResolvedToolchains_Value) *ResolvedToolchains_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ResolvedToolchains_ValueBuilder{}
-	b.f1 = m.GetToolchainIdentifiers()
-	b.f2 = m.GetPlatformLabel()
-	b.f3 = m.GetPlatformPkixPublicKey()
-	return b
-}
-
 // RootModuleBuilder constructs message bonanza.model.analysis.RootModule.
 type RootModuleBuilder struct {
 	state uint8
@@ -26101,16 +22580,6 @@ func (b *RootModuleBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRootModuleBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRootModuleBuilderFromProto(m *RootModule) *RootModuleBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RootModuleBuilder{}
-	return b
-}
-
 // RootModule_KeyBuilder constructs message bonanza.model.analysis.RootModule.Key.
 type RootModule_KeyBuilder struct {
 	state uint8
@@ -26148,16 +22617,6 @@ func (b *RootModule_KeyBuilder) Build() protorecord.Built[RootModule_KeyView] {
 // MarshalBinary marshals the message.
 func (b *RootModule_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRootModule_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRootModule_KeyBuilderFromProto(m *RootModule_Key) *RootModule_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RootModule_KeyBuilder{}
-	return b
 }
 
 // RootModule_ValueBuilder constructs message bonanza.model.analysis.RootModule.Value.
@@ -26260,18 +22719,6 @@ func (b *RootModule_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRootModule_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRootModule_ValueBuilderFromProto(m *RootModule_Value) *RootModule_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RootModule_ValueBuilder{}
-	b.f1 = m.GetRootModuleName()
-	b.SetIgnoreRootModuleDevDependencies(m.GetIgnoreRootModuleDevDependencies())
-	return b
-}
-
 // RuleImplementationWrappersBuilder constructs message bonanza.model.analysis.RuleImplementationWrappers.
 type RuleImplementationWrappersBuilder struct {
 	state uint8
@@ -26311,16 +22758,6 @@ func (b *RuleImplementationWrappersBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRuleImplementationWrappersBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRuleImplementationWrappersBuilderFromProto(m *RuleImplementationWrappers) *RuleImplementationWrappersBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RuleImplementationWrappersBuilder{}
-	return b
-}
-
 // RuleImplementationWrappers_KeyBuilder constructs message bonanza.model.analysis.RuleImplementationWrappers.Key.
 type RuleImplementationWrappers_KeyBuilder struct {
 	state uint8
@@ -26358,16 +22795,6 @@ func (b *RuleImplementationWrappers_KeyBuilder) Build() protorecord.Built[RuleIm
 // MarshalBinary marshals the message.
 func (b *RuleImplementationWrappers_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRuleImplementationWrappers_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRuleImplementationWrappers_KeyBuilderFromProto(m *RuleImplementationWrappers_Key) *RuleImplementationWrappers_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RuleImplementationWrappers_KeyBuilder{}
-	return b
 }
 
 // RuleImplementationWrappers_ValueBuilder constructs message bonanza.model.analysis.RuleImplementationWrappers.Value.
@@ -26510,25 +22937,6 @@ func (b *RuleImplementationWrappers_ValueBuilder) MarshalBinary() ([]byte, error
 	return protorecord.Marshal(b), nil
 }
 
-// NewRuleImplementationWrappers_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRuleImplementationWrappers_ValueBuilderFromProto(m *RuleImplementationWrappers_Value) *RuleImplementationWrappers_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RuleImplementationWrappers_ValueBuilder{}
-	if value := m.GetRule(); value != nil {
-		b.SetRule(starlark.NewFunctionBuilderFromProto(value).Build())
-	}
-	if value := m.GetSubrule(); value != nil {
-		b.SetSubrule(starlark.NewFunctionBuilderFromProto(value).Build())
-	}
-	if value := m.GetAspect(); value != nil {
-		b.SetAspect(starlark.NewFunctionBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // RuleImplementationWrappersIdentifiersBuilder constructs message bonanza.model.analysis.RuleImplementationWrappersIdentifiers.
 type RuleImplementationWrappersIdentifiersBuilder struct {
 	state uint8
@@ -26568,16 +22976,6 @@ func (b *RuleImplementationWrappersIdentifiersBuilder) MarshalBinary() ([]byte, 
 	return protorecord.Marshal(b), nil
 }
 
-// NewRuleImplementationWrappersIdentifiersBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRuleImplementationWrappersIdentifiersBuilderFromProto(m *RuleImplementationWrappersIdentifiers) *RuleImplementationWrappersIdentifiersBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RuleImplementationWrappersIdentifiersBuilder{}
-	return b
-}
-
 // RuleImplementationWrappersIdentifiers_KeyBuilder constructs message bonanza.model.analysis.RuleImplementationWrappersIdentifiers.Key.
 type RuleImplementationWrappersIdentifiers_KeyBuilder struct {
 	state uint8
@@ -26615,16 +23013,6 @@ func (b *RuleImplementationWrappersIdentifiers_KeyBuilder) Build() protorecord.B
 // MarshalBinary marshals the message.
 func (b *RuleImplementationWrappersIdentifiers_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRuleImplementationWrappersIdentifiers_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRuleImplementationWrappersIdentifiers_KeyBuilderFromProto(m *RuleImplementationWrappersIdentifiers_Key) *RuleImplementationWrappersIdentifiers_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RuleImplementationWrappersIdentifiers_KeyBuilder{}
-	return b
 }
 
 // RuleImplementationWrappersIdentifiers_ValueBuilder constructs message bonanza.model.analysis.RuleImplementationWrappersIdentifiers.Value.
@@ -26749,19 +23137,6 @@ func (b *RuleImplementationWrappersIdentifiers_ValueBuilder) MarshalBinary() ([]
 	return protorecord.Marshal(b), nil
 }
 
-// NewRuleImplementationWrappersIdentifiers_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRuleImplementationWrappersIdentifiers_ValueBuilderFromProto(m *RuleImplementationWrappersIdentifiers_Value) *RuleImplementationWrappersIdentifiers_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RuleImplementationWrappersIdentifiers_ValueBuilder{}
-	b.f1 = m.GetRuleIdentifier()
-	b.f2 = m.GetSubruleIdentifier()
-	b.f3 = m.GetAspectIdentifier()
-	return b
-}
-
 // SelectBuilder constructs message bonanza.model.analysis.Select.
 type SelectBuilder struct {
 	state uint8
@@ -26799,16 +23174,6 @@ func (b *SelectBuilder) Build() protorecord.Built[SelectView] {
 // MarshalBinary marshals the message.
 func (b *SelectBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewSelectBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewSelectBuilderFromProto(m *Select) *SelectBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &SelectBuilder{}
-	return b
 }
 
 // Select_KeyBuilder constructs message bonanza.model.analysis.Select.Key.
@@ -26942,21 +23307,6 @@ func (b *Select_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewSelect_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewSelect_KeyBuilderFromProto(m *Select_Key) *Select_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Select_KeyBuilder{}
-	b.f1 = m.GetConditionIdentifiers()
-	if value := m.GetConfigurationReference(); value != nil {
-		b.SetConfigurationReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.f3 = m.GetFromPackage()
-	return b
-}
-
 // Select_ValueBuilder constructs message bonanza.model.analysis.Select.Value.
 type Select_ValueBuilder struct {
 	f1    []uint32
@@ -27058,17 +23408,6 @@ func (b *Select_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewSelect_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewSelect_ValueBuilderFromProto(m *Select_Value) *Select_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Select_ValueBuilder{}
-	b.f1 = m.GetConditionIndices()
-	return b
-}
-
 // StableInputRootPathBuilder constructs message bonanza.model.analysis.StableInputRootPath.
 type StableInputRootPathBuilder struct {
 	state uint8
@@ -27108,16 +23447,6 @@ func (b *StableInputRootPathBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewStableInputRootPathBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewStableInputRootPathBuilderFromProto(m *StableInputRootPath) *StableInputRootPathBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &StableInputRootPathBuilder{}
-	return b
-}
-
 // StableInputRootPath_KeyBuilder constructs message bonanza.model.analysis.StableInputRootPath.Key.
 type StableInputRootPath_KeyBuilder struct {
 	state uint8
@@ -27155,16 +23484,6 @@ func (b *StableInputRootPath_KeyBuilder) Build() protorecord.Built[StableInputRo
 // MarshalBinary marshals the message.
 func (b *StableInputRootPath_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewStableInputRootPath_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewStableInputRootPath_KeyBuilderFromProto(m *StableInputRootPath_Key) *StableInputRootPath_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &StableInputRootPath_KeyBuilder{}
-	return b
 }
 
 // StableInputRootPath_ValueBuilder constructs message bonanza.model.analysis.StableInputRootPath.Value.
@@ -27239,17 +23558,6 @@ func (b *StableInputRootPath_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewStableInputRootPath_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewStableInputRootPath_ValueBuilderFromProto(m *StableInputRootPath_Value) *StableInputRootPath_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &StableInputRootPath_ValueBuilder{}
-	b.f1 = m.GetInputRootPath()
-	return b
-}
-
 // StarlarkValueEncodersBuilder constructs message bonanza.model.analysis.StarlarkValueEncoders.
 type StarlarkValueEncodersBuilder struct {
 	state uint8
@@ -27289,16 +23597,6 @@ func (b *StarlarkValueEncodersBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewStarlarkValueEncodersBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewStarlarkValueEncodersBuilderFromProto(m *StarlarkValueEncoders) *StarlarkValueEncodersBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &StarlarkValueEncodersBuilder{}
-	return b
-}
-
 // StarlarkValueEncoders_KeyBuilder constructs message bonanza.model.analysis.StarlarkValueEncoders.Key.
 type StarlarkValueEncoders_KeyBuilder struct {
 	state uint8
@@ -27336,16 +23634,6 @@ func (b *StarlarkValueEncoders_KeyBuilder) Build() protorecord.Built[StarlarkVal
 // MarshalBinary marshals the message.
 func (b *StarlarkValueEncoders_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewStarlarkValueEncoders_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewStarlarkValueEncoders_KeyBuilderFromProto(m *StarlarkValueEncoders_Key) *StarlarkValueEncoders_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &StarlarkValueEncoders_KeyBuilder{}
-	return b
 }
 
 // StarlarkValueEncoders_ValueBuilder constructs message bonanza.model.analysis.StarlarkValueEncoders.Value.
@@ -27455,22 +23743,6 @@ func (b *StarlarkValueEncoders_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewStarlarkValueEncoders_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewStarlarkValueEncoders_ValueBuilderFromProto(m *StarlarkValueEncoders_Value) *StarlarkValueEncoders_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &StarlarkValueEncoders_ValueBuilder{}
-	if value := m.GetFileAccessParameters(); value != nil {
-		b.SetFileAccessParameters(filesystem.NewFileAccessParametersBuilderFromProto(value).Build())
-	}
-	for _, element := range m.GetStarlarkValueEncoders() {
-		b.AddStarlarkValueEncoders(encoding.NewBinaryEncoderBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // SuccessfulActionResultBuilder constructs message bonanza.model.analysis.SuccessfulActionResult.
 type SuccessfulActionResultBuilder struct {
 	state uint8
@@ -27508,16 +23780,6 @@ func (b *SuccessfulActionResultBuilder) Build() protorecord.Built[SuccessfulActi
 // MarshalBinary marshals the message.
 func (b *SuccessfulActionResultBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewSuccessfulActionResultBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewSuccessfulActionResultBuilderFromProto(m *SuccessfulActionResult) *SuccessfulActionResultBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &SuccessfulActionResultBuilder{}
-	return b
 }
 
 // SuccessfulActionResult_KeyBuilder constructs message bonanza.model.analysis.SuccessfulActionResult.Key.
@@ -27598,19 +23860,6 @@ func (b *SuccessfulActionResult_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewSuccessfulActionResult_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewSuccessfulActionResult_KeyBuilderFromProto(m *SuccessfulActionResult_Key) *SuccessfulActionResult_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &SuccessfulActionResult_KeyBuilder{}
-	if value := m.GetExecuteRequest(); value != nil {
-		b.SetExecuteRequest(NewExecuteRequestBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // SuccessfulActionResult_ValueBuilder constructs message bonanza.model.analysis.SuccessfulActionResult.Value.
 type SuccessfulActionResult_ValueBuilder struct {
 	f2    protorecord.Built[core.DecodableReferenceView]
@@ -27689,19 +23938,6 @@ func (b *SuccessfulActionResult_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewSuccessfulActionResult_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewSuccessfulActionResult_ValueBuilderFromProto(m *SuccessfulActionResult_Value) *SuccessfulActionResult_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &SuccessfulActionResult_ValueBuilder{}
-	if value := m.GetOutputsReference(); value != nil {
-		b.SetOutputsReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // TargetBuilder constructs message bonanza.model.analysis.Target.
 type TargetBuilder struct {
 	state uint8
@@ -27739,16 +23975,6 @@ func (b *TargetBuilder) Build() protorecord.Built[TargetView] {
 // MarshalBinary marshals the message.
 func (b *TargetBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTargetBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetBuilderFromProto(m *Target) *TargetBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetBuilder{}
-	return b
 }
 
 // Target_KeyBuilder constructs message bonanza.model.analysis.Target.Key.
@@ -27821,17 +24047,6 @@ func (b *Target_KeyBuilder) Build() protorecord.Built[Target_KeyView] {
 // MarshalBinary marshals the message.
 func (b *Target_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTarget_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTarget_KeyBuilderFromProto(m *Target_Key) *Target_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Target_KeyBuilder{}
-	b.f1 = m.GetLabel()
-	return b
 }
 
 // Target_ValueBuilder constructs message bonanza.model.analysis.Target.Value.
@@ -27910,19 +24125,6 @@ func (b *Target_ValueBuilder) Build() protorecord.Built[Target_ValueView] {
 // MarshalBinary marshals the message.
 func (b *Target_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTarget_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTarget_ValueBuilderFromProto(m *Target_Value) *Target_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Target_ValueBuilder{}
-	if value := m.GetDefinition(); value != nil {
-		b.SetDefinition(starlark.NewTarget_DefinitionBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // TargetActionIdBuilder constructs message bonanza.model.analysis.TargetActionId.
@@ -28053,21 +24255,6 @@ func (b *TargetActionIdBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetActionIdBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetActionIdBuilderFromProto(m *TargetActionId) *TargetActionIdBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetActionIdBuilder{}
-	b.f1 = m.GetLabel()
-	if value := m.GetVariant(); value != nil {
-		b.SetVariant(starlark.NewTargetVariantBuilderFromProto(value).Build())
-	}
-	b.f3 = m.GetActionId()
-	return b
-}
-
 // TargetActionBuilder constructs message bonanza.model.analysis.TargetAction.
 type TargetActionBuilder struct {
 	state uint8
@@ -28105,16 +24292,6 @@ func (b *TargetActionBuilder) Build() protorecord.Built[TargetActionView] {
 // MarshalBinary marshals the message.
 func (b *TargetActionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTargetActionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetActionBuilderFromProto(m *TargetAction) *TargetActionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetActionBuilder{}
-	return b
 }
 
 // TargetAction_KeyBuilder constructs message bonanza.model.analysis.TargetAction.Key.
@@ -28195,19 +24372,6 @@ func (b *TargetAction_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetAction_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetAction_KeyBuilderFromProto(m *TargetAction_Key) *TargetAction_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetAction_KeyBuilder{}
-	if value := m.GetId(); value != nil {
-		b.SetId(NewTargetActionIdBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // TargetAction_ValueBuilder constructs message bonanza.model.analysis.TargetAction.Value.
 type TargetAction_ValueBuilder struct {
 	f1    protorecord.Built[TargetActionDefinitionView]
@@ -28286,19 +24450,6 @@ func (b *TargetAction_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetAction_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetAction_ValueBuilderFromProto(m *TargetAction_Value) *TargetAction_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetAction_ValueBuilder{}
-	if value := m.GetDefinition(); value != nil {
-		b.SetDefinition(NewTargetActionDefinitionBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // TargetActionCommandBuilder constructs message bonanza.model.analysis.TargetActionCommand.
 type TargetActionCommandBuilder struct {
 	state uint8
@@ -28336,16 +24487,6 @@ func (b *TargetActionCommandBuilder) Build() protorecord.Built[TargetActionComma
 // MarshalBinary marshals the message.
 func (b *TargetActionCommandBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTargetActionCommandBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetActionCommandBuilderFromProto(m *TargetActionCommand) *TargetActionCommandBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetActionCommandBuilder{}
-	return b
 }
 
 // TargetActionCommand_KeyBuilder constructs message bonanza.model.analysis.TargetActionCommand.Key.
@@ -28426,19 +24567,6 @@ func (b *TargetActionCommand_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetActionCommand_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetActionCommand_KeyBuilderFromProto(m *TargetActionCommand_Key) *TargetActionCommand_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetActionCommand_KeyBuilder{}
-	if value := m.GetId(); value != nil {
-		b.SetId(NewTargetActionIdBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // TargetActionCommand_ValueBuilder constructs message bonanza.model.analysis.TargetActionCommand.Value.
 type TargetActionCommand_ValueBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -28517,19 +24645,6 @@ func (b *TargetActionCommand_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetActionCommand_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetActionCommand_ValueBuilderFromProto(m *TargetActionCommand_Value) *TargetActionCommand_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetActionCommand_ValueBuilder{}
-	if value := m.GetCommandReference(); value != nil {
-		b.SetCommandReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // TargetActionInputRootBuilder constructs message bonanza.model.analysis.TargetActionInputRoot.
 type TargetActionInputRootBuilder struct {
 	state uint8
@@ -28567,16 +24682,6 @@ func (b *TargetActionInputRootBuilder) Build() protorecord.Built[TargetActionInp
 // MarshalBinary marshals the message.
 func (b *TargetActionInputRootBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTargetActionInputRootBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetActionInputRootBuilderFromProto(m *TargetActionInputRoot) *TargetActionInputRootBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetActionInputRootBuilder{}
-	return b
 }
 
 // TargetActionInputRoot_KeyBuilder constructs message bonanza.model.analysis.TargetActionInputRoot.Key.
@@ -28657,19 +24762,6 @@ func (b *TargetActionInputRoot_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetActionInputRoot_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetActionInputRoot_KeyBuilderFromProto(m *TargetActionInputRoot_Key) *TargetActionInputRoot_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetActionInputRoot_KeyBuilder{}
-	if value := m.GetId(); value != nil {
-		b.SetId(NewTargetActionIdBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // TargetActionInputRoot_ValueBuilder constructs message bonanza.model.analysis.TargetActionInputRoot.Value.
 type TargetActionInputRoot_ValueBuilder struct {
 	f1    protorecord.Built[filesystem.DirectoryReferenceView]
@@ -28748,19 +24840,6 @@ func (b *TargetActionInputRoot_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetActionInputRoot_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetActionInputRoot_ValueBuilderFromProto(m *TargetActionInputRoot_Value) *TargetActionInputRoot_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetActionInputRoot_ValueBuilder{}
-	if value := m.GetInputRootReference(); value != nil {
-		b.SetInputRootReference(filesystem.NewDirectoryReferenceBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // TargetActionResultBuilder constructs message bonanza.model.analysis.TargetActionResult.
 type TargetActionResultBuilder struct {
 	state uint8
@@ -28798,16 +24877,6 @@ func (b *TargetActionResultBuilder) Build() protorecord.Built[TargetActionResult
 // MarshalBinary marshals the message.
 func (b *TargetActionResultBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTargetActionResultBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetActionResultBuilderFromProto(m *TargetActionResult) *TargetActionResultBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetActionResultBuilder{}
-	return b
 }
 
 // TargetActionResult_KeyBuilder constructs message bonanza.model.analysis.TargetActionResult.Key.
@@ -28888,19 +24957,6 @@ func (b *TargetActionResult_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetActionResult_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetActionResult_KeyBuilderFromProto(m *TargetActionResult_Key) *TargetActionResult_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetActionResult_KeyBuilder{}
-	if value := m.GetId(); value != nil {
-		b.SetId(NewTargetActionIdBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // TargetActionResult_ValueBuilder constructs message bonanza.model.analysis.TargetActionResult.Value.
 type TargetActionResult_ValueBuilder struct {
 	f1    []protorecord.Built[filesystem.DirectoryEntryView]
@@ -28977,19 +25033,6 @@ func (b *TargetActionResult_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetActionResult_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetActionResult_ValueBuilderFromProto(m *TargetActionResult_Value) *TargetActionResult_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetActionResult_ValueBuilder{}
-	for _, element := range m.GetOutputRoot() {
-		b.AddOutputRoot(filesystem.NewDirectoryEntryBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // TargetCompletionBuilder constructs message bonanza.model.analysis.TargetCompletion.
 type TargetCompletionBuilder struct {
 	state uint8
@@ -29027,16 +25070,6 @@ func (b *TargetCompletionBuilder) Build() protorecord.Built[TargetCompletionView
 // MarshalBinary marshals the message.
 func (b *TargetCompletionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTargetCompletionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetCompletionBuilderFromProto(m *TargetCompletion) *TargetCompletionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetCompletionBuilder{}
-	return b
 }
 
 // TargetCompletion_KeyBuilder constructs message bonanza.model.analysis.TargetCompletion.Key.
@@ -29173,23 +25206,6 @@ func (b *TargetCompletion_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetCompletion_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetCompletion_KeyBuilderFromProto(m *TargetCompletion_Key) *TargetCompletion_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetCompletion_KeyBuilder{}
-	b.f1 = m.GetLabel()
-	if value := m.GetVariant(); value != nil {
-		b.SetVariant(starlark.NewTargetVariantBuilderFromProto(value).Build())
-	}
-	if value := m.GetOutputs(); value != nil {
-		b.SetOutputs(NewOutputSelectionBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // TargetCompletion_ValueBuilder constructs message bonanza.model.analysis.TargetCompletion.Value.
 type TargetCompletion_ValueBuilder struct {
 	f1    []string
@@ -29265,17 +25281,6 @@ func (b *TargetCompletion_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetCompletion_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetCompletion_ValueBuilderFromProto(m *TargetCompletion_Value) *TargetCompletion_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetCompletion_ValueBuilder{}
-	b.f1 = m.GetProvidedOutputGroups()
-	return b
-}
-
 // TargetDirectDependenciesBuilder constructs message bonanza.model.analysis.TargetDirectDependencies.
 type TargetDirectDependenciesBuilder struct {
 	state uint8
@@ -29313,16 +25318,6 @@ func (b *TargetDirectDependenciesBuilder) Build() protorecord.Built[TargetDirect
 // MarshalBinary marshals the message.
 func (b *TargetDirectDependenciesBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTargetDirectDependenciesBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetDirectDependenciesBuilderFromProto(m *TargetDirectDependencies) *TargetDirectDependenciesBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetDirectDependenciesBuilder{}
-	return b
 }
 
 // TargetDirectDependencies_KeyBuilder constructs message bonanza.model.analysis.TargetDirectDependencies.Key.
@@ -29425,18 +25420,6 @@ func (b *TargetDirectDependencies_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetDirectDependencies_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetDirectDependencies_KeyBuilderFromProto(m *TargetDirectDependencies_Key) *TargetDirectDependencies_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetDirectDependencies_KeyBuilder{}
-	b.f1 = m.GetLabel()
-	b.SetIncludeImplicitDeps(m.GetIncludeImplicitDeps())
-	return b
-}
-
 // TargetDirectDependencies_ValueBuilder constructs message bonanza.model.analysis.TargetDirectDependencies.Value.
 type TargetDirectDependencies_ValueBuilder struct {
 	f1    []protorecord.Built[TargetLabelView]
@@ -29511,19 +25494,6 @@ func (b *TargetDirectDependencies_ValueBuilder) Build() protorecord.Built[Target
 // MarshalBinary marshals the message.
 func (b *TargetDirectDependencies_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTargetDirectDependencies_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetDirectDependencies_ValueBuilderFromProto(m *TargetDirectDependencies_Value) *TargetDirectDependencies_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetDirectDependencies_ValueBuilder{}
-	for _, element := range m.GetTargetLabels() {
-		b.AddTargetLabels(NewTargetLabelBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // TargetLabelBuilder constructs message bonanza.model.analysis.TargetLabel.
@@ -29645,22 +25615,6 @@ func (b *TargetLabelBuilder) Build() protorecord.Built[TargetLabelView] {
 // MarshalBinary marshals the message.
 func (b *TargetLabelBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTargetLabelBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetLabelBuilderFromProto(m *TargetLabel) *TargetLabelBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetLabelBuilder{}
-	switch m.WhichLevel() {
-	case TargetLabel_Leaf_case:
-		b.SetLeaf(m.GetLeaf())
-	case TargetLabel_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewTargetLabel_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
 }
 
 // TargetLabel_ParentBuilder constructs message bonanza.model.analysis.TargetLabel.Parent.
@@ -29791,21 +25745,6 @@ func (b *TargetLabel_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetLabel_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetLabel_ParentBuilderFromProto(m *TargetLabel_Parent) *TargetLabel_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetLabel_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetFirstLabel()
-	b.f3 = m.GetLastLabel()
-	return b
-}
-
 // TargetProviderBuilder constructs message bonanza.model.analysis.TargetProvider.
 type TargetProviderBuilder struct {
 	state uint8
@@ -29843,16 +25782,6 @@ func (b *TargetProviderBuilder) Build() protorecord.Built[TargetProviderView] {
 // MarshalBinary marshals the message.
 func (b *TargetProviderBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTargetProviderBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetProviderBuilderFromProto(m *TargetProvider) *TargetProviderBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetProviderBuilder{}
-	return b
 }
 
 // TargetProvider_KeyBuilder constructs message bonanza.model.analysis.TargetProvider.Key.
@@ -29983,21 +25912,6 @@ func (b *TargetProvider_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetProvider_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetProvider_KeyBuilderFromProto(m *TargetProvider_Key) *TargetProvider_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetProvider_KeyBuilder{}
-	b.f1 = m.GetLabel()
-	if value := m.GetVariant(); value != nil {
-		b.SetVariant(starlark.NewTargetVariantBuilderFromProto(value).Build())
-	}
-	b.f3 = m.GetProviderIdentifier()
-	return b
-}
-
 // TargetProvider_ValueBuilder constructs message bonanza.model.analysis.TargetProvider.Value.
 type TargetProvider_ValueBuilder struct {
 	f1    protorecord.Built[starlark.Struct_FieldsView]
@@ -30076,19 +25990,6 @@ func (b *TargetProvider_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetProvider_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetProvider_ValueBuilderFromProto(m *TargetProvider_Value) *TargetProvider_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetProvider_ValueBuilder{}
-	if value := m.GetFields(); value != nil {
-		b.SetFields(starlark.NewStruct_FieldsBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // TargetProvidersBuilder constructs message bonanza.model.analysis.TargetProviders.
 type TargetProvidersBuilder struct {
 	state uint8
@@ -30126,16 +26027,6 @@ func (b *TargetProvidersBuilder) Build() protorecord.Built[TargetProvidersView] 
 // MarshalBinary marshals the message.
 func (b *TargetProvidersBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTargetProvidersBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetProvidersBuilderFromProto(m *TargetProviders) *TargetProvidersBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetProvidersBuilder{}
-	return b
 }
 
 // TargetProviders_KeyBuilder constructs message bonanza.model.analysis.TargetProviders.Key.
@@ -30239,20 +26130,6 @@ func (b *TargetProviders_KeyBuilder) Build() protorecord.Built[TargetProviders_K
 // MarshalBinary marshals the message.
 func (b *TargetProviders_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTargetProviders_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetProviders_KeyBuilderFromProto(m *TargetProviders_Key) *TargetProviders_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetProviders_KeyBuilder{}
-	b.f1 = m.GetLabel()
-	if value := m.GetVariant(); value != nil {
-		b.SetVariant(starlark.NewTargetVariantBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // TargetProviders_ValueBuilder constructs message bonanza.model.analysis.TargetProviders.Value.
@@ -30359,20 +26236,6 @@ func (b *TargetProviders_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetProviders_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetProviders_ValueBuilderFromProto(m *TargetProviders_Value) *TargetProviders_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetProviders_ValueBuilder{}
-	for _, element := range m.GetProviderInstances() {
-		b.AddProviderInstances(starlark.NewStructBuilderFromProto(element).Build())
-	}
-	b.SetIsFileTarget(m.GetIsFileTarget())
-	return b
-}
-
 // TestSuiteTestsBuilder constructs message bonanza.model.analysis.TestSuiteTests.
 type TestSuiteTestsBuilder struct {
 	state uint8
@@ -30410,16 +26273,6 @@ func (b *TestSuiteTestsBuilder) Build() protorecord.Built[TestSuiteTestsView] {
 // MarshalBinary marshals the message.
 func (b *TestSuiteTestsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTestSuiteTestsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTestSuiteTestsBuilderFromProto(m *TestSuiteTests) *TestSuiteTestsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TestSuiteTestsBuilder{}
-	return b
 }
 
 // TestSuiteTests_KeyBuilder constructs message bonanza.model.analysis.TestSuiteTests.Key.
@@ -30492,17 +26345,6 @@ func (b *TestSuiteTests_KeyBuilder) Build() protorecord.Built[TestSuiteTests_Key
 // MarshalBinary marshals the message.
 func (b *TestSuiteTests_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTestSuiteTests_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTestSuiteTests_KeyBuilderFromProto(m *TestSuiteTests_Key) *TestSuiteTests_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TestSuiteTests_KeyBuilder{}
-	b.f1 = m.GetLabel()
-	return b
 }
 
 // TestSuiteTests_ValueBuilder constructs message bonanza.model.analysis.TestSuiteTests.Value.
@@ -30579,19 +26421,6 @@ func (b *TestSuiteTests_ValueBuilder) Build() protorecord.Built[TestSuiteTests_V
 // MarshalBinary marshals the message.
 func (b *TestSuiteTests_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTestSuiteTests_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTestSuiteTests_ValueBuilderFromProto(m *TestSuiteTests_Value) *TestSuiteTests_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TestSuiteTests_ValueBuilder{}
-	for _, element := range m.GetTargetLabels() {
-		b.AddTargetLabels(NewTargetLabelBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // ModuleExtensionBuilder constructs message bonanza.model.analysis.ModuleExtension.
@@ -30723,21 +26552,6 @@ func (b *ModuleExtensionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleExtensionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionBuilderFromProto(m *ModuleExtension) *ModuleExtensionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionBuilder{}
-	b.f1 = m.GetIdentifier()
-	for _, element := range m.GetUsers() {
-		b.AddUsers(NewModuleExtension_UserBuilderFromProto(element).Build())
-	}
-	b.SetRootModuleHasNonDevDependency(m.GetRootModuleHasNonDevDependency())
-	return b
-}
-
 // ModuleExtension_UserBuilder constructs message bonanza.model.analysis.ModuleExtension.User.
 type ModuleExtension_UserBuilder struct {
 	f1    string
@@ -30867,21 +26681,6 @@ func (b *ModuleExtension_UserBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleExtension_UserBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtension_UserBuilderFromProto(m *ModuleExtension_User) *ModuleExtension_UserBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtension_UserBuilder{}
-	b.f1 = m.GetModuleInstance()
-	b.SetIsRoot(m.GetIsRoot())
-	for _, element := range m.GetTagClasses() {
-		b.AddTagClasses(NewModuleExtension_TagClassBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // ModuleExtension_TagClassBuilder constructs message bonanza.model.analysis.ModuleExtension.TagClass.
 type ModuleExtension_TagClassBuilder struct {
 	f1    string
@@ -30981,20 +26780,6 @@ func (b *ModuleExtension_TagClassBuilder) Build() protorecord.Built[ModuleExtens
 // MarshalBinary marshals the message.
 func (b *ModuleExtension_TagClassBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewModuleExtension_TagClassBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtension_TagClassBuilderFromProto(m *ModuleExtension_TagClass) *ModuleExtension_TagClassBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtension_TagClassBuilder{}
-	b.f1 = m.GetName()
-	for _, element := range m.GetTags() {
-		b.AddTags(NewModuleExtension_TagBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // ModuleExtension_TagBuilder constructs message bonanza.model.analysis.ModuleExtension.Tag.
@@ -31103,20 +26888,6 @@ func (b *ModuleExtension_TagBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleExtension_TagBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtension_TagBuilderFromProto(m *ModuleExtension_Tag) *ModuleExtension_TagBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtension_TagBuilder{}
-	if value := m.GetAttrs(); value != nil {
-		b.SetAttrs(starlark.NewStruct_FieldsBuilderFromProto(value).Build())
-	}
-	b.SetIsDevDependency(m.GetIsDevDependency())
-	return b
-}
-
 // UsedModuleExtensionBuilder constructs message bonanza.model.analysis.UsedModuleExtension.
 type UsedModuleExtensionBuilder struct {
 	state uint8
@@ -31154,16 +26925,6 @@ func (b *UsedModuleExtensionBuilder) Build() protorecord.Built[UsedModuleExtensi
 // MarshalBinary marshals the message.
 func (b *UsedModuleExtensionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewUsedModuleExtensionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewUsedModuleExtensionBuilderFromProto(m *UsedModuleExtension) *UsedModuleExtensionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &UsedModuleExtensionBuilder{}
-	return b
 }
 
 // UsedModuleExtension_KeyBuilder constructs message bonanza.model.analysis.UsedModuleExtension.Key.
@@ -31236,17 +26997,6 @@ func (b *UsedModuleExtension_KeyBuilder) Build() protorecord.Built[UsedModuleExt
 // MarshalBinary marshals the message.
 func (b *UsedModuleExtension_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewUsedModuleExtension_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewUsedModuleExtension_KeyBuilderFromProto(m *UsedModuleExtension_Key) *UsedModuleExtension_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &UsedModuleExtension_KeyBuilder{}
-	b.f1 = m.GetModuleExtension()
-	return b
 }
 
 // UsedModuleExtension_ValueBuilder constructs message bonanza.model.analysis.UsedModuleExtension.Value.
@@ -31327,19 +27077,6 @@ func (b *UsedModuleExtension_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewUsedModuleExtension_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewUsedModuleExtension_ValueBuilderFromProto(m *UsedModuleExtension_Value) *UsedModuleExtension_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &UsedModuleExtension_ValueBuilder{}
-	if value := m.GetModuleExtension(); value != nil {
-		b.SetModuleExtension(NewModuleExtensionBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // UsedModuleExtensionsBuilder constructs message bonanza.model.analysis.UsedModuleExtensions.
 type UsedModuleExtensionsBuilder struct {
 	state uint8
@@ -31379,16 +27116,6 @@ func (b *UsedModuleExtensionsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewUsedModuleExtensionsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewUsedModuleExtensionsBuilderFromProto(m *UsedModuleExtensions) *UsedModuleExtensionsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &UsedModuleExtensionsBuilder{}
-	return b
-}
-
 // UsedModuleExtensions_KeyBuilder constructs message bonanza.model.analysis.UsedModuleExtensions.Key.
 type UsedModuleExtensions_KeyBuilder struct {
 	state uint8
@@ -31426,16 +27153,6 @@ func (b *UsedModuleExtensions_KeyBuilder) Build() protorecord.Built[UsedModuleEx
 // MarshalBinary marshals the message.
 func (b *UsedModuleExtensions_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewUsedModuleExtensions_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewUsedModuleExtensions_KeyBuilderFromProto(m *UsedModuleExtensions_Key) *UsedModuleExtensions_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &UsedModuleExtensions_KeyBuilder{}
-	return b
 }
 
 // UsedModuleExtensions_ValueBuilder constructs message bonanza.model.analysis.UsedModuleExtensions.Value.
@@ -31514,19 +27231,6 @@ func (b *UsedModuleExtensions_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewUsedModuleExtensions_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewUsedModuleExtensions_ValueBuilderFromProto(m *UsedModuleExtensions_Value) *UsedModuleExtensions_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &UsedModuleExtensions_ValueBuilder{}
-	for _, element := range m.GetModuleExtensions() {
-		b.AddModuleExtensions(NewModuleExtensionBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // UserDefinedTransitionBuilder constructs message bonanza.model.analysis.UserDefinedTransition.
 type UserDefinedTransitionBuilder struct {
 	state uint8
@@ -31564,16 +27268,6 @@ func (b *UserDefinedTransitionBuilder) Build() protorecord.Built[UserDefinedTran
 // MarshalBinary marshals the message.
 func (b *UserDefinedTransitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewUserDefinedTransitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewUserDefinedTransitionBuilderFromProto(m *UserDefinedTransition) *UserDefinedTransitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &UserDefinedTransitionBuilder{}
-	return b
 }
 
 // UserDefinedTransition_KeyBuilder constructs message bonanza.model.analysis.UserDefinedTransition.Key.
@@ -31677,20 +27371,6 @@ func (b *UserDefinedTransition_KeyBuilder) Build() protorecord.Built[UserDefined
 // MarshalBinary marshals the message.
 func (b *UserDefinedTransition_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewUserDefinedTransition_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewUserDefinedTransition_KeyBuilderFromProto(m *UserDefinedTransition_Key) *UserDefinedTransition_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &UserDefinedTransition_KeyBuilder{}
-	b.f1 = m.GetTransitionIdentifier()
-	if value := m.GetInputConfigurationReference(); value != nil {
-		b.SetInputConfigurationReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // UserDefinedTransition_ValueBuilder constructs message bonanza.model.analysis.UserDefinedTransition.Value.
@@ -31801,22 +27481,6 @@ func (b *UserDefinedTransition_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewUserDefinedTransition_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewUserDefinedTransition_ValueBuilderFromProto(m *UserDefinedTransition_Value) *UserDefinedTransition_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &UserDefinedTransition_ValueBuilder{}
-	switch m.WhichResult() {
-	case UserDefinedTransition_Value_TransitionDependsOnAttrs_case:
-		b.SetTransitionDependsOnAttrs(protorecord.OrEmptyBuilder(wellknown.NewEmptyBuilderFromProto(m.GetTransitionDependsOnAttrs())).Build())
-	case UserDefinedTransition_Value_Success_case:
-		b.SetSuccess(protorecord.OrEmptyBuilder(NewUserDefinedTransition_Value_SuccessBuilderFromProto(m.GetSuccess())).Build())
-	}
-	return b
-}
-
 // UserDefinedTransition_Value_SuccessBuilder constructs message bonanza.model.analysis.UserDefinedTransition.Value.Success.
 type UserDefinedTransition_Value_SuccessBuilder struct {
 	f1    []protorecord.Built[UserDefinedTransition_Value_Success_EntryView]
@@ -31891,19 +27555,6 @@ func (b *UserDefinedTransition_Value_SuccessBuilder) Build() protorecord.Built[U
 // MarshalBinary marshals the message.
 func (b *UserDefinedTransition_Value_SuccessBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewUserDefinedTransition_Value_SuccessBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewUserDefinedTransition_Value_SuccessBuilderFromProto(m *UserDefinedTransition_Value_Success) *UserDefinedTransition_Value_SuccessBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &UserDefinedTransition_Value_SuccessBuilder{}
-	for _, element := range m.GetEntries() {
-		b.AddEntries(NewUserDefinedTransition_Value_Success_EntryBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // UserDefinedTransition_Value_Success_EntryBuilder constructs message bonanza.model.analysis.UserDefinedTransition.Value.Success.Entry.
@@ -32009,20 +27660,6 @@ func (b *UserDefinedTransition_Value_Success_EntryBuilder) MarshalBinary() ([]by
 	return protorecord.Marshal(b), nil
 }
 
-// NewUserDefinedTransition_Value_Success_EntryBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewUserDefinedTransition_Value_Success_EntryBuilderFromProto(m *UserDefinedTransition_Value_Success_Entry) *UserDefinedTransition_Value_Success_EntryBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &UserDefinedTransition_Value_Success_EntryBuilder{}
-	b.f1 = m.GetKey()
-	if value := m.GetOutputConfigurationReference(); value != nil {
-		b.SetOutputConfigurationReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // VisibleTargetBuilder constructs message bonanza.model.analysis.VisibleTarget.
 type VisibleTargetBuilder struct {
 	state uint8
@@ -32060,16 +27697,6 @@ func (b *VisibleTargetBuilder) Build() protorecord.Built[VisibleTargetView] {
 // MarshalBinary marshals the message.
 func (b *VisibleTargetBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewVisibleTargetBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewVisibleTargetBuilderFromProto(m *VisibleTarget) *VisibleTargetBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &VisibleTargetBuilder{}
-	return b
 }
 
 // VisibleTarget_KeyBuilder constructs message bonanza.model.analysis.VisibleTarget.Key.
@@ -32256,23 +27883,6 @@ func (b *VisibleTarget_KeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewVisibleTarget_KeyBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewVisibleTarget_KeyBuilderFromProto(m *VisibleTarget_Key) *VisibleTarget_KeyBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &VisibleTarget_KeyBuilder{}
-	b.f1 = m.GetFromPackage()
-	b.f2 = m.GetToLabel()
-	b.SetPermitAliasNoMatch(m.GetPermitAliasNoMatch())
-	if value := m.GetConfigurationReference(); value != nil {
-		b.SetConfigurationReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.SetStopAtLabelSetting(m.GetStopAtLabelSetting())
-	return b
-}
-
 // VisibleTarget_ValueBuilder constructs message bonanza.model.analysis.VisibleTarget.Value.
 type VisibleTarget_ValueBuilder struct {
 	f1    string
@@ -32343,15 +27953,4 @@ func (b *VisibleTarget_ValueBuilder) Build() protorecord.Built[VisibleTarget_Val
 // MarshalBinary marshals the message.
 func (b *VisibleTarget_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewVisibleTarget_ValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewVisibleTarget_ValueBuilderFromProto(m *VisibleTarget_Value) *VisibleTarget_ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &VisibleTarget_ValueBuilder{}
-	b.f1 = m.GetLabel()
-	return b
 }

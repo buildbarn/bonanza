@@ -6,7 +6,7 @@ package format
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
+	strconv "strconv"
 )
 
 // FormatView is a read-only view of message bonanza.model.format.Format.
@@ -85,6 +85,30 @@ func (v *FormatView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_Format_Format indicates which member of oneof bonanza.model.format.Format.format is set.
+type case_Format_Format protorecord.Number
+
+const Format_Format_not_set_case case_Format_Format = 0
+const Format_Raw_case case_Format_Format = 1
+const Format_ProtoTypeName_case case_Format_Format = 2
+const Format_ProtoListTypeName_case case_Format_Format = 3
+
+// String returns the name of the member of the oneof.
+func (x case_Format_Format) String() string {
+	switch x {
+	case Format_Format_not_set_case:
+		return "not set"
+	case Format_Raw_case:
+		return "raw"
+	case Format_ProtoTypeName_case:
+		return "proto_type_name"
+	case Format_ProtoListTypeName_case:
+		return "proto_list_type_name"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichFormat returns which member of oneof format is set.
 func (v FormatView) WhichFormat() case_Format_Format {
 	return case_Format_Format(protorecord.WhichRecordField(v.Raw(), 0x1c))
@@ -118,26 +142,4 @@ func (v FormatView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pr
 // including those contained in fields that are unknown to the schema.
 func (v FormatView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v FormatView) ToProto() *Format {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Format{}
-	switch v.WhichFormat() {
-	case Format_Raw_case:
-		value := v.GetRaw().ToProto()
-		if value == nil {
-			value = &emptypb.Empty{}
-		}
-		m.SetRaw(value)
-	case Format_ProtoTypeName_case:
-		m.SetProtoTypeName(protorecord.CloneString(v.GetProtoTypeName()))
-	case Format_ProtoListTypeName_case:
-		m.SetProtoListTypeName(protorecord.CloneString(v.GetProtoListTypeName()))
-	}
-	return m
 }

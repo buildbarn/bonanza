@@ -146,21 +146,3 @@ func (b *FormatBuilder) Build() protorecord.Built[FormatView] {
 func (b *FormatBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
-
-// NewFormatBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFormatBuilderFromProto(m *Format) *FormatBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FormatBuilder{}
-	switch m.WhichFormat() {
-	case Format_Raw_case:
-		b.SetRaw(protorecord.OrEmptyBuilder(wellknown.NewEmptyBuilderFromProto(m.GetRaw())).Build())
-	case Format_ProtoTypeName_case:
-		b.SetProtoTypeName(m.GetProtoTypeName())
-	case Format_ProtoListTypeName_case:
-		b.SetProtoListTypeName(m.GetProtoListTypeName())
-	}
-	return b
-}

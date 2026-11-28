@@ -134,18 +134,3 @@ func (b *CommonKeyDataBuilder) Build() protorecord.Built[CommonKeyDataView] {
 func (b *CommonKeyDataBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
-
-// NewCommonKeyDataBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCommonKeyDataBuilderFromProto(m *CommonKeyData) *CommonKeyDataBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CommonKeyDataBuilder{}
-	b.f1 = m.GetSignaturePublicKey()
-	b.f2 = m.GetReferenceFormat()
-	for _, element := range m.GetObjectEncoders() {
-		b.AddObjectEncoders(encoding.NewBinaryEncoderBuilderFromProto(element).Build())
-	}
-	return b
-}

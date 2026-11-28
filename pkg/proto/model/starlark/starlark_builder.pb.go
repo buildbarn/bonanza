@@ -172,23 +172,6 @@ func (b *CompiledProgramBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewCompiledProgramBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCompiledProgramBuilderFromProto(m *CompiledProgram) *CompiledProgramBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CompiledProgramBuilder{}
-	if value := m.GetGlobals(); value != nil {
-		b.SetGlobals(NewStruct_FieldsBuilderFromProto(value).Build())
-	}
-	for _, element := range m.GetFunctions() {
-		b.AddFunctions(NewCompiledProgram_FunctionEntryBuilderFromProto(element).Build())
-	}
-	b.f3 = m.GetTopLevelFunctionLines()
-	return b
-}
-
 // CompiledProgram_FunctionEntryBuilder constructs message bonanza.model.starlark.CompiledProgram.FunctionEntry.
 type CompiledProgram_FunctionEntryBuilder struct {
 	oneofLevelPayload protorecord.BuiltPayload
@@ -295,22 +278,6 @@ func (b *CompiledProgram_FunctionEntryBuilder) Build() protorecord.Built[Compile
 // MarshalBinary marshals the message.
 func (b *CompiledProgram_FunctionEntryBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewCompiledProgram_FunctionEntryBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCompiledProgram_FunctionEntryBuilderFromProto(m *CompiledProgram_FunctionEntry) *CompiledProgram_FunctionEntryBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CompiledProgram_FunctionEntryBuilder{}
-	switch m.WhichLevel() {
-	case CompiledProgram_FunctionEntry_Leaf_case:
-		b.SetLeaf(protorecord.OrEmptyBuilder(NewCompiledProgram_FunctionEntry_LeafBuilderFromProto(m.GetLeaf())).Build())
-	case CompiledProgram_FunctionEntry_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewCompiledProgram_FunctionEntry_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
 }
 
 // CompiledProgram_FunctionEntry_LeafBuilder constructs message bonanza.model.starlark.CompiledProgram.FunctionEntry.Leaf.
@@ -420,22 +387,6 @@ func (b *CompiledProgram_FunctionEntry_LeafBuilder) Build() protorecord.Built[Co
 // MarshalBinary marshals the message.
 func (b *CompiledProgram_FunctionEntry_LeafBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewCompiledProgram_FunctionEntry_LeafBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCompiledProgram_FunctionEntry_LeafBuilderFromProto(m *CompiledProgram_FunctionEntry_Leaf) *CompiledProgram_FunctionEntry_LeafBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CompiledProgram_FunctionEntry_LeafBuilder{}
-	if value := m.GetName(); value != nil {
-		b.SetName(NewFunction_NameBuilderFromProto(value).Build())
-	}
-	if value := m.GetCode(); value != nil {
-		b.SetCode(NewFuncodeBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // CompiledProgram_FunctionEntry_ParentBuilder constructs message bonanza.model.starlark.CompiledProgram.FunctionEntry.Parent.
@@ -570,23 +521,6 @@ func (b *CompiledProgram_FunctionEntry_ParentBuilder) Build() protorecord.Built[
 // MarshalBinary marshals the message.
 func (b *CompiledProgram_FunctionEntry_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewCompiledProgram_FunctionEntry_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCompiledProgram_FunctionEntry_ParentBuilderFromProto(m *CompiledProgram_FunctionEntry_Parent) *CompiledProgram_FunctionEntry_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CompiledProgram_FunctionEntry_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	if value := m.GetFirstName(); value != nil {
-		b.SetFirstName(NewFunction_NameBuilderFromProto(value).Build())
-	}
-	b.f3 = m.GetFunctionCount()
-	return b
 }
 
 // ValueBuilder constructs message bonanza.model.starlark.Value.
@@ -1199,76 +1133,6 @@ func (b *ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewValueBuilderFromProto(m *Value) *ValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ValueBuilder{}
-	switch m.WhichKind() {
-	case Value_Aspect_case:
-		b.SetAspect(protorecord.OrEmptyBuilder(NewAspectBuilderFromProto(m.GetAspect())).Build())
-	case Value_Attr_case:
-		b.SetAttr(protorecord.OrEmptyBuilder(NewAttrBuilderFromProto(m.GetAttr())).Build())
-	case Value_Bool_case:
-		b.SetBool(m.GetBool())
-	case Value_Builtin_case:
-		b.SetBuiltin(m.GetBuiltin())
-	case Value_Bytes_case:
-		b.SetBytes(protorecord.OrEmptyBuilder(filesystem.NewMaybeInlineFileContentsBuilderFromProto(m.GetBytes())).Build())
-	case Value_Depset_case:
-		b.SetDepset(protorecord.OrEmptyBuilder(NewDepsetBuilderFromProto(m.GetDepset())).Build())
-	case Value_Dict_case:
-		b.SetDict(protorecord.OrEmptyBuilder(NewDictBuilderFromProto(m.GetDict())).Build())
-	case Value_ExecGroup_case:
-		b.SetExecGroup(protorecord.OrEmptyBuilder(NewExecGroupBuilderFromProto(m.GetExecGroup())).Build())
-	case Value_File_case:
-		b.SetFile(protorecord.OrEmptyBuilder(NewFileBuilderFromProto(m.GetFile())).Build())
-	case Value_Function_case:
-		b.SetFunction(protorecord.OrEmptyBuilder(NewFunctionBuilderFromProto(m.GetFunction())).Build())
-	case Value_Int_case:
-		b.SetInt(m.GetInt())
-	case Value_Label_case:
-		b.SetLabel(m.GetLabel())
-	case Value_List_case:
-		b.SetList(protorecord.OrEmptyBuilder(NewListBuilderFromProto(m.GetList())).Build())
-	case Value_Macro_case:
-		b.SetMacro(protorecord.OrEmptyBuilder(NewMacroBuilderFromProto(m.GetMacro())).Build())
-	case Value_ModuleExtension_case:
-		b.SetModuleExtension(protorecord.OrEmptyBuilder(NewModuleExtensionBuilderFromProto(m.GetModuleExtension())).Build())
-	case Value_None_case:
-		b.SetNone(protorecord.OrEmptyBuilder(wellknown.NewEmptyBuilderFromProto(m.GetNone())).Build())
-	case Value_Provider_case:
-		b.SetProvider(protorecord.OrEmptyBuilder(NewProviderBuilderFromProto(m.GetProvider())).Build())
-	case Value_RepositoryRule_case:
-		b.SetRepositoryRule(protorecord.OrEmptyBuilder(NewRepositoryRuleBuilderFromProto(m.GetRepositoryRule())).Build())
-	case Value_Rule_case:
-		b.SetRule(protorecord.OrEmptyBuilder(NewRuleBuilderFromProto(m.GetRule())).Build())
-	case Value_Select_case:
-		b.SetSelect(protorecord.OrEmptyBuilder(NewSelectBuilderFromProto(m.GetSelect())).Build())
-	case Value_Set_case:
-		b.SetSet(protorecord.OrEmptyBuilder(NewSetBuilderFromProto(m.GetSet())).Build())
-	case Value_Str_case:
-		b.SetStr(protorecord.OrEmptyBuilder(filesystem.NewMaybeInlineFileContentsBuilderFromProto(m.GetStr())).Build())
-	case Value_Struct_case:
-		b.SetStruct(protorecord.OrEmptyBuilder(NewStructBuilderFromProto(m.GetStruct())).Build())
-	case Value_Subrule_case:
-		b.SetSubrule(protorecord.OrEmptyBuilder(NewSubruleBuilderFromProto(m.GetSubrule())).Build())
-	case Value_TagClass_case:
-		b.SetTagClass(protorecord.OrEmptyBuilder(NewTagClassBuilderFromProto(m.GetTagClass())).Build())
-	case Value_TargetReference_case:
-		b.SetTargetReference(protorecord.OrEmptyBuilder(NewTargetReferenceBuilderFromProto(m.GetTargetReference())).Build())
-	case Value_ToolchainType_case:
-		b.SetToolchainType(protorecord.OrEmptyBuilder(NewToolchainTypeBuilderFromProto(m.GetToolchainType())).Build())
-	case Value_Transition_case:
-		b.SetTransition(protorecord.OrEmptyBuilder(NewTransitionBuilderFromProto(m.GetTransition())).Build())
-	case Value_Tuple_case:
-		b.SetTuple(protorecord.OrEmptyBuilder(NewTupleBuilderFromProto(m.GetTuple())).Build())
-	}
-	return b
-}
-
 // AliasBuilder constructs message bonanza.model.starlark.Alias.
 type AliasBuilder struct {
 	f1    protorecord.Built[Select_GroupView]
@@ -1376,22 +1240,6 @@ func (b *AliasBuilder) Build() protorecord.Built[AliasView] {
 // MarshalBinary marshals the message.
 func (b *AliasBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewAliasBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAliasBuilderFromProto(m *Alias) *AliasBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &AliasBuilder{}
-	if value := m.GetActual(); value != nil {
-		b.SetActual(NewSelect_GroupBuilderFromProto(value).Build())
-	}
-	if value := m.GetVisibility(); value != nil {
-		b.SetVisibility(NewPackageGroupBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // AspectBuilder constructs message bonanza.model.starlark.Aspect.
@@ -1513,22 +1361,6 @@ func (b *AspectBuilder) Build() protorecord.Built[AspectView] {
 // MarshalBinary marshals the message.
 func (b *AspectBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewAspectBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAspectBuilderFromProto(m *Aspect) *AspectBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &AspectBuilder{}
-	switch m.WhichKind() {
-	case Aspect_Reference_case:
-		b.SetReference(m.GetReference())
-	case Aspect_Definition_case:
-		b.SetDefinition(protorecord.OrEmptyBuilder(NewAspect_DefinitionBuilderFromProto(m.GetDefinition())).Build())
-	}
-	return b
 }
 
 // Aspect_PropagationEdgesBuilder constructs message bonanza.model.starlark.Aspect.PropagationEdges.
@@ -1656,24 +1488,6 @@ func (b *Aspect_PropagationEdgesBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewAspect_PropagationEdgesBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAspect_PropagationEdgesBuilderFromProto(m *Aspect_PropagationEdges) *Aspect_PropagationEdgesBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Aspect_PropagationEdgesBuilder{}
-	switch m.WhichKind() {
-	case Aspect_PropagationEdges_Fixed_case:
-		b.SetFixed(protorecord.OrEmptyBuilder(NewAspect_PropagationEdges_FixedBuilderFromProto(m.GetFixed())).Build())
-	case Aspect_PropagationEdges_All_case:
-		b.SetAll(protorecord.OrEmptyBuilder(wellknown.NewEmptyBuilderFromProto(m.GetAll())).Build())
-	case Aspect_PropagationEdges_Function_case:
-		b.SetFunction(protorecord.OrEmptyBuilder(NewFunctionBuilderFromProto(m.GetFunction())).Build())
-	}
-	return b
-}
-
 // Aspect_PropagationEdges_FixedBuilder constructs message bonanza.model.starlark.Aspect.PropagationEdges.Fixed.
 type Aspect_PropagationEdges_FixedBuilder struct {
 	f1    []string
@@ -1747,17 +1561,6 @@ func (b *Aspect_PropagationEdges_FixedBuilder) Build() protorecord.Built[Aspect_
 // MarshalBinary marshals the message.
 func (b *Aspect_PropagationEdges_FixedBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewAspect_PropagationEdges_FixedBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAspect_PropagationEdges_FixedBuilderFromProto(m *Aspect_PropagationEdges_Fixed) *Aspect_PropagationEdges_FixedBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Aspect_PropagationEdges_FixedBuilder{}
-	b.f1 = m.GetNames()
-	return b
 }
 
 // Aspect_DefinitionBuilder constructs message bonanza.model.starlark.Aspect.Definition.
@@ -2159,44 +1962,6 @@ func (b *Aspect_DefinitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewAspect_DefinitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAspect_DefinitionBuilderFromProto(m *Aspect_Definition) *Aspect_DefinitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Aspect_DefinitionBuilder{}
-	for _, element := range m.GetAttrs() {
-		b.AddAttrs(NewNamedAttrBuilderFromProto(element).Build())
-	}
-	if value := m.GetAttrAspects(); value != nil {
-		b.SetAttrAspects(NewAspect_PropagationEdgesBuilderFromProto(value).Build())
-	}
-	for _, element := range m.GetExecGroups() {
-		b.AddExecGroups(NewNamedExecGroupBuilderFromProto(element).Build())
-	}
-	if value := m.GetImplementation(); value != nil {
-		b.SetImplementation(NewFunctionBuilderFromProto(value).Build())
-	}
-	for _, element := range m.GetRequiredProviders() {
-		b.AddRequiredProviders(NewProviderSetBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetRequiredAspectProviders() {
-		b.AddRequiredAspectProviders(NewProviderSetBuilderFromProto(element).Build())
-	}
-	b.f7 = m.GetProvides()
-	b.f8 = m.GetRequires()
-	b.SetApplyToGeneratingRules(m.GetApplyToGeneratingRules())
-	b.f10 = m.GetSubruleIdentifiers()
-	if value := m.GetToolchainsAspects(); value != nil {
-		b.SetToolchainsAspects(NewAspect_PropagationEdgesBuilderFromProto(value).Build())
-	}
-	if value := m.GetPropagationPredicate(); value != nil {
-		b.SetPropagationPredicate(NewFunctionBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // AppliedAspectBuilder constructs message bonanza.model.starlark.AppliedAspect.
 type AppliedAspectBuilder struct {
 	f1    string
@@ -2298,20 +2063,6 @@ func (b *AppliedAspectBuilder) Build() protorecord.Built[AppliedAspectView] {
 // MarshalBinary marshals the message.
 func (b *AppliedAspectBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewAppliedAspectBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAppliedAspectBuilderFromProto(m *AppliedAspect) *AppliedAspectBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &AppliedAspectBuilder{}
-	b.f1 = m.GetIdentifier()
-	if value := m.GetParameters(); value != nil {
-		b.SetParameters(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // TargetVariantBuilder constructs message bonanza.model.starlark.TargetVariant.
@@ -2419,22 +2170,6 @@ func (b *TargetVariantBuilder) Build() protorecord.Built[TargetVariantView] {
 // MarshalBinary marshals the message.
 func (b *TargetVariantBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTargetVariantBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetVariantBuilderFromProto(m *TargetVariant) *TargetVariantBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetVariantBuilder{}
-	if value := m.GetConfigurationReference(); value != nil {
-		b.SetConfigurationReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	for _, element := range m.GetAspects() {
-		b.AddAspects(NewAppliedAspectBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // AttrBuilder constructs message bonanza.model.starlark.Attr.
@@ -2791,48 +2526,6 @@ func (b *AttrBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewAttrBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAttrBuilderFromProto(m *Attr) *AttrBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &AttrBuilder{}
-	if value := m.GetDefault(); value != nil {
-		b.SetDefault(NewValueBuilderFromProto(value).Build())
-	}
-	b.SetConfigurable(m.GetConfigurable())
-	switch m.WhichType() {
-	case Attr_Bool_case:
-		b.SetBool(protorecord.OrEmptyBuilder(wellknown.NewEmptyBuilderFromProto(m.GetBool())).Build())
-	case Attr_Int_case:
-		b.SetInt(protorecord.OrEmptyBuilder(NewAttr_IntTypeBuilderFromProto(m.GetInt())).Build())
-	case Attr_IntList_case:
-		b.SetIntList(protorecord.OrEmptyBuilder(NewAttr_IntListTypeBuilderFromProto(m.GetIntList())).Build())
-	case Attr_Label_case:
-		b.SetLabel(protorecord.OrEmptyBuilder(NewAttr_LabelTypeBuilderFromProto(m.GetLabel())).Build())
-	case Attr_LabelKeyedStringDict_case:
-		b.SetLabelKeyedStringDict(protorecord.OrEmptyBuilder(NewAttr_LabelKeyedStringDictTypeBuilderFromProto(m.GetLabelKeyedStringDict())).Build())
-	case Attr_LabelList_case:
-		b.SetLabelList(protorecord.OrEmptyBuilder(NewAttr_LabelListTypeBuilderFromProto(m.GetLabelList())).Build())
-	case Attr_Output_case:
-		b.SetOutput(protorecord.OrEmptyBuilder(NewAttr_OutputTypeBuilderFromProto(m.GetOutput())).Build())
-	case Attr_OutputList_case:
-		b.SetOutputList(protorecord.OrEmptyBuilder(NewAttr_OutputListTypeBuilderFromProto(m.GetOutputList())).Build())
-	case Attr_String__case:
-		b.SetString_(protorecord.OrEmptyBuilder(NewAttr_StringTypeBuilderFromProto(m.GetString())).Build())
-	case Attr_StringDict_case:
-		b.SetStringDict(protorecord.OrEmptyBuilder(NewAttr_StringDictTypeBuilderFromProto(m.GetStringDict())).Build())
-	case Attr_StringList_case:
-		b.SetStringList(protorecord.OrEmptyBuilder(NewAttr_StringListTypeBuilderFromProto(m.GetStringList())).Build())
-	case Attr_StringKeyedLabelDict_case:
-		b.SetStringKeyedLabelDict(protorecord.OrEmptyBuilder(NewAttr_StringKeyedLabelDictTypeBuilderFromProto(m.GetStringKeyedLabelDict())).Build())
-	case Attr_StringListDict_case:
-		b.SetStringListDict(protorecord.OrEmptyBuilder(NewAttr_StringListDictTypeBuilderFromProto(m.GetStringListDict())).Build())
-	}
-	return b
-}
-
 // Attr_AllowFilesBuilder constructs message bonanza.model.starlark.Attr.AllowFiles.
 type Attr_AllowFilesBuilder struct {
 	f1    []byte
@@ -2903,17 +2596,6 @@ func (b *Attr_AllowFilesBuilder) Build() protorecord.Built[Attr_AllowFilesView] 
 // MarshalBinary marshals the message.
 func (b *Attr_AllowFilesBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewAttr_AllowFilesBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAttr_AllowFilesBuilderFromProto(m *Attr_AllowFiles) *Attr_AllowFilesBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Attr_AllowFilesBuilder{}
-	b.f1 = m.GetFilenamePattern()
-	return b
 }
 
 // Attr_LabelOptionsBuilder constructs message bonanza.model.starlark.Attr.LabelOptions.
@@ -3082,26 +2764,6 @@ func (b *Attr_LabelOptionsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewAttr_LabelOptionsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAttr_LabelOptionsBuilderFromProto(m *Attr_LabelOptions) *Attr_LabelOptionsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Attr_LabelOptionsBuilder{}
-	for _, element := range m.GetProviders() {
-		b.AddProviders(NewProviderSetBuilderFromProto(element).Build())
-	}
-	b.f2 = m.GetAspects()
-	if value := m.GetCfg(); value != nil {
-		b.SetCfg(NewTransitionBuilderFromProto(value).Build())
-	}
-	if value := m.GetAllowFiles(); value != nil {
-		b.SetAllowFiles(NewAttr_AllowFilesBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // Attr_CompositeOptionsBuilder constructs message bonanza.model.starlark.Attr.CompositeOptions.
 type Attr_CompositeOptionsBuilder struct {
 	state uint8
@@ -3175,17 +2837,6 @@ func (b *Attr_CompositeOptionsBuilder) Build() protorecord.Built[Attr_CompositeO
 // MarshalBinary marshals the message.
 func (b *Attr_CompositeOptionsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewAttr_CompositeOptionsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAttr_CompositeOptionsBuilderFromProto(m *Attr_CompositeOptions) *Attr_CompositeOptionsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Attr_CompositeOptionsBuilder{}
-	b.SetAllowEmpty(m.GetAllowEmpty())
-	return b
 }
 
 // Attr_IntTypeBuilder constructs message bonanza.model.starlark.Attr.IntType.
@@ -3289,17 +2940,6 @@ func (b *Attr_IntTypeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewAttr_IntTypeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAttr_IntTypeBuilderFromProto(m *Attr_IntType) *Attr_IntTypeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Attr_IntTypeBuilder{}
-	b.f1 = m.GetValues()
-	return b
-}
-
 // Attr_IntListTypeBuilder constructs message bonanza.model.starlark.Attr.IntListType.
 type Attr_IntListTypeBuilder struct {
 	f1    protorecord.Built[Attr_CompositeOptionsView]
@@ -3376,19 +3016,6 @@ func (b *Attr_IntListTypeBuilder) Build() protorecord.Built[Attr_IntListTypeView
 // MarshalBinary marshals the message.
 func (b *Attr_IntListTypeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewAttr_IntListTypeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAttr_IntListTypeBuilderFromProto(m *Attr_IntListType) *Attr_IntListTypeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Attr_IntListTypeBuilder{}
-	if value := m.GetListOptions(); value != nil {
-		b.SetListOptions(NewAttr_CompositeOptionsBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // Attr_LabelTypeBuilder constructs message bonanza.model.starlark.Attr.LabelType.
@@ -3553,22 +3180,6 @@ func (b *Attr_LabelTypeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewAttr_LabelTypeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAttr_LabelTypeBuilderFromProto(m *Attr_LabelType) *Attr_LabelTypeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Attr_LabelTypeBuilder{}
-	if value := m.GetValueOptions(); value != nil {
-		b.SetValueOptions(NewAttr_LabelOptionsBuilderFromProto(value).Build())
-	}
-	b.SetAllowNone(m.GetAllowNone())
-	b.SetAllowSingleFile(m.GetAllowSingleFile())
-	b.SetExecutable(m.GetExecutable())
-	return b
-}
-
 // Attr_LabelKeyedStringDictTypeBuilder constructs message bonanza.model.starlark.Attr.LabelKeyedStringDictType.
 type Attr_LabelKeyedStringDictTypeBuilder struct {
 	f1    protorecord.Built[Attr_CompositeOptionsView]
@@ -3676,22 +3287,6 @@ func (b *Attr_LabelKeyedStringDictTypeBuilder) Build() protorecord.Built[Attr_La
 // MarshalBinary marshals the message.
 func (b *Attr_LabelKeyedStringDictTypeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewAttr_LabelKeyedStringDictTypeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAttr_LabelKeyedStringDictTypeBuilderFromProto(m *Attr_LabelKeyedStringDictType) *Attr_LabelKeyedStringDictTypeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Attr_LabelKeyedStringDictTypeBuilder{}
-	if value := m.GetDictOptions(); value != nil {
-		b.SetDictOptions(NewAttr_CompositeOptionsBuilderFromProto(value).Build())
-	}
-	if value := m.GetDictKeyOptions(); value != nil {
-		b.SetDictKeyOptions(NewAttr_LabelOptionsBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // Attr_LabelListTypeBuilder constructs message bonanza.model.starlark.Attr.LabelListType.
@@ -3803,22 +3398,6 @@ func (b *Attr_LabelListTypeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewAttr_LabelListTypeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAttr_LabelListTypeBuilderFromProto(m *Attr_LabelListType) *Attr_LabelListTypeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Attr_LabelListTypeBuilder{}
-	if value := m.GetListOptions(); value != nil {
-		b.SetListOptions(NewAttr_CompositeOptionsBuilderFromProto(value).Build())
-	}
-	if value := m.GetListValueOptions(); value != nil {
-		b.SetListValueOptions(NewAttr_LabelOptionsBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // Attr_OutputTypeBuilder constructs message bonanza.model.starlark.Attr.OutputType.
 type Attr_OutputTypeBuilder struct {
 	f1    string
@@ -3889,17 +3468,6 @@ func (b *Attr_OutputTypeBuilder) Build() protorecord.Built[Attr_OutputTypeView] 
 // MarshalBinary marshals the message.
 func (b *Attr_OutputTypeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewAttr_OutputTypeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAttr_OutputTypeBuilderFromProto(m *Attr_OutputType) *Attr_OutputTypeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Attr_OutputTypeBuilder{}
-	b.f1 = m.GetFilenameTemplate()
-	return b
 }
 
 // Attr_OutputListTypeBuilder constructs message bonanza.model.starlark.Attr.OutputListType.
@@ -3980,19 +3548,6 @@ func (b *Attr_OutputListTypeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewAttr_OutputListTypeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAttr_OutputListTypeBuilderFromProto(m *Attr_OutputListType) *Attr_OutputListTypeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Attr_OutputListTypeBuilder{}
-	if value := m.GetListOptions(); value != nil {
-		b.SetListOptions(NewAttr_CompositeOptionsBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // Attr_StringTypeBuilder constructs message bonanza.model.starlark.Attr.StringType.
 type Attr_StringTypeBuilder struct {
 	f1    []string
@@ -4066,17 +3621,6 @@ func (b *Attr_StringTypeBuilder) Build() protorecord.Built[Attr_StringTypeView] 
 // MarshalBinary marshals the message.
 func (b *Attr_StringTypeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewAttr_StringTypeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAttr_StringTypeBuilderFromProto(m *Attr_StringType) *Attr_StringTypeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Attr_StringTypeBuilder{}
-	b.f1 = m.GetValues()
-	return b
 }
 
 // Attr_StringDictTypeBuilder constructs message bonanza.model.starlark.Attr.StringDictType.
@@ -4157,19 +3701,6 @@ func (b *Attr_StringDictTypeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewAttr_StringDictTypeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAttr_StringDictTypeBuilderFromProto(m *Attr_StringDictType) *Attr_StringDictTypeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Attr_StringDictTypeBuilder{}
-	if value := m.GetDictOptions(); value != nil {
-		b.SetDictOptions(NewAttr_CompositeOptionsBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // Attr_StringListTypeBuilder constructs message bonanza.model.starlark.Attr.StringListType.
 type Attr_StringListTypeBuilder struct {
 	f1    protorecord.Built[Attr_CompositeOptionsView]
@@ -4246,19 +3777,6 @@ func (b *Attr_StringListTypeBuilder) Build() protorecord.Built[Attr_StringListTy
 // MarshalBinary marshals the message.
 func (b *Attr_StringListTypeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewAttr_StringListTypeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAttr_StringListTypeBuilderFromProto(m *Attr_StringListType) *Attr_StringListTypeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Attr_StringListTypeBuilder{}
-	if value := m.GetListOptions(); value != nil {
-		b.SetListOptions(NewAttr_CompositeOptionsBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // Attr_StringKeyedLabelDictTypeBuilder constructs message bonanza.model.starlark.Attr.StringKeyedLabelDictType.
@@ -4370,22 +3888,6 @@ func (b *Attr_StringKeyedLabelDictTypeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewAttr_StringKeyedLabelDictTypeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAttr_StringKeyedLabelDictTypeBuilderFromProto(m *Attr_StringKeyedLabelDictType) *Attr_StringKeyedLabelDictTypeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Attr_StringKeyedLabelDictTypeBuilder{}
-	if value := m.GetDictOptions(); value != nil {
-		b.SetDictOptions(NewAttr_CompositeOptionsBuilderFromProto(value).Build())
-	}
-	if value := m.GetDictValueOptions(); value != nil {
-		b.SetDictValueOptions(NewAttr_LabelOptionsBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // Attr_StringListDictTypeBuilder constructs message bonanza.model.starlark.Attr.StringListDictType.
 type Attr_StringListDictTypeBuilder struct {
 	f1    protorecord.Built[Attr_CompositeOptionsView]
@@ -4462,19 +3964,6 @@ func (b *Attr_StringListDictTypeBuilder) Build() protorecord.Built[Attr_StringLi
 // MarshalBinary marshals the message.
 func (b *Attr_StringListDictTypeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewAttr_StringListDictTypeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewAttr_StringListDictTypeBuilderFromProto(m *Attr_StringListDictType) *Attr_StringListDictTypeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Attr_StringListDictTypeBuilder{}
-	if value := m.GetDictOptions(); value != nil {
-		b.SetDictOptions(NewAttr_CompositeOptionsBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // BuildSettingBuilder constructs message bonanza.model.starlark.BuildSetting.
@@ -4664,29 +4153,6 @@ func (b *BuildSettingBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewBuildSettingBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildSettingBuilderFromProto(m *BuildSetting) *BuildSettingBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildSettingBuilder{}
-	b.SetFlag(m.GetFlag())
-	switch m.WhichType() {
-	case BuildSetting_Bool_case:
-		b.SetBool(protorecord.OrEmptyBuilder(wellknown.NewEmptyBuilderFromProto(m.GetBool())).Build())
-	case BuildSetting_Int_case:
-		b.SetInt(protorecord.OrEmptyBuilder(wellknown.NewEmptyBuilderFromProto(m.GetInt())).Build())
-	case BuildSetting_LabelList_case:
-		b.SetLabelList(protorecord.OrEmptyBuilder(NewBuildSetting_ListTypeBuilderFromProto(m.GetLabelList())).Build())
-	case BuildSetting_String__case:
-		b.SetString_(protorecord.OrEmptyBuilder(wellknown.NewEmptyBuilderFromProto(m.GetString())).Build())
-	case BuildSetting_StringList_case:
-		b.SetStringList(protorecord.OrEmptyBuilder(NewBuildSetting_ListTypeBuilderFromProto(m.GetStringList())).Build())
-	}
-	return b
-}
-
 // BuildSetting_ListTypeBuilder constructs message bonanza.model.starlark.BuildSetting.ListType.
 type BuildSetting_ListTypeBuilder struct {
 	state uint8
@@ -4760,17 +4226,6 @@ func (b *BuildSetting_ListTypeBuilder) Build() protorecord.Built[BuildSetting_Li
 // MarshalBinary marshals the message.
 func (b *BuildSetting_ListTypeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewBuildSetting_ListTypeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildSetting_ListTypeBuilderFromProto(m *BuildSetting_ListType) *BuildSetting_ListTypeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildSetting_ListTypeBuilder{}
-	b.SetRepeatable(m.GetRepeatable())
-	return b
 }
 
 // DepsetBuilder constructs message bonanza.model.starlark.Depset.
@@ -4899,21 +4354,6 @@ func (b *DepsetBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewDepsetBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDepsetBuilderFromProto(m *Depset) *DepsetBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &DepsetBuilder{}
-	for _, element := range m.GetElements() {
-		b.AddElements(NewList_ElementBuilderFromProto(element).Build())
-	}
-	b.f2 = m.GetOrder()
-	b.f3 = m.GetIdentifier()
-	return b
-}
-
 // DictBuilder constructs message bonanza.model.starlark.Dict.
 type DictBuilder struct {
 	f1    []protorecord.Built[Dict_EntryView]
@@ -4988,19 +4428,6 @@ func (b *DictBuilder) Build() protorecord.Built[DictView] {
 // MarshalBinary marshals the message.
 func (b *DictBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewDictBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDictBuilderFromProto(m *Dict) *DictBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &DictBuilder{}
-	for _, element := range m.GetEntries() {
-		b.AddEntries(NewDict_EntryBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // Dict_EntryBuilder constructs message bonanza.model.starlark.Dict.Entry.
@@ -5109,22 +4536,6 @@ func (b *Dict_EntryBuilder) Build() protorecord.Built[Dict_EntryView] {
 // MarshalBinary marshals the message.
 func (b *Dict_EntryBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewDict_EntryBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDict_EntryBuilderFromProto(m *Dict_Entry) *Dict_EntryBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Dict_EntryBuilder{}
-	switch m.WhichLevel() {
-	case Dict_Entry_Leaf_case:
-		b.SetLeaf(protorecord.OrEmptyBuilder(NewDict_Entry_LeafBuilderFromProto(m.GetLeaf())).Build())
-	case Dict_Entry_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewDict_Entry_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
 }
 
 // Dict_Entry_LeafBuilder constructs message bonanza.model.starlark.Dict.Entry.Leaf.
@@ -5236,22 +4647,6 @@ func (b *Dict_Entry_LeafBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewDict_Entry_LeafBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDict_Entry_LeafBuilderFromProto(m *Dict_Entry_Leaf) *Dict_Entry_LeafBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Dict_Entry_LeafBuilder{}
-	if value := m.GetKey(); value != nil {
-		b.SetKey(NewValueBuilderFromProto(value).Build())
-	}
-	if value := m.GetValue(); value != nil {
-		b.SetValue(NewValueBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // Dict_Entry_ParentBuilder constructs message bonanza.model.starlark.Dict.Entry.Parent.
 type Dict_Entry_ParentBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -5328,19 +4723,6 @@ func (b *Dict_Entry_ParentBuilder) Build() protorecord.Built[Dict_Entry_ParentVi
 // MarshalBinary marshals the message.
 func (b *Dict_Entry_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewDict_Entry_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDict_Entry_ParentBuilderFromProto(m *Dict_Entry_Parent) *Dict_Entry_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Dict_Entry_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // ExecGroupBuilder constructs message bonanza.model.starlark.ExecGroup.
@@ -5447,20 +4829,6 @@ func (b *ExecGroupBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewExecGroupBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewExecGroupBuilderFromProto(m *ExecGroup) *ExecGroupBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ExecGroupBuilder{}
-	b.f1 = m.GetExecCompatibleWith()
-	for _, element := range m.GetToolchains() {
-		b.AddToolchains(NewToolchainTypeBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // FileBuilder constructs message bonanza.model.starlark.File.
 type FileBuilder struct {
 	f1    protorecord.Built[File_OwnerView]
@@ -5562,20 +4930,6 @@ func (b *FileBuilder) Build() protorecord.Built[FileView] {
 // MarshalBinary marshals the message.
 func (b *FileBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFileBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFileBuilderFromProto(m *File) *FileBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FileBuilder{}
-	if value := m.GetOwner(); value != nil {
-		b.SetOwner(NewFile_OwnerBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetLabel()
-	return b
 }
 
 // File_OwnerBuilder constructs message bonanza.model.starlark.File.Owner.
@@ -5704,21 +5058,6 @@ func (b *File_OwnerBuilder) Build() protorecord.Built[File_OwnerView] {
 // MarshalBinary marshals the message.
 func (b *File_OwnerBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFile_OwnerBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFile_OwnerBuilderFromProto(m *File_Owner) *File_OwnerBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &File_OwnerBuilder{}
-	if value := m.GetVariant(); value != nil {
-		b.SetVariant(NewTargetVariantBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetTargetName()
-	b.f3 = m.GetType()
-	return b
 }
 
 // FunctionBuilder constructs message bonanza.model.starlark.Function.
@@ -5853,23 +5192,6 @@ func (b *FunctionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewFunctionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFunctionBuilderFromProto(m *Function) *FunctionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FunctionBuilder{}
-	b.f1 = m.GetFilename()
-	for _, element := range m.GetNamePath() {
-		b.AddNamePath(NewFunction_NameBuilderFromProto(element).Build())
-	}
-	if value := m.GetClosure(); value != nil {
-		b.SetClosure(NewFunction_ClosureBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // Function_NameBuilder constructs message bonanza.model.starlark.Function.Name.
 type Function_NameBuilder struct {
 	f1    string
@@ -5965,18 +5287,6 @@ func (b *Function_NameBuilder) Build() protorecord.Built[Function_NameView] {
 // MarshalBinary marshals the message.
 func (b *Function_NameBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFunction_NameBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFunction_NameBuilderFromProto(m *Function_Name) *Function_NameBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Function_NameBuilder{}
-	b.f1 = m.GetName()
-	b.f2 = m.GetDisambiguationIndex()
-	return b
 }
 
 // Function_ClosureBuilder constructs message bonanza.model.starlark.Function.Closure.
@@ -6084,22 +5394,6 @@ func (b *Function_ClosureBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewFunction_ClosureBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFunction_ClosureBuilderFromProto(m *Function_Closure) *Function_ClosureBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Function_ClosureBuilder{}
-	for _, element := range m.GetDefaultParameters() {
-		b.AddDefaultParameters(NewFunction_Closure_DefaultParameterBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetFreeVariables() {
-		b.AddFreeVariables(NewValueBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // Function_Closure_DefaultParameterBuilder constructs message bonanza.model.starlark.Function.Closure.DefaultParameter.
 type Function_Closure_DefaultParameterBuilder struct {
 	f1    protorecord.Built[ValueView]
@@ -6176,19 +5470,6 @@ func (b *Function_Closure_DefaultParameterBuilder) Build() protorecord.Built[Fun
 // MarshalBinary marshals the message.
 func (b *Function_Closure_DefaultParameterBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFunction_Closure_DefaultParameterBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFunction_Closure_DefaultParameterBuilderFromProto(m *Function_Closure_DefaultParameter) *Function_Closure_DefaultParameterBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Function_Closure_DefaultParameterBuilder{}
-	if value := m.GetValue(); value != nil {
-		b.SetValue(NewValueBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // FuncodeBuilder constructs message bonanza.model.starlark.Funcode.
@@ -6749,35 +6030,6 @@ func (b *FuncodeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewFuncodeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFuncodeBuilderFromProto(m *Funcode) *FuncodeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &FuncodeBuilder{}
-	b.f1 = m.GetColumn()
-	b.f2 = m.GetCode()
-	b.f3 = m.GetLineTable()
-	b.f4 = m.GetStringConstants()
-	b.f5 = m.GetIntConstants()
-	b.f6 = m.GetFloatConstants()
-	b.f7 = m.GetNames()
-	b.f8 = m.GetImports()
-	b.f9 = m.GetLocals()
-	b.f10 = m.GetCells()
-	b.f11 = m.GetFreeVariables()
-	b.f12 = m.GetNumParams()
-	b.f13 = m.GetNumKeywordOnlyParams()
-	b.SetHasArgs(m.GetHasArgs())
-	b.SetHasKwargs(m.GetHasKwargs())
-	b.f16 = m.GetMaxStack()
-	for _, element := range m.GetFunctions() {
-		b.AddFunctions(NewFuncode_NestedFunctionBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // Funcode_NestedFunctionBuilder constructs message bonanza.model.starlark.Funcode.NestedFunction.
 type Funcode_NestedFunctionBuilder struct {
 	f1    string
@@ -6904,21 +6156,6 @@ func (b *Funcode_NestedFunctionBuilder) Build() protorecord.Built[Funcode_Nested
 // MarshalBinary marshals the message.
 func (b *Funcode_NestedFunctionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewFuncode_NestedFunctionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewFuncode_NestedFunctionBuilderFromProto(m *Funcode_NestedFunction) *Funcode_NestedFunctionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Funcode_NestedFunctionBuilder{}
-	b.f1 = m.GetName()
-	if value := m.GetFuncode(); value != nil {
-		b.SetFuncode(NewFuncodeBuilderFromProto(value).Build())
-	}
-	b.f3 = m.GetRelativeLine()
-	return b
 }
 
 // InheritableAttrsBuilder constructs message bonanza.model.starlark.InheritableAttrs.
@@ -7136,24 +6373,6 @@ func (b *InheritableAttrsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewInheritableAttrsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewInheritableAttrsBuilderFromProto(m *InheritableAttrs) *InheritableAttrsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &InheritableAttrsBuilder{}
-	b.f1 = m.GetDeprecation()
-	b.f2 = m.GetPackageMetadata()
-	b.SetTestonly(m.GetTestonly())
-	if value := m.GetVisibility(); value != nil {
-		b.SetVisibility(NewPackageGroupBuilderFromProto(value).Build())
-	}
-	b.f5 = m.GetEnabledFeatures()
-	b.f6 = m.GetDisabledFeatures()
-	return b
-}
-
 // LabelSettingBuilder constructs message bonanza.model.starlark.LabelSetting.
 type LabelSettingBuilder struct {
 	f1    string
@@ -7369,26 +6588,6 @@ func (b *LabelSettingBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewLabelSettingBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewLabelSettingBuilderFromProto(m *LabelSetting) *LabelSettingBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &LabelSettingBuilder{}
-	b.f1 = m.GetBuildSettingDefault()
-	b.SetFlag(m.GetFlag())
-	b.SetSingletonList(m.GetSingletonList())
-	if value := m.GetVisibility(); value != nil {
-		b.SetVisibility(NewPackageGroupBuilderFromProto(value).Build())
-	}
-	if value := m.GetScope(); value != nil {
-		b.SetScope(NewBuildSettingScopeBuilderFromProto(value).Build())
-	}
-	b.f6 = m.GetOnLeaveScope()
-	return b
-}
-
 // BuildSettingScopeBuilder constructs message bonanza.model.starlark.BuildSettingScope.
 type BuildSettingScopeBuilder struct {
 	oneofKindPayload protorecord.BuiltPayload
@@ -7544,26 +6743,6 @@ func (b *BuildSettingScopeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewBuildSettingScopeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewBuildSettingScopeBuilderFromProto(m *BuildSettingScope) *BuildSettingScopeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &BuildSettingScopeBuilder{}
-	switch m.WhichKind() {
-	case BuildSettingScope_Target_case:
-		b.SetTarget(protorecord.OrEmptyBuilder(wellknown.NewEmptyBuilderFromProto(m.GetTarget())).Build())
-	case BuildSettingScope_Project_case:
-		b.SetProject(protorecord.OrEmptyBuilder(wellknown.NewEmptyBuilderFromProto(m.GetProject())).Build())
-	case BuildSettingScope_Universal_case:
-		b.SetUniversal(protorecord.OrEmptyBuilder(wellknown.NewEmptyBuilderFromProto(m.GetUniversal())).Build())
-	case BuildSettingScope_Exec_case:
-		b.SetExec(m.GetExec())
-	}
-	return b
-}
-
 // ListBuilder constructs message bonanza.model.starlark.List.
 type ListBuilder struct {
 	f1    []protorecord.Built[List_ElementView]
@@ -7638,19 +6817,6 @@ func (b *ListBuilder) Build() protorecord.Built[ListView] {
 // MarshalBinary marshals the message.
 func (b *ListBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewListBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewListBuilderFromProto(m *List) *ListBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ListBuilder{}
-	for _, element := range m.GetElements() {
-		b.AddElements(NewList_ElementBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // List_ElementBuilder constructs message bonanza.model.starlark.List.Element.
@@ -7761,22 +6927,6 @@ func (b *List_ElementBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewList_ElementBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewList_ElementBuilderFromProto(m *List_Element) *List_ElementBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &List_ElementBuilder{}
-	switch m.WhichLevel() {
-	case List_Element_Leaf_case:
-		b.SetLeaf(protorecord.OrEmptyBuilder(NewValueBuilderFromProto(m.GetLeaf())).Build())
-	case List_Element_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewList_Element_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
-}
-
 // List_Element_ParentBuilder constructs message bonanza.model.starlark.List.Element.Parent.
 type List_Element_ParentBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -7878,20 +7028,6 @@ func (b *List_Element_ParentBuilder) Build() protorecord.Built[List_Element_Pare
 // MarshalBinary marshals the message.
 func (b *List_Element_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewList_Element_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewList_Element_ParentBuilderFromProto(m *List_Element_Parent) *List_Element_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &List_Element_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetCount()
-	return b
 }
 
 // MacroBuilder constructs message bonanza.model.starlark.Macro.
@@ -8013,22 +7149,6 @@ func (b *MacroBuilder) Build() protorecord.Built[MacroView] {
 // MarshalBinary marshals the message.
 func (b *MacroBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewMacroBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewMacroBuilderFromProto(m *Macro) *MacroBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &MacroBuilder{}
-	switch m.WhichKind() {
-	case Macro_Reference_case:
-		b.SetReference(m.GetReference())
-	case Macro_Definition_case:
-		b.SetDefinition(protorecord.OrEmptyBuilder(NewMacro_DefinitionBuilderFromProto(m.GetDefinition())).Build())
-	}
-	return b
 }
 
 // Macro_DefinitionBuilder constructs message bonanza.model.starlark.Macro.Definition.
@@ -8166,23 +7286,6 @@ func (b *Macro_DefinitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewMacro_DefinitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewMacro_DefinitionBuilderFromProto(m *Macro_Definition) *Macro_DefinitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Macro_DefinitionBuilder{}
-	for _, element := range m.GetAttrs() {
-		b.AddAttrs(NewNamedAttrBuilderFromProto(element).Build())
-	}
-	if value := m.GetImplementation(); value != nil {
-		b.SetImplementation(NewFunctionBuilderFromProto(value).Build())
-	}
-	b.SetFinalizer(m.GetFinalizer())
-	return b
-}
-
 // MacroExpansionContextBuilder constructs message bonanza.model.starlark.MacroExpansionContext.
 type MacroExpansionContextBuilder struct {
 	f1    string
@@ -8284,20 +7387,6 @@ func (b *MacroExpansionContextBuilder) Build() protorecord.Built[MacroExpansionC
 // MarshalBinary marshals the message.
 func (b *MacroExpansionContextBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewMacroExpansionContextBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewMacroExpansionContextBuilderFromProto(m *MacroExpansionContext) *MacroExpansionContextBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &MacroExpansionContextBuilder{}
-	b.f1 = m.GetNameSuffix()
-	if value := m.GetDefinition(); value != nil {
-		b.SetDefinition(NewMacroExpansionContext_DefinitionBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // MacroExpansionContext_DefinitionBuilder constructs message bonanza.model.starlark.MacroExpansionContext.Definition.
@@ -8463,24 +7552,6 @@ func (b *MacroExpansionContext_DefinitionBuilder) MarshalBinary() ([]byte, error
 	return protorecord.Marshal(b), nil
 }
 
-// NewMacroExpansionContext_DefinitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewMacroExpansionContext_DefinitionBuilderFromProto(m *MacroExpansionContext_Definition) *MacroExpansionContext_DefinitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &MacroExpansionContext_DefinitionBuilder{}
-	if value := m.GetRootMacroInstanceDefinition(); value != nil {
-		b.SetRootMacroInstanceDefinition(NewMacroInstance_DefinitionBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetReferencedTargetNameSuffixes()
-	b.f3 = m.GetForbiddenTargetNameSuffixes()
-	for _, element := range m.GetNestedMacroInstances() {
-		b.AddNestedMacroInstances(NewMacroInstance_EntryBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // MacroExpansionContext_EntryBuilder constructs message bonanza.model.starlark.MacroExpansionContext.Entry.
 type MacroExpansionContext_EntryBuilder struct {
 	oneofLevelPayload protorecord.BuiltPayload
@@ -8589,22 +7660,6 @@ func (b *MacroExpansionContext_EntryBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewMacroExpansionContext_EntryBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewMacroExpansionContext_EntryBuilderFromProto(m *MacroExpansionContext_Entry) *MacroExpansionContext_EntryBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &MacroExpansionContext_EntryBuilder{}
-	switch m.WhichLevel() {
-	case MacroExpansionContext_Entry_Leaf_case:
-		b.SetLeaf(protorecord.OrEmptyBuilder(NewMacroExpansionContextBuilderFromProto(m.GetLeaf())).Build())
-	case MacroExpansionContext_Entry_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewMacroExpansionContext_Entry_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
-}
-
 // MacroExpansionContext_Entry_ParentBuilder constructs message bonanza.model.starlark.MacroExpansionContext.Entry.Parent.
 type MacroExpansionContext_Entry_ParentBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -8708,20 +7763,6 @@ func (b *MacroExpansionContext_Entry_ParentBuilder) MarshalBinary() ([]byte, err
 	return protorecord.Marshal(b), nil
 }
 
-// NewMacroExpansionContext_Entry_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewMacroExpansionContext_Entry_ParentBuilderFromProto(m *MacroExpansionContext_Entry_Parent) *MacroExpansionContext_Entry_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &MacroExpansionContext_Entry_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetFirstNameSuffix()
-	return b
-}
-
 // MacroInstanceBuilder constructs message bonanza.model.starlark.MacroInstance.
 type MacroInstanceBuilder struct {
 	f1    string
@@ -8823,20 +7864,6 @@ func (b *MacroInstanceBuilder) Build() protorecord.Built[MacroInstanceView] {
 // MarshalBinary marshals the message.
 func (b *MacroInstanceBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewMacroInstanceBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewMacroInstanceBuilderFromProto(m *MacroInstance) *MacroInstanceBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &MacroInstanceBuilder{}
-	b.f1 = m.GetNameSuffix()
-	if value := m.GetDefinition(); value != nil {
-		b.SetDefinition(NewMacroInstance_DefinitionBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // MacroInstance_DefinitionBuilder constructs message bonanza.model.starlark.MacroInstance.Definition.
@@ -8996,24 +8023,6 @@ func (b *MacroInstance_DefinitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewMacroInstance_DefinitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewMacroInstance_DefinitionBuilderFromProto(m *MacroInstance_Definition) *MacroInstance_DefinitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &MacroInstance_DefinitionBuilder{}
-	b.f1 = m.GetMacroIdentifier()
-	for _, element := range m.GetPublicAttrValues() {
-		b.AddPublicAttrValues(NewRuleTarget_PublicAttrValueBuilderFromProto(element).Build())
-	}
-	if value := m.GetInheritableAttrs(); value != nil {
-		b.SetInheritableAttrs(NewInheritableAttrsBuilderFromProto(value).Build())
-	}
-	b.f4 = m.GetFinalizer()
-	return b
-}
-
 // MacroInstance_EntryBuilder constructs message bonanza.model.starlark.MacroInstance.Entry.
 type MacroInstance_EntryBuilder struct {
 	oneofLevelPayload protorecord.BuiltPayload
@@ -9122,22 +8131,6 @@ func (b *MacroInstance_EntryBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewMacroInstance_EntryBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewMacroInstance_EntryBuilderFromProto(m *MacroInstance_Entry) *MacroInstance_EntryBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &MacroInstance_EntryBuilder{}
-	switch m.WhichLevel() {
-	case MacroInstance_Entry_Leaf_case:
-		b.SetLeaf(protorecord.OrEmptyBuilder(NewMacroInstanceBuilderFromProto(m.GetLeaf())).Build())
-	case MacroInstance_Entry_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewMacroInstance_Entry_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
-}
-
 // MacroInstance_Entry_ParentBuilder constructs message bonanza.model.starlark.MacroInstance.Entry.Parent.
 type MacroInstance_Entry_ParentBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -9214,19 +8207,6 @@ func (b *MacroInstance_Entry_ParentBuilder) Build() protorecord.Built[MacroInsta
 // MarshalBinary marshals the message.
 func (b *MacroInstance_Entry_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewMacroInstance_Entry_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewMacroInstance_Entry_ParentBuilderFromProto(m *MacroInstance_Entry_Parent) *MacroInstance_Entry_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &MacroInstance_Entry_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // ModuleExtensionBuilder constructs message bonanza.model.starlark.ModuleExtension.
@@ -9336,22 +8316,6 @@ func (b *ModuleExtensionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleExtensionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtensionBuilderFromProto(m *ModuleExtension) *ModuleExtensionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtensionBuilder{}
-	if value := m.GetImplementation(); value != nil {
-		b.SetImplementation(NewFunctionBuilderFromProto(value).Build())
-	}
-	for _, element := range m.GetTagClasses() {
-		b.AddTagClasses(NewModuleExtension_NamedTagClassBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // ModuleExtension_NamedTagClassBuilder constructs message bonanza.model.starlark.ModuleExtension.NamedTagClass.
 type ModuleExtension_NamedTagClassBuilder struct {
 	f1    string
@@ -9455,20 +8419,6 @@ func (b *ModuleExtension_NamedTagClassBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewModuleExtension_NamedTagClassBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewModuleExtension_NamedTagClassBuilderFromProto(m *ModuleExtension_NamedTagClass) *ModuleExtension_NamedTagClassBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ModuleExtension_NamedTagClassBuilder{}
-	b.f1 = m.GetName()
-	if value := m.GetTagClass(); value != nil {
-		b.SetTagClass(NewTagClassBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // PredeclaredOutputFileTargetBuilder constructs message bonanza.model.starlark.PredeclaredOutputFileTarget.
 type PredeclaredOutputFileTargetBuilder struct {
 	f1    string
@@ -9539,17 +8489,6 @@ func (b *PredeclaredOutputFileTargetBuilder) Build() protorecord.Built[Predeclar
 // MarshalBinary marshals the message.
 func (b *PredeclaredOutputFileTargetBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewPredeclaredOutputFileTargetBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPredeclaredOutputFileTargetBuilderFromProto(m *PredeclaredOutputFileTarget) *PredeclaredOutputFileTargetBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PredeclaredOutputFileTargetBuilder{}
-	b.f1 = m.GetOwnerTargetName()
-	return b
 }
 
 // PackageGroupBuilder constructs message bonanza.model.starlark.PackageGroup.
@@ -9656,20 +8595,6 @@ func (b *PackageGroupBuilder) Build() protorecord.Built[PackageGroupView] {
 // MarshalBinary marshals the message.
 func (b *PackageGroupBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewPackageGroupBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPackageGroupBuilderFromProto(m *PackageGroup) *PackageGroupBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PackageGroupBuilder{}
-	if value := m.GetTree(); value != nil {
-		b.SetTree(NewPackageGroup_SubpackagesBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetIncludePackageGroups()
-	return b
 }
 
 // PackageGroup_PackageBuilder constructs message bonanza.model.starlark.PackageGroup.Package.
@@ -9801,21 +8726,6 @@ func (b *PackageGroup_PackageBuilder) Build() protorecord.Built[PackageGroup_Pac
 // MarshalBinary marshals the message.
 func (b *PackageGroup_PackageBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewPackageGroup_PackageBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPackageGroup_PackageBuilderFromProto(m *PackageGroup_Package) *PackageGroup_PackageBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PackageGroup_PackageBuilder{}
-	b.f1 = m.GetComponent()
-	b.SetIncludePackage(m.GetIncludePackage())
-	if value := m.GetSubpackages(); value != nil {
-		b.SetSubpackages(NewPackageGroup_SubpackagesBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // PackageGroup_SubpackagesBuilder constructs message bonanza.model.starlark.PackageGroup.Subpackages.
@@ -9954,23 +8864,6 @@ func (b *PackageGroup_SubpackagesBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewPackageGroup_SubpackagesBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPackageGroup_SubpackagesBuilderFromProto(m *PackageGroup_Subpackages) *PackageGroup_SubpackagesBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PackageGroup_SubpackagesBuilder{}
-	b.SetIncludeSubpackages(m.GetIncludeSubpackages())
-	switch m.WhichOverrides() {
-	case PackageGroup_Subpackages_OverridesExternal_case:
-		b.SetOverridesExternal(protorecord.OrEmptyBuilder(core.NewDecodableReferenceBuilderFromProto(m.GetOverridesExternal())).Build())
-	case PackageGroup_Subpackages_OverridesInline_case:
-		b.SetOverridesInline(protorecord.OrEmptyBuilder(NewPackageGroup_Subpackages_OverridesBuilderFromProto(m.GetOverridesInline())).Build())
-	}
-	return b
-}
-
 // PackageGroup_Subpackages_OverridesBuilder constructs message bonanza.model.starlark.PackageGroup.Subpackages.Overrides.
 type PackageGroup_Subpackages_OverridesBuilder struct {
 	f1    []protorecord.Built[PackageGroup_PackageView]
@@ -10045,19 +8938,6 @@ func (b *PackageGroup_Subpackages_OverridesBuilder) Build() protorecord.Built[Pa
 // MarshalBinary marshals the message.
 func (b *PackageGroup_Subpackages_OverridesBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewPackageGroup_Subpackages_OverridesBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPackageGroup_Subpackages_OverridesBuilderFromProto(m *PackageGroup_Subpackages_Overrides) *PackageGroup_Subpackages_OverridesBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PackageGroup_Subpackages_OverridesBuilder{}
-	for _, element := range m.GetPackages() {
-		b.AddPackages(NewPackageGroup_PackageBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // ProviderBuilder constructs message bonanza.model.starlark.Provider.
@@ -10195,23 +9075,6 @@ func (b *ProviderBuilder) Build() protorecord.Built[ProviderView] {
 // MarshalBinary marshals the message.
 func (b *ProviderBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewProviderBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewProviderBuilderFromProto(m *Provider) *ProviderBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ProviderBuilder{}
-	if value := m.GetInstanceProperties(); value != nil {
-		b.SetInstanceProperties(NewProvider_InstancePropertiesBuilderFromProto(value).Build())
-	}
-	if value := m.GetInitFunction(); value != nil {
-		b.SetInitFunction(NewFunctionBuilderFromProto(value).Build())
-	}
-	b.f3 = m.GetFields()
-	return b
 }
 
 // Provider_InstancePropertiesBuilder constructs message bonanza.model.starlark.Provider.InstanceProperties.
@@ -10368,22 +9231,6 @@ func (b *Provider_InstancePropertiesBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewProvider_InstancePropertiesBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewProvider_InstancePropertiesBuilderFromProto(m *Provider_InstanceProperties) *Provider_InstancePropertiesBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Provider_InstancePropertiesBuilder{}
-	b.f1 = m.GetProviderIdentifier()
-	b.SetDictLike(m.GetDictLike())
-	for _, element := range m.GetComputedFields() {
-		b.AddComputedFields(NewProvider_InstanceProperties_ComputedFieldBuilderFromProto(element).Build())
-	}
-	b.f4 = m.GetTypeName()
-	return b
-}
-
 // Provider_InstanceProperties_ComputedFieldBuilder constructs message bonanza.model.starlark.Provider.InstanceProperties.ComputedField.
 type Provider_InstanceProperties_ComputedFieldBuilder struct {
 	f1    string
@@ -10485,20 +9332,6 @@ func (b *Provider_InstanceProperties_ComputedFieldBuilder) Build() protorecord.B
 // MarshalBinary marshals the message.
 func (b *Provider_InstanceProperties_ComputedFieldBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewProvider_InstanceProperties_ComputedFieldBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewProvider_InstanceProperties_ComputedFieldBuilderFromProto(m *Provider_InstanceProperties_ComputedField) *Provider_InstanceProperties_ComputedFieldBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Provider_InstanceProperties_ComputedFieldBuilder{}
-	b.f1 = m.GetName()
-	if value := m.GetFunction(); value != nil {
-		b.SetFunction(NewFunctionBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // StructBuilder constructs message bonanza.model.starlark.Struct.
@@ -10610,22 +9443,6 @@ func (b *StructBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewStructBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewStructBuilderFromProto(m *Struct) *StructBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &StructBuilder{}
-	if value := m.GetFields(); value != nil {
-		b.SetFields(NewStruct_FieldsBuilderFromProto(value).Build())
-	}
-	if value := m.GetProviderInstanceProperties(); value != nil {
-		b.SetProviderInstanceProperties(NewProvider_InstancePropertiesBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // Struct_FieldsBuilder constructs message bonanza.model.starlark.Struct.Fields.
 type Struct_FieldsBuilder struct {
 	f1    []string
@@ -10730,20 +9547,6 @@ func (b *Struct_FieldsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewStruct_FieldsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewStruct_FieldsBuilderFromProto(m *Struct_Fields) *Struct_FieldsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Struct_FieldsBuilder{}
-	b.f1 = m.GetKeys()
-	for _, element := range m.GetValues() {
-		b.AddValues(NewList_ElementBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // TagClassBuilder constructs message bonanza.model.starlark.TagClass.
 type TagClassBuilder struct {
 	f1    []protorecord.Built[NamedAttrView]
@@ -10818,19 +9621,6 @@ func (b *TagClassBuilder) Build() protorecord.Built[TagClassView] {
 // MarshalBinary marshals the message.
 func (b *TagClassBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTagClassBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTagClassBuilderFromProto(m *TagClass) *TagClassBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TagClassBuilder{}
-	for _, element := range m.GetAttrs() {
-		b.AddAttrs(NewNamedAttrBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // TargetReferenceBuilder constructs message bonanza.model.starlark.TargetReference.
@@ -10936,20 +9726,6 @@ func (b *TargetReferenceBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetReferenceBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetReferenceBuilderFromProto(m *TargetReference) *TargetReferenceBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetReferenceBuilder{}
-	b.f1 = m.GetOriginalLabel()
-	if value := m.GetConfigured(); value != nil {
-		b.SetConfigured(NewTargetReference_ConfiguredBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // TargetReference_ConfiguredBuilder constructs message bonanza.model.starlark.TargetReference.Configured.
 type TargetReference_ConfiguredBuilder struct {
 	f1    string
@@ -11051,20 +9827,6 @@ func (b *TargetReference_ConfiguredBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTargetReference_ConfiguredBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetReference_ConfiguredBuilderFromProto(m *TargetReference_Configured) *TargetReference_ConfiguredBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetReference_ConfiguredBuilder{}
-	b.f1 = m.GetLabel()
-	for _, element := range m.GetProviders() {
-		b.AddProviders(NewStructBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // ProviderSetBuilder constructs message bonanza.model.starlark.ProviderSet.
 type ProviderSetBuilder struct {
 	f1    []string
@@ -11138,17 +9900,6 @@ func (b *ProviderSetBuilder) Build() protorecord.Built[ProviderSetView] {
 // MarshalBinary marshals the message.
 func (b *ProviderSetBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewProviderSetBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewProviderSetBuilderFromProto(m *ProviderSet) *ProviderSetBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ProviderSetBuilder{}
-	b.f1 = m.GetProviderIdentifiers()
-	return b
 }
 
 // ToolchainTypeBuilder constructs message bonanza.model.starlark.ToolchainType.
@@ -11251,18 +10002,6 @@ func (b *ToolchainTypeBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewToolchainTypeBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewToolchainTypeBuilderFromProto(m *ToolchainType) *ToolchainTypeBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ToolchainTypeBuilder{}
-	b.f1 = m.GetToolchainType()
-	b.SetMandatory(m.GetMandatory())
-	return b
-}
-
 // TupleBuilder constructs message bonanza.model.starlark.Tuple.
 type TupleBuilder struct {
 	f1    []protorecord.Built[ValueView]
@@ -11337,19 +10076,6 @@ func (b *TupleBuilder) Build() protorecord.Built[TupleView] {
 // MarshalBinary marshals the message.
 func (b *TupleBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTupleBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTupleBuilderFromProto(m *Tuple) *TupleBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TupleBuilder{}
-	for _, element := range m.GetElements() {
-		b.AddElements(NewValueBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // NamedAttrBuilder constructs message bonanza.model.starlark.NamedAttr.
@@ -11455,20 +10181,6 @@ func (b *NamedAttrBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewNamedAttrBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewNamedAttrBuilderFromProto(m *NamedAttr) *NamedAttrBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &NamedAttrBuilder{}
-	b.f1 = m.GetName()
-	if value := m.GetAttr(); value != nil {
-		b.SetAttr(NewAttrBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // NamedExecGroupBuilder constructs message bonanza.model.starlark.NamedExecGroup.
 type NamedExecGroupBuilder struct {
 	f1    string
@@ -11570,20 +10282,6 @@ func (b *NamedExecGroupBuilder) Build() protorecord.Built[NamedExecGroupView] {
 // MarshalBinary marshals the message.
 func (b *NamedExecGroupBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewNamedExecGroupBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewNamedExecGroupBuilderFromProto(m *NamedExecGroup) *NamedExecGroupBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &NamedExecGroupBuilder{}
-	b.f1 = m.GetName()
-	if value := m.GetExecGroup(); value != nil {
-		b.SetExecGroup(NewExecGroupBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // RepoBuilder constructs message bonanza.model.starlark.Repo.
@@ -11689,20 +10387,6 @@ func (b *RepoBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRepoBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRepoBuilderFromProto(m *Repo) *RepoBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RepoBuilder{}
-	b.f1 = m.GetName()
-	if value := m.GetDefinition(); value != nil {
-		b.SetDefinition(NewRepo_DefinitionBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // Repo_DefinitionBuilder constructs message bonanza.model.starlark.Repo.Definition.
 type Repo_DefinitionBuilder struct {
 	f1    string
@@ -11804,20 +10488,6 @@ func (b *Repo_DefinitionBuilder) Build() protorecord.Built[Repo_DefinitionView] 
 // MarshalBinary marshals the message.
 func (b *Repo_DefinitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRepo_DefinitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRepo_DefinitionBuilderFromProto(m *Repo_Definition) *Repo_DefinitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Repo_DefinitionBuilder{}
-	b.f1 = m.GetRepositoryRuleIdentifier()
-	if value := m.GetAttrValues(); value != nil {
-		b.SetAttrValues(NewStruct_FieldsBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // RepositoryRuleBuilder constructs message bonanza.model.starlark.RepositoryRule.
@@ -11941,22 +10611,6 @@ func (b *RepositoryRuleBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRepositoryRuleBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRepositoryRuleBuilderFromProto(m *RepositoryRule) *RepositoryRuleBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RepositoryRuleBuilder{}
-	switch m.WhichKind() {
-	case RepositoryRule_Reference_case:
-		b.SetReference(m.GetReference())
-	case RepositoryRule_Definition_case:
-		b.SetDefinition(protorecord.OrEmptyBuilder(NewRepositoryRule_DefinitionBuilderFromProto(m.GetDefinition())).Build())
-	}
-	return b
-}
-
 // RepositoryRule_DefinitionBuilder constructs message bonanza.model.starlark.RepositoryRule.Definition.
 type RepositoryRule_DefinitionBuilder struct {
 	f1    []protorecord.Built[NamedAttrView]
@@ -12062,22 +10716,6 @@ func (b *RepositoryRule_DefinitionBuilder) Build() protorecord.Built[RepositoryR
 // MarshalBinary marshals the message.
 func (b *RepositoryRule_DefinitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRepositoryRule_DefinitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRepositoryRule_DefinitionBuilderFromProto(m *RepositoryRule_Definition) *RepositoryRule_DefinitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RepositoryRule_DefinitionBuilder{}
-	for _, element := range m.GetAttrs() {
-		b.AddAttrs(NewNamedAttrBuilderFromProto(element).Build())
-	}
-	if value := m.GetImplementation(); value != nil {
-		b.SetImplementation(NewFunctionBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // RuleBuilder constructs message bonanza.model.starlark.Rule.
@@ -12199,22 +10837,6 @@ func (b *RuleBuilder) Build() protorecord.Built[RuleView] {
 // MarshalBinary marshals the message.
 func (b *RuleBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRuleBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRuleBuilderFromProto(m *Rule) *RuleBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RuleBuilder{}
-	switch m.WhichKind() {
-	case Rule_Reference_case:
-		b.SetReference(m.GetReference())
-	case Rule_Definition_case:
-		b.SetDefinition(protorecord.OrEmptyBuilder(NewRule_DefinitionBuilderFromProto(m.GetDefinition())).Build())
-	}
-	return b
 }
 
 // Rule_DefinitionBuilder constructs message bonanza.model.starlark.Rule.Definition.
@@ -12527,37 +11149,6 @@ func (b *Rule_DefinitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRule_DefinitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRule_DefinitionBuilderFromProto(m *Rule_Definition) *Rule_DefinitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Rule_DefinitionBuilder{}
-	for _, element := range m.GetAttrs() {
-		b.AddAttrs(NewNamedAttrBuilderFromProto(element).Build())
-	}
-	if value := m.GetBuildSetting(); value != nil {
-		b.SetBuildSetting(NewBuildSettingBuilderFromProto(value).Build())
-	}
-	if value := m.GetCfgTransition(); value != nil {
-		b.SetCfgTransition(NewTransition_UserDefinedBuilderFromProto(value).Build())
-	}
-	for _, element := range m.GetExecGroups() {
-		b.AddExecGroups(NewNamedExecGroupBuilderFromProto(element).Build())
-	}
-	if value := m.GetImplementation(); value != nil {
-		b.SetImplementation(NewFunctionBuilderFromProto(value).Build())
-	}
-	if value := m.GetInitializer(); value != nil {
-		b.SetInitializer(NewFunctionBuilderFromProto(value).Build())
-	}
-	b.f7 = m.GetProvides()
-	b.f8 = m.GetType()
-	b.f9 = m.GetSubruleIdentifiers()
-	return b
-}
-
 // RuleTargetBuilder constructs message bonanza.model.starlark.RuleTarget.
 type RuleTargetBuilder struct {
 	f1    string
@@ -12837,34 +11428,6 @@ func (b *RuleTargetBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewRuleTargetBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRuleTargetBuilderFromProto(m *RuleTarget) *RuleTargetBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RuleTargetBuilder{}
-	b.f1 = m.GetRuleIdentifier()
-	for _, element := range m.GetPublicAttrValues() {
-		b.AddPublicAttrValues(NewRuleTarget_PublicAttrValueBuilderFromProto(element).Build())
-	}
-	b.f3 = m.GetExecCompatibleWith()
-	b.f4 = m.GetTags()
-	for _, element := range m.GetTargetCompatibleWith() {
-		b.AddTargetCompatibleWith(NewSelect_GroupBuilderFromProto(element).Build())
-	}
-	if value := m.GetInheritableAttrs(); value != nil {
-		b.SetInheritableAttrs(NewInheritableAttrsBuilderFromProto(value).Build())
-	}
-	if value := m.GetBuildSetting(); value != nil {
-		b.SetBuildSetting(NewRuleTarget_BuildSettingBuilderFromProto(value).Build())
-	}
-	if value := m.GetTest(); value != nil {
-		b.SetTest(NewRuleTarget_TestBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // RuleTarget_PublicAttrValueBuilder constructs message bonanza.model.starlark.RuleTarget.PublicAttrValue.
 type RuleTarget_PublicAttrValueBuilder struct {
 	f2    []protorecord.Built[Select_GroupView]
@@ -12939,19 +11502,6 @@ func (b *RuleTarget_PublicAttrValueBuilder) Build() protorecord.Built[RuleTarget
 // MarshalBinary marshals the message.
 func (b *RuleTarget_PublicAttrValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRuleTarget_PublicAttrValueBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRuleTarget_PublicAttrValueBuilderFromProto(m *RuleTarget_PublicAttrValue) *RuleTarget_PublicAttrValueBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RuleTarget_PublicAttrValueBuilder{}
-	for _, element := range m.GetValueParts() {
-		b.AddValueParts(NewSelect_GroupBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // RuleTarget_BuildSettingBuilder constructs message bonanza.model.starlark.RuleTarget.BuildSetting.
@@ -13092,25 +11642,6 @@ func (b *RuleTarget_BuildSettingBuilder) Build() protorecord.Built[RuleTarget_Bu
 // MarshalBinary marshals the message.
 func (b *RuleTarget_BuildSettingBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRuleTarget_BuildSettingBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRuleTarget_BuildSettingBuilderFromProto(m *RuleTarget_BuildSetting) *RuleTarget_BuildSettingBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RuleTarget_BuildSettingBuilder{}
-	if value := m.GetDefault(); value != nil {
-		b.SetDefault(NewValueBuilderFromProto(value).Build())
-	}
-	if value := m.GetScope(); value != nil {
-		b.SetScope(NewBuildSettingScopeBuilderFromProto(value).Build())
-	}
-	if value := m.GetOnLeaveScope(); value != nil {
-		b.SetOnLeaveScope(NewValueBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // RuleTarget_TestBuilder constructs message bonanza.model.starlark.RuleTarget.Test.
@@ -13322,26 +11853,6 @@ func (b *RuleTarget_TestBuilder) Build() protorecord.Built[RuleTarget_TestView] 
 // MarshalBinary marshals the message.
 func (b *RuleTarget_TestBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewRuleTarget_TestBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewRuleTarget_TestBuilderFromProto(m *RuleTarget_Test) *RuleTarget_TestBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &RuleTarget_TestBuilder{}
-	b.f1 = m.GetSize()
-	b.f2 = m.GetTimeout()
-	b.SetFlaky(m.GetFlaky())
-	b.SetLocal(m.GetLocal())
-	for _, element := range m.GetShardCount() {
-		b.AddShardCount(NewSelect_GroupBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetArgs() {
-		b.AddArgs(NewSelect_GroupBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // TestSuiteBuilder constructs message bonanza.model.starlark.TestSuite.
@@ -13589,26 +12100,6 @@ func (b *TestSuiteBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTestSuiteBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTestSuiteBuilderFromProto(m *TestSuite) *TestSuiteBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TestSuiteBuilder{}
-	for _, element := range m.GetTests() {
-		b.AddTests(NewTestSuite_TestBuilderFromProto(element).Build())
-	}
-	b.f2 = m.GetPositiveTags()
-	b.f3 = m.GetNegativeTags()
-	b.f4 = m.GetSizes()
-	if value := m.GetVisibility(); value != nil {
-		b.SetVisibility(NewPackageGroupBuilderFromProto(value).Build())
-	}
-	b.SetManual(m.GetManual())
-	return b
-}
-
 // TestSuite_TestBuilder constructs message bonanza.model.starlark.TestSuite.Test.
 type TestSuite_TestBuilder struct {
 	oneofLevelString  string
@@ -13730,22 +12221,6 @@ func (b *TestSuite_TestBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTestSuite_TestBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTestSuite_TestBuilderFromProto(m *TestSuite_Test) *TestSuite_TestBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TestSuite_TestBuilder{}
-	switch m.WhichLevel() {
-	case TestSuite_Test_Leaf_case:
-		b.SetLeaf(m.GetLeaf())
-	case TestSuite_Test_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(NewTestSuite_Test_ParentBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
-}
-
 // TestSuite_Test_ParentBuilder constructs message bonanza.model.starlark.TestSuite.Test.Parent.
 type TestSuite_Test_ParentBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -13822,19 +12297,6 @@ func (b *TestSuite_Test_ParentBuilder) Build() protorecord.Built[TestSuite_Test_
 // MarshalBinary marshals the message.
 func (b *TestSuite_Test_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTestSuite_Test_ParentBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTestSuite_Test_ParentBuilderFromProto(m *TestSuite_Test_Parent) *TestSuite_Test_ParentBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TestSuite_Test_ParentBuilder{}
-	if value := m.GetReference(); value != nil {
-		b.SetReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // SelectBuilder constructs message bonanza.model.starlark.Select.
@@ -13938,20 +12400,6 @@ func (b *SelectBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewSelectBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewSelectBuilderFromProto(m *Select) *SelectBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &SelectBuilder{}
-	for _, element := range m.GetGroups() {
-		b.AddGroups(NewSelect_GroupBuilderFromProto(element).Build())
-	}
-	b.f2 = m.GetConcatenationOperator()
-	return b
-}
-
 // Select_ConditionBuilder constructs message bonanza.model.starlark.Select.Condition.
 type Select_ConditionBuilder struct {
 	f1    string
@@ -14053,20 +12501,6 @@ func (b *Select_ConditionBuilder) Build() protorecord.Built[Select_ConditionView
 // MarshalBinary marshals the message.
 func (b *Select_ConditionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewSelect_ConditionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewSelect_ConditionBuilderFromProto(m *Select_Condition) *Select_ConditionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Select_ConditionBuilder{}
-	b.f1 = m.GetConditionIdentifier()
-	if value := m.GetValue(); value != nil {
-		b.SetValue(NewValueBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // Select_GroupBuilder constructs message bonanza.model.starlark.Select.Group.
@@ -14219,25 +12653,6 @@ func (b *Select_GroupBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewSelect_GroupBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewSelect_GroupBuilderFromProto(m *Select_Group) *Select_GroupBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Select_GroupBuilder{}
-	for _, element := range m.GetConditions() {
-		b.AddConditions(NewSelect_ConditionBuilderFromProto(element).Build())
-	}
-	switch m.WhichNoMatch() {
-	case Select_Group_NoMatchValue_case:
-		b.SetNoMatchValue(protorecord.OrEmptyBuilder(NewValueBuilderFromProto(m.GetNoMatchValue())).Build())
-	case Select_Group_NoMatchError_case:
-		b.SetNoMatchError(m.GetNoMatchError())
-	}
-	return b
-}
-
 // SetBuilder constructs message bonanza.model.starlark.Set.
 type SetBuilder struct {
 	f1    []protorecord.Built[List_ElementView]
@@ -14312,19 +12727,6 @@ func (b *SetBuilder) Build() protorecord.Built[SetView] {
 // MarshalBinary marshals the message.
 func (b *SetBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewSetBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewSetBuilderFromProto(m *Set) *SetBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &SetBuilder{}
-	for _, element := range m.GetElements() {
-		b.AddElements(NewList_ElementBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // SourceFileTargetBuilder constructs message bonanza.model.starlark.SourceFileTarget.
@@ -14403,19 +12805,6 @@ func (b *SourceFileTargetBuilder) Build() protorecord.Built[SourceFileTargetView
 // MarshalBinary marshals the message.
 func (b *SourceFileTargetBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewSourceFileTargetBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewSourceFileTargetBuilderFromProto(m *SourceFileTarget) *SourceFileTargetBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &SourceFileTargetBuilder{}
-	if value := m.GetVisibility(); value != nil {
-		b.SetVisibility(NewPackageGroupBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // SubruleBuilder constructs message bonanza.model.starlark.Subrule.
@@ -14537,22 +12926,6 @@ func (b *SubruleBuilder) Build() protorecord.Built[SubruleView] {
 // MarshalBinary marshals the message.
 func (b *SubruleBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewSubruleBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewSubruleBuilderFromProto(m *Subrule) *SubruleBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &SubruleBuilder{}
-	switch m.WhichKind() {
-	case Subrule_Reference_case:
-		b.SetReference(m.GetReference())
-	case Subrule_Definition_case:
-		b.SetDefinition(protorecord.OrEmptyBuilder(NewSubrule_DefinitionBuilderFromProto(m.GetDefinition())).Build())
-	}
-	return b
 }
 
 // Subrule_DefinitionBuilder constructs message bonanza.model.starlark.Subrule.Definition.
@@ -14690,23 +13063,6 @@ func (b *Subrule_DefinitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewSubrule_DefinitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewSubrule_DefinitionBuilderFromProto(m *Subrule_Definition) *Subrule_DefinitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Subrule_DefinitionBuilder{}
-	for _, element := range m.GetAttrs() {
-		b.AddAttrs(NewNamedAttrBuilderFromProto(element).Build())
-	}
-	if value := m.GetImplementation(); value != nil {
-		b.SetImplementation(NewFunctionBuilderFromProto(value).Build())
-	}
-	b.f3 = m.GetSubruleIdentifiers()
-	return b
-}
-
 // TargetBuilder constructs message bonanza.model.starlark.Target.
 type TargetBuilder struct {
 	f1    string
@@ -14808,20 +13164,6 @@ func (b *TargetBuilder) Build() protorecord.Built[TargetView] {
 // MarshalBinary marshals the message.
 func (b *TargetBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTargetBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTargetBuilderFromProto(m *Target) *TargetBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TargetBuilder{}
-	b.f1 = m.GetName()
-	if value := m.GetDefinition(); value != nil {
-		b.SetDefinition(NewTarget_DefinitionBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // Target_DefinitionBuilder constructs message bonanza.model.starlark.Target.Definition.
@@ -15017,32 +13359,6 @@ func (b *Target_DefinitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTarget_DefinitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTarget_DefinitionBuilderFromProto(m *Target_Definition) *Target_DefinitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Target_DefinitionBuilder{}
-	switch m.WhichKind() {
-	case Target_Definition_Alias_case:
-		b.SetAlias(protorecord.OrEmptyBuilder(NewAliasBuilderFromProto(m.GetAlias())).Build())
-	case Target_Definition_LabelSetting_case:
-		b.SetLabelSetting(protorecord.OrEmptyBuilder(NewLabelSettingBuilderFromProto(m.GetLabelSetting())).Build())
-	case Target_Definition_PackageGroup_case:
-		b.SetPackageGroup(protorecord.OrEmptyBuilder(NewPackageGroupBuilderFromProto(m.GetPackageGroup())).Build())
-	case Target_Definition_PredeclaredOutputFileTarget_case:
-		b.SetPredeclaredOutputFileTarget(protorecord.OrEmptyBuilder(NewPredeclaredOutputFileTargetBuilderFromProto(m.GetPredeclaredOutputFileTarget())).Build())
-	case Target_Definition_RuleTarget_case:
-		b.SetRuleTarget(protorecord.OrEmptyBuilder(NewRuleTargetBuilderFromProto(m.GetRuleTarget())).Build())
-	case Target_Definition_SourceFileTarget_case:
-		b.SetSourceFileTarget(protorecord.OrEmptyBuilder(NewSourceFileTargetBuilderFromProto(m.GetSourceFileTarget())).Build())
-	case Target_Definition_TestSuite_case:
-		b.SetTestSuite(protorecord.OrEmptyBuilder(NewTestSuiteBuilderFromProto(m.GetTestSuite())).Build())
-	}
-	return b
-}
-
 // TransitionBuilder constructs message bonanza.model.starlark.Transition.
 type TransitionBuilder struct {
 	oneofKindString  string
@@ -15215,28 +13531,6 @@ func (b *TransitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewTransitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTransitionBuilderFromProto(m *Transition) *TransitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TransitionBuilder{}
-	switch m.WhichKind() {
-	case Transition_ExecGroup_case:
-		b.SetExecGroup(m.GetExecGroup())
-	case Transition_None_case:
-		b.SetNone(protorecord.OrEmptyBuilder(wellknown.NewEmptyBuilderFromProto(m.GetNone())).Build())
-	case Transition_Target_case:
-		b.SetTarget(protorecord.OrEmptyBuilder(wellknown.NewEmptyBuilderFromProto(m.GetTarget())).Build())
-	case Transition_UserDefined_case:
-		b.SetUserDefined(protorecord.OrEmptyBuilder(NewTransition_UserDefinedBuilderFromProto(m.GetUserDefined())).Build())
-	case Transition_Unconfigured_case:
-		b.SetUnconfigured(protorecord.OrEmptyBuilder(wellknown.NewEmptyBuilderFromProto(m.GetUnconfigured())).Build())
-	}
-	return b
-}
-
 // Transition_UserDefinedBuilder constructs message bonanza.model.starlark.Transition.UserDefined.
 type Transition_UserDefinedBuilder struct {
 	oneofKindString  string
@@ -15356,22 +13650,6 @@ func (b *Transition_UserDefinedBuilder) Build() protorecord.Built[Transition_Use
 // MarshalBinary marshals the message.
 func (b *Transition_UserDefinedBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTransition_UserDefinedBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTransition_UserDefinedBuilderFromProto(m *Transition_UserDefined) *Transition_UserDefinedBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Transition_UserDefinedBuilder{}
-	switch m.WhichKind() {
-	case Transition_UserDefined_Identifier_case:
-		b.SetIdentifier(m.GetIdentifier())
-	case Transition_UserDefined_Definition_case:
-		b.SetDefinition(protorecord.OrEmptyBuilder(NewTransition_UserDefined_DefinitionBuilderFromProto(m.GetDefinition())).Build())
-	}
-	return b
 }
 
 // Transition_UserDefined_DefinitionBuilder constructs message bonanza.model.starlark.Transition.UserDefined.Definition.
@@ -15531,20 +13809,4 @@ func (b *Transition_UserDefined_DefinitionBuilder) Build() protorecord.Built[Tra
 // MarshalBinary marshals the message.
 func (b *Transition_UserDefined_DefinitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTransition_UserDefined_DefinitionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTransition_UserDefined_DefinitionBuilderFromProto(m *Transition_UserDefined_Definition) *Transition_UserDefined_DefinitionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &Transition_UserDefined_DefinitionBuilder{}
-	if value := m.GetImplementation(); value != nil {
-		b.SetImplementation(NewFunctionBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetInputs()
-	b.f3 = m.GetOutputs()
-	b.f4 = m.GetCanonicalPackage()
-	return b
 }

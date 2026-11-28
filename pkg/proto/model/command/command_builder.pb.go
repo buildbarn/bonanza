@@ -289,34 +289,6 @@ func (b *CommandBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewCommandBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewCommandBuilderFromProto(m *Command) *CommandBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &CommandBuilder{}
-	for _, element := range m.GetArguments() {
-		b.AddArguments(NewArgumentList_ElementBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetEnvironmentVariables() {
-		b.AddEnvironmentVariables(NewEnvironmentVariableList_ElementBuilderFromProto(element).Build())
-	}
-	if value := m.GetDirectoryCreationParameters(); value != nil {
-		b.SetDirectoryCreationParameters(filesystem.NewDirectoryCreationParametersBuilderFromProto(value).Build())
-	}
-	if value := m.GetFileCreationParameters(); value != nil {
-		b.SetFileCreationParameters(filesystem.NewFileCreationParametersBuilderFromProto(value).Build())
-	}
-	if value := m.GetOutputPathPattern(); value != nil {
-		b.SetOutputPathPattern(NewPathPatternBuilderFromProto(value).Build())
-	}
-	b.f6 = m.GetWorkingDirectory()
-	b.f7 = m.GetStableInputRootPathUuid()
-	b.SetNeedsWritableInputFiles(m.GetNeedsWritableInputFiles())
-	return b
-}
-
 // PathPatternBuilder constructs message bonanza.model.command.PathPattern.
 type PathPatternBuilder struct {
 	oneofChildrenPayload protorecord.BuiltPayload
@@ -425,22 +397,6 @@ func (b *PathPatternBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewPathPatternBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPathPatternBuilderFromProto(m *PathPattern) *PathPatternBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PathPatternBuilder{}
-	switch m.WhichChildren() {
-	case PathPattern_ChildrenExternal_case:
-		b.SetChildrenExternal(protorecord.OrEmptyBuilder(core.NewDecodableReferenceBuilderFromProto(m.GetChildrenExternal())).Build())
-	case PathPattern_ChildrenInline_case:
-		b.SetChildrenInline(protorecord.OrEmptyBuilder(NewPathPattern_ChildrenBuilderFromProto(m.GetChildrenInline())).Build())
-	}
-	return b
-}
-
 // PathPattern_ChildBuilder constructs message bonanza.model.command.PathPattern.Child.
 type PathPattern_ChildBuilder struct {
 	f1    string
@@ -544,20 +500,6 @@ func (b *PathPattern_ChildBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewPathPattern_ChildBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPathPattern_ChildBuilderFromProto(m *PathPattern_Child) *PathPattern_ChildBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PathPattern_ChildBuilder{}
-	b.f1 = m.GetName()
-	if value := m.GetPattern(); value != nil {
-		b.SetPattern(NewPathPatternBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // PathPattern_ChildrenBuilder constructs message bonanza.model.command.PathPattern.Children.
 type PathPattern_ChildrenBuilder struct {
 	f1    []protorecord.Built[PathPattern_ChildView]
@@ -634,19 +576,6 @@ func (b *PathPattern_ChildrenBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewPathPattern_ChildrenBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPathPattern_ChildrenBuilderFromProto(m *PathPattern_Children) *PathPattern_ChildrenBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PathPattern_ChildrenBuilder{}
-	for _, element := range m.GetChildren() {
-		b.AddChildren(NewPathPattern_ChildBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // ArgumentListBuilder constructs message bonanza.model.command.ArgumentList.
 type ArgumentListBuilder struct {
 	f1    []protorecord.Built[ArgumentList_ElementView]
@@ -721,19 +650,6 @@ func (b *ArgumentListBuilder) Build() protorecord.Built[ArgumentListView] {
 // MarshalBinary marshals the message.
 func (b *ArgumentListBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewArgumentListBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewArgumentListBuilderFromProto(m *ArgumentList) *ArgumentListBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ArgumentListBuilder{}
-	for _, element := range m.GetElements() {
-		b.AddElements(NewArgumentList_ElementBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // ArgumentList_ElementBuilder constructs message bonanza.model.command.ArgumentList.Element.
@@ -857,22 +773,6 @@ func (b *ArgumentList_ElementBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewArgumentList_ElementBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewArgumentList_ElementBuilderFromProto(m *ArgumentList_Element) *ArgumentList_ElementBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ArgumentList_ElementBuilder{}
-	switch m.WhichLevel() {
-	case ArgumentList_Element_Leaf_case:
-		b.SetLeaf(m.GetLeaf())
-	case ArgumentList_Element_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(core.NewDecodableReferenceBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
-}
-
 // EnvironmentVariableListBuilder constructs message bonanza.model.command.EnvironmentVariableList.
 type EnvironmentVariableListBuilder struct {
 	f1    []protorecord.Built[EnvironmentVariableList_ElementView]
@@ -947,19 +847,6 @@ func (b *EnvironmentVariableListBuilder) Build() protorecord.Built[EnvironmentVa
 // MarshalBinary marshals the message.
 func (b *EnvironmentVariableListBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewEnvironmentVariableListBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewEnvironmentVariableListBuilderFromProto(m *EnvironmentVariableList) *EnvironmentVariableListBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &EnvironmentVariableListBuilder{}
-	for _, element := range m.GetElements() {
-		b.AddElements(NewEnvironmentVariableList_ElementBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // EnvironmentVariableList_ElementBuilder constructs message bonanza.model.command.EnvironmentVariableList.Element.
@@ -1070,22 +957,6 @@ func (b *EnvironmentVariableList_ElementBuilder) MarshalBinary() ([]byte, error)
 	return protorecord.Marshal(b), nil
 }
 
-// NewEnvironmentVariableList_ElementBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewEnvironmentVariableList_ElementBuilderFromProto(m *EnvironmentVariableList_Element) *EnvironmentVariableList_ElementBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &EnvironmentVariableList_ElementBuilder{}
-	switch m.WhichLevel() {
-	case EnvironmentVariableList_Element_Leaf_case:
-		b.SetLeaf(protorecord.OrEmptyBuilder(NewEnvironmentVariableList_Element_LeafBuilderFromProto(m.GetLeaf())).Build())
-	case EnvironmentVariableList_Element_Parent_case:
-		b.SetParent(protorecord.OrEmptyBuilder(core.NewDecodableReferenceBuilderFromProto(m.GetParent())).Build())
-	}
-	return b
-}
-
 // EnvironmentVariableList_Element_LeafBuilder constructs message bonanza.model.command.EnvironmentVariableList.Element.Leaf.
 type EnvironmentVariableList_Element_LeafBuilder struct {
 	f1    string
@@ -1181,18 +1052,6 @@ func (b *EnvironmentVariableList_Element_LeafBuilder) Build() protorecord.Built[
 // MarshalBinary marshals the message.
 func (b *EnvironmentVariableList_Element_LeafBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewEnvironmentVariableList_Element_LeafBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewEnvironmentVariableList_Element_LeafBuilderFromProto(m *EnvironmentVariableList_Element_Leaf) *EnvironmentVariableList_Element_LeafBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &EnvironmentVariableList_Element_LeafBuilder{}
-	b.f1 = m.GetName()
-	b.f2 = m.GetValue()
-	return b
 }
 
 // OutputsBuilder constructs message bonanza.model.command.Outputs.
@@ -1300,22 +1159,6 @@ func (b *OutputsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewOutputsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewOutputsBuilderFromProto(m *Outputs) *OutputsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &OutputsBuilder{}
-	for _, element := range m.GetLogs() {
-		b.AddLogs(NewLogBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetOutputRoot() {
-		b.AddOutputRoot(filesystem.NewDirectoryEntryBuilderFromProto(element).Build())
-	}
-	return b
-}
-
 // LogBuilder constructs message bonanza.model.command.Log.
 type LogBuilder struct {
 	f1    string
@@ -1417,20 +1260,6 @@ func (b *LogBuilder) Build() protorecord.Built[LogView] {
 // MarshalBinary marshals the message.
 func (b *LogBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewLogBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewLogBuilderFromProto(m *Log) *LogBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &LogBuilder{}
-	b.f1 = m.GetName()
-	if value := m.GetContents(); value != nil {
-		b.SetContents(filesystem.NewFileContentsBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // LogTimingBuilder constructs message bonanza.model.command.LogTiming.
@@ -1596,23 +1425,6 @@ func (b *LogTimingBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewLogTimingBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewLogTimingBuilderFromProto(m *LogTiming) *LogTimingBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &LogTimingBuilder{}
-	if value := m.GetTotalDelay(); value != nil {
-		b.SetTotalDelay(wellknown.NewDurationBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetLogSizesBytes()
-	if value := m.GetParentReference(); value != nil {
-		b.SetParentReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // ActionBuilder constructs message bonanza.model.command.Action.
 type ActionBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -1720,22 +1532,6 @@ func (b *ActionBuilder) Build() protorecord.Built[ActionView] {
 // MarshalBinary marshals the message.
 func (b *ActionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewActionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewActionBuilderFromProto(m *Action) *ActionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ActionBuilder{}
-	if value := m.GetCommandReference(); value != nil {
-		b.SetCommandReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	if value := m.GetInputRootReference(); value != nil {
-		b.SetInputRootReference(filesystem.NewDirectoryReferenceBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // ResultBuilder constructs message bonanza.model.command.Result.
@@ -1967,32 +1763,6 @@ func (b *ResultBuilder) Build() protorecord.Built[ResultView] {
 // MarshalBinary marshals the message.
 func (b *ResultBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewResultBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewResultBuilderFromProto(m *Result) *ResultBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ResultBuilder{}
-	if value := m.GetStatus(); value != nil {
-		b.SetStatus(wellknown.NewStatusBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetExitCode()
-	if value := m.GetOutputsReference(); value != nil {
-		b.SetOutputsReference(core.NewDecodableReferenceBuilderFromProto(value).Build())
-	}
-	for _, element := range m.GetAuxiliaryMetadata() {
-		b.AddAuxiliaryMetadata(wellknown.NewAnyBuilderFromProto(element).Build())
-	}
-	for key, value := range m.GetWorkerId() {
-		b.PutWorkerId(key, value)
-	}
-	for _, element := range m.GetLogTimings() {
-		b.AddLogTimings(NewLogTimingBuilderFromProto(element).Build())
-	}
-	return b
 }
 
 // Result_WorkerIdEntryBuilder constructs message bonanza.model.command.Result.WorkerIdEntry.

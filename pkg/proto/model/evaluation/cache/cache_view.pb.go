@@ -10,7 +10,46 @@ import (
 	core "bonanza.build/pkg/proto/model/core"
 	evaluation "bonanza.build/pkg/proto/model/evaluation"
 	tag "bonanza.build/pkg/proto/model/tag"
+	strconv "strconv"
 )
+
+type LookupTagKeyData_SubsequentLookup_Scope int32
+
+const (
+	LookupTagKeyData_SubsequentLookup_INVALID  LookupTagKeyData_SubsequentLookup_Scope = 0
+	LookupTagKeyData_SubsequentLookup_GRAPHLET LookupTagKeyData_SubsequentLookup_Scope = 1
+	LookupTagKeyData_SubsequentLookup_VALUE    LookupTagKeyData_SubsequentLookup_Scope = 2
+)
+
+// Enum value maps for LookupTagKeyData_SubsequentLookup_Scope.
+var (
+	LookupTagKeyData_SubsequentLookup_Scope_name = map[int32]string{
+		0: "INVALID",
+		1: "GRAPHLET",
+		2: "VALUE",
+	}
+	LookupTagKeyData_SubsequentLookup_Scope_value = map[string]int32{
+		"INVALID":  0,
+		"GRAPHLET": 1,
+		"VALUE":    2,
+	}
+)
+
+// Enum returns a pointer to a copy of the enum value.
+func (x LookupTagKeyData_SubsequentLookup_Scope) Enum() *LookupTagKeyData_SubsequentLookup_Scope {
+	p := new(LookupTagKeyData_SubsequentLookup_Scope)
+	*p = x
+	return p
+}
+
+// String returns the name of the enum value, or its number if it
+// does not have a name.
+func (x LookupTagKeyData_SubsequentLookup_Scope) String() string {
+	if name, ok := LookupTagKeyData_SubsequentLookup_Scope_name[int32(x)]; ok {
+		return name
+	}
+	return strconv.Itoa(int(x))
+}
 
 // ActionTagKeyDataView is a read-only view of message bonanza.model.evaluation.cache.ActionTagKeyData.
 type ActionTagKeyDataView struct {
@@ -112,23 +151,6 @@ func (v ActionTagKeyDataView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ActionTagKeyDataView) ToProto() *ActionTagKeyData {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &ActionTagKeyData{}
-	if value := v.GetCommonTagKeyData().ToProto(); value != nil {
-		m.SetCommonTagKeyData(value)
-	}
-	m.SetKeyReferencesWithOverridesHash(protorecord.CloneBytes(v.GetKeyReferencesWithOverridesHash()))
-	if value := v.GetChunkingParameters().ToProto(); value != nil {
-		m.SetChunkingParameters(value)
-	}
-	return m
-}
-
 // DependenciesHashRecordView is a read-only view of message bonanza.model.evaluation.cache.DependenciesHashRecord.
 type DependenciesHashRecordView struct {
 	protorecord.Message
@@ -209,22 +231,6 @@ func (v DependenciesHashRecordView) AppendLinkSlots(dst []protorecord.LinkSlot, 
 // including those contained in fields that are unknown to the schema.
 func (v DependenciesHashRecordView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v DependenciesHashRecordView) ToProto() *DependenciesHashRecord {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &DependenciesHashRecord{}
-	if value := v.GetKeyReference().ToProto(); value != nil {
-		m.SetKeyReference(value)
-	}
-	if value := v.GetValue().ToProto(); value != nil {
-		m.SetValue(value)
-	}
-	return m
 }
 
 // LookupTagKeyDataView is a read-only view of message bonanza.model.evaluation.cache.LookupTagKeyData.
@@ -316,25 +322,6 @@ func (v LookupTagKeyDataView) AppendLinkSlots(dst []protorecord.LinkSlot, offset
 // including those contained in fields that are unknown to the schema.
 func (v LookupTagKeyDataView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v LookupTagKeyDataView) ToProto() *LookupTagKeyData {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &LookupTagKeyData{}
-	if value := v.GetActionTagKeyReference().ToProto(); value != nil {
-		m.SetActionTagKeyReference(value)
-	}
-	if value := v.GetEvaluationKeyReference().ToProto(); value != nil {
-		m.SetEvaluationKeyReference(value)
-	}
-	if value := v.GetSubsequentLookup().ToProto(); value != nil {
-		m.SetSubsequentLookup(value)
-	}
-	return m
 }
 
 // LookupTagKeyData_SubsequentLookupView is a read-only view of message bonanza.model.evaluation.cache.LookupTagKeyData.SubsequentLookup.
@@ -436,18 +423,6 @@ func (v LookupTagKeyData_SubsequentLookupView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v LookupTagKeyData_SubsequentLookupView) ToProto() *LookupTagKeyData_SubsequentLookup {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &LookupTagKeyData_SubsequentLookup{}
-	m.SetScope(v.GetScope())
-	m.SetDependenciesHash(protorecord.CloneBytes(v.GetDependenciesHash()))
-	return m
-}
-
 // LookupResultView is a read-only view of message bonanza.model.evaluation.cache.LookupResult.
 type LookupResultView struct {
 	protorecord.Message
@@ -518,6 +493,33 @@ func (v *LookupResultView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_LookupResult_Result indicates which member of oneof bonanza.model.evaluation.cache.LookupResult.result is set.
+type case_LookupResult_Result protorecord.Number
+
+const LookupResult_Result_not_set_case case_LookupResult_Result = 0
+const LookupResult_Initial_case case_LookupResult_Result = 1
+const LookupResult_MissingDependencies_case case_LookupResult_Result = 2
+const LookupResult_HitGraphlet_case case_LookupResult_Result = 3
+const LookupResult_HitValue_case case_LookupResult_Result = 4
+
+// String returns the name of the member of the oneof.
+func (x case_LookupResult_Result) String() string {
+	switch x {
+	case LookupResult_Result_not_set_case:
+		return "not set"
+	case LookupResult_Initial_case:
+		return "initial"
+	case LookupResult_MissingDependencies_case:
+		return "missing_dependencies"
+	case LookupResult_HitGraphlet_case:
+		return "hit_graphlet"
+	case LookupResult_HitValue_case:
+		return "hit_value"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichResult returns which member of oneof result is set.
 func (v LookupResultView) WhichResult() case_LookupResult_Result {
 	return case_LookupResult_Result(protorecord.WhichRecordField(v.Raw(), 0x3c))
@@ -554,42 +556,6 @@ func (v LookupResultView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int
 // including those contained in fields that are unknown to the schema.
 func (v LookupResultView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v LookupResultView) ToProto() *LookupResult {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &LookupResult{}
-	switch v.WhichResult() {
-	case LookupResult_Initial_case:
-		value := v.GetInitial().ToProto()
-		if value == nil {
-			value = &LookupResult_Initial{}
-		}
-		m.SetInitial(value)
-	case LookupResult_MissingDependencies_case:
-		value := v.GetMissingDependencies().ToProto()
-		if value == nil {
-			value = &LookupResult_MissingDependencies{}
-		}
-		m.SetMissingDependencies(value)
-	case LookupResult_HitGraphlet_case:
-		value := v.GetHitGraphlet().ToProto()
-		if value == nil {
-			value = &evaluation.Graphlet{}
-		}
-		m.SetHitGraphlet(value)
-	case LookupResult_HitValue_case:
-		value := v.GetHitValue().ToProto()
-		if value == nil {
-			value = &core.Opaque{}
-		}
-		m.SetHitValue(value)
-	}
-	return m
 }
 
 // LookupResult_InitialView is a read-only view of message bonanza.model.evaluation.cache.LookupResult.Initial.
@@ -683,33 +649,6 @@ func (v LookupResult_InitialView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v LookupResult_InitialView) ToProto() *LookupResult_Initial {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &LookupResult_Initial{}
-	if elements := v.GetGraphletVariableDependencyKeys(); !elements.IsEmpty() {
-		values := make([]*evaluation.Keys, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetGraphletVariableDependencyKeys(values)
-	}
-	if elements := v.GetValueVariableDependencyKeys(); !elements.IsEmpty() {
-		values := make([]*evaluation.Keys, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetValueVariableDependencyKeys(values)
-	}
-	if value := v.GetContainsIndirectionSince().ToProto(); value != nil {
-		m.SetContainsIndirectionSince(value)
-	}
-	return m
-}
-
 // LookupResult_MissingDependenciesView is a read-only view of message bonanza.model.evaluation.cache.LookupResult.MissingDependencies.
 type LookupResult_MissingDependenciesView struct {
 	protorecord.Message
@@ -781,21 +720,4 @@ func (v LookupResult_MissingDependenciesView) AppendLinkSlots(dst []protorecord.
 // including those contained in fields that are unknown to the schema.
 func (v LookupResult_MissingDependenciesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v LookupResult_MissingDependenciesView) ToProto() *LookupResult_MissingDependencies {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &LookupResult_MissingDependencies{}
-	if elements := v.GetAdditionalVariableDependencyKeys(); !elements.IsEmpty() {
-		values := make([]*evaluation.Keys, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetAdditionalVariableDependencyKeys(values)
-	}
-	return m
 }

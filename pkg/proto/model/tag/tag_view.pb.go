@@ -116,22 +116,3 @@ func (v CommonKeyDataView) AppendLinkSlots(dst []protorecord.LinkSlot, offset in
 func (v CommonKeyDataView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v CommonKeyDataView) ToProto() *CommonKeyData {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &CommonKeyData{}
-	m.SetSignaturePublicKey(protorecord.CloneBytes(v.GetSignaturePublicKey()))
-	m.SetReferenceFormat(v.GetReferenceFormat())
-	if elements := v.GetObjectEncoders(); !elements.IsEmpty() {
-		values := make([]*encoding.BinaryEncoder, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetObjectEncoders(values)
-	}
-	return m
-}

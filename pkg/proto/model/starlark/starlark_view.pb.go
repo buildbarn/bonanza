@@ -8,8 +8,283 @@ import (
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
 	core "bonanza.build/pkg/proto/model/core"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
+	strconv "strconv"
 )
+
+type TestSize int32
+
+const (
+	TestSize_SMALL    TestSize = 0
+	TestSize_MEDIUM   TestSize = 1
+	TestSize_LARGE    TestSize = 2
+	TestSize_ENORMOUS TestSize = 3
+)
+
+// Enum value maps for TestSize.
+var (
+	TestSize_name = map[int32]string{
+		0: "SMALL",
+		1: "MEDIUM",
+		2: "LARGE",
+		3: "ENORMOUS",
+	}
+	TestSize_value = map[string]int32{
+		"SMALL":    0,
+		"MEDIUM":   1,
+		"LARGE":    2,
+		"ENORMOUS": 3,
+	}
+)
+
+// Enum returns a pointer to a copy of the enum value.
+func (x TestSize) Enum() *TestSize {
+	p := new(TestSize)
+	*p = x
+	return p
+}
+
+// String returns the name of the enum value, or its number if it
+// does not have a name.
+func (x TestSize) String() string {
+	if name, ok := TestSize_name[int32(x)]; ok {
+		return name
+	}
+	return strconv.Itoa(int(x))
+}
+
+type TestTimeout int32
+
+const (
+	TestTimeout_SHORT    TestTimeout = 0
+	TestTimeout_MODERATE TestTimeout = 1
+	TestTimeout_LONG     TestTimeout = 2
+	TestTimeout_ETERNAL  TestTimeout = 3
+)
+
+// Enum value maps for TestTimeout.
+var (
+	TestTimeout_name = map[int32]string{
+		0: "SHORT",
+		1: "MODERATE",
+		2: "LONG",
+		3: "ETERNAL",
+	}
+	TestTimeout_value = map[string]int32{
+		"SHORT":    0,
+		"MODERATE": 1,
+		"LONG":     2,
+		"ETERNAL":  3,
+	}
+)
+
+// Enum returns a pointer to a copy of the enum value.
+func (x TestTimeout) Enum() *TestTimeout {
+	p := new(TestTimeout)
+	*p = x
+	return p
+}
+
+// String returns the name of the enum value, or its number if it
+// does not have a name.
+func (x TestTimeout) String() string {
+	if name, ok := TestTimeout_name[int32(x)]; ok {
+		return name
+	}
+	return strconv.Itoa(int(x))
+}
+
+type Depset_Order int32
+
+const (
+	Depset_DEFAULT     Depset_Order = 0
+	Depset_POSTORDER   Depset_Order = 1
+	Depset_PREORDER    Depset_Order = 2
+	Depset_TOPOLOGICAL Depset_Order = 3
+)
+
+// Enum value maps for Depset_Order.
+var (
+	Depset_Order_name = map[int32]string{
+		0: "DEFAULT",
+		1: "POSTORDER",
+		2: "PREORDER",
+		3: "TOPOLOGICAL",
+	}
+	Depset_Order_value = map[string]int32{
+		"DEFAULT":     0,
+		"POSTORDER":   1,
+		"PREORDER":    2,
+		"TOPOLOGICAL": 3,
+	}
+)
+
+// Enum returns a pointer to a copy of the enum value.
+func (x Depset_Order) Enum() *Depset_Order {
+	p := new(Depset_Order)
+	*p = x
+	return p
+}
+
+// String returns the name of the enum value, or its number if it
+// does not have a name.
+func (x Depset_Order) String() string {
+	if name, ok := Depset_Order_name[int32(x)]; ok {
+		return name
+	}
+	return strconv.Itoa(int(x))
+}
+
+type File_Owner_Type int32
+
+const (
+	File_Owner_FILE      File_Owner_Type = 0
+	File_Owner_DIRECTORY File_Owner_Type = 1
+	File_Owner_SYMLINK   File_Owner_Type = 2
+)
+
+// Enum value maps for File_Owner_Type.
+var (
+	File_Owner_Type_name = map[int32]string{
+		0: "FILE",
+		1: "DIRECTORY",
+		2: "SYMLINK",
+	}
+	File_Owner_Type_value = map[string]int32{
+		"FILE":      0,
+		"DIRECTORY": 1,
+		"SYMLINK":   2,
+	}
+)
+
+// Enum returns a pointer to a copy of the enum value.
+func (x File_Owner_Type) Enum() *File_Owner_Type {
+	p := new(File_Owner_Type)
+	*p = x
+	return p
+}
+
+// String returns the name of the enum value, or its number if it
+// does not have a name.
+func (x File_Owner_Type) String() string {
+	if name, ok := File_Owner_Type_name[int32(x)]; ok {
+		return name
+	}
+	return strconv.Itoa(int(x))
+}
+
+type MacroInstance_Finalizer int32
+
+const (
+	MacroInstance_NOT_A_FINALIZER     MacroInstance_Finalizer = 0
+	MacroInstance_FINALIZER           MacroInstance_Finalizer = 1
+	MacroInstance_CALLED_BY_FINALIZER MacroInstance_Finalizer = 2
+)
+
+// Enum value maps for MacroInstance_Finalizer.
+var (
+	MacroInstance_Finalizer_name = map[int32]string{
+		0: "NOT_A_FINALIZER",
+		1: "FINALIZER",
+		2: "CALLED_BY_FINALIZER",
+	}
+	MacroInstance_Finalizer_value = map[string]int32{
+		"NOT_A_FINALIZER":     0,
+		"FINALIZER":           1,
+		"CALLED_BY_FINALIZER": 2,
+	}
+)
+
+// Enum returns a pointer to a copy of the enum value.
+func (x MacroInstance_Finalizer) Enum() *MacroInstance_Finalizer {
+	p := new(MacroInstance_Finalizer)
+	*p = x
+	return p
+}
+
+// String returns the name of the enum value, or its number if it
+// does not have a name.
+func (x MacroInstance_Finalizer) String() string {
+	if name, ok := MacroInstance_Finalizer_name[int32(x)]; ok {
+		return name
+	}
+	return strconv.Itoa(int(x))
+}
+
+type Rule_Definition_Type int32
+
+const (
+	Rule_Definition_NON_EXECUTABLE Rule_Definition_Type = 0
+	Rule_Definition_EXECUTABLE     Rule_Definition_Type = 1
+	Rule_Definition_TEST           Rule_Definition_Type = 2
+)
+
+// Enum value maps for Rule_Definition_Type.
+var (
+	Rule_Definition_Type_name = map[int32]string{
+		0: "NON_EXECUTABLE",
+		1: "EXECUTABLE",
+		2: "TEST",
+	}
+	Rule_Definition_Type_value = map[string]int32{
+		"NON_EXECUTABLE": 0,
+		"EXECUTABLE":     1,
+		"TEST":           2,
+	}
+)
+
+// Enum returns a pointer to a copy of the enum value.
+func (x Rule_Definition_Type) Enum() *Rule_Definition_Type {
+	p := new(Rule_Definition_Type)
+	*p = x
+	return p
+}
+
+// String returns the name of the enum value, or its number if it
+// does not have a name.
+func (x Rule_Definition_Type) String() string {
+	if name, ok := Rule_Definition_Type_name[int32(x)]; ok {
+		return name
+	}
+	return strconv.Itoa(int(x))
+}
+
+type Select_ConcatenationOperator int32
+
+const (
+	Select_NONE Select_ConcatenationOperator = 0
+	Select_PIPE Select_ConcatenationOperator = 1
+	Select_PLUS Select_ConcatenationOperator = 2
+)
+
+// Enum value maps for Select_ConcatenationOperator.
+var (
+	Select_ConcatenationOperator_name = map[int32]string{
+		0: "NONE",
+		1: "PIPE",
+		2: "PLUS",
+	}
+	Select_ConcatenationOperator_value = map[string]int32{
+		"NONE": 0,
+		"PIPE": 1,
+		"PLUS": 2,
+	}
+)
+
+// Enum returns a pointer to a copy of the enum value.
+func (x Select_ConcatenationOperator) Enum() *Select_ConcatenationOperator {
+	p := new(Select_ConcatenationOperator)
+	*p = x
+	return p
+}
+
+// String returns the name of the enum value, or its number if it
+// does not have a name.
+func (x Select_ConcatenationOperator) String() string {
+	if name, ok := Select_ConcatenationOperator_name[int32(x)]; ok {
+		return name
+	}
+	return strconv.Itoa(int(x))
+}
 
 // CompiledProgramView is a read-only view of message bonanza.model.starlark.CompiledProgram.
 type CompiledProgramView struct {
@@ -108,29 +383,6 @@ func (v CompiledProgramView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v CompiledProgramView) ToProto() *CompiledProgram {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &CompiledProgram{}
-	if value := v.GetGlobals().ToProto(); value != nil {
-		m.SetGlobals(value)
-	}
-	if elements := v.GetFunctions(); !elements.IsEmpty() {
-		values := make([]*CompiledProgram_FunctionEntry, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetFunctions(values)
-	}
-	if elements := v.GetTopLevelFunctionLines(); len(elements) > 0 {
-		m.SetTopLevelFunctionLines(elements)
-	}
-	return m
-}
-
 // CompiledProgram_FunctionEntryView is a read-only view of message bonanza.model.starlark.CompiledProgram.FunctionEntry.
 type CompiledProgram_FunctionEntryView struct {
 	protorecord.Message
@@ -193,6 +445,27 @@ func (v *CompiledProgram_FunctionEntryView) Parse(b []byte, depth, linkTableSize
 	return nil
 }
 
+// case_CompiledProgram_FunctionEntry_Level indicates which member of oneof bonanza.model.starlark.CompiledProgram.FunctionEntry.level is set.
+type case_CompiledProgram_FunctionEntry_Level protorecord.Number
+
+const CompiledProgram_FunctionEntry_Level_not_set_case case_CompiledProgram_FunctionEntry_Level = 0
+const CompiledProgram_FunctionEntry_Leaf_case case_CompiledProgram_FunctionEntry_Level = 1
+const CompiledProgram_FunctionEntry_Parent_case case_CompiledProgram_FunctionEntry_Level = 2
+
+// String returns the name of the member of the oneof.
+func (x case_CompiledProgram_FunctionEntry_Level) String() string {
+	switch x {
+	case CompiledProgram_FunctionEntry_Level_not_set_case:
+		return "not set"
+	case CompiledProgram_FunctionEntry_Leaf_case:
+		return "leaf"
+	case CompiledProgram_FunctionEntry_Parent_case:
+		return "parent"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichLevel returns which member of oneof level is set.
 func (v CompiledProgram_FunctionEntryView) WhichLevel() case_CompiledProgram_FunctionEntry_Level {
 	return case_CompiledProgram_FunctionEntry_Level(protorecord.WhichRecordField(v.Raw(), 0xc))
@@ -219,30 +492,6 @@ func (v CompiledProgram_FunctionEntryView) AppendLinkSlots(dst []protorecord.Lin
 // including those contained in fields that are unknown to the schema.
 func (v CompiledProgram_FunctionEntryView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v CompiledProgram_FunctionEntryView) ToProto() *CompiledProgram_FunctionEntry {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &CompiledProgram_FunctionEntry{}
-	switch v.WhichLevel() {
-	case CompiledProgram_FunctionEntry_Leaf_case:
-		value := v.GetLeaf().ToProto()
-		if value == nil {
-			value = &CompiledProgram_FunctionEntry_Leaf{}
-		}
-		m.SetLeaf(value)
-	case CompiledProgram_FunctionEntry_Parent_case:
-		value := v.GetParent().ToProto()
-		if value == nil {
-			value = &CompiledProgram_FunctionEntry_Parent{}
-		}
-		m.SetParent(value)
-	}
-	return m
 }
 
 // CompiledProgram_FunctionEntry_LeafView is a read-only view of message bonanza.model.starlark.CompiledProgram.FunctionEntry.Leaf.
@@ -325,22 +574,6 @@ func (v CompiledProgram_FunctionEntry_LeafView) AppendLinkSlots(dst []protorecor
 // including those contained in fields that are unknown to the schema.
 func (v CompiledProgram_FunctionEntry_LeafView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v CompiledProgram_FunctionEntry_LeafView) ToProto() *CompiledProgram_FunctionEntry_Leaf {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &CompiledProgram_FunctionEntry_Leaf{}
-	if value := v.GetName().ToProto(); value != nil {
-		m.SetName(value)
-	}
-	if value := v.GetCode().ToProto(); value != nil {
-		m.SetCode(value)
-	}
-	return m
 }
 
 // CompiledProgram_FunctionEntry_ParentView is a read-only view of message bonanza.model.starlark.CompiledProgram.FunctionEntry.Parent.
@@ -440,23 +673,6 @@ func (v CompiledProgram_FunctionEntry_ParentView) AppendLinkSlots(dst []protorec
 // including those contained in fields that are unknown to the schema.
 func (v CompiledProgram_FunctionEntry_ParentView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v CompiledProgram_FunctionEntry_ParentView) ToProto() *CompiledProgram_FunctionEntry_Parent {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &CompiledProgram_FunctionEntry_Parent{}
-	if value := v.GetReference().ToProto(); value != nil {
-		m.SetReference(value)
-	}
-	if value := v.GetFirstName().ToProto(); value != nil {
-		m.SetFirstName(value)
-	}
-	m.SetFunctionCount(v.GetFunctionCount())
-	return m
 }
 
 // ValueView is a read-only view of message bonanza.model.starlark.Value.
@@ -648,6 +864,108 @@ func (v *ValueView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_Value_Kind indicates which member of oneof bonanza.model.starlark.Value.kind is set.
+type case_Value_Kind protorecord.Number
+
+const Value_Kind_not_set_case case_Value_Kind = 0
+const Value_Aspect_case case_Value_Kind = 1
+const Value_Attr_case case_Value_Kind = 2
+const Value_Bool_case case_Value_Kind = 3
+const Value_Builtin_case case_Value_Kind = 4
+const Value_Bytes_case case_Value_Kind = 5
+const Value_Depset_case case_Value_Kind = 6
+const Value_Dict_case case_Value_Kind = 7
+const Value_ExecGroup_case case_Value_Kind = 8
+const Value_File_case case_Value_Kind = 9
+const Value_Function_case case_Value_Kind = 10
+const Value_Int_case case_Value_Kind = 11
+const Value_Label_case case_Value_Kind = 12
+const Value_List_case case_Value_Kind = 13
+const Value_Macro_case case_Value_Kind = 30
+const Value_ModuleExtension_case case_Value_Kind = 14
+const Value_None_case case_Value_Kind = 15
+const Value_Provider_case case_Value_Kind = 16
+const Value_RepositoryRule_case case_Value_Kind = 17
+const Value_Rule_case case_Value_Kind = 18
+const Value_Select_case case_Value_Kind = 20
+const Value_Set_case case_Value_Kind = 21
+const Value_Str_case case_Value_Kind = 22
+const Value_Struct_case case_Value_Kind = 23
+const Value_Subrule_case case_Value_Kind = 24
+const Value_TagClass_case case_Value_Kind = 25
+const Value_TargetReference_case case_Value_Kind = 26
+const Value_ToolchainType_case case_Value_Kind = 27
+const Value_Transition_case case_Value_Kind = 28
+const Value_Tuple_case case_Value_Kind = 29
+
+// String returns the name of the member of the oneof.
+func (x case_Value_Kind) String() string {
+	switch x {
+	case Value_Kind_not_set_case:
+		return "not set"
+	case Value_Aspect_case:
+		return "aspect"
+	case Value_Attr_case:
+		return "attr"
+	case Value_Bool_case:
+		return "bool"
+	case Value_Builtin_case:
+		return "builtin"
+	case Value_Bytes_case:
+		return "bytes"
+	case Value_Depset_case:
+		return "depset"
+	case Value_Dict_case:
+		return "dict"
+	case Value_ExecGroup_case:
+		return "exec_group"
+	case Value_File_case:
+		return "file"
+	case Value_Function_case:
+		return "function"
+	case Value_Int_case:
+		return "int"
+	case Value_Label_case:
+		return "label"
+	case Value_List_case:
+		return "list"
+	case Value_Macro_case:
+		return "macro"
+	case Value_ModuleExtension_case:
+		return "module_extension"
+	case Value_None_case:
+		return "none"
+	case Value_Provider_case:
+		return "provider"
+	case Value_RepositoryRule_case:
+		return "repository_rule"
+	case Value_Rule_case:
+		return "rule"
+	case Value_Select_case:
+		return "select"
+	case Value_Set_case:
+		return "set"
+	case Value_Str_case:
+		return "str"
+	case Value_Struct_case:
+		return "struct"
+	case Value_Subrule_case:
+		return "subrule"
+	case Value_TagClass_case:
+		return "tag_class"
+	case Value_TargetReference_case:
+		return "target_reference"
+	case Value_ToolchainType_case:
+		return "toolchain_type"
+	case Value_Transition_case:
+		return "transition"
+	case Value_Tuple_case:
+		return "tuple"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichKind returns which member of oneof kind is set.
 func (v ValueView) WhichKind() case_Value_Kind {
 	return case_Value_Kind(protorecord.WhichRecordField(v.Raw(), 0xffeffffc))
@@ -815,176 +1133,6 @@ func (v ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ValueView) ToProto() *Value {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Value{}
-	switch v.WhichKind() {
-	case Value_Aspect_case:
-		value := v.GetAspect().ToProto()
-		if value == nil {
-			value = &Aspect{}
-		}
-		m.SetAspect(value)
-	case Value_Attr_case:
-		value := v.GetAttr().ToProto()
-		if value == nil {
-			value = &Attr{}
-		}
-		m.SetAttr(value)
-	case Value_Bool_case:
-		m.SetBool(v.GetBool())
-	case Value_Builtin_case:
-		m.SetBuiltin(protorecord.CloneString(v.GetBuiltin()))
-	case Value_Bytes_case:
-		value := v.GetBytes().ToProto()
-		if value == nil {
-			value = &filesystem.MaybeInlineFileContents{}
-		}
-		m.SetBytes(value)
-	case Value_Depset_case:
-		value := v.GetDepset().ToProto()
-		if value == nil {
-			value = &Depset{}
-		}
-		m.SetDepset(value)
-	case Value_Dict_case:
-		value := v.GetDict().ToProto()
-		if value == nil {
-			value = &Dict{}
-		}
-		m.SetDict(value)
-	case Value_ExecGroup_case:
-		value := v.GetExecGroup().ToProto()
-		if value == nil {
-			value = &ExecGroup{}
-		}
-		m.SetExecGroup(value)
-	case Value_File_case:
-		value := v.GetFile().ToProto()
-		if value == nil {
-			value = &File{}
-		}
-		m.SetFile(value)
-	case Value_Function_case:
-		value := v.GetFunction().ToProto()
-		if value == nil {
-			value = &Function{}
-		}
-		m.SetFunction(value)
-	case Value_Int_case:
-		m.SetInt(protorecord.CloneBytes(v.GetInt()))
-	case Value_Label_case:
-		m.SetLabel(protorecord.CloneString(v.GetLabel()))
-	case Value_List_case:
-		value := v.GetList().ToProto()
-		if value == nil {
-			value = &List{}
-		}
-		m.SetList(value)
-	case Value_Macro_case:
-		value := v.GetMacro().ToProto()
-		if value == nil {
-			value = &Macro{}
-		}
-		m.SetMacro(value)
-	case Value_ModuleExtension_case:
-		value := v.GetModuleExtension().ToProto()
-		if value == nil {
-			value = &ModuleExtension{}
-		}
-		m.SetModuleExtension(value)
-	case Value_None_case:
-		value := v.GetNone().ToProto()
-		if value == nil {
-			value = &emptypb.Empty{}
-		}
-		m.SetNone(value)
-	case Value_Provider_case:
-		value := v.GetProvider().ToProto()
-		if value == nil {
-			value = &Provider{}
-		}
-		m.SetProvider(value)
-	case Value_RepositoryRule_case:
-		value := v.GetRepositoryRule().ToProto()
-		if value == nil {
-			value = &RepositoryRule{}
-		}
-		m.SetRepositoryRule(value)
-	case Value_Rule_case:
-		value := v.GetRule().ToProto()
-		if value == nil {
-			value = &Rule{}
-		}
-		m.SetRule(value)
-	case Value_Select_case:
-		value := v.GetSelect().ToProto()
-		if value == nil {
-			value = &Select{}
-		}
-		m.SetSelect(value)
-	case Value_Set_case:
-		value := v.GetSet().ToProto()
-		if value == nil {
-			value = &Set{}
-		}
-		m.SetSet(value)
-	case Value_Str_case:
-		value := v.GetStr().ToProto()
-		if value == nil {
-			value = &filesystem.MaybeInlineFileContents{}
-		}
-		m.SetStr(value)
-	case Value_Struct_case:
-		value := v.GetStruct().ToProto()
-		if value == nil {
-			value = &Struct{}
-		}
-		m.SetStruct(value)
-	case Value_Subrule_case:
-		value := v.GetSubrule().ToProto()
-		if value == nil {
-			value = &Subrule{}
-		}
-		m.SetSubrule(value)
-	case Value_TagClass_case:
-		value := v.GetTagClass().ToProto()
-		if value == nil {
-			value = &TagClass{}
-		}
-		m.SetTagClass(value)
-	case Value_TargetReference_case:
-		value := v.GetTargetReference().ToProto()
-		if value == nil {
-			value = &TargetReference{}
-		}
-		m.SetTargetReference(value)
-	case Value_ToolchainType_case:
-		value := v.GetToolchainType().ToProto()
-		if value == nil {
-			value = &ToolchainType{}
-		}
-		m.SetToolchainType(value)
-	case Value_Transition_case:
-		value := v.GetTransition().ToProto()
-		if value == nil {
-			value = &Transition{}
-		}
-		m.SetTransition(value)
-	case Value_Tuple_case:
-		value := v.GetTuple().ToProto()
-		if value == nil {
-			value = &Tuple{}
-		}
-		m.SetTuple(value)
-	}
-	return m
-}
-
 // AliasView is a read-only view of message bonanza.model.starlark.Alias.
 type AliasView struct {
 	protorecord.Message
@@ -1067,22 +1215,6 @@ func (v AliasView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v AliasView) ToProto() *Alias {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Alias{}
-	if value := v.GetActual().ToProto(); value != nil {
-		m.SetActual(value)
-	}
-	if value := v.GetVisibility().ToProto(); value != nil {
-		m.SetVisibility(value)
-	}
-	return m
-}
-
 // AspectView is a read-only view of message bonanza.model.starlark.Aspect.
 type AspectView struct {
 	protorecord.Message
@@ -1150,6 +1282,27 @@ func (v *AspectView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_Aspect_Kind indicates which member of oneof bonanza.model.starlark.Aspect.kind is set.
+type case_Aspect_Kind protorecord.Number
+
+const Aspect_Kind_not_set_case case_Aspect_Kind = 0
+const Aspect_Reference_case case_Aspect_Kind = 1
+const Aspect_Definition_case case_Aspect_Kind = 2
+
+// String returns the name of the member of the oneof.
+func (x case_Aspect_Kind) String() string {
+	switch x {
+	case Aspect_Kind_not_set_case:
+		return "not set"
+	case Aspect_Reference_case:
+		return "reference"
+	case Aspect_Definition_case:
+		return "definition"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichKind returns which member of oneof kind is set.
 func (v AspectView) WhichKind() case_Aspect_Kind {
 	return case_Aspect_Kind(protorecord.WhichRecordField(v.Raw(), 0xc))
@@ -1177,26 +1330,6 @@ func (v AspectView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pr
 // including those contained in fields that are unknown to the schema.
 func (v AspectView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v AspectView) ToProto() *Aspect {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Aspect{}
-	switch v.WhichKind() {
-	case Aspect_Reference_case:
-		m.SetReference(protorecord.CloneString(v.GetReference()))
-	case Aspect_Definition_case:
-		value := v.GetDefinition().ToProto()
-		if value == nil {
-			value = &Aspect_Definition{}
-		}
-		m.SetDefinition(value)
-	}
-	return m
 }
 
 // Aspect_PropagationEdgesView is a read-only view of message bonanza.model.starlark.Aspect.PropagationEdges.
@@ -1265,6 +1398,30 @@ func (v *Aspect_PropagationEdgesView) Parse(b []byte, depth, linkTableSize int) 
 	return nil
 }
 
+// case_Aspect_PropagationEdges_Kind indicates which member of oneof bonanza.model.starlark.Aspect.PropagationEdges.kind is set.
+type case_Aspect_PropagationEdges_Kind protorecord.Number
+
+const Aspect_PropagationEdges_Kind_not_set_case case_Aspect_PropagationEdges_Kind = 0
+const Aspect_PropagationEdges_Fixed_case case_Aspect_PropagationEdges_Kind = 1
+const Aspect_PropagationEdges_All_case case_Aspect_PropagationEdges_Kind = 2
+const Aspect_PropagationEdges_Function_case case_Aspect_PropagationEdges_Kind = 3
+
+// String returns the name of the member of the oneof.
+func (x case_Aspect_PropagationEdges_Kind) String() string {
+	switch x {
+	case Aspect_PropagationEdges_Kind_not_set_case:
+		return "not set"
+	case Aspect_PropagationEdges_Fixed_case:
+		return "fixed"
+	case Aspect_PropagationEdges_All_case:
+		return "all"
+	case Aspect_PropagationEdges_Function_case:
+		return "function"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichKind returns which member of oneof kind is set.
 func (v Aspect_PropagationEdgesView) WhichKind() case_Aspect_PropagationEdges_Kind {
 	return case_Aspect_PropagationEdges_Kind(protorecord.WhichRecordField(v.Raw(), 0x1c))
@@ -1296,36 +1453,6 @@ func (v Aspect_PropagationEdgesView) AppendLinkSlots(dst []protorecord.LinkSlot,
 // including those contained in fields that are unknown to the schema.
 func (v Aspect_PropagationEdgesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Aspect_PropagationEdgesView) ToProto() *Aspect_PropagationEdges {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Aspect_PropagationEdges{}
-	switch v.WhichKind() {
-	case Aspect_PropagationEdges_Fixed_case:
-		value := v.GetFixed().ToProto()
-		if value == nil {
-			value = &Aspect_PropagationEdges_Fixed{}
-		}
-		m.SetFixed(value)
-	case Aspect_PropagationEdges_All_case:
-		value := v.GetAll().ToProto()
-		if value == nil {
-			value = &emptypb.Empty{}
-		}
-		m.SetAll(value)
-	case Aspect_PropagationEdges_Function_case:
-		value := v.GetFunction().ToProto()
-		if value == nil {
-			value = &Function{}
-		}
-		m.SetFunction(value)
-	}
-	return m
 }
 
 // Aspect_PropagationEdges_FixedView is a read-only view of message bonanza.model.starlark.Aspect.PropagationEdges.Fixed.
@@ -1404,23 +1531,6 @@ func (v Aspect_PropagationEdges_FixedView) AppendLinkSlots(dst []protorecord.Lin
 // including those contained in fields that are unknown to the schema.
 func (v Aspect_PropagationEdges_FixedView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Aspect_PropagationEdges_FixedView) ToProto() *Aspect_PropagationEdges_Fixed {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Aspect_PropagationEdges_Fixed{}
-	if elements := v.GetNames(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetNames(values)
-	}
-	return m
 }
 
 // Aspect_DefinitionView is a read-only view of message bonanza.model.starlark.Aspect.Definition.
@@ -1618,78 +1728,6 @@ func (v Aspect_DefinitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Aspect_DefinitionView) ToProto() *Aspect_Definition {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Aspect_Definition{}
-	if elements := v.GetAttrs(); !elements.IsEmpty() {
-		values := make([]*NamedAttr, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetAttrs(values)
-	}
-	if value := v.GetAttrAspects().ToProto(); value != nil {
-		m.SetAttrAspects(value)
-	}
-	if elements := v.GetExecGroups(); !elements.IsEmpty() {
-		values := make([]*NamedExecGroup, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetExecGroups(values)
-	}
-	if value := v.GetImplementation().ToProto(); value != nil {
-		m.SetImplementation(value)
-	}
-	if elements := v.GetRequiredProviders(); !elements.IsEmpty() {
-		values := make([]*ProviderSet, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetRequiredProviders(values)
-	}
-	if elements := v.GetRequiredAspectProviders(); !elements.IsEmpty() {
-		values := make([]*ProviderSet, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetRequiredAspectProviders(values)
-	}
-	if elements := v.GetProvides(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetProvides(values)
-	}
-	if elements := v.GetRequires(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetRequires(values)
-	}
-	m.SetApplyToGeneratingRules(v.GetApplyToGeneratingRules())
-	if elements := v.GetSubruleIdentifiers(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetSubruleIdentifiers(values)
-	}
-	if value := v.GetToolchainsAspects().ToProto(); value != nil {
-		m.SetToolchainsAspects(value)
-	}
-	if value := v.GetPropagationPredicate().ToProto(); value != nil {
-		m.SetPropagationPredicate(value)
-	}
-	return m
-}
-
 // AppliedAspectView is a read-only view of message bonanza.model.starlark.AppliedAspect.
 type AppliedAspectView struct {
 	protorecord.Message
@@ -1781,20 +1819,6 @@ func (v AppliedAspectView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v AppliedAspectView) ToProto() *AppliedAspect {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &AppliedAspect{}
-	m.SetIdentifier(protorecord.CloneString(v.GetIdentifier()))
-	if value := v.GetParameters().ToProto(); value != nil {
-		m.SetParameters(value)
-	}
-	return m
-}
-
 // TargetVariantView is a read-only view of message bonanza.model.starlark.TargetVariant.
 type TargetVariantView struct {
 	protorecord.Message
@@ -1875,26 +1899,6 @@ func (v TargetVariantView) AppendLinkSlots(dst []protorecord.LinkSlot, offset in
 // including those contained in fields that are unknown to the schema.
 func (v TargetVariantView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v TargetVariantView) ToProto() *TargetVariant {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &TargetVariant{}
-	if value := v.GetConfigurationReference().ToProto(); value != nil {
-		m.SetConfigurationReference(value)
-	}
-	if elements := v.GetAspects(); !elements.IsEmpty() {
-		values := make([]*AppliedAspect, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetAspects(values)
-	}
-	return m
 }
 
 // AttrView is a read-only view of message bonanza.model.starlark.Attr.
@@ -2018,6 +2022,60 @@ func (v *AttrView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_Attr_Type indicates which member of oneof bonanza.model.starlark.Attr.type is set.
+type case_Attr_Type protorecord.Number
+
+const Attr_Type_not_set_case case_Attr_Type = 0
+const Attr_Bool_case case_Attr_Type = 2
+const Attr_Int_case case_Attr_Type = 3
+const Attr_IntList_case case_Attr_Type = 4
+const Attr_Label_case case_Attr_Type = 5
+const Attr_LabelKeyedStringDict_case case_Attr_Type = 6
+const Attr_LabelList_case case_Attr_Type = 7
+const Attr_Output_case case_Attr_Type = 8
+const Attr_OutputList_case case_Attr_Type = 9
+const Attr_String__case case_Attr_Type = 10
+const Attr_StringDict_case case_Attr_Type = 11
+const Attr_StringList_case case_Attr_Type = 12
+const Attr_StringKeyedLabelDict_case case_Attr_Type = 14
+const Attr_StringListDict_case case_Attr_Type = 13
+
+// String returns the name of the member of the oneof.
+func (x case_Attr_Type) String() string {
+	switch x {
+	case Attr_Type_not_set_case:
+		return "not set"
+	case Attr_Bool_case:
+		return "bool"
+	case Attr_Int_case:
+		return "int"
+	case Attr_IntList_case:
+		return "int_list"
+	case Attr_Label_case:
+		return "label"
+	case Attr_LabelKeyedStringDict_case:
+		return "label_keyed_string_dict"
+	case Attr_LabelList_case:
+		return "label_list"
+	case Attr_Output_case:
+		return "output"
+	case Attr_OutputList_case:
+		return "output_list"
+	case Attr_String__case:
+		return "string"
+	case Attr_StringDict_case:
+		return "string_dict"
+	case Attr_StringList_case:
+		return "string_list"
+	case Attr_StringKeyedLabelDict_case:
+		return "string_keyed_label_dict"
+	case Attr_StringListDict_case:
+		return "string_list_dict"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichType returns which member of oneof type is set.
 func (v AttrView) WhichType() case_Attr_Type {
 	return case_Attr_Type(protorecord.WhichRecordField(v.Raw(), 0xfff8))
@@ -2112,100 +2170,6 @@ func (v AttrView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v AttrView) ToProto() *Attr {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Attr{}
-	if value := v.GetDefault().ToProto(); value != nil {
-		m.SetDefault(value)
-	}
-	m.SetConfigurable(v.GetConfigurable())
-	switch v.WhichType() {
-	case Attr_Bool_case:
-		value := v.GetBool().ToProto()
-		if value == nil {
-			value = &emptypb.Empty{}
-		}
-		m.SetBool(value)
-	case Attr_Int_case:
-		value := v.GetInt().ToProto()
-		if value == nil {
-			value = &Attr_IntType{}
-		}
-		m.SetInt(value)
-	case Attr_IntList_case:
-		value := v.GetIntList().ToProto()
-		if value == nil {
-			value = &Attr_IntListType{}
-		}
-		m.SetIntList(value)
-	case Attr_Label_case:
-		value := v.GetLabel().ToProto()
-		if value == nil {
-			value = &Attr_LabelType{}
-		}
-		m.SetLabel(value)
-	case Attr_LabelKeyedStringDict_case:
-		value := v.GetLabelKeyedStringDict().ToProto()
-		if value == nil {
-			value = &Attr_LabelKeyedStringDictType{}
-		}
-		m.SetLabelKeyedStringDict(value)
-	case Attr_LabelList_case:
-		value := v.GetLabelList().ToProto()
-		if value == nil {
-			value = &Attr_LabelListType{}
-		}
-		m.SetLabelList(value)
-	case Attr_Output_case:
-		value := v.GetOutput().ToProto()
-		if value == nil {
-			value = &Attr_OutputType{}
-		}
-		m.SetOutput(value)
-	case Attr_OutputList_case:
-		value := v.GetOutputList().ToProto()
-		if value == nil {
-			value = &Attr_OutputListType{}
-		}
-		m.SetOutputList(value)
-	case Attr_String__case:
-		value := v.GetString_().ToProto()
-		if value == nil {
-			value = &Attr_StringType{}
-		}
-		m.SetString(value)
-	case Attr_StringDict_case:
-		value := v.GetStringDict().ToProto()
-		if value == nil {
-			value = &Attr_StringDictType{}
-		}
-		m.SetStringDict(value)
-	case Attr_StringList_case:
-		value := v.GetStringList().ToProto()
-		if value == nil {
-			value = &Attr_StringListType{}
-		}
-		m.SetStringList(value)
-	case Attr_StringKeyedLabelDict_case:
-		value := v.GetStringKeyedLabelDict().ToProto()
-		if value == nil {
-			value = &Attr_StringKeyedLabelDictType{}
-		}
-		m.SetStringKeyedLabelDict(value)
-	case Attr_StringListDict_case:
-		value := v.GetStringListDict().ToProto()
-		if value == nil {
-			value = &Attr_StringListDictType{}
-		}
-		m.SetStringListDict(value)
-	}
-	return m
-}
-
 // Attr_AllowFilesView is a read-only view of message bonanza.model.starlark.Attr.AllowFiles.
 type Attr_AllowFilesView struct {
 	protorecord.Message
@@ -2286,17 +2250,6 @@ func (v Attr_AllowFilesView) AppendLinkSlots(dst []protorecord.LinkSlot, offset 
 // including those contained in fields that are unknown to the schema.
 func (v Attr_AllowFilesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Attr_AllowFilesView) ToProto() *Attr_AllowFiles {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Attr_AllowFiles{}
-	m.SetFilenamePattern(protorecord.CloneBytes(v.GetFilenamePattern()))
-	return m
 }
 
 // Attr_LabelOptionsView is a read-only view of message bonanza.model.starlark.Attr.LabelOptions.
@@ -2404,36 +2357,6 @@ func (v Attr_LabelOptionsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Attr_LabelOptionsView) ToProto() *Attr_LabelOptions {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Attr_LabelOptions{}
-	if elements := v.GetProviders(); !elements.IsEmpty() {
-		values := make([]*ProviderSet, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetProviders(values)
-	}
-	if elements := v.GetAspects(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetAspects(values)
-	}
-	if value := v.GetCfg().ToProto(); value != nil {
-		m.SetCfg(value)
-	}
-	if value := v.GetAllowFiles().ToProto(); value != nil {
-		m.SetAllowFiles(value)
-	}
-	return m
-}
-
 // Attr_CompositeOptionsView is a read-only view of message bonanza.model.starlark.Attr.CompositeOptions.
 type Attr_CompositeOptionsView struct {
 	protorecord.Message
@@ -2515,17 +2438,6 @@ func (v Attr_CompositeOptionsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Attr_CompositeOptionsView) ToProto() *Attr_CompositeOptions {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Attr_CompositeOptions{}
-	m.SetAllowEmpty(v.GetAllowEmpty())
-	return m
-}
-
 // Attr_IntTypeView is a read-only view of message bonanza.model.starlark.Attr.IntType.
 type Attr_IntTypeView struct {
 	protorecord.Message
@@ -2605,19 +2517,6 @@ func (v Attr_IntTypeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Attr_IntTypeView) ToProto() *Attr_IntType {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Attr_IntType{}
-	if elements := v.GetValues(); len(elements) > 0 {
-		m.SetValues(elements)
-	}
-	return m
-}
-
 // Attr_IntListTypeView is a read-only view of message bonanza.model.starlark.Attr.IntListType.
 type Attr_IntListTypeView struct {
 	protorecord.Message
@@ -2689,19 +2588,6 @@ func (v Attr_IntListTypeView) AppendLinkSlots(dst []protorecord.LinkSlot, offset
 // including those contained in fields that are unknown to the schema.
 func (v Attr_IntListTypeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Attr_IntListTypeView) ToProto() *Attr_IntListType {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Attr_IntListType{}
-	if value := v.GetListOptions().ToProto(); value != nil {
-		m.SetListOptions(value)
-	}
-	return m
 }
 
 // Attr_LabelTypeView is a read-only view of message bonanza.model.starlark.Attr.LabelType.
@@ -2828,22 +2714,6 @@ func (v Attr_LabelTypeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Attr_LabelTypeView) ToProto() *Attr_LabelType {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Attr_LabelType{}
-	if value := v.GetValueOptions().ToProto(); value != nil {
-		m.SetValueOptions(value)
-	}
-	m.SetAllowNone(v.GetAllowNone())
-	m.SetAllowSingleFile(v.GetAllowSingleFile())
-	m.SetExecutable(v.GetExecutable())
-	return m
-}
-
 // Attr_LabelKeyedStringDictTypeView is a read-only view of message bonanza.model.starlark.Attr.LabelKeyedStringDictType.
 type Attr_LabelKeyedStringDictTypeView struct {
 	protorecord.Message
@@ -2924,22 +2794,6 @@ func (v Attr_LabelKeyedStringDictTypeView) AppendLinkSlots(dst []protorecord.Lin
 // including those contained in fields that are unknown to the schema.
 func (v Attr_LabelKeyedStringDictTypeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Attr_LabelKeyedStringDictTypeView) ToProto() *Attr_LabelKeyedStringDictType {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Attr_LabelKeyedStringDictType{}
-	if value := v.GetDictOptions().ToProto(); value != nil {
-		m.SetDictOptions(value)
-	}
-	if value := v.GetDictKeyOptions().ToProto(); value != nil {
-		m.SetDictKeyOptions(value)
-	}
-	return m
 }
 
 // Attr_LabelListTypeView is a read-only view of message bonanza.model.starlark.Attr.LabelListType.
@@ -3024,22 +2878,6 @@ func (v Attr_LabelListTypeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Attr_LabelListTypeView) ToProto() *Attr_LabelListType {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Attr_LabelListType{}
-	if value := v.GetListOptions().ToProto(); value != nil {
-		m.SetListOptions(value)
-	}
-	if value := v.GetListValueOptions().ToProto(); value != nil {
-		m.SetListValueOptions(value)
-	}
-	return m
-}
-
 // Attr_OutputTypeView is a read-only view of message bonanza.model.starlark.Attr.OutputType.
 type Attr_OutputTypeView struct {
 	protorecord.Message
@@ -3122,17 +2960,6 @@ func (v Attr_OutputTypeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Attr_OutputTypeView) ToProto() *Attr_OutputType {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Attr_OutputType{}
-	m.SetFilenameTemplate(protorecord.CloneString(v.GetFilenameTemplate()))
-	return m
-}
-
 // Attr_OutputListTypeView is a read-only view of message bonanza.model.starlark.Attr.OutputListType.
 type Attr_OutputListTypeView struct {
 	protorecord.Message
@@ -3204,19 +3031,6 @@ func (v Attr_OutputListTypeView) AppendLinkSlots(dst []protorecord.LinkSlot, off
 // including those contained in fields that are unknown to the schema.
 func (v Attr_OutputListTypeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Attr_OutputListTypeView) ToProto() *Attr_OutputListType {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Attr_OutputListType{}
-	if value := v.GetListOptions().ToProto(); value != nil {
-		m.SetListOptions(value)
-	}
-	return m
 }
 
 // Attr_StringTypeView is a read-only view of message bonanza.model.starlark.Attr.StringType.
@@ -3297,23 +3111,6 @@ func (v Attr_StringTypeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Attr_StringTypeView) ToProto() *Attr_StringType {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Attr_StringType{}
-	if elements := v.GetValues(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetValues(values)
-	}
-	return m
-}
-
 // Attr_StringDictTypeView is a read-only view of message bonanza.model.starlark.Attr.StringDictType.
 type Attr_StringDictTypeView struct {
 	protorecord.Message
@@ -3387,19 +3184,6 @@ func (v Attr_StringDictTypeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Attr_StringDictTypeView) ToProto() *Attr_StringDictType {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Attr_StringDictType{}
-	if value := v.GetDictOptions().ToProto(); value != nil {
-		m.SetDictOptions(value)
-	}
-	return m
-}
-
 // Attr_StringListTypeView is a read-only view of message bonanza.model.starlark.Attr.StringListType.
 type Attr_StringListTypeView struct {
 	protorecord.Message
@@ -3471,19 +3255,6 @@ func (v Attr_StringListTypeView) AppendLinkSlots(dst []protorecord.LinkSlot, off
 // including those contained in fields that are unknown to the schema.
 func (v Attr_StringListTypeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Attr_StringListTypeView) ToProto() *Attr_StringListType {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Attr_StringListType{}
-	if value := v.GetListOptions().ToProto(); value != nil {
-		m.SetListOptions(value)
-	}
-	return m
 }
 
 // Attr_StringKeyedLabelDictTypeView is a read-only view of message bonanza.model.starlark.Attr.StringKeyedLabelDictType.
@@ -3568,22 +3339,6 @@ func (v Attr_StringKeyedLabelDictTypeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Attr_StringKeyedLabelDictTypeView) ToProto() *Attr_StringKeyedLabelDictType {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Attr_StringKeyedLabelDictType{}
-	if value := v.GetDictOptions().ToProto(); value != nil {
-		m.SetDictOptions(value)
-	}
-	if value := v.GetDictValueOptions().ToProto(); value != nil {
-		m.SetDictValueOptions(value)
-	}
-	return m
-}
-
 // Attr_StringListDictTypeView is a read-only view of message bonanza.model.starlark.Attr.StringListDictType.
 type Attr_StringListDictTypeView struct {
 	protorecord.Message
@@ -3655,19 +3410,6 @@ func (v Attr_StringListDictTypeView) AppendLinkSlots(dst []protorecord.LinkSlot,
 // including those contained in fields that are unknown to the schema.
 func (v Attr_StringListDictTypeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Attr_StringListDictTypeView) ToProto() *Attr_StringListDictType {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Attr_StringListDictType{}
-	if value := v.GetDictOptions().ToProto(); value != nil {
-		m.SetDictOptions(value)
-	}
-	return m
 }
 
 // BuildSettingView is a read-only view of message bonanza.model.starlark.BuildSetting.
@@ -3755,6 +3497,36 @@ func (v *BuildSettingView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_BuildSetting_Type indicates which member of oneof bonanza.model.starlark.BuildSetting.type is set.
+type case_BuildSetting_Type protorecord.Number
+
+const BuildSetting_Type_not_set_case case_BuildSetting_Type = 0
+const BuildSetting_Bool_case case_BuildSetting_Type = 2
+const BuildSetting_Int_case case_BuildSetting_Type = 3
+const BuildSetting_LabelList_case case_BuildSetting_Type = 4
+const BuildSetting_String__case case_BuildSetting_Type = 5
+const BuildSetting_StringList_case case_BuildSetting_Type = 6
+
+// String returns the name of the member of the oneof.
+func (x case_BuildSetting_Type) String() string {
+	switch x {
+	case BuildSetting_Type_not_set_case:
+		return "not set"
+	case BuildSetting_Bool_case:
+		return "bool"
+	case BuildSetting_Int_case:
+		return "int"
+	case BuildSetting_LabelList_case:
+		return "label_list"
+	case BuildSetting_String__case:
+		return "string"
+	case BuildSetting_StringList_case:
+		return "string_list"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichType returns which member of oneof type is set.
 func (v BuildSettingView) WhichType() case_BuildSetting_Type {
 	return case_BuildSetting_Type(protorecord.WhichRecordField(v.Raw(), 0xf8))
@@ -3802,49 +3574,6 @@ func (v BuildSettingView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int
 // including those contained in fields that are unknown to the schema.
 func (v BuildSettingView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v BuildSettingView) ToProto() *BuildSetting {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &BuildSetting{}
-	m.SetFlag(v.GetFlag())
-	switch v.WhichType() {
-	case BuildSetting_Bool_case:
-		value := v.GetBool().ToProto()
-		if value == nil {
-			value = &emptypb.Empty{}
-		}
-		m.SetBool(value)
-	case BuildSetting_Int_case:
-		value := v.GetInt().ToProto()
-		if value == nil {
-			value = &emptypb.Empty{}
-		}
-		m.SetInt(value)
-	case BuildSetting_LabelList_case:
-		value := v.GetLabelList().ToProto()
-		if value == nil {
-			value = &BuildSetting_ListType{}
-		}
-		m.SetLabelList(value)
-	case BuildSetting_String__case:
-		value := v.GetString_().ToProto()
-		if value == nil {
-			value = &emptypb.Empty{}
-		}
-		m.SetString(value)
-	case BuildSetting_StringList_case:
-		value := v.GetStringList().ToProto()
-		if value == nil {
-			value = &BuildSetting_ListType{}
-		}
-		m.SetStringList(value)
-	}
-	return m
 }
 
 // BuildSetting_ListTypeView is a read-only view of message bonanza.model.starlark.BuildSetting.ListType.
@@ -3926,17 +3655,6 @@ func (v BuildSetting_ListTypeView) AppendLinkSlots(dst []protorecord.LinkSlot, o
 // including those contained in fields that are unknown to the schema.
 func (v BuildSetting_ListTypeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v BuildSetting_ListTypeView) ToProto() *BuildSetting_ListType {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &BuildSetting_ListType{}
-	m.SetRepeatable(v.GetRepeatable())
-	return m
 }
 
 // DepsetView is a read-only view of message bonanza.model.starlark.Depset.
@@ -4047,25 +3765,6 @@ func (v DepsetView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v DepsetView) ToProto() *Depset {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Depset{}
-	if elements := v.GetElements(); !elements.IsEmpty() {
-		values := make([]*List_Element, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetElements(values)
-	}
-	m.SetOrder(v.GetOrder())
-	m.SetIdentifier(protorecord.CloneBytes(v.GetIdentifier()))
-	return m
-}
-
 // DictView is a read-only view of message bonanza.model.starlark.Dict.
 type DictView struct {
 	protorecord.Message
@@ -4139,23 +3838,6 @@ func (v DictView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v DictView) ToProto() *Dict {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Dict{}
-	if elements := v.GetEntries(); !elements.IsEmpty() {
-		values := make([]*Dict_Entry, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetEntries(values)
-	}
-	return m
-}
-
 // Dict_EntryView is a read-only view of message bonanza.model.starlark.Dict.Entry.
 type Dict_EntryView struct {
 	protorecord.Message
@@ -4218,6 +3900,27 @@ func (v *Dict_EntryView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_Dict_Entry_Level indicates which member of oneof bonanza.model.starlark.Dict.Entry.level is set.
+type case_Dict_Entry_Level protorecord.Number
+
+const Dict_Entry_Level_not_set_case case_Dict_Entry_Level = 0
+const Dict_Entry_Leaf_case case_Dict_Entry_Level = 1
+const Dict_Entry_Parent_case case_Dict_Entry_Level = 2
+
+// String returns the name of the member of the oneof.
+func (x case_Dict_Entry_Level) String() string {
+	switch x {
+	case Dict_Entry_Level_not_set_case:
+		return "not set"
+	case Dict_Entry_Leaf_case:
+		return "leaf"
+	case Dict_Entry_Parent_case:
+		return "parent"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichLevel returns which member of oneof level is set.
 func (v Dict_EntryView) WhichLevel() case_Dict_Entry_Level {
 	return case_Dict_Entry_Level(protorecord.WhichRecordField(v.Raw(), 0xc))
@@ -4244,30 +3947,6 @@ func (v Dict_EntryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) 
 // including those contained in fields that are unknown to the schema.
 func (v Dict_EntryView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Dict_EntryView) ToProto() *Dict_Entry {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Dict_Entry{}
-	switch v.WhichLevel() {
-	case Dict_Entry_Leaf_case:
-		value := v.GetLeaf().ToProto()
-		if value == nil {
-			value = &Dict_Entry_Leaf{}
-		}
-		m.SetLeaf(value)
-	case Dict_Entry_Parent_case:
-		value := v.GetParent().ToProto()
-		if value == nil {
-			value = &Dict_Entry_Parent{}
-		}
-		m.SetParent(value)
-	}
-	return m
 }
 
 // Dict_Entry_LeafView is a read-only view of message bonanza.model.starlark.Dict.Entry.Leaf.
@@ -4352,22 +4031,6 @@ func (v Dict_Entry_LeafView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Dict_Entry_LeafView) ToProto() *Dict_Entry_Leaf {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Dict_Entry_Leaf{}
-	if value := v.GetKey().ToProto(); value != nil {
-		m.SetKey(value)
-	}
-	if value := v.GetValue().ToProto(); value != nil {
-		m.SetValue(value)
-	}
-	return m
-}
-
 // Dict_Entry_ParentView is a read-only view of message bonanza.model.starlark.Dict.Entry.Parent.
 type Dict_Entry_ParentView struct {
 	protorecord.Message
@@ -4439,19 +4102,6 @@ func (v Dict_Entry_ParentView) AppendLinkSlots(dst []protorecord.LinkSlot, offse
 // including those contained in fields that are unknown to the schema.
 func (v Dict_Entry_ParentView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Dict_Entry_ParentView) ToProto() *Dict_Entry_Parent {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Dict_Entry_Parent{}
-	if value := v.GetReference().ToProto(); value != nil {
-		m.SetReference(value)
-	}
-	return m
 }
 
 // ExecGroupView is a read-only view of message bonanza.model.starlark.ExecGroup.
@@ -4539,30 +4189,6 @@ func (v ExecGroupView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) [
 // including those contained in fields that are unknown to the schema.
 func (v ExecGroupView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ExecGroupView) ToProto() *ExecGroup {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &ExecGroup{}
-	if elements := v.GetExecCompatibleWith(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetExecCompatibleWith(values)
-	}
-	if elements := v.GetToolchains(); !elements.IsEmpty() {
-		values := make([]*ToolchainType, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetToolchains(values)
-	}
-	return m
 }
 
 // FileView is a read-only view of message bonanza.model.starlark.File.
@@ -4654,20 +4280,6 @@ func (v FileView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []prot
 // including those contained in fields that are unknown to the schema.
 func (v FileView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v FileView) ToProto() *File {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &File{}
-	if value := v.GetOwner().ToProto(); value != nil {
-		m.SetOwner(value)
-	}
-	m.SetLabel(protorecord.CloneString(v.GetLabel()))
-	return m
 }
 
 // File_OwnerView is a read-only view of message bonanza.model.starlark.File.Owner.
@@ -4778,21 +4390,6 @@ func (v File_OwnerView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v File_OwnerView) ToProto() *File_Owner {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &File_Owner{}
-	if value := v.GetVariant().ToProto(); value != nil {
-		m.SetVariant(value)
-	}
-	m.SetTargetName(protorecord.CloneString(v.GetTargetName()))
-	m.SetType(v.GetType())
-	return m
-}
-
 // FunctionView is a read-only view of message bonanza.model.starlark.Function.
 type FunctionView struct {
 	protorecord.Message
@@ -4891,27 +4488,6 @@ func (v FunctionView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []
 // including those contained in fields that are unknown to the schema.
 func (v FunctionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v FunctionView) ToProto() *Function {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Function{}
-	m.SetFilename(protorecord.CloneString(v.GetFilename()))
-	if elements := v.GetNamePath(); !elements.IsEmpty() {
-		values := make([]*Function_Name, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetNamePath(values)
-	}
-	if value := v.GetClosure().ToProto(); value != nil {
-		m.SetClosure(value)
-	}
-	return m
 }
 
 // Function_NameView is a read-only view of message bonanza.model.starlark.Function.Name.
@@ -5013,18 +4589,6 @@ func (v Function_NameView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Function_NameView) ToProto() *Function_Name {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Function_Name{}
-	m.SetName(protorecord.CloneString(v.GetName()))
-	m.SetDisambiguationIndex(v.GetDisambiguationIndex())
-	return m
-}
-
 // Function_ClosureView is a read-only view of message bonanza.model.starlark.Function.Closure.
 type Function_ClosureView struct {
 	protorecord.Message
@@ -5107,30 +4671,6 @@ func (v Function_ClosureView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Function_ClosureView) ToProto() *Function_Closure {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Function_Closure{}
-	if elements := v.GetDefaultParameters(); !elements.IsEmpty() {
-		values := make([]*Function_Closure_DefaultParameter, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetDefaultParameters(values)
-	}
-	if elements := v.GetFreeVariables(); !elements.IsEmpty() {
-		values := make([]*Value, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetFreeVariables(values)
-	}
-	return m
-}
-
 // Function_Closure_DefaultParameterView is a read-only view of message bonanza.model.starlark.Function.Closure.DefaultParameter.
 type Function_Closure_DefaultParameterView struct {
 	protorecord.Message
@@ -5202,19 +4742,6 @@ func (v Function_Closure_DefaultParameterView) AppendLinkSlots(dst []protorecord
 // including those contained in fields that are unknown to the schema.
 func (v Function_Closure_DefaultParameterView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Function_Closure_DefaultParameterView) ToProto() *Function_Closure_DefaultParameter {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Function_Closure_DefaultParameter{}
-	if value := v.GetValue().ToProto(); value != nil {
-		m.SetValue(value)
-	}
-	return m
 }
 
 // FuncodeView is a read-only view of message bonanza.model.starlark.Funcode.
@@ -5542,79 +5069,6 @@ func (v FuncodeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v FuncodeView) ToProto() *Funcode {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Funcode{}
-	m.SetColumn(v.GetColumn())
-	m.SetCode(protorecord.CloneBytes(v.GetCode()))
-	m.SetLineTable(protorecord.CloneBytes(v.GetLineTable()))
-	if elements := v.GetStringConstants(); len(elements) > 0 {
-		values := make([][]byte, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneBytes(element))
-		}
-		m.SetStringConstants(values)
-	}
-	if elements := v.GetIntConstants(); len(elements) > 0 {
-		values := make([][]byte, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneBytes(element))
-		}
-		m.SetIntConstants(values)
-	}
-	if elements := v.GetFloatConstants(); len(elements) > 0 {
-		m.SetFloatConstants(elements)
-	}
-	if elements := v.GetNames(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetNames(values)
-	}
-	if elements := v.GetImports(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetImports(values)
-	}
-	if elements := v.GetLocals(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetLocals(values)
-	}
-	if elements := v.GetCells(); len(elements) > 0 {
-		m.SetCells(elements)
-	}
-	if elements := v.GetFreeVariables(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetFreeVariables(values)
-	}
-	m.SetNumParams(v.GetNumParams())
-	m.SetNumKeywordOnlyParams(v.GetNumKeywordOnlyParams())
-	m.SetHasArgs(v.GetHasArgs())
-	m.SetHasKwargs(v.GetHasKwargs())
-	m.SetMaxStack(v.GetMaxStack())
-	if elements := v.GetFunctions(); !elements.IsEmpty() {
-		values := make([]*Funcode_NestedFunction, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetFunctions(values)
-	}
-	return m
-}
-
 // Funcode_NestedFunctionView is a read-only view of message bonanza.model.starlark.Funcode.NestedFunction.
 type Funcode_NestedFunctionView struct {
 	protorecord.Message
@@ -5721,21 +5175,6 @@ func (v Funcode_NestedFunctionView) AppendLinkSlots(dst []protorecord.LinkSlot, 
 // including those contained in fields that are unknown to the schema.
 func (v Funcode_NestedFunctionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Funcode_NestedFunctionView) ToProto() *Funcode_NestedFunction {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Funcode_NestedFunction{}
-	m.SetName(protorecord.CloneString(v.GetName()))
-	if value := v.GetFuncode().ToProto(); value != nil {
-		m.SetFuncode(value)
-	}
-	m.SetRelativeLine(v.GetRelativeLine())
-	return m
 }
 
 // InheritableAttrsView is a read-only view of message bonanza.model.starlark.InheritableAttrs.
@@ -5886,42 +5325,6 @@ func (v InheritableAttrsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset
 // including those contained in fields that are unknown to the schema.
 func (v InheritableAttrsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v InheritableAttrsView) ToProto() *InheritableAttrs {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &InheritableAttrs{}
-	m.SetDeprecation(protorecord.CloneString(v.GetDeprecation()))
-	if elements := v.GetPackageMetadata(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetPackageMetadata(values)
-	}
-	m.SetTestonly(v.GetTestonly())
-	if value := v.GetVisibility().ToProto(); value != nil {
-		m.SetVisibility(value)
-	}
-	if elements := v.GetEnabledFeatures(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetEnabledFeatures(values)
-	}
-	if elements := v.GetDisabledFeatures(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetDisabledFeatures(values)
-	}
-	return m
 }
 
 // LabelSettingView is a read-only view of message bonanza.model.starlark.LabelSetting.
@@ -6076,26 +5479,6 @@ func (v LabelSettingView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v LabelSettingView) ToProto() *LabelSetting {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &LabelSetting{}
-	m.SetBuildSettingDefault(protorecord.CloneString(v.GetBuildSettingDefault()))
-	m.SetFlag(v.GetFlag())
-	m.SetSingletonList(v.GetSingletonList())
-	if value := v.GetVisibility().ToProto(); value != nil {
-		m.SetVisibility(value)
-	}
-	if value := v.GetScope().ToProto(); value != nil {
-		m.SetScope(value)
-	}
-	m.SetOnLeaveScope(protorecord.CloneString(v.GetOnLeaveScope()))
-	return m
-}
-
 // BuildSettingScopeView is a read-only view of message bonanza.model.starlark.BuildSettingScope.
 type BuildSettingScopeView struct {
 	protorecord.Message
@@ -6171,6 +5554,33 @@ func (v *BuildSettingScopeView) Parse(b []byte, depth, linkTableSize int) error 
 	return nil
 }
 
+// case_BuildSettingScope_Kind indicates which member of oneof bonanza.model.starlark.BuildSettingScope.kind is set.
+type case_BuildSettingScope_Kind protorecord.Number
+
+const BuildSettingScope_Kind_not_set_case case_BuildSettingScope_Kind = 0
+const BuildSettingScope_Target_case case_BuildSettingScope_Kind = 1
+const BuildSettingScope_Project_case case_BuildSettingScope_Kind = 2
+const BuildSettingScope_Universal_case case_BuildSettingScope_Kind = 3
+const BuildSettingScope_Exec_case case_BuildSettingScope_Kind = 4
+
+// String returns the name of the member of the oneof.
+func (x case_BuildSettingScope_Kind) String() string {
+	switch x {
+	case BuildSettingScope_Kind_not_set_case:
+		return "not set"
+	case BuildSettingScope_Target_case:
+		return "target"
+	case BuildSettingScope_Project_case:
+		return "project"
+	case BuildSettingScope_Universal_case:
+		return "universal"
+	case BuildSettingScope_Exec_case:
+		return "exec"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichKind returns which member of oneof kind is set.
 func (v BuildSettingScopeView) WhichKind() case_BuildSettingScope_Kind {
 	return case_BuildSettingScope_Kind(protorecord.WhichRecordField(v.Raw(), 0x3c))
@@ -6208,38 +5618,6 @@ func (v BuildSettingScopeView) AppendLinkSlots(dst []protorecord.LinkSlot, offse
 // including those contained in fields that are unknown to the schema.
 func (v BuildSettingScopeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v BuildSettingScopeView) ToProto() *BuildSettingScope {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &BuildSettingScope{}
-	switch v.WhichKind() {
-	case BuildSettingScope_Target_case:
-		value := v.GetTarget().ToProto()
-		if value == nil {
-			value = &emptypb.Empty{}
-		}
-		m.SetTarget(value)
-	case BuildSettingScope_Project_case:
-		value := v.GetProject().ToProto()
-		if value == nil {
-			value = &emptypb.Empty{}
-		}
-		m.SetProject(value)
-	case BuildSettingScope_Universal_case:
-		value := v.GetUniversal().ToProto()
-		if value == nil {
-			value = &emptypb.Empty{}
-		}
-		m.SetUniversal(value)
-	case BuildSettingScope_Exec_case:
-		m.SetExec(protorecord.CloneString(v.GetExec()))
-	}
-	return m
 }
 
 // ListView is a read-only view of message bonanza.model.starlark.List.
@@ -6315,23 +5693,6 @@ func (v ListView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ListView) ToProto() *List {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &List{}
-	if elements := v.GetElements(); !elements.IsEmpty() {
-		values := make([]*List_Element, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetElements(values)
-	}
-	return m
-}
-
 // List_ElementView is a read-only view of message bonanza.model.starlark.List.Element.
 type List_ElementView struct {
 	protorecord.Message
@@ -6394,6 +5755,27 @@ func (v *List_ElementView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_List_Element_Level indicates which member of oneof bonanza.model.starlark.List.Element.level is set.
+type case_List_Element_Level protorecord.Number
+
+const List_Element_Level_not_set_case case_List_Element_Level = 0
+const List_Element_Leaf_case case_List_Element_Level = 1
+const List_Element_Parent_case case_List_Element_Level = 2
+
+// String returns the name of the member of the oneof.
+func (x case_List_Element_Level) String() string {
+	switch x {
+	case List_Element_Level_not_set_case:
+		return "not set"
+	case List_Element_Leaf_case:
+		return "leaf"
+	case List_Element_Parent_case:
+		return "parent"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichLevel returns which member of oneof level is set.
 func (v List_ElementView) WhichLevel() case_List_Element_Level {
 	return case_List_Element_Level(protorecord.WhichRecordField(v.Raw(), 0xc))
@@ -6420,30 +5802,6 @@ func (v List_ElementView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int
 // including those contained in fields that are unknown to the schema.
 func (v List_ElementView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v List_ElementView) ToProto() *List_Element {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &List_Element{}
-	switch v.WhichLevel() {
-	case List_Element_Leaf_case:
-		value := v.GetLeaf().ToProto()
-		if value == nil {
-			value = &Value{}
-		}
-		m.SetLeaf(value)
-	case List_Element_Parent_case:
-		value := v.GetParent().ToProto()
-		if value == nil {
-			value = &List_Element_Parent{}
-		}
-		m.SetParent(value)
-	}
-	return m
 }
 
 // List_Element_ParentView is a read-only view of message bonanza.model.starlark.List.Element.Parent.
@@ -6536,20 +5894,6 @@ func (v List_Element_ParentView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v List_Element_ParentView) ToProto() *List_Element_Parent {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &List_Element_Parent{}
-	if value := v.GetReference().ToProto(); value != nil {
-		m.SetReference(value)
-	}
-	m.SetCount(v.GetCount())
-	return m
-}
-
 // MacroView is a read-only view of message bonanza.model.starlark.Macro.
 type MacroView struct {
 	protorecord.Message
@@ -6617,6 +5961,27 @@ func (v *MacroView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_Macro_Kind indicates which member of oneof bonanza.model.starlark.Macro.kind is set.
+type case_Macro_Kind protorecord.Number
+
+const Macro_Kind_not_set_case case_Macro_Kind = 0
+const Macro_Reference_case case_Macro_Kind = 1
+const Macro_Definition_case case_Macro_Kind = 2
+
+// String returns the name of the member of the oneof.
+func (x case_Macro_Kind) String() string {
+	switch x {
+	case Macro_Kind_not_set_case:
+		return "not set"
+	case Macro_Reference_case:
+		return "reference"
+	case Macro_Definition_case:
+		return "definition"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichKind returns which member of oneof kind is set.
 func (v MacroView) WhichKind() case_Macro_Kind {
 	return case_Macro_Kind(protorecord.WhichRecordField(v.Raw(), 0xc))
@@ -6644,26 +6009,6 @@ func (v MacroView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pro
 // including those contained in fields that are unknown to the schema.
 func (v MacroView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v MacroView) ToProto() *Macro {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Macro{}
-	switch v.WhichKind() {
-	case Macro_Reference_case:
-		m.SetReference(protorecord.CloneString(v.GetReference()))
-	case Macro_Definition_case:
-		value := v.GetDefinition().ToProto()
-		if value == nil {
-			value = &Macro_Definition{}
-		}
-		m.SetDefinition(value)
-	}
-	return m
 }
 
 // Macro_DefinitionView is a read-only view of message bonanza.model.starlark.Macro.Definition.
@@ -6765,27 +6110,6 @@ func (v Macro_DefinitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Macro_DefinitionView) ToProto() *Macro_Definition {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Macro_Definition{}
-	if elements := v.GetAttrs(); !elements.IsEmpty() {
-		values := make([]*NamedAttr, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetAttrs(values)
-	}
-	if value := v.GetImplementation().ToProto(); value != nil {
-		m.SetImplementation(value)
-	}
-	m.SetFinalizer(v.GetFinalizer())
-	return m
-}
-
 // MacroExpansionContextView is a read-only view of message bonanza.model.starlark.MacroExpansionContext.
 type MacroExpansionContextView struct {
 	protorecord.Message
@@ -6875,20 +6199,6 @@ func (v MacroExpansionContextView) AppendLinkSlots(dst []protorecord.LinkSlot, o
 // including those contained in fields that are unknown to the schema.
 func (v MacroExpansionContextView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v MacroExpansionContextView) ToProto() *MacroExpansionContext {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &MacroExpansionContext{}
-	m.SetNameSuffix(protorecord.CloneString(v.GetNameSuffix()))
-	if value := v.GetDefinition().ToProto(); value != nil {
-		m.SetDefinition(value)
-	}
-	return m
 }
 
 // MacroExpansionContext_DefinitionView is a read-only view of message bonanza.model.starlark.MacroExpansionContext.Definition.
@@ -7001,40 +6311,6 @@ func (v MacroExpansionContext_DefinitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v MacroExpansionContext_DefinitionView) ToProto() *MacroExpansionContext_Definition {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &MacroExpansionContext_Definition{}
-	if value := v.GetRootMacroInstanceDefinition().ToProto(); value != nil {
-		m.SetRootMacroInstanceDefinition(value)
-	}
-	if elements := v.GetReferencedTargetNameSuffixes(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetReferencedTargetNameSuffixes(values)
-	}
-	if elements := v.GetForbiddenTargetNameSuffixes(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetForbiddenTargetNameSuffixes(values)
-	}
-	if elements := v.GetNestedMacroInstances(); !elements.IsEmpty() {
-		values := make([]*MacroInstance_Entry, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetNestedMacroInstances(values)
-	}
-	return m
-}
-
 // MacroExpansionContext_EntryView is a read-only view of message bonanza.model.starlark.MacroExpansionContext.Entry.
 type MacroExpansionContext_EntryView struct {
 	protorecord.Message
@@ -7097,6 +6373,27 @@ func (v *MacroExpansionContext_EntryView) Parse(b []byte, depth, linkTableSize i
 	return nil
 }
 
+// case_MacroExpansionContext_Entry_Level indicates which member of oneof bonanza.model.starlark.MacroExpansionContext.Entry.level is set.
+type case_MacroExpansionContext_Entry_Level protorecord.Number
+
+const MacroExpansionContext_Entry_Level_not_set_case case_MacroExpansionContext_Entry_Level = 0
+const MacroExpansionContext_Entry_Leaf_case case_MacroExpansionContext_Entry_Level = 1
+const MacroExpansionContext_Entry_Parent_case case_MacroExpansionContext_Entry_Level = 2
+
+// String returns the name of the member of the oneof.
+func (x case_MacroExpansionContext_Entry_Level) String() string {
+	switch x {
+	case MacroExpansionContext_Entry_Level_not_set_case:
+		return "not set"
+	case MacroExpansionContext_Entry_Leaf_case:
+		return "leaf"
+	case MacroExpansionContext_Entry_Parent_case:
+		return "parent"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichLevel returns which member of oneof level is set.
 func (v MacroExpansionContext_EntryView) WhichLevel() case_MacroExpansionContext_Entry_Level {
 	return case_MacroExpansionContext_Entry_Level(protorecord.WhichRecordField(v.Raw(), 0xc))
@@ -7123,30 +6420,6 @@ func (v MacroExpansionContext_EntryView) AppendLinkSlots(dst []protorecord.LinkS
 // including those contained in fields that are unknown to the schema.
 func (v MacroExpansionContext_EntryView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v MacroExpansionContext_EntryView) ToProto() *MacroExpansionContext_Entry {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &MacroExpansionContext_Entry{}
-	switch v.WhichLevel() {
-	case MacroExpansionContext_Entry_Leaf_case:
-		value := v.GetLeaf().ToProto()
-		if value == nil {
-			value = &MacroExpansionContext{}
-		}
-		m.SetLeaf(value)
-	case MacroExpansionContext_Entry_Parent_case:
-		value := v.GetParent().ToProto()
-		if value == nil {
-			value = &MacroExpansionContext_Entry_Parent{}
-		}
-		m.SetParent(value)
-	}
-	return m
 }
 
 // MacroExpansionContext_Entry_ParentView is a read-only view of message bonanza.model.starlark.MacroExpansionContext.Entry.Parent.
@@ -7240,20 +6513,6 @@ func (v MacroExpansionContext_Entry_ParentView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v MacroExpansionContext_Entry_ParentView) ToProto() *MacroExpansionContext_Entry_Parent {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &MacroExpansionContext_Entry_Parent{}
-	if value := v.GetReference().ToProto(); value != nil {
-		m.SetReference(value)
-	}
-	m.SetFirstNameSuffix(protorecord.CloneString(v.GetFirstNameSuffix()))
-	return m
-}
-
 // MacroInstanceView is a read-only view of message bonanza.model.starlark.MacroInstance.
 type MacroInstanceView struct {
 	protorecord.Message
@@ -7343,20 +6602,6 @@ func (v MacroInstanceView) AppendLinkSlots(dst []protorecord.LinkSlot, offset in
 // including those contained in fields that are unknown to the schema.
 func (v MacroInstanceView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v MacroInstanceView) ToProto() *MacroInstance {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &MacroInstance{}
-	m.SetNameSuffix(protorecord.CloneString(v.GetNameSuffix()))
-	if value := v.GetDefinition().ToProto(); value != nil {
-		m.SetDefinition(value)
-	}
-	return m
 }
 
 // MacroInstance_DefinitionView is a read-only view of message bonanza.model.starlark.MacroInstance.Definition.
@@ -7476,28 +6721,6 @@ func (v MacroInstance_DefinitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v MacroInstance_DefinitionView) ToProto() *MacroInstance_Definition {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &MacroInstance_Definition{}
-	m.SetMacroIdentifier(protorecord.CloneString(v.GetMacroIdentifier()))
-	if elements := v.GetPublicAttrValues(); !elements.IsEmpty() {
-		values := make([]*RuleTarget_PublicAttrValue, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetPublicAttrValues(values)
-	}
-	if value := v.GetInheritableAttrs().ToProto(); value != nil {
-		m.SetInheritableAttrs(value)
-	}
-	m.SetFinalizer(v.GetFinalizer())
-	return m
-}
-
 // MacroInstance_EntryView is a read-only view of message bonanza.model.starlark.MacroInstance.Entry.
 type MacroInstance_EntryView struct {
 	protorecord.Message
@@ -7560,6 +6783,27 @@ func (v *MacroInstance_EntryView) Parse(b []byte, depth, linkTableSize int) erro
 	return nil
 }
 
+// case_MacroInstance_Entry_Level indicates which member of oneof bonanza.model.starlark.MacroInstance.Entry.level is set.
+type case_MacroInstance_Entry_Level protorecord.Number
+
+const MacroInstance_Entry_Level_not_set_case case_MacroInstance_Entry_Level = 0
+const MacroInstance_Entry_Leaf_case case_MacroInstance_Entry_Level = 1
+const MacroInstance_Entry_Parent_case case_MacroInstance_Entry_Level = 2
+
+// String returns the name of the member of the oneof.
+func (x case_MacroInstance_Entry_Level) String() string {
+	switch x {
+	case MacroInstance_Entry_Level_not_set_case:
+		return "not set"
+	case MacroInstance_Entry_Leaf_case:
+		return "leaf"
+	case MacroInstance_Entry_Parent_case:
+		return "parent"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichLevel returns which member of oneof level is set.
 func (v MacroInstance_EntryView) WhichLevel() case_MacroInstance_Entry_Level {
 	return case_MacroInstance_Entry_Level(protorecord.WhichRecordField(v.Raw(), 0xc))
@@ -7586,30 +6830,6 @@ func (v MacroInstance_EntryView) AppendLinkSlots(dst []protorecord.LinkSlot, off
 // including those contained in fields that are unknown to the schema.
 func (v MacroInstance_EntryView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v MacroInstance_EntryView) ToProto() *MacroInstance_Entry {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &MacroInstance_Entry{}
-	switch v.WhichLevel() {
-	case MacroInstance_Entry_Leaf_case:
-		value := v.GetLeaf().ToProto()
-		if value == nil {
-			value = &MacroInstance{}
-		}
-		m.SetLeaf(value)
-	case MacroInstance_Entry_Parent_case:
-		value := v.GetParent().ToProto()
-		if value == nil {
-			value = &MacroInstance_Entry_Parent{}
-		}
-		m.SetParent(value)
-	}
-	return m
 }
 
 // MacroInstance_Entry_ParentView is a read-only view of message bonanza.model.starlark.MacroInstance.Entry.Parent.
@@ -7683,19 +6903,6 @@ func (v MacroInstance_Entry_ParentView) AppendLinkSlots(dst []protorecord.LinkSl
 // including those contained in fields that are unknown to the schema.
 func (v MacroInstance_Entry_ParentView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v MacroInstance_Entry_ParentView) ToProto() *MacroInstance_Entry_Parent {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &MacroInstance_Entry_Parent{}
-	if value := v.GetReference().ToProto(); value != nil {
-		m.SetReference(value)
-	}
-	return m
 }
 
 // ModuleExtensionView is a read-only view of message bonanza.model.starlark.ModuleExtension.
@@ -7778,26 +6985,6 @@ func (v ModuleExtensionView) AppendLinkSlots(dst []protorecord.LinkSlot, offset 
 // including those contained in fields that are unknown to the schema.
 func (v ModuleExtensionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ModuleExtensionView) ToProto() *ModuleExtension {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &ModuleExtension{}
-	if value := v.GetImplementation().ToProto(); value != nil {
-		m.SetImplementation(value)
-	}
-	if elements := v.GetTagClasses(); !elements.IsEmpty() {
-		values := make([]*ModuleExtension_NamedTagClass, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetTagClasses(values)
-	}
-	return m
 }
 
 // ModuleExtension_NamedTagClassView is a read-only view of message bonanza.model.starlark.ModuleExtension.NamedTagClass.
@@ -7891,20 +7078,6 @@ func (v ModuleExtension_NamedTagClassView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ModuleExtension_NamedTagClassView) ToProto() *ModuleExtension_NamedTagClass {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &ModuleExtension_NamedTagClass{}
-	m.SetName(protorecord.CloneString(v.GetName()))
-	if value := v.GetTagClass().ToProto(); value != nil {
-		m.SetTagClass(value)
-	}
-	return m
-}
-
 // PredeclaredOutputFileTargetView is a read-only view of message bonanza.model.starlark.PredeclaredOutputFileTarget.
 type PredeclaredOutputFileTargetView struct {
 	protorecord.Message
@@ -7985,17 +7158,6 @@ func (v PredeclaredOutputFileTargetView) AppendLinkSlots(dst []protorecord.LinkS
 // including those contained in fields that are unknown to the schema.
 func (v PredeclaredOutputFileTargetView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v PredeclaredOutputFileTargetView) ToProto() *PredeclaredOutputFileTarget {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &PredeclaredOutputFileTarget{}
-	m.SetOwnerTargetName(protorecord.CloneString(v.GetOwnerTargetName()))
-	return m
 }
 
 // PackageGroupView is a read-only view of message bonanza.model.starlark.PackageGroup.
@@ -8083,26 +7245,6 @@ func (v PackageGroupView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int
 // including those contained in fields that are unknown to the schema.
 func (v PackageGroupView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v PackageGroupView) ToProto() *PackageGroup {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &PackageGroup{}
-	if value := v.GetTree().ToProto(); value != nil {
-		m.SetTree(value)
-	}
-	if elements := v.GetIncludePackageGroups(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetIncludePackageGroups(values)
-	}
-	return m
 }
 
 // PackageGroup_PackageView is a read-only view of message bonanza.model.starlark.PackageGroup.Package.
@@ -8213,21 +7355,6 @@ func (v PackageGroup_PackageView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v PackageGroup_PackageView) ToProto() *PackageGroup_Package {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &PackageGroup_Package{}
-	m.SetComponent(protorecord.CloneString(v.GetComponent()))
-	m.SetIncludePackage(v.GetIncludePackage())
-	if value := v.GetSubpackages().ToProto(); value != nil {
-		m.SetSubpackages(value)
-	}
-	return m
-}
-
 // PackageGroup_SubpackagesView is a read-only view of message bonanza.model.starlark.PackageGroup.Subpackages.
 type PackageGroup_SubpackagesView struct {
 	protorecord.Message
@@ -8301,6 +7428,27 @@ func (v *PackageGroup_SubpackagesView) Parse(b []byte, depth, linkTableSize int)
 	return nil
 }
 
+// case_PackageGroup_Subpackages_Overrides indicates which member of oneof bonanza.model.starlark.PackageGroup.Subpackages.overrides is set.
+type case_PackageGroup_Subpackages_Overrides protorecord.Number
+
+const PackageGroup_Subpackages_Overrides_not_set_case case_PackageGroup_Subpackages_Overrides = 0
+const PackageGroup_Subpackages_OverridesExternal_case case_PackageGroup_Subpackages_Overrides = 2
+const PackageGroup_Subpackages_OverridesInline_case case_PackageGroup_Subpackages_Overrides = 3
+
+// String returns the name of the member of the oneof.
+func (x case_PackageGroup_Subpackages_Overrides) String() string {
+	switch x {
+	case PackageGroup_Subpackages_Overrides_not_set_case:
+		return "not set"
+	case PackageGroup_Subpackages_OverridesExternal_case:
+		return "overrides_external"
+	case PackageGroup_Subpackages_OverridesInline_case:
+		return "overrides_inline"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichOverrides returns which member of oneof overrides is set.
 func (v PackageGroup_SubpackagesView) WhichOverrides() case_PackageGroup_Subpackages_Overrides {
 	return case_PackageGroup_Subpackages_Overrides(protorecord.WhichRecordField(v.Raw(), 0x18))
@@ -8333,31 +7481,6 @@ func (v PackageGroup_SubpackagesView) AppendLinkSlots(dst []protorecord.LinkSlot
 // including those contained in fields that are unknown to the schema.
 func (v PackageGroup_SubpackagesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v PackageGroup_SubpackagesView) ToProto() *PackageGroup_Subpackages {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &PackageGroup_Subpackages{}
-	m.SetIncludeSubpackages(v.GetIncludeSubpackages())
-	switch v.WhichOverrides() {
-	case PackageGroup_Subpackages_OverridesExternal_case:
-		value := v.GetOverridesExternal().ToProto()
-		if value == nil {
-			value = &core.DecodableReference{}
-		}
-		m.SetOverridesExternal(value)
-	case PackageGroup_Subpackages_OverridesInline_case:
-		value := v.GetOverridesInline().ToProto()
-		if value == nil {
-			value = &PackageGroup_Subpackages_Overrides{}
-		}
-		m.SetOverridesInline(value)
-	}
-	return m
 }
 
 // PackageGroup_Subpackages_OverridesView is a read-only view of message bonanza.model.starlark.PackageGroup.Subpackages.Overrides.
@@ -8431,23 +7554,6 @@ func (v PackageGroup_Subpackages_OverridesView) AppendLinkSlots(dst []protorecor
 // including those contained in fields that are unknown to the schema.
 func (v PackageGroup_Subpackages_OverridesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v PackageGroup_Subpackages_OverridesView) ToProto() *PackageGroup_Subpackages_Overrides {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &PackageGroup_Subpackages_Overrides{}
-	if elements := v.GetPackages(); !elements.IsEmpty() {
-		values := make([]*PackageGroup_Package, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetPackages(values)
-	}
-	return m
 }
 
 // ProviderView is a read-only view of message bonanza.model.starlark.Provider.
@@ -8544,29 +7650,6 @@ func (v ProviderView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []
 // including those contained in fields that are unknown to the schema.
 func (v ProviderView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ProviderView) ToProto() *Provider {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Provider{}
-	if value := v.GetInstanceProperties().ToProto(); value != nil {
-		m.SetInstanceProperties(value)
-	}
-	if value := v.GetInitFunction().ToProto(); value != nil {
-		m.SetInitFunction(value)
-	}
-	if elements := v.GetFields(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetFields(values)
-	}
-	return m
 }
 
 // Provider_InstancePropertiesView is a read-only view of message bonanza.model.starlark.Provider.InstanceProperties.
@@ -8695,26 +7778,6 @@ func (v Provider_InstancePropertiesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Provider_InstancePropertiesView) ToProto() *Provider_InstanceProperties {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Provider_InstanceProperties{}
-	m.SetProviderIdentifier(protorecord.CloneString(v.GetProviderIdentifier()))
-	m.SetDictLike(v.GetDictLike())
-	if elements := v.GetComputedFields(); !elements.IsEmpty() {
-		values := make([]*Provider_InstanceProperties_ComputedField, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetComputedFields(values)
-	}
-	m.SetTypeName(protorecord.CloneString(v.GetTypeName()))
-	return m
-}
-
 // Provider_InstanceProperties_ComputedFieldView is a read-only view of message bonanza.model.starlark.Provider.InstanceProperties.ComputedField.
 type Provider_InstanceProperties_ComputedFieldView struct {
 	protorecord.Message
@@ -8806,20 +7869,6 @@ func (v Provider_InstanceProperties_ComputedFieldView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Provider_InstanceProperties_ComputedFieldView) ToProto() *Provider_InstanceProperties_ComputedField {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Provider_InstanceProperties_ComputedField{}
-	m.SetName(protorecord.CloneString(v.GetName()))
-	if value := v.GetFunction().ToProto(); value != nil {
-		m.SetFunction(value)
-	}
-	return m
-}
-
 // StructView is a read-only view of message bonanza.model.starlark.Struct.
 type StructView struct {
 	protorecord.Message
@@ -8900,22 +7949,6 @@ func (v StructView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pr
 // including those contained in fields that are unknown to the schema.
 func (v StructView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v StructView) ToProto() *Struct {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Struct{}
-	if value := v.GetFields().ToProto(); value != nil {
-		m.SetFields(value)
-	}
-	if value := v.GetProviderInstanceProperties().ToProto(); value != nil {
-		m.SetProviderInstanceProperties(value)
-	}
-	return m
 }
 
 // Struct_FieldsView is a read-only view of message bonanza.model.starlark.Struct.Fields.
@@ -9005,30 +8038,6 @@ func (v Struct_FieldsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Struct_FieldsView) ToProto() *Struct_Fields {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Struct_Fields{}
-	if elements := v.GetKeys(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetKeys(values)
-	}
-	if elements := v.GetValues(); !elements.IsEmpty() {
-		values := make([]*List_Element, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetValues(values)
-	}
-	return m
-}
-
 // TagClassView is a read-only view of message bonanza.model.starlark.TagClass.
 type TagClassView struct {
 	protorecord.Message
@@ -9100,23 +8109,6 @@ func (v TagClassView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []
 // including those contained in fields that are unknown to the schema.
 func (v TagClassView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v TagClassView) ToProto() *TagClass {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &TagClass{}
-	if elements := v.GetAttrs(); !elements.IsEmpty() {
-		values := make([]*NamedAttr, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetAttrs(values)
-	}
-	return m
 }
 
 // TargetReferenceView is a read-only view of message bonanza.model.starlark.TargetReference.
@@ -9210,20 +8202,6 @@ func (v TargetReferenceView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v TargetReferenceView) ToProto() *TargetReference {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &TargetReference{}
-	m.SetOriginalLabel(protorecord.CloneString(v.GetOriginalLabel()))
-	if value := v.GetConfigured().ToProto(); value != nil {
-		m.SetConfigured(value)
-	}
-	return m
-}
-
 // TargetReference_ConfiguredView is a read-only view of message bonanza.model.starlark.TargetReference.Configured.
 type TargetReference_ConfiguredView struct {
 	protorecord.Message
@@ -9315,24 +8293,6 @@ func (v TargetReference_ConfiguredView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v TargetReference_ConfiguredView) ToProto() *TargetReference_Configured {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &TargetReference_Configured{}
-	m.SetLabel(protorecord.CloneString(v.GetLabel()))
-	if elements := v.GetProviders(); !elements.IsEmpty() {
-		values := make([]*Struct, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetProviders(values)
-	}
-	return m
-}
-
 // ProviderSetView is a read-only view of message bonanza.model.starlark.ProviderSet.
 type ProviderSetView struct {
 	protorecord.Message
@@ -9409,23 +8369,6 @@ func (v ProviderSetView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int)
 // including those contained in fields that are unknown to the schema.
 func (v ProviderSetView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ProviderSetView) ToProto() *ProviderSet {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &ProviderSet{}
-	if elements := v.GetProviderIdentifiers(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetProviderIdentifiers(values)
-	}
-	return m
 }
 
 // ToolchainTypeView is a read-only view of message bonanza.model.starlark.ToolchainType.
@@ -9527,18 +8470,6 @@ func (v ToolchainTypeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ToolchainTypeView) ToProto() *ToolchainType {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &ToolchainType{}
-	m.SetToolchainType(protorecord.CloneString(v.GetToolchainType()))
-	m.SetMandatory(v.GetMandatory())
-	return m
-}
-
 // TupleView is a read-only view of message bonanza.model.starlark.Tuple.
 type TupleView struct {
 	protorecord.Message
@@ -9610,23 +8541,6 @@ func (v TupleView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pro
 // including those contained in fields that are unknown to the schema.
 func (v TupleView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v TupleView) ToProto() *Tuple {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Tuple{}
-	if elements := v.GetElements(); !elements.IsEmpty() {
-		values := make([]*Value, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetElements(values)
-	}
-	return m
 }
 
 // NamedAttrView is a read-only view of message bonanza.model.starlark.NamedAttr.
@@ -9720,20 +8634,6 @@ func (v NamedAttrView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v NamedAttrView) ToProto() *NamedAttr {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &NamedAttr{}
-	m.SetName(protorecord.CloneString(v.GetName()))
-	if value := v.GetAttr().ToProto(); value != nil {
-		m.SetAttr(value)
-	}
-	return m
-}
-
 // NamedExecGroupView is a read-only view of message bonanza.model.starlark.NamedExecGroup.
 type NamedExecGroupView struct {
 	protorecord.Message
@@ -9823,20 +8723,6 @@ func (v NamedExecGroupView) AppendLinkSlots(dst []protorecord.LinkSlot, offset i
 // including those contained in fields that are unknown to the schema.
 func (v NamedExecGroupView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v NamedExecGroupView) ToProto() *NamedExecGroup {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &NamedExecGroup{}
-	m.SetName(protorecord.CloneString(v.GetName()))
-	if value := v.GetExecGroup().ToProto(); value != nil {
-		m.SetExecGroup(value)
-	}
-	return m
 }
 
 // RepoView is a read-only view of message bonanza.model.starlark.Repo.
@@ -9930,20 +8816,6 @@ func (v RepoView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v RepoView) ToProto() *Repo {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Repo{}
-	m.SetName(protorecord.CloneString(v.GetName()))
-	if value := v.GetDefinition().ToProto(); value != nil {
-		m.SetDefinition(value)
-	}
-	return m
-}
-
 // Repo_DefinitionView is a read-only view of message bonanza.model.starlark.Repo.Definition.
 type Repo_DefinitionView struct {
 	protorecord.Message
@@ -10035,20 +8907,6 @@ func (v Repo_DefinitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Repo_DefinitionView) ToProto() *Repo_Definition {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Repo_Definition{}
-	m.SetRepositoryRuleIdentifier(protorecord.CloneString(v.GetRepositoryRuleIdentifier()))
-	if value := v.GetAttrValues().ToProto(); value != nil {
-		m.SetAttrValues(value)
-	}
-	return m
-}
-
 // RepositoryRuleView is a read-only view of message bonanza.model.starlark.RepositoryRule.
 type RepositoryRuleView struct {
 	protorecord.Message
@@ -10116,6 +8974,27 @@ func (v *RepositoryRuleView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_RepositoryRule_Kind indicates which member of oneof bonanza.model.starlark.RepositoryRule.kind is set.
+type case_RepositoryRule_Kind protorecord.Number
+
+const RepositoryRule_Kind_not_set_case case_RepositoryRule_Kind = 0
+const RepositoryRule_Reference_case case_RepositoryRule_Kind = 1
+const RepositoryRule_Definition_case case_RepositoryRule_Kind = 2
+
+// String returns the name of the member of the oneof.
+func (x case_RepositoryRule_Kind) String() string {
+	switch x {
+	case RepositoryRule_Kind_not_set_case:
+		return "not set"
+	case RepositoryRule_Reference_case:
+		return "reference"
+	case RepositoryRule_Definition_case:
+		return "definition"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichKind returns which member of oneof kind is set.
 func (v RepositoryRuleView) WhichKind() case_RepositoryRule_Kind {
 	return case_RepositoryRule_Kind(protorecord.WhichRecordField(v.Raw(), 0xc))
@@ -10143,26 +9022,6 @@ func (v RepositoryRuleView) AppendLinkSlots(dst []protorecord.LinkSlot, offset i
 // including those contained in fields that are unknown to the schema.
 func (v RepositoryRuleView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v RepositoryRuleView) ToProto() *RepositoryRule {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &RepositoryRule{}
-	switch v.WhichKind() {
-	case RepositoryRule_Reference_case:
-		m.SetReference(protorecord.CloneString(v.GetReference()))
-	case RepositoryRule_Definition_case:
-		value := v.GetDefinition().ToProto()
-		if value == nil {
-			value = &RepositoryRule_Definition{}
-		}
-		m.SetDefinition(value)
-	}
-	return m
 }
 
 // RepositoryRule_DefinitionView is a read-only view of message bonanza.model.starlark.RepositoryRule.Definition.
@@ -10247,26 +9106,6 @@ func (v RepositoryRule_DefinitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v RepositoryRule_DefinitionView) ToProto() *RepositoryRule_Definition {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &RepositoryRule_Definition{}
-	if elements := v.GetAttrs(); !elements.IsEmpty() {
-		values := make([]*NamedAttr, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetAttrs(values)
-	}
-	if value := v.GetImplementation().ToProto(); value != nil {
-		m.SetImplementation(value)
-	}
-	return m
-}
-
 // RuleView is a read-only view of message bonanza.model.starlark.Rule.
 type RuleView struct {
 	protorecord.Message
@@ -10334,6 +9173,27 @@ func (v *RuleView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_Rule_Kind indicates which member of oneof bonanza.model.starlark.Rule.kind is set.
+type case_Rule_Kind protorecord.Number
+
+const Rule_Kind_not_set_case case_Rule_Kind = 0
+const Rule_Reference_case case_Rule_Kind = 1
+const Rule_Definition_case case_Rule_Kind = 2
+
+// String returns the name of the member of the oneof.
+func (x case_Rule_Kind) String() string {
+	switch x {
+	case Rule_Kind_not_set_case:
+		return "not set"
+	case Rule_Reference_case:
+		return "reference"
+	case Rule_Definition_case:
+		return "definition"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichKind returns which member of oneof kind is set.
 func (v RuleView) WhichKind() case_Rule_Kind {
 	return case_Rule_Kind(protorecord.WhichRecordField(v.Raw(), 0xc))
@@ -10361,26 +9221,6 @@ func (v RuleView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []prot
 // including those contained in fields that are unknown to the schema.
 func (v RuleView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v RuleView) ToProto() *Rule {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Rule{}
-	switch v.WhichKind() {
-	case Rule_Reference_case:
-		m.SetReference(protorecord.CloneString(v.GetReference()))
-	case Rule_Definition_case:
-		value := v.GetDefinition().ToProto()
-		if value == nil {
-			value = &Rule_Definition{}
-		}
-		m.SetDefinition(value)
-	}
-	return m
 }
 
 // Rule_DefinitionView is a read-only view of message bonanza.model.starlark.Rule.Definition.
@@ -10546,57 +9386,6 @@ func (v Rule_DefinitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Rule_DefinitionView) ToProto() *Rule_Definition {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Rule_Definition{}
-	if elements := v.GetAttrs(); !elements.IsEmpty() {
-		values := make([]*NamedAttr, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetAttrs(values)
-	}
-	if value := v.GetBuildSetting().ToProto(); value != nil {
-		m.SetBuildSetting(value)
-	}
-	if value := v.GetCfgTransition().ToProto(); value != nil {
-		m.SetCfgTransition(value)
-	}
-	if elements := v.GetExecGroups(); !elements.IsEmpty() {
-		values := make([]*NamedExecGroup, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetExecGroups(values)
-	}
-	if value := v.GetImplementation().ToProto(); value != nil {
-		m.SetImplementation(value)
-	}
-	if value := v.GetInitializer().ToProto(); value != nil {
-		m.SetInitializer(value)
-	}
-	if elements := v.GetProvides(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetProvides(values)
-	}
-	m.SetType(v.GetType())
-	if elements := v.GetSubruleIdentifiers(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetSubruleIdentifiers(values)
-	}
-	return m
-}
-
 // RuleTargetView is a read-only view of message bonanza.model.starlark.RuleTarget.
 type RuleTargetView struct {
 	protorecord.Message
@@ -10752,54 +9541,6 @@ func (v RuleTargetView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v RuleTargetView) ToProto() *RuleTarget {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &RuleTarget{}
-	m.SetRuleIdentifier(protorecord.CloneString(v.GetRuleIdentifier()))
-	if elements := v.GetPublicAttrValues(); !elements.IsEmpty() {
-		values := make([]*RuleTarget_PublicAttrValue, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetPublicAttrValues(values)
-	}
-	if elements := v.GetExecCompatibleWith(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetExecCompatibleWith(values)
-	}
-	if elements := v.GetTags(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetTags(values)
-	}
-	if elements := v.GetTargetCompatibleWith(); !elements.IsEmpty() {
-		values := make([]*Select_Group, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetTargetCompatibleWith(values)
-	}
-	if value := v.GetInheritableAttrs().ToProto(); value != nil {
-		m.SetInheritableAttrs(value)
-	}
-	if value := v.GetBuildSetting().ToProto(); value != nil {
-		m.SetBuildSetting(value)
-	}
-	if value := v.GetTest().ToProto(); value != nil {
-		m.SetTest(value)
-	}
-	return m
-}
-
 // RuleTarget_PublicAttrValueView is a read-only view of message bonanza.model.starlark.RuleTarget.PublicAttrValue.
 type RuleTarget_PublicAttrValueView struct {
 	protorecord.Message
@@ -10871,23 +9612,6 @@ func (v RuleTarget_PublicAttrValueView) AppendLinkSlots(dst []protorecord.LinkSl
 // including those contained in fields that are unknown to the schema.
 func (v RuleTarget_PublicAttrValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v RuleTarget_PublicAttrValueView) ToProto() *RuleTarget_PublicAttrValue {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &RuleTarget_PublicAttrValue{}
-	if elements := v.GetValueParts(); !elements.IsEmpty() {
-		values := make([]*Select_Group, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetValueParts(values)
-	}
-	return m
 }
 
 // RuleTarget_BuildSettingView is a read-only view of message bonanza.model.starlark.RuleTarget.BuildSetting.
@@ -10979,25 +9703,6 @@ func (v RuleTarget_BuildSettingView) AppendLinkSlots(dst []protorecord.LinkSlot,
 // including those contained in fields that are unknown to the schema.
 func (v RuleTarget_BuildSettingView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v RuleTarget_BuildSettingView) ToProto() *RuleTarget_BuildSetting {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &RuleTarget_BuildSetting{}
-	if value := v.GetDefault().ToProto(); value != nil {
-		m.SetDefault(value)
-	}
-	if value := v.GetScope().ToProto(); value != nil {
-		m.SetScope(value)
-	}
-	if value := v.GetOnLeaveScope().ToProto(); value != nil {
-		m.SetOnLeaveScope(value)
-	}
-	return m
 }
 
 // RuleTarget_TestView is a read-only view of message bonanza.model.starlark.RuleTarget.Test.
@@ -11150,34 +9855,6 @@ func (v RuleTarget_TestView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v RuleTarget_TestView) ToProto() *RuleTarget_Test {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &RuleTarget_Test{}
-	m.SetSize(v.GetSize())
-	m.SetTimeout(v.GetTimeout())
-	m.SetFlaky(v.GetFlaky())
-	m.SetLocal(v.GetLocal())
-	if elements := v.GetShardCount(); !elements.IsEmpty() {
-		values := make([]*Select_Group, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetShardCount(values)
-	}
-	if elements := v.GetArgs(); !elements.IsEmpty() {
-		values := make([]*Select_Group, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetArgs(values)
-	}
-	return m
-}
-
 // TestSuiteView is a read-only view of message bonanza.model.starlark.TestSuite.
 type TestSuiteView struct {
 	protorecord.Message
@@ -11320,44 +9997,6 @@ func (v TestSuiteView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v TestSuiteView) ToProto() *TestSuite {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &TestSuite{}
-	if elements := v.GetTests(); !elements.IsEmpty() {
-		values := make([]*TestSuite_Test, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetTests(values)
-	}
-	if elements := v.GetPositiveTags(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetPositiveTags(values)
-	}
-	if elements := v.GetNegativeTags(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetNegativeTags(values)
-	}
-	if elements := v.GetSizes(); len(elements) > 0 {
-		m.SetSizes(elements)
-	}
-	if value := v.GetVisibility().ToProto(); value != nil {
-		m.SetVisibility(value)
-	}
-	m.SetManual(v.GetManual())
-	return m
-}
-
 // TestSuite_TestView is a read-only view of message bonanza.model.starlark.TestSuite.Test.
 type TestSuite_TestView struct {
 	protorecord.Message
@@ -11425,6 +10064,27 @@ func (v *TestSuite_TestView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_TestSuite_Test_Level indicates which member of oneof bonanza.model.starlark.TestSuite.Test.level is set.
+type case_TestSuite_Test_Level protorecord.Number
+
+const TestSuite_Test_Level_not_set_case case_TestSuite_Test_Level = 0
+const TestSuite_Test_Leaf_case case_TestSuite_Test_Level = 1
+const TestSuite_Test_Parent_case case_TestSuite_Test_Level = 2
+
+// String returns the name of the member of the oneof.
+func (x case_TestSuite_Test_Level) String() string {
+	switch x {
+	case TestSuite_Test_Level_not_set_case:
+		return "not set"
+	case TestSuite_Test_Leaf_case:
+		return "leaf"
+	case TestSuite_Test_Parent_case:
+		return "parent"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichLevel returns which member of oneof level is set.
 func (v TestSuite_TestView) WhichLevel() case_TestSuite_Test_Level {
 	return case_TestSuite_Test_Level(protorecord.WhichRecordField(v.Raw(), 0xc))
@@ -11452,26 +10112,6 @@ func (v TestSuite_TestView) AppendLinkSlots(dst []protorecord.LinkSlot, offset i
 // including those contained in fields that are unknown to the schema.
 func (v TestSuite_TestView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v TestSuite_TestView) ToProto() *TestSuite_Test {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &TestSuite_Test{}
-	switch v.WhichLevel() {
-	case TestSuite_Test_Leaf_case:
-		m.SetLeaf(protorecord.CloneString(v.GetLeaf()))
-	case TestSuite_Test_Parent_case:
-		value := v.GetParent().ToProto()
-		if value == nil {
-			value = &TestSuite_Test_Parent{}
-		}
-		m.SetParent(value)
-	}
-	return m
 }
 
 // TestSuite_Test_ParentView is a read-only view of message bonanza.model.starlark.TestSuite.Test.Parent.
@@ -11545,19 +10185,6 @@ func (v TestSuite_Test_ParentView) AppendLinkSlots(dst []protorecord.LinkSlot, o
 // including those contained in fields that are unknown to the schema.
 func (v TestSuite_Test_ParentView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v TestSuite_Test_ParentView) ToProto() *TestSuite_Test_Parent {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &TestSuite_Test_Parent{}
-	if value := v.GetReference().ToProto(); value != nil {
-		m.SetReference(value)
-	}
-	return m
 }
 
 // SelectView is a read-only view of message bonanza.model.starlark.Select.
@@ -11648,24 +10275,6 @@ func (v SelectView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pr
 // including those contained in fields that are unknown to the schema.
 func (v SelectView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v SelectView) ToProto() *Select {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Select{}
-	if elements := v.GetGroups(); !elements.IsEmpty() {
-		values := make([]*Select_Group, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetGroups(values)
-	}
-	m.SetConcatenationOperator(v.GetConcatenationOperator())
-	return m
 }
 
 // Select_ConditionView is a read-only view of message bonanza.model.starlark.Select.Condition.
@@ -11759,20 +10368,6 @@ func (v Select_ConditionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Select_ConditionView) ToProto() *Select_Condition {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Select_Condition{}
-	m.SetConditionIdentifier(protorecord.CloneString(v.GetConditionIdentifier()))
-	if value := v.GetValue().ToProto(); value != nil {
-		m.SetValue(value)
-	}
-	return m
-}
-
 // Select_GroupView is a read-only view of message bonanza.model.starlark.Select.Group.
 type Select_GroupView struct {
 	protorecord.Message
@@ -11844,6 +10439,27 @@ func (v *Select_GroupView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_Select_Group_NoMatch indicates which member of oneof bonanza.model.starlark.Select.Group.no_match is set.
+type case_Select_Group_NoMatch protorecord.Number
+
+const Select_Group_NoMatch_not_set_case case_Select_Group_NoMatch = 0
+const Select_Group_NoMatchValue_case case_Select_Group_NoMatch = 2
+const Select_Group_NoMatchError_case case_Select_Group_NoMatch = 3
+
+// String returns the name of the member of the oneof.
+func (x case_Select_Group_NoMatch) String() string {
+	switch x {
+	case Select_Group_NoMatch_not_set_case:
+		return "not set"
+	case Select_Group_NoMatchValue_case:
+		return "no_match_value"
+	case Select_Group_NoMatchError_case:
+		return "no_match_error"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichNoMatch returns which member of oneof no_match is set.
 func (v Select_GroupView) WhichNoMatch() case_Select_Group_NoMatch {
 	return case_Select_Group_NoMatch(protorecord.WhichRecordField(v.Raw(), 0x18))
@@ -11876,33 +10492,6 @@ func (v Select_GroupView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int
 // including those contained in fields that are unknown to the schema.
 func (v Select_GroupView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Select_GroupView) ToProto() *Select_Group {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Select_Group{}
-	if elements := v.GetConditions(); !elements.IsEmpty() {
-		values := make([]*Select_Condition, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetConditions(values)
-	}
-	switch v.WhichNoMatch() {
-	case Select_Group_NoMatchValue_case:
-		value := v.GetNoMatchValue().ToProto()
-		if value == nil {
-			value = &Value{}
-		}
-		m.SetNoMatchValue(value)
-	case Select_Group_NoMatchError_case:
-		m.SetNoMatchError(protorecord.CloneString(v.GetNoMatchError()))
-	}
-	return m
 }
 
 // SetView is a read-only view of message bonanza.model.starlark.Set.
@@ -11978,23 +10567,6 @@ func (v SetView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v SetView) ToProto() *Set {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Set{}
-	if elements := v.GetElements(); !elements.IsEmpty() {
-		values := make([]*List_Element, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetElements(values)
-	}
-	return m
-}
-
 // SourceFileTargetView is a read-only view of message bonanza.model.starlark.SourceFileTarget.
 type SourceFileTargetView struct {
 	protorecord.Message
@@ -12068,19 +10640,6 @@ func (v SourceFileTargetView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v SourceFileTargetView) ToProto() *SourceFileTarget {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &SourceFileTarget{}
-	if value := v.GetVisibility().ToProto(); value != nil {
-		m.SetVisibility(value)
-	}
-	return m
-}
-
 // SubruleView is a read-only view of message bonanza.model.starlark.Subrule.
 type SubruleView struct {
 	protorecord.Message
@@ -12148,6 +10707,27 @@ func (v *SubruleView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_Subrule_Kind indicates which member of oneof bonanza.model.starlark.Subrule.kind is set.
+type case_Subrule_Kind protorecord.Number
+
+const Subrule_Kind_not_set_case case_Subrule_Kind = 0
+const Subrule_Reference_case case_Subrule_Kind = 1
+const Subrule_Definition_case case_Subrule_Kind = 2
+
+// String returns the name of the member of the oneof.
+func (x case_Subrule_Kind) String() string {
+	switch x {
+	case Subrule_Kind_not_set_case:
+		return "not set"
+	case Subrule_Reference_case:
+		return "reference"
+	case Subrule_Definition_case:
+		return "definition"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichKind returns which member of oneof kind is set.
 func (v SubruleView) WhichKind() case_Subrule_Kind {
 	return case_Subrule_Kind(protorecord.WhichRecordField(v.Raw(), 0xc))
@@ -12175,26 +10755,6 @@ func (v SubruleView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []p
 // including those contained in fields that are unknown to the schema.
 func (v SubruleView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v SubruleView) ToProto() *Subrule {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Subrule{}
-	switch v.WhichKind() {
-	case Subrule_Reference_case:
-		m.SetReference(protorecord.CloneString(v.GetReference()))
-	case Subrule_Definition_case:
-		value := v.GetDefinition().ToProto()
-		if value == nil {
-			value = &Subrule_Definition{}
-		}
-		m.SetDefinition(value)
-	}
-	return m
 }
 
 // Subrule_DefinitionView is a read-only view of message bonanza.model.starlark.Subrule.Definition.
@@ -12293,33 +10853,6 @@ func (v Subrule_DefinitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Subrule_DefinitionView) ToProto() *Subrule_Definition {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Subrule_Definition{}
-	if elements := v.GetAttrs(); !elements.IsEmpty() {
-		values := make([]*NamedAttr, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetAttrs(values)
-	}
-	if value := v.GetImplementation().ToProto(); value != nil {
-		m.SetImplementation(value)
-	}
-	if elements := v.GetSubruleIdentifiers(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetSubruleIdentifiers(values)
-	}
-	return m
-}
-
 // TargetView is a read-only view of message bonanza.model.starlark.Target.
 type TargetView struct {
 	protorecord.Message
@@ -12411,20 +10944,6 @@ func (v TargetView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v TargetView) ToProto() *Target {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Target{}
-	m.SetName(protorecord.CloneString(v.GetName()))
-	if value := v.GetDefinition().ToProto(); value != nil {
-		m.SetDefinition(value)
-	}
-	return m
-}
-
 // Target_DefinitionView is a read-only view of message bonanza.model.starlark.Target.Definition.
 type Target_DefinitionView struct {
 	protorecord.Message
@@ -12507,6 +11026,42 @@ func (v *Target_DefinitionView) Parse(b []byte, depth, linkTableSize int) error 
 	return nil
 }
 
+// case_Target_Definition_Kind indicates which member of oneof bonanza.model.starlark.Target.Definition.kind is set.
+type case_Target_Definition_Kind protorecord.Number
+
+const Target_Definition_Kind_not_set_case case_Target_Definition_Kind = 0
+const Target_Definition_Alias_case case_Target_Definition_Kind = 1
+const Target_Definition_LabelSetting_case case_Target_Definition_Kind = 2
+const Target_Definition_PackageGroup_case case_Target_Definition_Kind = 3
+const Target_Definition_PredeclaredOutputFileTarget_case case_Target_Definition_Kind = 4
+const Target_Definition_RuleTarget_case case_Target_Definition_Kind = 5
+const Target_Definition_SourceFileTarget_case case_Target_Definition_Kind = 6
+const Target_Definition_TestSuite_case case_Target_Definition_Kind = 7
+
+// String returns the name of the member of the oneof.
+func (x case_Target_Definition_Kind) String() string {
+	switch x {
+	case Target_Definition_Kind_not_set_case:
+		return "not set"
+	case Target_Definition_Alias_case:
+		return "alias"
+	case Target_Definition_LabelSetting_case:
+		return "label_setting"
+	case Target_Definition_PackageGroup_case:
+		return "package_group"
+	case Target_Definition_PredeclaredOutputFileTarget_case:
+		return "predeclared_output_file_target"
+	case Target_Definition_RuleTarget_case:
+		return "rule_target"
+	case Target_Definition_SourceFileTarget_case:
+		return "source_file_target"
+	case Target_Definition_TestSuite_case:
+		return "test_suite"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichKind returns which member of oneof kind is set.
 func (v Target_DefinitionView) WhichKind() case_Target_Definition_Kind {
 	return case_Target_Definition_Kind(protorecord.WhichRecordField(v.Raw(), 0x1fc))
@@ -12558,60 +11113,6 @@ func (v Target_DefinitionView) AppendLinkSlots(dst []protorecord.LinkSlot, offse
 // including those contained in fields that are unknown to the schema.
 func (v Target_DefinitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Target_DefinitionView) ToProto() *Target_Definition {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Target_Definition{}
-	switch v.WhichKind() {
-	case Target_Definition_Alias_case:
-		value := v.GetAlias().ToProto()
-		if value == nil {
-			value = &Alias{}
-		}
-		m.SetAlias(value)
-	case Target_Definition_LabelSetting_case:
-		value := v.GetLabelSetting().ToProto()
-		if value == nil {
-			value = &LabelSetting{}
-		}
-		m.SetLabelSetting(value)
-	case Target_Definition_PackageGroup_case:
-		value := v.GetPackageGroup().ToProto()
-		if value == nil {
-			value = &PackageGroup{}
-		}
-		m.SetPackageGroup(value)
-	case Target_Definition_PredeclaredOutputFileTarget_case:
-		value := v.GetPredeclaredOutputFileTarget().ToProto()
-		if value == nil {
-			value = &PredeclaredOutputFileTarget{}
-		}
-		m.SetPredeclaredOutputFileTarget(value)
-	case Target_Definition_RuleTarget_case:
-		value := v.GetRuleTarget().ToProto()
-		if value == nil {
-			value = &RuleTarget{}
-		}
-		m.SetRuleTarget(value)
-	case Target_Definition_SourceFileTarget_case:
-		value := v.GetSourceFileTarget().ToProto()
-		if value == nil {
-			value = &SourceFileTarget{}
-		}
-		m.SetSourceFileTarget(value)
-	case Target_Definition_TestSuite_case:
-		value := v.GetTestSuite().ToProto()
-		if value == nil {
-			value = &TestSuite{}
-		}
-		m.SetTestSuite(value)
-	}
-	return m
 }
 
 // TransitionView is a read-only view of message bonanza.model.starlark.Transition.
@@ -12693,6 +11194,36 @@ func (v *TransitionView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// case_Transition_Kind indicates which member of oneof bonanza.model.starlark.Transition.kind is set.
+type case_Transition_Kind protorecord.Number
+
+const Transition_Kind_not_set_case case_Transition_Kind = 0
+const Transition_ExecGroup_case case_Transition_Kind = 1
+const Transition_None_case case_Transition_Kind = 2
+const Transition_Target_case case_Transition_Kind = 3
+const Transition_UserDefined_case case_Transition_Kind = 4
+const Transition_Unconfigured_case case_Transition_Kind = 5
+
+// String returns the name of the member of the oneof.
+func (x case_Transition_Kind) String() string {
+	switch x {
+	case Transition_Kind_not_set_case:
+		return "not set"
+	case Transition_ExecGroup_case:
+		return "exec_group"
+	case Transition_None_case:
+		return "none"
+	case Transition_Target_case:
+		return "target"
+	case Transition_UserDefined_case:
+		return "user_defined"
+	case Transition_Unconfigured_case:
+		return "unconfigured"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichKind returns which member of oneof kind is set.
 func (v TransitionView) WhichKind() case_Transition_Kind {
 	return case_Transition_Kind(protorecord.WhichRecordField(v.Raw(), 0x7c))
@@ -12735,44 +11266,6 @@ func (v TransitionView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) 
 // including those contained in fields that are unknown to the schema.
 func (v TransitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v TransitionView) ToProto() *Transition {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Transition{}
-	switch v.WhichKind() {
-	case Transition_ExecGroup_case:
-		m.SetExecGroup(protorecord.CloneString(v.GetExecGroup()))
-	case Transition_None_case:
-		value := v.GetNone().ToProto()
-		if value == nil {
-			value = &emptypb.Empty{}
-		}
-		m.SetNone(value)
-	case Transition_Target_case:
-		value := v.GetTarget().ToProto()
-		if value == nil {
-			value = &emptypb.Empty{}
-		}
-		m.SetTarget(value)
-	case Transition_UserDefined_case:
-		value := v.GetUserDefined().ToProto()
-		if value == nil {
-			value = &Transition_UserDefined{}
-		}
-		m.SetUserDefined(value)
-	case Transition_Unconfigured_case:
-		value := v.GetUnconfigured().ToProto()
-		if value == nil {
-			value = &emptypb.Empty{}
-		}
-		m.SetUnconfigured(value)
-	}
-	return m
 }
 
 // Transition_UserDefinedView is a read-only view of message bonanza.model.starlark.Transition.UserDefined.
@@ -12842,6 +11335,27 @@ func (v *Transition_UserDefinedView) Parse(b []byte, depth, linkTableSize int) e
 	return nil
 }
 
+// case_Transition_UserDefined_Kind indicates which member of oneof bonanza.model.starlark.Transition.UserDefined.kind is set.
+type case_Transition_UserDefined_Kind protorecord.Number
+
+const Transition_UserDefined_Kind_not_set_case case_Transition_UserDefined_Kind = 0
+const Transition_UserDefined_Identifier_case case_Transition_UserDefined_Kind = 1
+const Transition_UserDefined_Definition_case case_Transition_UserDefined_Kind = 2
+
+// String returns the name of the member of the oneof.
+func (x case_Transition_UserDefined_Kind) String() string {
+	switch x {
+	case Transition_UserDefined_Kind_not_set_case:
+		return "not set"
+	case Transition_UserDefined_Identifier_case:
+		return "identifier"
+	case Transition_UserDefined_Definition_case:
+		return "definition"
+	default:
+		return strconv.Itoa(int(x))
+	}
+}
+
 // WhichKind returns which member of oneof kind is set.
 func (v Transition_UserDefinedView) WhichKind() case_Transition_UserDefined_Kind {
 	return case_Transition_UserDefined_Kind(protorecord.WhichRecordField(v.Raw(), 0xc))
@@ -12869,26 +11383,6 @@ func (v Transition_UserDefinedView) AppendLinkSlots(dst []protorecord.LinkSlot, 
 // including those contained in fields that are unknown to the schema.
 func (v Transition_UserDefinedView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Transition_UserDefinedView) ToProto() *Transition_UserDefined {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Transition_UserDefined{}
-	switch v.WhichKind() {
-	case Transition_UserDefined_Identifier_case:
-		m.SetIdentifier(protorecord.CloneString(v.GetIdentifier()))
-	case Transition_UserDefined_Definition_case:
-		value := v.GetDefinition().ToProto()
-		if value == nil {
-			value = &Transition_UserDefined_Definition{}
-		}
-		m.SetDefinition(value)
-	}
-	return m
 }
 
 // Transition_UserDefined_DefinitionView is a read-only view of message bonanza.model.starlark.Transition.UserDefined.Definition.
@@ -13008,32 +11502,4 @@ func (v Transition_UserDefined_DefinitionView) AppendLinkSlots(dst []protorecord
 // including those contained in fields that are unknown to the schema.
 func (v Transition_UserDefined_DefinitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v Transition_UserDefined_DefinitionView) ToProto() *Transition_UserDefined_Definition {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Transition_UserDefined_Definition{}
-	if value := v.GetImplementation().ToProto(); value != nil {
-		m.SetImplementation(value)
-	}
-	if elements := v.GetInputs(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetInputs(values)
-	}
-	if elements := v.GetOutputs(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
-			values = append(values, protorecord.CloneString(element))
-		}
-		m.SetOutputs(values)
-	}
-	m.SetCanonicalPackage(protorecord.CloneString(v.GetCanonicalPackage()))
-	return m
 }

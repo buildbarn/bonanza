@@ -147,23 +147,6 @@ func (b *ActionTagKeyDataBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewActionTagKeyDataBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewActionTagKeyDataBuilderFromProto(m *ActionTagKeyData) *ActionTagKeyDataBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ActionTagKeyDataBuilder{}
-	if value := m.GetCommonTagKeyData(); value != nil {
-		b.SetCommonTagKeyData(tag.NewCommonKeyDataBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetKeyReferencesWithOverridesHash()
-	if value := m.GetChunkingParameters(); value != nil {
-		b.SetChunkingParameters(chunking.NewParametersBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // DependenciesHashRecordBuilder constructs message bonanza.model.evaluation.cache.DependenciesHashRecord.
 type DependenciesHashRecordBuilder struct {
 	f1    protorecord.Built[core.ReferenceView]
@@ -271,22 +254,6 @@ func (b *DependenciesHashRecordBuilder) Build() protorecord.Built[DependenciesHa
 // MarshalBinary marshals the message.
 func (b *DependenciesHashRecordBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewDependenciesHashRecordBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewDependenciesHashRecordBuilderFromProto(m *DependenciesHashRecord) *DependenciesHashRecordBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &DependenciesHashRecordBuilder{}
-	if value := m.GetKeyReference(); value != nil {
-		b.SetKeyReference(core.NewReferenceBuilderFromProto(value).Build())
-	}
-	if value := m.GetValue(); value != nil {
-		b.SetValue(core.NewOpaqueBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // LookupTagKeyDataBuilder constructs message bonanza.model.evaluation.cache.LookupTagKeyData.
@@ -429,25 +396,6 @@ func (b *LookupTagKeyDataBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewLookupTagKeyDataBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewLookupTagKeyDataBuilderFromProto(m *LookupTagKeyData) *LookupTagKeyDataBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &LookupTagKeyDataBuilder{}
-	if value := m.GetActionTagKeyReference(); value != nil {
-		b.SetActionTagKeyReference(core.NewReferenceBuilderFromProto(value).Build())
-	}
-	if value := m.GetEvaluationKeyReference(); value != nil {
-		b.SetEvaluationKeyReference(core.NewReferenceBuilderFromProto(value).Build())
-	}
-	if value := m.GetSubsequentLookup(); value != nil {
-		b.SetSubsequentLookup(NewLookupTagKeyData_SubsequentLookupBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // LookupTagKeyData_SubsequentLookupBuilder constructs message bonanza.model.evaluation.cache.LookupTagKeyData.SubsequentLookup.
 type LookupTagKeyData_SubsequentLookupBuilder struct {
 	f2    []byte
@@ -543,18 +491,6 @@ func (b *LookupTagKeyData_SubsequentLookupBuilder) Build() protorecord.Built[Loo
 // MarshalBinary marshals the message.
 func (b *LookupTagKeyData_SubsequentLookupBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewLookupTagKeyData_SubsequentLookupBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewLookupTagKeyData_SubsequentLookupBuilderFromProto(m *LookupTagKeyData_SubsequentLookup) *LookupTagKeyData_SubsequentLookupBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &LookupTagKeyData_SubsequentLookupBuilder{}
-	b.f1 = m.GetScope()
-	b.f2 = m.GetDependenciesHash()
-	return b
 }
 
 // LookupResultBuilder constructs message bonanza.model.evaluation.cache.LookupResult.
@@ -699,26 +635,6 @@ func (b *LookupResultBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewLookupResultBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewLookupResultBuilderFromProto(m *LookupResult) *LookupResultBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &LookupResultBuilder{}
-	switch m.WhichResult() {
-	case LookupResult_Initial_case:
-		b.SetInitial(protorecord.OrEmptyBuilder(NewLookupResult_InitialBuilderFromProto(m.GetInitial())).Build())
-	case LookupResult_MissingDependencies_case:
-		b.SetMissingDependencies(protorecord.OrEmptyBuilder(NewLookupResult_MissingDependenciesBuilderFromProto(m.GetMissingDependencies())).Build())
-	case LookupResult_HitGraphlet_case:
-		b.SetHitGraphlet(protorecord.OrEmptyBuilder(evaluation.NewGraphletBuilderFromProto(m.GetHitGraphlet())).Build())
-	case LookupResult_HitValue_case:
-		b.SetHitValue(protorecord.OrEmptyBuilder(core.NewOpaqueBuilderFromProto(m.GetHitValue())).Build())
-	}
-	return b
-}
-
 // LookupResult_InitialBuilder constructs message bonanza.model.evaluation.cache.LookupResult.Initial.
 type LookupResult_InitialBuilder struct {
 	f1    []protorecord.Built[evaluation.KeysView]
@@ -855,25 +771,6 @@ func (b *LookupResult_InitialBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewLookupResult_InitialBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewLookupResult_InitialBuilderFromProto(m *LookupResult_Initial) *LookupResult_InitialBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &LookupResult_InitialBuilder{}
-	for _, element := range m.GetGraphletVariableDependencyKeys() {
-		b.AddGraphletVariableDependencyKeys(evaluation.NewKeysBuilderFromProto(element).Build())
-	}
-	for _, element := range m.GetValueVariableDependencyKeys() {
-		b.AddValueVariableDependencyKeys(evaluation.NewKeysBuilderFromProto(element).Build())
-	}
-	if value := m.GetContainsIndirectionSince(); value != nil {
-		b.SetContainsIndirectionSince(wellknown.NewTimestampBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // LookupResult_MissingDependenciesBuilder constructs message bonanza.model.evaluation.cache.LookupResult.MissingDependencies.
 type LookupResult_MissingDependenciesBuilder struct {
 	f1    []protorecord.Built[evaluation.KeysView]
@@ -948,17 +845,4 @@ func (b *LookupResult_MissingDependenciesBuilder) Build() protorecord.Built[Look
 // MarshalBinary marshals the message.
 func (b *LookupResult_MissingDependenciesBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewLookupResult_MissingDependenciesBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewLookupResult_MissingDependenciesBuilderFromProto(m *LookupResult_MissingDependencies) *LookupResult_MissingDependenciesBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &LookupResult_MissingDependenciesBuilder{}
-	for _, element := range m.GetAdditionalVariableDependencyKeys() {
-		b.AddAdditionalVariableDependencyKeys(evaluation.NewKeysBuilderFromProto(element).Build())
-	}
-	return b
 }

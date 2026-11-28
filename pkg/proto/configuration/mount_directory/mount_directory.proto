@@ -3,7 +3,6 @@ edition = "2024";
 package bonanza.configuration.mount_directory;
 
 import "bonanza.build/pkg/proto/configuration/model/parser/parser.proto";
-import "bonanza.build/pkg/proto/model/core/core.proto";
 import "bonanza.build/pkg/proto/model/encoding/encoding.proto";
 import "bonanza.build/pkg/proto/storage/object/object.proto";
 import "github.com/buildbarn/bb-remote-execution/pkg/proto/configuration/filesystem/virtual/virtual.proto";
@@ -24,11 +23,10 @@ message ApplicationConfiguration {
 
   bonanza.storage.object.Namespace namespace = 5;
 
-  bonanza.model.core.WeakDecodableReference root_directory_reference = 6
-      [(bonanza.model.core.object_format) = {
-        proto_list_type_name:
-          "bonanza.model.filesystem.DirectoryEntry";
-      }];
+  // Reference to the object containing the root directory, which
+  // contains a list of bonanza.model.filesystem.DirectoryEntry
+  // messages.
+  DecodableReference root_directory_reference = 6;
 
   repeated bonanza.model.encoding.BinaryEncoder directory_encoders = 7;
 
@@ -37,4 +35,17 @@ message ApplicationConfiguration {
   repeated bonanza.model.encoding.BinaryEncoder concatenated_file_encoders = 9;
 
   int64 object_store_concurrency = 10;
+}
+
+// Reference to an object, together with the parameters needed to
+// decode it. This is equivalent to
+// bonanza.model.core.WeakDecodableReference, which is not used here, as
+// no regular messages are generated for bonanza.model.core.
+message DecodableReference {
+  // The reference of the object.
+  bytes reference = 1;
+
+  // Parameters to provide to the binary encoders to facilitate
+  // decoding of the object.
+  bytes decoding_parameters = 2;
 }

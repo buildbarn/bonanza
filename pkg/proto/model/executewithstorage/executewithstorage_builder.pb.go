@@ -180,28 +180,6 @@ func (b *ActionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewActionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewActionBuilderFromProto(m *Action) *ActionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ActionBuilder{}
-	if value := m.GetNamespace(); value != nil {
-		b.SetNamespace(object.NewNamespaceBuilderFromProto(value).Build())
-	}
-	for _, element := range m.GetActionEncoders() {
-		b.AddActionEncoders(encoding.NewBinaryEncoderBuilderFromProto(element).Build())
-	}
-	if value := m.GetActionReference(); value != nil {
-		b.SetActionReference(core.NewWeakDecodableReferenceBuilderFromProto(value).Build())
-	}
-	if value := m.GetActionFormat(); value != nil {
-		b.SetActionFormat(format.NewFormatBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // EventBuilder constructs message bonanza.model.executewithstorage.Event.
 type EventBuilder struct {
 	f1    protorecord.Built[core.WeakDecodableReferenceView]
@@ -280,19 +258,6 @@ func (b *EventBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewEventBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewEventBuilderFromProto(m *Event) *EventBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &EventBuilder{}
-	if value := m.GetEventReference(); value != nil {
-		b.SetEventReference(core.NewWeakDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
-}
-
 // ResultBuilder constructs message bonanza.model.executewithstorage.Result.
 type ResultBuilder struct {
 	f1    protorecord.Built[core.WeakDecodableReferenceView]
@@ -369,17 +334,4 @@ func (b *ResultBuilder) Build() protorecord.Built[ResultView] {
 // MarshalBinary marshals the message.
 func (b *ResultBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewResultBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewResultBuilderFromProto(m *Result) *ResultBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &ResultBuilder{}
-	if value := m.GetResultReference(); value != nil {
-		b.SetResultReference(core.NewWeakDecodableReferenceBuilderFromProto(value).Build())
-	}
-	return b
 }

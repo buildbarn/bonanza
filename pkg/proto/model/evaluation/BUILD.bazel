@@ -19,9 +19,8 @@ proto_library(
 go_proto_library(
     name = "evaluation_go_proto",
     compilers = [
-        "@rules_go//proto:go_proto",
-        "//cmd/protoc-gen-go-view:go_view",
-        "//cmd/protoc-gen-go-builder:go_builder",
+        "//cmd/protoc-gen-go-view:go_view_only",
+        "//cmd/protoc-gen-go-builder:go_builder_only",
     ],
     importpath = "bonanza.build/pkg/proto/model/evaluation",
     proto = ":evaluation_proto",

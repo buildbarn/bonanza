@@ -67,16 +67,6 @@ func (v ReferenceView) ContainsLinks() bool {
 	return v.IsSet()
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ReferenceView) ToProto() *Reference {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Reference{}
-	return m
-}
-
 // DecodableReferenceView is a read-only view of message bonanza.model.core.DecodableReference.
 type DecodableReferenceView struct {
 	protorecord.Message
@@ -166,20 +156,6 @@ func (v DecodableReferenceView) AppendLinkSlots(dst []protorecord.LinkSlot, offs
 // including those contained in fields that are unknown to the schema.
 func (v DecodableReferenceView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v DecodableReferenceView) ToProto() *DecodableReference {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &DecodableReference{}
-	if value := v.GetReference().ToProto(); value != nil {
-		m.SetReference(value)
-	}
-	m.SetDecodingParameters(protorecord.CloneBytes(v.GetDecodingParameters()))
-	return m
 }
 
 // WeakDecodableReferenceView is a read-only view of message bonanza.model.core.WeakDecodableReference.
@@ -282,18 +258,6 @@ func (v WeakDecodableReferenceView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v WeakDecodableReferenceView) ToProto() *WeakDecodableReference {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &WeakDecodableReference{}
-	m.SetReference(protorecord.CloneBytes(v.GetReference()))
-	m.SetDecodingParameters(protorecord.CloneBytes(v.GetDecodingParameters()))
-	return m
-}
-
 // ReferenceSetView is a read-only view of message bonanza.model.core.ReferenceSet.
 type ReferenceSetView struct {
 	protorecord.Message
@@ -349,16 +313,6 @@ func (v ReferenceSetView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int
 // including those contained in fields that are unknown to the schema.
 func (v ReferenceSetView) ContainsLinks() bool {
 	return len(v.Raw()) > 0
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v ReferenceSetView) ToProto() *ReferenceSet {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &ReferenceSet{}
-	return m
 }
 
 // TopLevelAnyView is a read-only view of message bonanza.model.core.TopLevelAny.
@@ -452,20 +406,6 @@ func (v TopLevelAnyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v TopLevelAnyView) ToProto() *TopLevelAny {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &TopLevelAny{}
-	if value := v.GetFormat().ToProto(); value != nil {
-		m.SetFormat(value)
-	}
-	m.SetValue(protorecord.CloneBytes(v.GetValue()))
-	return m
-}
-
 // AnyView is a read-only view of message bonanza.model.core.Any.
 type AnyView struct {
 	protorecord.Message
@@ -554,22 +494,6 @@ func (v AnyView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []proto
 // including those contained in fields that are unknown to the schema.
 func (v AnyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v AnyView) ToProto() *Any {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Any{}
-	if value := v.GetValue().ToProto(); value != nil {
-		m.SetValue(value)
-	}
-	if value := v.GetReferences().ToProto(); value != nil {
-		m.SetReferences(value)
-	}
-	return m
 }
 
 // OpaqueView is a read-only view of message bonanza.model.core.Opaque.
@@ -669,18 +593,4 @@ func (v OpaqueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pr
 // including those contained in fields that are unknown to the schema.
 func (v OpaqueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v OpaqueView) ToProto() *Opaque {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Opaque{}
-	m.SetValue(protorecord.CloneBytes(v.GetValue()))
-	if value := v.GetReferences().ToProto(); value != nil {
-		m.SetReferences(value)
-	}
-	return m
 }

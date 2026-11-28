@@ -137,24 +137,6 @@ func (b *PreviousExecutionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// NewPreviousExecutionBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPreviousExecutionBuilderFromProto(m *PreviousExecution) *PreviousExecutionBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PreviousExecutionBuilder{}
-	switch m.WhichOutcome() {
-	case PreviousExecution_Failed_case:
-		b.SetFailed(protorecord.OrEmptyBuilder(wellknown.NewEmptyBuilderFromProto(m.GetFailed())).Build())
-	case PreviousExecution_TimedOut_case:
-		b.SetTimedOut(protorecord.OrEmptyBuilder(wellknown.NewDurationBuilderFromProto(m.GetTimedOut())).Build())
-	case PreviousExecution_Succeeded_case:
-		b.SetSucceeded(protorecord.OrEmptyBuilder(wellknown.NewDurationBuilderFromProto(m.GetSucceeded())).Build())
-	}
-	return b
-}
-
 // PerSizeClassStatsBuilder constructs message bonanza.model.initialsizeclass.PerSizeClassStats.
 type PerSizeClassStatsBuilder struct {
 	f1    []protorecord.Built[PreviousExecutionView]
@@ -254,20 +236,6 @@ func (b *PerSizeClassStatsBuilder) Build() protorecord.Built[PerSizeClassStatsVi
 // MarshalBinary marshals the message.
 func (b *PerSizeClassStatsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewPerSizeClassStatsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPerSizeClassStatsBuilderFromProto(m *PerSizeClassStats) *PerSizeClassStatsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PerSizeClassStatsBuilder{}
-	for _, element := range m.GetPreviousExecutions() {
-		b.AddPreviousExecutions(NewPreviousExecutionBuilderFromProto(element).Build())
-	}
-	b.f2 = m.GetInitialPageRankProbability()
-	return b
 }
 
 // PreviousExecutionStatsBuilder constructs message bonanza.model.initialsizeclass.PreviousExecutionStats.
@@ -385,22 +353,6 @@ func (b *PreviousExecutionStatsBuilder) Build() protorecord.Built[PreviousExecut
 // MarshalBinary marshals the message.
 func (b *PreviousExecutionStatsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewPreviousExecutionStatsBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewPreviousExecutionStatsBuilderFromProto(m *PreviousExecutionStats) *PreviousExecutionStatsBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &PreviousExecutionStatsBuilder{}
-	for key, value := range m.GetSizeClasses() {
-		b.PutSizeClasses(key, NewPerSizeClassStatsBuilderFromProto(value).Build())
-	}
-	if value := m.GetLastSeenFailure(); value != nil {
-		b.SetLastSeenFailure(wellknown.NewTimestampBuilderFromProto(value).Build())
-	}
-	return b
 }
 
 // PreviousExecutionStats_SizeClassesEntryBuilder constructs message bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry.
@@ -632,19 +584,4 @@ func (b *TagKeyDataBuilder) Build() protorecord.Built[TagKeyDataView] {
 // MarshalBinary marshals the message.
 func (b *TagKeyDataBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
-}
-
-// NewTagKeyDataBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewTagKeyDataBuilderFromProto(m *TagKeyData) *TagKeyDataBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &TagKeyDataBuilder{}
-	if value := m.GetCommonKeyDataReference(); value != nil {
-		b.SetCommonKeyDataReference(core.NewReferenceBuilderFromProto(value).Build())
-	}
-	b.f2 = m.GetPlatformPkixPublicKey()
-	b.f3 = m.GetStableFingerprint()
-	return b
 }
