@@ -14,7 +14,7 @@ import (
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 )
 
-func (*baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoValue(ctx context.Context, key *model_analysis_pb.ModuleExtensionRepo_Key, e ModuleExtensionRepoEnvironment[TReference, TMetadata]) (PatchedModuleExtensionRepoValue[TMetadata], error) {
+func (*baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoValue(ctx context.Context, key model_analysis_pb.ModuleExtensionRepo_KeyView, e ModuleExtensionRepoEnvironment[TReference, TMetadata]) (PatchedModuleExtensionRepoValue[TMetadata], error) {
 	analysisReaders, gotAnalysisReaders := getAnalysisReaders(e)
 
 	canonicalRepo, err := label.NewCanonicalRepo(key.GetCanonicalRepo())
@@ -25,9 +25,8 @@ func (*baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoValue(ctx 
 	if !ok {
 		return PatchedModuleExtensionRepoValue[TMetadata]{}, errors.New("repo does not include a module extension")
 	}
-	moduleExtensionReposValue := e.GetModuleExtensionReposValue(model_analysis_pb.ModuleExtensionRepos_Key_builder{
-		ModuleExtension: moduleExtension.String(),
-	}.Build())
+	moduleExtensionReposValue := e.GetModuleExtensionReposValue((&model_analysis_pb.ModuleExtensionRepos_KeyBuilder{}).
+		SetModuleExtension(moduleExtension.String()))
 	if !moduleExtensionReposValue.IsSet() || !gotAnalysisReaders {
 		return PatchedModuleExtensionRepoValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -37,14 +36,15 @@ func (*baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoValue(ctx 
 		ctx,
 		analysisReaders.ModuleExtensionReposValueRepo,
 		model_core.Nested(moduleExtensionReposValue, moduleExtensionReposValue.Message.GetRepos()),
-		func(entry model_core.Message[*model_analysis_pb.ModuleExtensionRepos_Value_Repo, TReference]) (int, *model_core_pb.DecodableReference) {
+		func(entry model_core.Message[model_analysis_pb.ModuleExtensionRepos_Value_RepoView, TReference]) (int, model_core_pb.DecodableReferenceView) {
 			switch entry.Message.WhichLevel() {
 			case model_analysis_pb.ModuleExtensionRepos_Value_Repo_Leaf_case:
-				return strings.Compare(repoName, entry.Message.GetLeaf().GetName()), nil
+				return strings.Compare(repoName, entry.Message.GetLeaf().GetName()), model_core_pb.DecodableReferenceView{}
 			case model_analysis_pb.ModuleExtensionRepos_Value_Repo_Parent_case:
-				return strings.Compare(repoName, entry.Message.GetParent().GetFirstName()), entry.Message.GetParent().GetReference()
+				parent := entry.Message.GetParent()
+				return strings.Compare(repoName, parent.GetFirstName()), parent.GetReference()
 			default:
-				return 0, nil
+				return 0, model_core_pb.DecodableReferenceView{}
 			}
 		},
 	)
@@ -56,18 +56,16 @@ func (*baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoValue(ctx 
 	}
 
 	level := repo.Message.GetLeaf()
-	if level == nil {
+	if !level.IsSet() {
 		return PatchedModuleExtensionRepoValue[TMetadata]{}, errors.New("repo has an unknown level type")
 	}
 	definition := level.GetDefinition()
-	if definition == nil {
+	if !definition.IsSet() {
 		return PatchedModuleExtensionRepoValue[TMetadata]{}, errors.New("repo does not have a definition")
 	}
 	patchedDefinition := model_core.Patch(e, model_core.Nested(repo, definition))
 	return model_core.NewPatchedMessage(
-		model_analysis_pb.ModuleExtensionRepo_Value_builder{
-			Definition: patchedDefinition.Message,
-		}.Build(),
+		(&model_analysis_pb.ModuleExtensionRepo_ValueBuilder{}).SetDefinition(patchedDefinition.Message),
 		patchedDefinition.Patcher,
 	), nil
 }

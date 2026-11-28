@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_starlark "bonanza.build/pkg/model/starlark"
@@ -23,29 +24,29 @@ func buildFilesInDepset[TReference object.BasicReference, TMetadata model_core.R
 	ctx context.Context,
 	e TargetCompletionEnvironment[TReference, TMetadata],
 	valueReaders *model_starlark.ValueReaders[TReference],
-	depset model_core.Message[*model_starlark_pb.Depset, TReference],
+	depset model_core.Message[model_starlark_pb.DepsetView, TReference],
 	missingDependencies *bool,
 ) error {
 	var errIter error
 	for element := range model_starlark.AllListLeafElementsSkippingDuplicateParents(
 		ctx,
-		valueReaders.List,
+		valueReaders.ListView,
 		model_core.Nested(depset, depset.Message.GetElements()),
 		map[model_core.Decodable[object.LocalReference]]struct{}{},
 		&errIter,
 	) {
 		elementFile := element.Message.GetFile()
-		if elementFile == nil {
+		if !elementFile.IsSet() {
 			return errors.New("depset contains an element that is not a File")
 		}
 
-		patchedFile := model_core.Patch(e, model_core.Nested(element, elementFile))
+		// TODO: Construct keys using builders.
+		patchedFile := model_core.Patch(e, model_core.Nested(element, element.Message.GetFile()))
 		fileRoot := e.GetFileRootValue(
 			model_core.NewPatchedMessage(
-				model_analysis_pb.FileRoot_Key_builder{
-					File:            patchedFile.Message,
-					DirectoryLayout: model_analysis_pb.DirectoryLayout_INPUT_ROOT,
-				}.Build(),
+				(&model_analysis_pb.FileRoot_KeyBuilder{}).
+					SetFile(patchedFile.Message).
+					SetDirectoryLayout(model_analysis_pb.DirectoryLayout_INPUT_ROOT),
 				patchedFile.Patcher,
 			),
 		)
@@ -59,19 +60,19 @@ func buildFilesInDepset[TReference object.BasicReference, TMetadata model_core.R
 // findProviderInstance looks up the instance of a provider in a list of
 // provider instances that is sorted by provider identifier.
 func findProviderInstance[TReference any](
-	providerInstances model_core.Message[[]*model_starlark_pb.Struct, TReference],
+	providerInstances model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference],
 	providerIdentifier string,
-) (model_core.Message[*model_starlark_pb.Struct, TReference], bool) {
+) (model_core.Message[model_starlark_pb.StructView, TReference], bool) {
 	index, ok := sort.Find(
-		len(providerInstances.Message),
+		providerInstances.Message.Len(),
 		func(i int) int {
-			return strings.Compare(providerIdentifier, providerInstances.Message[i].GetProviderInstanceProperties().GetProviderIdentifier())
+			return strings.Compare(providerIdentifier, providerInstances.Message.At(i).GetProviderInstanceProperties().GetProviderIdentifier())
 		},
 	)
 	if !ok {
-		return model_core.Message[*model_starlark_pb.Struct, TReference]{}, false
+		return model_core.Message[model_starlark_pb.StructView, TReference]{}, false
 	}
-	return model_core.Nested(providerInstances, providerInstances.Message[index]), true
+	return model_core.Nested(providerInstances, providerInstances.Message.At(index)), true
 }
 
 // buildSelectedOutputs builds the selected outputs of a target or
@@ -85,27 +86,27 @@ func buildSelectedOutputs[TReference object.BasicReference, TMetadata model_core
 	ctx context.Context,
 	e TargetCompletionEnvironment[TReference, TMetadata],
 	valueReaders *model_starlark.ValueReaders[TReference],
-	outputs *model_analysis_pb.OutputSelection,
-	defaultInfoFields model_core.Message[*model_starlark_pb.Struct_Fields, TReference],
-	outputGroupInfoFields model_core.Message[*model_starlark_pb.Struct_Fields, TReference],
+	outputs model_analysis_pb.OutputSelectionView,
+	defaultInfoFields model_core.Message[model_starlark_pb.Struct_FieldsView, TReference],
+	outputGroupInfoFields model_core.Message[model_starlark_pb.Struct_FieldsView, TReference],
 ) ([]string, error) {
 	missingDependencies := false
-	buildField := func(fields model_core.Message[*model_starlark_pb.Struct_Fields, TReference], fieldName, description string) (bool, error) {
-		if fields.Message == nil {
+	buildField := func(fields model_core.Message[model_starlark_pb.Struct_FieldsView, TReference], fieldName, description string) (bool, error) {
+		if !fields.Message.IsSet() {
 			return false, nil
 		}
 		if _, ok := slices.BinarySearch(fields.Message.GetKeys(), fieldName); !ok {
 			return false, nil
 		}
-		value, err := model_starlark.GetStructFieldValue(ctx, valueReaders.List, fields, fieldName)
+		value, err := model_starlark.GetStructFieldValue(ctx, valueReaders.ListView, fields, fieldName)
 		if err != nil {
 			return false, fmt.Errorf("%s: %w", description, err)
 		}
 		depset := value.Message.GetDepset()
-		if depset == nil {
+		if !depset.IsSet() {
 			return false, fmt.Errorf("%s is not a depset", description)
 		}
-		if err := buildFilesInDepset(ctx, e, valueReaders, model_core.Nested(value, depset), &missingDependencies); err != nil {
+		if err := buildFilesInDepset(ctx, e, valueReaders, model_core.Nested(value, value.Message.GetDepset()), &missingDependencies); err != nil {
 			return false, fmt.Errorf("%s: %w", description, err)
 		}
 		return true, nil
@@ -132,32 +133,31 @@ func buildSelectedOutputs[TReference object.BasicReference, TMetadata model_core
 	return providedOutputGroups, nil
 }
 
-func (*baseComputer[TReference, TMetadata]) ComputeTargetCompletionValue(ctx context.Context, key model_core.Message[*model_analysis_pb.TargetCompletion_Key, TReference], e TargetCompletionEnvironment[TReference, TMetadata]) (PatchedTargetCompletionValue[TMetadata], error) {
+func (*baseComputer[TReference, TMetadata]) ComputeTargetCompletionValue(ctx context.Context, key model_core.Message[model_analysis_pb.TargetCompletion_KeyView, TReference], e TargetCompletionEnvironment[TReference, TMetadata]) (PatchedTargetCompletionValue[TMetadata], error) {
 	valueReaders, gotValueReaders := getStarlarkValueReaders(e)
 
 	// Obtain the fields of the providers of the target, or of the
 	// last aspect applied to it, that are needed to build the
 	// selected outputs.
 	outputs := key.Message.GetOutputs()
-	var defaultInfoFields, outputGroupInfoFields model_core.Message[*model_starlark_pb.Struct_Fields, TReference]
-	if aspects := key.Message.GetVariant().GetAspects(); len(aspects) == 0 {
+	var defaultInfoFields, outputGroupInfoFields model_core.Message[model_starlark_pb.Struct_FieldsView, TReference]
+	if aspects := key.Message.GetVariant().GetAspects(); aspects.IsEmpty() {
 		// Only request the providers that are needed, so that
 		// changes to other providers of the target don't cause
 		// this computation to be invalidated.
 		missingDependencies := !gotValueReaders
-		getProviderFields := func(providerIdentifier string) model_core.Message[*model_starlark_pb.Struct_Fields, TReference] {
+		getProviderFields := func(providerIdentifier string) model_core.Message[model_starlark_pb.Struct_FieldsView, TReference] {
 			targetProvider := e.GetTargetProviderValue(
-				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetProvider_Key {
-					return model_analysis_pb.TargetProvider_Key_builder{
-						Label:              key.Message.GetLabel(),
-						Variant:            model_core.Patch(e, model_core.Nested(key, key.Message.GetVariant())).Merge(patcher),
-						ProviderIdentifier: providerIdentifier,
-					}.Build()
+				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetProvider_KeyBuilder {
+					return (&model_analysis_pb.TargetProvider_KeyBuilder{}).
+						SetLabel(key.Message.GetLabel()).
+						SetVariant(model_core.Patch(e, model_core.Nested(key, key.Message.GetVariant())).Merge(patcher)).
+						SetProviderIdentifier(providerIdentifier)
 				}),
 			)
 			if !targetProvider.IsSet() {
 				missingDependencies = true
-				return model_core.Message[*model_starlark_pb.Struct_Fields, TReference]{}
+				return model_core.Message[model_starlark_pb.Struct_FieldsView, TReference]{}
 			}
 			return model_core.Nested(targetProvider, targetProvider.Message.GetFields())
 		}
@@ -176,25 +176,23 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetCompletionValue(ctx con
 		// providers of the last aspect only, as opposed to the
 		// merged providers of the target and all aspects.
 		incomingEdgeTransition := e.GetTargetIncomingEdgeTransitionValue(
-			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetIncomingEdgeTransition_Key {
-				return model_analysis_pb.TargetIncomingEdgeTransition_Key_builder{
-					Label:                  key.Message.GetLabel(),
-					ConfigurationReference: model_core.Patch(e, model_core.Nested(key, key.Message.GetVariant().GetConfigurationReference())).Merge(patcher),
-				}.Build()
+			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder {
+				return (&model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder{}).
+					SetLabel(key.Message.GetLabel()).
+					SetConfigurationReference(model_core.Patch(e, model_core.Nested(key, key.Message.GetVariant().GetConfigurationReference())).Merge(patcher))
 			}),
 		)
 		if !incomingEdgeTransition.IsSet() || !gotValueReaders {
 			return PatchedTargetCompletionValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
 		configuredTarget := e.GetConfiguredTargetValue(
-			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_Key {
-				return model_analysis_pb.ConfiguredTarget_Key_builder{
-					Label: key.Message.GetLabel(),
-					Variant: newTargetVariant(
-						model_core.Patch(e, model_core.Nested(incomingEdgeTransition, incomingEdgeTransition.Message.GetOutputConfigurationReference())).Merge(patcher),
-						model_core.PatchList(e, model_core.Nested(key, aspects)).Merge(patcher),
-					),
-				}.Build()
+			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
+				return (&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
+					SetLabel(key.Message.GetLabel()).
+					SetVariant(newTargetVariant(
+						patcher, e, model_core.Patch(e, model_core.Nested(incomingEdgeTransition, incomingEdgeTransition.Message.GetOutputConfigurationReference())).Merge(patcher),
+						model_core.Nested(key, aspects),
+					).Build())
 			}),
 		)
 		if !configuredTarget.IsSet() {
@@ -213,7 +211,6 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetCompletionValue(ctx con
 	if err != nil {
 		return PatchedTargetCompletionValue[TMetadata]{}, err
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.TargetCompletion_Value_builder{
-		ProvidedOutputGroups: providedOutputGroups,
-	}.Build()), nil
+	return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.TargetCompletion_ValueBuilder{}).
+		SetProvidedOutputGroups(providedOutputGroups)), nil
 }

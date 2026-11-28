@@ -6,60 +6,44 @@ package core
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	format "bonanza.build/pkg/proto/model/format"
+	binary "encoding/binary"
 )
 
 // ReferenceBuilder constructs message bonanza.model.core.Reference.
 type ReferenceBuilder struct {
-	f1    uint32
+	index uint32
 	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ReferenceBuilder)(nil)
 
-// SetIndex sets field index.
+// SetIndex sets the index of the link.
 func (b *ReferenceBuilder) SetIndex(value uint32) *ReferenceBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = value
+	b.index = value
 	return b
 }
 
-// GetIndex returns the value of field index.
+// GetIndex returns the index of the link.
 func (b *ReferenceBuilder) GetIndex() uint32 {
-	return b.f1
+	return b.index
+}
+
+// GetIndexPointer returns a pointer to the index of the link, so that
+// it can be assigned once the final value is known.
+func (b *ReferenceBuilder) GetIndexPointer() *uint32 {
+	return &b.index
 }
 
 // ComputeSize returns the size of the marshaled message, and whether
 // it contains any links.
 func (b *ReferenceBuilder) ComputeSize() (int, bool) {
-	var mask uint64
-	payloadsSize := 0
-	containsLinks := false
-	if !(b.f1 == 0) {
-		mask |= 0x4
-		payloadsSize += protorecord.SizeFixed(uint64(uint32(b.f1)), 4)
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return 4, true
 }
 
 // AppendTo appends the marshaled message to a buffer.
 func (b *ReferenceBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if !(b.f1 == 0) {
-		mask |= 0x4
-		sizes[n] = protorecord.SizeFixed(uint64(uint32(b.f1)), 4)
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = protorecord.AppendFixed(dst, uint64(uint32(b.f1)), 4)
-	}
-	return dst
+	return binary.LittleEndian.AppendUint32(dst, b.index)
 }
 
 // Build freezes the message, so that it can be stored in fields of
@@ -87,7 +71,6 @@ func NewReferenceBuilderFromProto(m *Reference) *ReferenceBuilder {
 		return nil
 	}
 	b := &ReferenceBuilder{}
-	b.f1 = m.GetIndex()
 	return b
 }
 
@@ -319,76 +302,42 @@ func NewWeakDecodableReferenceBuilderFromProto(m *WeakDecodableReference) *WeakD
 
 // ReferenceSetBuilder constructs message bonanza.model.core.ReferenceSet.
 type ReferenceSetBuilder struct {
-	f1    []uint32
-	state uint8
+	indices []uint32
+	state   uint8
 }
 
 var _ protorecord.MessageBuilder = (*ReferenceSetBuilder)(nil)
 
-// AddIndices appends an element to repeated field indices.
+// AddIndices adds the index of a link to the set.
 func (b *ReferenceSetBuilder) AddIndices(value uint32) *ReferenceSetBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
+	b.indices = append(b.indices, value)
 	return b
 }
 
-// SetIndices sets repeated field indices.
+// SetIndices sets the indices of the links contained in the set.
+// Indices need to be provided in strictly increasing order.
 func (b *ReferenceSetBuilder) SetIndices(values []uint32) *ReferenceSetBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.indices = values
 	return b
+}
+
+// GetIndices returns the indices of the links contained in the set.
+// Elements of the slice may be modified to update indices in place.
+func (b *ReferenceSetBuilder) GetIndices() []uint32 {
+	return b.indices
 }
 
 // ComputeSize returns the size of the marshaled message, and whether
 // it contains any links.
 func (b *ReferenceSetBuilder) ComputeSize() (int, bool) {
-	var mask uint64
-	payloadsSize := 0
-	containsLinks := false
-	if len(b.f1) == 1 {
-		mask |= 0x4
-		payloadsSize += protorecord.SizeFixed(uint64(uint32(b.f1[0])), 4)
-	} else if len(b.f1) > 1 {
-		mask |= 0x4
-		valueSize := 4
-		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f1), valueSize)
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeLinkSetSizeBytes(len(b.indices)), len(b.indices) > 0
 }
 
 // AppendTo appends the marshaled message to a buffer.
 func (b *ReferenceSetBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		if len(b.f1) == 1 {
-			sizes[n] = protorecord.SizeFixed(uint64(uint32(b.f1[0])), 4)
-		} else {
-			valueSize := 4
-			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f1), valueSize)
-			kinds[n] = protorecord.LinkKindPacked
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		if len(b.f1) == 1 {
-			dst = protorecord.AppendFixed(dst, uint64(uint32(b.f1[0])), 4)
-		} else {
-			valueSize := 4
-			dst = protorecord.AppendPackedHeader(dst, len(b.f1), valueSize, false)
-			for _, element := range b.f1 {
-				dst = protorecord.AppendPaddedUint(dst, uint64(uint32(element)), valueSize)
-			}
-		}
-	}
-	return dst
+	return protorecord.AppendLinkSet(dst, b.indices)
 }
 
 // Build freezes the message, so that it can be stored in fields of
@@ -416,14 +365,13 @@ func NewReferenceSetBuilderFromProto(m *ReferenceSet) *ReferenceSetBuilder {
 		return nil
 	}
 	b := &ReferenceSetBuilder{}
-	b.f1 = m.GetIndices()
 	return b
 }
 
 // TopLevelAnyBuilder constructs message bonanza.model.core.TopLevelAny.
 type TopLevelAnyBuilder struct {
 	f1    protorecord.Built[format.FormatView]
-	f2    []byte
+	f2    protorecord.BuiltPayload
 	state uint8
 }
 
@@ -436,8 +384,20 @@ func (b *TopLevelAnyBuilder) SetFormat(value protorecord.Built[format.FormatView
 	return b
 }
 
-// SetValue sets field value.
+// SetValue sets field value to a payload that has
+// already been marshaled.
 func (b *TopLevelAnyBuilder) SetValue(value []byte) *TopLevelAnyBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f2 = protorecord.BuildBytes(value)
+	return b
+}
+
+// SetValueDeferred sets field value to a payload that
+// has been built, but not marshaled yet. The payload is marshaled
+// when the enclosing message is marshaled, meaning that indices of
+// links contained in it may still be assigned afterwards. Links
+// contained in the payload are not flagged.
+func (b *TopLevelAnyBuilder) SetValueDeferred(value protorecord.BuiltPayload) *TopLevelAnyBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = value
 	return b
@@ -446,11 +406,6 @@ func (b *TopLevelAnyBuilder) SetValue(value []byte) *TopLevelAnyBuilder {
 // HasFormat returns whether field format is set.
 func (b *TopLevelAnyBuilder) HasFormat() bool {
 	return b.f1.IsSet()
-}
-
-// GetValue returns the value of field value.
-func (b *TopLevelAnyBuilder) GetValue() []byte {
-	return b.f2
 }
 
 // ComputeSize returns the size of the marshaled message, and whether
@@ -466,9 +421,9 @@ func (b *TopLevelAnyBuilder) ComputeSize() (int, bool) {
 			containsLinks = true
 		}
 	}
-	if !(len(b.f2) == 0) {
+	if !(b.f2.SizeBytes() == 0) {
 		mask |= 0x8
-		payloadsSize += len(b.f2)
+		payloadsSize += b.f2.SizeBytes()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
 }
@@ -487,9 +442,9 @@ func (b *TopLevelAnyBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if !(len(b.f2) == 0) {
+	if !(b.f2.SizeBytes() == 0) {
 		mask |= 0x8
-		sizes[n] = len(b.f2)
+		sizes[n] = b.f2.SizeBytes()
 		n++
 	}
 	if mask == 0 {
@@ -500,7 +455,7 @@ func (b *TopLevelAnyBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = append(dst, b.f2...)
+		dst = b.f2.AppendTo(dst)
 	}
 	return dst
 }
@@ -533,7 +488,7 @@ func NewTopLevelAnyBuilderFromProto(m *TopLevelAny) *TopLevelAnyBuilder {
 	if value := m.GetFormat(); value != nil {
 		b.SetFormat(format.NewFormatBuilderFromProto(value).Build())
 	}
-	b.f2 = m.GetValue()
+	b.SetValue(m.GetValue())
 	return b
 }
 
@@ -610,9 +565,7 @@ func (b *AnyBuilder) AppendTo(dst []byte) []byte {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
+		kinds[n] = protorecord.LinkSetKind(sizes[n])
 		n++
 	}
 	if mask == 0 {
@@ -729,9 +682,7 @@ func (b *OpaqueBuilder) AppendTo(dst []byte) []byte {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
+		kinds[n] = protorecord.LinkSetKind(sizes[n])
 		n++
 	}
 	if mask == 0 {

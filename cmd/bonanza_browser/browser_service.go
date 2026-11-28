@@ -21,7 +21,8 @@ import (
 	"unicode/utf8"
 
 	"bonanza.build/pkg/crypto"
-	"bonanza.build/pkg/encoding/varint"
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/reflection"
 	"bonanza.build/pkg/encryptedaction"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -46,8 +47,6 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/reflect/protoreflect"
-	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/known/anypb"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -66,15 +65,18 @@ type BrowserService struct {
 	buildQueueStateClient buildqueuestate_pb.BuildQueueStateClient
 	objectDownloader      object.Downloader[object.GlobalReference]
 	parsedObjectPool      *model_parser.ParsedObjectPool
+	registry              *reflection.Registry
 }
 
 // NewBrowserService creates a new BrowserService that serves pages,
-// displaying the contents contained in a given storage backend.
-func NewBrowserService(buildQueueStateClient buildqueuestate_pb.BuildQueueStateClient, objectDownloader object.Downloader[object.GlobalReference], parsedObjectPool *model_parser.ParsedObjectPool) *BrowserService {
+// displaying the contents contained in a given storage backend. The
+// registry contains the message types that can be displayed.
+func NewBrowserService(buildQueueStateClient buildqueuestate_pb.BuildQueueStateClient, objectDownloader object.Downloader[object.GlobalReference], parsedObjectPool *model_parser.ParsedObjectPool, registry *reflection.Registry) *BrowserService {
 	return &BrowserService{
 		buildQueueStateClient: buildQueueStateClient,
 		objectDownloader:      objectDownloader,
 		parsedObjectPool:      parsedObjectPool,
+		registry:              registry,
 	}
 }
 
@@ -542,7 +544,7 @@ func renderReferenceCard(title string, decodableReference model_core.Decodable[o
 // prefilled with the configuration that is currently in use, as that
 // would reveal secrets (e.g., encryption keys). It only contains text
 // if the configuration that was previously submitted was invalid.
-func renderEncoderSelector(pageReference model_core.Decodable[object.GlobalReference], recentlyObservedEncoders []*browser_pb.RecentlyObservedEncoder, encoderUsed bool) []g.Node {
+func renderEncoderSelector(registry *reflection.Registry, pageReference model_core.Decodable[object.GlobalReference], recentlyObservedEncoders []*browser_pb.RecentlyObservedEncoder, encoderUsed bool) []g.Node {
 	recentlyObservedEncodersNodes := []g.Node{
 		h.Class("card bg-base-200 w-full p-4 shadow"),
 		h.H1(
@@ -573,11 +575,20 @@ func renderEncoderSelector(pageReference model_core.Decodable[object.GlobalRefer
 		if err != nil {
 			continue
 		}
-		configuration := make([]protoreflect.Message, 0, len(encoders))
+		configuration := make([]reflection.DynamicMessage, 0, len(encoders))
+		binaryEncoderDescriptor, _ := registry.FindMessageByName(binaryEncoderFullName)
 		for _, encoder := range encoders {
-			configuration = append(configuration, encoder.ProtoReflect())
+			message, err := reflection.ParseDynamicMessage(
+				binaryEncoderDescriptor,
+				protorecord.Marshal(model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder)),
+				/* degree = */ 0,
+			)
+			if err != nil {
+				continue
+			}
+			configuration = append(configuration, message)
 		}
-		configurationRenderer := newMessageRenderer("", nil, false)
+		configurationRenderer := newMessageRenderer(registry, "", nil, false)
 		configurationRenderer.width = sidebarMessageRenderWidth
 
 		isUsed := i == 0 && encoderUsed
@@ -683,7 +694,7 @@ func renderEncoderSelector(pageReference model_core.Decodable[object.GlobalRefer
 
 // renderEvaluationPage renders a HTML page for displaying the contents
 // of an evaluation of a key stored in an evaluations list.
-func renderEvaluationPage(
+func (s *BrowserService) renderEvaluationPage(
 	w http.ResponseWriter,
 	evaluationsListReference model_core.Decodable[object.GlobalReference],
 	formatTabs [][]g.Node,
@@ -737,7 +748,7 @@ func renderEvaluationPage(
 					h.Class("flex flex-col w-1/3 space-y-4"),
 					renderReferenceCard("Evaluations list reference", evaluationsListReference),
 				},
-				renderEncoderSelector(evaluationsListReference, cookie.GetRecentlyObservedEncoders(), encoderUsed)...,
+				renderEncoderSelector(s.registry, evaluationsListReference, cookie.GetRecentlyObservedEncoders(), encoderUsed)...,
 			)...),
 
 			h.Div(evaluationCard...),
@@ -789,7 +800,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	if err != nil {
 		return nil, err
 	}
-	keyAny, err := model_core.UnmarshalTopLevelMessage[model_core_pb.TopLevelAny](referenceFormat, keyBytes)
+	keyAny, err := model_core.UnmarshalTopLevelMessage(referenceFormat, keyBytes, model_format.NewProto[model_core_pb.TopLevelAnyView]())
 	if err != nil {
 		return nil, err
 	}
@@ -817,6 +828,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	}
 
 	jsonRenderer := newMessageRenderer(
+		s.registry,
 		path.Join(
 			strings.Repeat("../", len(parentKeyReferences))+"../../../../object",
 			evaluationsListReference.Value.InstanceName.AsURLSafeComponent(),
@@ -825,9 +837,12 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 		&referenceFormat,
 		evaluationFormats[currentFormatIndex].pretty,
 	)
-	keyNodes := jsonRenderer.renderTopLevelMessage(
-		model_core.NewTopLevelMessage(keyAny.Message.ProtoReflect(), keyAny.OutgoingReferences),
-	)
+	var keyNodes []g.Node
+	if key, err := model_core.UnmarshalTopLevelAny(s.registry, keyAny); err == nil {
+		keyNodes = jsonRenderer.renderTopLevelMessage(key)
+	} else {
+		keyNodes = renderErrorAlert(err)
+	}
 
 	// Whether the first encoder in the cookie was used to decode
 	// objects displayed on the page.
@@ -845,10 +860,10 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	// recently observed encoders. Use the first encoder that
 	// succeeds for decoding all other objects as well.
 	ctx := r.Context()
-	var evaluationReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[*model_evaluation_pb.Evaluation, object.LocalReference]]
-	var evaluationsReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[[]*model_evaluation_pb.Evaluations, object.LocalReference]]
-	var keysReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[[]*model_evaluation_pb.Keys, object.LocalReference]]
-	var evaluationsList model_core.Message[[]*model_evaluation_pb.Evaluations, object.LocalReference]
+	var evaluationReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[model_evaluation_pb.EvaluationView, object.LocalReference]]
+	var evaluationsReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[protorecord.Repeated[model_evaluation_pb.EvaluationsView], object.LocalReference]]
+	var keysReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[protorecord.Repeated[model_evaluation_pb.KeysView], object.LocalReference]]
+	var evaluationsList model_core.Message[protorecord.Repeated[model_evaluation_pb.EvaluationsView], object.LocalReference]
 	usedEncoderIndex := -1
 	for i, recentlyObservedEncoder := range cookie.GetRecentlyObservedEncoders() {
 		binaryEncoder, encoderErr := browserBinaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(
@@ -866,7 +881,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](binaryEncoder),
-				model_parser.NewProtoListObjectParser[object.LocalReference, model_evaluation_pb.Evaluations](),
+				model_parser.NewProtoListObjectParser[object.LocalReference, model_evaluation_pb.EvaluationsView](),
 			),
 		)
 		candidateEvaluationsList, readErr := candidateEvaluationsReader.ReadObject(
@@ -882,7 +897,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](binaryEncoder),
-				model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_pb.Evaluation](),
+				model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_pb.EvaluationView](),
 			),
 		)
 		evaluationsReader = candidateEvaluationsReader
@@ -890,7 +905,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](binaryEncoder),
-				model_parser.NewProtoListObjectParser[object.LocalReference, model_evaluation_pb.Keys](),
+				model_parser.NewProtoListObjectParser[object.LocalReference, model_evaluation_pb.KeysView](),
 			),
 		)
 		evaluationsList = candidateEvaluationsList
@@ -899,7 +914,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	}
 	if usedEncoderIndex < 0 {
 		errNodes := renderErrorAlert(err)
-		return renderEvaluationPage(
+		return s.renderEvaluationPage(
 			w,
 			evaluationsListReference,
 			formatTabs,
@@ -931,20 +946,20 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			ctx,
 			evaluationsReader,
 			evaluationsList,
-			func(entry model_core.Message[*model_evaluation_pb.Evaluations, object.LocalReference]) (int, *model_core_pb.DecodableReference) {
+			func(entry model_core.Message[model_evaluation_pb.EvaluationsView, object.LocalReference]) (int, model_core_pb.DecodableReferenceView) {
 				switch entry.Message.WhichLevel() {
 				case model_evaluation_pb.Evaluations_Leaf_case:
-					return bytes.Compare(parentKeyReference.GetRawReference(), entry.Message.GetLeaf().GetKeyReference()), nil
+					return bytes.Compare(parentKeyReference.GetRawReference(), entry.Message.GetLeaf().GetKeyReference()), model_core_pb.DecodableReferenceView{}
 				case model_evaluation_pb.Evaluations_Parent_case:
 					return bytes.Compare(parentKeyReference.GetRawReference(), entry.Message.GetParent().GetFirstKeyReference()), entry.Message.GetParent().GetReference()
 				default:
-					return 0, nil
+					return 0, model_core_pb.DecodableReferenceView{}
 				}
 			},
 		)
 		if err != nil {
 			errNodes := renderErrorAlert(fmt.Errorf("failed to look up key in evaluations list: %w", err))
-			return renderEvaluationPage(
+			return s.renderEvaluationPage(
 				w,
 				evaluationsListReference,
 				formatTabs,
@@ -959,7 +974,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 
 		if !evaluations.IsSet() {
 			errNodes := renderErrorAlert(fmt.Errorf("parent %s cannot be found in evaluations list", base64.RawURLEncoding.EncodeToString(parentKeyReference.GetRawReference())))
-			return renderEvaluationPage(
+			return s.renderEvaluationPage(
 				w,
 				evaluationsListReference,
 				formatTabs,
@@ -972,9 +987,9 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			), nil
 		}
 		evaluationsLeaf := evaluations.Message.GetLeaf()
-		if evaluationsLeaf == nil {
+		if !evaluationsLeaf.IsSet() {
 			errNodes := renderErrorAlert(errors.New("evaluations list entry is not a valid leaf"))
-			return renderEvaluationPage(
+			return s.renderEvaluationPage(
 				w,
 				evaluationsListReference,
 				formatTabs,
@@ -993,20 +1008,20 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 		ctx,
 		evaluationsReader,
 		evaluationsList,
-		func(entry model_core.Message[*model_evaluation_pb.Evaluations, object.LocalReference]) (int, *model_core_pb.DecodableReference) {
+		func(entry model_core.Message[model_evaluation_pb.EvaluationsView, object.LocalReference]) (int, model_core_pb.DecodableReferenceView) {
 			switch entry.Message.WhichLevel() {
 			case model_evaluation_pb.Evaluations_Leaf_case:
-				return bytes.Compare(keyReference.GetRawReference(), entry.Message.GetLeaf().GetKeyReference()), nil
+				return bytes.Compare(keyReference.GetRawReference(), entry.Message.GetLeaf().GetKeyReference()), model_core_pb.DecodableReferenceView{}
 			case model_evaluation_pb.Evaluations_Parent_case:
 				return bytes.Compare(keyReference.GetRawReference(), entry.Message.GetParent().GetFirstKeyReference()), entry.Message.GetParent().GetReference()
 			default:
-				return 0, nil
+				return 0, model_core_pb.DecodableReferenceView{}
 			}
 		},
 	)
 	if err != nil {
 		errNodes := renderErrorAlert(fmt.Errorf("failed to look up key in evaluations list: %w", err))
-		return renderEvaluationPage(
+		return s.renderEvaluationPage(
 			w,
 			evaluationsListReference,
 			formatTabs,
@@ -1023,9 +1038,9 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	dependenciesNodes := renderWarningAlert("This key has no dependencies, or evaluation failed to yield a list of dependencies.")
 	if evaluations.IsSet() {
 		evaluationsLeaf := evaluations.Message.GetLeaf()
-		if evaluationsLeaf == nil {
+		if !evaluationsLeaf.IsSet() {
 			errNodes := renderErrorAlert(errors.New("evaluations list entry is not a valid leaf"))
-			return renderEvaluationPage(
+			return s.renderEvaluationPage(
 				w,
 				evaluationsListReference,
 				formatTabs,
@@ -1042,7 +1057,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 		evaluation, err := model_evaluation.GraphletGetEvaluation(ctx, evaluationReader, graphlet)
 		if err != nil {
 			errNodes := renderErrorAlert(err)
-			return renderEvaluationPage(
+			return s.renderEvaluationPage(
 				w,
 				evaluationsListReference,
 				formatTabs,
@@ -1055,14 +1070,14 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			), nil
 		}
 
-		if v := evaluation.Message.GetValue(); v != nil {
+		if v := evaluation.Message.GetValue(); v.IsSet() {
 			// Values are stored without type information.
 			// Attempt to derive the type from the key. If
 			// that fails, display the raw message.
-			renderedValue := model_core.Nested(evaluation, v.ProtoReflect())
-			if valueMessageType, err := model_evaluation.GetValueMessageType(protoreflect.FullName(keyAny.Message.GetFormat().GetProtoTypeName())); err == nil {
-				if value, err := model_core.UnmarshalOpaque(model_core.Nested(evaluation, v), model_format.NewDynamicProto(valueMessageType)); err == nil {
-					renderedValue = model_core.NewMessage(value.Message.ProtoReflect(), value.OutgoingReferences)
+			renderedValue := jsonRenderer.renderView(model_core.Nested(evaluation, reflection.NamedView(v)))
+			if valueMessageDescriptor, err := model_evaluation.GetValueMessageDescriptor(s.registry, keyAny.Message.GetFormat().GetProtoTypeName()); err == nil {
+				if value, err := model_core.UnmarshalOpaque(model_core.Nested(evaluation, v), model_format.NewDynamic(valueMessageDescriptor)); err == nil {
+					renderedValue = jsonRenderer.renderTopLevelMessage(value)
 				}
 			}
 			valueNodes = []g.Node{
@@ -1071,7 +1086,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 					renderTabsLiftWithNeutralContent(
 						formatTabs,
 						currentFormatIndex,
-						jsonRenderer.renderMessage(renderedValue),
+						renderedValue,
 					),
 				),
 			}
@@ -1083,40 +1098,39 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			ctx,
 			keysReader,
 			model_core.Nested(evaluation, evaluation.Message.GetDirectVariableDependencyKeys()),
-			func(element model_core.Message[*model_evaluation_pb.Keys, object.LocalReference]) (*model_core_pb.DecodableReference, error) {
+			func(element model_core.Message[model_evaluation_pb.KeysView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
 				return element.Message.GetParent().GetReference(), nil
 			},
 			&errIter,
 		) {
-			if dependencyLeaf := dependency.Message.GetLeaf(); dependencyLeaf != nil {
+			if dependencyLeaf := dependency.Message.GetLeaf(); dependencyLeaf.IsSet() {
 				cardNodes := []g.Node{
 					h.Class("block card my-2 p-4 bg-neutral text-neutral-content font-mono h-auto! overflow-x-auto"),
 				}
 				if dependencyKey, err := model_core.FlattenAny(model_core.Nested(dependency, dependencyLeaf)); err == nil {
-					if marshaledDependencyKey, err := model_core.MarshalTopLevelMessage(dependencyKey); err == nil {
-						formNodes := []g.Node{
-							h.Action(base64.RawURLEncoding.EncodeToString(keyReference.GetRawReference()) + "/" + base64.RawURLEncoding.EncodeToString(marshaledDependencyKey)),
-							h.Button(
-								h.Class("btn btn-primary btn-square float-right inline-block"),
-								g.Text("↗"),
-							),
-						}
-						if formatParameter != "" {
-							// Submitting a form discards the
-							// query of the action URL. Pass the
-							// format along explicitly.
-							formNodes = append(formNodes, h.Input(
-								h.Type("hidden"),
-								h.Name("format"),
-								h.Value(formatParameter),
-							))
-						}
-						cardNodes = append(cardNodes, h.Form(formNodes...))
+					marshaledDependencyKey := model_core.MarshalTopLevelMessage(dependencyKey)
+					formNodes := []g.Node{
+						h.Action(base64.RawURLEncoding.EncodeToString(keyReference.GetRawReference()) + "/" + base64.RawURLEncoding.EncodeToString(marshaledDependencyKey)),
+						h.Button(
+							h.Class("btn btn-primary btn-square float-right inline-block"),
+							g.Text("↗"),
+						),
 					}
+					if formatParameter != "" {
+						// Submitting a form discards the
+						// query of the action URL. Pass the
+						// format along explicitly.
+						formNodes = append(formNodes, h.Input(
+							h.Type("hidden"),
+							h.Name("format"),
+							h.Value(formatParameter),
+						))
+					}
+					cardNodes = append(cardNodes, h.Form(formNodes...))
 				}
 				cardNodes = append(
 					cardNodes,
-					jsonRenderer.renderMessage(model_core.Nested(dependency, dependencyLeaf.ProtoReflect()))...,
+					jsonRenderer.renderView(model_core.Nested(dependency, reflection.NamedView(dependencyLeaf)))...,
 				)
 				nodes = append(nodes, h.Div(cardNodes...))
 			}
@@ -1150,7 +1164,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			recentlyObservedEncoders[1:]...,
 		),
 	))
-	return renderEvaluationPage(
+	return s.renderEvaluationPage(
 		w,
 		evaluationsListReference,
 		formatTabs,
@@ -1165,7 +1179,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 
 // renderObjectPage renders a HTML page for displaying the contents of
 // an object.
-func renderObjectPage(
+func (s *BrowserService) renderObjectPage(
 	w http.ResponseWriter,
 	decodableReference model_core.Decodable[object.GlobalReference],
 	payloadRenderers []payloadRenderer,
@@ -1195,7 +1209,7 @@ func renderObjectPage(
 					h.Class("flex flex-col w-1/3 space-y-4"),
 					renderReferenceCard("Object reference", decodableReference),
 				},
-				renderEncoderSelector(decodableReference, cookie.GetRecentlyObservedEncoders(), encoderUsed)...,
+				renderEncoderSelector(s.registry, decodableReference, cookie.GetRecentlyObservedEncoders(), encoderUsed)...,
 			)...),
 
 			h.Div(
@@ -1264,7 +1278,7 @@ func (s *BrowserService) doObject(
 	// Fetch and render the object.
 	o, err := s.objectDownloader.DownloadObject(r.Context(), objectReference.Value)
 	if err != nil {
-		return renderObjectPage(
+		return s.renderObjectPage(
 			w,
 			objectReference,
 			payloadRenderers,
@@ -1303,7 +1317,7 @@ func (s *BrowserService) doObject(
 		encoderUsed = true
 	}
 
-	return renderObjectPage(
+	return s.renderObjectPage(
 		w,
 		objectReference,
 		payloadRenderers,
@@ -1319,8 +1333,8 @@ func (s *BrowserService) doProtoObject(w http.ResponseWriter, r *http.Request) (
 	payloadRenderers := []payloadRenderer{
 		rawPayloadRenderer{},
 		decodedPayloadRenderer{},
-		messagePayloadRenderer{pretty: false},
-		messagePayloadRenderer{pretty: true},
+		messagePayloadRenderer{registry: s.registry, pretty: false},
+		messagePayloadRenderer{registry: s.registry, pretty: true},
 	}
 	return s.doObject(
 		w,
@@ -1335,8 +1349,8 @@ func (s *BrowserService) doProtoListObject(w http.ResponseWriter, r *http.Reques
 	payloadRenderers := []payloadRenderer{
 		rawPayloadRenderer{},
 		decodedPayloadRenderer{},
-		messageListPayloadRenderer{pretty: false},
-		messageListPayloadRenderer{pretty: true},
+		messageListPayloadRenderer{registry: s.registry, pretty: false},
+		messageListPayloadRenderer{registry: s.registry, pretty: true},
 	}
 	return s.doObject(
 		w,
@@ -1771,20 +1785,25 @@ func (s *BrowserService) doOperation(w http.ResponseWriter, r *http.Request) (g.
 		if err != nil {
 			return nil, fmt.Errorf("failed to decrypt action: %w", err)
 		}
-		var actionMessage anypb.Any
-		if err := proto.Unmarshal(actionPlaintext, &actionMessage); err != nil {
-			return nil, fmt.Errorf("failed to unmarshal action: %w", err)
+		// Actions don't have any outgoing references.
+		actionAny, err := protorecord.Parse[model_core_pb.TopLevelAnyView](actionPlaintext, 0)
+		if err != nil {
+			return nil, fmt.Errorf("failed to parse action: %w", err)
 		}
 
 		// Give special treatment to actions that use the
 		// "executewithstorage" protocol. For these we can
 		// extract the storage namespace and object format,
 		// allowing us to make the action reference clickable.
-		jsonRenderer := newMessageRenderer("", nil, false)
+		jsonRenderer := newMessageRenderer(s.registry, "", nil, false)
 		jsonRenderer.now = now
-		var executeWithStorageAction model_executewithstorage_pb.Action
-		if actionMessage.UnmarshalTo(&executeWithStorageAction) == nil {
-			namespace, err := object.NewNamespace(executeWithStorageAction.GetNamespace())
+		actionFormat := model_format.NewFormatFromView(actionAny.GetFormat())
+		if actionFormat == model_format.NewProto[model_executewithstorage_pb.ActionView]().Format() {
+			executeWithStorageAction, err := protorecord.Parse[model_executewithstorage_pb.ActionView](actionAny.GetValue(), 0)
+			if err != nil {
+				return nil, fmt.Errorf("invalid action: %w", err)
+			}
+			namespace, err := object.NewNamespaceFromView(executeWithStorageAction.GetNamespace())
 			if err != nil {
 				return nil, fmt.Errorf("invalid namespace: %#v", err)
 			}
@@ -1793,8 +1812,14 @@ func (s *BrowserService) doOperation(w http.ResponseWriter, r *http.Request) (g.
 				namespace.InstanceName.AsURLSafeComponent(),
 				namespace.ReferenceFormat.ToProto().String(),
 			)
-			jsonRenderer.renderer.FallbackObjectFormat = executeWithStorageAction.GetActionFormat()
+			jsonRenderer.renderer.FallbackObjectFormat = model_format.NewFormatFromView(executeWithStorageAction.GetActionFormat())
 			jsonRenderer.renderer.ReferenceFormat = &namespace.ReferenceFormat
+		}
+		var renderedAction []g.Node
+		if action, err := model_core.UnmarshalTopLevelAny(s.registry, model_core.NewSimpleTopLevelMessage[object.LocalReference](actionAny)); err == nil {
+			renderedAction = jsonRenderer.renderTopLevelMessage(action)
+		} else {
+			renderedAction = renderErrorAlert(fmt.Errorf("action of type %#v cannot be displayed: %w", actionFormat.ProtoTypeName(), err))
 		}
 
 		actionNode = h.Div(
@@ -1802,9 +1827,7 @@ func (s *BrowserService) doOperation(w http.ResponseWriter, r *http.Request) (g.
 				[]g.Node{
 					h.Class("block card p-4 bg-neutral message-contents text-neutral-content font-mono h-auto! overflow-x-auto"),
 				},
-				jsonRenderer.renderTopLevelMessage(
-					model_core.NewSimpleTopLevelMessage[object.LocalReference](actionMessage.ProtoReflect()),
-				)...,
+				renderedAction...,
 			)...,
 		)
 		cookie.SetRecentlyObservedEncoders(trimRecentlyObservedEncoders(
@@ -2409,7 +2432,8 @@ func renderTextWithLineNumbers(text string) []g.Node {
 // assuming it is a Protobuf message. The message is either rendered as
 // JSON, or pretty printed.
 type messagePayloadRenderer struct {
-	pretty bool
+	registry *reflection.Registry
+	pretty   bool
 }
 
 var _ payloadRenderer = messagePayloadRenderer{}
@@ -2440,17 +2464,17 @@ func (s messagePayloadRenderer) render(r *http.Request, o model_core.Decodable[*
 	}
 
 	messageTypeStr := r.PathValue("message_type")
-	messageType, err := protoregistry.GlobalTypes.FindMessageByName(protoreflect.FullName(messageTypeStr))
+	format, err := model_format.NewDynamicFromName(s.registry, messageTypeStr)
 	if err != nil {
 		return renderErrorAlert(fmt.Errorf("invalid message type %#v: %w", messageTypeStr, err)), usedEncoderIndex, nil
 	}
 
-	message := messageType.New()
-	if err := proto.Unmarshal(decodedObject, message.Interface()); err != nil {
+	message, err := format.Unmarshal(decodedObject, o.Value.GetDegree())
+	if err != nil {
 		return renderErrorAlert(fmt.Errorf("failed to unmarshal message: %w", err)), usedEncoderIndex, nil
 	}
 	referenceFormat := o.Value.GetReferenceFormat()
-	mr := newMessageRenderer("../..", &referenceFormat, s.pretty)
+	mr := newMessageRenderer(s.registry, "../..", &referenceFormat, s.pretty)
 	rendered := mr.renderTopLevelMessage(model_core.NewTopLevelMessage(message, o.Value))
 	return rendered, usedEncoderIndex, mr.observedEncoders
 }
@@ -2459,7 +2483,8 @@ func (s messagePayloadRenderer) render(r *http.Request, o model_core.Decodable[*
 // assuming it is a varint separated list of Protobuf messages. The
 // messages are either rendered as JSON, or pretty printed.
 type messageListPayloadRenderer struct {
-	pretty bool
+	registry *reflection.Registry
+	pretty   bool
 }
 
 var _ payloadRenderer = messageListPayloadRenderer{}
@@ -2476,38 +2501,17 @@ func (s messageListPayloadRenderer) render(r *http.Request, o model_core.Decodab
 	}
 
 	messageTypeStr := r.PathValue("message_type")
-	messageType, err := protoregistry.GlobalTypes.FindMessageByName(protoreflect.FullName(messageTypeStr))
-	if err != nil {
-		return renderErrorAlert(fmt.Errorf("invalid message type %#v: %w", messageTypeStr, err)), usedEncoderIndex, nil
+	messageDescriptor, ok := s.registry.FindMessageByName(messageTypeStr)
+	if !ok {
+		return renderErrorAlert(fmt.Errorf("unknown message type %#v", messageTypeStr)), usedEncoderIndex, nil
 	}
-
-	var elements []protoreflect.Message
-	originalDataLength := len(decodedObject)
-	for len(decodedObject) > 0 {
-		// Extract the size of the element.
-		offset := originalDataLength - len(decodedObject)
-		length, lengthLength := varint.ConsumeForward[uint](decodedObject)
-		if lengthLength < 0 {
-			return renderErrorAlert(fmt.Errorf("invalid element length at offset %d", offset)), usedEncoderIndex, nil
-		}
-
-		// Validate the size.
-		decodedObject = decodedObject[lengthLength:]
-		if length > uint(len(decodedObject)) {
-			return renderErrorAlert(fmt.Errorf("length of element at offset %d is %d bytes, which exceeds maximum permitted size of %d bytes", offset, length, len(decodedObject))), usedEncoderIndex, nil
-		}
-
-		// Unmarshal the element.
-		element := messageType.New()
-		if err := proto.Unmarshal(decodedObject[:length], element.Interface()); err != nil {
-			return renderErrorAlert(fmt.Errorf("failed to unmarshal element at offset %d: %w", offset, err)), usedEncoderIndex, nil
-		}
-		elements = append(elements, element)
-		decodedObject = decodedObject[length:]
+	elements, err := model_format.NewDynamicList(messageDescriptor).Unmarshal(decodedObject, o.Value.GetDegree())
+	if err != nil {
+		return renderErrorAlert(err), usedEncoderIndex, nil
 	}
 
 	referenceFormat := o.Value.GetReferenceFormat()
-	mr := newMessageRenderer("../..", &referenceFormat, s.pretty)
+	mr := newMessageRenderer(s.registry, "../..", &referenceFormat, s.pretty)
 	rendered := mr.renderMessageList(model_core.NewMessage(elements, o.Value))
 	return rendered, usedEncoderIndex, mr.observedEncoders
 }

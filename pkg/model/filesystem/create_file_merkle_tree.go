@@ -5,6 +5,8 @@ import (
 	"io"
 	"math"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/encoding/utf8stat"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -16,8 +18,6 @@ import (
 	"github.com/buildbarn/bb-storage/pkg/filesystem"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/buildbarn/go-cdc"
-
-	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 // isAllNullBytes returns true if a byte slice only contains null bytes.
@@ -33,15 +33,24 @@ func isAllNullBytes(chunk []byte) bool {
 	return true
 }
 
+// fileContentsNode retains the sparse flag for parent aggregation while
+// the serialized node is constructed using a builder.
+type fileContentsNode struct {
+	*model_filesystem_pb.FileContentsBuilder
+	sparse bool
+}
+
 // maybeWriteHole writes hole entries if one or more previous chunks
 // only consisted of null bytes.
-func maybeWriteHole[T model_core.ReferenceMetadata](treeBuilder btree.Builder[*model_filesystem_pb.FileContents, T], holeSizeBytes uint64) error {
+func maybeWriteHole[T model_core.ReferenceMetadata](treeBuilder btree.Builder[fileContentsNode, T], holeSizeBytes uint64) error {
 	if holeSizeBytes > 0 {
 		if err := treeBuilder.PushChild(
-			model_core.NewSimplePatchedMessage[T](model_filesystem_pb.FileContents_builder{
-				Hole:           &emptypb.Empty{},
-				TotalSizeBytes: holeSizeBytes,
-			}.Build()),
+			model_core.NewSimplePatchedMessage[T](fileContentsNode{
+				FileContentsBuilder: (&model_filesystem_pb.FileContentsBuilder{}).
+					SetHole((&wellknown.EmptyBuilder{}).Build()).
+					SetTotalSizeBytes(holeSizeBytes),
+				sparse: true,
+			}),
 		); err != nil {
 			return err
 		}
@@ -49,41 +58,23 @@ func maybeWriteHole[T model_core.ReferenceMetadata](treeBuilder btree.Builder[*m
 	return nil
 }
 
-// CreateFileMerkleTree creates a Merkle tree structure that corresponds
-// to the contents of a single file. If a file is small, it stores all
-// of its contents in a single object. If a file is large, it creates a
-// B-tree.
-//
-// Chunking of large files is performed using the MaxCDC algorithm. The
-// resulting B-tree is a Prolly tree. This ensures that minor changes to
-// a file also result in minor changes to the resulting Merkle tree.
-//
-// The file's contents are read through a Peeker. For files that are
-// already stored in memory, cdc.NewBytesPeeker() should be used.
-// Otherwise, a buffered reader should be created by calling
-// FileCreationParameters.NewChunkingReader(). Callers that create
-// Merkle trees of many files sequentially (e.g., when extracting
-// archives) should reuse a single buffered reader by calling Reset() on
-// it, as its buffer is large.
-//
-// TODO: Change this function to support more efficient creation of
-// Merkle trees for sparse files.
-func CreateFileMerkleTree[T model_core.ReferenceMetadata](ctx context.Context, parameters *FileCreationParameters, f cdc.Peeker, capturer FileMerkleTreeCapturer[T]) (model_core.PatchedMessage[*model_filesystem_pb.FileContents, T], error) {
+// CreateFileMerkleTree constructs file contents with their outgoing references.
+func CreateFileMerkleTree[T model_core.ReferenceMetadata](ctx context.Context, parameters *FileCreationParameters, f cdc.Peeker, capturer FileMerkleTreeCapturer[T]) (model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, T], error) {
 	chunkReader := parameters.contentDefinedChunker.NewChunkReader(f)
 	treeBuilder := btree.NewHeightAwareBuilder(
 		btree.NewProllyChunkerFactory[T](
 			parameters.fileContentsListParameters,
-			/* isParent = */ func(contents *model_filesystem_pb.FileContents) bool {
-				return contents.GetList() != nil
+			/* isParent = */ func(contents fileContentsNode) bool {
+				return contents.HasList()
 			},
 		),
-		btree.NewObjectCreatingNodeMerger[*model_filesystem_pb.FileContents, T](
+		btree.NewObjectCreatingNodeMerger[fileContentsNode, T](
 			parameters.fileContentsListEncoder,
 			parameters.referenceFormat,
 			/* parentNodeComputer = */ btree.Capturing(
 				ctx,
 				model_core.CreatedObjectCapturerFunc[T](capturer.CaptureFileContentsList),
-				func(createdObject model_core.Decodable[model_core.MetadataEntry[T]], childNodes model_core.Message[[]*model_filesystem_pb.FileContents, object.LocalReference]) model_core.PatchedMessage[*model_filesystem_pb.FileContents, T] {
+				func(createdObject model_core.Decodable[model_core.MetadataEntry[T]], childNodes model_core.Message[[]fileContentsNode, object.LocalReference]) model_core.PatchedMessage[fileContentsNode, T] {
 					// Compute the total file size to store
 					// in the parent FileContents node.
 					var totalSizeBytes uint64
@@ -94,23 +85,19 @@ func CreateFileMerkleTree[T model_core.ReferenceMetadata](ctx context.Context, p
 						if i > 0 {
 							utf8Stat = utf8stat.Combine(utf8Stat, utf8stat.Stat(childNode.GetUtf8Stat()))
 						}
-						switch childNode.WhichLevel() {
-						case model_filesystem_pb.FileContents_List_case:
-							sparse = sparse || childNode.GetList().GetSparse()
-						case model_filesystem_pb.FileContents_Hole_case:
-							sparse = true
-						}
+						sparse = sparse || childNode.sparse
 					}
 
-					return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[T]) *model_filesystem_pb.FileContents {
-						return model_filesystem_pb.FileContents_builder{
-							List: model_filesystem_pb.FileContents_List_builder{
-								Reference: patcher.AddDecodableReference(createdObject),
-								Sparse:    sparse,
-							}.Build(),
-							TotalSizeBytes: totalSizeBytes,
-							Utf8Stat:       uint64(utf8Stat),
-						}.Build()
+					return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[T]) fileContentsNode {
+						return fileContentsNode{
+							FileContentsBuilder: (&model_filesystem_pb.FileContentsBuilder{}).
+								SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
+									SetReference(patcher.AddDecodableReference(createdObject).Build()).
+									SetSparse(sparse).Build()).
+								SetTotalSizeBytes(totalSizeBytes).
+								SetUtf8Stat(uint64(utf8Stat)),
+							sparse: sparse,
+						}
 					})
 				},
 			),
@@ -122,7 +109,7 @@ func CreateFileMerkleTree[T model_core.ReferenceMetadata](ctx context.Context, p
 	for {
 		// Permit cancelation.
 		if err := util.StatusFromContext(ctx); err != nil {
-			return model_core.PatchedMessage[*model_filesystem_pb.FileContents, T]{}, err
+			return model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, T]{}, err
 		}
 
 		// Read the next chunk of data from the file and create
@@ -134,46 +121,47 @@ func CreateFileMerkleTree[T model_core.ReferenceMetadata](ctx context.Context, p
 				// messages and return the FileContents
 				// message of the file's root.
 				if err := maybeWriteHole(treeBuilder, currentHoleSizeBytes); err != nil {
-					return model_core.PatchedMessage[*model_filesystem_pb.FileContents, T]{}, err
+					return model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, T]{}, err
 				}
-				return treeBuilder.FinalizeSingle()
+				root, err := treeBuilder.FinalizeSingle()
+				return model_core.NewPatchedMessage(root.Message.FileContentsBuilder, root.Patcher), err
 			}
-			return model_core.PatchedMessage[*model_filesystem_pb.FileContents, T]{}, err
+			return model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, T]{}, err
 		}
 		if isAllNullBytes(chunk) {
 			currentHoleSizeBytes += uint64(len(chunk))
 		} else {
 			if err := maybeWriteHole(treeBuilder, currentHoleSizeBytes); err != nil {
-				return model_core.PatchedMessage[*model_filesystem_pb.FileContents, T]{}, err
+				return model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, T]{}, err
 			}
 			currentHoleSizeBytes = 0
 
 			encodedChunk, err := parameters.EncodeChunk(chunk)
 			if err != nil {
-				return model_core.PatchedMessage[*model_filesystem_pb.FileContents, T]{}, err
+				return model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, T]{}, err
 			}
 			chunkMetadata, err := capturer.CaptureChunk(ctx, encodedChunk.Value)
 			if err != nil {
-				return model_core.PatchedMessage[*model_filesystem_pb.FileContents, T]{}, err
+				return model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, T]{}, err
 			}
 
 			// Insert a FileContents message for it into the B-tree.
 			if err := treeBuilder.PushChild(
-				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[T]) *model_filesystem_pb.FileContents {
-					return model_filesystem_pb.FileContents_builder{
-						ChunkReference: model_core_pb.DecodableReference_builder{
-							Reference: patcher.AddReference(model_core.MetadataEntry[T]{
-								LocalReference: encodedChunk.Value.GetLocalReference(),
-								Metadata:       chunkMetadata,
-							}),
-							DecodingParameters: encodedChunk.GetDecodingParameters(),
-						}.Build(),
-						TotalSizeBytes: uint64(len(chunk)),
-						Utf8Stat:       uint64(utf8stat.Compute(chunk)),
-					}.Build()
+				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[T]) fileContentsNode {
+					return fileContentsNode{
+						FileContentsBuilder: (&model_filesystem_pb.FileContentsBuilder{}).
+							SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+								SetReference(patcher.AddReference(model_core.MetadataEntry[T]{
+									LocalReference: encodedChunk.Value.GetLocalReference(),
+									Metadata:       chunkMetadata,
+								}).Build()).
+								SetDecodingParameters(encodedChunk.GetDecodingParameters()).Build()).
+							SetTotalSizeBytes(uint64(len(chunk))).
+							SetUtf8Stat(uint64(utf8stat.Compute(chunk))),
+					}
 				}),
 			); err != nil {
-				return model_core.PatchedMessage[*model_filesystem_pb.FileContents, T]{}, err
+				return model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, T]{}, err
 			}
 		}
 	}
@@ -185,7 +173,7 @@ func CreateFileMerkleTree[T model_core.ReferenceMetadata](ctx context.Context, p
 // file that is provided. Its contents may be re-read when the
 // ObjectContentsWalker is accessed, and it will be released when no
 // more ObjectContentsWalkers for the file exist.
-func CreateChunkDiscardingFileMerkleTree(ctx context.Context, parameters *FileCreationParameters, f filesystem.FileReader) (model_core.PatchedMessage[*model_filesystem_pb.FileContents, dag.ObjectContentsWalker], error) {
+func CreateChunkDiscardingFileMerkleTree(ctx context.Context, parameters *FileCreationParameters, f filesystem.FileReader) (model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, dag.ObjectContentsWalker], error) {
 	fileContents, err := CreateFileMerkleTree(
 		ctx,
 		parameters,
@@ -194,23 +182,25 @@ func CreateChunkDiscardingFileMerkleTree(ctx context.Context, parameters *FileCr
 	)
 	if err != nil {
 		f.Close()
-		return model_core.PatchedMessage[*model_filesystem_pb.FileContents, dag.ObjectContentsWalker]{}, err
+		return model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, dag.ObjectContentsWalker]{}, err
 	}
 
 	if fileContents.Message == nil {
 		// File is empty. Close the file immediately, so that it
 		// doesn't leak.
 		f.Close()
-		return model_core.NewSimplePatchedMessage[dag.ObjectContentsWalker]((*model_filesystem_pb.FileContents)(nil)), nil
+		return model_core.NewSimplePatchedMessage[dag.ObjectContentsWalker]((*model_filesystem_pb.FileContentsBuilder)(nil)), nil
 	}
 
 	var decodingParameters []byte
-	switch fileContents.Message.WhichLevel() {
+	contents := fileContentsView(fileContents.Message)
+	switch contents.WhichLevel() {
 	case model_filesystem_pb.FileContents_List_case:
-		decodingParameters = fileContents.Message.GetList().GetReference().GetDecodingParameters()
+		decodingParameters = contents.GetList().GetReference().GetDecodingParameters()
 	case model_filesystem_pb.FileContents_ChunkReference_case:
-		decodingParameters = fileContents.Message.GetChunkReference().GetDecodingParameters()
+		decodingParameters = contents.GetChunkReference().GetDecodingParameters()
 	case model_filesystem_pb.FileContents_Hole_case:
+		f.Close()
 		return model_core.NewSimplePatchedMessage[dag.ObjectContentsWalker](fileContents.Message), nil
 	default:
 		panic("unknown file contents level")
@@ -225,11 +215,20 @@ func CreateChunkDiscardingFileMerkleTree(ctx context.Context, parameters *FileCr
 					parameters,
 					f,
 					capturedObject.LocalReference,
-					fileContents.Message.GetTotalSizeBytes(),
+					contents.GetTotalSizeBytes(),
 					&capturedObject.Metadata,
 					decodingParameters,
 				)
 			},
 		),
 	), nil
+}
+
+// EmbedFileContentsBuilder prepares file contents for inclusion in a directory entry.
+func EmbedFileContentsBuilder[T model_core.ReferenceMetadata](contents model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, T]) model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], T] {
+	return model_core.BuildPatched(contents)
+}
+
+func fileContentsView(builder *model_filesystem_pb.FileContentsBuilder) model_filesystem_pb.FileContentsView {
+	return protorecord.ToView(builder.Build())
 }

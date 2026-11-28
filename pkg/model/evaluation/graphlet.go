@@ -11,19 +11,18 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// GraphletGetEvaluation is a helper function for obtaining the
-// Evaluation message contained in, or referenced by a Graphlet.
+// GraphletGetEvaluation obtains the evaluation contained in or referenced by a graphlet view.
 func GraphletGetEvaluation[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, *model_evaluation_pb.Evaluation],
-	graphlet model_core.Message[*model_evaluation_pb.Graphlet, TReference],
-) (model_core.Message[*model_evaluation_pb.Evaluation, TReference], error) {
+	reader model_parser.MessageObjectReader[TReference, model_evaluation_pb.EvaluationView],
+	graphlet model_core.Message[model_evaluation_pb.GraphletView, TReference],
+) (model_core.Message[model_evaluation_pb.EvaluationView, TReference], error) {
 	switch graphlet.Message.WhichEvaluation() {
 	case model_evaluation_pb.Graphlet_EvaluationExternal_case:
 		return model_parser.Dereference(ctx, reader, model_core.Nested(graphlet, graphlet.Message.GetEvaluationExternal()))
 	case model_evaluation_pb.Graphlet_EvaluationInline_case:
 		return model_core.Nested(graphlet, graphlet.Message.GetEvaluationInline()), nil
 	default:
-		return model_core.Message[*model_evaluation_pb.Evaluation, TReference]{}, status.Error(codes.InvalidArgument, "Graphlet node has no evaluation")
+		return model_core.Message[model_evaluation_pb.EvaluationView, TReference]{}, status.Error(codes.InvalidArgument, "Graphlet node has no evaluation")
 	}
 }

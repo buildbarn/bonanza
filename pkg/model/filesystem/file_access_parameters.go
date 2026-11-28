@@ -20,21 +20,19 @@ type FileAccessParameters struct {
 	fileContentsListEncoder model_encoding.DeterministicBinaryEncoder
 }
 
-// NewFileAccessParametersFromProto creates an instance of
-// FileAccessParameters that matches the configuration stored in a
-// Protobuf message. This, for example, permits a server to access files
-// that were uploaded by a client.
-func NewFileAccessParametersFromProto(m *model_filesystem_pb.FileAccessParameters, referenceFormat object.ReferenceFormat, binaryEncoderFactory model_encoding.BinaryEncoderFactory) (*FileAccessParameters, error) {
-	if m == nil {
+// NewFileAccessParameters validates the file access parameters
+// and converts them to their native representation.
+func NewFileAccessParameters(m model_filesystem_pb.FileAccessParametersView, referenceFormat object.ReferenceFormat, binaryEncoderFactory model_encoding.BinaryEncoderFactory) (*FileAccessParameters, error) {
+	if !m.IsSet() {
 		return nil, status.Error(codes.InvalidArgument, "No file access parameters provided")
 	}
 
 	maximumObjectSizeBytes := uint32(referenceFormat.GetMaximumObjectSizeBytes())
-	chunkEncoder, err := binaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(m.GetChunkEncoders(), maximumObjectSizeBytes)
+	chunkEncoder, err := binaryEncoderFactory.NewDeterministicBinaryEncoder(m.GetChunkEncoders(), maximumObjectSizeBytes)
 	if err != nil {
 		return nil, util.StatusWrap(err, "Invalid chunk encoder")
 	}
-	fileContentsListEncoder, err := binaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(m.GetFileContentsListEncoders(), maximumObjectSizeBytes)
+	fileContentsListEncoder, err := binaryEncoderFactory.NewDeterministicBinaryEncoder(m.GetFileContentsListEncoders(), maximumObjectSizeBytes)
 	if err != nil {
 		return nil, util.StatusWrap(err, "Invalid file contents list encoder")
 	}

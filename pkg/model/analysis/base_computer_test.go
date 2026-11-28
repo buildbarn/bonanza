@@ -1,15 +1,21 @@
 package analysis_test
 
 import (
+	"bytes"
 	"context"
 	"encoding"
+	"fmt"
+	"reflect"
+	"slices"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_analysis "bonanza.build/pkg/model/analysis"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
+	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
@@ -20,12 +26,10 @@ import (
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/storage/object"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/buildbarn/bb-storage/pkg/util"
+	"github.com/stretchr/testify/require"
 
 	"golang.org/x/sync/semaphore"
-	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/proto"
 
 	"go.uber.org/mock/gomock"
 )
@@ -60,13 +64,7 @@ func newBaseComputerTester(ctrl *gomock.Controller) *baseComputerTester {
 		computer: model_analysis.NewBaseComputer[model_core.CreatedObjectTree, model_core.CreatedObjectTree](
 			parsedObjectPoolIngester,
 			object.SHA256V1ReferenceFormat,
-			util.Must(chunking.NewParametersFromProto(
-				model_chunking_pb.Parameters_builder{
-					MinimumSizeBytes: 32 * 1024,
-					HorizonSizeBytes: 8 * 32 * 1024,
-				}.Build(),
-				object.SHA256V1ReferenceFormat,
-			)),
+			util.Must(chunking.NewParameters(32*1024, 8*32*1024, object.SHA256V1ReferenceFormat)),
 			filePool,
 			executionClient,
 			bzlFileBuiltins,
@@ -102,7 +100,7 @@ func (baseComputerTester) expectCaptureExistingObject(e *MockFileRootEnvironment
 // attributes necessary for creating new directories.
 func (bct *baseComputerTester) expectGetDirectoryCreationParametersObject(t *testing.T, e *MockFileRootEnvironmentForTesting) *gomock.Call {
 	return e.EXPECT().GetDirectoryCreationParametersObject(
-		testutil.EqProto(t, &model_analysis_pb.DirectoryCreationParameters_Key{}),
+		eqKey(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{}),
 	).Return(bct.newDirectoryCreationParameters(), true)
 }
 
@@ -110,14 +108,15 @@ func (bct *baseComputerTester) expectGetDirectoryCreationParametersObject(t *tes
 // creating new directories that analysis functions obtain from
 // DirectoryCreationParameters.
 func (baseComputerTester) newDirectoryCreationParameters() *model_filesystem.DirectoryCreationParameters {
-	return util.Must(model_filesystem.NewDirectoryCreationParametersFromProto(
-		model_filesystem_pb.DirectoryCreationParameters_builder{
-			Access: &model_filesystem_pb.DirectoryAccessParameters{},
-			DirectoriesParameters: model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: 1 << 15,
-				HorizonSizeBytes: 1 << 18,
-			}.Build(),
-		}.Build(),
+	return util.Must(model_filesystem.NewDirectoryCreationParameters(
+		protorecord.ToView(
+			(&model_filesystem_pb.DirectoryCreationParametersBuilder{}).
+				SetAccess((&model_filesystem_pb.DirectoryAccessParametersBuilder{}).Build()).
+				SetDirectoriesParameters((&model_chunking_pb.ParametersBuilder{}).
+					SetMinimumSizeBytes(1<<15).
+					SetHorizonSizeBytes(1<<18).Build()).
+				Build(),
+		),
 		util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
 		model_encoding.NewBinaryEncoderFactory(true),
 	))
@@ -128,7 +127,7 @@ func (baseComputerTester) newDirectoryCreationParameters() *model_filesystem.Dir
 // necessary for creating new files.
 func (bct *baseComputerTester) expectGetFileCreationParametersObject(t *testing.T, e *MockFileRootEnvironmentForTesting) *gomock.Call {
 	return e.EXPECT().GetFileCreationParametersObject(
-		testutil.EqProto(t, &model_analysis_pb.FileCreationParameters_Key{}),
+		eqKey(&model_analysis_pb.FileCreationParameters_KeyBuilder{}),
 	).Return(bct.newFileCreationParameters(), true)
 }
 
@@ -136,18 +135,18 @@ func (bct *baseComputerTester) expectGetFileCreationParametersObject(t *testing.
 // creating new files that analysis functions obtain from
 // FileCreationParameters.
 func (baseComputerTester) newFileCreationParameters() *model_filesystem.FileCreationParameters {
-	return util.Must(model_filesystem.NewFileCreationParametersFromProto(
-		model_filesystem_pb.FileCreationParameters_builder{
-			Access: &model_filesystem_pb.FileAccessParameters{},
-			ChunkParameters: model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: 1 << 16,
-				HorizonSizeBytes: 1 << 19,
-			}.Build(),
-			FileContentsListParameters: model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: 1 << 16,
-				HorizonSizeBytes: 8 << 16,
-			}.Build(),
-		}.Build(),
+	return util.Must(model_filesystem.NewFileCreationParameters(
+		protorecord.ToView(
+			(&model_filesystem_pb.FileCreationParametersBuilder{}).
+				SetAccess((&model_filesystem_pb.FileAccessParametersBuilder{}).Build()).
+				SetChunkParameters((&model_chunking_pb.ParametersBuilder{}).
+					SetMinimumSizeBytes(1<<16).
+					SetHorizonSizeBytes(1<<19).Build()).
+				SetFileContentsListParameters((&model_chunking_pb.ParametersBuilder{}).
+					SetMinimumSizeBytes(1<<16).
+					SetHorizonSizeBytes(8<<16).Build()).
+				Build(),
+		),
 		util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
 		model_encoding.NewBinaryEncoderFactory(true),
 	))
@@ -158,7 +157,7 @@ func (baseComputerTester) newFileCreationParameters() *model_filesystem.FileCrea
 // necessary for reading existing files.
 func (bct *baseComputerTester) expectGetFileAccessParametersObject(t *testing.T, e *MockFileRootEnvironmentForTesting) *gomock.Call {
 	return e.EXPECT().GetFileAccessParametersObject(
-		testutil.EqProto(t, &model_analysis_pb.FileAccessParameters_Key{}),
+		eqKey(&model_analysis_pb.FileAccessParameters_KeyBuilder{}),
 	).Return(bct.newFileReader(), true)
 }
 
@@ -183,7 +182,9 @@ func (bct *baseComputerTester) newFileReader() *model_filesystem.FileReader[mode
 // analysis function requests it.
 func (bct *baseComputerTester) newAnalysisEncoders() *model_analysis.Encoders[model_core.CreatedObjectTree] {
 	return util.Must(bct.computer.ComputeAnalysisEncodersObject(
-		model_core.NewSimpleMessage[model_core.CreatedObjectTree](&model_analysis_pb.AnalysisEncoders_Value{}),
+		model_core.NewSimpleMessage[model_core.CreatedObjectTree](
+			testBuilderView[model_analysis_pb.AnalysisEncoders_ValueView](&model_analysis_pb.AnalysisEncoders_ValueBuilder{}),
+		),
 	))
 }
 
@@ -192,9 +193,11 @@ func (bct *baseComputerTester) newAnalysisEncoders() *model_analysis.Encoders[mo
 // analysis function requests it.
 func (bct *baseComputerTester) newStarlarkValueEncoders() *model_analysis.StarlarkValueEncoders[model_core.CreatedObjectTree] {
 	return util.Must(bct.computer.ComputeStarlarkValueEncodersObject(
-		model_core.NewSimpleMessage[model_core.CreatedObjectTree](model_analysis_pb.StarlarkValueEncoders_Value_builder{
-			FileAccessParameters: &model_filesystem_pb.FileAccessParameters{},
-		}.Build()),
+		model_core.NewSimpleMessage[model_core.CreatedObjectTree](
+			testBuilderView[model_analysis_pb.StarlarkValueEncoders_ValueView](
+				(&model_analysis_pb.StarlarkValueEncoders_ValueBuilder{}).SetFileAccessParameters((&model_filesystem_pb.FileAccessParametersBuilder{}).Build()),
+			),
+		),
 	))
 }
 
@@ -202,38 +205,33 @@ func (bct *baseComputerTester) newStarlarkValueEncoders() *model_analysis.Starla
 // that the analysis function needs read access to directories.
 func (bct *baseComputerTester) expectGetDirectoryAccessParametersObject(t *testing.T, e *MockFileRootEnvironmentForTesting) *gomock.Call {
 	return e.EXPECT().GetDirectoryAccessParametersObject(
-		testutil.EqProto(t, &model_analysis_pb.DirectoryAccessParameters_Key{}),
+		eqKey(&model_analysis_pb.DirectoryAccessParameters_KeyBuilder{}),
 	).Return(&model_analysis.DirectoryReaders[model_core.CreatedObjectTree]{
 		DirectoryEntries: model_parser.LookupParsedObjectReader(
 			bct.parsedObjectPoolIngester,
-			model_parser.NewProtoListObjectParser[model_core.CreatedObjectTree, model_filesystem_pb.DirectoryEntry](),
+			model_parser.NewProtoListObjectParser[model_core.CreatedObjectTree, model_filesystem_pb.DirectoryEntryView](),
 		),
 	}, true)
-}
-
-// requireEqualPatchedMessage can be called by tests to validate that an
-// analysis function returns the right response.
-func requireEqualPatchedMessage[TMessage proto.Message](
-	t *testing.T,
-	wantBuilder func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) TMessage,
-	got model_core.PatchedMessage[TMessage, model_core.CreatedObjectTree],
-) {
-	t.Helper()
-	want := model_core.MustBuildPatchedMessage(wantBuilder)
-	if !model_core.PatchedMessagesEqual(want, got) {
-		t.Fatalf("Not equal:\nWant:\n\n%s\n\nGot:\n\n%s", protojson.Format(want.Message), protojson.Format(got.Message))
-	}
 }
 
 // newMessage creates a new message as part of tests.
 func newMessage[TMessage any](
 	builder func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) TMessage,
 ) model_core.Message[TMessage, model_core.CreatedObjectTree] {
-	m, metadata := model_core.MustBuildPatchedMessage(builder).SortAndSetReferences()
+	// Builders are retained, so that tests can embed them in
+	// other messages.
+	m := model_core.MustBuildPatchedMessage(builder)
+	_, metadata := m.Patcher.SortAndSetReferences()
 	return model_core.NewMessage(
 		m.Message,
 		object.OutgoingReferencesList[model_core.CreatedObjectTree](metadata),
 	)
+}
+
+func newBuilderView[TView any, TViewPtr model_format.ViewParser[TView], TBuilder protorecord.MessageBuilder](
+	builder func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) TBuilder,
+) model_core.Message[TView, model_core.CreatedObjectTree] {
+	return testMessageBuilderView[TView, TViewPtr](newMessage(builder))
 }
 
 // newMessage creates a new storage object as part of tests.
@@ -254,14 +252,13 @@ func newObject(
 func attachObject(
 	parentPatcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree],
 	createdObject model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]],
-) *model_core_pb.DecodableReference {
-	return model_core_pb.DecodableReference_builder{
-		Reference: parentPatcher.AddReference(model_core.MetadataEntry[model_core.CreatedObjectTree]{
+) *model_core_pb.DecodableReferenceBuilder {
+	return (&model_core_pb.DecodableReferenceBuilder{}).
+		SetReference(parentPatcher.AddReference(model_core.MetadataEntry[model_core.CreatedObjectTree]{
 			LocalReference: createdObject.Value.GetLocalReference(),
 			Metadata:       model_core.CreatedObjectTree(createdObject.Value),
-		}),
-		DecodingParameters: createdObject.GetDecodingParameters(),
-	}.Build()
+		}).Build()).
+		SetDecodingParameters(createdObject.GetDecodingParameters())
 }
 
 // createdObjectReader is used by baseComputerTester to configure
@@ -273,35 +270,125 @@ func (createdObjectReader) ReadObject(ctx context.Context, reference model_core.
 	return model_core.NewMessage(reference.GetPayload(), object.OutgoingReferencesList[model_core.CreatedObjectTree](reference.Metadata)), nil
 }
 
-type patchedMessageMatcher[TMessage proto.Message] struct {
-	want model_core.PatchedMessage[TMessage, model_core.CreatedObjectTree]
+// keyMatcher matches the type and serialized contents of a key builder.
+type keyMatcher struct {
+	want protorecord.MessageBuilder
 }
 
-var _ gomock.Matcher = patchedMessageMatcher[proto.Message]{}
-
-func eqPatchedMessage[TMessage proto.Message](
-	builder func(childPatcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) TMessage,
-) gomock.Matcher {
-	return patchedMessageMatcher[TMessage]{
-		want: model_core.MustBuildPatchedMessage(builder),
-	}
+func eqKey(want protorecord.MessageBuilder) gomock.Matcher {
+	return keyMatcher{want: want}
 }
 
-func (m patchedMessageMatcher[TMessage]) Matches(got any) bool {
-	gotMessage, ok := got.(model_core.PatchedMessage[TMessage, model_core.CreatedObjectTree])
-	return ok && model_core.PatchedMessagesEqual(m.want, gotMessage)
+func (m keyMatcher) Matches(got any) bool {
+	gotBuilder, ok := got.(protorecord.MessageBuilder)
+	return ok && reflect.TypeOf(gotBuilder) == reflect.TypeOf(m.want) &&
+		bytes.Equal(protorecord.Marshal(gotBuilder), protorecord.Marshal(m.want))
 }
 
-func (m patchedMessageMatcher[TMessage]) String() string {
-	return protojson.Format(m.want.Message)
+func (m keyMatcher) String() string {
+	return fmt.Sprintf("%T with serialized contents %x", m.want, protorecord.Marshal(m.want))
 }
 
 // newTestTargetVariant creates a TargetVariant message that only
 // contains aspects. If no aspects are provided, nil is returned, as is
 // required for keys of analysis functions.
-func newTestTargetVariant(aspects []*model_starlark_pb.AppliedAspect) *model_starlark_pb.TargetVariant {
+func newTestTargetVariant(aspects []*model_starlark_pb.AppliedAspectBuilder) *model_starlark_pb.TargetVariantBuilder {
 	if len(aspects) == 0 {
 		return nil
 	}
-	return model_starlark_pb.TargetVariant_builder{Aspects: aspects}.Build()
+	variant := &model_starlark_pb.TargetVariantBuilder{}
+	for _, aspect := range aspects {
+		variant.AddAspects(aspect.Build())
+	}
+	return variant
+}
+
+func testMessageBuilderView[TView any, TViewPtr model_format.ViewParser[TView], TBuilder protorecord.MessageBuilder, TReference any](m model_core.Message[TBuilder, TReference]) model_core.Message[TView, TReference] {
+	if !m.IsSet() {
+		return model_core.Message[TView, TReference]{}
+	}
+	return model_core.Nested(m, testBuilderView[TView, TViewPtr](m.Message))
+}
+
+func testBuilderView[TView any, TViewPtr model_format.ViewParser[TView]](builder protorecord.MessageBuilder) TView {
+	return util.Must(protorecord.Parse[TView, TViewPtr](protorecord.Marshal(builder), protorecord.UnknownLinkTableSize))
+}
+
+func addTestProtoMessages[TBuilder any, TMessage protorecord.MessageBuilder, TValue any](builder TBuilder, messages []TMessage, add func(TBuilder, TValue) TBuilder) TBuilder {
+	for _, message := range messages {
+		if b, ok := any(message).(interface{ Build() TValue }); ok {
+			add(builder, b.Build())
+		} else {
+			add(builder, any(message).(TValue))
+		}
+	}
+	return builder
+}
+
+type patchedBuilderMatcher struct {
+	want model_core.PatchedMessage[protorecord.MessageBuilder, model_core.CreatedObjectTree]
+}
+
+func eqPatchedBuilder[TBuilder protorecord.MessageBuilder](builder func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) TBuilder) gomock.Matcher {
+	want := model_core.MustBuildPatchedMessage(builder)
+	return patchedBuilderMatcher{want: model_core.NewPatchedMessage[protorecord.MessageBuilder](want.Message, want.Patcher)}
+}
+
+func (m patchedBuilderMatcher) Matches(got any) bool {
+	value := reflect.ValueOf(got)
+	if value.Kind() != reflect.Struct {
+		return false
+	}
+	builder, ok := value.FieldByName("Message").Interface().(protorecord.MessageBuilder)
+	if !ok {
+		return false
+	}
+	patcher, ok := value.FieldByName("Patcher").Interface().(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree])
+	if !ok {
+		return false
+	}
+	wantReferences, _ := m.want.Patcher.SortAndSetReferences()
+	gotReferences, _ := patcher.SortAndSetReferences()
+	return slices.Equal(wantReferences, gotReferences) &&
+		bytes.Equal(protorecord.Marshal(m.want.Message), protorecord.Marshal(builder))
+}
+
+func (m patchedBuilderMatcher) String() string {
+	return fmt.Sprintf("%T with serialized contents %x", m.want.Message, protorecord.Marshal(m.want.Message))
+}
+
+func requireEqualPatchedBuilders[TWant, TGot protorecord.MessageBuilder](
+	t *testing.T,
+	wantBuilder func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) TWant,
+	got model_core.PatchedMessage[TGot, model_core.CreatedObjectTree],
+) {
+	t.Helper()
+	want := model_core.MustBuildPatchedMessage(wantBuilder)
+	wantReferences, _ := want.Patcher.SortAndSetReferences()
+	gotReferences, _ := got.Patcher.SortAndSetReferences()
+	require.True(t, slices.Equal(wantReferences, gotReferences), "wanted outgoing references %v, got %v", wantReferences, gotReferences)
+	requireEqualBuilders(t, want.Message, got.Message)
+}
+
+func addTestFields[TBuilder, TField, TValue any](builder TBuilder, fields []TField, add func(TBuilder, TValue) TBuilder) TBuilder {
+	for _, field := range fields {
+		// Builders of message fields are built before being
+		// added.
+		if b, ok := any(field).(interface{ Build() TValue }); ok {
+			add(builder, b.Build())
+		} else {
+			add(builder, any(field).(TValue))
+		}
+	}
+	return builder
+}
+
+func requireEqualBuilders(t *testing.T, want, got protorecord.MessageBuilder) {
+	t.Helper()
+	require.Equal(t, protorecord.Marshal(want), protorecord.Marshal(got))
+}
+
+func requireEqualBuilderView(t *testing.T, want protorecord.MessageBuilder, got interface{ Raw() []byte }) {
+	t.Helper()
+	require.Equal(t, protorecord.Marshal(want), got.Raw())
 }

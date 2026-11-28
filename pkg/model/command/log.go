@@ -2,8 +2,7 @@ package command
 
 import (
 	"context"
-	"slices"
-	"strings"
+	"sort"
 
 	model_core "bonanza.build/pkg/model/core"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
@@ -26,20 +25,20 @@ const (
 // command. As logs are required to be sorted by name, a binary search
 // is performed. If the log is not present, an unset message is
 // returned.
-func GetLog[TReference any](outputs model_core.Message[*model_command_pb.Outputs, TReference], name string) model_core.Message[*model_command_pb.Log, TReference] {
+func GetLog[TReference any](outputs model_core.Message[model_command_pb.OutputsView, TReference], name string) model_core.Message[model_command_pb.LogView, TReference] {
 	logs := outputs.Message.GetLogs()
-	if i, ok := slices.BinarySearchFunc(logs, name, func(log *model_command_pb.Log, name string) int {
-		return strings.Compare(log.GetName(), name)
-	}); ok {
-		return model_core.Nested(outputs, logs[i])
+	if i := sort.Search(logs.Len(), func(i int) bool {
+		return logs.At(i).GetName() >= name
+	}); i < logs.Len() && logs.At(i).GetName() == name {
+		return model_core.Nested(outputs, logs.At(i))
 	}
-	return model_core.Message[*model_command_pb.Log, TReference]{}
+	return model_core.Message[model_command_pb.LogView, TReference]{}
 }
 
 // ReadLog reads the full contents of a log. An error is returned if
 // the size of the log exceeds the provided maximum.
-func ReadLog[TReference object.BasicReference](ctx context.Context, fileReader *model_filesystem.FileReader[TReference], log model_core.Message[*model_command_pb.Log, TReference], maximumSizeBytes uint64) ([]byte, error) {
-	entry, err := model_filesystem.NewFileContentsEntryFromProto(model_core.Nested(log, log.Message.GetContents()))
+func ReadLog[TReference object.BasicReference](ctx context.Context, fileReader *model_filesystem.FileReader[TReference], log model_core.Message[model_command_pb.LogView, TReference], maximumSizeBytes uint64) ([]byte, error) {
+	entry, err := model_filesystem.NewFileContentsEntry(model_core.Nested(log, log.Message.GetContents()))
 	if err != nil {
 		return nil, util.StatusWrap(err, "Invalid contents")
 	}
@@ -49,7 +48,7 @@ func ReadLog[TReference object.BasicReference](ctx context.Context, fileReader *
 // ReadLogByName is a helper function for reading the full contents of
 // a log having a given name from the outputs of a command. An error is
 // returned if the log is not present.
-func ReadLogByName[TReference object.BasicReference](ctx context.Context, fileReader *model_filesystem.FileReader[TReference], outputs model_core.Message[*model_command_pb.Outputs, TReference], name string, maximumSizeBytes uint64) ([]byte, error) {
+func ReadLogByName[TReference object.BasicReference](ctx context.Context, fileReader *model_filesystem.FileReader[TReference], outputs model_core.Message[model_command_pb.OutputsView, TReference], name string, maximumSizeBytes uint64) ([]byte, error) {
 	log := GetLog(outputs, name)
 	if !log.IsSet() {
 		return nil, status.Errorf(codes.NotFound, "Outputs do not contain log %#v", name)
@@ -62,7 +61,7 @@ func ReadLogByName[TReference object.BasicReference](ctx context.Context, fileRe
 // in cases where the absence of a log should not be treated as an
 // error, such as when the command failed to launch, causing standard
 // output and standard error not to be captured.
-func MaybeReadLogByName[TReference object.BasicReference](ctx context.Context, fileReader *model_filesystem.FileReader[TReference], outputs model_core.Message[*model_command_pb.Outputs, TReference], name string, maximumSizeBytes uint64) ([]byte, error) {
+func MaybeReadLogByName[TReference object.BasicReference](ctx context.Context, fileReader *model_filesystem.FileReader[TReference], outputs model_core.Message[model_command_pb.OutputsView, TReference], name string, maximumSizeBytes uint64) ([]byte, error) {
 	log := GetLog(outputs, name)
 	if !log.IsSet() {
 		return nil, nil
@@ -70,7 +69,7 @@ func MaybeReadLogByName[TReference object.BasicReference](ctx context.Context, f
 	return readLog(ctx, fileReader, log, name, maximumSizeBytes)
 }
 
-func readLog[TReference object.BasicReference](ctx context.Context, fileReader *model_filesystem.FileReader[TReference], log model_core.Message[*model_command_pb.Log, TReference], name string, maximumSizeBytes uint64) ([]byte, error) {
+func readLog[TReference object.BasicReference](ctx context.Context, fileReader *model_filesystem.FileReader[TReference], log model_core.Message[model_command_pb.LogView, TReference], name string, maximumSizeBytes uint64) ([]byte, error) {
 	data, err := ReadLog(ctx, fileReader, log, maximumSizeBytes)
 	if err != nil {
 		return nil, util.StatusWrapf(err, "Failed to read log %#v", name)

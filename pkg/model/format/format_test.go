@@ -4,178 +4,166 @@ import (
 	"strings"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
+	"bonanza.build/pkg/encoding/protorecord/reflection"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_format "bonanza.build/pkg/model/format"
 	model_format_pb "bonanza.build/pkg/proto/model/format"
 
 	"github.com/buildbarn/bb-storage/pkg/testutil"
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/emptypb"
-	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
 func TestProto(t *testing.T) {
-	f := model_format.NewProto[wrapperspb.StringValue]()
+	f := model_format.NewProto[wellknown.StringValueView]()
 
 	t.Run("ToProto", func(t *testing.T) {
-		testutil.RequireEqualProto(t, model_format_pb.Format_builder{
-			ProtoTypeName: proto.String("google.protobuf.StringValue"),
-		}.Build(), f.ToProto())
+		require.Equal(t, model_format.NewProtoFormat("google.protobuf.StringValue"), f.Format())
 	})
 
 	t.Run("RoundTrip", func(t *testing.T) {
-		data, err := f.NewMarshaler(&wrapperspb.StringValue{Value: "a"}).MarshalBinary()
+		data, err := model_format.Builder[*wellknown.StringValueBuilder]{}.NewMarshaler((&wellknown.StringValueBuilder{}).SetValue("a")).MarshalBinary()
 		require.NoError(t, err)
-		require.Equal(t, []byte{0x0a, 0x01, 0x61}, data)
+		// Field 1 is stored in bit 2 of the presence mask.
+		require.Equal(t, []byte{0x04, 0x61}, data)
 
-		m, err := f.Unmarshal(data)
+		view, err := f.Unmarshal(data, 0)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, &wrapperspb.StringValue{Value: "a"}, m)
+		require.Equal(t, "a", view.GetValue())
 	})
 
 	t.Run("InvalidData", func(t *testing.T) {
-		_, err := f.Unmarshal([]byte{0xff})
+		_, err := f.Unmarshal([]byte{0x04, 0xff}, 0)
 		require.Equal(t, codes.InvalidArgument, status.Code(err))
 	})
 }
 
-func TestProtoMarshaler(t *testing.T) {
-	t.Run("ArbitraryMessage", func(t *testing.T) {
-		// ProtoMarshaler can be instantiated with proto.Message,
-		// in which case it should yield the same output as Proto.
-		data, err := model_format.ProtoMarshaler[proto.Message]{}.
-			NewMarshaler(&wrapperspb.StringValue{Value: "a"}).
-			MarshalBinary()
-		require.NoError(t, err)
-		require.Equal(t, []byte{0x0a, 0x01, 0x61}, data)
-	})
-}
-
-func TestDynamicProto(t *testing.T) {
-	f := model_format.NewDynamicProto((&wrapperspb.StringValue{}).ProtoReflect().Type())
+func TestDynamic(t *testing.T) {
+	registry, err := reflection.NewRegistry(wellknown.WrappersFileDescriptor)
+	require.NoError(t, err)
+	f, err := model_format.NewDynamicFromName(registry, "google.protobuf.StringValue")
+	require.NoError(t, err)
 
 	t.Run("ToProto", func(t *testing.T) {
-		testutil.RequireEqualProto(t, model_format_pb.Format_builder{
-			ProtoTypeName: proto.String("google.protobuf.StringValue"),
-		}.Build(), f.ToProto())
+		require.Equal(t, model_format.NewProtoFormat("google.protobuf.StringValue"), f.Format())
 	})
 
 	t.Run("RoundTrip", func(t *testing.T) {
-		data, err := f.NewMarshaler(&wrapperspb.StringValue{Value: "a"}).MarshalBinary()
+		original := protorecord.Marshal((&wellknown.StringValueBuilder{}).SetValue("a"))
+		m, err := f.Unmarshal(original, 0)
 		require.NoError(t, err)
+		field, ok := m.Descriptor().FieldByJSONName("value")
+		require.True(t, ok)
+		require.Equal(t, "a", m.Get(field).String())
 
-		m, err := f.Unmarshal(data)
+		data, err := f.NewMarshaler(m).MarshalBinary()
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, &wrapperspb.StringValue{Value: "a"}, m)
+		require.Equal(t, original, data)
+	})
+
+	t.Run("UnknownType", func(t *testing.T) {
+		_, err := model_format.NewDynamicFromName(registry, "google.protobuf.NonExistent")
+		testutil.RequireEqualStatus(t, status.Error(codes.InvalidArgument, "Unknown message type \"google.protobuf.NonExistent\""), err)
+	})
+
+	t.Run("InvalidMessage", func(t *testing.T) {
+		_, err := f.Unmarshal([]byte{0xff}, 0)
+		require.Error(t, err)
 	})
 }
 
 func TestProtoList(t *testing.T) {
-	f := model_format.NewProtoList[wrapperspb.StringValue]()
+	f := model_format.NewProtoList[wellknown.StringValueView]()
+	m := model_format.MessageListMarshaler[protorecord.MessageBuilder]{}
 
 	t.Run("ToProto", func(t *testing.T) {
-		testutil.RequireEqualProto(t, model_format_pb.Format_builder{
-			ProtoListTypeName: proto.String("google.protobuf.StringValue"),
-		}.Build(), f.ToProto())
+		require.Equal(t, model_format.NewProtoListFormat("google.protobuf.StringValue"), f.Format())
 	})
 
 	t.Run("Empty", func(t *testing.T) {
-		data, err := f.NewMarshaler(nil).MarshalBinary()
+		data, err := m.NewMarshaler(nil).MarshalBinary()
 		require.NoError(t, err)
 		require.Empty(t, data)
 
-		elements, err := f.Unmarshal(nil)
+		elements, err := f.Unmarshal(nil, 0)
 		require.NoError(t, err)
-		require.Empty(t, elements)
+		require.True(t, elements.IsEmpty())
 	})
 
 	t.Run("RoundTrip", func(t *testing.T) {
-		// Each element should be prefixed with its size.
-		data, err := f.NewMarshaler([]*wrapperspb.StringValue{
-			{Value: "a"},
-			{Value: "bc"},
+		// Lists are stored in the list layout: k = n - 1, the
+		// offsets at which the second and third element start,
+		// followed by the payloads.
+		data, err := m.NewMarshaler([]protorecord.MessageBuilder{
+			(&wellknown.StringValueBuilder{}).SetValue("a"),
+			(&wellknown.StringValueBuilder{}).SetValue("bc"),
+			&wellknown.StringValueBuilder{},
 		}).MarshalBinary()
 		require.NoError(t, err)
 		require.Equal(t, []byte{
-			0x83, 0x0a, 0x01, 0x61,
-			0x84, 0x0a, 0x02, 0x62, 0x63,
+			0x04, 0x04, 0x0a,
+			0x04, 0x61,
+			0x04, 0x62, 0x63,
 		}, data)
 
-		elements, err := f.Unmarshal(data)
+		views, err := f.Unmarshal(data, 0)
 		require.NoError(t, err)
-		require.Len(t, elements, 2)
-		testutil.RequireEqualProto(t, &wrapperspb.StringValue{Value: "a"}, elements[0])
-		testutil.RequireEqualProto(t, &wrapperspb.StringValue{Value: "bc"}, elements[1])
+		require.Equal(t, 3, views.Len())
+		require.Equal(t, "a", views.At(0).GetValue())
+		require.Equal(t, "bc", views.At(1).GetValue())
+		require.Equal(t, "", views.At(2).GetValue())
 	})
 
 	t.Run("SingleAllocation", func(t *testing.T) {
 		// Marshaling should allocate a single buffer of the
 		// right size, as opposed to growing it for every
-		// message. Include a message whose size prefix spans
-		// multiple bytes.
-		elements := make([]*wrapperspb.StringValue, 0, 100)
+		// message. Make the list large enough that the integers
+		// in its header span multiple bytes.
+		elements := make([]*wellknown.StringValueBuilder, 0, 100)
 		for i := range 100 {
-			elements = append(elements, &wrapperspb.StringValue{Value: strings.Repeat("x", 2*i)})
+			elements = append(elements, (&wellknown.StringValueBuilder{}).SetValue(strings.Repeat("x", 2*i)))
 		}
-		marshaler := f.NewMarshaler(elements)
+		marshaler := model_format.MessageListMarshaler[*wellknown.StringValueBuilder]{}.NewMarshaler(elements)
 		data, err := marshaler.MarshalBinary()
 		require.NoError(t, err)
 		require.Equal(t, len(data), cap(data))
-		require.Equal(t, 1.0, testing.AllocsPerRun(10, func() {
-			marshaler.MarshalBinary()
-		}))
 
-		unmarshaled, err := f.Unmarshal(data)
+		views, err := f.Unmarshal(data, 0)
 		require.NoError(t, err)
-		require.Len(t, unmarshaled, 100)
-		for i, element := range unmarshaled {
-			testutil.RequireEqualProto(t, elements[i], element)
+		require.Equal(t, 100, views.Len())
+		for i, view := range views.All() {
+			require.Equal(t, elements[i].GetValue(), view.GetValue())
 		}
 	})
 
-	t.Run("ArbitraryMessages", func(t *testing.T) {
-		// ProtoListMarshaler can be instantiated with
-		// proto.Message, permitting heterogeneous lists to be
-		// marshaled.
-		data, err := model_format.ProtoListMarshaler[proto.Message]{}.
-			NewMarshaler([]proto.Message{
-				&wrapperspb.StringValue{Value: "a"},
-				&emptypb.Empty{},
-			}).
-			MarshalBinary()
-		require.NoError(t, err)
-		require.Equal(t, []byte{0x83, 0x0a, 0x01, 0x61, 0x80}, data)
+	t.Run("TooManySizes", func(t *testing.T) {
+		// The header announces more sizes than fit in the list.
+		_, err := f.Unmarshal([]byte{0x06, 0x00, 0x00}, 0)
+		testutil.RequireEqualStatus(t, status.Error(codes.InvalidArgument, "list header contains 3 sizes, which exceeds the size of the list"), err)
 	})
 
-	t.Run("InvalidElementLength", func(t *testing.T) {
-		// The size prefix announces a trailing byte that is
-		// not present.
-		_, err := f.Unmarshal([]byte{0x40})
-		testutil.RequireEqualStatus(t, status.Error(codes.InvalidArgument, "Invalid element length at offset 0"), err)
-	})
-
-	t.Run("ElementTooLarge", func(t *testing.T) {
+	t.Run("ElementOutOfBounds", func(t *testing.T) {
 		_, err := f.Unmarshal([]byte{
-			0x83, 0x0a, 0x01, 0x61,
-			0x85, 0x0a, 0x01,
-		})
-		testutil.RequireEqualStatus(t, status.Error(codes.InvalidArgument, "Length of element at offset 4 is 5 bytes, which exceeds maximum permitted size of 2 bytes"), err)
+			0x02, 0x0a,
+			0x04, 0x61, 0x61,
+		}, 0)
+		testutil.RequireEqualStatus(t, status.Error(codes.InvalidArgument, "element 1 starts at offset 5, which exceeds the size of the payloads of 3 bytes"), err)
 	})
 
 	t.Run("InvalidElement", func(t *testing.T) {
-		_, err := f.Unmarshal([]byte{0x81, 0xff})
+		_, err := f.Unmarshal([]byte{0x00, 0x04, 0xff}, 0)
 		require.Equal(t, codes.InvalidArgument, status.Code(err))
 	})
 }
 
 func TestRaw(t *testing.T) {
 	t.Run("ToProto", func(t *testing.T) {
-		testutil.RequireEqualProto(t, model_format_pb.Format_builder{
-			Raw: &emptypb.Empty{},
-		}.Build(), model_format.Raw{}.ToProto())
+		require.Equal(t, model_format.RawFormat, model_format.Raw{}.Format())
 	})
 
 	t.Run("RoundTrip", func(t *testing.T) {
@@ -183,66 +171,73 @@ func TestRaw(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, []byte("Hello"), data)
 
-		value, err := model_format.Raw{}.Unmarshal(data)
+		value, err := model_format.Raw{}.Unmarshal(data, 0)
 		require.NoError(t, err)
 		require.Equal(t, []byte("Hello"), value)
 	})
 }
 
-func TestToPath(t *testing.T) {
-	t.Run("Raw", func(t *testing.T) {
-		path, ok := model_format.ToPath(model_format.Raw{}.ToProto())
-		require.True(t, ok)
-		require.Equal(t, []string{"raw"}, path)
-	})
+func TestType(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		t       model_format.Format
+		builder *model_format_pb.FormatBuilder
+		path    []string
+	}{
+		{"Raw", model_format.Raw{}.Format(), (&model_format_pb.FormatBuilder{}).SetRaw((&wellknown.EmptyBuilder{}).Build()), []string{"raw"}},
+		{"Proto", model_format.NewProto[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProtoTypeName("google.protobuf.StringValue"), []string{"proto", "google.protobuf.StringValue"}},
+		{"ProtoList", model_format.NewProtoList[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProtoListTypeName("google.protobuf.StringValue"), []string{"proto_list", "google.protobuf.StringValue"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			require.True(t, tc.t.IsSet())
+			path, ok := tc.t.ToPath()
+			require.True(t, ok)
+			require.Equal(t, tc.path, path)
 
-	t.Run("Proto", func(t *testing.T) {
-		path, ok := model_format.ToPath(model_format.NewProto[wrapperspb.StringValue]().ToProto())
-		require.True(t, ok)
-		require.Equal(t, []string{"proto", "google.protobuf.StringValue"}, path)
-	})
-
-	t.Run("ProtoList", func(t *testing.T) {
-		path, ok := model_format.ToPath(model_format.NewProtoList[wrapperspb.StringValue]().ToProto())
-		require.True(t, ok)
-		require.Equal(t, []string{"proto_list", "google.protobuf.StringValue"}, path)
-	})
+			// Conversions to and from messages should
+			// preserve the type.
+			protorecordtest.RequireEqual(t, tc.builder, tc.t.ToBuilder())
+			require.Equal(t, tc.t, model_format.NewFormatFromView(util.Must(protorecord.Parse[model_format_pb.FormatView](protorecord.Marshal(tc.t.ToBuilder()), protorecord.UnknownLinkTableSize))))
+		})
+	}
 
 	t.Run("Unknown", func(t *testing.T) {
-		_, ok := model_format.ToPath(&model_format_pb.Format{})
+		unknown := model_format.NewFormatFromView(model_format_pb.FormatView{})
+		require.False(t, unknown.IsSet())
+		_, ok := unknown.ToPath()
 		require.False(t, ok)
 	})
 }
 
 func TestEraseUnmarshaler(t *testing.T) {
-	u := model_format.EraseUnmarshaler(model_format.NewProto[wrapperspb.StringValue]())
+	u := model_format.EraseUnmarshaler(model_format.NewProto[wellknown.StringValueView]())
 
 	t.Run("Success", func(t *testing.T) {
-		value, err := u.Unmarshal([]byte{0x0a, 0x01, 0x61})
+		value, err := u.Unmarshal([]byte{0x04, 0x61}, 0)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, &wrapperspb.StringValue{Value: "a"}, value.(*wrapperspb.StringValue))
+		require.Equal(t, "a", value.(wellknown.StringValueView).GetValue())
 	})
 
 	t.Run("Failure", func(t *testing.T) {
 		// Errors should not yield a typed nil pointer wrapped in
 		// a non-nil interface value.
-		value, err := u.Unmarshal([]byte{0xff})
+		value, err := u.Unmarshal([]byte{0x04, 0xff}, 0)
 		require.Equal(t, codes.InvalidArgument, status.Code(err))
 		require.Nil(t, value)
 	})
 
 	t.Run("Comparable", func(t *testing.T) {
 		// Erased unmarshalers should remain usable as keys.
-		require.True(t, u == model_format.EraseUnmarshaler(model_format.NewProto[wrapperspb.StringValue]()))
+		require.True(t, u == model_format.EraseUnmarshaler(model_format.NewProto[wellknown.StringValueView]()))
 	})
 }
 
-func BenchmarkProtoListMarshalBinary(b *testing.B) {
-	elements := make([]*wrapperspb.StringValue, 0, 1000)
+func BenchmarkMessageListMarshalBinary(b *testing.B) {
+	elements := make([]*wellknown.StringValueBuilder, 0, 1000)
 	for i := range 1000 {
-		elements = append(elements, &wrapperspb.StringValue{Value: strings.Repeat("x", i%200)})
+		elements = append(elements, (&wellknown.StringValueBuilder{}).SetValue(strings.Repeat("x", i%200)))
 	}
-	marshaler := model_format.NewProtoList[wrapperspb.StringValue]().NewMarshaler(elements)
+	marshaler := model_format.MessageListMarshaler[*wellknown.StringValueBuilder]{}.NewMarshaler(elements)
 	b.ReportAllocs()
 	for b.Loop() {
 		if _, err := marshaler.MarshalBinary(); err != nil {

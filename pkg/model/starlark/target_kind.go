@@ -12,7 +12,7 @@ import (
 // query --output=label_kind" and matched by the kind() query function.
 // Examples include "cc_library rule", "source file" and "generated
 // file".
-func GetTargetKind(definition *model_starlark_pb.Target_Definition) (string, error) {
+func GetTargetKind(definition model_starlark_pb.Target_DefinitionView) (string, error) {
 	switch definition.WhichKind() {
 	case model_starlark_pb.Target_Definition_Alias_case:
 		return "alias rule", nil
@@ -26,9 +26,10 @@ func GetTargetKind(definition *model_starlark_pb.Target_Definition) (string, err
 	case model_starlark_pb.Target_Definition_PredeclaredOutputFileTarget_case:
 		return "generated file", nil
 	case model_starlark_pb.Target_Definition_RuleTarget_case:
-		ruleIdentifier, err := label.NewCanonicalStarlarkIdentifier(definition.GetRuleTarget().GetRuleIdentifier())
+		identifier := definition.GetRuleTarget().GetRuleIdentifier()
+		ruleIdentifier, err := label.NewCanonicalStarlarkIdentifier(identifier)
 		if err != nil {
-			return "", fmt.Errorf("invalid rule identifier %#v: %w", definition.GetRuleTarget().GetRuleIdentifier(), err)
+			return "", fmt.Errorf("invalid rule identifier %#v: %w", identifier, err)
 		}
 		return ruleIdentifier.GetStarlarkIdentifier().String() + " rule", nil
 	case model_starlark_pb.Target_Definition_SourceFileTarget_case:

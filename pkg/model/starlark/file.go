@@ -15,8 +15,6 @@ import (
 	"bonanza.build/pkg/storage/object"
 
 	bb_path "github.com/buildbarn/bb-storage/pkg/filesystem/path"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // Names of commonly used pathname components of source and output files.
@@ -36,7 +34,7 @@ var (
 // File in the form of a Starlark object, either referring to a source
 // input file or a target output file.
 type File[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
-	definition       model_core.Message[*model_starlark_pb.File, TReference]
+	definition       model_core.Message[model_starlark_pb.FileView, TReference]
 	treeRelativePath *bb_path.Trace
 }
 
@@ -48,7 +46,7 @@ var (
 
 // NewFile creates a Starlark file object using a Protobuf message as a
 // definition.
-func NewFile[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](definition model_core.Message[*model_starlark_pb.File, TReference]) *File[TReference, TMetadata] {
+func NewFile[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](definition model_core.Message[model_starlark_pb.FileView, TReference]) *File[TReference, TMetadata] {
 	return &File[TReference, TMetadata]{
 		definition: definition,
 	}
@@ -95,7 +93,7 @@ func (f *File[TReference, TMetadata]) Hash(thread *eval.Thread) (uint32, error) 
 }
 
 func (f *File[TReference, TMetadata]) equals(other *File[TReference, TMetadata]) bool {
-	return f == other || model_core.MessagesEqual(f.definition, other.definition)
+	return f == other || model_core.ViewsEqual(f.definition, other.definition)
 }
 
 // CompareSameType returns true if both Starlark file objects represent
@@ -115,8 +113,8 @@ func (f *File[TReference, TMetadata]) CompareSameType(thread *eval.Thread, op sy
 // ConfigurationReferenceToComponent determines the pathname component
 // to use for a given configuration, so that it may be embedded into
 // bazel-out/.../bin pathnames.
-func ConfigurationReferenceToComponent[TReference object.BasicReference](configurationReference model_core.Message[*model_core_pb.DecodableReference, TReference]) (string, error) {
-	if configurationReference.Message == nil {
+func ConfigurationReferenceToComponent[TReference object.BasicReference](configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference]) (string, error) {
+	if !configurationReference.Message.IsSet() {
 		// The configuration is empty, meaning all build
 		// settings are set to their default values. Use the
 		// string "none" to denote this, akin config.none().
@@ -189,13 +187,11 @@ func (f *File[TReference, TMetadata]) Attr(thread *eval.Thread, name string) (ev
 		// For files created by DirectoryExpander, the
 		// definition still refers to the directory from which
 		// the files originated.
-		owner := d.GetOwner()
-		return eval.Bool(owner != nil && owner.GetType() == model_starlark_pb.File_Owner_DIRECTORY && f.treeRelativePath == nil), nil
+		return eval.Bool(d.GetOwner().IsSet() && d.GetOwner().GetType() == model_starlark_pb.File_Owner_DIRECTORY && f.treeRelativePath == nil), nil
 	case "is_source":
-		return eval.Bool(d.GetOwner() == nil), nil
+		return eval.Bool(!d.GetOwner().IsSet()), nil
 	case "is_symlink":
-		owner := d.GetOwner()
-		return eval.Bool(owner != nil && owner.GetType() == model_starlark_pb.File_Owner_SYMLINK), nil
+		return eval.Bool(d.GetOwner().IsSet() && d.GetOwner().GetType() == model_starlark_pb.File_Owner_SYMLINK), nil
 	case "owner":
 		canonicalLabel, err := pg_label.NewCanonicalLabel(d.GetLabel())
 		if err != nil {
@@ -205,10 +201,11 @@ func (f *File[TReference, TMetadata]) Attr(thread *eval.Thread, name string) (ev
 		// If the file is an output file, return the label of
 		// the target that generates it. If it is a source file,
 		// return a label of the file itself.
-		if o := d.GetOwner(); o != nil {
-			targetName, err := pg_label.NewTargetName(o.GetTargetName())
+		if o := d.GetOwner(); o.IsSet() {
+			ownerTargetName := o.GetTargetName()
+			targetName, err := pg_label.NewTargetName(ownerTargetName)
 			if err != nil {
-				return nil, fmt.Errorf("invalid owner target name %#v: %w", o.GetTargetName(), err)
+				return nil, fmt.Errorf("invalid owner target name %#v: %w", ownerTargetName, err)
 			}
 			canonicalLabel = canonicalLabel.GetCanonicalPackage().AppendTargetName(targetName)
 		}
@@ -278,24 +275,23 @@ func (File[TReference, TMetadata]) AttrNames(*eval.Thread) ([]string, error) {
 	return fileAttrNames, nil
 }
 
-// EncodeValue returns the properties of a Starlark file object in the
-// form of a Protobuf message which may be written to storage.
-func (f *File[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
+// EncodeValue encodes the value to a Value message.
+func (f *File[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
 	if f.treeRelativePath != nil {
 		panic("files with tree relative paths should not be encoded, as they only exist during target action command computation")
 	}
-	d := model_core.Patch(options.ObjectCapturer, f.definition)
-	return model_core.NewPatchedMessage(
-		model_starlark_pb.Value_builder{
-			File: proto.ValueOrDefault(d.Message),
-		}.Build(),
-		d.Patcher,
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	return newEncodedValue(
+		(&model_starlark_pb.ValueBuilder{}).SetFile(
+			model_core.EmbedView(patcher, f.definition, model_core.NewExistingObjectMetadataCreator(f.definition.OutgoingReferences, options.ObjectCapturer)),
+		),
+		patcher,
 	), nil
 }
 
 // GetDefinition returns the properties of a Starlark file object in the
 // form of a Protobuf message which is already backed by storage.
-func (f *File[TReference, TMetadata]) GetDefinition() model_core.Message[*model_starlark_pb.File, TReference] {
+func (f *File[TReference, TMetadata]) GetDefinition() model_core.Message[model_starlark_pb.FileView, TReference] {
 	return f.definition
 }
 
@@ -311,7 +307,7 @@ func (f *File[TReference, TMetadata]) GetTreeRelativePath() *bb_path.Trace {
 // FileGetInputRootPath returns the full input root path corresponding
 // to a File object, similar to accessing the "path" attribute of a File
 // from within Starlark code.
-func FileGetInputRootPath[TReference object.BasicReference](f model_core.Message[*model_starlark_pb.File, TReference], treeRelativePath *bb_path.Trace) (string, error) {
+func FileGetInputRootPath[TReference object.BasicReference](f model_core.Message[model_starlark_pb.FileView, TReference], treeRelativePath *bb_path.Trace) (string, error) {
 	canonicalLabel, err := pg_label.NewCanonicalLabel(f.Message.GetLabel())
 	if err != nil {
 		return "", fmt.Errorf("invalid canonical label %#v: %w", f.Message.GetLabel(), err)
@@ -335,7 +331,7 @@ func FileGetInputRootPath[TReference object.BasicReference](f model_core.Message
 
 // FileGetRunfilesPath returns a runfiles root directory relative path
 // corresponding to a File object.
-func FileGetRunfilesPath[TReference object.BasicReference](f model_core.Message[*model_starlark_pb.File, TReference]) (string, error) {
+func FileGetRunfilesPath[TReference object.BasicReference](f model_core.Message[model_starlark_pb.FileView, TReference]) (string, error) {
 	canonicalLabel, err := pg_label.NewCanonicalLabel(f.Message.GetLabel())
 	if err != nil {
 		return "", fmt.Errorf("invalid canonical label %#v: %w", f.Message.GetLabel(), err)
@@ -348,8 +344,8 @@ func FileGetRunfilesPath[TReference object.BasicReference](f model_core.Message[
 	), nil
 }
 
-func appendFileOwnerToPath[TReference object.BasicReference](f model_core.Message[*model_starlark_pb.File, TReference], parts []string) ([]string, error) {
-	if o := f.Message.GetOwner(); o != nil {
+func appendFileOwnerToPath[TReference object.BasicReference](f model_core.Message[model_starlark_pb.FileView, TReference], parts []string) ([]string, error) {
+	if o := f.Message.GetOwner(); o.IsSet() {
 		configurationComponent, err := ConfigurationReferenceToComponent(model_core.Nested(f, o.GetVariant().GetConfigurationReference()))
 		if err != nil {
 			return nil, err

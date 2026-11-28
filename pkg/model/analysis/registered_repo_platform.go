@@ -19,17 +19,16 @@ import (
 	"bonanza.build/pkg/storage/object"
 )
 
-func decodeStringDict[TReference object.BasicReference](ctx context.Context, valueReaders *model_starlark.ValueReaders[TReference], fileReader *model_filesystem.FileReader[TReference], d model_core.Message[*model_starlark_pb.Value, TReference]) (map[string]string, error) {
-	dict := d.Message.GetDict()
-	if dict == nil {
+func decodeStringDict[TReference object.BasicReference](ctx context.Context, valueReaders *model_starlark.ValueReaders[TReference], fileReader *model_filesystem.FileReader[TReference], d model_core.Message[model_starlark_pb.ValueView, TReference]) (map[string]string, error) {
+	if d.Message.WhichKind() != model_starlark_pb.Value_Dict_case {
 		return nil, errors.New("not a dict")
 	}
 	var iterErr error
 	o := map[string]string{}
 	for key, value := range model_starlark.AllDictLeafEntries(
 		ctx,
-		valueReaders.Dict,
-		model_core.Nested(d, dict),
+		valueReaders.DictView,
+		model_core.Nested(d, d.Message.GetDict()),
 		&iterErr,
 	) {
 		keyStr, ok, err := getStringValue(ctx, fileReader, key)
@@ -54,14 +53,14 @@ func decodeStringDict[TReference object.BasicReference](ctx context.Context, val
 	return o, nil
 }
 
-func (*baseComputer[TReference, TMetadata]) ComputeRegisteredRepoPlatformValue(ctx context.Context, key *model_analysis_pb.RegisteredRepoPlatform_Key, e RegisteredRepoPlatformEnvironment[TReference, TMetadata]) (PatchedRegisteredRepoPlatformValue[TMetadata], error) {
+func (*baseComputer[TReference, TMetadata]) ComputeRegisteredRepoPlatformValue(ctx context.Context, key model_analysis_pb.RegisteredRepoPlatform_KeyView, e RegisteredRepoPlatformEnvironment[TReference, TMetadata]) (PatchedRegisteredRepoPlatformValue[TMetadata], error) {
 	valueReaders, gotValueReaders := getStarlarkValueReaders(e)
 	fileReader, gotFileReader := getFileReader(e)
 
 	// Obtain the label of the repo platform that was provided by
 	// the client through the --repo_platform command line flag.
-	rootModuleValue := e.GetRootModuleValue(&model_analysis_pb.RootModule_Key{})
-	repoPlatformLabelValue := e.GetRepoPlatformLabelValue(&model_analysis_pb.RepoPlatformLabel_Key{})
+	rootModuleValue := e.GetRootModuleValue(&model_analysis_pb.RootModule_KeyBuilder{})
+	repoPlatformLabelValue := e.GetRepoPlatformLabelValue(&model_analysis_pb.RepoPlatformLabel_KeyBuilder{})
 	if !rootModuleValue.IsSet() || !repoPlatformLabelValue.IsSet() || !gotValueReaders || !gotFileReader {
 		return PatchedRegisteredRepoPlatformValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -91,7 +90,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeRegisteredRepoPlatformValue(c
 	platformInfoProvider, err := getProviderFromConfiguredTarget(
 		e,
 		repoPlatformLabelStr,
-		model_core.NewSimplePatchedMessage[TMetadata]((*model_core_pb.DecodableReference)(nil)),
+		model_core.Message[model_core_pb.DecodableReferenceView, TReference]{},
 		platformInfoProviderIdentifier,
 	)
 	if err != nil {
@@ -104,11 +103,11 @@ func (*baseComputer[TReference, TMetadata]) ComputeRegisteredRepoPlatformValue(c
 	// by the toolchain resolution process of regular build rules.
 	var execPKIXPublicKey []byte
 	var repositoryOSArch, repositoryOSName string
-	var repositoryOSEnviron []*model_analysis_pb.RegisteredRepoPlatform_Value_EnvironmentVariable
+	var repositoryOSEnviron []*model_analysis_pb.RegisteredRepoPlatform_Value_EnvironmentVariableBuilder
 	var errIter error
 	for key, value := range model_starlark.AllStructFields(
 		ctx,
-		valueReaders.List,
+		valueReaders.ListView,
 		platformInfoProvider,
 		&errIter,
 	) {
@@ -139,12 +138,9 @@ func (*baseComputer[TReference, TMetadata]) ComputeRegisteredRepoPlatformValue(c
 			if err != nil {
 				return PatchedRegisteredRepoPlatformValue[TMetadata]{}, fmt.Errorf("repository_os_environ field of PlatformInfo of repo platform %#v: %w", repoPlatformLabelStr, err)
 			}
-			repositoryOSEnviron = make([]*model_analysis_pb.RegisteredRepoPlatform_Value_EnvironmentVariable, 0, len(p))
+			repositoryOSEnviron = make([]*model_analysis_pb.RegisteredRepoPlatform_Value_EnvironmentVariableBuilder, 0, len(p))
 			for _, name := range slices.Sorted(maps.Keys(p)) {
-				repositoryOSEnviron = append(repositoryOSEnviron, model_analysis_pb.RegisteredRepoPlatform_Value_EnvironmentVariable_builder{
-					Name:  name,
-					Value: p[name],
-				}.Build())
+				repositoryOSEnviron = append(repositoryOSEnviron, (&model_analysis_pb.RegisteredRepoPlatform_Value_EnvironmentVariableBuilder{}).SetName(name).SetValue(p[name]))
 			}
 		case "repository_os_name":
 			str, ok, err := getStringValue(ctx, fileReader, value)
@@ -174,10 +170,12 @@ func (*baseComputer[TReference, TMetadata]) ComputeRegisteredRepoPlatformValue(c
 		return PatchedRegisteredRepoPlatformValue[TMetadata]{}, fmt.Errorf("repository_os_name field of PlatformInfo of repo platform %#v is not set to a non-empty string", repoPlatformLabelStr)
 	}
 
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.RegisteredRepoPlatform_Value_builder{
-		ExecPkixPublicKey:   execPKIXPublicKey,
-		RepositoryOsArch:    repositoryOSArch,
-		RepositoryOsEnviron: repositoryOSEnviron,
-		RepositoryOsName:    repositoryOSName,
-	}.Build()), nil
+	value := (&model_analysis_pb.RegisteredRepoPlatform_ValueBuilder{}).
+		SetExecPkixPublicKey(execPKIXPublicKey).
+		SetRepositoryOsArch(repositoryOSArch).
+		SetRepositoryOsName(repositoryOSName)
+	for _, variable := range repositoryOSEnviron {
+		value.AddRepositoryOsEnviron(variable.Build())
+	}
+	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
 }

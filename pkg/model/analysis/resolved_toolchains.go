@@ -3,8 +3,10 @@ package analysis
 import (
 	"context"
 	"fmt"
+	"iter"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -18,14 +20,28 @@ import (
 
 var toolchainTypeInfoProviderIdentifier = util.Must(label.NewCanonicalStarlarkIdentifier("@@builtins_core+//:exports.bzl%ToolchainTypeInfo"))
 
-func constraintsAreCompatible(actual, expected []*model_analysis_pb.Constraint) bool {
-	for len(actual) > 0 && len(expected) > 0 {
-		if cmp := strings.Compare(actual[0].GetSetting(), expected[0].GetSetting()); cmp < 0 {
+// constraint is implemented by both regular messages and views of
+// Constraint messages.
+type constraint interface {
+	GetSetting() string
+	GetValue() string
+}
+
+func constraintsAreCompatible[TActual, TExpected constraint](actualConstraints iter.Seq[TActual], expectedConstraints iter.Seq[TExpected]) bool {
+	nextActual, stopActual := iter.Pull(actualConstraints)
+	defer stopActual()
+	nextExpected, stopExpected := iter.Pull(expectedConstraints)
+	defer stopExpected()
+
+	actual, hasActual := nextActual()
+	expected, hasExpected := nextExpected()
+	for hasActual && hasExpected {
+		if cmp := strings.Compare(actual.GetSetting(), expected.GetSetting()); cmp < 0 {
 			// Object has an additional constraint that we
 			// don't care about. Ignore it.
-			actual = actual[1:]
+			actual, hasActual = nextActual()
 		} else if cmp > 0 {
-			if expected[0].GetValue() != "" {
+			if expected.GetValue() != "" {
 				// Object lacks a constraint that we
 				// care about.
 				return false
@@ -33,19 +49,19 @@ func constraintsAreCompatible(actual, expected []*model_analysis_pb.Constraint) 
 			// Object lacks a constraint for which it is
 			// required that its value is equal to the
 			// default value. This is acceptable.
-			expected = expected[1:]
+			expected, hasExpected = nextExpected()
 		} else {
-			if expected[0].GetValue() != actual[0].GetValue() {
+			if expected.GetValue() != actual.GetValue() {
 				// Object has a constraint whose value
 				// differs from what is expected.
 				return false
 			}
-			actual = actual[1:]
-			expected = expected[1:]
+			actual, hasActual = nextActual()
+			expected, hasExpected = nextExpected()
 		}
 	}
-	for _, c := range expected {
-		if c.GetValue() != "" {
+	for ; hasExpected; expected, hasExpected = nextExpected() {
+		if expected.GetValue() != "" {
 			// Object lacks a constraint whose value has to
 			// differ from the constraint's default value.
 			return false
@@ -74,13 +90,13 @@ func getToolchainTypeNoMatchError[TReference object.BasicReference, TMetadata mo
 	toolchainTypeInfoProvider, err := getProviderFromConfiguredTarget(
 		e,
 		toolchainType,
-		model_core.NewSimplePatchedMessage[TMetadata]((*model_core_pb.DecodableReference)(nil)),
+		model_core.Message[model_core_pb.DecodableReferenceView, TReference]{},
 		toolchainTypeInfoProviderIdentifier,
 	)
 	if err != nil {
 		return "", fmt.Errorf("toolchain type %#v: %w", toolchainType, err)
 	}
-	noMatchErrorValue, err := model_starlark.GetStructFieldValue(ctx, valueReaders.List, toolchainTypeInfoProvider, "no_match_error")
+	noMatchErrorValue, err := model_starlark.GetStructFieldValue(ctx, valueReaders.ListView, toolchainTypeInfoProvider, "no_match_error")
 	if err != nil {
 		return "", fmt.Errorf("failed to obtain no_match_error field of ToolchainTypeInfo provider of toolchain type %#v: %w", toolchainType, err)
 	}
@@ -97,28 +113,29 @@ func getToolchainTypeNoMatchError[TReference object.BasicReference, TMetadata mo
 	return ": " + noMatchError, nil
 }
 
-func (baseComputer[TReference, TMetadata]) ComputeResolvedToolchainsValue(ctx context.Context, key model_core.Message[*model_analysis_pb.ResolvedToolchains_Key, TReference], e ResolvedToolchainsEnvironment[TReference, TMetadata]) (PatchedResolvedToolchainsValue[TMetadata], error) {
+func (baseComputer[TReference, TMetadata]) ComputeResolvedToolchainsValue(ctx context.Context, key model_core.Message[model_analysis_pb.ResolvedToolchains_KeyView, TReference], e ResolvedToolchainsEnvironment[TReference, TMetadata]) (PatchedResolvedToolchainsValue[TMetadata], error) {
 	// Obtain all compatible execution platforms and toolchains.
 	missingDependencies := false
-	compatibleExecutionPlatforms := e.GetCompatibleExecutionPlatformsValue(model_analysis_pb.CompatibleExecutionPlatforms_Key_builder{
-		Constraints: key.Message.GetExecCompatibleWith(),
-	}.Build())
+	platformKey := &model_analysis_pb.CompatibleExecutionPlatforms_KeyBuilder{}
+	addViewsWithoutReferences(key.Message.GetExecCompatibleWith(), platformKey.AddConstraints)
+	compatibleExecutionPlatforms := e.GetCompatibleExecutionPlatformsValue(platformKey)
 	if !compatibleExecutionPlatforms.IsSet() {
 		missingDependencies = true
 	}
-	requestedToolchains := key.Message.GetToolchains()
-	compatibleToolchainsByType := make([][]*model_analysis_pb.RegisteredToolchain, 0, len(requestedToolchains))
-	visibleToolchainTypes := make([]string, 0, len(requestedToolchains))
-	for _, toolchain := range requestedToolchains {
+	toolchains := key.Message.GetToolchains()
+	compatibleToolchainsByType := make([]protorecord.Repeated[model_analysis_pb.RegisteredToolchainView], 0, toolchains.Len())
+	visibleToolchainTypes := make([]string, 0, toolchains.Len())
+	for toolchain := range toolchains.Values() {
 		toolchainTypeLabel, err := label.NewCanonicalLabel(toolchain.GetToolchainType())
 		if err != nil {
 			return PatchedResolvedToolchainsValue[TMetadata]{}, fmt.Errorf("invalid toolchain %#v label: %w", toolchain, err)
 		}
 		visibleToolchainType := e.GetVisibleTargetValue(
-			model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.VisibleTarget_Key_builder{
-				FromPackage: toolchainTypeLabel.GetCanonicalPackage().String(),
-				ToLabel:     toolchainTypeLabel.String(),
-			}.Build()),
+			model_core.NewSimplePatchedMessage[TMetadata](
+				(&model_analysis_pb.VisibleTarget_KeyBuilder{}).
+					SetFromPackage(toolchainTypeLabel.GetCanonicalPackage().String()).
+					SetToLabel(toolchainTypeLabel.String()),
+			),
 		)
 		if !visibleToolchainType.IsSet() {
 			missingDependencies = true
@@ -128,10 +145,9 @@ func (baseComputer[TReference, TMetadata]) ComputeResolvedToolchainsValue(ctx co
 		configurationReference := model_core.Patch(e, model_core.Nested(key, key.Message.GetConfigurationReference()))
 		compatibleToolchainsForTypeValue := e.GetCompatibleToolchainsForTypeValue(
 			model_core.NewPatchedMessage(
-				model_analysis_pb.CompatibleToolchainsForType_Key_builder{
-					ToolchainType:          visibleToolchainType.Message.GetLabel(),
-					ConfigurationReference: configurationReference.Message,
-				}.Build(),
+				(&model_analysis_pb.CompatibleToolchainsForType_KeyBuilder{}).
+					SetToolchainType(visibleToolchainType.Message.GetLabel()).
+					SetConfigurationReference(configurationReference.Message),
 				configurationReference.Patcher,
 			),
 		)
@@ -141,7 +157,7 @@ func (baseComputer[TReference, TMetadata]) ComputeResolvedToolchainsValue(ctx co
 		}
 
 		compatibleToolchainsForType := compatibleToolchainsForTypeValue.Message.GetToolchains()
-		if len(compatibleToolchainsForType) == 0 && toolchain.GetMandatory() {
+		if compatibleToolchainsForType.IsEmpty() && toolchain.GetMandatory() {
 			noMatchError, err := getToolchainTypeNoMatchError(ctx, e, visibleToolchainType.Message.GetLabel())
 			if err != nil {
 				return PatchedResolvedToolchainsValue[TMetadata]{}, err
@@ -160,17 +176,17 @@ func (baseComputer[TReference, TMetadata]) ComputeResolvedToolchainsValue(ctx co
 	executionPlatforms := compatibleExecutionPlatforms.Message.GetExecutionPlatforms()
 	toolchainTypeHasAtLeastOneMatchingExecutionPlatform := make([]bool, len(compatibleToolchainsByType))
 CheckExecutionPlatform:
-	for _, executionPlatform := range executionPlatforms {
-		resolvedToolchains := make([]*model_analysis_pb.RegisteredToolchain, 0, len(compatibleToolchainsByType))
+	for executionPlatform := range executionPlatforms.Values() {
+		resolvedToolchains := make([]model_analysis_pb.RegisteredToolchainView, 0, len(compatibleToolchainsByType))
 	CheckToolchainType:
 		for i, toolchainsForType := range compatibleToolchainsByType {
-			for _, toolchain := range toolchainsForType {
+			for toolchain := range toolchainsForType.Values() {
 				compatibleWith := toolchain.GetCompatibleWith()
-				if compatibleWith == nil {
+				if !compatibleWith.IsSet() {
 					// TODO: Add support for this.
 					return PatchedResolvedToolchainsValue[TMetadata]{}, fmt.Errorf("toolchain %#v uses use_target_platform_constraints, which is not yet supported", toolchain.GetToolchain())
 				}
-				if constraintsAreCompatible(executionPlatform.GetConstraints(), compatibleWith.GetExec()) {
+				if constraintsAreCompatible(executionPlatform.GetConstraints().Values(), compatibleWith.GetExec().Values()) {
 					toolchainTypeHasAtLeastOneMatchingExecutionPlatform[i] = true
 					resolvedToolchains = append(resolvedToolchains, toolchain)
 					continue CheckToolchainType
@@ -178,11 +194,11 @@ CheckExecutionPlatform:
 			}
 
 			// Did not find any compatible toolchain.
-			if requestedToolchains[i].GetMandatory() {
+			if toolchains.At(i).GetMandatory() {
 				continue CheckExecutionPlatform
 			}
 			toolchainTypeHasAtLeastOneMatchingExecutionPlatform[i] = true
-			resolvedToolchains = append(resolvedToolchains, nil)
+			resolvedToolchains = append(resolvedToolchains, model_analysis_pb.RegisteredToolchainView{})
 		}
 
 		// Found an execution platform for which all mandatory
@@ -196,7 +212,7 @@ CheckExecutionPlatform:
 		toolchainIdentifiers := make([]string, 0, len(resolvedToolchains))
 		missingDependencies := false
 		for _, resolvedToolchain := range resolvedToolchains {
-			if resolvedToolchain == nil {
+			if !resolvedToolchain.IsSet() {
 				// Optional toolchain that is missing.
 				toolchainIdentifiers = append(toolchainIdentifiers, "")
 			} else {
@@ -204,15 +220,15 @@ CheckExecutionPlatform:
 				if err != nil {
 					return PatchedResolvedToolchainsValue[TMetadata]{}, fmt.Errorf("invalid toolchain label %#v: %w", resolvedToolchain.GetToolchain(), err)
 				}
-				vk := model_analysis_pb.VisibleTarget_Key_builder{
-					FromPackage: resolvedToolchainLabel.GetCanonicalPackage().String(),
-					ToLabel:     resolvedToolchainLabel.String(),
-				}.Build()
-				// Don't specify a configuration, as
-				// the toolchain() itself is also
-				// evaluated without one.
 				visibleTarget := e.GetVisibleTargetValue(
-					model_core.NewSimplePatchedMessage[TMetadata](vk),
+					model_core.NewSimplePatchedMessage[TMetadata](
+						// Don't specify a configuration, as
+						// the toolchain() itself is also
+						// evaluated without one.
+						(&model_analysis_pb.VisibleTarget_KeyBuilder{}).
+							SetFromPackage(resolvedToolchainLabel.GetCanonicalPackage().String()).
+							SetToLabel(resolvedToolchainLabel.String()),
+					),
 				)
 				if !visibleTarget.IsSet() {
 					missingDependencies = true
@@ -226,11 +242,10 @@ CheckExecutionPlatform:
 		if missingDependencies {
 			return PatchedResolvedToolchainsValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
-		return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.ResolvedToolchains_Value_builder{
-			ToolchainIdentifiers:  toolchainIdentifiers,
-			PlatformLabel:         executionPlatform.GetLabel(),
-			PlatformPkixPublicKey: executionPlatform.GetExecPkixPublicKey(),
-		}.Build()), nil
+		return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.ResolvedToolchains_ValueBuilder{}).
+			SetToolchainIdentifiers(toolchainIdentifiers).
+			SetPlatformLabel(executionPlatform.GetLabel()).
+			SetPlatformPkixPublicKey(executionPlatform.GetExecPkixPublicKey())), nil
 	}
 
 	for i, hasMatching := range toolchainTypeHasAtLeastOneMatchingExecutionPlatform {
@@ -239,10 +254,10 @@ CheckExecutionPlatform:
 			if err != nil {
 				return PatchedResolvedToolchainsValue[TMetadata]{}, err
 			}
-			return PatchedResolvedToolchainsValue[TMetadata]{}, fmt.Errorf("dependency on toolchain type %#v is mandatory, but none of the %d toolchains that are compatible with the target are also compatible with any of the %d execution platforms%s", requestedToolchains[i].GetToolchainType(), len(compatibleToolchainsByType[i]), len(executionPlatforms), noMatchError)
+			return PatchedResolvedToolchainsValue[TMetadata]{}, fmt.Errorf("dependency on toolchain type %#v is mandatory, but none of the %d toolchains that are compatible with the target are also compatible with any of the %d execution platforms%s", toolchains.At(i).GetToolchainType(), compatibleToolchainsByType[i].Len(), executionPlatforms.Len(), noMatchError)
 		}
 	}
-	return PatchedResolvedToolchainsValue[TMetadata]{}, fmt.Errorf("even though all mandatory toolchain types have at least one toolchain that is compatible with one of the %d execution platforms, no single execution platform exists for which all mandatory toolchain types have at least one compatible toolchain", len(executionPlatforms))
+	return PatchedResolvedToolchainsValue[TMetadata]{}, fmt.Errorf("even though all mandatory toolchain types have at least one toolchain that is compatible with one of the %d execution platforms, no single execution platform exists for which all mandatory toolchain types have at least one compatible toolchain", executionPlatforms.Len())
 }
 
 // ResolvedToolchainsEnvironmentForTesting is used to generate mocks for

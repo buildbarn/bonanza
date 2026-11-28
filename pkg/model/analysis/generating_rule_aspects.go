@@ -11,7 +11,7 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 )
 
-func (baseComputer[TReference, TMetadata]) ComputeGeneratingRuleAspectsValue(ctx context.Context, key *model_analysis_pb.GeneratingRuleAspects_Key, e GeneratingRuleAspectsEnvironment[TReference, TMetadata]) (PatchedGeneratingRuleAspectsValue[TMetadata], error) {
+func (baseComputer[TReference, TMetadata]) ComputeGeneratingRuleAspectsValue(ctx context.Context, key model_analysis_pb.GeneratingRuleAspects_KeyView, e GeneratingRuleAspectsEnvironment[TReference, TMetadata]) (PatchedGeneratingRuleAspectsValue[TMetadata], error) {
 	missingDependencies := false
 	var aspectIndices []uint32
 	for i, aspectIdentifierStr := range key.GetAspectIdentifiers() {
@@ -34,9 +34,8 @@ func (baseComputer[TReference, TMetadata]) ComputeGeneratingRuleAspectsValue(ctx
 	if missingDependencies {
 		return PatchedGeneratingRuleAspectsValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.GeneratingRuleAspects_Value_builder{
-		AspectIndices: aspectIndices,
-	}.Build()), nil
+	return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.GeneratingRuleAspects_ValueBuilder{}).
+		SetAspectIndices(aspectIndices)), nil
 }
 
 // GeneratingRuleAspectsEnvironmentForTesting is used to generate mocks

@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_fetch_pb "bonanza.build/pkg/proto/model/fetch"
 )
 
@@ -14,5 +15,5 @@ import (
 type Fetcher interface {
 	// Fetch the file at a given URL. If known, the size of the
 	// file is returned. Otherwise, the size is -1.
-	Fetch(ctx context.Context, url string, headers []*model_fetch_pb.Target_Header) (body io.ReadCloser, sizeBytes int64, err error)
+	Fetch(ctx context.Context, url string, headers protorecord.Repeated[model_fetch_pb.Target_HeaderView]) (body io.ReadCloser, sizeBytes int64, err error)
 }

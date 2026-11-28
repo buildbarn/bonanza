@@ -15,8 +15,8 @@ func EraseUnmarshaler[T any](base Unmarshaler[T]) Unmarshaler[any] {
 	return erasedUnmarshaler[T]{base: base}
 }
 
-func (u erasedUnmarshaler[T]) Unmarshal(data []byte) (any, error) {
-	value, err := u.base.Unmarshal(data)
+func (u erasedUnmarshaler[T]) Unmarshal(data []byte, degree int) (any, error) {
+	value, err := u.base.Unmarshal(data, degree)
 	if err != nil {
 		return nil, err
 	}

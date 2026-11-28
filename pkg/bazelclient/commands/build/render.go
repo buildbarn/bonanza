@@ -5,12 +5,10 @@ import (
 	"strings"
 
 	"bonanza.build/pkg/bazelclient/formatted"
+	"bonanza.build/pkg/encoding/protorecord/reflection"
 	model_core "bonanza.build/pkg/model/core"
-	model_format "bonanza.build/pkg/model/format"
 	"bonanza.build/pkg/model/render"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 // messageFormatter converts Protobuf messages to formatted text that
@@ -25,7 +23,7 @@ type messageFormatter struct {
 	objectPathPrefix []string
 }
 
-func (mf *messageFormatter) message(m model_core.Message[protoreflect.Message, object.LocalReference]) render.Doc {
+func (mf *messageFormatter) message(m model_core.Message[reflection.DynamicMessage, object.LocalReference]) render.Doc {
 	return mf.renderer.Message(m)
 }
 
@@ -117,7 +115,7 @@ func (mf *messageFormatter) formatSegments(segments []render.Segment) formatted.
 		}
 
 		if link := segment.Link; link != nil {
-			if pathSegments, ok := model_format.ToPath(link.ObjectFormat); ok {
+			if pathSegments, ok := link.ObjectFormat.ToPath(); ok {
 				if linkURL, ok := mf.browser.getURL(
 					slices.Concat(
 						mf.objectPathPrefix,

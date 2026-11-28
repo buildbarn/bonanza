@@ -18,21 +18,18 @@ import (
 	model_format "bonanza.build/pkg/model/format"
 	encryptedaction_pb "bonanza.build/pkg/proto/encryptedaction"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
-	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	"bonanza.build/pkg/remoteexecution"
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
-
-	"google.golang.org/protobuf/proto"
 )
 
-var commandActionObjectFormat = model_format.NewProto[model_command_pb.Action]().ToProto()
+var commandActionObjectFormat = model_format.NewProto[model_command_pb.ActionView]().Format()
 
-func (c *baseComputer[TReference, TMetadata]) ComputeRawActionResultValue(ctx context.Context, key model_core.Message[*model_analysis_pb.RawActionResult_Key, TReference], e RawActionResultEnvironment[TReference, TMetadata]) (PatchedRawActionResultValue[TMetadata], error) {
-	actionEncodersValue := e.GetActionEncodersValue(&model_analysis_pb.ActionEncoders_Key{})
-	actionEncoders, gotActionEncoders := e.GetActionEncodersObject(&model_analysis_pb.ActionEncoders_Key{})
+func (c *baseComputer[TReference, TMetadata]) ComputeRawActionResultValue(ctx context.Context, key model_core.Message[model_analysis_pb.RawActionResult_KeyView, TReference], e RawActionResultEnvironment[TReference, TMetadata]) (PatchedRawActionResultValue[TMetadata], error) {
+	actionEncodersValue := e.GetActionEncodersValue(&model_analysis_pb.ActionEncoders_KeyBuilder{})
+	actionEncoders, gotActionEncoders := e.GetActionEncodersObject(&model_analysis_pb.ActionEncoders_KeyBuilder{})
 	if !actionEncodersValue.IsSet() || !gotActionEncoders {
 		return PatchedRawActionResultValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -41,7 +38,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRawActionResultValue(ctx co
 	// to route the request to the right worker and to encrypt the
 	// action.
 	executeRequest := model_core.Nested(key, key.Message.GetExecuteRequest())
-	if executeRequest.Message == nil {
+	if !executeRequest.Message.IsSet() {
 		return PatchedRawActionResultValue[TMetadata]{}, errors.New("no execute request specified")
 	}
 	platformECDHPublicKey, err := crypto.ParsePKIXECDHPublicKey(executeRequest.Message.GetPlatformPkixPublicKey())
@@ -79,7 +76,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRawActionResultValue(ctx co
 		},
 		encryptedaction_pb.Action_AdditionalData_builder{
 			StableFingerprint: commandReferenceSHA256[:],
-			ExecutionTimeout:  executeRequest.Message.GetExecutionTimeout(),
+			ExecutionTimeout:  executeRequest.Message.GetExecutionTimeout().ToProto(),
 		}.Build(),
 		&resultReference,
 		&errExecution,
@@ -88,9 +85,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRawActionResultValue(ctx co
 		if update.Stage == remoteexecution.ExecutionStageExecuting {
 			stage = model_analysis_pb.RawActionResult_Progress_EXECUTING
 		}
-		e.ReportRawActionResultProgress(model_analysis_pb.RawActionResult_Progress_builder{
-			Stage: stage,
-		}.Build())
+		e.ReportRawActionResultProgress((&model_analysis_pb.RawActionResult_ProgressBuilder{}).SetStage(stage))
 	}
 	if errExecution != nil {
 		return PatchedRawActionResultValue[TMetadata]{}, errExecution
@@ -99,15 +94,13 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRawActionResultValue(ctx co
 		return PatchedRawActionResultValue[TMetadata]{}, errors.New("worker did not return a result")
 	}
 
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.RawActionResult_Value {
-		return model_analysis_pb.RawActionResult_Value_builder{
-			ResultReference: patcher.AddDecodableReference(
-				model_core.CopyDecodable(
-					*resultReference,
-					model_core.CaptureExistingObject(e, resultReference.Value),
-				),
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.RawActionResult_ValueBuilder {
+		return (&model_analysis_pb.RawActionResult_ValueBuilder{}).SetResultReference(patcher.AddDecodableReference(
+			model_core.CopyDecodable(
+				*resultReference,
+				model_core.CaptureExistingObject(e, resultReference.Value),
 			),
-		}.Build()
+		).Build())
 	}), nil
 }
 
@@ -117,22 +110,18 @@ func convertDictToEnvironmentVariableList[TMetadata model_core.ReferenceMetadata
 	actionEncoder model_encoding.DeterministicBinaryEncoder,
 	referenceFormat object.ReferenceFormat,
 	capturer model_core.CreatedObjectCapturer[TMetadata],
-) (model_core.PatchedMessage[[]*model_command_pb.EnvironmentVariableList_Element, TMetadata], btree.ParentNodeComputer[*model_command_pb.EnvironmentVariableList_Element, TMetadata], error) {
-	parentNodeComputer := btree.Capturing(ctx, capturer, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_command_pb.EnvironmentVariableList_Element, object.LocalReference]) model_core.PatchedMessage[*model_command_pb.EnvironmentVariableList_Element, TMetadata] {
-		return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_command_pb.EnvironmentVariableList_Element {
-			return model_command_pb.EnvironmentVariableList_Element_builder{
-				Parent: proto.ValueOrDefault(patcher.AddDecodableReference(createdObject)),
-			}.Build()
+) (model_core.PatchedMessage[[]*model_command_pb.EnvironmentVariableList_ElementBuilder, TMetadata], btree.ParentNodeComputer[*model_command_pb.EnvironmentVariableList_ElementBuilder, TMetadata], error) {
+	parentNodeComputer := btree.Capturing(ctx, capturer, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_command_pb.EnvironmentVariableList_ElementBuilder, object.LocalReference]) model_core.PatchedMessage[*model_command_pb.EnvironmentVariableList_ElementBuilder, TMetadata] {
+		return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_command_pb.EnvironmentVariableList_ElementBuilder {
+			return (&model_command_pb.EnvironmentVariableList_ElementBuilder{}).
+				SetParent(patcher.AddDecodableReference(createdObject).Build())
 		})
 	})
 	environmentVariablesBuilder := btree.NewHeightAwareBuilder(
 		btree.NewProllyChunkerFactory[TMetadata](
-			util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: 1 << 16,
-				HorizonSizeBytes: 8 << 16,
-			}.Build(), referenceFormat)),
-			/* isParent = */ func(element *model_command_pb.EnvironmentVariableList_Element) bool {
-				return element.GetParent() != nil
+			util.Must(chunking.NewParameters(1<<16, 8<<16, referenceFormat)),
+			/* isParent = */ func(element *model_command_pb.EnvironmentVariableList_ElementBuilder) bool {
+				return element.HasParent()
 			},
 		),
 		btree.NewObjectCreatingNodeMerger(
@@ -143,14 +132,14 @@ func convertDictToEnvironmentVariableList[TMetadata model_core.ReferenceMetadata
 	)
 	for _, name := range slices.Sorted(maps.Keys(environment)) {
 		if err := environmentVariablesBuilder.PushChild(
-			model_core.NewSimplePatchedMessage[TMetadata](model_command_pb.EnvironmentVariableList_Element_builder{
-				Leaf: model_command_pb.EnvironmentVariableList_Element_Leaf_builder{
-					Name:  name,
-					Value: environment[name],
-				}.Build(),
-			}.Build()),
+			model_core.NewSimplePatchedMessage[TMetadata](
+				(&model_command_pb.EnvironmentVariableList_ElementBuilder{}).
+					SetLeaf((&model_command_pb.EnvironmentVariableList_Element_LeafBuilder{}).
+						SetName(name).
+						SetValue(environment[name]).Build()),
+			),
 		); err != nil {
-			return model_core.PatchedMessage[[]*model_command_pb.EnvironmentVariableList_Element, TMetadata]{}, nil, err
+			return model_core.PatchedMessage[[]*model_command_pb.EnvironmentVariableList_ElementBuilder, TMetadata]{}, nil, err
 		}
 	}
 	envList, err := environmentVariablesBuilder.FinalizeList()

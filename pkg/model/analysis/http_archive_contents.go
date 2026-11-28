@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
@@ -32,12 +33,12 @@ import (
 // that have been extracted. To limit overhead, progress is only
 // reported each time another mebibyte has been extracted.
 type archiveProgressReporter struct {
-	report       func(*model_analysis_pb.HttpArchiveContents_Progress)
+	report       func(*model_analysis_pb.HttpArchiveContents_ProgressBuilder)
 	totalBytes   uint64
 	currentBytes uint64
 }
 
-func newArchiveProgressReporter(report func(*model_analysis_pb.HttpArchiveContents_Progress), totalBytes uint64) *archiveProgressReporter {
+func newArchiveProgressReporter(report func(*model_analysis_pb.HttpArchiveContents_ProgressBuilder), totalBytes uint64) *archiveProgressReporter {
 	pr := &archiveProgressReporter{
 		report:     report,
 		totalBytes: totalBytes,
@@ -47,13 +48,11 @@ func newArchiveProgressReporter(report func(*model_analysis_pb.HttpArchiveConten
 }
 
 func (pr *archiveProgressReporter) reportCurrent() {
-	pr.report(model_analysis_pb.HttpArchiveContents_Progress_builder{
-		Extracted: model_evaluation_pb.ProgressCounter_builder{
-			Current: pr.currentBytes,
-			Total:   pr.totalBytes,
-			Unit:    model_evaluation_pb.ProgressCounter_BYTES,
-		}.Build(),
-	}.Build())
+	pr.report((&model_analysis_pb.HttpArchiveContents_ProgressBuilder{}).
+		SetExtracted((&model_evaluation_pb.ProgressCounterBuilder{}).
+			SetCurrent(pr.currentBytes).
+			SetTotal(pr.totalBytes).
+			SetUnit(model_evaluation_pb.ProgressCounter_BYTES).Build()))
 }
 
 func (pr *archiveProgressReporter) add(n uint64) {
@@ -79,7 +78,7 @@ func (r progressReportingReader) Read(p []byte) (int, error) {
 
 type archiveFile[TReference any] struct {
 	isExecutable bool
-	contents     model_core.Message[*model_filesystem_pb.FileContents, TReference]
+	contents     model_core.Message[model_filesystem_pb.FileContentsView, TReference]
 }
 
 type archiveDirectory[TReference any] struct {
@@ -150,7 +149,7 @@ func (d *archiveDirectory[TReference]) lookupFile(filePath string) (archiveFile[
 	return f, nil
 }
 
-func (d *archiveDirectory[TReference]) addFile(name path.Component, contents model_core.Message[*model_filesystem_pb.FileContents, TReference], isExecutable bool) {
+func (d *archiveDirectory[TReference]) addFile(name path.Component, contents model_core.Message[model_filesystem_pb.FileContentsView, TReference], isExecutable bool) {
 	if d.files == nil {
 		d.files = map[path.Component]archiveFile[TReference]{}
 	}
@@ -284,23 +283,22 @@ func (capturableArchiveDirectory[TReference, TMetadata]) Close() error {
 	return nil
 }
 
-func (*baseComputer[TReference, TMetadata]) ComputeHTTPArchiveContentsValue(ctx context.Context, key *model_analysis_pb.HttpArchiveContents_Key, e HTTPArchiveContentsEnvironment[TReference, TMetadata]) (PatchedHTTPArchiveContentsValue[TMetadata], error) {
-	fileReader, gotFileReader := e.GetFileAccessParametersObject(&model_analysis_pb.FileAccessParameters_Key{})
-	directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_Key{})
-	fileCreationParameters, gotFileCreationParameters := e.GetFileCreationParametersObject(&model_analysis_pb.FileCreationParameters_Key{})
-	httpFileContentsValue := e.GetHTTPFileContentsValue(model_analysis_pb.HttpFileContents_Key_builder{
-		FetchOptions: key.GetFetchOptions(),
-	}.Build())
+func (*baseComputer[TReference, TMetadata]) ComputeHTTPArchiveContentsValue(ctx context.Context, key model_analysis_pb.HttpArchiveContents_KeyView, e HTTPArchiveContentsEnvironment[TReference, TMetadata]) (PatchedHTTPArchiveContentsValue[TMetadata], error) {
+	fileReader, gotFileReader := e.GetFileAccessParametersObject(&model_analysis_pb.FileAccessParameters_KeyBuilder{})
+	directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{})
+	fileCreationParameters, gotFileCreationParameters := e.GetFileCreationParametersObject(&model_analysis_pb.FileCreationParameters_KeyBuilder{})
+	httpFileContentsValue := e.GetHTTPFileContentsValue((&model_analysis_pb.HttpFileContents_KeyBuilder{}).
+		SetFetchOptions(protorecord.EmbedVerbatim(key.GetFetchOptions())))
 	if !gotFileReader || !gotDirectoryCreationParameters || !gotFileCreationParameters || !httpFileContentsValue.IsSet() {
 		return PatchedHTTPArchiveContentsValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 	exists := httpFileContentsValue.Message.GetExists()
-	if exists == nil {
+	if !exists.IsSet() {
 		return PatchedHTTPArchiveContentsValue[TMetadata]{}, errors.New("file does not exist")
 	}
 
-	httpFileContentsEntry, err := model_filesystem.NewFileContentsEntryFromProto(
-		model_core.Nested(httpFileContentsValue, exists.GetContents()),
+	httpFileContentsEntry, err := model_filesystem.NewFileContentsEntry(
+		model_core.Nested(httpFileContentsValue, httpFileContentsValue.Message.GetExists().GetContents()),
 	)
 	if err != nil {
 		return PatchedHTTPArchiveContentsValue[TMetadata]{}, fmt.Errorf("invalid file contents: %w", err)
@@ -317,13 +315,15 @@ func (*baseComputer[TReference, TMetadata]) ComputeHTTPArchiveContentsValue(ctx 
 	// buffer for every file.
 	fileMerkleTreeCapturer := model_filesystem.NewSimpleFileMerkleTreeCapturer(e)
 	fileBufferedReader := fileCreationParameters.NewChunkingReader(nil)
-	createFileMerkleTree := func(r io.Reader) (model_core.Message[*model_filesystem_pb.FileContents, TReference], error) {
+	createFileMerkleTree := func(r io.Reader) (model_core.Message[model_filesystem_pb.FileContentsView, TReference], error) {
 		fileBufferedReader.Reset(r)
 		fileContents, err := model_filesystem.CreateFileMerkleTree(ctx, fileCreationParameters, fileBufferedReader, fileMerkleTreeCapturer)
 		if err != nil {
-			return model_core.Message[*model_filesystem_pb.FileContents, TReference]{}, err
+			return model_core.Message[model_filesystem_pb.FileContentsView, TReference]{}, err
 		}
-		return model_core.Unpatch(e, fileContents).Decay(), nil
+		// Builder is nil for empty files, in which case the
+		// resulting view is unset.
+		return model_core.Unpatch(e, model_core.BuildPatched(fileContents)).Decay(), nil
 	}
 
 	var rootDirectory archiveDirectory[TReference]
@@ -467,14 +467,12 @@ func (*baseComputer[TReference, TMetadata]) ComputeHTTPArchiveContentsValue(ctx 
 		return PatchedHTTPArchiveContentsValue[TMetadata]{}, err
 	}
 
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.HttpArchiveContents_Value, error) {
-		return model_analysis_pb.HttpArchiveContents_Value_builder{
-			Exists: model_analysis_pb.HttpArchiveContents_Value_Exists_builder{
-				Contents: contentsReference.Merge(patcher),
-				Sha256:   httpFileContentsValue.Message.GetExists().GetSha256(),
-			}.Build(),
-		}.Build(), nil
-	})
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.HttpArchiveContents_ValueBuilder {
+		return (&model_analysis_pb.HttpArchiveContents_ValueBuilder{}).
+			SetExists((&model_analysis_pb.HttpArchiveContents_Value_ExistsBuilder{}).
+				SetContents(contentsReference.Merge(patcher).Build()).
+				SetSha256(httpFileContentsValue.Message.GetExists().GetSha256()).Build())
+	}), nil
 }
 
 // HTTPArchiveContentsEnvironmentForTesting is used to generate mocks

@@ -3,16 +3,14 @@ package filesystem_test
 import (
 	"testing"
 
-	"bonanza.build/pkg/encoding/varint"
 	model_core "bonanza.build/pkg/model/core"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
+	model_format "bonanza.build/pkg/model/format"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
 )
 
 func TestDirectoryClusterObjectParser(t *testing.T) {
@@ -32,33 +30,30 @@ func TestDirectoryClusterObjectParser(t *testing.T) {
 		// Directory "a" is stored inline and contains directory
 		// "b", while the entries of directory "c" are stored
 		// in another object.
-		entries := []*model_filesystem_pb.DirectoryEntry{
+		entries := []*model_filesystem_pb.DirectoryEntryBuilder{
 			directoryContentsEntry(
 				directoryContentsEntry(),
 				directoryNodeEntry("b", 0),
 			),
-			directoryContentsEntry(model_filesystem_pb.DirectoryEntry_builder{
-				Parent: model_filesystem_pb.DirectoryEntry_Parent_builder{
-					Reference: model_core_pb.DecodableReference_builder{
-						Reference: model_core_pb.Reference_builder{Index: 1}.Build(),
-					}.Build(),
-					FirstName:      "x",
-					LeafNodesCount: 100,
-				}.Build(),
-			}.Build()),
+			directoryContentsEntry((&model_filesystem_pb.DirectoryEntryBuilder{}).
+				SetParent((&model_filesystem_pb.DirectoryEntry_ParentBuilder{}).
+					SetReference((&model_core_pb.DecodableReferenceBuilder{}).
+						SetReference((&model_core_pb.ReferenceBuilder{}).
+							SetIndex(0).Build()).Build()).
+					SetFirstName("x").
+					SetLeafNodesCount(100).Build())),
 			directoryNodeEntry("a", 1),
 			directoryNodeEntry("c", 0),
 		}
-		var data []byte
-		for _, entry := range entries {
-			element, err := proto.Marshal(entry)
-			require.NoError(t, err)
-			data = varint.AppendForward(data, len(element))
-			data = append(data, element...)
-		}
+		data, err := model_format.MessageListMarshaler[*model_filesystem_pb.DirectoryEntryBuilder]{}.NewMarshaler(entries).MarshalBinary()
+		require.NoError(t, err)
 
+		// Directory "c" refers to the object holding its
+		// entries.
 		cluster, err := objectParser.ParseObject(
-			model_core.NewSimpleMessage[object.LocalReference](data),
+			model_core.NewMessage(data, object.OutgoingReferences[object.LocalReference](object.OutgoingReferencesList[object.LocalReference]{
+				object.MustNewSHA256V1LocalReference("31233528b0ccc08d56724b2f132154967a89c4fb79de65fc65e3eeb42d9f89e4", 100, 0, 0, 0),
+			})),
 			nil,
 		)
 		require.NoError(t, err)

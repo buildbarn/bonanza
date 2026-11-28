@@ -8,6 +8,7 @@ import (
 	"io"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -37,29 +38,28 @@ type getStarlarkFilePropertiesEnvironment[TReference any, TMetadata model_core.R
 	FileRootValueGetter[TReference, TMetadata]
 }
 
-func getStarlarkFileProperties[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](ctx context.Context, e getStarlarkFilePropertiesEnvironment[TReference, TMetadata], f model_core.Message[*model_starlark_pb.File, TReference]) (model_core.Message[*model_filesystem_pb.FileProperties, TReference], error) {
-	if f.Message == nil {
-		return model_core.Message[*model_filesystem_pb.FileProperties, TReference]{}, errors.New("file not set")
+func getStarlarkFileProperties[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](ctx context.Context, e getStarlarkFilePropertiesEnvironment[TReference, TMetadata], f model_core.Message[model_starlark_pb.FileView, TReference]) (model_core.Message[model_filesystem_pb.FilePropertiesView, TReference], error) {
+	if !f.Message.IsSet() {
+		return model_core.Message[model_filesystem_pb.FilePropertiesView, TReference]{}, errors.New("file not set")
 	}
 
-	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_Key{})
+	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_KeyBuilder{})
 	patchedFile := model_core.Patch(e, f)
 	targetOutput := e.GetFileRootValue(
 		model_core.NewPatchedMessage(
-			model_analysis_pb.FileRoot_Key_builder{
-				File:            patchedFile.Message,
-				DirectoryLayout: model_analysis_pb.DirectoryLayout_INPUT_ROOT,
-			}.Build(),
+			(&model_analysis_pb.FileRoot_KeyBuilder{}).
+				SetFile(patchedFile.Message).
+				SetDirectoryLayout(model_analysis_pb.DirectoryLayout_INPUT_ROOT),
 			patchedFile.Patcher,
 		),
 	)
 	if !gotDirectoryReaders || !targetOutput.IsSet() {
-		return model_core.Message[*model_filesystem_pb.FileProperties, TReference]{}, evaluation.ErrMissingDependency
+		return model_core.Message[model_filesystem_pb.FilePropertiesView, TReference]{}, evaluation.ErrMissingDependency
 	}
 
 	filePath, err := model_starlark.FileGetInputRootPath(f, nil)
 	if err != nil {
-		return model_core.Message[*model_filesystem_pb.FileProperties, TReference]{}, err
+		return model_core.Message[model_filesystem_pb.FilePropertiesView, TReference]{}, err
 	}
 	componentWalker := model_filesystem.NewDirectoryComponentWalker[TReference](
 		ctx,
@@ -67,8 +67,8 @@ func getStarlarkFileProperties[TReference object.BasicReference, TMetadata model
 		func() (path.ComponentWalker, error) {
 			return nil, errors.New("path resolution escapes input root")
 		},
-		model_core.Message[*model_filesystem_pb.DirectoryReference, TReference]{},
-		[]model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]{
+		model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference]{},
+		[]model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{
 			model_core.Nested(targetOutput, targetOutput.Message.GetRootDirectory()),
 		},
 	)
@@ -76,16 +76,16 @@ func getStarlarkFileProperties[TReference object.BasicReference, TMetadata model
 		path.UNIXFormat.NewParser(filePath),
 		path.NewLoopDetectingScopeWalker(path.NewRelativeScopeWalker(componentWalker)),
 	); err != nil {
-		return model_core.Message[*model_filesystem_pb.FileProperties, TReference]{}, fmt.Errorf("failed to resolve path: %w", err)
+		return model_core.Message[model_filesystem_pb.FilePropertiesView, TReference]{}, fmt.Errorf("failed to resolve path: %w", err)
 	}
 	fileProperties := componentWalker.GetCurrentFileProperties()
 	if !fileProperties.IsSet() {
-		return model_core.Message[*model_filesystem_pb.FileProperties, TReference]{}, errors.New("target output is a directory")
+		return model_core.Message[model_filesystem_pb.FilePropertiesView, TReference]{}, errors.New("target output is a directory")
 	}
 	return fileProperties, nil
 }
 
-func getPackageOutputDirectoryComponents[TReference object.BasicReference](configurationReference model_core.Message[*model_core_pb.DecodableReference, TReference], canonicalPackage label.CanonicalPackage, directoryLayout model_analysis_pb.DirectoryLayout) ([]path.Component, error) {
+func getPackageOutputDirectoryComponents[TReference object.BasicReference](configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference], canonicalPackage label.CanonicalPackage, directoryLayout model_analysis_pb.DirectoryLayout) ([]path.Component, error) {
 	var components []path.Component
 	switch directoryLayout {
 	case model_analysis_pb.DirectoryLayout_INPUT_ROOT:
@@ -113,7 +113,7 @@ func getPackageOutputDirectoryComponents[TReference object.BasicReference](confi
 	return components, nil
 }
 
-func fileGetPathInDirectoryLayout[TReference object.BasicReference](f model_core.Message[*model_starlark_pb.File, TReference], directoryLayout model_analysis_pb.DirectoryLayout) (string, error) {
+func fileGetPathInDirectoryLayout[TReference object.BasicReference](f model_core.Message[model_starlark_pb.FileView, TReference], directoryLayout model_analysis_pb.DirectoryLayout) (string, error) {
 	switch directoryLayout {
 	case model_analysis_pb.DirectoryLayout_INPUT_ROOT:
 		return model_starlark.FileGetInputRootPath(f, nil)
@@ -447,7 +447,7 @@ func (s *sourceFileAndDependenciesCopierSource[TReference, TMetadata]) clone() (
 		newSource.context,
 		newSource.directoryReaders.DirectoryEntries,
 		newSource.handleRepoOnUp,
-		model_core.Message[*model_filesystem_pb.DirectoryReference, TReference]{},
+		model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference]{},
 		currentDirectories,
 	)
 	return newSource, nil
@@ -486,9 +486,9 @@ func (s *sourceFileAndDependenciesCopierSource[TReference, TMetadata]) popDirect
 	return err
 }
 
-func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Context, key model_core.Message[*model_analysis_pb.FileRoot_Key, TReference], e FileRootEnvironment[TReference, TMetadata]) (PatchedFileRootValue[TMetadata], error) {
+func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Context, key model_core.Message[model_analysis_pb.FileRoot_KeyView, TReference], e FileRootEnvironment[TReference, TMetadata]) (PatchedFileRootValue[TMetadata], error) {
 	f := model_core.Nested(key, key.Message.GetFile())
-	if f.Message == nil {
+	if !f.Message.IsSet() {
 		return PatchedFileRootValue[TMetadata]{}, fmt.Errorf("no file provided")
 	}
 	fileLabel, err := label.NewCanonicalLabel(f.Message.GetLabel())
@@ -496,7 +496,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 		return PatchedFileRootValue[TMetadata]{}, fmt.Errorf("invalid file label: %w", err)
 	}
 
-	if o := f.Message.GetOwner(); o != nil {
+	if o := f.Message.GetOwner(); o.IsSet() {
 		targetName, err := label.NewTargetName(o.GetTargetName())
 		if err != nil {
 			return PatchedFileRootValue[TMetadata]{}, fmt.Errorf("invalid target name: %w", err)
@@ -507,11 +507,10 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 		patchedVariant := model_core.Patch(e, variant)
 		output := e.GetTargetOutputValue(
 			model_core.NewPatchedMessage(
-				model_analysis_pb.TargetOutput_Key_builder{
-					Label:               targetLabel.String(),
-					Variant:             patchedVariant.Message,
-					PackageRelativePath: fileLabel.GetTargetName().String(),
-				}.Build(),
+				(&model_analysis_pb.TargetOutput_KeyBuilder{}).
+					SetLabel(targetLabel.String()).
+					SetVariant(patchedVariant.Message).
+					SetPackageRelativePath(fileLabel.GetTargetName().String()),
 				patchedVariant.Patcher,
 			),
 		)
@@ -519,19 +518,20 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 			return PatchedFileRootValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
 
-		switch output.Message.GetDefinition().WhichSource() {
+		// TODO: Process output definitions using views.
+		source := output.Message.GetDefinition()
+		switch source.WhichSource() {
 		case model_analysis_pb.TargetOutputDefinition_ActionId_case:
-			directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_Key{})
-			directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_Key{})
+			directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{})
+			directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_KeyBuilder{})
 			patchedVariant := model_core.Patch(e, variant)
 			targetActionResult := e.GetTargetActionResultValue(
-				model_core.NewPatchedMessage(model_analysis_pb.TargetActionResult_Key_builder{
-					Id: model_analysis_pb.TargetActionId_builder{
-						Label:    targetLabel.String(),
-						Variant:  patchedVariant.Message,
-						ActionId: output.Message.GetDefinition().GetActionId(),
-					}.Build(),
-				}.Build(),
+				model_core.NewPatchedMessage(
+					(&model_analysis_pb.TargetActionResult_KeyBuilder{}).
+						SetId((&model_analysis_pb.TargetActionIdBuilder{}).
+							SetLabel(targetLabel.String()).
+							SetVariant(patchedVariant.Message).
+							SetActionId(source.GetActionId()).Build()),
 					patchedVariant.Patcher,
 				),
 			)
@@ -568,7 +568,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 				},
 				util.NewNonEmptyStack(trimmedOutputRootDirectory),
 				filePathParser,
-				o.GetType().Enum(),
+				ptrTo(o.GetType()),
 			); err != nil {
 				if !errors.Is(err, errChangeTrackingDirectorySymlinkFollowingResolverFileNotFound) {
 					return PatchedFileRootValue[TMetadata]{}, err
@@ -585,13 +585,12 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 				// such dependencies exist.
 				patchedVariant := model_core.Patch(e, variant)
 				targetActionInputRoot := e.GetTargetActionInputRootValue(
-					model_core.NewPatchedMessage(model_analysis_pb.TargetActionInputRoot_Key_builder{
-						Id: model_analysis_pb.TargetActionId_builder{
-							Label:    targetLabel.String(),
-							Variant:  patchedVariant.Message,
-							ActionId: output.Message.GetDefinition().GetActionId(),
-						}.Build(),
-					}.Build(),
+					model_core.NewPatchedMessage(
+						(&model_analysis_pb.TargetActionInputRoot_KeyBuilder{}).
+							SetId((&model_analysis_pb.TargetActionIdBuilder{}).
+								SetLabel(targetLabel.String()).
+								SetVariant(patchedVariant.Message).
+								SetActionId(source.GetActionId()).Build()),
 						patchedVariant.Patcher,
 					),
 				)
@@ -616,7 +615,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 					},
 					util.NewNonEmptyStack(trimmedOutputRootDirectory),
 					filePathParser,
-					o.GetType().Enum(),
+					ptrTo(o.GetType()),
 				); err != nil {
 					return PatchedFileRootValue[TMetadata]{}, err
 				}
@@ -667,28 +666,28 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 			}
 
 		case model_analysis_pb.TargetOutputDefinition_ExpandTemplate_case:
-			directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_Key{})
-			fileCreationParameters, gotFileCreationParameters := e.GetFileCreationParametersObject(&model_analysis_pb.FileCreationParameters_Key{})
-			fileReader, gotFileReader := e.GetFileAccessParametersObject(&model_analysis_pb.FileAccessParameters_Key{})
+			directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{})
+			fileCreationParameters, gotFileCreationParameters := e.GetFileCreationParametersObject(&model_analysis_pb.FileCreationParameters_KeyBuilder{})
+			fileReader, gotFileReader := e.GetFileAccessParametersObject(&model_analysis_pb.FileAccessParameters_KeyBuilder{})
 			if !gotDirectoryCreationParameters || !gotFileCreationParameters || !gotFileReader {
 				return PatchedFileRootValue[TMetadata]{}, evaluation.ErrMissingDependency
 			}
 
 			// Look up template file.
-			templateFileProperties, err := getStarlarkFileProperties(ctx, e, model_core.Nested(output, output.Message.GetDefinition().GetExpandTemplate().GetTemplate()))
+			templateFileProperties, err := getStarlarkFileProperties(ctx, e, model_core.Nested(output, source.GetExpandTemplate().GetTemplate()))
 			if err != nil {
 				return PatchedFileRootValue[TMetadata]{}, fmt.Errorf("failed to file properties of template: %w", err)
 			}
-			templateContentsEntry, err := model_filesystem.NewFileContentsEntryFromProto(model_core.Nested(templateFileProperties, templateFileProperties.Message.GetContents()))
+			templateContentsEntry, err := model_filesystem.NewFileContentsEntry(model_core.Nested(templateFileProperties, templateFileProperties.Message.GetContents()))
 			if err != nil {
 				return PatchedFileRootValue[TMetadata]{}, err
 			}
 
 			// Create search and replacer for performing substitutions.
-			substitutions := output.Message.GetDefinition().GetExpandTemplate().GetSubstitutions()
-			needles := make([][]byte, 0, len(substitutions))
-			replacements := make([][]byte, 0, len(substitutions))
-			for _, substitution := range substitutions {
+			substitutions := source.GetExpandTemplate().GetSubstitutions()
+			needles := make([][]byte, 0, substitutions.Len())
+			replacements := make([][]byte, 0, substitutions.Len())
+			for substitution := range substitutions.Values() {
 				needles = append(needles, substitution.GetNeedle())
 				replacements = append(replacements, substitution.GetReplacement())
 			}
@@ -700,7 +699,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 			// Perform substitutions and create a new Merkle tree
 			// for the resulting output file.
 			pipeReader, pipeWriter := io.Pipe()
-			var outputFileContents model_core.PatchedMessage[*model_filesystem_pb.FileContents, TMetadata]
+			var outputFileContents model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, TMetadata]
 			group, groupCtx := errgroup.WithContext(ctx)
 			group.Go(func() error {
 				err := searchAndReplacer.SearchAndReplace(
@@ -742,8 +741,8 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 					directoryCreationParameters,
 					&singleFileDirectory[TMetadata, TMetadata]{
 						components:   append(components, fileLabel.GetTargetName().ToComponents()...),
-						isExecutable: output.Message.GetDefinition().GetExpandTemplate().GetIsExecutable(),
-						file:         model_filesystem.NewSimpleCapturableFile(outputFileContents),
+						isExecutable: source.GetExpandTemplate().GetIsExecutable(),
+						file:         model_filesystem.NewSimpleCapturableFile(model_filesystem.EmbedFileContentsBuilder(outputFileContents)),
 					},
 					model_filesystem.NewSimpleDirectoryMerkleTreeCapturer(e),
 					&createdDirectory,
@@ -753,19 +752,17 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 				return PatchedFileRootValue[TMetadata]{}, err
 			}
 
-			return model_core.NewPatchedMessage(
-				model_analysis_pb.FileRoot_Value_builder{
-					RootDirectory: createdDirectory.Message.Message,
-				}.Build(),
-				createdDirectory.Message.Patcher,
-			), nil
+			patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+			value := &model_analysis_pb.FileRoot_ValueBuilder{}
+			model_filesystem.AddCreatedDirectoryEntries(&createdDirectory, patcher, value.AddRootDirectory)
+			return model_core.NewPatchedMessage(value, patcher), nil
 		case model_analysis_pb.TargetOutputDefinition_StaticPackageDirectory_case:
 			// Output file was already computed during configuration.
 			// For example by calling ctx.actions.write() or
 			// ctx.actions.symlink(target_path=...).
 			//
 			// Wrap the package directory to make it an input root.
-			directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_Key{})
+			directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{})
 			if !gotDirectoryCreationParameters {
 				return PatchedFileRootValue[TMetadata]{}, evaluation.ErrMissingDependency
 			}
@@ -775,6 +772,10 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 				return PatchedFileRootValue[TMetadata]{}, err
 			}
 
+			staticDirectory, err := model_filesystem.NewCreatedDirectoryFromView(model_core.Nested(output, source.GetStaticPackageDirectory().GetEntries()), e)
+			if err != nil {
+				return PatchedFileRootValue[TMetadata]{}, err
+			}
 			var createdDirectory model_filesystem.CreatedDirectory[TMetadata]
 			group, groupCtx := errgroup.WithContext(ctx)
 			group.Go(func() error {
@@ -785,7 +786,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 					directoryCreationParameters,
 					&pathPrependingDirectory[TMetadata, TMetadata]{
 						components: components,
-						directory:  model_core.PatchList(e, model_core.Nested(output, output.Message.GetDefinition().GetStaticPackageDirectory().GetEntries())),
+						directory:  staticDirectory,
 					},
 					model_filesystem.NewSimpleDirectoryMerkleTreeCapturer(e),
 					&createdDirectory,
@@ -795,25 +796,22 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 				return PatchedFileRootValue[TMetadata]{}, err
 			}
 
-			return model_core.NewPatchedMessage(
-				model_analysis_pb.FileRoot_Value_builder{
-					RootDirectory: createdDirectory.Message.Message,
-				}.Build(),
-				createdDirectory.Message.Patcher,
-			), nil
+			patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+			value := &model_analysis_pb.FileRoot_ValueBuilder{}
+			model_filesystem.AddCreatedDirectoryEntries(&createdDirectory, patcher, value.AddRootDirectory)
+			return model_core.NewPatchedMessage(value, patcher), nil
 		case model_analysis_pb.TargetOutputDefinition_Symlink_case:
 			// Symlink to another file. Obtain the root of
 			// the target and add a symlink to it.
-			directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_Key{})
-			directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_Key{})
-			symlinkTargetFile := model_core.Nested(output, output.Message.GetDefinition().GetSymlink().GetTarget())
+			directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{})
+			directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_KeyBuilder{})
+			symlinkTargetFile := model_core.Nested(output, source.GetSymlink().GetTarget())
 			patchedSymlinkTargetFile := model_core.Patch(e, symlinkTargetFile)
 			symlinkTarget := e.GetFileRootValue(
 				model_core.NewPatchedMessage(
-					model_analysis_pb.FileRoot_Key_builder{
-						File:            patchedSymlinkTargetFile.Message,
-						DirectoryLayout: key.Message.GetDirectoryLayout(),
-					}.Build(),
+					(&model_analysis_pb.FileRoot_KeyBuilder{}).
+						SetFile(patchedSymlinkTargetFile.Message).
+						SetDirectoryLayout(key.Message.GetDirectoryLayout()),
 					patchedSymlinkTargetFile.Patcher,
 				),
 			)
@@ -838,8 +836,8 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 				func() (path.ComponentWalker, error) {
 					return nil, errors.New("path escapes the root directory")
 				},
-				model_core.Message[*model_filesystem_pb.DirectoryReference, TReference]{},
-				[]model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]{targetRootDirectory},
+				model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference]{},
+				[]model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{targetRootDirectory},
 			)
 			if err := path.Resolve(
 				path.UNIXFormat.NewParser(targetPath),
@@ -855,7 +853,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 				if !targetFileProperties.IsSet() {
 					return PatchedFileRootValue[TMetadata]{}, fmt.Errorf("path %#v resolves to a directory, while a file was expected", targetPath)
 				}
-				if output.Message.GetDefinition().GetSymlink().GetIsExecutable() && !targetFileProperties.Message.GetIsExecutable() {
+				if source.GetSymlink().GetIsExecutable() && !targetFileProperties.Message.GetIsExecutable() {
 					return PatchedFileRootValue[TMetadata]{}, fmt.Errorf("file at path %#v is not executable, even though it should be", targetPath)
 				}
 			case model_starlark_pb.File_Owner_DIRECTORY:
@@ -909,12 +907,10 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 			if err != nil {
 				return PatchedFileRootValue[TMetadata]{}, err
 			}
-			return model_core.NewPatchedMessage(
-				model_analysis_pb.FileRoot_Value_builder{
-					RootDirectory: createdRootDirectory.Message.Message,
-				}.Build(),
-				createdRootDirectory.Message.Patcher,
-			), nil
+			patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+			value := &model_analysis_pb.FileRoot_ValueBuilder{}
+			model_filesystem.AddCreatedDirectoryEntries(&createdRootDirectory, patcher, value.AddRootDirectory)
+			return model_core.NewPatchedMessage(value, patcher), nil
 		default:
 			return PatchedFileRootValue[TMetadata]{}, errors.New("unknown output source type")
 		}
@@ -925,8 +921,8 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 	// on following them until we reach a file. Create a directory
 	// hierarchy that contains the resulting file and all of the
 	// symbolic links that we encountered along the way.
-	directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_Key{})
-	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_Key{})
+	directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{})
+	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_KeyBuilder{})
 	if !gotDirectoryCreationParameters || !gotDirectoryReaders {
 		return PatchedFileRootValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -979,7 +975,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 func createFileRootFromChangeTrackingDirectory[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	ctx context.Context,
 	e FileRootEnvironment[TReference, TMetadata],
-	directoryEntriesReader model_parser.MessageObjectReader[TReference, []*model_filesystem_pb.DirectoryEntry],
+	directoryEntriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]],
 	directoryCreationParameters *model_filesystem.DirectoryCreationParameters,
 	rootDirectory *changeTrackingDirectory[TReference, TMetadata],
 ) (PatchedFileRootValue[TMetadata], error) {
@@ -1007,17 +1003,15 @@ func createFileRootFromChangeTrackingDirectory[TReference object.BasicReference,
 		return PatchedFileRootValue[TMetadata]{}, err
 	}
 
-	return model_core.NewPatchedMessage(
-		model_analysis_pb.FileRoot_Value_builder{
-			RootDirectory: createdRootDirectory.Message.Message,
-		}.Build(),
-		createdRootDirectory.Message.Patcher,
-	), nil
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	value := &model_analysis_pb.FileRoot_ValueBuilder{}
+	model_filesystem.AddCreatedDirectoryEntries(&createdRootDirectory, patcher, value.AddRootDirectory)
+	return model_core.NewPatchedMessage(value, patcher), nil
 }
 
 type pathPrependingDirectory[TDirectory, TFile model_core.ReferenceMetadata] struct {
 	components []path.Component
-	directory  model_core.PatchedMessage[[]*model_filesystem_pb.DirectoryEntry, TDirectory]
+	directory  *model_filesystem.CreatedDirectory[TDirectory]
 }
 
 func (pathPrependingDirectory[TDirectory, TFile]) Close() error {
@@ -1041,8 +1035,7 @@ func (d *pathPrependingDirectory[TDirectory, TFile]) EnterCapturableDirectory(na
 			directory:  d.directory,
 		}, nil
 	}
-	createdDirectory, err := model_filesystem.NewCreatedDirectoryBare(d.directory)
-	return createdDirectory, nil, err
+	return d.directory, nil, nil
 }
 
 func (pathPrependingDirectory[TDirectory, TFile]) OpenForFileMerkleTreeCreation(name path.Component) (model_filesystem.CapturableFile[TFile], error) {

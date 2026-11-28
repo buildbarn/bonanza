@@ -3,6 +3,7 @@ package analysis
 import (
 	"context"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
@@ -18,30 +19,30 @@ import (
 // loading the B-tree containing them.
 type unmodifiedDirectory[TReference object.BasicReference] struct {
 	// If set, the directory is referenced by a DirectoryReference.
-	reference model_core.Message[*model_filesystem_pb.DirectoryReference, TReference]
+	reference model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference]
 
 	// If set and childIndex is negative, this field contains the
 	// contents of the directory. If childIndex is non-negative, it
 	// contains the contents of the parent directory.
-	directory  model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]
+	directory  model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]
 	childIndex int
 }
 
-func newUnmodifiedDirectoryFromReference[TReference object.BasicReference](reference model_core.Message[*model_filesystem_pb.DirectoryReference, TReference]) unmodifiedDirectory[TReference] {
+func newUnmodifiedDirectoryFromReference[TReference object.BasicReference](reference model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference]) unmodifiedDirectory[TReference] {
 	return unmodifiedDirectory[TReference]{
 		reference:  reference,
 		childIndex: -1,
 	}
 }
 
-func newUnmodifiedDirectoryFromContents[TReference object.BasicReference](directory model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]) unmodifiedDirectory[TReference] {
+func newUnmodifiedDirectoryFromContents[TReference object.BasicReference](directory model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]) unmodifiedDirectory[TReference] {
 	return unmodifiedDirectory[TReference]{
 		directory:  directory,
 		childIndex: -1,
 	}
 }
 
-func newUnmodifiedDirectoryFromChild[TReference object.BasicReference](parent model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference], childIndex int) unmodifiedDirectory[TReference] {
+func newUnmodifiedDirectoryFromChild[TReference object.BasicReference](parent model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], childIndex int) unmodifiedDirectory[TReference] {
 	return unmodifiedDirectory[TReference]{
 		directory:  parent,
 		childIndex: childIndex,
@@ -60,11 +61,11 @@ func (d *unmodifiedDirectory[TReference]) Clear() {
 // same directory, without loading any contents from storage.
 func (d *unmodifiedDirectory[TReference]) isEqualTo(other *unmodifiedDirectory[TReference]) bool {
 	if d.reference.IsSet() {
-		return other.reference.IsSet() && model_core.MessagesEqual(d.reference, other.reference)
+		return other.reference.IsSet() && model_core.ViewsEqual(d.reference, other.reference)
 	}
 	return !other.reference.IsSet() &&
 		d.childIndex == other.childIndex &&
-		model_core.MessagesEqualList(d.directory, other.directory)
+		model_core.ViewsEqualList(d.directory, other.directory)
 }
 
 // maximumSymlinkEscapementLevelsAtMost returns true if the symbolic
@@ -79,7 +80,7 @@ func (d *unmodifiedDirectory[TReference]) maximumSymlinkEscapementLevelsAtMost(m
 }
 
 // load the contents of the directory.
-func (d *unmodifiedDirectory[TReference]) load(ctx context.Context, entriesReader model_parser.MessageObjectReader[TReference, []*model_filesystem_pb.DirectoryEntry]) (model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference], error) {
+func (d *unmodifiedDirectory[TReference]) load(ctx context.Context, entriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]]) (model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], error) {
 	if d.reference.IsSet() {
 		return model_filesystem.DirectoryDereference(ctx, entriesReader, d.reference)
 	}

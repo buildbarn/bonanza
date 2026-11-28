@@ -15,26 +15,25 @@ import (
 
 // getAspectDefinition looks up the definition of an aspect, given its
 // Starlark identifier.
-func getAspectDefinition[TReference any](e CompiledBzlFileGlobalValueGetter[TReference], aspectIdentifier label.CanonicalStarlarkIdentifier) (model_core.Message[*model_starlark_pb.Aspect_Definition, TReference], error) {
+func getAspectDefinition[TReference any](e CompiledBzlFileGlobalValueGetter[TReference], aspectIdentifier label.CanonicalStarlarkIdentifier) (model_core.Message[model_starlark_pb.Aspect_DefinitionView, TReference], error) {
 	aspectIdentifierStr := aspectIdentifier.String()
-	aspectValue := e.GetCompiledBzlFileGlobalValue(model_analysis_pb.CompiledBzlFileGlobal_Key_builder{
-		Identifier: aspectIdentifierStr,
-	}.Build())
+	aspectValue := e.GetCompiledBzlFileGlobalValue((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).
+		SetIdentifier(aspectIdentifierStr))
 	if !aspectValue.IsSet() {
-		return model_core.Message[*model_starlark_pb.Aspect_Definition, TReference]{}, evaluation.ErrMissingDependency
+		return model_core.Message[model_starlark_pb.Aspect_DefinitionView, TReference]{}, evaluation.ErrMissingDependency
 	}
-	v := aspectValue.Message.GetGlobal().GetAspect()
-	if v == nil {
-		return model_core.Message[*model_starlark_pb.Aspect_Definition, TReference]{}, fmt.Errorf("%#v is not an aspect", aspectIdentifierStr)
+	global := aspectValue.Message.GetGlobal()
+	if global.WhichKind() != model_starlark_pb.Value_Aspect_case {
+		return model_core.Message[model_starlark_pb.Aspect_DefinitionView, TReference]{}, fmt.Errorf("%#v is not an aspect", aspectIdentifierStr)
 	}
-	d := v.GetDefinition()
-	if d == nil {
-		return model_core.Message[*model_starlark_pb.Aspect_Definition, TReference]{}, fmt.Errorf("%#v is not an aspect definition", aspectIdentifierStr)
+	aspect := global.GetAspect()
+	if aspect.WhichKind() != model_starlark_pb.Aspect_Definition_case {
+		return model_core.Message[model_starlark_pb.Aspect_DefinitionView, TReference]{}, fmt.Errorf("%#v is not an aspect definition", aspectIdentifierStr)
 	}
-	return model_core.Nested(aspectValue, d), nil
+	return model_core.Nested(aspectValue, aspect.GetDefinition()), nil
 }
 
-func (*baseComputer[TReference, TMetadata]) ComputeConfiguredAspectValue(ctx context.Context, key model_core.Message[*model_analysis_pb.ConfiguredAspect_Key, TReference], e ConfiguredAspectEnvironment[TReference, TMetadata]) (PatchedConfiguredAspectValue[TMetadata], error) {
+func (*baseComputer[TReference, TMetadata]) ComputeConfiguredAspectValue(ctx context.Context, key model_core.Message[model_analysis_pb.ConfiguredAspect_KeyView, TReference], e ConfiguredAspectEnvironment[TReference, TMetadata]) (PatchedConfiguredAspectValue[TMetadata], error) {
 	aspectIdentifier, err := label.NewCanonicalStarlarkIdentifier(key.Message.GetIdentifier())
 	if err != nil {
 		return PatchedConfiguredAspectValue[TMetadata]{}, fmt.Errorf("invalid aspect identifier: %w", err)
@@ -72,7 +71,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeConfiguredAspectValue(ctx con
 		return PatchedConfiguredAspectValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.ConfiguredAspect_Value, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.ConfiguredAspect_ValueBuilder, error) {
 		missingDependencies := false
 		subrules, err := configureSubrules(
 			ctx,
@@ -95,20 +94,20 @@ func (*baseComputer[TReference, TMetadata]) ComputeConfiguredAspectValue(ctx con
 		// private. Private attrs always use their default value
 		// and cannot use user-defined transitions, meaning that
 		// the labels contained in them can be resolved here.
-		var labelAttrs []*model_analysis_pb.IndexedConfiguredLabelAttr
-		for attrIndex, namedAttr := range aspectDefinition.Message.GetAttrs() {
+		var labelAttrs []*model_analysis_pb.IndexedConfiguredLabelAttrBuilder
+		for attrIndex, namedAttr := range aspectDefinition.Message.GetAttrs().All() {
 			labelOptions, _, isLabelAttr := getLabelAttrOptions(namedAttr.GetAttr())
 			if !isLabelAttr {
 				continue
 			}
-			if labelOptions == nil {
+			if !labelOptions.IsSet() {
 				return nil, fmt.Errorf("attr %#v does not have label options", namedAttr.GetName())
 			}
 			if !strings.HasPrefix(namedAttr.GetName(), "_") {
 				return nil, fmt.Errorf("attr %#v is a public label attr, which aspects cannot have", namedAttr.GetName())
 			}
 			defaultValue := namedAttr.GetAttr().GetDefault()
-			if defaultValue == nil {
+			if !defaultValue.IsSet() {
 				return nil, fmt.Errorf("attr %#v does not have a default value", namedAttr.GetName())
 			}
 			configuredAttr, err := configureBuiltinTransitionLabelAttr(
@@ -129,20 +128,23 @@ func (*baseComputer[TReference, TMetadata]) ComputeConfiguredAspectValue(ctx con
 				}
 				return nil, fmt.Errorf("attr %#v: %w", namedAttr.GetName(), err)
 			}
-			labelAttrs = append(labelAttrs, model_analysis_pb.IndexedConfiguredLabelAttr_builder{
-				AttrIndex:  uint32(attrIndex),
-				Configured: configuredAttr,
-			}.Build())
+			labelAttrs = append(labelAttrs, (&model_analysis_pb.IndexedConfiguredLabelAttrBuilder{}).SetAttrIndex(uint32(attrIndex)).SetConfigured(configuredAttr.Build()))
 		}
 
 		if missingDependencies {
 			return nil, evaluation.ErrMissingDependency
 		}
 
-		return model_analysis_pb.ConfiguredAspect_Value_builder{
-			ExecGroups: execGroups,
-			Subrules:   subrules,
-			LabelAttrs: labelAttrs,
-		}.Build(), nil
+		value := &model_analysis_pb.ConfiguredAspect_ValueBuilder{}
+		for _, execGroup := range execGroups {
+			value.AddExecGroups(execGroup.Build())
+		}
+		for _, subrule := range subrules {
+			value.AddSubrules(subrule.Build())
+		}
+		for _, attr := range labelAttrs {
+			value.AddLabelAttrs(attr.Build())
+		}
+		return value, nil
 	})
 }

@@ -3,6 +3,8 @@ package starlark_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark "bonanza.build/pkg/model/starlark"
@@ -10,12 +12,8 @@ import (
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/storage/object"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/emptypb"
 
 	"go.uber.org/mock/gomock"
 )
@@ -32,17 +30,23 @@ func TestBuildSettingScopeUnpackerInto(t *testing.T) {
 	}
 
 	t.Run("Success", func(t *testing.T) {
-		for input, expected := range map[string]*model_starlark_pb.BuildSettingScope{
-			"target":                model_starlark_pb.BuildSettingScope_builder{Target: &emptypb.Empty{}}.Build(),
-			"project":               model_starlark_pb.BuildSettingScope_builder{Project: &emptypb.Empty{}}.Build(),
-			"universal":             model_starlark_pb.BuildSettingScope_builder{Universal: &emptypb.Empty{}}.Build(),
-			"exec:--:host_flag":     model_starlark_pb.BuildSettingScope_builder{Exec: proto.String("@@main+//foo:host_flag")}.Build(),
-			"exec:--//bar:host":     model_starlark_pb.BuildSettingScope_builder{Exec: proto.String("@@main+//bar:host")}.Build(),
-			"exec:--@@other+//:baz": model_starlark_pb.BuildSettingScope_builder{Exec: proto.String("@@other+//:baz")}.Build(),
+		for input, expected := range map[string]*model_starlark_pb.BuildSettingScopeBuilder{
+			"target": (&model_starlark_pb.BuildSettingScopeBuilder{}).
+				SetTarget((&wellknown.EmptyBuilder{}).Build()),
+			"project": (&model_starlark_pb.BuildSettingScopeBuilder{}).
+				SetProject((&wellknown.EmptyBuilder{}).Build()),
+			"universal": (&model_starlark_pb.BuildSettingScopeBuilder{}).
+				SetUniversal((&wellknown.EmptyBuilder{}).Build()),
+			"exec:--:host_flag": (&model_starlark_pb.BuildSettingScopeBuilder{}).
+				SetExec("@@main+//foo:host_flag"),
+			"exec:--//bar:host": (&model_starlark_pb.BuildSettingScopeBuilder{}).
+				SetExec("@@main+//bar:host"),
+			"exec:--@@other+//:baz": (&model_starlark_pb.BuildSettingScopeBuilder{}).
+				SetExec("@@other+//:baz"),
 		} {
-			var scope *model_starlark_pb.BuildSettingScope
+			var scope *model_starlark_pb.BuildSettingScopeBuilder
 			require.NoError(t, unpacker.UnpackInto(newThread(), eval.String(input), &scope), input)
-			testutil.RequireEqualProto(t, expected, scope)
+			protorecordtest.RequireEqual(t, expected, scope)
 		}
 	})
 
@@ -60,7 +64,7 @@ func TestBuildSettingScopeUnpackerInto(t *testing.T) {
 			eval.String("exec:--"),
 			eval.MakeInt(42),
 		} {
-			var scope *model_starlark_pb.BuildSettingScope
+			var scope *model_starlark_pb.BuildSettingScopeBuilder
 			require.Error(t, unpacker.UnpackInto(newThread(), input, &scope), util.Must(eval.Repr(newThread(), input)))
 		}
 	})

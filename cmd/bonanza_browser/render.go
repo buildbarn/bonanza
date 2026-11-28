@@ -6,14 +6,14 @@ import (
 	"strings"
 	"time"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/reflection"
 	model_core "bonanza.build/pkg/model/core"
-	model_format "bonanza.build/pkg/model/format"
 	"bonanza.build/pkg/model/render"
 	browser_pb "bonanza.build/pkg/proto/browser"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 	"bonanza.build/pkg/storage/object"
 
-	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	g "maragu.dev/gomponents"
@@ -30,7 +30,7 @@ const messageRenderWidth = 100
 // is significantly narrower than the main column.
 const sidebarMessageRenderWidth = 40
 
-var binaryEncoderDescriptor = (&model_encoding_pb.BinaryEncoder{}).ProtoReflect().Descriptor()
+var binaryEncoderFullName = (model_encoding_pb.BinaryEncoderView{}).MessageName()
 
 // messageRenderer renders Protobuf messages as HTML, either as JSON or
 // pretty printed. Any references to other objects contained in these
@@ -49,11 +49,12 @@ type messageRenderer struct {
 	observedEncoders []*browser_pb.RecentlyObservedEncoder
 }
 
-func newMessageRenderer(basePath string, referenceFormat *object.ReferenceFormat, pretty bool) *messageRenderer {
+func newMessageRenderer(registry *reflection.Registry, basePath string, referenceFormat *object.ReferenceFormat, pretty bool) *messageRenderer {
 	mr := &messageRenderer{
 		renderer: render.Renderer{
 			Pretty:          pretty,
 			ReferenceFormat: referenceFormat,
+			Registry:        registry,
 		},
 		basePath:   basePath,
 		linkFormat: "json",
@@ -70,42 +71,53 @@ func newMessageRenderer(basePath string, referenceFormat *object.ReferenceFormat
 // observeEncoders is called into for every message that is rendered.
 // If the message contains any BinaryEncoder configurations, they are
 // recorded, so that they can be offered in the encoder selector.
-func (mr *messageRenderer) observeEncoders(m protoreflect.Message) {
-	m.Range(func(fieldDescriptor protoreflect.FieldDescriptor, value protoreflect.Value) bool {
-		if fieldDescriptor.IsList() && fieldDescriptor.Message() == binaryEncoderDescriptor {
-			list := value.List()
-			configuration := make([]*model_encoding_pb.BinaryEncoder, 0, list.Len())
-			for i := range list.Len() {
-				configuration = append(
-					configuration,
-					list.Get(i).Message().Interface().(*model_encoding_pb.BinaryEncoder),
-				)
-			}
-			mr.observedEncoders = append(
-				mr.observedEncoders,
-				browser_pb.RecentlyObservedEncoder_builder{
-					Configuration: configuration,
-					LastObservation: browser_pb.RecentlyObservedEncoder_LastObservation_builder{
-						Time:        timestamppb.New(mr.now),
-						MessageType: string(m.Descriptor().Name()),
-						FieldName:   fieldDescriptor.TextName(),
-					}.Build(),
-				}.Build(),
-			)
+func (mr *messageRenderer) observeEncoders(m reflection.DynamicMessage) {
+	for fieldDescriptor := range m.Fields() {
+		if !fieldDescriptor.IsList() || fieldDescriptor.Message().FullName() != binaryEncoderFullName {
+			continue
 		}
-		return true
-	})
+		values := m.GetList(fieldDescriptor)
+		configuration := make([]*model_encoding_pb.BinaryEncoder, 0, values.Len())
+		for value := range values.All() {
+			// Binary encoders don't contain any links.
+			encoder, err := protorecord.Parse[model_encoding_pb.BinaryEncoderView](value.Message().Raw(), 0)
+			if err != nil {
+				return
+			}
+			configuration = append(configuration, encoder.ToProto())
+		}
+		mr.observedEncoders = append(
+			mr.observedEncoders,
+			browser_pb.RecentlyObservedEncoder_builder{
+				Configuration: configuration,
+				LastObservation: browser_pb.RecentlyObservedEncoder_LastObservation_builder{
+					Time:        timestamppb.New(mr.now),
+					MessageType: m.Descriptor().Name(),
+					FieldName:   fieldDescriptor.JSONName(),
+				}.Build(),
+			}.Build(),
+		)
+	}
 }
 
-func (mr *messageRenderer) renderTopLevelMessage(m model_core.TopLevelMessage[protoreflect.Message, object.LocalReference]) []g.Node {
+func (mr *messageRenderer) renderTopLevelMessage(m model_core.TopLevelMessage[reflection.DynamicMessage, object.LocalReference]) []g.Node {
 	return mr.renderDoc(mr.renderer.TopLevelMessage(m))
 }
 
-func (mr *messageRenderer) renderMessage(m model_core.Message[protoreflect.Message, object.LocalReference]) []g.Node {
+func (mr *messageRenderer) renderMessage(m model_core.Message[reflection.DynamicMessage, object.LocalReference]) []g.Node {
 	return mr.renderDoc(mr.renderer.Message(m))
 }
 
-func (mr *messageRenderer) renderMessageList(list model_core.Message[[]protoreflect.Message, object.LocalReference]) []g.Node {
+// renderView renders a message that was obtained through a view.
+func (mr *messageRenderer) renderView(m model_core.Message[reflection.NamedView, object.LocalReference]) []g.Node {
+	message, err := mr.renderer.Registry.DynamicMessageFromView(m.Message)
+	if err != nil {
+		return renderErrorAlert(err)
+	}
+	return mr.renderMessage(model_core.Nested(m, message))
+}
+
+func (mr *messageRenderer) renderMessageList(list model_core.Message[[]reflection.DynamicMessage, object.LocalReference]) []g.Node {
 	return mr.renderDoc(mr.renderer.MessageList(list))
 }
 
@@ -220,7 +232,7 @@ func (mr *messageRenderer) renderSegments(segments []render.Segment) []g.Node {
 		}
 
 		if link := segment.Link; link != nil && mr.basePath != "" {
-			if pathSegments, ok := model_format.ToPath(link.ObjectFormat); ok {
+			if pathSegments, ok := link.ObjectFormat.ToPath(); ok {
 				// Links are styled uniformly, regardless
 				// of the role of the text.
 				href := path.Join(

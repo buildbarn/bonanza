@@ -5,6 +5,7 @@ import (
 	"time"
 
 	model_core "bonanza.build/pkg/model/core"
+	model_format "bonanza.build/pkg/model/format"
 	model_executewithstorage_pb "bonanza.build/pkg/proto/model/executewithstorage"
 	remoteworker_pb "bonanza.build/pkg/proto/remoteworker"
 	"bonanza.build/pkg/remoteworker"
@@ -29,19 +30,19 @@ type executor struct {
 // messages are empty.
 func NewExecutor(
 	base remoteworker.Executor[*NamespacedAction, *model_core.Decodable[object.LocalReference], *model_core.Decodable[object.LocalReference]],
-) remoteworker.Executor[*model_executewithstorage_pb.Action, *model_executewithstorage_pb.Event, *model_executewithstorage_pb.Result] {
+) remoteworker.Executor[model_executewithstorage_pb.ActionView, *model_executewithstorage_pb.EventBuilder, *model_executewithstorage_pb.ResultBuilder] {
 	return &executor{
 		Executor: base,
 	}
 }
 
-func (e *executor) Execute(ctx context.Context, action *model_executewithstorage_pb.Action, executionTimeout time.Duration, executionEventMessages chan<- *model_executewithstorage_pb.Event) (*model_executewithstorage_pb.Result, time.Duration, remoteworker_pb.CurrentState_Completed_Result, error) {
-	namespace, err := object.NewNamespace(action.GetNamespace())
+func (e *executor) Execute(ctx context.Context, action model_executewithstorage_pb.ActionView, executionTimeout time.Duration, executionEventMessages chan<- *model_executewithstorage_pb.EventBuilder) (*model_executewithstorage_pb.ResultBuilder, time.Duration, remoteworker_pb.CurrentState_Completed_Result, error) {
+	namespace, err := object.NewNamespaceFromView(action.GetNamespace())
 	if err != nil {
 		return nil, 0, 0, util.StatusWrap(err, "Invalid namespace")
 	}
 
-	actionReference, err := model_core.NewOptionalDecodableLocalReferenceFromWeakProto(
+	actionReference, err := model_core.NewOptionalDecodableLocalReferenceFromWeak(
 		namespace.ReferenceFormat,
 		action.GetActionReference(),
 	)
@@ -53,9 +54,8 @@ func (e *executor) Execute(ctx context.Context, action *model_executewithstorage
 	storedAllExecutionEvents := make(chan struct{})
 	go func() {
 		for executionEvent := range executionEvents {
-			executionEventMessages <- model_executewithstorage_pb.Event_builder{
-				EventReference: model_core.OptionalDecodableLocalReferenceToWeakProto(executionEvent),
-			}.Build()
+			executionEventMessages <- (&model_executewithstorage_pb.EventBuilder{}).
+				SetEventReference(model_core.OptionalDecodableLocalReferenceToWeakBuilder(executionEvent).Build())
 		}
 		close(storedAllExecutionEvents)
 	}()
@@ -67,7 +67,7 @@ func (e *executor) Execute(ctx context.Context, action *model_executewithstorage
 			Action: Action[object.LocalReference]{
 				Reference: actionReference,
 				Encoders:  action.GetActionEncoders(),
-				Format:    action.GetActionFormat(),
+				Format:    model_format.NewFormatFromView(action.GetActionFormat()),
 			},
 		},
 		executionTimeout,
@@ -80,7 +80,6 @@ func (e *executor) Execute(ctx context.Context, action *model_executewithstorage
 	if err != nil {
 		return nil, 0, 0, err
 	}
-	return model_executewithstorage_pb.Result_builder{
-		ResultReference: model_core.OptionalDecodableLocalReferenceToWeakProto(resultReference),
-	}.Build(), virtualExecutionDuration, resultCode, nil
+	return (&model_executewithstorage_pb.ResultBuilder{}).
+		SetResultReference(model_core.OptionalDecodableLocalReferenceToWeakBuilder(resultReference).Build()), virtualExecutionDuration, resultCode, nil
 }

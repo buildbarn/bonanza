@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
@@ -25,21 +26,20 @@ type addFilesToMergedDirectoryEnvironment[TReference any, TMetadata model_core.R
 // contained in a list into a MergedDirectory.
 func addFilesToMergedDirectory[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	e addFilesToMergedDirectoryEnvironment[TReference, TMetadata],
-	files model_core.Message[[]*model_starlark_pb.List_Element, TReference],
+	files model_core.Message[protorecord.Repeated[model_starlark_pb.List_ElementView], TReference],
 	out *model_filesystem.MergedDirectory[TReference],
 	directoryLayout model_analysis_pb.DirectoryLayout,
 ) error {
 	missingDependencies := false
-	for i, element := range files.Message {
+	for i, element := range files.Message.All() {
 		switch element.WhichLevel() {
 		case model_starlark_pb.List_Element_Parent_case:
 			patchedReference := model_core.Patch(e, model_core.Nested(files, element.GetParent().GetReference()))
 			v := e.GetFilesRootValue(
 				model_core.NewPatchedMessage(
-					model_analysis_pb.FilesRoot_Key_builder{
-						ListReference:   patchedReference.Message,
-						DirectoryLayout: directoryLayout,
-					}.Build(),
+					(&model_analysis_pb.FilesRoot_KeyBuilder{}).
+						SetListReference(patchedReference.Message).
+						SetDirectoryLayout(directoryLayout),
 					patchedReference.Patcher,
 				),
 			)
@@ -49,11 +49,11 @@ func addFilesToMergedDirectory[TReference object.BasicReference, TMetadata model
 			}
 			out.MergeDirectoryContents(model_core.Nested(v, v.Message.GetRootDirectory()))
 		case model_starlark_pb.List_Element_Leaf_case:
-			file := element.GetLeaf().GetFile()
-			if file == nil {
+			leaf := element.GetLeaf()
+			if leaf.WhichKind() != model_starlark_pb.Value_File_case {
 				return fmt.Errorf("element at index %d is not a file", i)
 			}
-			if err := addFileToMergedDirectory(e, model_core.Nested(files, file), out, directoryLayout); err != nil {
+			if err := addFileToMergedDirectory(e, model_core.Nested(files, leaf.GetFile()), out, directoryLayout); err != nil {
 				if errors.Is(err, evaluation.ErrMissingDependency) {
 					missingDependencies = true
 					continue
@@ -74,17 +74,16 @@ func addFilesToMergedDirectory[TReference object.BasicReference, TMetadata model
 // into a MergedDirectory.
 func addFileToMergedDirectory[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	e addFilesToMergedDirectoryEnvironment[TReference, TMetadata],
-	file model_core.Message[*model_starlark_pb.File, TReference],
+	file model_core.Message[model_starlark_pb.FileView, TReference],
 	out *model_filesystem.MergedDirectory[TReference],
 	directoryLayout model_analysis_pb.DirectoryLayout,
 ) error {
 	patchedFile := model_core.Patch(e, file)
 	v := e.GetFileRootValue(
 		model_core.NewPatchedMessage(
-			model_analysis_pb.FileRoot_Key_builder{
-				File:            patchedFile.Message,
-				DirectoryLayout: directoryLayout,
-			}.Build(),
+			(&model_analysis_pb.FileRoot_KeyBuilder{}).
+				SetFile(patchedFile.Message).
+				SetDirectoryLayout(directoryLayout),
 			patchedFile.Patcher,
 		),
 	)
@@ -95,16 +94,16 @@ func addFileToMergedDirectory[TReference object.BasicReference, TMetadata model_
 	return nil
 }
 
-func (*baseComputer[TReference, TMetadata]) ComputeFilesRootValue(ctx context.Context, key model_core.Message[*model_analysis_pb.FilesRoot_Key, TReference], e FilesRootEnvironment[TReference, TMetadata]) (PatchedFilesRootValue[TMetadata], error) {
+func (*baseComputer[TReference, TMetadata]) ComputeFilesRootValue(ctx context.Context, key model_core.Message[model_analysis_pb.FilesRoot_KeyView, TReference], e FilesRootEnvironment[TReference, TMetadata]) (PatchedFilesRootValue[TMetadata], error) {
 	valueReaders, gotValueReaders := getStarlarkValueReaders(e)
 
-	directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_Key{})
-	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_Key{})
+	directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{})
+	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_KeyBuilder{})
 	if !gotDirectoryCreationParameters || !gotDirectoryReaders || !gotValueReaders {
 		return PatchedFilesRootValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	files, err := model_parser.Dereference(ctx, valueReaders.List, model_core.Nested(key, key.Message.GetListReference()))
+	files, err := model_parser.Dereference(ctx, valueReaders.ListView, model_core.Nested(key, key.Message.GetListReference()))
 	if err != nil {
 		return PatchedFilesRootValue[TMetadata]{}, err
 	}
@@ -126,10 +125,8 @@ func (*baseComputer[TReference, TMetadata]) ComputeFilesRootValue(ctx context.Co
 		return PatchedFilesRootValue[TMetadata]{}, err
 	}
 
-	return model_core.NewPatchedMessage(
-		model_analysis_pb.FilesRoot_Value_builder{
-			RootDirectory: createdRootDirectory.Message.Message,
-		}.Build(),
-		createdRootDirectory.Message.Patcher,
-	), nil
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	value := &model_analysis_pb.FilesRoot_ValueBuilder{}
+	model_filesystem.AddCreatedDirectoryEntries(&createdRootDirectory, patcher, value.AddRootDirectory)
+	return model_core.NewPatchedMessage(value, patcher), nil
 }

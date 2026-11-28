@@ -15,7 +15,7 @@ import (
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 )
 
-func (baseComputer[TReference, TMetadata]) ComputeCanonicalRepoNameValue(ctx context.Context, key *model_analysis_pb.CanonicalRepoName_Key, e CanonicalRepoNameEnvironment[TReference, TMetadata]) (PatchedCanonicalRepoNameValue[TMetadata], error) {
+func (baseComputer[TReference, TMetadata]) ComputeCanonicalRepoNameValue(ctx context.Context, key model_analysis_pb.CanonicalRepoName_KeyView, e CanonicalRepoNameEnvironment[TReference, TMetadata]) (PatchedCanonicalRepoNameValue[TMetadata], error) {
 	fromCanonicalRepo, err := label.NewCanonicalRepo(key.GetFromCanonicalRepo())
 	if err != nil {
 		return PatchedCanonicalRepoNameValue[TMetadata]{}, fmt.Errorf("invalid canonical repo: %w", err)
@@ -28,9 +28,8 @@ func (baseComputer[TReference, TMetadata]) ComputeCanonicalRepoNameValue(ctx con
 		// their short names. The root module may also override
 		// these repos, or inject additional ones.
 		analysisReaders, gotAnalysisReaders := getAnalysisReaders(e)
-		moduleExtensionRepoMappingValue := e.GetModuleExtensionRepoMappingValue(model_analysis_pb.ModuleExtensionRepoMapping_Key_builder{
-			ModuleExtension: moduleExtension.String(),
-		}.Build())
+		moduleExtensionRepoMappingValue := e.GetModuleExtensionRepoMappingValue((&model_analysis_pb.ModuleExtensionRepoMapping_KeyBuilder{}).
+			SetModuleExtension(moduleExtension.String()))
 		if !gotAnalysisReaders || !moduleExtensionRepoMappingValue.IsSet() {
 			return PatchedCanonicalRepoNameValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
@@ -38,14 +37,15 @@ func (baseComputer[TReference, TMetadata]) ComputeCanonicalRepoNameValue(ctx con
 			ctx,
 			analysisReaders.ModuleExtensionRepoMappingValueMapping,
 			model_core.Nested(moduleExtensionRepoMappingValue, moduleExtensionRepoMappingValue.Message.GetMappings()),
-			func(entry model_core.Message[*model_analysis_pb.ModuleExtensionRepoMapping_Value_Mapping, TReference]) (int, *model_core_pb.DecodableReference) {
+			func(entry model_core.Message[model_analysis_pb.ModuleExtensionRepoMapping_Value_MappingView, TReference]) (int, model_core_pb.DecodableReferenceView) {
 				switch entry.Message.WhichLevel() {
 				case model_analysis_pb.ModuleExtensionRepoMapping_Value_Mapping_Leaf_case:
-					return strings.Compare(toApparentRepo, entry.Message.GetLeaf().GetFromApparentRepo()), nil
+					return strings.Compare(toApparentRepo, entry.Message.GetLeaf().GetFromApparentRepo()), model_core_pb.DecodableReferenceView{}
 				case model_analysis_pb.ModuleExtensionRepoMapping_Value_Mapping_Parent_case:
-					return strings.Compare(toApparentRepo, entry.Message.GetParent().GetFirstFromApparentRepo()), entry.Message.GetParent().GetReference()
+					parent := entry.Message.GetParent()
+					return strings.Compare(toApparentRepo, parent.GetFirstFromApparentRepo()), parent.GetReference()
 				default:
-					return 0, nil
+					return 0, model_core_pb.DecodableReferenceView{}
 				}
 			},
 		)
@@ -54,40 +54,37 @@ func (baseComputer[TReference, TMetadata]) ComputeCanonicalRepoNameValue(ctx con
 		}
 		if mapping.IsSet() {
 			leaf := mapping.Message.GetLeaf()
-			if leaf == nil {
+			if !leaf.IsSet() {
 				return PatchedCanonicalRepoNameValue[TMetadata]{}, errors.New("repo mapping has an unknown level type")
 			}
-			return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.CanonicalRepoName_Value_builder{
-				ToCanonicalRepo: getRepoMappingCanonicalRepo(
+			return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.CanonicalRepoName_ValueBuilder{}).
+				SetToCanonicalRepo(getRepoMappingCanonicalRepo(
 					leaf,
 					getModuleExtensionRepoMappingDefault(moduleExtension, toApparentRepo),
-				),
-			}.Build()), nil
+				))), nil
 		}
 	}
 
 	// Consider modules and repos declared in MODULE.bazel.
-	moduleRepoMappingValue := e.GetModuleRepoMappingValue(model_analysis_pb.ModuleRepoMapping_Key_builder{
-		ModuleInstance: fromCanonicalRepo.GetModuleInstance().String(),
-	}.Build())
+	moduleRepoMappingValue := e.GetModuleRepoMappingValue((&model_analysis_pb.ModuleRepoMapping_KeyBuilder{}).
+		SetModuleInstance(fromCanonicalRepo.GetModuleInstance().String()))
 	if !moduleRepoMappingValue.IsSet() {
 		return PatchedCanonicalRepoNameValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 	mappings := moduleRepoMappingValue.Message.GetMappings()
 	if mappingIndex, ok := sort.Find(
-		len(mappings),
-		func(i int) int { return strings.Compare(toApparentRepo, mappings[i].GetFromApparentRepo()) },
+		mappings.Len(),
+		func(i int) int { return strings.Compare(toApparentRepo, mappings.At(i).GetFromApparentRepo()) },
 	); ok {
-		return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.CanonicalRepoName_Value_builder{
-			ToCanonicalRepo: getRepoMappingCanonicalRepo(
-				mappings[mappingIndex],
+		return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.CanonicalRepoName_ValueBuilder{}).
+			SetToCanonicalRepo(getRepoMappingCanonicalRepo(
+				mappings.At(mappingIndex),
 				getModuleRepoMappingDefault(toApparentRepo),
-			),
-		}.Build()), nil
+			))), nil
 	}
 
 	// Unknown repo.
-	return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.CanonicalRepoName_Value{}), nil
+	return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.CanonicalRepoName_ValueBuilder{}), nil
 }
 
 type labelResolverEnvironment[TReference any] interface {
@@ -110,10 +107,9 @@ func newLabelResolver[TReference any](e labelResolverEnvironment[TReference]) la
 }
 
 func (r *labelResolver[TReference]) GetCanonicalRepo(fromCanonicalRepo label.CanonicalRepo, toApparentRepo label.ApparentRepo) (*label.CanonicalRepo, error) {
-	v := r.environment.GetCanonicalRepoNameValue(model_analysis_pb.CanonicalRepoName_Key_builder{
-		FromCanonicalRepo: fromCanonicalRepo.String(),
-		ToApparentRepo:    toApparentRepo.String(),
-	}.Build())
+	v := r.environment.GetCanonicalRepoNameValue((&model_analysis_pb.CanonicalRepoName_KeyBuilder{}).
+		SetFromCanonicalRepo(fromCanonicalRepo.String()).
+		SetToApparentRepo(toApparentRepo.String()))
 	if !v.IsSet() {
 		return nil, evaluation.ErrMissingDependency
 	}
@@ -128,7 +124,7 @@ func (r *labelResolver[TReference]) GetCanonicalRepo(fromCanonicalRepo label.Can
 }
 
 func (r *labelResolver[TReference]) GetRootModule() (label.Module, error) {
-	v := r.environment.GetRootModuleValue(&model_analysis_pb.RootModule_Key{})
+	v := r.environment.GetRootModuleValue(&model_analysis_pb.RootModule_KeyBuilder{})
 	var bad label.Module
 	if !v.IsSet() {
 		return bad, evaluation.ErrMissingDependency

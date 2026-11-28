@@ -16,24 +16,22 @@ import (
 	"bonanza.build/pkg/starlark/syntax"
 	"bonanza.build/pkg/starlark/unpack"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // MaybeInlineFileContentsReader is used to read the contents of large
 // strings that are stored in the same way as file contents. It is
 // implemented by model_filesystem.FileReader.
 type MaybeInlineFileContentsReader[TReference any] interface {
-	MaybeInlineFileContentsReadAll(ctx context.Context, m model_core.Message[*model_filesystem_pb.MaybeInlineFileContents, TReference], maximumSizeBytes uint64) ([]byte, error)
-	MaybeInlineFileContentsReadAt(ctx context.Context, m model_core.Message[*model_filesystem_pb.MaybeInlineFileContents, TReference], p []byte, offsetBytes uint64) (int, error)
+	MaybeInlineFileContentsReadAll(ctx context.Context, m model_core.Message[model_filesystem_pb.MaybeInlineFileContentsView, TReference], maximumSizeBytes uint64) ([]byte, error)
+	MaybeInlineFileContentsReadAt(ctx context.Context, m model_core.Message[model_filesystem_pb.MaybeInlineFileContentsView, TReference], p []byte, offsetBytes uint64) (int, error)
 }
 
 // encodeString converts a string to a Value message. Strings that are
 // small enough are stored inline. Larger strings are stored in the same
 // way as file contents.
-func encodeString[TReference any, TMetadata model_core.ReferenceMetadata](s string, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
+func encodeString[TReference any, TMetadata model_core.ReferenceMetadata](s string, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
 	if len(s) > options.ObjectChunkingParameters.GetMinimumSizeBytes() && options.FileCreationParameters == nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]{}, errors.New("strings that are too large to be stored inline cannot be encoded from within this context")
+		return EncodedValue[TMetadata]{}, errors.New("strings that are too large to be stored inline cannot be encoded from within this context")
 	}
 	contents, err := model_filesystem.CreateMaybeInlineFileContents(
 		options.Context,
@@ -43,24 +41,23 @@ func encodeString[TReference any, TMetadata model_core.ReferenceMetadata](s stri
 		model_filesystem.NewSimpleFileMerkleTreeCapturer[TMetadata](options.ObjectCapturer),
 	)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]{}, err
+		return EncodedValue[TMetadata]{}, err
 	}
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_starlark_pb.Value, error) {
-		return model_starlark_pb.Value_builder{
-			Str: proto.ValueOrDefault(contents.Merge(patcher)),
-		}.Build(), nil
-	})
+	return newEncodedValue(
+		(&model_starlark_pb.ValueBuilder{}).SetStr(contents.Message.Build()),
+		contents.Patcher,
+	), nil
 }
 
 // encodeLargeString converts a large string to a Value message. If the
 // string is backed by storage, the original message is returned.
-func encodeLargeString[TReference any, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, s *eval.LargeString, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
+func encodeLargeString[TReference any, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, s *eval.LargeString, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
 	if source, ok := s.Source().(EncodableValue[TReference, TMetadata]); ok {
 		return source.EncodeValue(thread, nil, nil, options)
 	}
 	contents := make([]byte, s.Source().SizeBytes())
 	if err := s.Source().ReadAt(thread, contents, 0); err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]{}, err
+		return EncodedValue[TMetadata]{}, err
 	}
 	return encodeString(string(contents), options)
 }
@@ -73,14 +70,14 @@ func encodeLargeString[TReference any, TMetadata model_core.ReferenceMetadata](t
 //
 // This function can be used by code that inspects encoded values
 // directly. If the message does not contain a string, ok is false.
-func GetString[TReference any](ctx context.Context, reader MaybeInlineFileContentsReader[TReference], value model_core.Message[*model_starlark_pb.Value, TReference], maximumSizeBytes uint64) (s string, ok bool, err error) {
-	str := value.Message.GetStr()
-	if str == nil {
+func GetString[TReference any](ctx context.Context, reader MaybeInlineFileContentsReader[TReference], value model_core.Message[model_starlark_pb.ValueView, TReference], maximumSizeBytes uint64) (s string, ok bool, err error) {
+	if value.Message.WhichKind() != model_starlark_pb.Value_Str_case {
 		return "", false, nil
 	}
+	str := value.Message.GetStr()
 	var contents []byte
 	switch str.WhichLevel() {
-	case 0:
+	case model_filesystem_pb.MaybeInlineFileContents_Level_not_set_case:
 	case model_filesystem_pb.MaybeInlineFileContents_ContentsInline_case:
 		contents = str.GetContentsInline()
 		if uint64(len(contents)) > maximumSizeBytes {
@@ -107,9 +104,9 @@ func GetString[TReference any](ctx context.Context, reader MaybeInlineFileConten
 // Starlark value. Strings that are stored inline are returned as
 // eval.String. Larger strings are returned as eval.LargeString, whose
 // contents are only read when needed.
-func decodeString[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](value model_core.Message[*model_starlark_pb.Value, TReference], contents *model_filesystem_pb.MaybeInlineFileContents) (eval.Value, error) {
+func decodeString[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](value model_core.Message[model_starlark_pb.ValueView, TReference], contents model_filesystem_pb.MaybeInlineFileContentsView) (eval.Value, error) {
 	switch contents.WhichLevel() {
-	case 0:
+	case model_filesystem_pb.MaybeInlineFileContents_Level_not_set_case:
 		return eval.String(""), nil
 	case model_filesystem_pb.MaybeInlineFileContents_ContentsInline_case:
 		return eval.String(contents.GetContentsInline()), nil
@@ -131,8 +128,8 @@ func decodeString[TReference object.BasicReference, TMetadata model_core.Referen
 // storedStringSource provides the contents of a large string that is
 // stored in the same way as file contents.
 type storedStringSource[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
-	value     model_core.Message[*model_starlark_pb.Value, TReference]
-	contents  model_core.Message[*model_filesystem_pb.MaybeInlineFileContents, TReference]
+	value     model_core.Message[model_starlark_pb.ValueView, TReference]
+	contents  model_core.Message[model_filesystem_pb.MaybeInlineFileContentsView, TReference]
 	sizeBytes int64
 }
 
@@ -159,8 +156,8 @@ func (s *storedStringSource[TReference, TMetadata]) ReadAt(t *eval.Thread, p []b
 
 // EncodeValue returns the original message of the string, so that it
 // doesn't need to be read and stored once more.
-func (s *storedStringSource[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
-	return model_core.Patch(options.ObjectCapturer, s.value), nil
+func (s *storedStringSource[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
+	return encodeStoredValue(s.value, options), nil
 }
 
 type storedStringFileContentsUnpackerInto[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct{}
@@ -176,32 +173,32 @@ type storedStringFileContentsUnpackerInto[TReference object.BasicReference, TMet
 // the existing Merkle tree, without reading the string. The resulting
 // message is identical to the one that would be obtained by creating a
 // new Merkle tree for the contents of the string.
-func NewStoredStringFileContentsUnpackerInto[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata]() unpack.UnpackerInto[model_core.Message[*model_filesystem_pb.FileContents, TReference]] {
+func NewStoredStringFileContentsUnpackerInto[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata]() unpack.UnpackerInto[model_core.Message[model_filesystem_pb.FileContentsView, TReference]] {
 	return storedStringFileContentsUnpackerInto[TReference, TMetadata]{}
 }
 
-func (storedStringFileContentsUnpackerInto[TReference, TMetadata]) getSource(v eval.Value) (*storedStringSource[TReference, TMetadata], *model_filesystem_pb.FileContents, error) {
+func (storedStringFileContentsUnpackerInto[TReference, TMetadata]) getContents(v eval.Value) (model_core.Message[model_filesystem_pb.FileContentsView, TReference], error) {
 	if s, ok := v.(*eval.LargeString); ok {
 		if source, ok := s.Source().(*storedStringSource[TReference, TMetadata]); ok {
-			if external := source.contents.Message.GetContentsExternal(); external != nil {
-				return source, external, nil
+			if contents := source.contents.Message.GetContentsExternal(); contents.IsSet() {
+				return model_core.Nested(source.contents, contents), nil
 			}
 		}
 	}
-	return nil, nil, fmt.Errorf("got %s, want string that is stored in the same way as file contents", v.Type())
+	return model_core.Message[model_filesystem_pb.FileContentsView, TReference]{}, fmt.Errorf("got %s, want string that is stored in the same way as file contents", v.Type())
 }
 
-func (ui storedStringFileContentsUnpackerInto[TReference, TMetadata]) UnpackInto(thread *eval.Thread, v eval.Value, dst *model_core.Message[*model_filesystem_pb.FileContents, TReference]) error {
-	source, external, err := ui.getSource(v)
+func (ui storedStringFileContentsUnpackerInto[TReference, TMetadata]) UnpackInto(thread *eval.Thread, v eval.Value, dst *model_core.Message[model_filesystem_pb.FileContentsView, TReference]) error {
+	contents, err := ui.getContents(v)
 	if err != nil {
 		return err
 	}
-	*dst = model_core.Nested(source.contents, external)
+	*dst = contents
 	return nil
 }
 
 func (ui storedStringFileContentsUnpackerInto[TReference, TMetadata]) Canonicalize(thread *eval.Thread, v eval.Value) (eval.Value, error) {
-	if _, _, err := ui.getSource(v); err != nil {
+	if _, err := ui.getContents(v); err != nil {
 		return nil, err
 	}
 	return v, nil
@@ -215,10 +212,7 @@ func (storedStringFileContentsUnpackerInto[TReference, TMetadata]) GetConcatenat
 // the Merkle tree containing the contents of the string.
 func (s *storedStringSource[TReference, TMetadata]) getRootReference() (model_core.Decodable[object.LocalReference], bool) {
 	external := s.contents.Message.GetContentsExternal()
-	if external == nil {
-		return model_core.Decodable[object.LocalReference]{}, false
-	}
-	var root *model_core_pb.DecodableReference
+	var root model_core_pb.DecodableReferenceView
 	switch external.WhichLevel() {
 	case model_filesystem_pb.FileContents_ChunkReference_case:
 		root = external.GetChunkReference()

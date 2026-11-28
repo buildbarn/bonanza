@@ -5,12 +5,13 @@ import (
 	"strings"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/label"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_starlark "bonanza.build/pkg/model/starlark"
-	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/starlark/compile"
@@ -19,11 +20,8 @@ import (
 	"bonanza.build/pkg/starlark/syntax"
 	"bonanza.build/pkg/storage/object"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
 )
 
 func TestFunctionStorage(t *testing.T) {
@@ -95,34 +93,31 @@ adder = make_adder(3)
 			encoder := model_encoding.NewChainedDeterministicBinaryEncoder(nil)
 			store := &inMemoryObjectStore{objects: map[object.LocalReference]*object.Contents{}}
 			encodingOptions := &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.NoopReferenceMetadata]{
-				CurrentFilename:       &filename,
-				Context:               t.Context(),
-				ObjectEncoder:         encoder,
-				ObjectReferenceFormat: util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
-				ObjectCapturer:        store,
-				ObjectChunkingParameters: util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-					MinimumSizeBytes: uint32(minimumSizeBytes),
-					HorizonSizeBytes: uint32(8 * minimumSizeBytes),
-				}.Build(), util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
+				CurrentFilename:          &filename,
+				Context:                  t.Context(),
+				ObjectEncoder:            encoder,
+				ObjectReferenceFormat:    util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
+				ObjectCapturer:           store,
+				ObjectChunkingParameters: util.Must(chunking.NewParameters(uint32(minimumSizeBytes), uint32(8*minimumSizeBytes), util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
 			}
 			encodingThread := newTestThread(t)
-			encodedProgram, err := model_starlark.EncodeCompiledProgram(encodingThread, program, module.Globals(), encodingOptions)
+			encodedProgram, err := compiledProgramView(model_starlark.EncodeCompiledProgram(encodingThread, program, module.Globals(), encodingOptions))
 			require.NoError(t, err)
-			topLevelProgram, _ := encodedProgram.SortAndSetReferences()
+			topLevelProgram := encodedProgram
 			globals := topLevelProgram.Decay()
 
 			// Only public globals and private globals that are
 			// referenced by functions should be encoded.
 			require.Equal(t, []string{"_PREFIX", "adder", "constants", "greet", "make_adder", "make_multiplier", "padding0", "padding1", "padding2"}, globals.Message.GetGlobals().GetKeys())
-			require.Equal(t, tc.spansMultipleObjects, globals.Message.GetFunctions()[0].GetParent() != nil)
+			require.Equal(t, tc.spansMultipleObjects, globals.Message.GetFunctions().At(0).GetParent().IsSet())
 
 			// Load the functions on another thread, resolving
 			// globals through the GlobalResolver.
 			decodingOptions := &model_starlark.ValueDecodingOptions[object.LocalReference]{
 				Readers: &model_starlark.ValueReaders[object.LocalReference]{
-					CompiledProgramFunctions: newProtoListReader[model_starlark_pb.CompiledProgram_FunctionEntry](store, encoder),
-					Dict:                     newProtoListReader[model_starlark_pb.Dict_Entry](store, encoder),
-					List:                     newProtoListReader[model_starlark_pb.List_Element](store, encoder),
+					CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionEntryView](store, encoder),
+					DictView:                 newViewListReader[model_starlark_pb.Dict_EntryView](store, encoder),
+					ListView:                 newViewListReader[model_starlark_pb.List_ElementView](store, encoder),
 				},
 				BzlFileBuiltins: bzlFileBuiltins,
 			}
@@ -130,16 +125,16 @@ adder = make_adder(3)
 			thread.SetLocal(model_starlark.ValueDecodingOptionsKey, decodingOptions)
 			decodedGlobals, err := model_starlark.DecodeGlobals[object.LocalReference, model_core.NoopReferenceMetadata](thread, model_core.Nested(globals, globals.Message.GetGlobals()), filename)
 			require.NoError(t, err)
-			thread.SetLocal(model_starlark.CompiledProgramResolverKey, model_starlark.CompiledProgramResolver[object.LocalReference](func(filename label.CanonicalLabel) (model_core.Message[*model_starlark_pb.CompiledProgram, object.LocalReference], error) {
+			thread.SetLocal(model_starlark.CompiledProgramResolverKey, model_starlark.CompiledProgramResolver[object.LocalReference](func(filename label.CanonicalLabel) (model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference], error) {
 				return globals, nil
 			}))
 			var resolvedIdentifiers []string
-			thread.SetLocal(model_starlark.GlobalResolverKey, model_starlark.GlobalResolver[object.LocalReference](func(identifier label.CanonicalStarlarkIdentifier) (model_core.Message[*model_starlark_pb.Value, object.LocalReference], error) {
+			thread.SetLocal(model_starlark.GlobalResolverKey, model_starlark.GlobalResolver[object.LocalReference](func(identifier label.CanonicalStarlarkIdentifier) (model_core.Message[model_starlark_pb.ValueView, object.LocalReference], error) {
 				resolvedIdentifiers = append(resolvedIdentifiers, identifier.String())
 				if identifier.GetCanonicalLabel() == otherFilename {
-					return model_core.NewSimpleMessage[object.LocalReference](newStringValue(".")), nil
+					return model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.ValueView](newStringValue("."))), nil
 				}
-				return model_starlark.GetStructFieldValue(t.Context(), decodingOptions.Readers.List, model_core.Nested(globals, globals.Message.GetGlobals()), identifier.GetStarlarkIdentifier().String())
+				return getGlobalValue(t, store, encoder, globals, identifier.GetStarlarkIdentifier().String())
 			}))
 
 			call := func(fn eval.Value, args ...eval.Value) eval.Value {
@@ -182,13 +177,23 @@ adder = make_adder(3)
 
 			// Functions that are backed by storage should be
 			// encoded by returning their original message.
-			reencoded, err := model_starlark.EncodeValue(thread, decodedGlobals["greet"], nil, nil, encodingOptions)
+			reencoded, err := encodeValueView(model_starlark.EncodeValue(thread, decodedGlobals["greet"], nil, nil, encodingOptions))
 			require.NoError(t, err)
-			reencodedTopLevel, _ := reencoded.SortAndSetReferences()
-			originalGreet, err := model_starlark.GetStructFieldValue(t.Context(), decodingOptions.Readers.List, model_core.Nested(globals, globals.Message.GetGlobals()), "greet")
+			reencodedTopLevel := reencoded
+			originalGreet, err := getGlobalValue(t, store, encoder, globals, "greet")
 			require.NoError(t, err)
-			originalTopLevel, _ := model_core.Patch(store, originalGreet).SortAndSetReferences()
-			require.True(t, model_core.TopLevelMessagesEqual(originalTopLevel, reencodedTopLevel))
+			originalTopLevel, _ := model_core.SortAndSetReferences(model_core.Patch(store, originalGreet))
+			protorecordtest.RequireEqual(t, originalTopLevel.Message, reencodedTopLevel.Message)
+			require.Equal(t, originalTopLevel.OutgoingReferences, reencodedTopLevel.OutgoingReferences)
+
+			// All globals should be retrievable by name.
+			globalsView := model_core.Nested(globals, globals.Message.GetGlobals())
+			for _, key := range globals.Message.GetGlobals().GetKeys() {
+				_, err := model_starlark.GetStructFieldValue(t.Context(), decodingOptions.Readers.ListView, globalsView, key)
+				require.NoError(t, err)
+			}
+			_, err = model_starlark.GetStructFieldValue(t.Context(), decodingOptions.Readers.ListView, globalsView, "nonexistent")
+			require.EqualError(t, err, "struct field not found")
 		})
 	}
 }
@@ -208,7 +213,7 @@ func TestFunctionStorageLines(t *testing.T) {
 	filename := util.Must(label.NewCanonicalLabel("@@rules+//:defs.bzl"))
 	encoder := model_encoding.NewChainedDeterministicBinaryEncoder(nil)
 	store := &inMemoryObjectStore{objects: map[object.LocalReference]*object.Contents{}}
-	encode := func(source string, objectMinimumSizeBytes int) model_core.Message[*model_starlark_pb.CompiledProgram, object.LocalReference] {
+	encode := func(source string, objectMinimumSizeBytes int) model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference] {
 		f, err := syntax.Parse(filename.String(), []byte(source), syntax.Options{})
 		require.NoError(t, err)
 		m, err := resolve.File(
@@ -221,30 +226,27 @@ func TestFunctionStorageLines(t *testing.T) {
 		program := compile.File(f, m)
 		module := eval.NewInMemoryModule(filename.String(), nil, nil)
 		require.NoError(t, eval.ExecFile(newTestThread(t), program, module))
-		encodedProgram, err := model_starlark.EncodeCompiledProgram(newTestThread(t), program, module.Globals(), &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.NoopReferenceMetadata]{
-			CurrentFilename:       &filename,
-			Context:               t.Context(),
-			ObjectEncoder:         encoder,
-			ObjectReferenceFormat: util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
-			ObjectCapturer:        store,
-			ObjectChunkingParameters: util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: uint32(objectMinimumSizeBytes),
-				HorizonSizeBytes: uint32(8 * objectMinimumSizeBytes),
-			}.Build(), util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
-		})
+		encodedProgram, err := compiledProgramView(model_starlark.EncodeCompiledProgram(newTestThread(t), program, module.Globals(), &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.NoopReferenceMetadata]{
+			CurrentFilename:          &filename,
+			Context:                  t.Context(),
+			ObjectEncoder:            encoder,
+			ObjectReferenceFormat:    util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
+			ObjectCapturer:           store,
+			ObjectChunkingParameters: util.Must(chunking.NewParameters(uint32(objectMinimumSizeBytes), uint32(8*objectMinimumSizeBytes), util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
+		}))
 		require.NoError(t, err)
-		topLevel, _ := encodedProgram.SortAndSetReferences()
+		topLevel := encodedProgram
 		return topLevel.Decay()
 	}
-	decode := func(program model_core.Message[*model_starlark_pb.CompiledProgram, object.LocalReference]) (*eval.Thread, map[string]eval.Value) {
+	decode := func(program model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference]) (*eval.Thread, map[string]eval.Value) {
 		thread := newTestThread(t)
 		thread.SetLocal(model_starlark.ValueDecodingOptionsKey, &model_starlark.ValueDecodingOptions[object.LocalReference]{
 			Readers: &model_starlark.ValueReaders[object.LocalReference]{
-				CompiledProgramFunctions: newProtoListReader[model_starlark_pb.CompiledProgram_FunctionEntry](store, encoder),
-				List:                     newProtoListReader[model_starlark_pb.List_Element](store, encoder),
+				CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionEntryView](store, encoder),
+				ListView:                 newViewListReader[model_starlark_pb.List_ElementView](store, encoder),
 			},
 		})
-		thread.SetLocal(model_starlark.CompiledProgramResolverKey, model_starlark.CompiledProgramResolver[object.LocalReference](func(label.CanonicalLabel) (model_core.Message[*model_starlark_pb.CompiledProgram, object.LocalReference], error) {
+		thread.SetLocal(model_starlark.CompiledProgramResolverKey, model_starlark.CompiledProgramResolver[object.LocalReference](func(label.CanonicalLabel) (model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference], error) {
 			return program, nil
 		}))
 		globals, err := model_starlark.DecodeGlobals[object.LocalReference, model_core.NoopReferenceMetadata](thread, model_core.Nested(program, program.Message.GetGlobals()), filename)
@@ -252,7 +254,7 @@ func TestFunctionStorageLines(t *testing.T) {
 		return thread, globals
 	}
 
-	check := func(program model_core.Message[*model_starlark_pb.CompiledProgram, object.LocalReference], offset int32) {
+	check := func(program model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference], offset int32) {
 		thread, globals := decode(program)
 		require.Len(t, globals, len(expectedLines))
 		for name, line := range expectedLines {
@@ -264,7 +266,7 @@ func TestFunctionStorageLines(t *testing.T) {
 
 	original := encode(source.String(), 1024)
 	require.NotEmpty(t, original.Message.GetFunctions())
-	require.NotNil(t, original.Message.GetFunctions()[0].GetParent())
+	require.NotNil(t, original.Message.GetFunctions().At(0).GetParent())
 	check(original, 0)
 
 	// Adding lines to the start of the file should only affect the
@@ -279,10 +281,17 @@ func TestFunctionStorageLines(t *testing.T) {
 		// The message is too large, meaning the top-level
 		// elements of the B-trees should be moved to separate
 		// objects. Keys and line numbers have no external form.
-		require.Len(t, original.Message.GetFunctions(), 1)
-		require.Equal(t, uint32(functionCount), original.Message.GetFunctions()[0].GetParent().GetFunctionCount())
-		require.Len(t, original.Message.GetGlobals().GetValues(), 1)
-		require.NotNil(t, original.Message.GetGlobals().GetValues()[0].GetParent())
+		require.Equal(t, 1, original.Message.GetFunctions().Len())
+		require.Equal(t, uint32(functionCount), original.Message.GetFunctions().At(0).GetParent().GetFunctionCount())
+		require.Equal(t, 1, original.Message.GetGlobals().GetValues().Len())
+		require.NotNil(t, original.Message.GetGlobals().GetValues().At(0).GetParent())
+
+		// All globals should be retrievable by name, even if the
+		// values are stored in a B-tree.
+		for _, key := range original.Message.GetGlobals().GetKeys() {
+			_, err := getGlobalValue(t, store, encoder, original, key)
+			require.NoError(t, err)
+		}
 		require.Len(t, original.Message.GetGlobals().GetKeys(), functionCount)
 		require.Len(t, original.Message.GetTopLevelFunctionLines(), functionCount)
 	})
@@ -291,18 +300,19 @@ func TestFunctionStorageLines(t *testing.T) {
 		// With a sufficiently large object size, everything
 		// should fit in a single message.
 		inline := encode(source.String(), 512*1024)
-		require.Len(t, inline.Message.GetFunctions(), functionCount)
-		require.Nil(t, inline.Message.GetFunctions()[0].GetParent())
-		require.Len(t, inline.Message.GetGlobals().GetValues(), functionCount)
-		require.Nil(t, inline.Message.GetGlobals().GetValues()[0].GetParent())
+		require.Equal(t, functionCount, inline.Message.GetFunctions().Len())
+		require.False(t, inline.Message.GetFunctions().At(0).GetParent().IsSet())
+		require.Equal(t, functionCount, inline.Message.GetGlobals().GetValues().Len())
+		require.False(t, inline.Message.GetGlobals().GetValues().At(0).GetParent().IsSet())
 		check(inline, 0)
 	})
 
 	t.Run("MissingLines", func(t *testing.T) {
-		thread, globals := decode(model_core.Nested(original, model_starlark_pb.CompiledProgram_builder{
-			Globals:   original.Message.GetGlobals(),
-			Functions: original.Message.GetFunctions(),
-		}.Build()))
+		// Remove the lines of top-level functions (field 3).
+		thread, globals := decode(model_core.Nested(original, util.Must(protorecord.Parse[model_starlark_pb.CompiledProgramView](
+			protorecordtest.WithoutFields(t, original.Message.Raw(), 3),
+			protorecord.UnknownLinkTableSize,
+		))))
 		_, err := globals["f0"].(eval.Function).Funcode(thread)
 		require.ErrorContains(t, err, "line of function does not exist")
 	})
@@ -324,14 +334,14 @@ def factorial(n):
 	store := &inMemoryObjectStore{objects: map[object.LocalReference]*object.Contents{}}
 	decodingOptions := &model_starlark.ValueDecodingOptions[object.LocalReference]{
 		Readers: &model_starlark.ValueReaders[object.LocalReference]{
-			CompiledProgramFunctions: newProtoListReader[model_starlark_pb.CompiledProgram_FunctionEntry](store, encoder),
-			List:                     newProtoListReader[model_starlark_pb.List_Element](store, encoder),
+			CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionEntryView](store, encoder),
+			ListView:                 newViewListReader[model_starlark_pb.List_ElementView](store, encoder),
 		},
 	}
 	thread := newTestThread(t)
 	thread.SetLocal(model_starlark.ValueDecodingOptionsKey, decodingOptions)
 
-	encodedGlobals := map[label.CanonicalLabel]model_core.Message[*model_starlark_pb.CompiledProgram, object.LocalReference]{}
+	encodedGlobals := map[label.CanonicalLabel]model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference]{}
 	decodedGlobals := map[label.CanonicalLabel]map[string]eval.Value{}
 	filenameA := util.Must(label.NewCanonicalLabel("@@a+//:defs.bzl"))
 	filenameB := util.Must(label.NewCanonicalLabel("@@b+//:defs.bzl"))
@@ -350,28 +360,25 @@ def factorial(n):
 		module := eval.NewInMemoryModule(filename.String(), nil, nil)
 		require.NoError(t, eval.ExecFile(newTestThread(t), program, module))
 
-		encodedProgram, err := model_starlark.EncodeCompiledProgram(newTestThread(t), program, module.Globals(), &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.NoopReferenceMetadata]{
-			CurrentFilename:       &filename,
-			Context:               t.Context(),
-			ObjectEncoder:         encoder,
-			ObjectReferenceFormat: util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
-			ObjectCapturer:        store,
-			ObjectChunkingParameters: util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: 1024,
-				HorizonSizeBytes: 8 * 1024,
-			}.Build(), util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
-		})
+		encodedProgram, err := compiledProgramView(model_starlark.EncodeCompiledProgram(newTestThread(t), program, module.Globals(), &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.NoopReferenceMetadata]{
+			CurrentFilename:          &filename,
+			Context:                  t.Context(),
+			ObjectEncoder:            encoder,
+			ObjectReferenceFormat:    util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
+			ObjectCapturer:           store,
+			ObjectChunkingParameters: util.Must(chunking.NewParameters(1024, 8*1024, util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
+		}))
 		require.NoError(t, err)
-		topLevel, _ := encodedProgram.SortAndSetReferences()
+		topLevel := encodedProgram
 		encodedGlobals[filename] = topLevel.Decay()
 		decodedGlobals[filename], err = model_starlark.DecodeGlobals[object.LocalReference, model_core.NoopReferenceMetadata](thread, model_core.Nested(encodedGlobals[filename], encodedGlobals[filename].Message.GetGlobals()), filename)
 		require.NoError(t, err)
 	}
-	thread.SetLocal(model_starlark.GlobalResolverKey, model_starlark.GlobalResolver[object.LocalReference](func(identifier label.CanonicalStarlarkIdentifier) (model_core.Message[*model_starlark_pb.Value, object.LocalReference], error) {
+	thread.SetLocal(model_starlark.GlobalResolverKey, model_starlark.GlobalResolver[object.LocalReference](func(identifier label.CanonicalStarlarkIdentifier) (model_core.Message[model_starlark_pb.ValueView, object.LocalReference], error) {
 		globals := encodedGlobals[identifier.GetCanonicalLabel()]
-		return model_starlark.GetStructFieldValue(t.Context(), decodingOptions.Readers.List, model_core.Nested(globals, globals.Message.GetGlobals()), identifier.GetStarlarkIdentifier().String())
+		return getGlobalValue(t, store, encoder, globals, identifier.GetStarlarkIdentifier().String())
 	}))
-	thread.SetLocal(model_starlark.CompiledProgramResolverKey, model_starlark.CompiledProgramResolver[object.LocalReference](func(filename label.CanonicalLabel) (model_core.Message[*model_starlark_pb.CompiledProgram, object.LocalReference], error) {
+	thread.SetLocal(model_starlark.CompiledProgramResolverKey, model_starlark.CompiledProgramResolver[object.LocalReference](func(filename label.CanonicalLabel) (model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference], error) {
 		return encodedGlobals[filename], nil
 	}))
 	answer := eval.NewBuiltin("answer", func(*eval.Thread, *eval.Builtin, eval.Args) (eval.Value, error) {
@@ -408,20 +415,17 @@ func TestFunctionNamePaths(t *testing.T) {
 	encoder := model_encoding.NewChainedDeterministicBinaryEncoder(nil)
 	store := &inMemoryObjectStore{objects: map[object.LocalReference]*object.Contents{}}
 	encodingOptions := &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.NoopReferenceMetadata]{
-		CurrentFilename:       &filename,
-		Context:               t.Context(),
-		ObjectEncoder:         encoder,
-		ObjectReferenceFormat: util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
-		ObjectCapturer:        store,
-		ObjectChunkingParameters: util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-			MinimumSizeBytes: 1024,
-			HorizonSizeBytes: 8 * 1024,
-		}.Build(), util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
+		CurrentFilename:          &filename,
+		Context:                  t.Context(),
+		ObjectEncoder:            encoder,
+		ObjectReferenceFormat:    util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
+		ObjectCapturer:           store,
+		ObjectChunkingParameters: util.Must(chunking.NewParameters(1024, 8*1024, util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
 	}
 
 	// execAndEncode executes the provided source, and encodes the
 	// resulting program.
-	execAndEncode := func(t *testing.T, source string) (map[string]eval.Value, model_core.Message[*model_starlark_pb.CompiledProgram, object.LocalReference]) {
+	execAndEncode := func(t *testing.T, source string) (map[string]eval.Value, model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference]) {
 		f, err := syntax.Parse(filename.String(), []byte(source), syntax.Options{})
 		require.NoError(t, err)
 		universe := eval.Universe()
@@ -435,15 +439,14 @@ func TestFunctionNamePaths(t *testing.T) {
 		program := compile.File(f, m)
 		module := model_starlark.NewBzlModule(filename, nil, nil)
 		require.NoError(t, eval.ExecFile(newTestThread(t), program, module))
-		encodedProgram, err := model_starlark.EncodeCompiledProgram(newTestThread(t), program, module.Globals(), encodingOptions)
+		encodedProgram, err := compiledProgramView(model_starlark.EncodeCompiledProgram(newTestThread(t), program, module.Globals(), encodingOptions))
 		require.NoError(t, err)
-		topLevel, _ := encodedProgram.SortAndSetReferences()
+		topLevel := encodedProgram
 		return module.Globals(), topLevel.Decay()
 	}
-	namePath := func(t *testing.T, thread *eval.Thread, function eval.Value) []*model_starlark_pb.Function_Name {
-		encoded, err := model_starlark.EncodeFunction(thread, function.(eval.Function), nil, encodingOptions)
+	namePath := func(t *testing.T, thread *eval.Thread, function eval.Value) protorecord.Repeated[model_starlark_pb.Function_NameView] {
+		encoded, err := functionView(model_starlark.EncodeFunction(thread, function.(eval.Function), nil, encodingOptions))
 		require.NoError(t, err)
-		defer encoded.Discard()
 		return encoded.Message.GetNamePath()
 	}
 	call := func(t *testing.T, thread *eval.Thread, function eval.Value, args ...eval.Value) eval.Value {
@@ -478,16 +481,18 @@ SECOND = lambda: "second"
 		fmt.Fprintf(&source, "def f%d():\n    return %d\n", i, i)
 	}
 	globals, program := execAndEncode(t, source.String())
-	require.NotNil(t, program.Message.GetFunctions()[0].GetParent())
+	require.NotNil(t, program.Message.GetFunctions().At(0).GetParent())
 
-	name := func(name string, index int32) *model_starlark_pb.Function_Name {
-		return model_starlark_pb.Function_Name_builder{Name: name, DisambiguationIndex: index}.Build()
+	name := func(name string, index int32) *model_starlark_pb.Function_NameBuilder {
+		return (&model_starlark_pb.Function_NameBuilder{}).
+			SetName(name).
+			SetDisambiguationIndex(index)
 	}
-	requireNamePath := func(t *testing.T, thread *eval.Thread, function eval.Value, expected ...*model_starlark_pb.Function_Name) {
+	requireNamePath := func(t *testing.T, thread *eval.Thread, function eval.Value, expected ...*model_starlark_pb.Function_NameBuilder) {
 		actual := namePath(t, thread, function)
-		require.Len(t, actual, len(expected))
+		require.Equal(t, len(expected), actual.Len())
 		for i := range expected {
-			testutil.RequireEqualProto(t, expected[i], actual[i])
+			protorecordtest.RequireEqual(t, expected[i], actual.At(i))
 		}
 	}
 
@@ -505,11 +510,11 @@ SECOND = lambda: "second"
 		thread := newTestThread(t)
 		thread.SetLocal(model_starlark.ValueDecodingOptionsKey, &model_starlark.ValueDecodingOptions[object.LocalReference]{
 			Readers: &model_starlark.ValueReaders[object.LocalReference]{
-				CompiledProgramFunctions: newProtoListReader[model_starlark_pb.CompiledProgram_FunctionEntry](store, encoder),
-				List:                     newProtoListReader[model_starlark_pb.List_Element](store, encoder),
+				CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionEntryView](store, encoder),
+				ListView:                 newViewListReader[model_starlark_pb.List_ElementView](store, encoder),
 			},
 		})
-		thread.SetLocal(model_starlark.CompiledProgramResolverKey, model_starlark.CompiledProgramResolver[object.LocalReference](func(label.CanonicalLabel) (model_core.Message[*model_starlark_pb.CompiledProgram, object.LocalReference], error) {
+		thread.SetLocal(model_starlark.CompiledProgramResolverKey, model_starlark.CompiledProgramResolver[object.LocalReference](func(label.CanonicalLabel) (model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference], error) {
 			return program, nil
 		}))
 		decoded, err := model_starlark.DecodeGlobals[object.LocalReference, model_core.NoopReferenceMetadata](thread, model_core.Nested(program, program.Message.GetGlobals()), filename)
@@ -526,9 +531,9 @@ SECOND = lambda: "second"
 		// storage should get correct name paths as well, which
 		// should in turn resolve to the right code once decoded.
 		roundTrip := func(t *testing.T, function eval.Value) eval.Value {
-			encoded, err := model_starlark.EncodeFunction(thread, function.(eval.Function), nil, encodingOptions)
+			encoded, err := functionView(model_starlark.EncodeFunction(thread, function.(eval.Function), nil, encodingOptions))
 			require.NoError(t, err)
-			topLevel, _ := encoded.SortAndSetReferences()
+			topLevel := encoded
 			return model_starlark.DecodeFunction[object.LocalReference, model_core.NoopReferenceMetadata](topLevel.Decay())
 		}
 		for _, test := range []struct {
@@ -555,16 +560,15 @@ SECOND = lambda: "second"
 	t.Run("BodyChangesDoNotAffectFunctionMessage", func(t *testing.T) {
 		// Functions refer to their code by name, so values that
 		// embed a function should not change if its body does.
-		encode := func(t *testing.T, source string) (*model_starlark_pb.Function, []*model_starlark_pb.CompiledProgram_FunctionEntry) {
+		encode := func(t *testing.T, source string) (model_starlark_pb.FunctionView, protorecord.Repeated[model_starlark_pb.CompiledProgram_FunctionEntryView]) {
 			globals, program := execAndEncode(t, source)
-			encoded, err := model_starlark.EncodeFunction(newTestThread(t), globals["f"].(eval.Function), nil, encodingOptions)
+			encoded, err := functionView(model_starlark.EncodeFunction(newTestThread(t), globals["f"].(eval.Function), nil, encodingOptions))
 			require.NoError(t, err)
-			defer encoded.Discard()
 			return encoded.Message, program.Message.GetFunctions()
 		}
 		function1, code1 := encode(t, "def f():\n    return 1\n")
 		function2, code2 := encode(t, "def f():\n    return 2\n")
-		testutil.RequireEqualProto(t, function1, function2)
-		require.False(t, proto.Equal(code1[0], code2[0]))
+		protorecordtest.RequireEqual(t, function1, function2)
+		require.NotEqual(t, code1.At(0).Raw(), code2.At(0).Raw())
 	})
 }

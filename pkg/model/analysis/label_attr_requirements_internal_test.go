@@ -3,6 +3,7 @@ package analysis
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/glob"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark "bonanza.build/pkg/model/starlark"
@@ -13,26 +14,20 @@ import (
 
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
 )
 
 func TestLabelAttrRequirementsAllowFiles(t *testing.T) {
-	newRequirements := func(t *testing.T, allowFiles *model_starlark_pb.Attr_AllowFiles, allowSingleFile bool) *labelAttrRequirements[object.LocalReference, model_core.CreatedObjectTree] {
-		labelOptions := model_starlark_pb.Attr_LabelOptions_builder{
-			AllowFiles: allowFiles,
-			Providers:  []*model_starlark_pb.ProviderSet{{}},
-		}.Build()
-		attr := model_starlark_pb.Attr_builder{
-			LabelList: model_starlark_pb.Attr_LabelListType_builder{
-				ListValueOptions: labelOptions,
-			}.Build(),
-		}.Build()
+	newRequirements := func(t *testing.T, allowFiles *model_starlark_pb.Attr_AllowFilesBuilder, allowSingleFile bool) *labelAttrRequirements[object.LocalReference, model_core.CreatedObjectTree] {
+		labelOptions := (&model_starlark_pb.Attr_LabelOptionsBuilder{}).
+			SetAllowFiles(allowFiles.Build()).
+			AddProviders((&model_starlark_pb.ProviderSetBuilder{}).Build())
+		attr := (&model_starlark_pb.AttrBuilder{}).
+			SetLabelList((&model_starlark_pb.Attr_LabelListTypeBuilder{}).
+				SetListValueOptions(labelOptions.Build()).Build())
 		if allowSingleFile {
-			attr.SetLabel(model_starlark_pb.Attr_LabelType_builder{
-				ValueOptions:    labelOptions,
-				AllowSingleFile: true,
-			}.Build())
+			attr.SetLabel((&model_starlark_pb.Attr_LabelTypeBuilder{}).
+				SetValueOptions(labelOptions.Build()).
+				SetAllowSingleFile(true).Build())
 		}
 		valueReaders := &model_starlark.ValueReaders[object.LocalReference]{}
 		thread := eval.NewThread(t.Context(), eval.Universe())
@@ -43,62 +38,53 @@ func TestLabelAttrRequirementsAllowFiles(t *testing.T) {
 			t.Context(),
 			thread,
 			valueReaders,
-			attr,
+			protoToView[model_starlark_pb.AttrView](attr),
 		)
 		require.NoError(t, err)
 		return requirements
 	}
-	check := func(r *labelAttrRequirements[object.LocalReference, model_core.CreatedObjectTree], targetLabel string, isFileTarget bool, providerInstances []*model_starlark_pb.Struct) error {
-		return r.check(targetLabel, model_core.NewSimpleMessage[object.LocalReference](model_analysis_pb.TargetProviders_Value_builder{
-			ProviderInstances: providerInstances,
-			IsFileTarget:      isFileTarget,
-		}.Build()))
+	check := func(r *labelAttrRequirements[object.LocalReference, model_core.CreatedObjectTree], targetLabel string, isFileTarget bool, providerInstances []*model_starlark_pb.StructBuilder) error {
+		targetProviders := testMessageBuilderView[model_analysis_pb.TargetProviders_ValueView](model_core.NewSimpleMessage[object.LocalReference](addTestProtoMessages((&model_analysis_pb.TargetProviders_ValueBuilder{}).
+			SetIsFileTarget(isFileTarget), providerInstances, (*model_analysis_pb.TargetProviders_ValueBuilder).AddProviderInstances)))
+		return r.check(targetLabel, targetProviders)
 	}
 
 	// Provider instances of a target whose DefaultInfo.files
 	// contains the provided files.
-	newProviderInstances := func(files ...*model_starlark_pb.File) []*model_starlark_pb.Struct {
-		elements := make([]*model_starlark_pb.List_Element, 0, len(files))
+	newProviderInstances := func(files ...*model_starlark_pb.FileBuilder) []*model_starlark_pb.StructBuilder {
+		elements := make([]protorecord.Built[model_starlark_pb.List_ElementView], 0, len(files))
 		for _, file := range files {
-			elements = append(elements, model_starlark_pb.List_Element_builder{
-				Leaf: model_starlark_pb.Value_builder{
-					File: proto.ValueOrDefault(file),
-				}.Build(),
-			}.Build())
+			elements = append(elements, (&model_starlark_pb.List_ElementBuilder{}).
+				SetLeaf((&model_starlark_pb.ValueBuilder{}).
+					SetFile(file.Build()).Build()).Build())
 		}
-		return []*model_starlark_pb.Struct{model_starlark_pb.Struct_builder{
-			Fields: model_starlark_pb.Struct_Fields_builder{
-				Keys: []string{"files"},
-				Values: []*model_starlark_pb.List_Element{model_starlark_pb.List_Element_builder{
-					Leaf: model_starlark_pb.Value_builder{
-						Depset: model_starlark_pb.Depset_builder{Elements: elements}.Build(),
-					}.Build(),
-				}.Build()},
-			}.Build(),
-			ProviderInstanceProperties: model_starlark_pb.Provider_InstanceProperties_builder{
-				ProviderIdentifier: defaultInfoProviderIdentifier.String(),
-			}.Build(),
-		}.Build()}
+		return []*model_starlark_pb.StructBuilder{(&model_starlark_pb.StructBuilder{}).
+			SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).
+				AddKeys("files").
+				AddValues((&model_starlark_pb.List_ElementBuilder{}).
+					SetLeaf((&model_starlark_pb.ValueBuilder{}).
+						SetDepset((&model_starlark_pb.DepsetBuilder{}).
+							SetElements(elements).Build()).Build()).Build()).Build()).
+			SetProviderInstanceProperties((&model_starlark_pb.Provider_InstancePropertiesBuilder{}).
+				SetProviderIdentifier(defaultInfoProviderIdentifier.String()).Build())}
 	}
-	newOutputFile := func(fileLabel string, fileType model_starlark_pb.File_Owner_Type) *model_starlark_pb.File {
-		return model_starlark_pb.File_builder{
-			Label: fileLabel,
-			Owner: model_starlark_pb.File_Owner_builder{
-				TargetName: "rule",
-				Type:       fileType,
-			}.Build(),
-		}.Build()
+	newOutputFile := func(fileLabel string, fileType model_starlark_pb.File_Owner_Type) *model_starlark_pb.FileBuilder {
+		return (&model_starlark_pb.FileBuilder{}).
+			SetLabel(fileLabel).
+			SetOwner((&model_starlark_pb.File_OwnerBuilder{}).
+				SetTargetName("rule").
+				SetType(fileType).Build())
 	}
 
 	// Provider instances of a file target, whose DefaultInfo.files
 	// only contains the file itself.
-	newSourceFileProviderInstances := func(fileLabel string) []*model_starlark_pb.Struct {
-		return newProviderInstances(model_starlark_pb.File_builder{Label: fileLabel}.Build())
+	newSourceFileProviderInstances := func(fileLabel string) []*model_starlark_pb.StructBuilder {
+		return newProviderInstances((&model_starlark_pb.FileBuilder{}).
+			SetLabel(fileLabel))
 	}
-	newSuffixes := func(suffixes ...string) *model_starlark_pb.Attr_AllowFiles {
-		return model_starlark_pb.Attr_AllowFiles_builder{
-			FilenamePattern: util.Must(glob.NewNFAFromSuffixes(suffixes)).Bytes(),
-		}.Build()
+	newSuffixes := func(suffixes ...string) *model_starlark_pb.Attr_AllowFilesBuilder {
+		return (&model_starlark_pb.Attr_AllowFilesBuilder{}).
+			SetFilenamePattern(util.Must(glob.NewNFAFromSuffixes(suffixes)).Bytes())
 	}
 
 	t.Run("NoFiles", func(t *testing.T) {
@@ -120,7 +106,7 @@ func TestLabelAttrRequirementsAllowFiles(t *testing.T) {
 	t.Run("AllFiles", func(t *testing.T) {
 		// If allow_files=True, all targets are permitted,
 		// regardless of the files they yield.
-		r := newRequirements(t, &model_starlark_pb.Attr_AllowFiles{}, false)
+		r := newRequirements(t, &model_starlark_pb.Attr_AllowFilesBuilder{}, false)
 		require.NoError(t, check(r, "@@main+//:foo.txt", true, newSourceFileProviderInstances("@@main+//:foo.txt")))
 		require.NoError(t, check(r, "@@main+//:rule", false, nil))
 	})
@@ -170,7 +156,7 @@ func TestLabelAttrRequirementsAllowFiles(t *testing.T) {
 	t.Run("SingleFile", func(t *testing.T) {
 		// allow_single_file=True requires targets to yield
 		// exactly one file.
-		r := newRequirements(t, &model_starlark_pb.Attr_AllowFiles{}, true)
+		r := newRequirements(t, &model_starlark_pb.Attr_AllowFilesBuilder{}, true)
 		require.NoError(t, check(r, "@@main+//:foo.cc", true, newSourceFileProviderInstances("@@main+//:foo.cc")))
 		require.NoError(t, check(r, "@@main+//:rule", false, newProviderInstances(
 			newOutputFile("@@main+//:a.cc", model_starlark_pb.File_Owner_FILE),
@@ -202,10 +188,9 @@ func TestLabelAttrRequirementsAllowFiles(t *testing.T) {
 	t.Run("FileTargetsSkipProviders", func(t *testing.T) {
 		// Like Bazel, file targets are not checked against
 		// the required providers.
-		r := newRequirements(t, &model_starlark_pb.Attr_AllowFiles{}, false)
-		r.requiredProviders = []*model_starlark_pb.ProviderSet{model_starlark_pb.ProviderSet_builder{
-			ProviderIdentifiers: []string{"@@rules_cc+//cc:defs.bzl%CcInfo"},
-		}.Build()}
+		r := newRequirements(t, &model_starlark_pb.Attr_AllowFilesBuilder{}, false)
+		r.requiredProviders = protosToViews[model_starlark_pb.ProviderSetView]([]*model_starlark_pb.ProviderSetBuilder{(&model_starlark_pb.ProviderSetBuilder{}).
+			AddProviderIdentifiers("@@rules_cc+//cc:defs.bzl%CcInfo")})
 		require.NoError(t, check(r, "@@main+//:foo.cc", true, newSourceFileProviderInstances("@@main+//:foo.cc")))
 		require.EqualError(
 			t,

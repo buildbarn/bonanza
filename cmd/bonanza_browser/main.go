@@ -5,15 +5,24 @@ import (
 	"net/http"
 	"os"
 
+	"bonanza.build/pkg/encoding/protorecord/reflection"
 	model_parser "bonanza.build/pkg/model/parser"
 	buildqueuestate_pb "bonanza.build/pkg/proto/buildqueuestate"
 	"bonanza.build/pkg/proto/configuration/bonanza_browser"
-	// Included to ensure message of these types are displayable.
-	_ "bonanza.build/pkg/proto/model/analysis"
-	_ "bonanza.build/pkg/proto/model/command"
-	_ "bonanza.build/pkg/proto/model/core"
-	_ "bonanza.build/pkg/proto/model/evaluation"
-	_ "bonanza.build/pkg/proto/model/filesystem"
+	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
+	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
+	model_command_pb "bonanza.build/pkg/proto/model/command"
+	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
+	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
+	model_evaluation_cache_pb "bonanza.build/pkg/proto/model/evaluation/cache"
+	model_executewithstorage_pb "bonanza.build/pkg/proto/model/executewithstorage"
+	model_fetch_pb "bonanza.build/pkg/proto/model/fetch"
+	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
+	model_format_pb "bonanza.build/pkg/proto/model/format"
+	model_initialsizeclass_pb "bonanza.build/pkg/proto/model/initialsizeclass"
+	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
+	model_tag_pb "bonanza.build/pkg/proto/model/tag"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	object_grpc "bonanza.build/pkg/storage/object/grpc"
 	object_local "bonanza.build/pkg/storage/object/local"
@@ -74,11 +83,32 @@ func main() {
 			return util.StatusWrap(err, "Failed to create parsed object pool")
 		}
 
+		// Message types that can be displayed. As the set of
+		// descriptors is fixed, creating the registry cannot fail.
+		registry := util.Must(reflection.NewRegistry(
+			model_analysis_pb.AnalysisFileDescriptor,
+			model_chunking_pb.ChunkingFileDescriptor,
+			model_command_pb.CommandFileDescriptor,
+			model_core_pb.CoreFileDescriptor,
+			model_encoding_pb.EncodingFileDescriptor,
+			model_evaluation_cache_pb.CacheFileDescriptor,
+			model_evaluation_pb.EvaluationFileDescriptor,
+			model_executewithstorage_pb.ExecutewithstorageFileDescriptor,
+			model_fetch_pb.FetchFileDescriptor,
+			model_filesystem_pb.FilesystemFileDescriptor,
+			model_format_pb.FormatFileDescriptor,
+			model_initialsizeclass_pb.InitialsizeclassFileDescriptor,
+			model_starlark_pb.StarlarkFileDescriptor,
+			model_tag_pb.TagFileDescriptor,
+			object_pb.ObjectFileDescriptor,
+		))
+
 		mux := http.NewServeMux()
 		browserService := NewBrowserService(
 			buildqueuestate_pb.NewBuildQueueStateClient(buildQueueStateGRPCClient),
 			objectDownloader,
 			parsedObjectPool,
+			registry,
 		)
 		browserService.RegisterHandlers(mux)
 		http_server.NewServersFromConfigurationAndServe(

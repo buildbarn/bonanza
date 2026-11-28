@@ -8,7 +8,7 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 )
 
-func (c *baseComputer[TReference, TMetadata]) ComputeQueryResultValue(ctx context.Context, key *model_analysis_pb.QueryResult_Key, e QueryResultEnvironment[TReference, TMetadata]) (PatchedQueryResultValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) ComputeQueryResultValue(ctx context.Context, key model_analysis_pb.QueryResult_KeyView, e QueryResultEnvironment[TReference, TMetadata]) (PatchedQueryResultValue[TMetadata], error) {
 	analysisEncoders, gotAnalysisEncoders := getAnalysisEncoders(e)
 
 	canonicalQuery, err := parseRootModuleQuery(e, key.GetQuery())
@@ -30,12 +30,11 @@ func (c *baseComputer[TReference, TMetadata]) ComputeQueryResultValue(ctx contex
 	if err != nil {
 		return PatchedQueryResultValue[TMetadata]{}, err
 	}
-	return model_core.NewPatchedMessage(
-		model_analysis_pb.QueryResult_Value_builder{
-			Targets: targets.Message,
-		}.Build(),
-		targets.Patcher,
-	), nil
+	value := &model_analysis_pb.QueryResult_ValueBuilder{}
+	for _, target := range targets.Message {
+		value.AddTargets(target.Build())
+	}
+	return model_core.NewPatchedMessage(value, targets.Patcher), nil
 }
 
 // QueryResultEnvironmentForTesting is used to generate mocks for

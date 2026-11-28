@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -17,8 +18,6 @@ import (
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
-
-	"google.golang.org/protobuf/proto"
 )
 
 type rule[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
@@ -184,7 +183,7 @@ func (r *rule[TReference, TMetadata]) CallInternal(thread *eval.Thread, args eva
 
 	var buildSettingDefault eval.Value
 	var buildSettingOnLeaveScope eval.Value
-	buildSettingScope := defaultBuildSettingScope
+	buildSettingScope := defaultBuildSettingScope()
 
 	if buildSetting != nil {
 		var help string
@@ -282,7 +281,7 @@ func (r *rule[TReference, TMetadata]) CallInternal(thread *eval.Thread, args eva
 		}
 	}
 
-	publicAttrValues := make([]*model_starlark_pb.RuleTarget_PublicAttrValue, 0, len(attrNames))
+	ruleTarget := &model_starlark_pb.RuleTargetBuilder{}
 	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 	valueEncodingOptions := thread.Local(ValueEncodingOptionsKey).(*ValueEncodingOptions[TReference, TMetadata])
 	for i, attrName := range attrNames {
@@ -316,11 +315,11 @@ func (r *rule[TReference, TMetadata]) CallInternal(thread *eval.Thread, args eva
 		if err != nil {
 			return nil, err
 		}
-		publicAttrValues = append(
-			publicAttrValues, model_starlark_pb.RuleTarget_PublicAttrValue_builder{
-				ValueParts: encodedGroups.Message,
-			}.Build(),
-		)
+		publicAttrValue := &model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}
+		for _, group := range encodedGroups.Message {
+			publicAttrValue.AddValueParts(group.Build())
+		}
+		ruleTarget.AddPublicAttrValues(publicAttrValue.Build())
 		patcher.Merge(encodedGroups.Patcher)
 
 		// TODO: Visit the default value in case no explicit
@@ -334,14 +333,11 @@ func (r *rule[TReference, TMetadata]) CallInternal(thread *eval.Thread, args eva
 						targetName := canonicalLabel.GetTargetName().String()
 						if err := targetRegistrar.registerExplicitTarget(
 							targetName,
-							model_core.NewPatchedMessage(
-								model_starlark_pb.Target_Definition_builder{
-									PredeclaredOutputFileTarget: model_starlark_pb.PredeclaredOutputFileTarget_builder{
-										OwnerTargetName: name,
-									}.Build(),
-								}.Build(),
-								patcher,
+							model_core.NewSimplePatchedMessage[TMetadata](
+								(&model_starlark_pb.Target_DefinitionBuilder{}).
+									SetPredeclaredOutputFileTarget((&model_starlark_pb.PredeclaredOutputFileTargetBuilder{}).SetOwnerTargetName(name).Build()),
 							),
+							nil,
 						); err != nil {
 							return err
 						}
@@ -366,10 +362,11 @@ func (r *rule[TReference, TMetadata]) CallInternal(thread *eval.Thread, args eva
 		}
 	}
 
-	var buildSettingMessage *model_starlark_pb.RuleTarget_BuildSetting
 	if buildSetting != nil {
-		buildSettingMessage = &model_starlark_pb.RuleTarget_BuildSetting{}
-		buildSettingMessage.SetScope(buildSettingScope)
+		buildSettingMessage := &model_starlark_pb.RuleTarget_BuildSettingBuilder{}
+		if buildSettingScope != nil {
+			buildSettingMessage.SetScope(buildSettingScope.Build())
+		}
 		if buildSettingOnLeaveScope != nil {
 			encodedBuildSettingOnLeaveScope, err := EncodeValue[TReference, TMetadata](
 				thread,
@@ -381,8 +378,7 @@ func (r *rule[TReference, TMetadata]) CallInternal(thread *eval.Thread, args eva
 			if err != nil {
 				return nil, fmt.Errorf("failed to encode \"on_leave_scope\": %w", err)
 			}
-			buildSettingMessage.SetOnLeaveScope(encodedBuildSettingOnLeaveScope.Message)
-			patcher.Merge(encodedBuildSettingOnLeaveScope.Patcher)
+			buildSettingMessage.SetOnLeaveScope(encodedBuildSettingOnLeaveScope.Merge(patcher))
 		}
 		encodedBuildSettingDefault, err := EncodeValue[TReference, TMetadata](
 			thread,
@@ -394,8 +390,8 @@ func (r *rule[TReference, TMetadata]) CallInternal(thread *eval.Thread, args eva
 		if err != nil {
 			return nil, fmt.Errorf("failed to encode \"build_setting_default\": %w", err)
 		}
-		buildSettingMessage.SetDefault(encodedBuildSettingDefault.Message)
-		patcher.Merge(encodedBuildSettingDefault.Patcher)
+		buildSettingMessage.SetDefault(encodedBuildSettingDefault.Merge(patcher))
+		ruleTarget.SetBuildSetting(buildSettingMessage.Build())
 	}
 
 	if len(applicableLicenses) > 0 {
@@ -432,7 +428,7 @@ func (r *rule[TReference, TMetadata]) CallInternal(thread *eval.Thread, args eva
 	}
 	patcher.Merge(visibilityPackageGroup.Patcher)
 
-	var testMessage *model_starlark_pb.RuleTarget_Test
+	var ruleTest *registeredTest
 	if test {
 		// Encode configurable attributes, using defaults if
 		// they are not provided.
@@ -468,66 +464,68 @@ func (r *rule[TReference, TMetadata]) CallInternal(thread *eval.Thread, args eva
 		}
 		patcher.Merge(testShardCountGroups.Patcher)
 
-		testMessage, err = newRuleTargetTest(testSize, testTimeout, testFlaky, testLocal, testShardCountGroups.Message, testArgsGroups.Message)
+		testMessage, parsedTestSize, err := newRuleTargetTest(testSize, testTimeout, testFlaky, testLocal, testShardCountGroups.Message, testArgsGroups.Message)
 		if err != nil {
 			return nil, err
 		}
+		ruleTarget.SetTest(testMessage.Build())
+		ruleTest = &registeredTest{size: parsedTestSize}
 	}
 
+	tags = slices.Compact(tags)
+	if ruleTest != nil {
+		ruleTest.tags = tags
+	}
+	for _, group := range targetCompatibleWithGroups.Message {
+		ruleTarget.AddTargetCompatibleWith(group.Build())
+	}
+	ruleTarget.
+		SetRuleIdentifier(r.Identifier.String()).
+		// TODO: Also set CompatibleWith. How is
+		// it different from ExecCompatibleWith
+		// and TargetWith?
+		SetExecCompatibleWith(execCompatibleWith).
+		SetTags(tags).
+		SetInheritableAttrs((&model_starlark_pb.InheritableAttrsBuilder{}).
+			SetDeprecation(deprecation).
+			SetDisabledFeatures(defaultInheritableAttrs.GetDisabledFeatures()).
+			SetEnabledFeatures(defaultInheritableAttrs.GetEnabledFeatures()).
+			SetPackageMetadata(packageMetadata).
+			SetTestonly(testOnly).
+			SetVisibility(visibilityPackageGroup.Message).Build())
 	return eval.None, targetRegistrar.registerExplicitTarget(
 		name,
 		model_core.NewPatchedMessage(
-			model_starlark_pb.Target_Definition_builder{
-				RuleTarget: model_starlark_pb.RuleTarget_builder{
-					RuleIdentifier:   r.Identifier.String(),
-					PublicAttrValues: publicAttrValues,
-					// TODO: Also set CompatibleWith. How is
-					// it different from ExecCompatibleWith
-					// and TargetWith?
-					ExecCompatibleWith:   execCompatibleWith,
-					Tags:                 slices.Compact(tags),
-					TargetCompatibleWith: targetCompatibleWithGroups.Message,
-					InheritableAttrs: model_starlark_pb.InheritableAttrs_builder{
-						Deprecation:      deprecation,
-						DisabledFeatures: defaultInheritableAttrs.GetDisabledFeatures(),
-						EnabledFeatures:  defaultInheritableAttrs.GetEnabledFeatures(),
-						PackageMetadata:  packageMetadata,
-						Testonly:         testOnly,
-						Visibility:       visibilityPackageGroup.Message,
-					}.Build(),
-					BuildSetting: buildSettingMessage,
-					Test:         testMessage,
-				}.Build(),
-			}.Build(),
+			(&model_starlark_pb.Target_DefinitionBuilder{}).SetRuleTarget(ruleTarget.Build()),
 			patcher,
 		),
+		ruleTest,
 	)
 }
 
-func (r *rule[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
+// EncodeValue encodes the value to a Value message.
+func (r *rule[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
 	if r.Identifier == nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]{}, errors.New("rule does not have a name")
+		return EncodedValue[TMetadata]{}, errors.New("rule does not have a name")
 	}
 	if currentIdentifier == nil || *currentIdentifier != *r.Identifier {
 		// Not the canonical identifier under which this rule is
 		// known. Emit a reference.
-		return model_core.NewSimplePatchedMessage[TMetadata](model_starlark_pb.Value_builder{
-			Rule: model_starlark_pb.Rule_builder{
-				Reference: proto.String(r.Identifier.String()),
-			}.Build(),
-		}.Build()), nil
+		return newSimpleEncodedValue[TMetadata](
+			(&model_starlark_pb.ValueBuilder{}).SetRule(
+				(&model_starlark_pb.RuleBuilder{}).SetReference(r.Identifier.String()).Build(),
+			),
+		), nil
 	}
 
 	definition, err := r.definition.Encode(thread, path, options)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]{}, err
+		return EncodedValue[TMetadata]{}, err
 	}
-	return model_core.NewPatchedMessage(
-		model_starlark_pb.Value_builder{
-			Rule: model_starlark_pb.Rule_builder{
-				Definition: proto.ValueOrDefault(definition.Message),
-			}.Build(),
-		}.Build(),
+	return newEncodedValue(
+		(&model_starlark_pb.ValueBuilder{}).SetRule(
+			(&model_starlark_pb.RuleBuilder{}).SetDefinition(definition.Message.Build()).Build(),
+		),
 		definition.Patcher,
 	), nil
 }
@@ -536,7 +534,7 @@ func (r *rule[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []ev
 // parameters that are part of the rule's definition, such as its
 // attributes.
 type RuleDefinition[TReference any, TMetadata model_core.ReferenceMetadata] interface {
-	Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Rule_Definition, TMetadata], error)
+	Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Rule_DefinitionBuilder, TMetadata], error)
 	GetAttrsCheap(thread *eval.Thread) (map[pg_label.StarlarkIdentifier]*Attr[TReference, TMetadata], error)
 	GetBuildSetting(thread *eval.Thread) (*BuildSetting[TReference, TMetadata], error)
 	GetInitializer(thread *eval.Thread) (eval.Function, error)
@@ -582,21 +580,8 @@ func NewStarlarkRuleDefinition[TReference object.BasicReference, TMetadata model
 	}
 }
 
-func (rd *starlarkRuleDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Rule_Definition, TMetadata], error) {
+func (rd *starlarkRuleDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Rule_DefinitionBuilder, TMetadata], error) {
 	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-
-	var buildSetting *model_starlark_pb.BuildSetting
-	if rd.buildSetting != nil {
-		buildSetting = rd.buildSetting.Encode()
-	}
-
-	execGroups := make([]*model_starlark_pb.NamedExecGroup, 0, len(rd.execGroups))
-	for _, name := range slices.Sorted(maps.Keys(rd.execGroups)) {
-		execGroups = append(execGroups, model_starlark_pb.NamedExecGroup_builder{
-			Name:      name,
-			ExecGroup: rd.execGroups[name].Encode(),
-		}.Build())
-	}
 
 	// Release all references that have been added to the patcher if
 	// encoding fails.
@@ -607,60 +592,63 @@ func (rd *starlarkRuleDefinition[TReference, TMetadata]) Encode(thread *eval.Thr
 		}
 	}()
 
-	implementation, err := EncodeFunction(thread, rd.implementation, path, options)
-	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Rule_Definition, TMetadata]{}, err
-	}
-	implementationMessage := implementation.Merge(patcher)
-
-	var initializerMessage *model_starlark_pb.Function
-	if rd.initializer != nil {
-		initializer, err := EncodeFunction(thread, rd.initializer, path, options)
-		if err != nil {
-			return model_core.PatchedMessage[*model_starlark_pb.Rule_Definition, TMetadata]{}, err
-		}
-		initializerMessage = initializer.Merge(patcher)
-	}
+	definition := &model_starlark_pb.Rule_DefinitionBuilder{}
 
 	namedAttrs, err := encodeNamedAttrs(thread, rd.attrs, path, options)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Rule_Definition, TMetadata]{}, err
+		return model_core.PatchedMessage[*model_starlark_pb.Rule_DefinitionBuilder, TMetadata]{}, err
 	}
-	namedAttrsMessage := namedAttrs.Merge(patcher)
+	addNamedAttrs(namedAttrs.Merge(patcher), definition.AddAttrs)
+
+	if rd.buildSetting != nil {
+		definition.SetBuildSetting(rd.buildSetting.Encode().Build())
+	}
 
 	cfgTransition, err := rd.cfg.EncodeUserDefinedTransition(thread, path, options)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Rule_Definition, TMetadata]{}, fmt.Errorf("failed to encode rule configuration transition: %w", err)
+		return model_core.PatchedMessage[*model_starlark_pb.Rule_DefinitionBuilder, TMetadata]{}, fmt.Errorf("failed to encode rule configuration transition: %w", err)
 	}
-	cfgTransitionMessage := cfgTransition.Merge(patcher)
+	if cfgTransition.Message.IsSet() {
+		definition.SetCfgTransition(cfgTransition.Merge(patcher))
+	} else {
+		cfgTransition.Discard()
+	}
+
+	for _, execGroup := range encodeNamedExecGroups(rd.execGroups) {
+		definition.AddExecGroups(execGroup.Build())
+	}
+
+	implementation, err := EncodeFunction(thread, rd.implementation, path, options)
+	if err != nil {
+		return model_core.PatchedMessage[*model_starlark_pb.Rule_DefinitionBuilder, TMetadata]{}, err
+	}
+	definition.SetImplementation(implementation.Merge(patcher))
+
+	if rd.initializer != nil {
+		initializer, err := EncodeFunction(thread, rd.initializer, path, options)
+		if err != nil {
+			return model_core.PatchedMessage[*model_starlark_pb.Rule_DefinitionBuilder, TMetadata]{}, err
+		}
+		definition.SetInitializer(initializer.Merge(patcher))
+	}
 
 	provides, err := EncodeProviderIdentifiers(rd.provides)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Rule_Definition, TMetadata]{}, fmt.Errorf("provides: %w", err)
+		return model_core.PatchedMessage[*model_starlark_pb.Rule_DefinitionBuilder, TMetadata]{}, fmt.Errorf("provides: %w", err)
 	}
 
-	subruleIdentifiers := make([]string, 0, len(rd.subrules))
-	for i, subrule := range rd.subrules {
-		if subrule.Identifier == nil {
-			return model_core.PatchedMessage[*model_starlark_pb.Rule_Definition, TMetadata]{}, fmt.Errorf("subrule at index %d does not have an identifier", i)
-		}
-		subruleIdentifiers = append(subruleIdentifiers, subrule.Identifier.String())
+	subruleIdentifiers, err := encodeSubruleIdentifiers(rd.subrules)
+	if err != nil {
+		return model_core.PatchedMessage[*model_starlark_pb.Rule_DefinitionBuilder, TMetadata]{}, err
 	}
-	sort.Strings(subruleIdentifiers)
+
 	success = true
 
 	return model_core.NewPatchedMessage(
-		model_starlark_pb.Rule_Definition_builder{
-			Attrs:              namedAttrsMessage,
-			BuildSetting:       buildSetting,
-			CfgTransition:      cfgTransitionMessage,
-			ExecGroups:         execGroups,
-			Implementation:     implementationMessage,
-			Initializer:        initializerMessage,
-			Provides:           provides,
-			Type:               rd.ruleType,
-			SubruleIdentifiers: slices.Compact(subruleIdentifiers),
-		}.Build(),
+		definition.
+			SetProvides(provides).
+			SetType(rd.ruleType).
+			SetSubruleIdentifiers(subruleIdentifiers),
 		patcher,
 	), nil
 }
@@ -682,7 +670,7 @@ func (rd *starlarkRuleDefinition[TReference, TMetadata]) GetTest(thread *eval.Th
 }
 
 type protoRuleDefinition[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
-	message         model_core.Message[*model_starlark_pb.Rule_Definition, TReference]
+	message         model_core.Message[model_starlark_pb.Rule_DefinitionView, TReference]
 	protoAttrsCache protoAttrsCache[TReference, TMetadata]
 }
 
@@ -691,13 +679,13 @@ type protoRuleDefinition[TReference object.BasicReference, TMetadata model_core.
 // Protobuf message that was previously written to storage. This happens
 // when a BUILD file contains a load() directive for a rule declared in
 // a .bzl file.
-func NewProtoRuleDefinition[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](message model_core.Message[*model_starlark_pb.Rule_Definition, TReference]) RuleDefinition[TReference, TMetadata] {
+func NewProtoRuleDefinition[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](message model_core.Message[model_starlark_pb.Rule_DefinitionView, TReference]) RuleDefinition[TReference, TMetadata] {
 	return &protoRuleDefinition[TReference, TMetadata]{
 		message: message,
 	}
 }
 
-func (*protoRuleDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Rule_Definition, TMetadata], error) {
+func (*protoRuleDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Rule_DefinitionBuilder, TMetadata], error) {
 	panic("rule definition was already encoded previously")
 }
 
@@ -707,18 +695,18 @@ func (rd *protoRuleDefinition[TReference, TMetadata]) GetAttrsCheap(thread *eval
 
 func (rd *protoRuleDefinition[TReference, TMetadata]) GetBuildSetting(thread *eval.Thread) (*BuildSetting[TReference, TMetadata], error) {
 	buildSettingMessage := rd.message.Message.GetBuildSetting()
-	if buildSettingMessage == nil {
+	if !buildSettingMessage.IsSet() {
 		return nil, nil
 	}
 	return decodeBuildSetting[TReference, TMetadata](buildSettingMessage)
 }
 
 func (rd *protoRuleDefinition[TReference, TMetadata]) GetInitializer(thread *eval.Thread) (eval.Function, error) {
-	rdInitializer := rd.message.Message.GetInitializer()
-	if rdInitializer == nil {
+	initializer := rd.message.Message.GetInitializer()
+	if !initializer.IsSet() {
 		return nil, nil
 	}
-	return DecodeFunction[TReference, TMetadata](model_core.Nested(rd.message, rdInitializer)), nil
+	return DecodeFunction[TReference, TMetadata](model_core.Nested(rd.message, initializer)), nil
 }
 
 func (rd *protoRuleDefinition[TReference, TMetadata]) GetTest(thread *eval.Thread) (bool, error) {
@@ -752,7 +740,7 @@ func getImplicitRuleAttrs[TReference object.BasicReference, TMetadata model_core
 	}
 	boolType := NewBoolAttrType[TReference, TMetadata]()
 	labelListType := NewLabelListAttrType( /* allowEmpty = */ true, LabelOptions[TReference, TMetadata]{
-		Cfg:       NewProtoTransitionDefinition[TReference, TMetadata](model_core.NewSimpleMessage[TReference](TargetTransition)),
+		Cfg:       NewTargetTransitionDefinition[TReference, TMetadata](),
 		Providers: anyProviderSets,
 	})
 	stringType := NewStringAttrType[TReference, TMetadata](nil)
@@ -848,7 +836,7 @@ func NewReloadingRuleDefinition[TReference object.BasicReference, TMetadata mode
 	}
 }
 
-func (*reloadingRuleDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Rule_Definition, TMetadata], error) {
+func (*reloadingRuleDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Rule_DefinitionBuilder, TMetadata], error) {
 	panic("rule definition was already encoded previously")
 }
 
@@ -862,17 +850,12 @@ func (rd *reloadingRuleDefinition[TReference, TMetadata]) getBase(thread *eval.T
 	if err != nil {
 		return nil, err
 	}
-
-	valueKind := value.Message.GetRule()
-	if valueKind == nil {
-		return nil, fmt.Errorf("identifier %#v is not a rule", rd.identifier.String())
-	}
-	ruleKind := valueKind.GetDefinition()
-	if ruleKind == nil {
-		return nil, fmt.Errorf("rule %#v does not have a definition", rd.identifier.String())
+	ruleDefinition, err := getRuleDefinitionFromProto(value)
+	if err != nil {
+		return nil, fmt.Errorf("identifier %#v: %w", rd.identifier.String(), err)
 	}
 
-	base := NewProtoRuleDefinition[TReference, TMetadata](model_core.Nested(value, ruleKind))
+	base := NewProtoRuleDefinition[TReference, TMetadata](ruleDefinition)
 	rd.base.Store(&base)
 	return base, nil
 }
@@ -928,41 +911,57 @@ func (bogusValue) Truth(*eval.Thread) (bool, error) {
 	return false, nil
 }
 
-type protoAttrsCache[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
-	attrsCheap atomic.Pointer[map[pg_label.StarlarkIdentifier]*Attr[TReference, TMetadata]]
+// getRuleDefinitionFromProto extracts the definition of a rule from a
+// value, if the value is a rule that has a definition.
+func getRuleDefinitionFromProto[TReference any](value model_core.Message[model_starlark_pb.ValueView, TReference]) (model_core.Message[model_starlark_pb.Rule_DefinitionView, TReference], error) {
+	if value.Message.WhichKind() != model_starlark_pb.Value_Rule_case {
+		return model_core.Message[model_starlark_pb.Rule_DefinitionView, TReference]{}, errors.New("value is not a rule")
+	}
+	rule := value.Message.GetRule()
+	if rule.WhichKind() != model_starlark_pb.Rule_Definition_case {
+		return model_core.Message[model_starlark_pb.Rule_DefinitionView, TReference]{}, errors.New("rule does not have a definition")
+	}
+	return model_core.Nested(value, rule.GetDefinition()), nil
 }
 
-func (pac *protoAttrsCache[TReference, TMetadata]) getAttrsCheap(thread *eval.Thread, namedAttrs model_core.Message[[]*model_starlark_pb.NamedAttr, TReference]) (map[pg_label.StarlarkIdentifier]*Attr[TReference, TMetadata], error) {
+// getAttrsCheap decodes the types of the attributes of a rule,
+// repository rule or macro, without decoding their default values.
+func (pac *protoAttrsCache[TReference, TMetadata]) getAttrsCheap(thread *eval.Thread, namedAttrs model_core.Message[protorecord.Repeated[model_starlark_pb.NamedAttrView], TReference]) (map[pg_label.StarlarkIdentifier]*Attr[TReference, TMetadata], error) {
 	if attrs := pac.attrsCheap.Load(); attrs != nil {
 		return *attrs, nil
 	}
 
 	attrs := map[pg_label.StarlarkIdentifier]*Attr[TReference, TMetadata]{}
-	for _, namedAttr := range namedAttrs.Message {
-		name, err := pg_label.NewStarlarkIdentifier(namedAttr.GetName())
+	for namedAttr := range namedAttrs.Message.Values() {
+		nameStr := namedAttr.GetName()
+		name, err := pg_label.NewStarlarkIdentifier(nameStr)
 		if err != nil {
-			return nil, fmt.Errorf("attribute %#v: %w", namedAttr.GetName(), err)
+			return nil, fmt.Errorf("attribute %#v: %w", nameStr, err)
 		}
-		namedAttrAttr := namedAttr.GetAttr()
-		if namedAttrAttr == nil {
-			return nil, fmt.Errorf("attribute %#v: missing message", namedAttr.GetName())
+		attr := namedAttr.GetAttr()
+		if !attr.IsSet() {
+			return nil, fmt.Errorf("attribute %#v: missing message", nameStr)
 		}
-		attrType, err := DecodeAttrType[TReference, TMetadata](model_core.Nested(namedAttrs, namedAttrAttr))
+		attrType, err := DecodeAttrType[TReference, TMetadata](model_core.Nested(namedAttrs, attr))
 		if err != nil {
-			return nil, fmt.Errorf("attribute %#v: %w", namedAttr.GetName(), err)
+			return nil, fmt.Errorf("attribute %#v: %w", nameStr, err)
 		}
 
 		// Don't bother extracting the actual default value from
 		// the rule. We don't need to know these in order to
 		// determine if a rule is being called properly.
 		var defaultValue eval.Value
-		if namedAttrAttr.GetDefault() != nil {
+		if attr.GetDefault().IsSet() {
 			defaultValue = bogusValue{}
 		}
 
-		attrs[name] = NewAttr[TReference, TMetadata](attrType, defaultValue, namedAttrAttr.GetConfigurable())
+		attrs[name] = NewAttr[TReference, TMetadata](attrType, defaultValue, attr.GetConfigurable())
 	}
 
 	pac.attrsCheap.Store(&attrs)
 	return attrs, nil
+}
+
+type protoAttrsCache[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
+	attrsCheap atomic.Pointer[map[pg_label.StarlarkIdentifier]*Attr[TReference, TMetadata]]
 }

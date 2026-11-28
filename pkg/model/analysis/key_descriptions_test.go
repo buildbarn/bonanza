@@ -1,8 +1,10 @@
 package analysis_test
 
 import (
+	"strings"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord/reflection"
 	model_evaluation "bonanza.build/pkg/model/evaluation"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 
@@ -14,25 +16,25 @@ import (
 // as bonanza_bazel and bonanza_browser can display them. The same holds
 // for messages that are used to report progress.
 func TestKeyDescriptions(t *testing.T) {
-	messages := model_analysis_pb.File_bonanza_build_pkg_proto_model_analysis_analysis_proto.Messages()
+	registry, err := reflection.NewRegistry(model_analysis_pb.AnalysisFileDescriptor)
+	require.NoError(t, err)
 	keysCount, progressCount := 0, 0
-	for i := range messages.Len() {
-		nestedMessages := messages.Get(i).Messages()
-		key := nestedMessages.ByName("Key")
-		if key == nil {
+	for key := range registry.Messages() {
+		parent, ok := strings.CutSuffix(key.FullName(), ".Key")
+		if !ok || !strings.HasPrefix(parent, "bonanza.model.analysis.") {
 			continue
 		}
 		keysCount++
-		progress := nestedMessages.ByName("Progress")
-		if progress != nil {
+		progress, hasProgress := registry.FindMessageByName(parent + ".Progress")
+		if hasProgress {
 			progressCount++
 		}
-		t.Run(string(messages.Get(i).Name()), func(t *testing.T) {
+		t.Run(strings.TrimPrefix(parent, "bonanza.model.analysis."), func(t *testing.T) {
 			ok, err := model_evaluation.ValidateKeyDescription(key)
 			require.NoError(t, err)
 			require.True(t, ok, "Key has no bonanza.model.evaluation.key_description option")
 
-			if progress != nil {
+			if hasProgress {
 				ok, err := model_evaluation.ValidateProgressDescription(progress)
 				require.NoError(t, err)
 				require.True(t, ok, "Progress has no bonanza.model.evaluation.progress_description option")

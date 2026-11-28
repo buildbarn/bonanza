@@ -7,27 +7,32 @@ import (
 	"slices"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/label"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/inlinedtree"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_starlark "bonanza.build/pkg/model/starlark"
-	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/storage/object"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 
-	"google.golang.org/protobuf/proto"
-	xpb "google.golang.org/protobuf/types/known/emptypb"
-
 	"go.uber.org/mock/gomock"
 )
+
+func getMacroExpansionContextProto[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](t *testing.T, registrar *model_starlark.TargetRegistrar[TReference, TMetadata], name string) model_starlark_pb.MacroExpansionContextView {
+	t.Helper()
+	context, err := toTopLevelView[model_starlark_pb.MacroExpansionContextView](registrar.GetAndRemoveMacroExpansionContext(name), nil)
+	require.NoError(t, err)
+	return context.Message
+}
 
 func TestMacro(t *testing.T) {
 	ctrl, ctx := gomock.WithContext(t.Context(), t)
@@ -41,10 +46,9 @@ func TestMacro(t *testing.T) {
 	nativeAlias := util.Must(bzlFileBuiltins["native"].(eval.HasAttrs).Attr(newTestThread(t), "alias"))
 	nativeExportsFiles := util.Must(bzlFileBuiltins["native"].(eval.HasAttrs).Attr(newTestThread(t), "exports_files"))
 	identifier := util.Must(label.NewCanonicalStarlarkIdentifier("@@rules+//:defs.bzl%my_macro"))
-	defaultInheritableAttrs := model_core.NewSimpleMessage[object.LocalReference](model_starlark_pb.InheritableAttrs_builder{
-		Deprecation: "Don't use this",
-		Testonly:    true,
-	}.Build())
+	defaultInheritableAttrs := model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.InheritableAttrsView]((&model_starlark_pb.InheritableAttrsBuilder{}).
+		SetDeprecation("Don't use this").
+		SetTestonly(true)))
 
 	// newThread creates a Starlark thread for declaring targets in
 	// package @@main+//foo.
@@ -55,14 +59,11 @@ func TestMacro(t *testing.T) {
 		thread.SetLocal(model_starlark.CanonicalPackageKey, util.Must(label.NewCanonicalPackage("@@main+//foo")))
 		thread.SetLocal(model_starlark.LabelResolverKey, NewMockLabelResolver(ctrl))
 		thread.SetLocal(model_starlark.ValueEncodingOptionsKey, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{
-			Context:               ctx,
-			ObjectEncoder:         encoder,
-			ObjectReferenceFormat: referenceFormat,
-			ObjectCapturer:        objectManager,
-			ObjectChunkingParameters: util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: 32 * 1024,
-				HorizonSizeBytes: 8 * 32 * 1024,
-			}.Build(), referenceFormat)),
+			Context:                  ctx,
+			ObjectEncoder:            encoder,
+			ObjectReferenceFormat:    referenceFormat,
+			ObjectCapturer:           objectManager,
+			ObjectChunkingParameters: util.Must(chunking.NewParameters(32*1024, 8*32*1024, referenceFormat)),
 		})
 		thread.SetLocal(model_starlark.ValueDecodingOptionsKey, &model_starlark.ValueDecodingOptions[object.LocalReference]{
 			Readers: &model_starlark.ValueReaders[object.LocalReference]{},
@@ -77,9 +78,9 @@ func TestMacro(t *testing.T) {
 	// newExpansion creates a Starlark thread for expanding macro
 	// instance "m", whose macro is declared in package
 	// @@rules+//macros.
-	newExpansion := func(t *testing.T, definition *model_starlark_pb.MacroExpansionContext_Definition) (*eval.Thread, *model_starlark.TargetRegistrar[object.LocalReference, model_core.CreatedObjectTree]) {
+	newExpansion := func(t *testing.T, definition *model_starlark_pb.MacroExpansionContext_DefinitionBuilder) (*eval.Thread, *model_starlark.TargetRegistrar[object.LocalReference, model_core.CreatedObjectTree]) {
 		objectManager := NewMockObjectManagerForTesting(ctrl)
-		targetRegistrar := model_starlark.NewMacroTargetRegistrar(ctx, encoder, inlinedTreeOptions, objectManager, "m", util.Must(label.NewCanonicalPackage("@@rules+//macros")), model_core.NewSimpleMessage[object.LocalReference](definition))
+		targetRegistrar := model_starlark.NewMacroTargetRegistrar(ctx, encoder, inlinedTreeOptions, objectManager, "m", util.Must(label.NewCanonicalPackage("@@rules+//macros")), model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.MacroExpansionContext_DefinitionView](definition)))
 		return newThread(t, targetRegistrar, objectManager), targetRegistrar
 	}
 	newMacro := func(attrs map[label.StarlarkIdentifier]*model_starlark.Attr[object.LocalReference, model_core.CreatedObjectTree], finalizer bool) eval.Value {
@@ -105,8 +106,8 @@ func TestMacro(t *testing.T) {
 		),
 		util.Must(label.NewStarlarkIdentifier("srcs")): model_starlark.NewAttr[object.LocalReference, model_core.CreatedObjectTree](
 			model_starlark.NewLabelListAttrType( /* allowEmpty = */ true, model_starlark.LabelOptions[object.LocalReference, model_core.CreatedObjectTree]{
-				AllowFiles: &model_starlark_pb.Attr_AllowFiles{},
-				Providers:  []*model_starlark_pb.ProviderSet{{}},
+				AllowFiles: &model_starlark.AllowFiles{},
+				Providers:  [][]string{{}},
 			}),
 			eval.NewList(nil),
 			/* configurable = */ true,
@@ -127,24 +128,25 @@ func TestMacro(t *testing.T) {
 		}
 		return eval.NewList(l)
 	}
-	noMatchGroup := func(v *model_starlark_pb.Value) *model_starlark_pb.Select_Group {
-		return model_starlark_pb.Select_Group_builder{
-			NoMatchValue: proto.ValueOrDefault(v),
-		}.Build()
+	noMatchGroup := func(v *model_starlark_pb.ValueBuilder) *model_starlark_pb.Select_GroupBuilder {
+		return (&model_starlark_pb.Select_GroupBuilder{}).
+			SetNoMatchValue(v.Build())
 	}
-	labelList := func(labels ...string) *model_starlark_pb.Value {
-		elements := make([]*model_starlark_pb.List_Element, 0, len(labels))
+	labelList := func(labels ...string) *model_starlark_pb.ValueBuilder {
+		elements := make([]*model_starlark_pb.List_ElementBuilder, 0, len(labels))
 		for _, l := range labels {
-			elements = append(elements, model_starlark_pb.List_Element_builder{
-				Leaf: model_starlark_pb.Value_builder{Label: proto.String(l)}.Build(),
-			}.Build())
+			elements = append(elements, (&model_starlark_pb.List_ElementBuilder{}).
+				SetLeaf((&model_starlark_pb.ValueBuilder{}).
+					SetLabel(l).Build()))
 		}
-		return model_starlark_pb.Value_builder{List: model_starlark_pb.List_builder{Elements: elements}.Build()}.Build()
+		return (&model_starlark_pb.ValueBuilder{}).
+			SetList((&model_starlark_pb.ListBuilder{}).
+				SetElements(protorecord.BuildAll(elements)).Build())
 	}
 
 	// newPackageGroup constructs the package group that is expected
 	// to be used as the visibility of a target or macro instance.
-	newPackageGroup := func(labels ...string) *model_starlark_pb.PackageGroup {
+	newPackageGroup := func(labels ...string) *model_starlark_pb.PackageGroupBuilder {
 		resolvedLabels := make([]label.ResolvedLabel, 0, len(labels))
 		for _, l := range labels {
 			resolvedLabels = append(resolvedLabels, util.Must(label.NewResolvedLabel(l)))
@@ -157,15 +159,12 @@ func TestMacro(t *testing.T) {
 	// instance "m", which is visible to packages @@main+//bar and
 	// @@main+//foo.
 	newWithinMacro := func(t *testing.T) (*eval.Thread, *model_starlark.TargetRegistrar[object.LocalReference, model_core.CreatedObjectTree]) {
-		return newExpansion(t, model_starlark_pb.MacroExpansionContext_Definition_builder{
-			RootMacroInstanceDefinition: model_starlark_pb.MacroInstance_Definition_builder{
-				InheritableAttrs: model_starlark_pb.InheritableAttrs_builder{
-					Deprecation: "Don't use this",
-					Testonly:    true,
-					Visibility:  newPackageGroup("@@main+//bar:__pkg__", "@@main+//foo:__pkg__"),
-				}.Build(),
-			}.Build(),
-		}.Build())
+		return newExpansion(t, (&model_starlark_pb.MacroExpansionContext_DefinitionBuilder{}).
+			SetRootMacroInstanceDefinition((&model_starlark_pb.MacroInstance_DefinitionBuilder{}).
+				SetInheritableAttrs((&model_starlark_pb.InheritableAttrsBuilder{}).
+					SetDeprecation("Don't use this").
+					SetTestonly(true).
+					SetVisibility(newPackageGroup("@@main+//bar:__pkg__", "@@main+//foo:__pkg__").Build()).Build()).Build()))
 	}
 	finalize := func(thread *eval.Thread, targetRegistrar *model_starlark.TargetRegistrar[object.LocalReference, model_core.CreatedObjectTree]) error {
 		return targetRegistrar.Finalize(
@@ -176,13 +175,12 @@ func TestMacro(t *testing.T) {
 	// getMacroInstance finalizes the TargetRegistrar, and returns
 	// the arguments of a macro instance from its macro expansion
 	// context.
-	getMacroInstance := func(t *testing.T, thread *eval.Thread, targetRegistrar *model_starlark.TargetRegistrar[object.LocalReference, model_core.CreatedObjectTree], name string) *model_starlark_pb.MacroInstance {
+	getMacroInstance := func(t *testing.T, thread *eval.Thread, targetRegistrar *model_starlark.TargetRegistrar[object.LocalReference, model_core.CreatedObjectTree], name string) model_starlark_pb.MacroInstanceView {
 		require.NoError(t, finalize(thread, targetRegistrar))
-		macroExpansionContext := targetRegistrar.GetAndRemoveMacroExpansionContext(name).Message
-		return model_starlark_pb.MacroInstance_builder{
-			NameSuffix: macroExpansionContext.GetNameSuffix(),
-			Definition: macroExpansionContext.GetDefinition().GetRootMacroInstanceDefinition(),
-		}.Build()
+		macroExpansionContext := getMacroExpansionContextProto(t, targetRegistrar, name)
+		return model_core.MustBuildView[model_starlark_pb.MacroInstanceView]((&model_starlark_pb.MacroInstanceBuilder{}).
+			SetNameSuffix(macroExpansionContext.GetNameSuffix()).
+			SetDefinition(protorecord.EmbedVerbatim(macroExpansionContext.GetDefinition().GetRootMacroInstanceDefinition())))
 	}
 
 	t.Run("TopLevel", func(t *testing.T) {
@@ -200,23 +198,19 @@ func TestMacro(t *testing.T) {
 		))
 		require.Equal(t, []string{"a.txt"}, targetRegistrar.GetTargetNames())
 
-		testutil.RequireEqualProto(t, model_starlark_pb.MacroInstance_builder{
-			NameSuffix: "m",
-			Definition: model_starlark_pb.MacroInstance_Definition_builder{
-				MacroIdentifier: "@@rules+//:defs.bzl%my_macro",
-				PublicAttrValues: []*model_starlark_pb.RuleTarget_PublicAttrValue{
-					model_starlark_pb.RuleTarget_PublicAttrValue_builder{ValueParts: []*model_starlark_pb.Select_Group{noMatchGroup(model_starlark_pb.Value_builder{
-						Int: proto.ValueOrDefaultBytes(model_starlark.EncodeInt(big.NewInt(3))),
-					}.Build())}}.Build(),
-					model_starlark_pb.RuleTarget_PublicAttrValue_builder{ValueParts: []*model_starlark_pb.Select_Group{noMatchGroup(labelList("@@main+//foo:a.txt", "@@main+//other:b.txt"))}}.Build(),
-				},
-				InheritableAttrs: model_starlark_pb.InheritableAttrs_builder{
-					Deprecation: "Don't use this",
-					Testonly:    true,
-					Visibility:  newPackageGroup("@@main+//bar:__pkg__", "@@main+//foo:__pkg__"),
-				}.Build(),
-			}.Build(),
-		}.Build(), getMacroInstance(t, thread, targetRegistrar, "m"))
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.MacroInstanceBuilder{}).
+			SetNameSuffix("m").
+			SetDefinition((&model_starlark_pb.MacroInstance_DefinitionBuilder{}).
+				SetMacroIdentifier("@@rules+//:defs.bzl%my_macro").
+				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					AddValueParts(noMatchGroup((&model_starlark_pb.ValueBuilder{}).
+						SetInt(model_starlark.EncodeInt(big.NewInt(3)))).Build()).Build()).
+				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					AddValueParts(noMatchGroup(labelList("@@main+//foo:a.txt", "@@main+//other:b.txt")).Build()).Build()).
+				SetInheritableAttrs((&model_starlark_pb.InheritableAttrsBuilder{}).
+					SetDeprecation("Don't use this").
+					SetTestonly(true).
+					SetVisibility(newPackageGroup("@@main+//bar:__pkg__", "@@main+//foo:__pkg__").Build()).Build()).Build()), getMacroInstance(t, thread, targetRegistrar, "m"))
 	})
 
 	t.Run("TopLevelFinalizer", func(t *testing.T) {
@@ -235,7 +229,7 @@ func TestMacro(t *testing.T) {
 		// always visible to the package itself.
 		for name, testCase := range map[string]struct {
 			visibility         eval.Value
-			expectedVisibility *model_starlark_pb.PackageGroup
+			expectedVisibility *model_starlark_pb.PackageGroupBuilder
 		}{
 			"Default":  {eval.None, newPackageGroup("@@main+//foo:__pkg__")},
 			"Private":  {stringList("//visibility:private"), newPackageGroup("@@main+//foo:__pkg__")},
@@ -245,7 +239,7 @@ func TestMacro(t *testing.T) {
 			t.Run(name, func(t *testing.T) {
 				thread, targetRegistrar := newTopLevel(t)
 				require.NoError(t, call(thread, exampleMacro, nil, kwarg("name", eval.String("m")), kwarg("count", eval.MakeInt(1)), kwarg("visibility", testCase.visibility)))
-				testutil.RequireEqualProto(t, testCase.expectedVisibility, getMacroInstance(t, thread, targetRegistrar, "m").GetDefinition().GetInheritableAttrs().GetVisibility())
+				protorecordtest.RequireEqual(t, testCase.expectedVisibility, getMacroInstance(t, thread, targetRegistrar, "m").GetDefinition().GetInheritableAttrs().GetVisibility())
 			})
 		}
 
@@ -254,9 +248,9 @@ func TestMacro(t *testing.T) {
 			// should inherit the package's default
 			// visibility, just like rule targets.
 			for name, testCase := range map[string]struct {
-				defaultVisibility  *model_starlark_pb.PackageGroup
+				defaultVisibility  *model_starlark_pb.PackageGroupBuilder
 				visibility         eval.Value
-				expectedVisibility *model_starlark_pb.PackageGroup
+				expectedVisibility *model_starlark_pb.PackageGroupBuilder
 			}{
 				"Explicit":         {newPackageGroup("@@main+//bar:__pkg__"), eval.None, newPackageGroup("@@main+//bar:__pkg__", "@@main+//foo:__pkg__")},
 				"Public":           {newPackageGroup("@@main+//visibility:public"), eval.None, newPackageGroup("@@main+//visibility:public")},
@@ -265,12 +259,11 @@ func TestMacro(t *testing.T) {
 			} {
 				t.Run(name, func(t *testing.T) {
 					objectManager := NewMockObjectManagerForTesting(ctrl)
-					targetRegistrar := model_starlark.NewTargetRegistrar(ctx, encoder, inlinedTreeOptions, objectManager, model_core.NewSimpleMessage[object.LocalReference](model_starlark_pb.InheritableAttrs_builder{
-						Visibility: testCase.defaultVisibility,
-					}.Build()))
+					targetRegistrar := model_starlark.NewTargetRegistrar(ctx, encoder, inlinedTreeOptions, objectManager, model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.InheritableAttrsView]((&model_starlark_pb.InheritableAttrsBuilder{}).
+						SetVisibility(testCase.defaultVisibility.Build()))))
 					thread := newThread(t, targetRegistrar, objectManager)
 					require.NoError(t, call(thread, exampleMacro, nil, kwarg("name", eval.String("m")), kwarg("count", eval.MakeInt(1)), kwarg("visibility", testCase.visibility)))
-					testutil.RequireEqualProto(t, testCase.expectedVisibility, getMacroInstance(t, thread, targetRegistrar, "m").GetDefinition().GetInheritableAttrs().GetVisibility())
+					protorecordtest.RequireEqual(t, testCase.expectedVisibility, getMacroInstance(t, thread, targetRegistrar, "m").GetDefinition().GetInheritableAttrs().GetVisibility())
 				})
 			}
 		})
@@ -292,12 +285,10 @@ func TestMacro(t *testing.T) {
 			kwarg("count", eval.MakeInt(3)),
 		))
 		macroInstance := getMacroInstance(t, thread, targetRegistrar, "m")
-		require.Len(t, macroInstance.GetDefinition().GetPublicAttrValues(), 2)
-		testutil.RequireEqualProto(t, model_starlark_pb.RuleTarget_PublicAttrValue_builder{
-			ValueParts: []*model_starlark_pb.Select_Group{noMatchGroup(model_starlark_pb.Value_builder{
-				None: &xpb.Empty{},
-			}.Build())},
-		}.Build(), macroInstance.GetDefinition().GetPublicAttrValues()[1])
+		require.Equal(t, 2, macroInstance.GetDefinition().GetPublicAttrValues().Len())
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+			AddValueParts(noMatchGroup((&model_starlark_pb.ValueBuilder{}).
+				SetNone((&wellknown.EmptyBuilder{}).Build())).Build()), macroInstance.GetDefinition().GetPublicAttrValues().At(1))
 	})
 
 	t.Run("NameNotATargetName", func(t *testing.T) {
@@ -384,11 +375,9 @@ func TestMacro(t *testing.T) {
 		// Files declared using exports_files() default to public
 		// visibility at the top level, while within macros they
 		// default to the macro's visibility.
-		publicVisibility := model_starlark_pb.PackageGroup_builder{
-			Tree: model_starlark_pb.PackageGroup_Subpackages_builder{
-				IncludeSubpackages: true,
-			}.Build(),
-		}.Build()
+		publicVisibility := (&model_starlark_pb.PackageGroupBuilder{}).
+			SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
+				SetIncludeSubpackages(true).Build())
 		macroVisibility := util.Must(model_starlark.NewPackageGroupFromVisibility[model_core.CreatedObjectTree](
 			ctx,
 			[]label.ResolvedLabel{util.Must(label.NewResolvedLabel("@@rules+//macros:__pkg__"))},
@@ -399,7 +388,7 @@ func TestMacro(t *testing.T) {
 		for name, testCase := range map[string]struct {
 			newThread          func(t *testing.T) (*eval.Thread, *model_starlark.TargetRegistrar[object.LocalReference, model_core.CreatedObjectTree])
 			fileName           string
-			expectedVisibility *model_starlark_pb.PackageGroup
+			expectedVisibility *model_starlark_pb.PackageGroupBuilder
 		}{
 			"TopLevel":    {newTopLevel, "a.txt", publicVisibility},
 			"WithinMacro": {newWithinMacro, "m_a.txt", macroVisibility},
@@ -407,9 +396,8 @@ func TestMacro(t *testing.T) {
 			t.Run(name, func(t *testing.T) {
 				thread, targetRegistrar := testCase.newThread(t)
 				require.NoError(t, call(thread, nativeExportsFiles, []eval.Value{stringList(testCase.fileName)}))
-				testutil.RequireEqualProto(t, model_starlark_pb.SourceFileTarget_builder{
-					Visibility: testCase.expectedVisibility,
-				}.Build(), targetRegistrar.GetAndRemoveTarget(testCase.fileName).Message.GetSourceFileTarget())
+				protorecordtest.RequireEqual(t, (&model_starlark_pb.SourceFileTargetBuilder{}).
+					SetVisibility(testCase.expectedVisibility.Build()), targetDefinitionView(t, targetRegistrar.GetAndRemoveTarget(testCase.fileName)).GetSourceFileTarget())
 			})
 		}
 	})
@@ -433,12 +421,12 @@ func TestMacro(t *testing.T) {
 			referenced, forbidden, nested []string
 		}
 		getNames := func(t *testing.T, targetRegistrar *model_starlark.TargetRegistrar[object.LocalReference, model_core.CreatedObjectTree], name string) names {
-			definition := targetRegistrar.GetAndRemoveMacroExpansionContext(name).Message.GetDefinition()
+			definition := getMacroExpansionContextProto(t, targetRegistrar, name).GetDefinition()
 			n := names{
 				referenced: definition.GetReferencedTargetNameSuffixes(),
 				forbidden:  definition.GetForbiddenTargetNameSuffixes(),
 			}
-			for _, entry := range definition.GetNestedMacroInstances() {
+			for entry := range definition.GetNestedMacroInstances().Values() {
 				nestedMacroInstance := entry.GetLeaf()
 				require.NotNil(t, nestedMacroInstance)
 				n.nested = append(n.nested, nestedMacroInstance.GetNameSuffix())
@@ -495,7 +483,7 @@ func TestMacro(t *testing.T) {
 			require.NoError(t, callMacro(thread, "m"))
 			require.NoError(t, finalize(thread, targetRegistrar))
 			require.Equal(t, []string{"m", "m.txt", "m_out"}, targetRegistrar.GetTargetNames())
-			require.Empty(t, targetRegistrar.GetAndRemoveMacroExpansionContext("m").Message.GetDefinition().GetReferencedTargetNameSuffixes())
+			require.Empty(t, getMacroExpansionContextProto(t, targetRegistrar, "m").GetDefinition().GetReferencedTargetNameSuffixes())
 		})
 
 		t.Run("NameClash", func(t *testing.T) {
@@ -515,16 +503,18 @@ func TestMacro(t *testing.T) {
 			// to become source files if the macro doesn't
 			// declare them. They should be forwarded to
 			// nested macro instances as well.
-			thread, targetRegistrar := newExpansion(t, model_starlark_pb.MacroExpansionContext_Definition_builder{
-				ReferencedTargetNameSuffixes: []string{"", "_a", "_b_x", "_c"},
-			}.Build())
+			thread, targetRegistrar := newExpansion(t, (&model_starlark_pb.MacroExpansionContext_DefinitionBuilder{}).
+				AddReferencedTargetNameSuffixes("").
+				AddReferencedTargetNameSuffixes("_a").
+				AddReferencedTargetNameSuffixes("_b_x").
+				AddReferencedTargetNameSuffixes("_c"))
 			require.NoError(t, callAlias(thread, "m_a", "//bar:baz"))
 			require.NoError(t, callMacro(thread, "m_b"))
 			require.NoError(t, finalize(thread, targetRegistrar))
 			require.Equal(t, []string{"m", "m_a", "m_c"}, targetRegistrar.GetTargetNames())
-			require.Equal(t, []string{"_x"}, targetRegistrar.GetAndRemoveMacroExpansionContext("m_b").Message.GetDefinition().GetReferencedTargetNameSuffixes())
-			require.NotNil(t, targetRegistrar.GetAndRemoveTarget("m_a").Message.GetAlias())
-			require.NotNil(t, targetRegistrar.GetAndRemoveTarget("m_c").Message.GetSourceFileTarget())
+			require.Equal(t, []string{"_x"}, getMacroExpansionContextProto(t, targetRegistrar, "m_b").GetDefinition().GetReferencedTargetNameSuffixes())
+			require.NotNil(t, targetDefinitionView(t, targetRegistrar.GetAndRemoveTarget("m_a")).GetAlias())
+			require.NotNil(t, targetDefinitionView(t, targetRegistrar.GetAndRemoveTarget("m_c")).GetSourceFileTarget())
 		})
 
 		t.Run("NestedTopLevel", func(t *testing.T) {
@@ -575,20 +565,17 @@ func TestMacro(t *testing.T) {
 			require.NoError(t, targetRegistrar.Finalize(
 				util.Must(label.NewCanonicalPackage("@@main+//foo")),
 				&model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{
-					Context:               ctx,
-					ObjectEncoder:         encoder,
-					ObjectReferenceFormat: referenceFormat,
-					ObjectCapturer:        objectManager,
-					ObjectChunkingParameters: util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-						MinimumSizeBytes: 1024,
-						HorizonSizeBytes: 8 * 1024,
-					}.Build(), referenceFormat)),
+					Context:                  ctx,
+					ObjectEncoder:            encoder,
+					ObjectReferenceFormat:    referenceFormat,
+					ObjectCapturer:           objectManager,
+					ObjectChunkingParameters: util.Must(chunking.NewParameters(1024, 8*1024, referenceFormat)),
 				},
 			))
 
-			nestedMacroInstances := targetRegistrar.GetAndRemoveMacroExpansionContext("m").Message.GetDefinition().GetNestedMacroInstances()
-			require.Greater(t, len(nestedMacroInstances), 1)
-			for _, entry := range nestedMacroInstances {
+			nestedMacroInstances := getMacroExpansionContextProto(t, targetRegistrar, "m").GetDefinition().GetNestedMacroInstances()
+			require.Greater(t, nestedMacroInstances.Len(), 1)
+			for entry := range nestedMacroInstances.Values() {
 				require.NotNil(t, entry.GetParent())
 			}
 		})
@@ -636,19 +623,17 @@ func TestMacro(t *testing.T) {
 					model_starlark_pb.MacroInstance_FINALIZER,
 					model_starlark_pb.MacroInstance_CALLED_BY_FINALIZER,
 				} {
-					thread, targetRegistrar := newExpansion(t, model_starlark_pb.MacroExpansionContext_Definition_builder{
-						RootMacroInstanceDefinition: model_starlark_pb.MacroInstance_Definition_builder{
-							Finalizer: finalizer,
-						}.Build(),
-					}.Build())
+					thread, targetRegistrar := newExpansion(t, (&model_starlark_pb.MacroExpansionContext_DefinitionBuilder{}).
+						SetRootMacroInstanceDefinition((&model_starlark_pb.MacroInstance_DefinitionBuilder{}).
+							SetFinalizer(finalizer).Build()))
 					require.NoError(t, call(thread, exampleFinalizer, nil, kwarg("name", eval.String("m_f"))))
 					require.NoError(t, callMacro(thread, "m_f_x"))
 					require.NoError(t, finalize(thread, targetRegistrar))
 					require.Equal(t, []string{"m_f"}, targetRegistrar.GetMacroExpansionContextNames())
-					macroExpansionContext := targetRegistrar.GetAndRemoveMacroExpansionContext("m_f").Message
+					macroExpansionContext := getMacroExpansionContextProto(t, targetRegistrar, "m_f")
 					require.Equal(t, model_starlark_pb.MacroInstance_FINALIZER, macroExpansionContext.GetDefinition().GetRootMacroInstanceDefinition().GetFinalizer())
-					require.Len(t, macroExpansionContext.GetDefinition().GetNestedMacroInstances(), 1)
-					require.Equal(t, model_starlark_pb.MacroInstance_CALLED_BY_FINALIZER, macroExpansionContext.GetDefinition().GetNestedMacroInstances()[0].GetLeaf().GetDefinition().GetFinalizer())
+					require.Equal(t, 1, macroExpansionContext.GetDefinition().GetNestedMacroInstances().Len())
+					require.Equal(t, model_starlark_pb.MacroInstance_CALLED_BY_FINALIZER, macroExpansionContext.GetDefinition().GetNestedMacroInstances().At(0).GetLeaf().GetDefinition().GetFinalizer())
 				}
 			})
 		})
@@ -660,17 +645,16 @@ func TestMacro(t *testing.T) {
 			// referenced or forbidden are forwarded to
 			// them, as long as they are part of their
 			// namespace.
-			thread, targetRegistrar := newExpansion(t, model_starlark_pb.MacroExpansionContext_Definition_builder{
-				ReferencedTargetNameSuffixes: []string{"_lib_r", "_r"},
-				ForbiddenTargetNameSuffixes:  []string{"_lib_a", "_other"},
-			}.Build())
+			thread, targetRegistrar := newExpansion(t, (&model_starlark_pb.MacroExpansionContext_DefinitionBuilder{}).
+				AddReferencedTargetNameSuffixes("_lib_r").
+				AddReferencedTargetNameSuffixes("_r").
+				AddForbiddenTargetNameSuffixes("_lib_a").
+				AddForbiddenTargetNameSuffixes("_other"))
 			for _, nameSuffix := range []string{"_lib", "_lib_x"} {
-				require.NoError(t, targetRegistrar.RegisterNestedMacroInstance(model_core.NewSimplePatchedMessage[model_core.CreatedObjectTree](model_starlark_pb.MacroInstance_builder{
-					NameSuffix: nameSuffix,
-					Definition: model_starlark_pb.MacroInstance_Definition_builder{
-						MacroIdentifier: "@@rules+//:defs.bzl%my_macro",
-					}.Build(),
-				}.Build())))
+				require.NoError(t, targetRegistrar.RegisterNestedMacroInstance(model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.MacroInstanceView]((&model_starlark_pb.MacroInstanceBuilder{}).
+					SetNameSuffix(nameSuffix).
+					SetDefinition((&model_starlark_pb.MacroInstance_DefinitionBuilder{}).
+						SetMacroIdentifier("@@rules+//:defs.bzl%my_macro").Build())))))
 			}
 			require.NoError(t, callAlias(thread, "m_lib_b", "//bar:baz"))
 			require.NoError(t, callMacro(thread, "m_lib_z"))
@@ -689,9 +673,8 @@ func TestMacro(t *testing.T) {
 		t.Run("ForbiddenNamesDeclared", func(t *testing.T) {
 			// Declaring targets that are declared outside
 			// of the macro instance should fail.
-			thread, targetRegistrar := newExpansion(t, model_starlark_pb.MacroExpansionContext_Definition_builder{
-				ForbiddenTargetNameSuffixes: []string{"_out"},
-			}.Build())
+			thread, targetRegistrar := newExpansion(t, (&model_starlark_pb.MacroExpansionContext_DefinitionBuilder{}).
+				AddForbiddenTargetNameSuffixes("_out"))
 			require.NoError(t, callAlias(thread, "m_outer", "//bar:baz"))
 			require.NoError(t, callMacro(thread, "m_out"))
 			require.EqualError(t, callAlias(thread, "m_out", "//bar:baz"), "target \"m_out\" is already declared outside of this macro instance")
@@ -728,8 +711,8 @@ func TestMacro(t *testing.T) {
 			require.NoError(t, call(thread, exampleFinalizer, nil, kwarg("name", eval.String("m_f"))))
 			require.NoError(t, call(thread, exampleMacro, nil, kwarg("name", eval.String("m_x")), kwarg("count", eval.MakeInt(1))))
 			require.NoError(t, finalize(thread, targetRegistrar))
-			require.Equal(t, model_starlark_pb.MacroInstance_FINALIZER, targetRegistrar.GetAndRemoveMacroExpansionContext("m_f").Message.GetDefinition().GetRootMacroInstanceDefinition().GetFinalizer())
-			require.Equal(t, model_starlark_pb.MacroInstance_NOT_A_FINALIZER, targetRegistrar.GetAndRemoveMacroExpansionContext("m_x").Message.GetDefinition().GetRootMacroInstanceDefinition().GetFinalizer())
+			require.Equal(t, model_starlark_pb.MacroInstance_FINALIZER, getMacroExpansionContextProto(t, targetRegistrar, "m_f").GetDefinition().GetRootMacroInstanceDefinition().GetFinalizer())
+			require.Equal(t, model_starlark_pb.MacroInstance_NOT_A_FINALIZER, getMacroExpansionContextProto(t, targetRegistrar, "m_x").GetDefinition().GetRootMacroInstanceDefinition().GetFinalizer())
 		})
 
 		t.Run("SameNameAsMacro", func(t *testing.T) {
@@ -746,7 +729,7 @@ func TestMacro(t *testing.T) {
 			// visibility.
 			for name, testCase := range map[string]struct {
 				visibility         eval.Value
-				expectedVisibility *model_starlark_pb.PackageGroup
+				expectedVisibility *model_starlark_pb.PackageGroupBuilder
 			}{
 				"Default":   {eval.None, newPackageGroup("@@rules+//macros:__pkg__")},
 				"Forwarded": {model_starlark.MacroVisibility{}, newPackageGroup("@@main+//bar:__pkg__", "@@main+//foo:__pkg__", "@@rules+//macros:__pkg__")},
@@ -756,7 +739,7 @@ func TestMacro(t *testing.T) {
 					require.NoError(t, call(thread, exampleMacro, nil, kwarg("name", eval.String("m_nested")), kwarg("count", eval.MakeInt(1)), kwarg("visibility", testCase.visibility)))
 					macroInstance := getMacroInstance(t, thread, targetRegistrar, "m_nested")
 					require.Equal(t, "_nested", macroInstance.GetNameSuffix())
-					testutil.RequireEqualProto(t, testCase.expectedVisibility, macroInstance.GetDefinition().GetInheritableAttrs().GetVisibility())
+					protorecordtest.RequireEqual(t, testCase.expectedVisibility, macroInstance.GetDefinition().GetInheritableAttrs().GetVisibility())
 				})
 			}
 		})
@@ -775,9 +758,9 @@ func TestMacro(t *testing.T) {
 			// visibility. The macro may forward its own
 			// visibility.
 			for name, testCase := range map[string]struct {
-				macroVisibility    *model_starlark_pb.PackageGroup
+				macroVisibility    *model_starlark_pb.PackageGroupBuilder
 				visibility         eval.Value
-				expectedVisibility *model_starlark_pb.PackageGroup
+				expectedVisibility *model_starlark_pb.PackageGroupBuilder
 			}{
 				"Default":            {newPackageGroup("@@main+//bar:__pkg__"), eval.None, newPackageGroup("@@rules+//macros:__pkg__")},
 				"Forwarded":          {newPackageGroup("@@main+//bar:__pkg__", "@@main+//foo:__pkg__"), model_starlark.MacroVisibility{}, newPackageGroup("@@main+//bar:__pkg__", "@@main+//foo:__pkg__", "@@rules+//macros:__pkg__")},
@@ -785,15 +768,12 @@ func TestMacro(t *testing.T) {
 				"ForwardedContained": {newPackageGroup("@@rules+//:__subpackages__"), model_starlark.MacroVisibility{}, newPackageGroup("@@rules+//:__subpackages__")},
 			} {
 				t.Run(name, func(t *testing.T) {
-					thread, targetRegistrar := newExpansion(t, model_starlark_pb.MacroExpansionContext_Definition_builder{
-						RootMacroInstanceDefinition: model_starlark_pb.MacroInstance_Definition_builder{
-							InheritableAttrs: model_starlark_pb.InheritableAttrs_builder{
-								Visibility: testCase.macroVisibility,
-							}.Build(),
-						}.Build(),
-					}.Build())
+					thread, targetRegistrar := newExpansion(t, (&model_starlark_pb.MacroExpansionContext_DefinitionBuilder{}).
+						SetRootMacroInstanceDefinition((&model_starlark_pb.MacroInstance_DefinitionBuilder{}).
+							SetInheritableAttrs((&model_starlark_pb.InheritableAttrsBuilder{}).
+								SetVisibility(testCase.macroVisibility.Build()).Build()).Build()))
 					require.NoError(t, call(thread, nativeAlias, nil, kwarg("name", eval.String("m")), kwarg("actual", eval.String("//bar:baz")), kwarg("visibility", testCase.visibility)))
-					testutil.RequireEqualProto(t, testCase.expectedVisibility, targetRegistrar.GetAndRemoveTarget("m").Message.GetAlias().GetVisibility())
+					protorecordtest.RequireEqual(t, testCase.expectedVisibility, targetDefinitionView(t, targetRegistrar.GetAndRemoveTarget("m")).GetAlias().GetVisibility())
 				})
 			}
 
@@ -810,33 +790,26 @@ func TestMacro(t *testing.T) {
 		// Macros that are loaded from storage should be
 		// callable as well, both if they contain their own
 		// definition and if they refer to another macro.
-		definition := model_starlark_pb.Macro_Definition_builder{
-			Finalizer: true,
-			Attrs: []*model_starlark_pb.NamedAttr{model_starlark_pb.NamedAttr_builder{
-				Name: "value",
-				Attr: model_starlark_pb.Attr_builder{
-					String: &model_starlark_pb.Attr_StringType{},
-				}.Build(),
-			}.Build()},
-		}.Build()
+		definition := (&model_starlark_pb.Macro_DefinitionBuilder{}).
+			SetFinalizer(true).
+			AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+				SetName("value").
+				SetAttr((&model_starlark_pb.AttrBuilder{}).
+					SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).Build()).Build()).Build())
 		decodingThread := newTestThread(t)
 		decodingThread.SetLocal(model_starlark.ValueDecodingOptionsKey, &model_starlark.ValueDecodingOptions[object.LocalReference]{})
 		decodedDefinition := util.Must(model_starlark.DecodeValue[object.LocalReference, model_core.CreatedObjectTree](
 			decodingThread,
-			model_core.NewSimpleMessage[object.LocalReference](model_starlark_pb.Value_builder{
-				Macro: model_starlark_pb.Macro_builder{
-					Definition: proto.ValueOrDefault(definition),
-				}.Build(),
-			}.Build()),
+			model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.ValueView]((&model_starlark_pb.ValueBuilder{}).
+				SetMacro((&model_starlark_pb.MacroBuilder{}).
+					SetDefinition(definition.Build()).Build()))),
 			&identifier,
 		))
 		decodedReference := util.Must(model_starlark.DecodeValue[object.LocalReference, model_core.CreatedObjectTree](
 			decodingThread,
-			model_core.NewSimpleMessage[object.LocalReference](model_starlark_pb.Value_builder{
-				Macro: model_starlark_pb.Macro_builder{
-					Reference: proto.String("@@rules+//:defs.bzl%my_macro"),
-				}.Build(),
-			}.Build()),
+			model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.ValueView]((&model_starlark_pb.ValueBuilder{}).
+				SetMacro((&model_starlark_pb.MacroBuilder{}).
+					SetReference("@@rules+//:defs.bzl%my_macro").Build()))),
 			nil,
 		))
 
@@ -846,13 +819,11 @@ func TestMacro(t *testing.T) {
 		} {
 			t.Run(name, func(t *testing.T) {
 				thread, targetRegistrar := newTopLevel(t)
-				thread.SetLocal(model_starlark.GlobalResolverKey, model_starlark.GlobalResolver[object.LocalReference](func(id label.CanonicalStarlarkIdentifier) (model_core.Message[*model_starlark_pb.Value, object.LocalReference], error) {
+				thread.SetLocal(model_starlark.GlobalResolverKey, model_starlark.GlobalResolver[object.LocalReference](func(id label.CanonicalStarlarkIdentifier) (model_core.Message[model_starlark_pb.ValueView, object.LocalReference], error) {
 					require.Equal(t, identifier, id)
-					return model_core.NewSimpleMessage[object.LocalReference](model_starlark_pb.Value_builder{
-						Macro: model_starlark_pb.Macro_builder{
-							Definition: proto.ValueOrDefault(definition),
-						}.Build(),
-					}.Build()), nil
+					return model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.ValueView]((&model_starlark_pb.ValueBuilder{}).
+						SetMacro((&model_starlark_pb.MacroBuilder{}).
+							SetDefinition(definition.Build()).Build()))), nil
 				}))
 				require.ErrorContains(t, call(thread, decodedMacro, nil, kwarg("name", eval.String("m")), kwarg("value", model_starlark.NewSelect[object.LocalReference, model_core.CreatedObjectTree](
 					[]model_starlark.SelectGroup{model_starlark.NewSelectGroup(nil, eval.String("hello"), "")},
@@ -862,7 +833,7 @@ func TestMacro(t *testing.T) {
 				macroInstance := getMacroInstance(t, thread, targetRegistrar, "m")
 				require.Equal(t, "@@rules+//:defs.bzl%my_macro", macroInstance.GetDefinition().GetMacroIdentifier())
 				require.Equal(t, model_starlark_pb.MacroInstance_FINALIZER, macroInstance.GetDefinition().GetFinalizer())
-				require.Len(t, macroInstance.GetDefinition().GetPublicAttrValues(), 1)
+				require.Equal(t, 1, macroInstance.GetDefinition().GetPublicAttrValues().Len())
 			})
 		}
 	})
@@ -871,18 +842,16 @@ func TestMacro(t *testing.T) {
 		// Macros that are not encoded under their canonical
 		// identifier should be encoded as references.
 		otherIdentifier := util.Must(label.NewCanonicalStarlarkIdentifier("@@main+//:defs.bzl%alias"))
-		encoded, err := exampleMacro.(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(
+		encoded, err := encodeValueView(exampleMacro.(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(
 			newTestThread(t),
 			nil,
 			&otherIdentifier,
 			nil,
-		)
+		))
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_starlark_pb.Value_builder{
-			Macro: model_starlark_pb.Macro_builder{
-				Reference: proto.String("@@rules+//:defs.bzl%my_macro"),
-			}.Build(),
-		}.Build(), encoded.Message)
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.ValueBuilder{}).
+			SetMacro((&model_starlark_pb.MacroBuilder{}).
+				SetReference("@@rules+//:defs.bzl%my_macro").Build()), encoded.Message)
 	})
 }
 
@@ -905,23 +874,22 @@ func TestMacroExpansionContextListBuilder(t *testing.T) {
 	objectManager := NewMockObjectManagerForTesting(ctrl)
 	objectManager.EXPECT().CaptureCreatedObject(gomock.Any(), gomock.Any()).AnyTimes()
 	treeBuilder := model_starlark.NewMacroExpansionContextListBuilder(&model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{
-		Context:               ctx,
-		ObjectEncoder:         model_encoding.NewChainedDeterministicBinaryEncoder(nil),
-		ObjectReferenceFormat: util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
-		ObjectCapturer:        objectManager,
-		ObjectChunkingParameters: util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-			MinimumSizeBytes: 1024,
-			HorizonSizeBytes: 8 * 1024,
-		}.Build(), util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
+		Context:                  ctx,
+		ObjectEncoder:            model_encoding.NewChainedDeterministicBinaryEncoder(nil),
+		ObjectReferenceFormat:    util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
+		ObjectCapturer:           objectManager,
+		ObjectChunkingParameters: util.Must(chunking.NewParameters(1024, 8*1024, util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
 	})
 	defer treeBuilder.Discard()
 	var nameSuffixes []string
 	for i := range 500 {
 		nameSuffix := fmt.Sprintf("m%03d", i)
 		nameSuffixes = append(nameSuffixes, nameSuffix)
-		require.NoError(t, treeBuilder.PushChild(model_core.NewSimplePatchedMessage[model_core.CreatedObjectTree](model_starlark_pb.MacroExpansionContext_Entry_builder{
-			Leaf: model_starlark_pb.MacroExpansionContext_builder{NameSuffix: nameSuffix}.Build(),
-		}.Build())))
+		require.NoError(t, treeBuilder.PushChild(model_core.NewSimplePatchedMessage[model_core.CreatedObjectTree](model_starlark.MacroExpansionContextEntry{
+			MacroExpansionContext_EntryBuilder: (&model_starlark_pb.MacroExpansionContext_EntryBuilder{}).
+				SetLeaf((&model_starlark_pb.MacroExpansionContextBuilder{}).SetNameSuffix(nameSuffix).Build()),
+			FirstNameSuffix: nameSuffix,
+		})))
 	}
 	entries, err := treeBuilder.FinalizeList()
 	require.NoError(t, err)
@@ -930,10 +898,9 @@ func TestMacroExpansionContextListBuilder(t *testing.T) {
 	require.Greater(t, len(entries.Message), 1)
 	var firstNameSuffixes []string
 	for _, entry := range entries.Message {
-		parent := entry.GetParent()
-		require.NotNil(t, parent)
-		require.Contains(t, nameSuffixes, parent.GetFirstNameSuffix())
-		firstNameSuffixes = append(firstNameSuffixes, parent.GetFirstNameSuffix())
+		require.True(t, entry.HasParent())
+		require.Contains(t, nameSuffixes, entry.FirstNameSuffix)
+		firstNameSuffixes = append(firstNameSuffixes, entry.FirstNameSuffix)
 	}
 	require.Equal(t, "m000", firstNameSuffixes[0])
 	require.True(t, slices.IsSorted(firstNameSuffixes))
@@ -944,14 +911,11 @@ func TestMacroInheritAttrs(t *testing.T) {
 	referenceFormat := util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1))
 	encoder := model_encoding.NewChainedDeterministicBinaryEncoder(nil)
 	valueEncodingOptions := &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{
-		Context:               ctx,
-		ObjectEncoder:         encoder,
-		ObjectReferenceFormat: referenceFormat,
-		ObjectCapturer:        createdObjectTreeCapturer{},
-		ObjectChunkingParameters: util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-			MinimumSizeBytes: 32 * 1024,
-			HorizonSizeBytes: 8 * 32 * 1024,
-		}.Build(), referenceFormat)),
+		Context:                  ctx,
+		ObjectEncoder:            encoder,
+		ObjectReferenceFormat:    referenceFormat,
+		ObjectCapturer:           createdObjectTreeCapturer{},
+		ObjectChunkingParameters: util.Must(chunking.NewParameters(32*1024, 8*32*1024, referenceFormat)),
 	}
 	canonicalLabel := util.Must(label.NewCanonicalLabel("@@rules+//:defs.bzl"))
 
@@ -1022,12 +986,12 @@ func TestMacroInheritAttrs(t *testing.T) {
 				continue
 			}
 			identifier := canonicalLabel.AppendStarlarkIdentifier(util.Must(label.NewStarlarkIdentifier(name)))
-			encodedMacro, err := value.(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(thread, nil, &identifier, valueEncodingOptions)
+			encodedMacro, err := encodeValueView(value.(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(thread, nil, &identifier, valueEncodingOptions))
 			require.NoError(t, err)
 			attrs := map[string]string{}
-			for _, namedAttr := range encodedMacro.Message.GetMacro().GetDefinition().GetAttrs() {
+			for namedAttr := range encodedMacro.Message.GetMacro().GetDefinition().GetAttrs().Values() {
 				defaultValue := "mandatory"
-				if d := namedAttr.GetAttr().GetDefault(); d != nil {
+				if d := namedAttr.GetAttr().GetDefault(); d.IsSet() {
 					defaultValue = "default=" + d.WhichKind().String()
 				}
 				attrs[namedAttr.GetName()] = fmt.Sprintf(
@@ -1109,7 +1073,7 @@ m = macro(
 		macros, err := exec(t, newTestThread(t), `m = macro(implementation = _impl, inherit_attrs = my_test)`, map[string]eval.Value{"my_test": myTest})
 		require.NoError(t, err)
 
-		callRule := func(kwargs []eval.NamedArg) *model_starlark_pb.RuleTarget {
+		callRule := func(kwargs []eval.NamedArg) model_starlark_pb.RuleTargetView {
 			objectManager := NewMockObjectManagerForTesting(ctrl)
 			targetRegistrar := model_starlark.NewTargetRegistrar[object.LocalReference, model_core.CreatedObjectTree](
 				ctx,
@@ -1119,7 +1083,7 @@ m = macro(
 					MaximumSizeBytes: 32 * 1024,
 				},
 				objectManager,
-				model_core.NewSimpleMessage[object.LocalReference](&model_starlark_pb.InheritableAttrs{}),
+				model_core.NewSimpleMessage[object.LocalReference](model_starlark_pb.InheritableAttrsView{}),
 			)
 			defer targetRegistrar.Discard()
 
@@ -1135,7 +1099,7 @@ m = macro(
 				kwargs...,
 			)})
 			require.NoError(t, err)
-			return targetRegistrar.GetAndRemoveTarget("t").Message.GetRuleTarget()
+			return targetDefinitionView(t, targetRegistrar.GetAndRemoveTarget("t")).GetRuleTarget()
 		}
 
 		var noneKwargs []eval.NamedArg
@@ -1146,7 +1110,7 @@ m = macro(
 			}
 		}
 		require.Len(t, noneKwargs, 16)
-		testutil.RequireEqualProto(t, callRule(nil), callRule(noneKwargs))
+		protorecordtest.RequireEqual(t, callRule(nil), callRule(noneKwargs))
 	})
 
 	t.Run("Macro", func(t *testing.T) {
@@ -1174,22 +1138,18 @@ outer = macro(implementation = _impl, inherit_attrs = inner)
 		// be resolved.
 		identifier := util.Must(label.NewCanonicalStarlarkIdentifier("@@other+//:defs.bzl%other_rule"))
 		thread := newTestThread(t)
-		thread.SetLocal(model_starlark.GlobalResolverKey, model_starlark.GlobalResolver[object.LocalReference](func(id label.CanonicalStarlarkIdentifier) (model_core.Message[*model_starlark_pb.Value, object.LocalReference], error) {
+		thread.SetLocal(model_starlark.GlobalResolverKey, model_starlark.GlobalResolver[object.LocalReference](func(id label.CanonicalStarlarkIdentifier) (model_core.Message[model_starlark_pb.ValueView, object.LocalReference], error) {
 			require.Equal(t, identifier, id)
-			return model_core.NewSimpleMessage[object.LocalReference](model_starlark_pb.Value_builder{
-				Rule: model_starlark_pb.Rule_builder{
-					Definition: model_starlark_pb.Rule_Definition_builder{
-						Attrs: []*model_starlark_pb.NamedAttr{model_starlark_pb.NamedAttr_builder{
-							Name: "srcs",
-							Attr: model_starlark_pb.Attr_builder{
-								Default:      model_starlark_pb.Value_builder{List: &model_starlark_pb.List{}}.Build(),
-								StringList:   &model_starlark_pb.Attr_StringListType{},
-								Configurable: true,
-							}.Build(),
-						}.Build()},
-					}.Build(),
-				}.Build(),
-			}.Build()), nil
+			return model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.ValueView]((&model_starlark_pb.ValueBuilder{}).
+				SetRule((&model_starlark_pb.RuleBuilder{}).
+					SetDefinition((&model_starlark_pb.Rule_DefinitionBuilder{}).
+						AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+							SetName("srcs").
+							SetAttr((&model_starlark_pb.AttrBuilder{}).
+								SetDefault((&model_starlark_pb.ValueBuilder{}).
+									SetList((&model_starlark_pb.ListBuilder{}).Build()).Build()).
+								SetStringList((&model_starlark_pb.Attr_StringListTypeBuilder{}).Build()).
+								SetConfigurable(true).Build()).Build()).Build()).Build()))), nil
 		}))
 		macros, err := exec(t, thread, `m = macro(implementation = _impl, inherit_attrs = other_rule)`, map[string]eval.Value{
 			"other_rule": model_starlark.NewRule(&identifier, model_starlark.NewReloadingRuleDefinition[object.LocalReference, model_core.CreatedObjectTree](identifier)),

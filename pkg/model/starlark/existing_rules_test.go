@@ -5,44 +5,45 @@ import (
 	"slices"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/label"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
-	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/storage/object"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 // fakeExistingRulesResolver is a simple implementation of
 // ExistingRulesResolver that is backed by a map of target definitions.
-type fakeExistingRulesResolver map[string]*model_starlark_pb.Target_Definition
+type fakeExistingRulesResolver map[string]*model_starlark_pb.Target_DefinitionBuilder
 
-func (r fakeExistingRulesResolver) LookupExistingRule(targetName label.TargetName) (model_core.Message[*model_starlark_pb.Target_Definition, object.LocalReference], error) {
-	definition, ok := r[targetName.String()]
-	if !ok {
-		return model_core.Message[*model_starlark_pb.Target_Definition, object.LocalReference]{}, nil
-	}
-	return model_core.NewSimpleMessage[object.LocalReference](definition), nil
+func (r fakeExistingRulesResolver) definitionView(name string) model_core.Message[model_starlark_pb.Target_DefinitionView, object.LocalReference] {
+	return model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.Target_DefinitionView](r[name]))
 }
 
-func (fakeExistingRulesResolver) GetTestSuiteTestReader() model_parser.MessageObjectReader[object.LocalReference, []*model_starlark_pb.TestSuite_Test] {
+func (r fakeExistingRulesResolver) LookupExistingRule(targetName label.TargetName) (model_core.Message[model_starlark_pb.Target_DefinitionView, object.LocalReference], error) {
+	if _, ok := r[targetName.String()]; !ok {
+		return model_core.Message[model_starlark_pb.Target_DefinitionView, object.LocalReference]{}, nil
+	}
+	return r.definitionView(targetName.String()), nil
+}
+
+func (fakeExistingRulesResolver) GetTestSuiteTestReader() model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestView]] {
 	// Tests of test_suite() targets are always stored inline.
 	return nil
 }
 
-func (r fakeExistingRulesResolver) ForEachExistingRule(yield func(targetName label.TargetName, definition model_core.Message[*model_starlark_pb.Target_Definition, object.LocalReference]) error) error {
+func (r fakeExistingRulesResolver) ForEachExistingRule(yield func(targetName label.TargetName, definition model_core.Message[model_starlark_pb.Target_DefinitionView, object.LocalReference]) error) error {
 	for _, name := range slices.Sorted(func(yield func(string) bool) {
 		for name := range r {
 			if !yield(name) {
@@ -50,7 +51,7 @@ func (r fakeExistingRulesResolver) ForEachExistingRule(yield func(targetName lab
 			}
 		}
 	}) {
-		if err := yield(util.Must(label.NewTargetName(name)), model_core.NewSimpleMessage[object.LocalReference](r[name])); err != nil {
+		if err := yield(util.Must(label.NewTargetName(name)), r.definitionView(name)); err != nil {
 			return err
 		}
 	}
@@ -63,36 +64,38 @@ func TestExistingRules(t *testing.T) {
 	nativeExistingRule := util.Must(native.Attr(newTestThread(t), "existing_rule"))
 	nativeExistingRules := util.Must(native.Attr(newTestThread(t), "existing_rules"))
 
-	value := func(kind any) *model_starlark_pb.Value {
+	value := func(kind any) *model_starlark_pb.ValueBuilder {
 		switch v := kind.(type) {
 		case string:
 			return newStringValue(v)
 		case label.CanonicalLabel:
-			return model_starlark_pb.Value_builder{Label: proto.String(v.String())}.Build()
-		case []*model_starlark_pb.Value:
-			elements := make([]*model_starlark_pb.List_Element, 0, len(v))
+			return (&model_starlark_pb.ValueBuilder{}).
+				SetLabel(v.String())
+		case []*model_starlark_pb.ValueBuilder:
+			elements := make([]*model_starlark_pb.List_ElementBuilder, 0, len(v))
 			for _, element := range v {
-				elements = append(elements, model_starlark_pb.List_Element_builder{
-					Leaf: proto.ValueOrDefault(element),
-				}.Build())
+				elements = append(elements, (&model_starlark_pb.List_ElementBuilder{}).
+					SetLeaf(element.Build()))
 			}
-			return model_starlark_pb.Value_builder{List: model_starlark_pb.List_builder{Elements: elements}.Build()}.Build()
+			return (&model_starlark_pb.ValueBuilder{}).
+				SetList((&model_starlark_pb.ListBuilder{}).
+					SetElements(protorecord.BuildAll(elements)).Build())
 		case nil:
-			return model_starlark_pb.Value_builder{None: &emptypb.Empty{}}.Build()
+			return (&model_starlark_pb.ValueBuilder{}).
+				SetNone((&wellknown.EmptyBuilder{}).Build())
 		}
 		panic("unknown value kind")
 	}
 	newLabel := func(l string) label.CanonicalLabel {
 		return util.Must(label.NewCanonicalLabel(l))
 	}
-	valueParts := func(groups ...*model_starlark_pb.Select_Group) []*model_starlark_pb.Select_Group {
+	valueParts := func(groups ...*model_starlark_pb.Select_GroupBuilder) []*model_starlark_pb.Select_GroupBuilder {
 		return groups
 	}
-	noMatch := func(v *model_starlark_pb.Value, conditions ...*model_starlark_pb.Select_Condition) *model_starlark_pb.Select_Group {
-		return model_starlark_pb.Select_Group_builder{
-			Conditions:   conditions,
-			NoMatchValue: proto.ValueOrDefault(v),
-		}.Build()
+	noMatch := func(v *model_starlark_pb.ValueBuilder, conditions ...*model_starlark_pb.Select_ConditionBuilder) *model_starlark_pb.Select_GroupBuilder {
+		return (&model_starlark_pb.Select_GroupBuilder{}).
+			SetConditions(protorecord.BuildAll(conditions)).
+			SetNoMatchValue(v.Build())
 	}
 
 	newThread := func(t *testing.T, resolver model_starlark.ExistingRulesResolver[object.LocalReference]) *eval.Thread {
@@ -104,57 +107,41 @@ func TestExistingRules(t *testing.T) {
 				return model_starlark.NewLabel[object.LocalReference, model_core.CreatedObjectTree](l), nil
 			},
 		})
-		thread.SetLocal(model_starlark.GlobalResolverKey, model_starlark.GlobalResolver[object.LocalReference](func(identifier label.CanonicalStarlarkIdentifier) (model_core.Message[*model_starlark_pb.Value, object.LocalReference], error) {
+		thread.SetLocal(model_starlark.GlobalResolverKey, model_starlark.GlobalResolver[object.LocalReference](func(identifier label.CanonicalStarlarkIdentifier) (model_core.Message[model_starlark_pb.ValueView, object.LocalReference], error) {
 			require.Equal(t, "@@rules+//:defs.bzl%my_rule", identifier.String())
-			return model_core.NewSimpleMessage[object.LocalReference](model_starlark_pb.Value_builder{
-				Rule: model_starlark_pb.Rule_builder{
-					Definition: model_starlark_pb.Rule_Definition_builder{
-						Attrs: []*model_starlark_pb.NamedAttr{
-							model_starlark_pb.NamedAttr_builder{
-								Name: "_private",
-								Attr: model_starlark_pb.Attr_builder{
-									String:  &model_starlark_pb.Attr_StringType{},
-									Default: value("private"),
-								}.Build(),
-							}.Build(),
-							model_starlark_pb.NamedAttr_builder{
-								Name: "computed",
-								Attr: model_starlark_pb.Attr_builder{
-									String: &model_starlark_pb.Attr_StringType{},
-									Default: model_starlark_pb.Value_builder{
-										Function: model_starlark_pb.Function_builder{NamePath: []*model_starlark_pb.Function_Name{model_starlark_pb.Function_Name_builder{Name: "_computed"}.Build()}}.Build(),
-									}.Build(),
-								}.Build(),
-							}.Build(),
-							model_starlark_pb.NamedAttr_builder{
-								Name: "defaulted",
-								Attr: model_starlark_pb.Attr_builder{
-									String:  &model_starlark_pb.Attr_StringType{},
-									Default: value("default"),
-								}.Build(),
-							}.Build(),
-							model_starlark_pb.NamedAttr_builder{
-								Name: "env",
-								Attr: model_starlark_pb.Attr_builder{
-									StringDict: &model_starlark_pb.Attr_StringDictType{},
-								}.Build(),
-							}.Build(),
-							model_starlark_pb.NamedAttr_builder{
-								Name: "opts",
-								Attr: model_starlark_pb.Attr_builder{
-									StringList: &model_starlark_pb.Attr_StringListType{},
-								}.Build(),
-							}.Build(),
-							model_starlark_pb.NamedAttr_builder{
-								Name: "srcs",
-								Attr: model_starlark_pb.Attr_builder{
-									StringList: &model_starlark_pb.Attr_StringListType{},
-								}.Build(),
-							}.Build(),
-						},
-					}.Build(),
-				}.Build(),
-			}.Build()), nil
+			return model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.ValueView]((&model_starlark_pb.ValueBuilder{}).
+				SetRule((&model_starlark_pb.RuleBuilder{}).
+					SetDefinition((&model_starlark_pb.Rule_DefinitionBuilder{}).
+						AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+							SetName("_private").
+							SetAttr((&model_starlark_pb.AttrBuilder{}).
+								SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).Build()).
+								SetDefault(value("private").Build()).Build()).Build()).
+						AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+							SetName("computed").
+							SetAttr((&model_starlark_pb.AttrBuilder{}).
+								SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).Build()).
+								SetDefault((&model_starlark_pb.ValueBuilder{}).
+									SetFunction((&model_starlark_pb.FunctionBuilder{}).
+										AddNamePath((&model_starlark_pb.Function_NameBuilder{}).
+											SetName("_computed").Build()).Build()).Build()).Build()).Build()).
+						AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+							SetName("defaulted").
+							SetAttr((&model_starlark_pb.AttrBuilder{}).
+								SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).Build()).
+								SetDefault(value("default").Build()).Build()).Build()).
+						AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+							SetName("env").
+							SetAttr((&model_starlark_pb.AttrBuilder{}).
+								SetStringDict((&model_starlark_pb.Attr_StringDictTypeBuilder{}).Build()).Build()).Build()).
+						AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+							SetName("opts").
+							SetAttr((&model_starlark_pb.AttrBuilder{}).
+								SetStringList((&model_starlark_pb.Attr_StringListTypeBuilder{}).Build()).Build()).Build()).
+						AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+							SetName("srcs").
+							SetAttr((&model_starlark_pb.AttrBuilder{}).
+								SetStringList((&model_starlark_pb.Attr_StringListTypeBuilder{}).Build()).Build()).Build()).Build()).Build()))), nil
 		}))
 		if resolver != nil {
 			thread.SetLocal(model_starlark.ExistingRulesResolverKey, resolver)
@@ -163,106 +150,87 @@ func TestExistingRules(t *testing.T) {
 	}
 
 	resolver := fakeExistingRulesResolver{
-		"alias": model_starlark_pb.Target_Definition_builder{
-			Alias: model_starlark_pb.Alias_builder{
-				Actual: noMatch(value(newLabel("@@main+//foo:actual"))),
-			}.Build(),
-		}.Build(),
-		"flag": model_starlark_pb.Target_Definition_builder{
-			LabelSetting: model_starlark_pb.LabelSetting_builder{
-				BuildSettingDefault: "@@main+//bar:default",
-				Flag:                true,
-				OnLeaveScope:        "@@main+//bar:host",
-				Scope: model_starlark_pb.BuildSettingScope_builder{
-					Exec: proto.String("@@main+//bar:host_flag"),
-				}.Build(),
-			}.Build(),
-		}.Build(),
-		"rule": model_starlark_pb.Target_Definition_builder{
-			RuleTarget: model_starlark_pb.RuleTarget_builder{
-				RuleIdentifier: "@@rules+//:defs.bzl%my_rule",
-				PublicAttrValues: []*model_starlark_pb.RuleTarget_PublicAttrValue{
-					model_starlark_pb.RuleTarget_PublicAttrValue_builder{ValueParts: valueParts(noMatch(value(nil)))}.Build(),
-					model_starlark_pb.RuleTarget_PublicAttrValue_builder{ValueParts: valueParts(noMatch(value(nil)))}.Build(),
-					model_starlark_pb.RuleTarget_PublicAttrValue_builder{ValueParts: valueParts(noMatch(model_starlark_pb.Value_builder{
-						Dict: model_starlark_pb.Dict_builder{
-							Entries: []*model_starlark_pb.Dict_Entry{model_starlark_pb.Dict_Entry_builder{
-								Leaf: model_starlark_pb.Dict_Entry_Leaf_builder{
-									Key:   value("FILES"),
-									Value: value([]*model_starlark_pb.Value{value(newLabel("@@main+//foo:f"))}),
-								}.Build(),
-							}.Build()},
-						}.Build(),
-					}.Build()))}.Build(),
-					model_starlark_pb.RuleTarget_PublicAttrValue_builder{ValueParts: valueParts(
-						noMatch(value([]*model_starlark_pb.Value{value("-O0")})),
-						noMatch(value(nil), model_starlark_pb.Select_Condition_builder{
-							ConditionIdentifier: "@@main+//:opt",
-							Value:               value([]*model_starlark_pb.Value{value("-O2"), value(newLabel("@@main+//foo:opt.txt"))}),
-						}.Build()),
-					)}.Build(),
-					model_starlark_pb.RuleTarget_PublicAttrValue_builder{ValueParts: valueParts(noMatch(value([]*model_starlark_pb.Value{
+		"alias": (&model_starlark_pb.Target_DefinitionBuilder{}).
+			SetAlias((&model_starlark_pb.AliasBuilder{}).
+				SetActual(noMatch(value(newLabel("@@main+//foo:actual"))).Build()).Build()),
+		"flag": (&model_starlark_pb.Target_DefinitionBuilder{}).
+			SetLabelSetting((&model_starlark_pb.LabelSettingBuilder{}).
+				SetBuildSettingDefault("@@main+//bar:default").
+				SetFlag(true).
+				SetOnLeaveScope("@@main+//bar:host").
+				SetScope((&model_starlark_pb.BuildSettingScopeBuilder{}).
+					SetExec("@@main+//bar:host_flag").Build()).Build()),
+		"rule": (&model_starlark_pb.Target_DefinitionBuilder{}).
+			SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
+				SetRuleIdentifier("@@rules+//:defs.bzl%my_rule").
+				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value(nil))))).Build()).
+				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value(nil))))).Build()).
+				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildAll(valueParts(noMatch((&model_starlark_pb.ValueBuilder{}).
+						SetDict((&model_starlark_pb.DictBuilder{}).
+							AddEntries((&model_starlark_pb.Dict_EntryBuilder{}).
+								SetLeaf((&model_starlark_pb.Dict_Entry_LeafBuilder{}).
+									SetKey(value("FILES").Build()).
+									SetValue(value([]*model_starlark_pb.ValueBuilder{value(newLabel("@@main+//foo:f"))}).Build()).Build()).Build()).Build()))))).Build()).
+				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildAll(valueParts(
+						noMatch(value([]*model_starlark_pb.ValueBuilder{value("-O0")})),
+						noMatch(value(nil), (&model_starlark_pb.Select_ConditionBuilder{}).
+							SetConditionIdentifier("@@main+//:opt").
+							SetValue(value([]*model_starlark_pb.ValueBuilder{value("-O2"), value(newLabel("@@main+//foo:opt.txt"))}).Build())),
+					))).Build()).
+				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value([]*model_starlark_pb.ValueBuilder{
 						value(newLabel("@@main+//foo:a.c")),
 						value(newLabel("@@main+//bar:b.c")),
 						value(newLabel("@@other+//baz:c.c")),
-					})))}.Build(),
-				},
-				ExecCompatibleWith: []string{"@@main+//foo:exec"},
-				Tags:               []string{"manual"},
-				InheritableAttrs: model_starlark_pb.InheritableAttrs_builder{
-					Deprecation: "Don't use this",
-					Testonly:    true,
-				}.Build(),
-			}.Build(),
-		}.Build(),
-		"rule_test": model_starlark_pb.Target_Definition_builder{
-			RuleTarget: model_starlark_pb.RuleTarget_builder{
-				RuleIdentifier: "@@rules+//:defs.bzl%my_rule",
-				PublicAttrValues: []*model_starlark_pb.RuleTarget_PublicAttrValue{
-					model_starlark_pb.RuleTarget_PublicAttrValue_builder{ValueParts: valueParts(noMatch(value("explicit")))}.Build(),
-					model_starlark_pb.RuleTarget_PublicAttrValue_builder{ValueParts: valueParts(noMatch(value("explicit")))}.Build(),
-					model_starlark_pb.RuleTarget_PublicAttrValue_builder{ValueParts: valueParts(noMatch(value(nil)))}.Build(),
-					model_starlark_pb.RuleTarget_PublicAttrValue_builder{ValueParts: valueParts(noMatch(value(nil)))}.Build(),
-					model_starlark_pb.RuleTarget_PublicAttrValue_builder{ValueParts: valueParts(noMatch(value(nil)))}.Build(),
-				},
-				TargetCompatibleWith: valueParts(noMatch(value([]*model_starlark_pb.Value{value(newLabel("@@main+//:linux"))}))),
-				BuildSetting: model_starlark_pb.RuleTarget_BuildSetting_builder{
-					Default: value("setting"),
-					Scope: model_starlark_pb.BuildSettingScope_builder{
-						Universal: &emptypb.Empty{},
-					}.Build(),
-				}.Build(),
-
-				Test: model_starlark_pb.RuleTarget_Test_builder{
-					Size:       model_starlark_pb.TestSize_LARGE,
-					Timeout:    model_starlark_pb.TestTimeout_LONG,
-					Flaky:      true,
-					ShardCount: valueParts(noMatch(model_starlark_pb.Value_builder{Int: proto.ValueOrDefaultBytes(model_starlark.EncodeInt(big.NewInt(3)))}.Build())),
-					Args:       valueParts(noMatch(value([]*model_starlark_pb.Value{value("--verbose")}))),
-				}.Build(),
-			}.Build(),
-		}.Build(),
-		"setting": model_starlark_pb.Target_Definition_builder{
-			LabelSetting: model_starlark_pb.LabelSetting_builder{
-				Scope: model_starlark_pb.BuildSettingScope_builder{
-					Target: &emptypb.Empty{},
-				}.Build(),
-			}.Build(),
-		}.Build(),
-		"source.txt": model_starlark_pb.Target_Definition_builder{
-			SourceFileTarget: &model_starlark_pb.SourceFileTarget{},
-		}.Build(),
-		"suite": model_starlark_pb.Target_Definition_builder{
-			TestSuite: model_starlark_pb.TestSuite_builder{
-				Tests: []*model_starlark_pb.TestSuite_Test{model_starlark_pb.TestSuite_Test_builder{
-					Leaf: proto.String("@@main+//foo:test"),
-				}.Build()},
-				PositiveTags: []string{"fast"},
-				NegativeTags: []string{"flaky"},
-				Sizes:        []model_starlark_pb.TestSize{model_starlark_pb.TestSize_SMALL},
-				Manual:       true,
-			}.Build(),
-		}.Build(),
+					}))))).Build()).
+				AddExecCompatibleWith("@@main+//foo:exec").
+				AddTags("manual").
+				SetInheritableAttrs((&model_starlark_pb.InheritableAttrsBuilder{}).
+					SetDeprecation("Don't use this").
+					SetTestonly(true).Build()).Build()),
+		"rule_test": (&model_starlark_pb.Target_DefinitionBuilder{}).
+			SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
+				SetRuleIdentifier("@@rules+//:defs.bzl%my_rule").
+				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value("explicit"))))).Build()).
+				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value("explicit"))))).Build()).
+				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value(nil))))).Build()).
+				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value(nil))))).Build()).
+				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value(nil))))).Build()).
+				SetTargetCompatibleWith(protorecord.BuildAll(valueParts(noMatch(value([]*model_starlark_pb.ValueBuilder{value(newLabel("@@main+//:linux"))}))))).
+				SetBuildSetting((&model_starlark_pb.RuleTarget_BuildSettingBuilder{}).
+					SetDefault(value("setting").Build()).
+					SetScope((&model_starlark_pb.BuildSettingScopeBuilder{}).
+						SetUniversal((&wellknown.EmptyBuilder{}).Build()).Build()).Build()).
+				SetTest((&model_starlark_pb.RuleTarget_TestBuilder{}).
+					SetSize(model_starlark_pb.TestSize_LARGE).
+					SetTimeout(model_starlark_pb.TestTimeout_LONG).
+					SetFlaky(true).
+					SetShardCount(protorecord.BuildAll(valueParts(noMatch((&model_starlark_pb.ValueBuilder{}).
+						SetInt(model_starlark.EncodeInt(big.NewInt(3))))))).
+					SetArgs(protorecord.BuildAll(valueParts(noMatch(value([]*model_starlark_pb.ValueBuilder{value("--verbose")}))))).Build()).Build()),
+		"setting": (&model_starlark_pb.Target_DefinitionBuilder{}).
+			SetLabelSetting((&model_starlark_pb.LabelSettingBuilder{}).
+				SetScope((&model_starlark_pb.BuildSettingScopeBuilder{}).
+					SetTarget((&wellknown.EmptyBuilder{}).Build()).Build()).Build()),
+		"source.txt": (&model_starlark_pb.Target_DefinitionBuilder{}).
+			SetSourceFileTarget((&model_starlark_pb.SourceFileTargetBuilder{}).Build()),
+		"suite": (&model_starlark_pb.Target_DefinitionBuilder{}).
+			SetTestSuite((&model_starlark_pb.TestSuiteBuilder{}).
+				AddTests((&model_starlark_pb.TestSuite_TestBuilder{}).
+					SetLeaf("@@main+//foo:test").Build()).
+				AddPositiveTags("fast").
+				AddNegativeTags("flaky").
+				AddSizes(model_starlark_pb.TestSize_SMALL).
+				SetManual(true).Build()),
 	}
 
 	t.Run("ExistingRule", func(t *testing.T) {
@@ -294,37 +262,33 @@ func TestExistingRules(t *testing.T) {
 		require.NoError(t, err)
 		opts, _, err := existingRule.(eval.Dict).Get(thread, eval.String("opts"))
 		require.NoError(t, err)
-		encodedOpts, err := model_starlark.EncodeValue[object.LocalReference, model_core.CreatedObjectTree](
+		encodedOpts, err := encodeValueView(model_starlark.EncodeValue[object.LocalReference, model_core.CreatedObjectTree](
 			thread,
 			opts,
 			nil,
 			/* currentIdentifier = */ nil,
 			&model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{
-				Context:               t.Context(),
-				ObjectEncoder:         model_encoding.NewChainedDeterministicBinaryEncoder(nil),
-				ObjectReferenceFormat: util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
-				ObjectChunkingParameters: util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-					MinimumSizeBytes: 32 * 1024,
-					HorizonSizeBytes: 8 * 32 * 1024,
-				}.Build(), util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
+				Context:                  t.Context(),
+				ObjectEncoder:            model_encoding.NewChainedDeterministicBinaryEncoder(nil),
+				ObjectReferenceFormat:    util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
+				ObjectChunkingParameters: util.Must(chunking.NewParameters(32*1024, 8*32*1024, util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
 			},
-		)
+		))
 		require.NoError(t, err)
-		tuple := func(elements ...*model_starlark_pb.Value) *model_starlark_pb.Value {
-			return model_starlark_pb.Value_builder{Tuple: model_starlark_pb.Tuple_builder{Elements: elements}.Build()}.Build()
+		tuple := func(elements ...*model_starlark_pb.ValueBuilder) *model_starlark_pb.ValueBuilder {
+			return (&model_starlark_pb.ValueBuilder{}).
+				SetTuple((&model_starlark_pb.TupleBuilder{}).
+					SetElements(protorecord.BuildAll(elements)).Build())
 		}
-		testutil.RequireEqualProto(t, model_starlark_pb.Value_builder{
-			Select: model_starlark_pb.Select_builder{
-				Groups: valueParts(
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.ValueBuilder{}).
+			SetSelect((&model_starlark_pb.SelectBuilder{}).
+				SetGroups(protorecord.BuildAll(valueParts(
 					noMatch(tuple(value("-O0"))),
-					noMatch(value(nil), model_starlark_pb.Select_Condition_builder{
-						ConditionIdentifier: "@@main+//:opt",
-						Value:               tuple(value("-O2"), value(":opt.txt")),
-					}.Build()),
-				),
-				ConcatenationOperator: model_starlark_pb.Select_PLUS,
-			}.Build(),
-		}.Build(), encodedOpts.Message)
+					noMatch(value(nil), (&model_starlark_pb.Select_ConditionBuilder{}).
+						SetConditionIdentifier("@@main+//:opt").
+						SetValue(tuple(value("-O2"), value(":opt.txt")).Build())),
+				))).
+				SetConcatenationOperator(model_starlark_pb.Select_PLUS).Build()), encodedOpts.Message)
 	})
 
 	t.Run("ExistingRules", func(t *testing.T) {

@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "reflection",
@@ -12,5 +12,41 @@ go_library(
     deps = [
         "//pkg/encoding/protorecord",
         "//pkg/proto/encoding/protorecord/descriptor",
+    ],
+)
+
+go_test(
+    name = "reflection_test",
+    srcs = [
+        "descriptor_test.go",
+        "dynamic_test.go",
+    ],
+    deps = [
+        ":reflection",
+        "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/codegen",
+        "//pkg/encoding/protorecord/protorecordtest",
+        "//pkg/encoding/protorecord/wellknown",
+        "//pkg/proto/encoding/protorecord/testmessages",
+        "//pkg/proto/model/analysis",
+        "//pkg/proto/model/chunking",
+        "//pkg/proto/model/command",
+        "//pkg/proto/model/core",
+        "//pkg/proto/model/encoding",
+        "//pkg/proto/model/evaluation",
+        "//pkg/proto/model/evaluation/cache",
+        "//pkg/proto/model/executewithstorage",
+        "//pkg/proto/model/fetch",
+        "//pkg/proto/model/filesystem",
+        "//pkg/proto/model/format",
+        "//pkg/proto/model/initialsizeclass",
+        "//pkg/proto/model/starlark",
+        "//pkg/proto/model/tag",
+        "//pkg/proto/storage/object",
+        "@com_github_stretchr_testify//require",
+        "@org_golang_google_protobuf//proto",
+        "@org_golang_google_protobuf//reflect/protoreflect",
+        "@org_golang_google_protobuf//reflect/protoregistry",
+        "@org_golang_google_protobuf//types/descriptorpb",
     ],
 )

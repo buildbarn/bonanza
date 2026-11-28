@@ -10,8 +10,6 @@ import (
 	"bonanza.build/pkg/starlark/syntax"
 	"bonanza.build/pkg/starlark/unpack"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // ToolchainType corresponds to a Starlark toolchain type object, as
@@ -82,13 +80,9 @@ func (ToolchainType[TReference, TMetadata]) AttrNames(*eval.Thread) ([]string, e
 	return toolchainTypeAttrNames, nil
 }
 
-// Encode the properties of a Starlark toolchain type value in the form
-// of a Protobuf message, so that it can be written to storage.
-func (tt *ToolchainType[TReference, TMetadata]) Encode() *model_starlark_pb.ToolchainType {
-	return model_starlark_pb.ToolchainType_builder{
-		ToolchainType: tt.toolchainType.String(),
-		Mandatory:     tt.mandatory,
-	}.Build()
+// Encode builds the stored representation of a toolchain type.
+func (tt *ToolchainType[TReference, TMetadata]) Encode() *model_starlark_pb.ToolchainTypeBuilder {
+	return (&model_starlark_pb.ToolchainTypeBuilder{}).SetToolchainType(tt.toolchainType.String()).SetMandatory(tt.mandatory)
 }
 
 // Merge two toolchain type objects together that have the same
@@ -101,15 +95,9 @@ func (tt *ToolchainType[TReference, TMetadata]) Merge(other *ToolchainType[TRefe
 	}
 }
 
-// EncodeValue encodes the properties of a Starlark toolchain type value
-// in the form of a Starlark value Protobuf message, so that it can be
-// written to storage. As toolchain types contain relatively little
-// information, the resulting message never contains any outgoing
-// references.
-func (tt *ToolchainType[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
-	return model_core.NewSimplePatchedMessage[TMetadata](model_starlark_pb.Value_builder{
-		ToolchainType: proto.ValueOrDefault(tt.Encode()),
-	}.Build()), nil
+// EncodeValue encodes a Starlark toolchain type for storage.
+func (tt *ToolchainType[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
+	return newSimpleEncodedValue[TMetadata]((&model_starlark_pb.ValueBuilder{}).SetToolchainType(tt.Encode().Build())), nil
 }
 
 type toolchainTypeUnpackerInto[TReference any, TMetadata model_core.ReferenceMetadata] struct{}
@@ -158,7 +146,7 @@ func (toolchainTypeUnpackerInto[TReference, TMetadata]) GetConcatenationOperator
 	return 0
 }
 
-func decodeToolchainType[TReference any, TMetadata model_core.ReferenceMetadata](toolchainType *model_starlark_pb.ToolchainType) (*ToolchainType[TReference, TMetadata], error) {
+func decodeToolchainType[TReference any, TMetadata model_core.ReferenceMetadata](toolchainType model_starlark_pb.ToolchainTypeView) (*ToolchainType[TReference, TMetadata], error) {
 	toolchainTypeLabel, err := pg_label.NewResolvedLabel(toolchainType.GetToolchainType())
 	if err != nil {
 		return nil, err

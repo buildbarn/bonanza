@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -14,7 +15,6 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 )
 
 // MergeConflictPolicy determines how CreateMergedDirectory() resolves
@@ -55,31 +55,30 @@ type mergedDirectorySource[TReference object.BasicReference] struct {
 	kind mergedDirectorySourceKind
 
 	// For mergedDirectorySourceReference.
-	reference model_core.Message[*model_filesystem_pb.DirectoryReference, TReference]
+	reference model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference]
 
 	// For mergedDirectorySourceContents, the contents of the
 	// directory. For mergedDirectorySourceChild, the contents of the
 	// parent directory, and the index of the child directory.
-	contents   model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]
+	contents   model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]
 	childIndex uint64
 
 	// For mergedDirectorySourceExplicitDirectory and
 	// mergedDirectorySourceExplicitLeaf.
 	name      path.Component
 	directory *MergedDirectory[TReference]
-	leaf      model_core.Message[*model_filesystem_pb.DirectoryEntry_Node, TReference]
+	leaf      model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference]
 }
 
 // mergedDirectorySourceIdentity is used to deduplicate sources of a
 // MergedDirectory. Directories stored in separate objects are
 // identified by their reference. Directories provided in literal form
 // are identified by the location of their entries in memory, as
-// identical messages obtained from the same object share the same
-// entries.
+// identical views obtained from the same object share the same
+// underlying data.
 type mergedDirectorySourceIdentity struct {
 	reference  object.LocalReference
-	entries    *model_filesystem_pb.DirectoryEntry
-	length     int
+	entries    protorecord.RepeatedIdentity
 	isChild    bool
 	childIndex uint64
 }
@@ -115,9 +114,9 @@ func (d *MergedDirectory[TReference]) addSource(source mergedDirectorySource[TRe
 
 // MergeDirectoryReference merges the contents of a directory referenced
 // by a DirectoryReference into the directory.
-func (d *MergedDirectory[TReference]) MergeDirectoryReference(directoryReference model_core.Message[*model_filesystem_pb.DirectoryReference, TReference]) error {
+func (d *MergedDirectory[TReference]) MergeDirectoryReference(directoryReference model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference]) error {
 	reference := directoryReference.Message.GetReference()
-	if reference == nil {
+	if !reference.IsSet() {
 		// Empty directory.
 		return nil
 	}
@@ -136,8 +135,8 @@ func (d *MergedDirectory[TReference]) MergeDirectoryReference(directoryReference
 
 // MergeDirectoryContents merges the contents of a directory, provided
 // in literal form, into the directory.
-func (d *MergedDirectory[TReference]) MergeDirectoryContents(contents model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]) {
-	if len(contents.Message) == 0 {
+func (d *MergedDirectory[TReference]) MergeDirectoryContents(contents model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]) {
+	if contents.Message.IsEmpty() {
 		// Empty directory.
 		return
 	}
@@ -145,19 +144,17 @@ func (d *MergedDirectory[TReference]) MergeDirectoryContents(contents model_core
 		kind:     mergedDirectorySourceContents,
 		contents: contents,
 	}, &mergedDirectorySourceIdentity{
-		entries: contents.Message[0],
-		length:  len(contents.Message),
+		entries: contents.Message.Identity(),
 	})
 }
 
-func (d *MergedDirectory[TReference]) mergeChild(parent model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference], childIndex uint64) {
+func (d *MergedDirectory[TReference]) mergeChild(parent model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], childIndex uint64) {
 	d.addSource(mergedDirectorySource[TReference]{
 		kind:       mergedDirectorySourceChild,
 		contents:   parent,
 		childIndex: childIndex,
 	}, &mergedDirectorySourceIdentity{
-		entries:    parent.Message[0],
-		length:     len(parent.Message),
+		entries:    parent.Message.Identity(),
 		isChild:    true,
 		childIndex: childIndex,
 	})
@@ -188,14 +185,14 @@ func (d *MergedDirectory[TReference]) GetOrCreateDirectory(name path.Component) 
 // AddFile adds a file to the directory. If any of the directories
 // merged into this directory also contain an entry having this name,
 // it is subject to the conflict resolution policy.
-func (d *MergedDirectory[TReference]) AddFile(name path.Component, properties model_core.Message[*model_filesystem_pb.FileProperties, TReference]) {
+func (d *MergedDirectory[TReference]) AddFile(name path.Component, properties model_core.Message[model_filesystem_pb.FilePropertiesView, TReference]) {
+	builder := (&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+		SetName(name.String()).
+		SetFile(protorecord.EmbedVerbatim(properties.Message))
 	d.addSource(mergedDirectorySource[TReference]{
 		kind: mergedDirectorySourceExplicitLeaf,
 		name: name,
-		leaf: model_core.Nested(properties, model_filesystem_pb.DirectoryEntry_Node_builder{
-			Name: name.String(),
-			File: proto.ValueOrDefault(properties.Message),
-		}.Build()),
+		leaf: model_core.Nested(properties, protorecord.ToView(builder.Build())),
 	}, nil)
 }
 
@@ -209,15 +206,13 @@ func (d *MergedDirectory[TReference]) AddSymlink(name path.Component, target pat
 	if err := path.Resolve(target, scopeWalker); err != nil {
 		return util.StatusWrap(err, "Failed to resolve target")
 	}
+	builder := (&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+		SetName(name.String()).
+		SetSymlink((&model_filesystem_pb.SymlinkPropertiesBuilder{}).SetTarget(targetBuilder.GetUNIXString()).Build())
 	d.addSource(mergedDirectorySource[TReference]{
 		kind: mergedDirectorySourceExplicitLeaf,
 		name: name,
-		leaf: model_core.NewSimpleMessage[TReference](model_filesystem_pb.DirectoryEntry_Node_builder{
-			Name: name.String(),
-			Symlink: model_filesystem_pb.SymlinkProperties_builder{
-				Target: targetBuilder.GetUNIXString(),
-			}.Build(),
-		}.Build()),
+		leaf: model_core.NewSimpleMessage[TReference](protorecord.ToView(builder.Build())),
 	}, nil)
 	return nil
 }
@@ -225,13 +220,12 @@ func (d *MergedDirectory[TReference]) AddSymlink(name path.Component, target pat
 // mergedDirectoryOccurrence is an entry having a given name that is
 // contained in one of the sources of a MergedDirectory.
 type mergedDirectoryOccurrence[TReference object.BasicReference] struct {
-	// For files and symbolic links, the node of the entry.
-	node model_core.Message[*model_filesystem_pb.DirectoryEntry_Node, TReference]
+	leaf model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference]
 
 	// For directories contained in sources that are stored, the
 	// contents of the parent directory and the index of the
 	// directory.
-	parent     model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]
+	parent     model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]
 	childIndex uint64
 
 	// For directories that are created explicitly.
@@ -244,7 +238,7 @@ func (o *mergedDirectoryOccurrence[TReference]) isDirectory() bool {
 
 type mergedDirectoryCreator[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
 	context    context.Context
-	reader     model_parser.MessageObjectReader[TReference, []*model_filesystem_pb.DirectoryEntry]
+	reader     model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]]
 	parameters *DirectoryCreationParameters
 	capturer   model_core.ObjectCapturer[TReference, TMetadata]
 	policy     MergeConflictPolicy
@@ -261,7 +255,7 @@ type mergedDirectoryCreator[TReference object.BasicReference, TMetadata model_co
 // sources.
 func CreateMergedDirectory[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, []*model_filesystem_pb.DirectoryEntry],
+	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]],
 	parameters *DirectoryCreationParameters,
 	capturer model_core.ObjectCapturer[TReference, TMetadata],
 	policy MergeConflictPolicy,
@@ -278,7 +272,7 @@ func CreateMergedDirectory[TReference object.BasicReference, TMetadata model_cor
 }
 
 // loadSource loads the contents of a source that is stored.
-func (c *mergedDirectoryCreator[TReference, TMetadata]) loadSource(source *mergedDirectorySource[TReference]) (model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference], error) {
+func (c *mergedDirectoryCreator[TReference, TMetadata]) loadSource(source *mergedDirectorySource[TReference]) (model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], error) {
 	switch source.kind {
 	case mergedDirectorySourceReference:
 		return DirectoryDereference(c.context, c.reader, source.reference)
@@ -301,17 +295,17 @@ func (c *mergedDirectoryCreator[TReference, TMetadata]) create(d *MergedDirector
 			if err != nil {
 				return CreatedDirectory[TMetadata]{}, util.StatusWrapf(err, "Failed to load directory %#v", dPath.GetUNIXString())
 			}
-			return CreatedDirectory[TMetadata]{
-				Message:                        model_core.PatchList(c.capturer, contents),
-				DirectoriesCount:               source.reference.Message.GetDirectoriesCount(),
-				MaximumSymlinkEscapementLevels: getMaximumSymlinkEscapementLevels(source.reference.Message),
-			}, nil
+			createdDirectory, err := NewCreatedDirectoryFromReferencedView(source.reference.Message, contents, c.capturer)
+			if err != nil {
+				return CreatedDirectory[TMetadata]{}, util.StatusWrapf(err, "Invalid directory %#v", dPath.GetUNIXString())
+			}
+			return createdDirectory, nil
 		case mergedDirectorySourceContents, mergedDirectorySourceChild:
 			contents, err := c.loadSource(source)
 			if err != nil {
 				return CreatedDirectory[TMetadata]{}, util.StatusWrapf(err, "Failed to load directory %#v", dPath.GetUNIXString())
 			}
-			createdDirectory, err := NewCreatedDirectoryBare(model_core.PatchList(c.capturer, contents))
+			createdDirectory, err := NewCreatedDirectoryFromView(contents, c.capturer)
 			if err != nil {
 				return CreatedDirectory[TMetadata]{}, util.StatusWrapf(err, "Invalid directory %#v", dPath.GetUNIXString())
 			}
@@ -332,13 +326,16 @@ func (c *mergedDirectoryCreator[TReference, TMetadata]) create(d *MergedDirector
 			var errIter error
 			childIndex := uint64(0)
 			for node := range DirectoryAllNodes(c.context, c.reader, contents, &errIter) {
-				occurrence := mergedDirectoryOccurrence[TReference]{node: node}
-				if node.Message.GetDirectory() != nil {
+				var occurrence mergedDirectoryOccurrence[TReference]
+				if node.Message.WhichKind() == model_filesystem_pb.DirectoryEntry_Node_Directory_case {
 					occurrence.parent = contents
 					occurrence.childIndex = childIndex
 					childIndex++
+				} else {
+					occurrence.leaf = node
 				}
-				occurrences[node.Message.GetName()] = append(occurrences[node.Message.GetName()], occurrence)
+				name := node.Message.GetName()
+				occurrences[name] = append(occurrences[name], occurrence)
 			}
 			if errIter != nil {
 				return CreatedDirectory[TMetadata]{}, util.StatusWrapf(errIter, "Failed to load directory %#v", dPath.GetUNIXString())
@@ -351,7 +348,7 @@ func (c *mergedDirectoryCreator[TReference, TMetadata]) create(d *MergedDirector
 		case mergedDirectorySourceExplicitLeaf:
 			name := source.name.String()
 			occurrences[name] = append(occurrences[name], mergedDirectoryOccurrence[TReference]{
-				node: source.leaf,
+				leaf: source.leaf,
 			})
 		}
 	}
@@ -386,29 +383,27 @@ func (c *mergedDirectoryCreator[TReference, TMetadata]) create(d *MergedDirector
 				return CreatedDirectory[TMetadata]{}, err
 			}
 			createdDirectories = append(createdDirectories, createdDirectory)
-			nodes = append(nodes, DirectoryNode[TMetadata]{
-				Name:      name,
-				Directory: &createdDirectories[len(createdDirectories)-1],
-			})
+			nodes = append(nodes, NewSubdirectoryDirectoryNode(name, &createdDirectories[len(createdDirectories)-1]))
 		} else {
 			// Use the first file or symbolic link having
 			// this name. If conflicts are not permitted,
 			// all other entries must be identical to it.
-			first := nameOccurrences[0].node
+			first := &nameOccurrences[0]
 			if c.policy == MergeConflictPolicyError {
 				for _, occurrence := range nameOccurrences[1:] {
 					if occurrence.isDirectory() {
 						return CreatedDirectory[TMetadata]{}, status.Errorf(codes.InvalidArgument, "Directory %#v conflicts with a file or symbolic link", childPath.GetUNIXString())
 					}
-					if !model_core.MessagesEqual(first, occurrence.node) {
+					if !model_core.ViewsEqual(first.leaf, occurrence.leaf) {
 						return CreatedDirectory[TMetadata]{}, status.Errorf(codes.InvalidArgument, "Conflicting files or symbolic links at %#v", childPath.GetUNIXString())
 					}
 				}
 			}
-			nodes = append(nodes, DirectoryNode[TMetadata]{
-				Name: name,
-				Leaf: model_core.Patch(c.capturer, first),
-			})
+			node, err := NewDirectoryNodeFromView(first.leaf, c.capturer)
+			if err != nil {
+				return CreatedDirectory[TMetadata]{}, util.StatusWrapf(err, "Invalid node %#v", childPath.GetUNIXString())
+			}
+			nodes = append(nodes, node)
 		}
 	}
 

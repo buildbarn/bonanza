@@ -8,24 +8,22 @@ import (
 // newRepoMapping creates a RepoMapping message for a given apparent
 // repo. The canonical repo is omitted if it's equal to the default
 // value, so that repo mappings remain compact.
-func newRepoMapping(fromApparentRepo, toCanonicalRepo, defaultCanonicalRepo string) *model_analysis_pb.RepoMapping {
-	if toCanonicalRepo == defaultCanonicalRepo {
-		toCanonicalRepo = ""
+func newRepoMapping(fromApparentRepo, toCanonicalRepo, defaultCanonicalRepo string) *model_analysis_pb.RepoMappingBuilder {
+	mapping := (&model_analysis_pb.RepoMappingBuilder{}).SetFromApparentRepo(fromApparentRepo)
+	if toCanonicalRepo != defaultCanonicalRepo {
+		mapping.SetToCanonicalRepo(toCanonicalRepo)
 	}
-	return model_analysis_pb.RepoMapping_builder{
-		FromApparentRepo: fromApparentRepo,
-		ToCanonicalRepo:  toCanonicalRepo,
-	}.Build()
+	return mapping
 }
 
 // getRepoMappingCanonicalRepo returns the canonical repo to which a
 // RepoMapping message maps, taking into account that the canonical repo
 // is omitted if it's equal to the default value.
-func getRepoMappingCanonicalRepo(mapping *model_analysis_pb.RepoMapping, defaultCanonicalRepo string) string {
-	if mapping.GetToCanonicalRepo() == "" {
-		return defaultCanonicalRepo
+func getRepoMappingCanonicalRepo(mapping model_analysis_pb.RepoMappingView, defaultCanonicalRepo string) string {
+	if toCanonicalRepo := mapping.GetToCanonicalRepo(); toCanonicalRepo != "" {
+		return toCanonicalRepo
 	}
-	return mapping.GetToCanonicalRepo()
+	return defaultCanonicalRepo
 }
 
 // getModuleRepoMappingDefault returns the canonical repo to which an

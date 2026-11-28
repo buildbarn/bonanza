@@ -6,6 +6,7 @@ import (
 	"iter"
 	"slices"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -14,8 +15,6 @@ import (
 	"bonanza.build/pkg/starlark/syntax"
 	"bonanza.build/pkg/starlark/unpack"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/proto"
 )
 
 func deduplicateAndAddDirect(thread *eval.Thread, children *[]any, direct iter.Seq2[int, eval.Value], valuesSeen *valueSet) error {
@@ -41,7 +40,7 @@ func deduplicateAndAddTransitive[TReference object.BasicReference, TMetadata mod
 			} else if !alreadySeen {
 				*children = append(*children, v)
 			}
-		case model_core.Message[*model_starlark_pb.List_Element, TReference]:
+		case model_core.Message[model_starlark_pb.List_ElementView, TReference]:
 			switch v.Message.WhichLevel() {
 			case model_starlark_pb.List_Element_Leaf_case:
 				// Encoded child. These get deduplicated
@@ -144,7 +143,7 @@ func NewDepsetContents[TReference object.BasicReference, TMetadata model_core.Re
 
 // NewDepsetContentsFromList constructs a DepsetContents, given a single
 // list of decoded values (eval.Value) or lists of encoded values
-// (model_core.Message[*model_starlark_pb.List_Element, TReference]).
+// (model_core.Message[model_starlark_pb.List_ElementView, TReference]).
 // This function can be used to construct depsets that are (partially)
 // backed by storage.
 func NewDepsetContentsFromList[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
@@ -165,10 +164,10 @@ func newDepsetContentsFromChildren[TReference object.BasicReference, TMetadata m
 			return &DepsetContents[TReference, TMetadata]{
 				children: v,
 			}
-		case model_core.Message[*model_starlark_pb.List_Element, TReference]:
+		case model_core.Message[model_starlark_pb.List_ElementView, TReference]:
 			// Only track the order if the depset contains
 			// multiple elements.
-			if level := v.Message.GetParent(); level != nil && level.GetCount() > 1 {
+			if level := v.Message.GetParent(); level.IsSet() && level.GetCount() > 1 {
 				return &DepsetContents[TReference, TMetadata]{
 					children: v,
 					order:    order,
@@ -197,7 +196,7 @@ type depsetChildrenEncoder[TReference object.BasicReference, TMetadata model_cor
 	thread       *eval.Thread
 	path         []eval.Value
 	options      *ValueEncodingOptions[TReference, TMetadata]
-	treeBuilder  btree.Builder[*model_starlark_pb.List_Element, TMetadata]
+	treeBuilder  btree.Builder[ListElement, TMetadata]
 	elementsSeen map[object.LocalReference]struct{}
 	depsetsSeen  map[*any]struct{}
 }
@@ -210,11 +209,11 @@ type depsetChildrenEncoder[TReference object.BasicReference, TMetadata model_cor
 // contain any duplication, because other depsets may be referenced that
 // haven't been accessed explicitly. Such redundancy is only eliminated
 // when depset.to_list() is called.
-func (e *depsetChildrenEncoder[TReference, TMetadata]) pushUniqueElement(element model_core.PatchedMessage[*model_starlark_pb.List_Element, TMetadata]) error {
+func (e *depsetChildrenEncoder[TReference, TMetadata]) pushUniqueElement(element model_core.PatchedMessage[ListElement, TMetadata]) error {
 	defer element.Discard()
 
-	topLevelElement, _ := element.SortAndSetReferences()
-	elementReference, err := model_core.ComputeTopLevelMessageReference(topLevelElement, e.options.ObjectReferenceFormat)
+	references, _ := element.Patcher.SortAndSetReferences()
+	elementReference, err := object.NewLocalReferenceFromData(e.options.ObjectReferenceFormat, references, protorecord.Marshal(element.Message))
 	if err != nil {
 		return err
 	}
@@ -237,18 +236,13 @@ func (e *depsetChildrenEncoder[TReference, TMetadata]) encode(children any) erro
 			return err
 		}
 		if err := e.pushUniqueElement(
-			model_core.NewPatchedMessage(
-				model_starlark_pb.List_Element_builder{
-					Leaf: proto.ValueOrDefault(encodedValue.Message),
-				}.Build(),
-				encodedValue.Patcher,
-			),
+			model_core.NewPatchedMessage(NewListElementLeaf(encodedValue.Message), encodedValue.Patcher),
 		); err != nil {
 			return err
 		}
-	case model_core.Message[*model_starlark_pb.List_Element, TReference]:
+	case model_core.Message[model_starlark_pb.List_ElementView, TReference]:
 		if err := e.pushUniqueElement(
-			model_core.Patch(e.options.ObjectCapturer, v),
+			newListElementFromProto(v, e.options),
 		); err != nil {
 			return err
 		}
@@ -271,7 +265,7 @@ func (e *depsetChildrenEncoder[TReference, TMetadata]) encode(children any) erro
 // of a (non-deduplicated) list. This method is identical to Encode(),
 // except that can be used in cases where only the elements need to be
 // retained, and the "order" field of the depset is of no importance.
-func (dc *DepsetContents[TReference, TMetadata]) EncodeList(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[[]*model_starlark_pb.List_Element, TMetadata], error) {
+func (dc *DepsetContents[TReference, TMetadata]) EncodeList(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[[]ListElement, TMetadata], error) {
 	e := depsetChildrenEncoder[TReference, TMetadata]{
 		thread:       thread,
 		path:         path,
@@ -283,7 +277,7 @@ func (dc *DepsetContents[TReference, TMetadata]) EncodeList(thread *eval.Thread,
 	defer e.treeBuilder.Discard()
 
 	if err := e.encode(dc.children); err != nil {
-		return model_core.PatchedMessage[[]*model_starlark_pb.List_Element, TMetadata]{}, err
+		return model_core.PatchedMessage[[]ListElement, TMetadata]{}, err
 	}
 	return e.treeBuilder.FinalizeList()
 }
@@ -365,19 +359,16 @@ func (d *Depset[TReference, TMetadata]) CompareSameType(thread *eval.Thread, op 
 // Encode a depset value to a Protobuf message. This method is identical
 // to EncodeValue(), except that can be used in cases where the value
 // may only be a depset.
-func (d *Depset[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Depset, TMetadata], error) {
+func (d *Depset[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.DepsetBuilder, TMetadata], error) {
 	elements, err := d.EncodeList(thread, path, options)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Depset, TMetadata]{}, err
+		return model_core.PatchedMessage[*model_starlark_pb.DepsetBuilder, TMetadata]{}, err
 	}
-	return model_core.NewPatchedMessage(
-		model_starlark_pb.Depset_builder{
-			Elements:   elements.Message,
-			Order:      d.order,
-			Identifier: d.referenceEqual.identifier,
-		}.Build(),
-		elements.Patcher,
-	), nil
+	depset := (&model_starlark_pb.DepsetBuilder{}).
+		SetOrder(d.order).
+		SetIdentifier(d.referenceEqual.identifier)
+	AddListElements(elements.Message, depset.AddElements)
+	return model_core.NewPatchedMessage(depset, elements.Patcher), nil
 }
 
 // EncodeValue encodes a depset value to a Starlark value Protobuf
@@ -393,17 +384,12 @@ func (d *Depset[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.
 // encountered, we merely copy over its top level elements. Even though
 // this leads to an imbalance, it does lead to faster deduplication in
 // depset.to_list().
-func (d *Depset[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
+func (d *Depset[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
 	encodedDepset, err := d.Encode(thread, path, options)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]{}, err
+		return EncodedValue[TMetadata]{}, err
 	}
-	return model_core.NewPatchedMessage(
-		model_starlark_pb.Value_builder{
-			Depset: proto.ValueOrDefault(encodedDepset.Message),
-		}.Build(),
-		encodedDepset.Patcher,
-	), nil
+	return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetDepset(encodedDepset.Message.Build()), encodedDepset.Patcher), nil
 }
 
 // Attr can be used to access attributes of the depset. Depsets only
@@ -446,7 +432,7 @@ func (dlc *depsetToListConverter[TReference, TMetadata]) appendChildren(children
 		} else if !alreadySeen {
 			dlc.list = append(dlc.list, v)
 		}
-	case model_core.Message[*model_starlark_pb.List_Element, TReference]:
+	case model_core.Message[model_starlark_pb.List_ElementView, TReference]:
 		if dlc.valueDecodingOptions == nil {
 			var err error
 			dlc.valueDecodingOptions, err = getValueDecodingOptions[TReference](dlc.thread)
@@ -458,8 +444,8 @@ func (dlc *depsetToListConverter[TReference, TMetadata]) appendChildren(children
 		var errIter error
 		for encodedElement := range AllListLeafElementsSkippingDuplicateParents(
 			dlc.thread.Context(),
-			dlc.valueDecodingOptions.Readers.List,
-			model_core.Nested(v, []*model_starlark_pb.List_Element{v.Message}),
+			dlc.valueDecodingOptions.Readers.ListView,
+			model_core.Nested(v, protorecord.NewRepeatedFromSlice([]model_starlark_pb.List_ElementView{v.Message})),
 			dlc.encodedListsSeen,
 			&errIter,
 		) {
@@ -632,10 +618,10 @@ func (listToDepsetUnpackerInto[TReference, TMetadata]) GetConcatenationOperator(
 	return syntax.PLUS
 }
 
-func decodeDepset[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](depset model_core.Message[*model_starlark_pb.Depset, TReference]) *Depset[TReference, TMetadata] {
+func decodeDepset[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](depset model_core.Message[model_starlark_pb.DepsetView, TReference]) *Depset[TReference, TMetadata] {
 	elements := depset.Message.GetElements()
-	children := make([]any, 0, len(elements))
-	for _, element := range elements {
+	children := make([]any, 0, elements.Len())
+	for element := range elements.Values() {
 		children = append(children, model_core.Nested(depset, element))
 	}
 	identifier := depset.Message.GetIdentifier()

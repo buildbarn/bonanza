@@ -111,9 +111,9 @@ func DecodableLocalReferenceToString[TReference object.BasicReference](reference
 	return string(buf)
 }
 
-// NewDecodableLocalReferenceFromWeakProto converts a
-// WeakDecodableReference Protobuf messages to its native counterpart.
-func NewDecodableLocalReferenceFromWeakProto(referenceFormat object.ReferenceFormat, m *model_core_pb.WeakDecodableReference) (Decodable[object.LocalReference], error) {
+// NewDecodableLocalReferenceFromWeak converts a
+// WeakDecodableReference message to its native counterpart.
+func NewDecodableLocalReferenceFromWeak(referenceFormat object.ReferenceFormat, m model_core_pb.WeakDecodableReferenceView) (Decodable[object.LocalReference], error) {
 	localReference, err := referenceFormat.NewLocalReference(m.GetReference())
 	if err != nil {
 		return Decodable[object.LocalReference]{}, err
@@ -121,37 +121,28 @@ func NewDecodableLocalReferenceFromWeakProto(referenceFormat object.ReferenceFor
 	return NewDecodable(localReference, m.GetDecodingParameters())
 }
 
-// DecodableLocalReferenceToWeakProto converts a reference containing
-// decoding parameters to a Protobuf message, so that it may be used as
-// a weak reference as part of RPC request/response bodies or objects in
-// storage.
-func DecodableLocalReferenceToWeakProto[TReference object.BasicReference](reference Decodable[TReference]) *model_core_pb.WeakDecodableReference {
-	return model_core_pb.WeakDecodableReference_builder{
-		Reference:          reference.Value.GetRawReference(),
-		DecodingParameters: reference.GetDecodingParameters(),
-	}.Build()
-}
-
-// NewOptionalDecodableLocalReferenceFromWeakProto converts a
-// WeakDecodableReference Protobuf message that may be absent to its
-// native counterpart. If the message is not set, nil is returned.
-func NewOptionalDecodableLocalReferenceFromWeakProto(referenceFormat object.ReferenceFormat, m *model_core_pb.WeakDecodableReference) (*Decodable[object.LocalReference], error) {
-	if m == nil {
+// NewOptionalDecodableLocalReferenceFromWeak converts a
+// WeakDecodableReference message that may be absent to its native
+// counterpart. If the message is not set, nil is returned.
+func NewOptionalDecodableLocalReferenceFromWeak(referenceFormat object.ReferenceFormat, m model_core_pb.WeakDecodableReferenceView) (*Decodable[object.LocalReference], error) {
+	if !m.IsSet() {
 		return nil, nil
 	}
-	reference, err := NewDecodableLocalReferenceFromWeakProto(referenceFormat, m)
+	reference, err := NewDecodableLocalReferenceFromWeak(referenceFormat, m)
 	if err != nil {
 		return nil, err
 	}
 	return &reference, nil
 }
 
-// OptionalDecodableLocalReferenceToWeakProto converts a reference
-// containing decoding parameters that may be absent to a Protobuf
-// message. If the reference is absent, nil is returned.
-func OptionalDecodableLocalReferenceToWeakProto[TReference object.BasicReference](reference *Decodable[TReference]) *model_core_pb.WeakDecodableReference {
+// OptionalDecodableLocalReferenceToWeakBuilder converts a reference
+// containing decoding parameters that may be absent to a message under
+// construction. If the reference is absent, nil is returned.
+func OptionalDecodableLocalReferenceToWeakBuilder[TReference object.BasicReference](reference *Decodable[TReference]) *model_core_pb.WeakDecodableReferenceBuilder {
 	if reference == nil {
 		return nil
 	}
-	return DecodableLocalReferenceToWeakProto(*reference)
+	return (&model_core_pb.WeakDecodableReferenceBuilder{}).
+		SetReference(reference.Value.GetRawReference()).
+		SetDecodingParameters(reference.GetDecodingParameters())
 }

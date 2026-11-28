@@ -10,13 +10,12 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 )
 
-func (baseComputer[TReference, TMetadata]) ComputeTargetProviderValue(ctx context.Context, key model_core.Message[*model_analysis_pb.TargetProvider_Key, TReference], e TargetProviderEnvironment[TReference, TMetadata]) (PatchedTargetProviderValue[TMetadata], error) {
+func (baseComputer[TReference, TMetadata]) ComputeTargetProviderValue(ctx context.Context, key model_core.Message[model_analysis_pb.TargetProvider_KeyView, TReference], e TargetProviderEnvironment[TReference, TMetadata]) (PatchedTargetProviderValue[TMetadata], error) {
 	targetProviders := e.GetTargetProvidersValue(
-		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetProviders_Key {
-			return model_analysis_pb.TargetProviders_Key_builder{
-				Label:   key.Message.GetLabel(),
-				Variant: model_core.Patch(e, model_core.Nested(key, key.Message.GetVariant())).Merge(patcher),
-			}.Build()
+		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetProviders_KeyBuilder {
+			return (&model_analysis_pb.TargetProviders_KeyBuilder{}).
+				SetLabel(key.Message.GetLabel()).
+				SetVariant(model_core.Patch(e, model_core.Nested(key, key.Message.GetVariant())).Merge(patcher))
 		}),
 	)
 	if !targetProviders.IsSet() {
@@ -26,19 +25,16 @@ func (baseComputer[TReference, TMetadata]) ComputeTargetProviderValue(ctx contex
 	providerIdentifier := key.Message.GetProviderIdentifier()
 	providerInstances := targetProviders.Message.GetProviderInstances()
 	if providerIndex, ok := sort.Find(
-		len(providerInstances),
+		providerInstances.Len(),
 		func(i int) int {
-			return strings.Compare(providerIdentifier, providerInstances[i].GetProviderInstanceProperties().GetProviderIdentifier())
+			return strings.Compare(providerIdentifier, providerInstances.At(i).GetProviderInstanceProperties().GetProviderIdentifier())
 		},
 	); ok {
-		return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetProvider_Value {
-			return model_analysis_pb.TargetProvider_Value_builder{
-				Fields: model_core.Patch(
-					e,
-					model_core.Nested(targetProviders, providerInstances[providerIndex].GetFields()),
-				).Merge(patcher),
-			}.Build()
-		}), nil
+		fields := model_core.Patch(e, model_core.Nested(targetProviders, providerInstances.At(providerIndex).GetFields()))
+		return model_core.NewPatchedMessage(
+			(&model_analysis_pb.TargetProvider_ValueBuilder{}).SetFields(fields.Message),
+			fields.Patcher,
+		), nil
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.TargetProvider_Value{}), nil
+	return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.TargetProvider_ValueBuilder{}), nil
 }

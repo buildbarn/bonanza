@@ -13,10 +13,10 @@ import (
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 )
 
-func (baseComputer[TReference, TMetadata]) ComputeLabelAttrAspectsValue(ctx context.Context, key *model_analysis_pb.LabelAttrAspects_Key, e LabelAttrAspectsEnvironment[TReference, TMetadata]) (PatchedLabelAttrAspectsValue[TMetadata], error) {
+func (baseComputer[TReference, TMetadata]) ComputeLabelAttrAspectsValue(ctx context.Context, key model_analysis_pb.LabelAttrAspects_KeyView, e LabelAttrAspectsEnvironment[TReference, TMetadata]) (PatchedLabelAttrAspectsValue[TMetadata], error) {
 	// Load the definitions of all aspects, including the ones that
 	// are required by them, directly or indirectly.
-	aspectDefinitions := map[string]model_core.Message[*model_starlark_pb.Aspect_Definition, TReference]{}
+	aspectDefinitions := map[string]model_core.Message[model_starlark_pb.Aspect_DefinitionView, TReference]{}
 	pendingAspectIdentifiers := append([]string(nil), key.GetAspectIdentifiers()...)
 	missingDependencies := false
 	for len(pendingAspectIdentifiers) > 0 {
@@ -72,24 +72,19 @@ func (baseComputer[TReference, TMetadata]) ComputeLabelAttrAspectsValue(ctx cont
 		}
 	}
 
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.LabelAttrAspects_Value {
-		aspects := make([]*model_analysis_pb.LabelAttrAspects_Value_Aspect, 0, len(orderedAspectIdentifiers))
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.LabelAttrAspects_ValueBuilder {
+		value := &model_analysis_pb.LabelAttrAspects_ValueBuilder{}
 		for _, aspectIdentifier := range orderedAspectIdentifiers {
 			aspectDefinition := aspectDefinitions[aspectIdentifier]
-			var publicAttrs []*model_starlark_pb.NamedAttr
-			for _, namedAttr := range aspectDefinition.Message.GetAttrs() {
+			aspect := (&model_analysis_pb.LabelAttrAspects_Value_AspectBuilder{}).SetIdentifier(aspectIdentifier)
+			for namedAttr := range aspectDefinition.Message.GetAttrs().Values() {
 				if !strings.HasPrefix(namedAttr.GetName(), "_") {
-					publicAttrs = append(publicAttrs, model_core.Patch(e, model_core.Nested(aspectDefinition, namedAttr)).Merge(patcher))
+					aspect.AddPublicAttrs(model_core.Patch(e, model_core.Nested(aspectDefinition, namedAttr)).Merge(patcher))
 				}
 			}
-			aspects = append(aspects, model_analysis_pb.LabelAttrAspects_Value_Aspect_builder{
-				Identifier:  aspectIdentifier,
-				PublicAttrs: publicAttrs,
-			}.Build())
+			value.AddAspects(aspect.Build())
 		}
-		return model_analysis_pb.LabelAttrAspects_Value_builder{
-			Aspects: aspects,
-		}.Build()
+		return value
 	}), nil
 }
 

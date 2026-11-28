@@ -17,8 +17,6 @@ import (
 	"bonanza.build/pkg/starlark/syntax"
 	"bonanza.build/pkg/starlark/unpack"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/proto"
 )
 
 type macro[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
@@ -148,7 +146,7 @@ func (m *macro[TReference, TMetadata]) CallInternal(thread *eval.Thread, args ev
 		return nil, errors.New("macro instance name cannot be empty")
 	}
 
-	publicAttrValues := make([]*model_starlark_pb.RuleTarget_PublicAttrValue, 0, len(attrNames))
+	publicAttrValues := make([]*model_starlark_pb.RuleTarget_PublicAttrValueBuilder, 0, len(attrNames))
 	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 	valueEncodingOptions := thread.Local(ValueEncodingOptionsKey).(*ValueEncodingOptions[TReference, TMetadata])
 	for i, attrName := range attrNames {
@@ -171,11 +169,11 @@ func (m *macro[TReference, TMetadata]) CallInternal(thread *eval.Thread, args ev
 			patcher.Discard()
 			return nil, err
 		}
-		publicAttrValues = append(
-			publicAttrValues, model_starlark_pb.RuleTarget_PublicAttrValue_builder{
-				ValueParts: encodedGroups.Message,
-			}.Build(),
-		)
+		publicAttrValue := &model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}
+		for _, group := range encodedGroups.Message {
+			publicAttrValue.AddValueParts(group.Build())
+		}
+		publicAttrValues = append(publicAttrValues, publicAttrValue)
 		patcher.Merge(encodedGroups.Patcher)
 
 		// Labels passed to the macro that refer to targets in
@@ -202,54 +200,49 @@ func (m *macro[TReference, TMetadata]) CallInternal(thread *eval.Thread, args ev
 		patcher.Discard()
 		return nil, err
 	}
-	patcher.Merge(visibilityPackageGroup.Patcher)
-
 	defaultInheritableAttrs := targetRegistrar.defaultInheritableAttrs.Message
-	return eval.None, targetRegistrar.registerMacroInstance(
-		name,
-		model_core.NewPatchedMessage(
-			model_starlark_pb.MacroInstance_Definition_builder{
-				MacroIdentifier:  m.Identifier.String(),
-				PublicAttrValues: publicAttrValues,
-				Finalizer:        finalizerKind,
-				InheritableAttrs: model_starlark_pb.InheritableAttrs_builder{
-					Deprecation:      defaultInheritableAttrs.GetDeprecation(),
-					DisabledFeatures: defaultInheritableAttrs.GetDisabledFeatures(),
-					EnabledFeatures:  defaultInheritableAttrs.GetEnabledFeatures(),
-					PackageMetadata:  defaultInheritableAttrs.GetPackageMetadata(),
-					Testonly:         defaultInheritableAttrs.GetTestonly(),
-					Visibility:       visibilityPackageGroup.Message,
-				}.Build(),
-			}.Build(),
-			patcher,
-		),
-	)
+	definition := (&model_starlark_pb.MacroInstance_DefinitionBuilder{}).
+		SetMacroIdentifier(m.Identifier.String()).
+		SetFinalizer(finalizerKind).
+		SetInheritableAttrs((&model_starlark_pb.InheritableAttrsBuilder{}).
+			SetDeprecation(defaultInheritableAttrs.GetDeprecation()).
+			SetDisabledFeatures(defaultInheritableAttrs.GetDisabledFeatures()).
+			SetEnabledFeatures(defaultInheritableAttrs.GetEnabledFeatures()).
+			SetPackageMetadata(defaultInheritableAttrs.GetPackageMetadata()).
+			SetTestonly(defaultInheritableAttrs.GetTestonly()).
+			SetVisibility(visibilityPackageGroup.Merge(patcher)).Build())
+	for _, value := range publicAttrValues {
+		definition.AddPublicAttrValues(value.Build())
+	}
+	return eval.None, targetRegistrar.registerMacroInstance(name, registeredMacroInstance[TMetadata]{
+		definition: model_core.NewPatchedMessage(definition.Build(), patcher),
+		finalizer:  finalizerKind,
+	})
 }
 
-func (m *macro[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
+// EncodeValue encodes the value to a Value message.
+func (m *macro[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
 	if m.Identifier == nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]{}, errors.New("macro does not have a name")
+		return EncodedValue[TMetadata]{}, errors.New("macro does not have a name")
 	}
 	if currentIdentifier == nil || *currentIdentifier != *m.Identifier {
 		// Not the canonical identifier under which this macro
 		// is known. Emit a reference.
-		return model_core.NewSimplePatchedMessage[TMetadata](model_starlark_pb.Value_builder{
-			Macro: model_starlark_pb.Macro_builder{
-				Reference: proto.String(m.Identifier.String()),
-			}.Build(),
-		}.Build()), nil
+		return newSimpleEncodedValue[TMetadata](
+			(&model_starlark_pb.ValueBuilder{}).SetMacro(
+				(&model_starlark_pb.MacroBuilder{}).SetReference(m.Identifier.String()).Build(),
+			),
+		), nil
 	}
 
 	definition, err := m.definition.Encode(thread, path, options)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]{}, err
+		return EncodedValue[TMetadata]{}, err
 	}
-	return model_core.NewPatchedMessage(
-		model_starlark_pb.Value_builder{
-			Macro: model_starlark_pb.Macro_builder{
-				Definition: proto.ValueOrDefault(definition.Message),
-			}.Build(),
-		}.Build(),
+	return newEncodedValue(
+		(&model_starlark_pb.ValueBuilder{}).SetMacro(
+			(&model_starlark_pb.MacroBuilder{}).SetDefinition(definition.Message.Build()).Build(),
+		),
 		definition.Patcher,
 	), nil
 }
@@ -336,7 +329,7 @@ func (inheritableAttrsSourceUnpackerInto[TReference, TMetadata]) GetConcatenatio
 // parameters that are part of the macro's definition, such as its
 // attributes.
 type MacroDefinition[TReference any, TMetadata model_core.ReferenceMetadata] interface {
-	Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Macro_Definition, TMetadata], error)
+	Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Macro_DefinitionBuilder, TMetadata], error)
 	GetAttrsCheap(thread *eval.Thread) (map[pg_label.StarlarkIdentifier]*Attr[TReference, TMetadata], error)
 	IsFinalizer(thread *eval.Thread) (bool, error)
 }
@@ -362,23 +355,25 @@ func NewStarlarkMacroDefinition[TReference object.BasicReference, TMetadata mode
 	}
 }
 
-func (md *starlarkMacroDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Macro_Definition, TMetadata], error) {
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+func (md *starlarkMacroDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Macro_DefinitionBuilder, TMetadata], error) {
 	implementation, err := EncodeFunction(thread, md.implementation, path, options)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Macro_Definition, TMetadata]{}, err
+		return model_core.PatchedMessage[*model_starlark_pb.Macro_DefinitionBuilder, TMetadata]{}, err
 	}
+	patcher := implementation.Patcher
+
 	namedAttrs, err := encodeNamedAttrs(thread, md.attrs, path, options)
 	if err != nil {
-		implementation.Discard()
-		return model_core.PatchedMessage[*model_starlark_pb.Macro_Definition, TMetadata]{}, err
+		patcher.Discard()
+		return model_core.PatchedMessage[*model_starlark_pb.Macro_DefinitionBuilder, TMetadata]{}, err
 	}
+
+	definition := &model_starlark_pb.Macro_DefinitionBuilder{}
+	addNamedAttrs(namedAttrs.Merge(patcher), definition.AddAttrs)
 	return model_core.NewPatchedMessage(
-		model_starlark_pb.Macro_Definition_builder{
-			Attrs:          namedAttrs.Merge(patcher),
-			Implementation: implementation.Merge(patcher),
-			Finalizer:      md.finalizer,
-		}.Build(),
+		definition.
+			SetImplementation(implementation.Message).
+			SetFinalizer(md.finalizer),
 		patcher,
 	), nil
 }
@@ -392,7 +387,7 @@ func (md *starlarkMacroDefinition[TReference, TMetadata]) IsFinalizer(thread *ev
 }
 
 type protoMacroDefinition[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
-	message         model_core.Message[*model_starlark_pb.Macro_Definition, TReference]
+	message         model_core.Message[model_starlark_pb.Macro_DefinitionView, TReference]
 	protoAttrsCache protoAttrsCache[TReference, TMetadata]
 }
 
@@ -401,13 +396,13 @@ type protoMacroDefinition[TReference object.BasicReference, TMetadata model_core
 // Protobuf message that was previously written to storage. This happens
 // when a BUILD file contains a load() directive for a macro declared in
 // a .bzl file.
-func NewProtoMacroDefinition[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](message model_core.Message[*model_starlark_pb.Macro_Definition, TReference]) MacroDefinition[TReference, TMetadata] {
+func NewProtoMacroDefinition[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](message model_core.Message[model_starlark_pb.Macro_DefinitionView, TReference]) MacroDefinition[TReference, TMetadata] {
 	return &protoMacroDefinition[TReference, TMetadata]{
 		message: message,
 	}
 }
 
-func (*protoMacroDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Macro_Definition, TMetadata], error) {
+func (*protoMacroDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Macro_DefinitionBuilder, TMetadata], error) {
 	panic("macro definition was already encoded previously")
 }
 
@@ -435,7 +430,7 @@ func NewReloadingMacroDefinition[TReference object.BasicReference, TMetadata mod
 	}
 }
 
-func (*reloadingMacroDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Macro_Definition, TMetadata], error) {
+func (*reloadingMacroDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Macro_DefinitionBuilder, TMetadata], error) {
 	panic("macro definition was already encoded previously")
 }
 
@@ -474,16 +469,15 @@ func (md *reloadingMacroDefinition[TReference, TMetadata]) IsFinalizer(thread *e
 
 // GetMacroDefinition extracts the definition of a macro from a
 // Starlark value that was previously written to storage.
-func GetMacroDefinition[TReference any](value model_core.Message[*model_starlark_pb.Value, TReference]) (model_core.Message[*model_starlark_pb.Macro_Definition, TReference], error) {
-	valueKind := value.Message.GetMacro()
-	if valueKind == nil {
-		return model_core.Message[*model_starlark_pb.Macro_Definition, TReference]{}, errors.New("value is not a macro")
+func GetMacroDefinition[TReference any](value model_core.Message[model_starlark_pb.ValueView, TReference]) (model_core.Message[model_starlark_pb.Macro_DefinitionView, TReference], error) {
+	if value.Message.WhichKind() != model_starlark_pb.Value_Macro_case {
+		return model_core.Message[model_starlark_pb.Macro_DefinitionView, TReference]{}, errors.New("value is not a macro")
 	}
-	macroKind := valueKind.GetDefinition()
-	if macroKind == nil {
-		return model_core.Message[*model_starlark_pb.Macro_Definition, TReference]{}, errors.New("macro does not have a definition")
+	macro := value.Message.GetMacro()
+	if macro.WhichKind() != model_starlark_pb.Macro_Definition_case {
+		return model_core.Message[model_starlark_pb.Macro_DefinitionView, TReference]{}, errors.New("macro does not have a definition")
 	}
-	return model_core.Nested(value, macroKind), nil
+	return model_core.Nested(value, macro.GetDefinition()), nil
 }
 
 // packageTargetName is the target name that is used to refer to all
@@ -540,56 +534,39 @@ func CompareMacroInstanceNames(a, b string) int {
 	return cmp.Compare(len(a), len(b))
 }
 
-func computeMacroExpansionContextListParentNode[TMetadata model_core.ReferenceMetadata](createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_starlark_pb.MacroExpansionContext_Entry, object.LocalReference]) model_core.PatchedMessage[*model_starlark_pb.MacroExpansionContext_Entry, TMetadata] {
-	var firstNameSuffix string
-	switch childNodes.Message[0].WhichLevel() {
-	case model_starlark_pb.MacroExpansionContext_Entry_Leaf_case:
-		firstNameSuffix = childNodes.Message[0].GetLeaf().GetNameSuffix()
-	case model_starlark_pb.MacroExpansionContext_Entry_Parent_case:
-		firstNameSuffix = childNodes.Message[0].GetParent().GetFirstNameSuffix()
-	}
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_starlark_pb.MacroExpansionContext_Entry {
-		return model_starlark_pb.MacroExpansionContext_Entry_builder{
-			Parent: model_starlark_pb.MacroExpansionContext_Entry_Parent_builder{
-				Reference:       patcher.AddDecodableReference(createdObject),
-				FirstNameSuffix: firstNameSuffix,
-			}.Build(),
-		}.Build()
+// MacroExpansionContextEntry tracks the first name suffix of a node in
+// the B-tree of macro expansion contexts.
+type MacroExpansionContextEntry struct {
+	*model_starlark_pb.MacroExpansionContext_EntryBuilder
+	FirstNameSuffix string
+}
+
+func computeMacroExpansionContextListParentNode[TMetadata model_core.ReferenceMetadata](createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]MacroExpansionContextEntry, object.LocalReference]) model_core.PatchedMessage[MacroExpansionContextEntry, TMetadata] {
+	firstNameSuffix := childNodes.Message[0].FirstNameSuffix
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) MacroExpansionContextEntry {
+		return MacroExpansionContextEntry{
+			MacroExpansionContext_EntryBuilder: (&model_starlark_pb.MacroExpansionContext_EntryBuilder{}).
+				SetParent((&model_starlark_pb.MacroExpansionContext_Entry_ParentBuilder{}).
+					SetReference(patcher.AddDecodableReference(createdObject).Build()).
+					SetFirstNameSuffix(firstNameSuffix).Build()),
+			FirstNameSuffix: firstNameSuffix,
+		}
 	})
 }
 
 // NewMacroExpansionContextListBuilder creates a B-tree builder for
 // lists of macro expansion contexts. Macro expansion contexts need to
 // be provided in the order of CompareMacroInstanceNames().
-func NewMacroExpansionContextListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.Builder[*model_starlark_pb.MacroExpansionContext_Entry, TMetadata] {
-	return newBTreeBuilder(
-		options,
-		func(entry *model_starlark_pb.MacroExpansionContext_Entry) bool {
-			return entry.GetParent() != nil
-		},
-		btree.Capturing(options.Context, options.ObjectCapturer, computeMacroExpansionContextListParentNode),
-	)
+func NewMacroExpansionContextListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.Builder[MacroExpansionContextEntry, TMetadata] {
+	return newBTreeBuilder(options, func(entry MacroExpansionContextEntry) bool {
+		return entry.HasParent()
+	}, btree.Capturing(options.Context, options.ObjectCapturer, computeMacroExpansionContextListParentNode))
 }
 
-func computeMacroInstanceListParentNode[TMetadata model_core.ReferenceMetadata](createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_starlark_pb.MacroInstance_Entry, object.LocalReference]) model_core.PatchedMessage[*model_starlark_pb.MacroInstance_Entry, TMetadata] {
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_starlark_pb.MacroInstance_Entry {
-		return model_starlark_pb.MacroInstance_Entry_builder{
-			Parent: model_starlark_pb.MacroInstance_Entry_Parent_builder{
-				Reference: patcher.AddDecodableReference(createdObject),
-			}.Build(),
-		}.Build()
+func computeMacroInstanceListParentNode[TMetadata model_core.ReferenceMetadata](createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], _ model_core.Message[[]*model_starlark_pb.MacroInstance_EntryBuilder, object.LocalReference]) model_core.PatchedMessage[*model_starlark_pb.MacroInstance_EntryBuilder, TMetadata] {
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_starlark_pb.MacroInstance_EntryBuilder {
+		return (&model_starlark_pb.MacroInstance_EntryBuilder{}).
+			SetParent((&model_starlark_pb.MacroInstance_Entry_ParentBuilder{}).
+				SetReference(patcher.AddDecodableReference(createdObject).Build()).Build())
 	})
-}
-
-// newMacroInstanceListBuilder creates a B-tree builder for lists of
-// macro instances. Macro instances need to be provided in alphabetical
-// order.
-func newMacroInstanceListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.Builder[*model_starlark_pb.MacroInstance_Entry, TMetadata] {
-	return newBTreeBuilder(
-		options,
-		func(entry *model_starlark_pb.MacroInstance_Entry) bool {
-			return entry.GetParent() != nil
-		},
-		btree.Capturing(options.Context, options.ObjectCapturer, computeMacroInstanceListParentNode),
-	)
 }

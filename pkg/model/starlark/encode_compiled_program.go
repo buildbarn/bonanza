@@ -15,8 +15,6 @@ import (
 	"bonanza.build/pkg/starlark/compile"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // getGlobalsReferencedByFunctions returns the names of the globals of
@@ -52,7 +50,7 @@ func getGlobalsReferencedByFunctions(program *compile.Program) map[string]struct
 // The imports of the program need to have been canonicalized by
 // calling CanonicalizeImports(), so that the code of functions can be
 // written to storage.
-func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, program *compile.Program, globals map[string]eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.CompiledProgram, TMetadata], error) {
+func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, program *compile.Program, globals map[string]eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.CompiledProgramBuilder, TMetadata], error) {
 	referencedGlobals := getGlobalsReferencedByFunctions(program)
 	var globalsKeys []string
 	globalsValuesBuilder := NewListBuilder[TReference, TMetadata](options)
@@ -60,7 +58,7 @@ func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadat
 	for _, name := range slices.Sorted(maps.Keys(globals)) {
 		identifier, err := pg_label.NewStarlarkIdentifier(name)
 		if err != nil {
-			return model_core.PatchedMessage[*model_starlark_pb.CompiledProgram, TMetadata]{}, err
+			return model_core.PatchedMessage[*model_starlark_pb.CompiledProgramBuilder, TMetadata]{}, err
 		}
 		var currentIdentifier *pg_label.CanonicalStarlarkIdentifier
 		if options.CurrentFilename != nil {
@@ -73,68 +71,65 @@ func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadat
 		if isNamedGlobal || isReferenced || identifier.IsPublic() {
 			encodedValue, err := EncodeValue(thread, value, nil, currentIdentifier, options)
 			if err != nil {
-				return model_core.PatchedMessage[*model_starlark_pb.CompiledProgram, TMetadata]{}, fmt.Errorf("global %#v: %w", name, err)
+				return model_core.PatchedMessage[*model_starlark_pb.CompiledProgramBuilder, TMetadata]{}, fmt.Errorf("global %#v: %w", name, err)
 			}
 			globalsKeys = append(globalsKeys, name)
 			if err := globalsValuesBuilder.PushChild(model_core.NewPatchedMessage(
-				model_starlark_pb.List_Element_builder{
-					Leaf: proto.ValueOrDefault(encodedValue.Message),
-				}.Build(),
+				NewListElementLeaf(encodedValue.Message),
 				encodedValue.Patcher,
 			)); err != nil {
-				return model_core.PatchedMessage[*model_starlark_pb.CompiledProgram, TMetadata]{}, err
+				return model_core.PatchedMessage[*model_starlark_pb.CompiledProgramBuilder, TMetadata]{}, err
 			}
 		}
 	}
 
 	globalsValues, err := globalsValuesBuilder.FinalizeList()
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.CompiledProgram, TMetadata]{}, err
+		return model_core.PatchedMessage[*model_starlark_pb.CompiledProgramBuilder, TMetadata]{}, err
 	}
 	functions, lines, err := encodeCompiledProgramFunctions(program, options)
 	if err != nil {
 		globalsValues.Discard()
-		return model_core.PatchedMessage[*model_starlark_pb.CompiledProgram, TMetadata]{}, err
+		return model_core.PatchedMessage[*model_starlark_pb.CompiledProgramBuilder, TMetadata]{}, err
 	}
 
 	return inlinedtree.Build(
-		inlinedtree.CandidateList[*model_starlark_pb.CompiledProgram, TMetadata]{
+		inlinedtree.CandidateList[*model_starlark_pb.CompiledProgramBuilder, TMetadata]{
 			// Fields that should always be inlined.
 			inlinedtree.AlwaysInline(
 				model_core.NewReferenceMessagePatcher[TMetadata](),
-				func(compiledProgram model_core.PatchedMessage[*model_starlark_pb.CompiledProgram, TMetadata]) {
+				func(compiledProgram model_core.PatchedMessage[*model_starlark_pb.CompiledProgramBuilder, TMetadata]) {
 					compiledProgram.Message.SetTopLevelFunctionLines(lines)
 				},
 			),
 			// Fields that can be stored externally if needed.
 			{
-				ExternalMessage: globalsValues.ToMarshaler(model_format.NewProtoList[model_starlark_pb.List_Element]()),
+				ExternalMessage: globalsValues.ToMarshaler(model_format.MessageListMarshaler[ListElement]{}),
 				Encoder:         options.ObjectEncoder,
 				ParentAppender: func(
-					compiledProgram model_core.PatchedMessage[*model_starlark_pb.CompiledProgram, TMetadata],
+					compiledProgram model_core.PatchedMessage[*model_starlark_pb.CompiledProgramBuilder, TMetadata],
 					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
 				) error {
 					values, err := btree.MaybeMergeNodes(
 						globalsValues.Message,
 						externalObject,
 						compiledProgram.Patcher,
-						btree.Capturing(options.Context, options.ObjectCapturer, ComputeListParentNode),
+						btree.Capturing(options.Context, options.ObjectCapturer, ComputeListElementParentNode),
 					)
 					if err != nil {
 						return err
 					}
-					compiledProgram.Message.SetGlobals(model_starlark_pb.Struct_Fields_builder{
-						Keys:   globalsKeys,
-						Values: values,
-					}.Build())
+					structFields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(globalsKeys)
+					AddListElements(values, structFields.AddValues)
+					compiledProgram.Message.SetGlobals(structFields.Build())
 					return nil
 				},
 			},
 			{
-				ExternalMessage: functions.ToMarshaler(model_format.NewProtoList[model_starlark_pb.CompiledProgram_FunctionEntry]()),
+				ExternalMessage: functions.ToMarshaler(model_format.MessageListMarshaler[compiledFunctionEntry]{}),
 				Encoder:         options.ObjectEncoder,
 				ParentAppender: func(
-					compiledProgram model_core.PatchedMessage[*model_starlark_pb.CompiledProgram, TMetadata],
+					compiledProgram model_core.PatchedMessage[*model_starlark_pb.CompiledProgramBuilder, TMetadata],
 					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
 				) error {
 					entries, err := btree.MaybeMergeNodes(
@@ -146,7 +141,9 @@ func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadat
 					if err != nil {
 						return err
 					}
-					compiledProgram.Message.SetFunctions(entries)
+					for _, entry := range entries {
+						compiledProgram.Message.AddFunctions(entry.CompiledProgram_FunctionEntryBuilder.Build())
+					}
 					return nil
 				},
 			},
@@ -155,31 +152,33 @@ func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadat
 	)
 }
 
-// computeFunctionEntryParentNode generates a parent node of the B-tree
-// containing the code of the functions in a program.
+// compiledFunctionEntry carries the first name and function count needed
+// to build a parent without decoding the serialized children.
+type compiledFunctionEntry struct {
+	*model_starlark_pb.CompiledProgram_FunctionEntryBuilder
+	firstName *model_starlark_pb.Function_NameBuilder
+	count     uint32
+}
+
 func computeFunctionEntryParentNode[TMetadata model_core.ReferenceMetadata](
 	createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]],
-	childNodes model_core.Message[[]*model_starlark_pb.CompiledProgram_FunctionEntry, object.LocalReference],
-) model_core.PatchedMessage[*model_starlark_pb.CompiledProgram_FunctionEntry, TMetadata] {
-	var firstName *model_starlark_pb.Function_Name
-	switch childNodes.Message[0].WhichLevel() {
-	case model_starlark_pb.CompiledProgram_FunctionEntry_Leaf_case:
-		firstName = childNodes.Message[0].GetLeaf().GetName()
-	case model_starlark_pb.CompiledProgram_FunctionEntry_Parent_case:
-		firstName = childNodes.Message[0].GetParent().GetFirstName()
-	}
-	functionCount := uint32(0)
+	childNodes model_core.Message[[]compiledFunctionEntry, object.LocalReference],
+) model_core.PatchedMessage[compiledFunctionEntry, TMetadata] {
+	firstName := childNodes.Message[0].firstName
+	var count uint32
 	for _, childNode := range childNodes.Message {
-		functionCount += uint32(getFunctionEntryCount(childNode))
+		count += childNode.count
 	}
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_starlark_pb.CompiledProgram_FunctionEntry {
-		return model_starlark_pb.CompiledProgram_FunctionEntry_builder{
-			Parent: model_starlark_pb.CompiledProgram_FunctionEntry_Parent_builder{
-				Reference:     patcher.AddDecodableReference(createdObject),
-				FirstName:     firstName,
-				FunctionCount: functionCount,
-			}.Build(),
-		}.Build()
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) compiledFunctionEntry {
+		return compiledFunctionEntry{
+			CompiledProgram_FunctionEntryBuilder: (&model_starlark_pb.CompiledProgram_FunctionEntryBuilder{}).
+				SetParent((&model_starlark_pb.CompiledProgram_FunctionEntry_ParentBuilder{}).
+					SetReference(patcher.AddDecodableReference(createdObject).Build()).
+					SetFirstName(firstName.Build()).
+					SetFunctionCount(count).Build()),
+			firstName: firstName,
+			count:     count,
+		}
 	})
 }
 
@@ -188,11 +187,11 @@ func computeFunctionEntryParentNode[TMetadata model_core.ReferenceMetadata](
 // Nested functions are stored as part of the top-level function
 // containing them. It also returns the lines at which the functions
 // are declared, in the same order as the B-tree.
-func encodeCompiledProgramFunctions[TReference any, TMetadata model_core.ReferenceMetadata](program *compile.Program, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[[]*model_starlark_pb.CompiledProgram_FunctionEntry, TMetadata], []uint32, error) {
+func encodeCompiledProgramFunctions[TReference any, TMetadata model_core.ReferenceMetadata](program *compile.Program, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[[]compiledFunctionEntry, TMetadata], []uint32, error) {
 	treeBuilder := newBTreeBuilder(
 		options,
-		/* isParent = */ func(entry *model_starlark_pb.CompiledProgram_FunctionEntry) bool {
-			return entry.GetParent() != nil
+		/* isParent = */ func(entry compiledFunctionEntry) bool {
+			return entry.HasParent()
 		},
 		/* parentNodeComputer = */ btree.Capturing(options.Context, options.ObjectCapturer, computeFunctionEntryParentNode),
 	)
@@ -218,20 +217,25 @@ func encodeCompiledProgramFunctions[TReference any, TMetadata model_core.Referen
 		lines = append(lines, uint32(f.funcode.Pos.Line))
 		encodedFuncode, err := encodeFuncode(f.funcode)
 		if err != nil {
-			return model_core.PatchedMessage[[]*model_starlark_pb.CompiledProgram_FunctionEntry, TMetadata]{}, nil, fmt.Errorf("function %#v: %w", f.funcode.Name, err)
+			return model_core.PatchedMessage[[]compiledFunctionEntry, TMetadata]{}, nil, fmt.Errorf("function %#v: %w", f.funcode.Name, err)
 		}
-		if err := treeBuilder.PushChild(model_core.NewSimplePatchedMessage[TMetadata](model_starlark_pb.CompiledProgram_FunctionEntry_builder{
-			Leaf: model_starlark_pb.CompiledProgram_FunctionEntry_Leaf_builder{
-				Name: encodeFunctionName(f.name),
-				Code: encodedFuncode,
-			}.Build(),
-		}.Build())); err != nil {
-			return model_core.PatchedMessage[[]*model_starlark_pb.CompiledProgram_FunctionEntry, TMetadata]{}, nil, err
+		name := encodeFunctionName(f.name)
+		if err := treeBuilder.PushChild(model_core.NewSimplePatchedMessage[TMetadata](
+			compiledFunctionEntry{
+				CompiledProgram_FunctionEntryBuilder: (&model_starlark_pb.CompiledProgram_FunctionEntryBuilder{}).
+					SetLeaf((&model_starlark_pb.CompiledProgram_FunctionEntry_LeafBuilder{}).
+						SetName(name.Build()).
+						SetCode(encodedFuncode.Build()).Build()),
+				firstName: name,
+				count:     1,
+			},
+		)); err != nil {
+			return model_core.PatchedMessage[[]compiledFunctionEntry, TMetadata]{}, nil, err
 		}
 	}
 	functions, err := treeBuilder.FinalizeList()
 	if err != nil {
-		return model_core.PatchedMessage[[]*model_starlark_pb.CompiledProgram_FunctionEntry, TMetadata]{}, nil, err
+		return model_core.PatchedMessage[[]compiledFunctionEntry, TMetadata]{}, nil, err
 	}
 	return functions, lines, nil
 }
@@ -239,7 +243,7 @@ func encodeCompiledProgramFunctions[TReference any, TMetadata model_core.Referen
 // DecodeGlobals decodes all of the globals declared in a .bzl file that
 // was previously compiled and written to storage. As decoding is lazy,
 // this does not read the contents of the globals.
-func DecodeGlobals[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, encodedGlobals model_core.Message[*model_starlark_pb.Struct_Fields, TReference], currentFilename pg_label.CanonicalLabel) (map[string]eval.Value, error) {
+func DecodeGlobals[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, encodedGlobals model_core.Message[model_starlark_pb.Struct_FieldsView, TReference], currentFilename pg_label.CanonicalLabel) (map[string]eval.Value, error) {
 	options, err := getValueDecodingOptions[TReference](thread)
 	if err != nil {
 		return nil, err
@@ -248,7 +252,7 @@ func DecodeGlobals[TReference object.BasicReference, TMetadata model_core.Refere
 	var errIter error
 	for key, encodedValue := range AllStructFields(
 		thread.Context(),
-		options.Readers.List,
+		options.Readers.ListView,
 		encodedGlobals,
 		&errIter,
 	) {
@@ -271,55 +275,59 @@ func DecodeGlobals[TReference object.BasicReference, TMetadata model_core.Refere
 
 // DecodeAttrType extracts the type of a rule attribute from a rule
 // attribute's Protobuf message.
-func DecodeAttrType[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](attr model_core.Message[*model_starlark_pb.Attr, TReference]) (AttrType[TReference, TMetadata], error) {
-	switch attr.Message.WhichType() {
+func DecodeAttrType[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](attr model_core.Message[model_starlark_pb.AttrView, TReference]) (AttrType[TReference, TMetadata], error) {
+	switch v := attr.Message; v.WhichType() {
 	case model_starlark_pb.Attr_Bool_case:
 		return NewBoolAttrType[TReference, TMetadata](), nil
 	case model_starlark_pb.Attr_Int_case:
-		return NewIntAttrType[TReference, TMetadata](attr.Message.GetInt().GetValues()), nil
+		return NewIntAttrType[TReference, TMetadata](v.GetInt().GetValues()), nil
 	case model_starlark_pb.Attr_IntList_case:
-		return NewIntListAttrType[TReference, TMetadata](attr.Message.GetIntList().GetListOptions().GetAllowEmpty()), nil
+		return NewIntListAttrType[TReference, TMetadata](v.GetIntList().GetListOptions().GetAllowEmpty()), nil
 	case model_starlark_pb.Attr_Label_case:
-		valueOptions, err := DecodeLabelOptions[TReference, TMetadata](model_core.Nested(attr, attr.Message.GetLabel().GetValueOptions()))
+		label := v.GetLabel()
+		valueOptions, err := DecodeLabelOptions[TReference, TMetadata](model_core.Nested(attr, label.GetValueOptions()))
 		if err != nil {
 			return nil, fmt.Errorf("value options: %w", err)
 		}
 		return NewLabelAttrType[TReference, TMetadata](
-			attr.Message.GetLabel().GetAllowNone(),
-			attr.Message.GetLabel().GetAllowSingleFile(),
-			attr.Message.GetLabel().GetExecutable(),
+			label.GetAllowNone(),
+			label.GetAllowSingleFile(),
+			label.GetExecutable(),
 			valueOptions,
 		), nil
 	case model_starlark_pb.Attr_LabelKeyedStringDict_case:
-		dictKeyOptions, err := DecodeLabelOptions[TReference, TMetadata](model_core.Nested(attr, attr.Message.GetLabelKeyedStringDict().GetDictKeyOptions()))
+		labelKeyedStringDict := v.GetLabelKeyedStringDict()
+		dictKeyOptions, err := DecodeLabelOptions[TReference, TMetadata](model_core.Nested(attr, labelKeyedStringDict.GetDictKeyOptions()))
 		if err != nil {
 			return nil, fmt.Errorf("dict key options: %w", err)
 		}
-		return NewLabelKeyedStringDictAttrType[TReference, TMetadata](attr.Message.GetLabelKeyedStringDict().GetDictOptions().GetAllowEmpty(), dictKeyOptions), nil
+		return NewLabelKeyedStringDictAttrType[TReference, TMetadata](labelKeyedStringDict.GetDictOptions().GetAllowEmpty(), dictKeyOptions), nil
 	case model_starlark_pb.Attr_LabelList_case:
-		listValueOptions, err := DecodeLabelOptions[TReference, TMetadata](model_core.Nested(attr, attr.Message.GetLabelList().GetListValueOptions()))
+		labelList := v.GetLabelList()
+		listValueOptions, err := DecodeLabelOptions[TReference, TMetadata](model_core.Nested(attr, labelList.GetListValueOptions()))
 		if err != nil {
 			return nil, fmt.Errorf("list value options: %w", err)
 		}
-		return NewLabelListAttrType[TReference, TMetadata](attr.Message.GetLabelList().GetListOptions().GetAllowEmpty(), listValueOptions), nil
+		return NewLabelListAttrType[TReference, TMetadata](labelList.GetListOptions().GetAllowEmpty(), listValueOptions), nil
 	case model_starlark_pb.Attr_Output_case:
-		return NewOutputAttrType[TReference, TMetadata](attr.Message.GetOutput().GetFilenameTemplate()), nil
+		return NewOutputAttrType[TReference, TMetadata](v.GetOutput().GetFilenameTemplate()), nil
 	case model_starlark_pb.Attr_OutputList_case:
-		return NewOutputListAttrType[TReference, TMetadata](attr.Message.GetOutputList().GetListOptions().GetAllowEmpty()), nil
+		return NewOutputListAttrType[TReference, TMetadata](v.GetOutputList().GetListOptions().GetAllowEmpty()), nil
 	case model_starlark_pb.Attr_String__case:
-		return NewStringAttrType[TReference, TMetadata](attr.Message.GetString().GetValues()), nil
+		return NewStringAttrType[TReference, TMetadata](v.GetString_().GetValues()), nil
 	case model_starlark_pb.Attr_StringDict_case:
-		return NewStringDictAttrType[TReference, TMetadata](attr.Message.GetStringDict().GetDictOptions().GetAllowEmpty()), nil
+		return NewStringDictAttrType[TReference, TMetadata](v.GetStringDict().GetDictOptions().GetAllowEmpty()), nil
 	case model_starlark_pb.Attr_StringKeyedLabelDict_case:
-		dictValueOptions, err := DecodeLabelOptions[TReference, TMetadata](model_core.Nested(attr, attr.Message.GetStringKeyedLabelDict().GetDictValueOptions()))
+		stringKeyedLabelDict := v.GetStringKeyedLabelDict()
+		dictValueOptions, err := DecodeLabelOptions[TReference, TMetadata](model_core.Nested(attr, stringKeyedLabelDict.GetDictValueOptions()))
 		if err != nil {
 			return nil, fmt.Errorf("dict value options: %w", err)
 		}
-		return NewStringKeyedLabelDictAttrType[TReference, TMetadata](attr.Message.GetStringKeyedLabelDict().GetDictOptions().GetAllowEmpty(), dictValueOptions), nil
+		return NewStringKeyedLabelDictAttrType[TReference, TMetadata](stringKeyedLabelDict.GetDictOptions().GetAllowEmpty(), dictValueOptions), nil
 	case model_starlark_pb.Attr_StringList_case:
-		return NewStringListAttrType[TReference, TMetadata](attr.Message.GetStringList().GetListOptions().GetAllowEmpty()), nil
+		return NewStringListAttrType[TReference, TMetadata](v.GetStringList().GetListOptions().GetAllowEmpty()), nil
 	case model_starlark_pb.Attr_StringListDict_case:
-		return NewStringListDictAttrType[TReference, TMetadata](attr.Message.GetStringListDict().GetDictOptions().GetAllowEmpty()), nil
+		return NewStringListDictAttrType[TReference, TMetadata](v.GetStringListDict().GetDictOptions().GetAllowEmpty()), nil
 	default:
 		return nil, errors.New("unknown attribute type")
 	}
@@ -327,7 +335,7 @@ func DecodeAttrType[TReference object.BasicReference, TMetadata model_core.Refer
 
 // DecodeBuildSettingType extracts the type of a build setting from a
 // build setting's Protobuf message.
-func DecodeBuildSettingType[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](buildSetting *model_starlark_pb.BuildSetting) (BuildSettingType[TReference, TMetadata], error) {
+func DecodeBuildSettingType[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](buildSetting model_starlark_pb.BuildSettingView) (BuildSettingType[TReference, TMetadata], error) {
 	switch buildSetting.WhichType() {
 	case model_starlark_pb.BuildSetting_Bool_case:
 		return NewBoolBuildSettingType[TReference, TMetadata](), nil
@@ -344,7 +352,7 @@ func DecodeBuildSettingType[TReference object.BasicReference, TMetadata model_co
 	}
 }
 
-func decodeBuildSetting[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](buildSetting *model_starlark_pb.BuildSetting) (*BuildSetting[TReference, TMetadata], error) {
+func decodeBuildSetting[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](buildSetting model_starlark_pb.BuildSettingView) (*BuildSetting[TReference, TMetadata], error) {
 	buildSettingType, err := DecodeBuildSettingType[TReference, TMetadata](buildSetting)
 	if err != nil {
 		return nil, err

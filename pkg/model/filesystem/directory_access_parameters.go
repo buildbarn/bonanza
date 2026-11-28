@@ -19,17 +19,15 @@ type DirectoryAccessParameters struct {
 	encoder model_encoding.DeterministicBinaryEncoder
 }
 
-// NewDirectoryAccessParametersFromProto creates an instance of
-// DirectoryAccessParameters that matches the configuration stored in a
-// Protobuf message. This, for example, permits a server to access files
-// that were uploaded by a client.
-func NewDirectoryAccessParametersFromProto(m *model_filesystem_pb.DirectoryAccessParameters, referenceFormat object.ReferenceFormat, binaryEncoderFactory model_encoding.BinaryEncoderFactory) (*DirectoryAccessParameters, error) {
-	if m == nil {
+// NewDirectoryAccessParameters validates the directory access parameters
+// and converts them to their native representation.
+func NewDirectoryAccessParameters(m model_filesystem_pb.DirectoryAccessParametersView, referenceFormat object.ReferenceFormat, binaryEncoderFactory model_encoding.BinaryEncoderFactory) (*DirectoryAccessParameters, error) {
+	if !m.IsSet() {
 		return nil, status.Error(codes.InvalidArgument, "No directory access parameters provided")
 	}
 
 	maximumObjectSizeBytes := uint32(referenceFormat.GetMaximumObjectSizeBytes())
-	encoder, err := binaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(m.GetEncoders(), maximumObjectSizeBytes)
+	encoder, err := binaryEncoderFactory.NewDeterministicBinaryEncoder(m.GetEncoders(), maximumObjectSizeBytes)
 	if err != nil {
 		return nil, util.StatusWrap(err, "Invalid encoder")
 	}

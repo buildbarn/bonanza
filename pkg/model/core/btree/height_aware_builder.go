@@ -1,12 +1,11 @@
 package btree
 
 import (
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
-
-	"google.golang.org/protobuf/proto"
 )
 
-type heightAwareBuilder[TNode proto.Message, TMetadata model_core.ReferenceMetadata] struct {
+type heightAwareBuilder[TNode protorecord.MessageBuilder, TMetadata model_core.ReferenceMetadata] struct {
 	chunkerFactory ChunkerFactory[TNode, TMetadata]
 	nodeMerger     NodeMerger[TNode, TMetadata]
 
@@ -21,7 +20,7 @@ type heightAwareBuilder[TNode proto.Message, TMetadata model_core.ReferenceMetad
 // implementation differs from that in that it stores leaves may be
 // stored at higher levels in the tree, depending on their own height.
 // This ensures that the overall height of the tree is minimized.
-func NewHeightAwareBuilder[TNode proto.Message, TMetadata model_core.ReferenceMetadata](chunkerFactory ChunkerFactory[TNode, TMetadata], nodeMerger NodeMerger[TNode, TMetadata]) Builder[TNode, TMetadata] {
+func NewHeightAwareBuilder[TNode protorecord.MessageBuilder, TMetadata model_core.ReferenceMetadata](chunkerFactory ChunkerFactory[TNode, TMetadata], nodeMerger NodeMerger[TNode, TMetadata]) Builder[TNode, TMetadata] {
 	return &heightAwareBuilder[TNode, TMetadata]{
 		chunkerFactory: chunkerFactory,
 		nodeMerger:     nodeMerger,

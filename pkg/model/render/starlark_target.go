@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark "bonanza.build/pkg/model/starlark"
@@ -40,11 +41,12 @@ func starlarkTargetCall(callee Doc, name string, arguments []starlarkTargetArgum
 	)
 }
 
-// renderSelectGroups renders the value of an attribute of a target,
-// consisting of a sequence of select() expressions whose values are
-// concatenated.
-func (sr *StarlarkRenderer) renderSelectGroups(groups model_core.Message[[]*model_starlark_pb.Select_Group, object.LocalReference]) Doc {
-	return sr.renderSelect(model_core.Nested(groups, model_starlark_pb.Select_builder{Groups: groups.Message}.Build()))
+func (sr *StarlarkRenderer) renderSelectGroupViews(groups model_core.Message[protorecord.Repeated[model_starlark_pb.Select_GroupView], object.LocalReference], operator string) Doc {
+	docs := make([]Doc, 0, groups.Message.Len())
+	for group := range groups.Message.Values() {
+		docs = append(docs, sr.renderSelectGroup(model_core.Nested(groups, group)))
+	}
+	return joinStarlarkSelectGroups(docs, operator)
 }
 
 // isEmptyListAttrValue returns true if the value of an attribute
@@ -52,17 +54,17 @@ func (sr *StarlarkRenderer) renderSelectGroups(groups model_core.Message[[]*mode
 // select() expression. This is used to omit attributes like
 // target_compatible_with, which are always set, but are empty in the
 // common case.
-func isEmptyListAttrValue(groups []*model_starlark_pb.Select_Group) bool {
-	for _, group := range groups {
-		if len(group.GetConditions()) > 0 {
+func isEmptyListAttrValue(groups protorecord.Repeated[model_starlark_pb.Select_GroupView]) bool {
+	for group := range groups.Values() {
+		if !group.GetConditions().IsEmpty() {
 			return false
 		}
 		noMatch := group.GetNoMatchValue()
-		if noMatch == nil {
+		if !noMatch.IsSet() {
 			return false
 		}
 		list := noMatch.GetList()
-		if list == nil || len(list.GetElements()) > 0 {
+		if !list.IsSet() || !list.GetElements().IsEmpty() {
 			return false
 		}
 	}
@@ -73,18 +75,15 @@ func isEmptyListAttrValue(groups []*model_starlark_pb.Select_Group) bool {
 // a single int that is not wrapped in a select() expression, having a
 // given value. This is used to omit attributes like shard_count, which
 // are always set, but have a default value in the common case.
-func isIntAttrValue(groups []*model_starlark_pb.Select_Group, expected int64) bool {
-	if len(groups) != 1 || len(groups[0].GetConditions()) > 0 {
+func isIntAttrValue(groups protorecord.Repeated[model_starlark_pb.Select_GroupView], expected int64) bool {
+	if groups.Len() != 1 || !groups.At(0).GetConditions().IsEmpty() {
 		return false
 	}
-	noMatch := groups[0].GetNoMatchValue()
-	if noMatch == nil {
+	defaultValue := groups.At(0).GetNoMatchValue()
+	if defaultValue.WhichKind() != model_starlark_pb.Value_Int_case {
 		return false
 	}
-	if !noMatch.HasInt() {
-		return false
-	}
-	value := model_starlark.DecodeInt(noMatch.GetInt())
+	value := model_starlark.DecodeInt(defaultValue.GetInt())
 	return value.IsInt64() && value.Int64() == expected
 }
 
@@ -93,30 +92,25 @@ func isIntAttrValue(groups []*model_starlark_pb.Select_Group, expected int64) bo
 // store the values of public attributes, their names need to be
 // provided separately, in the order in which they are declared by the
 // rule.
-func (sr *StarlarkRenderer) renderRuleTargetArguments(ruleTarget model_core.Message[*model_starlark_pb.RuleTarget, object.LocalReference], publicAttrNames []string) []starlarkTargetArgument {
+func (sr *StarlarkRenderer) renderRuleTargetArguments(ruleTarget model_core.Message[model_starlark_pb.RuleTargetView, object.LocalReference], publicAttrNames []string) []starlarkTargetArgument {
 	publicAttrValues := ruleTarget.Message.GetPublicAttrValues()
-	if len(publicAttrValues) != len(publicAttrNames) {
+	if publicAttrValues.Len() != len(publicAttrNames) {
 		return []starlarkTargetArgument{{
 			name:  "public_attrs",
-			value: starlarkErrorf("Rule target has %d public attr values, while %d public attr names were provided", len(publicAttrValues), len(publicAttrNames)),
+			value: starlarkErrorf("Rule target has %d public attr values, while %d public attr names were provided", publicAttrValues.Len(), len(publicAttrNames)),
 		}}
 	}
 
 	var arguments []starlarkTargetArgument
-	for i, publicAttrValue := range publicAttrValues {
+	for i, publicAttrValue := range publicAttrValues.All() {
 		valueParts := publicAttrValue.GetValueParts()
-		if len(valueParts) == 1 && len(valueParts[0].GetConditions()) == 0 {
-			if noMatch := valueParts[0].GetNoMatchValue(); noMatch != nil {
-				if noMatch.GetNone() != nil {
-					// No value provided, meaning the
-					// default value is used.
-					continue
-				}
-			}
+		if valueParts.Len() == 1 && valueParts.At(0).GetConditions().IsEmpty() &&
+			valueParts.At(0).GetNoMatchValue().WhichKind() == model_starlark_pb.Value_None_case {
+			continue
 		}
 		arguments = append(arguments, starlarkTargetArgument{
 			name:  publicAttrNames[i],
-			value: sr.renderSelectGroups(model_core.Nested(ruleTarget, valueParts)),
+			value: sr.renderSelectGroupViews(model_core.Nested(ruleTarget, valueParts), "+"),
 		})
 	}
 
@@ -136,22 +130,22 @@ func (sr *StarlarkRenderer) renderRuleTargetArguments(ruleTarget model_core.Mess
 	if l := ruleTarget.Message.GetTargetCompatibleWith(); !isEmptyListAttrValue(l) {
 		arguments = append(arguments, starlarkTargetArgument{
 			name:  "target_compatible_with",
-			value: sr.renderSelectGroups(model_core.Nested(ruleTarget, l)),
+			value: sr.renderSelectGroupViews(model_core.Nested(ruleTarget, l), "+"),
 		})
 	}
-	if v := ruleTarget.Message.GetBuildSetting().GetDefault(); v != nil {
+	if v := ruleTarget.Message.GetBuildSetting().GetDefault(); v.IsSet() {
 		arguments = append(arguments, starlarkTargetArgument{
 			name:  "build_setting_default",
-			value: sr.renderValue(model_core.Nested(ruleTarget, v)),
+			value: sr.ValueView(model_core.Nested(ruleTarget, v)),
 		})
 	}
-	if v := ruleTarget.Message.GetBuildSetting().GetOnLeaveScope(); v != nil {
+	if v := ruleTarget.Message.GetBuildSetting().GetOnLeaveScope(); v.IsSet() {
 		arguments = append(arguments, starlarkTargetArgument{
 			name:  "on_leave_scope",
-			value: sr.renderValue(model_core.Nested(ruleTarget, v)),
+			value: sr.ValueView(model_core.Nested(ruleTarget, v)),
 		})
 	}
-	if v := ruleTarget.Message.GetBuildSetting(); v != nil && !isDefaultBuildSettingScope(v.GetScope()) {
+	if v := ruleTarget.Message.GetBuildSetting(); v.IsSet() && !isDefaultBuildSettingScope(v.GetScope()) {
 		arguments = append(arguments, starlarkTargetArgument{
 			name:  "scope",
 			value: renderBuildSettingScope(v.GetScope()),
@@ -160,11 +154,11 @@ func (sr *StarlarkRenderer) renderRuleTargetArguments(ruleTarget model_core.Mess
 
 	// Attributes that are common to all tests. Only render the ones
 	// whose values differ from the defaults.
-	if test := ruleTarget.Message.GetTest(); test != nil {
+	if test := ruleTarget.Message.GetTest(); test.IsSet() {
 		if l := test.GetArgs(); !isEmptyListAttrValue(l) {
 			arguments = append(arguments, starlarkTargetArgument{
 				name:  "args",
-				value: sr.renderSelectGroups(model_core.Nested(ruleTarget, l)),
+				value: sr.renderSelectGroupViews(model_core.Nested(ruleTarget, l), "+"),
 			})
 		}
 		if test.GetFlaky() {
@@ -182,7 +176,7 @@ func (sr *StarlarkRenderer) renderRuleTargetArguments(ruleTarget model_core.Mess
 		if l := test.GetShardCount(); !isIntAttrValue(l, 1) {
 			arguments = append(arguments, starlarkTargetArgument{
 				name:  "shard_count",
-				value: sr.renderSelectGroups(model_core.Nested(ruleTarget, l)),
+				value: sr.renderSelectGroupViews(model_core.Nested(ruleTarget, l), "+"),
 			})
 		}
 		if test.GetSize() != model_starlark_pb.TestSize_MEDIUM {
@@ -201,8 +195,8 @@ func (sr *StarlarkRenderer) renderRuleTargetArguments(ruleTarget model_core.Mess
 	return arguments
 }
 
-// Target renders the definition of a target in the form in which it
-// would be declared in a BUILD file, as done by "bazel query
+// TargetView renders the definition of a target in the form in which
+// it would be declared in a BUILD file, as done by "bazel query
 // --output=build". Only attributes whose values have been provided
 // explicitly are rendered. Targets that are not declared by calling a
 // function, such as source files, are rendered as comments.
@@ -210,7 +204,7 @@ func (sr *StarlarkRenderer) renderRuleTargetArguments(ruleTarget model_core.Mess
 // For rule targets, the names of the public attributes of the rule
 // need to be provided, in the order in which they are declared by the
 // rule.
-func (sr *StarlarkRenderer) Target(targetLabel label.CanonicalLabel, definition model_core.Message[*model_starlark_pb.Target_Definition, object.LocalReference], publicAttrNames []string) Doc {
+func (sr *StarlarkRenderer) TargetView(targetLabel label.CanonicalLabel, definition model_core.Message[model_starlark_pb.Target_DefinitionView, object.LocalReference], publicAttrNames []string) Doc {
 	name := targetLabel.GetTargetName().String()
 	switch definition.Message.WhichKind() {
 	case model_starlark_pb.Target_Definition_Alias_case:
@@ -275,10 +269,10 @@ func (sr *StarlarkRenderer) Target(targetLabel label.CanonicalLabel, definition 
 				value: starlarkStringList(l),
 			})
 		}
-		if l := definition.Message.GetTestSuite().GetTests(); len(l) > 0 {
+		if l := definition.Message.GetTestSuite().GetTests(); !l.IsEmpty() {
 			arguments = append(arguments, starlarkTargetArgument{
 				name:  "tests",
-				value: sr.renderTestSuiteTests(model_core.Nested(definition, l)),
+				value: sr.renderTestSuiteTestViews(model_core.Nested(definition, l)),
 			})
 		}
 		return starlarkTargetCall(starlarkCallee("test_suite", ""), name, arguments)
@@ -289,7 +283,7 @@ func (sr *StarlarkRenderer) Target(targetLabel label.CanonicalLabel, definition 
 
 // renderBuildSettingScope renders the value of the "scope" attribute
 // of a build setting.
-func renderBuildSettingScope(scope *model_starlark_pb.BuildSettingScope) Doc {
+func renderBuildSettingScope(scope model_starlark_pb.BuildSettingScopeView) Doc {
 	scopeStr, err := model_starlark.FormatBuildSettingScope(scope)
 	if err != nil {
 		return starlarkErrorf("%s", err)
@@ -300,6 +294,6 @@ func renderBuildSettingScope(scope *model_starlark_pb.BuildSettingScope) Doc {
 // isDefaultBuildSettingScope returns true if the scope of a build
 // setting is equal to the default value of the "scope" attribute, and
 // can therefore be omitted.
-func isDefaultBuildSettingScope(scope *model_starlark_pb.BuildSettingScope) bool {
-	return scope.GetTarget() != nil
+func isDefaultBuildSettingScope(scope model_starlark_pb.BuildSettingScopeView) bool {
+	return scope.WhichKind() == model_starlark_pb.BuildSettingScope_Target_case
 }

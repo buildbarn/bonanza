@@ -8,13 +8,12 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 )
 
-func (baseComputer[TReference, TMetadata]) ComputeRootModuleValue(ctx context.Context, key *model_analysis_pb.RootModule_Key, e RootModuleEnvironment[TReference, TMetadata]) (PatchedRootModuleValue[TMetadata], error) {
-	buildSpecification := e.GetBuildSpecificationValue(&model_analysis_pb.BuildSpecification_Key{})
+func (baseComputer[TReference, TMetadata]) ComputeRootModuleValue(ctx context.Context, key model_analysis_pb.RootModule_KeyView, e RootModuleEnvironment[TReference, TMetadata]) (PatchedRootModuleValue[TMetadata], error) {
+	buildSpecification := e.GetBuildSpecificationValue(&model_analysis_pb.BuildSpecification_KeyBuilder{})
 	if !buildSpecification.IsSet() {
 		return PatchedRootModuleValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.RootModule_Value_builder{
-		RootModuleName:                  buildSpecification.Message.GetRootModuleName(),
-		IgnoreRootModuleDevDependencies: buildSpecification.Message.GetIgnoreRootModuleDevDependencies(),
-	}.Build()), nil
+	return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.RootModule_ValueBuilder{}).
+		SetRootModuleName(buildSpecification.Message.GetRootModuleName()).
+		SetIgnoreRootModuleDevDependencies(buildSpecification.Message.GetIgnoreRootModuleDevDependencies())), nil
 }

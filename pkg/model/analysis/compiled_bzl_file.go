@@ -7,19 +7,20 @@ import (
 	"maps"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
+	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_format_pb "bonanza.build/pkg/proto/model/format"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/starlark/resolve"
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // getReferenceEqualIdentifierGenerator creates an identifier generator
@@ -29,12 +30,25 @@ import (
 // use a deterministic process. We therefore hand out these identifiers
 // sequentially, using a cryptographic hash of the current key as the
 // initial offset.
-func (c *baseComputer[TReference, TMetadata]) getReferenceEqualIdentifierGenerator(key model_core.Message[proto.Message, TReference]) (model_starlark.ReferenceEqualIdentifierGenerator, error) {
-	topLevelKey, _ := model_core.Patch(c.discardingObjectCapturer, key).SortAndSetReferences()
-	anyKey, err := model_core.MarshalTopLevelAny(topLevelKey)
-	if err != nil {
-		return nil, fmt.Errorf("failed to marshal key for creating an identifier generator for reference equal values: %w", err)
-	}
+func (c *baseComputer[TReference, TMetadata]) getReferenceEqualIdentifierGenerator(key model_core.Message[model_analysis_pb.ConfiguredTarget_KeyView, TReference]) (model_starlark.ReferenceEqualIdentifierGenerator, error) {
+	patchedKey := model_core.Patch(c.discardingObjectCapturer, key)
+	topLevelKey, _ := model_core.SortAndSetReferences(model_core.NewPatchedMessage(
+		model_core.NewTopLevelAny(string(keyMessageNameConfiguredTarget), patchedKey.Message),
+		patchedKey.Patcher,
+	))
+	return c.newReferenceEqualIdentifierGenerator(topLevelKey)
+}
+
+func (c *baseComputer[TReference, TMetadata]) getReferenceEqualIdentifierGeneratorForKey(typeName string, data []byte) (model_starlark.ReferenceEqualIdentifierGenerator, error) {
+	return c.newReferenceEqualIdentifierGenerator(model_core.NewSimpleTopLevelMessage[object.LocalReference](
+		protorecord.ToView((&model_core_pb.TopLevelAnyBuilder{}).
+			SetFormat((&model_format_pb.FormatBuilder{}).SetProtoTypeName(typeName).Build()).
+			SetValue(data).
+			Build()),
+	))
+}
+
+func (c *baseComputer[TReference, TMetadata]) newReferenceEqualIdentifierGenerator(anyKey model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference]) (model_starlark.ReferenceEqualIdentifierGenerator, error) {
 	keyReference, err := model_core.ComputeTopLevelMessageReference(anyKey, c.referenceFormat)
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal key for creating an identifier generator for reference equal values: %w", err)
@@ -55,7 +69,7 @@ func (c *baseComputer[TReference, TMetadata]) getReferenceEqualIdentifierGenerat
 	}, nil
 }
 
-func (c *baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileValue(ctx context.Context, key *model_analysis_pb.CompiledBzlFile_Key, e CompiledBzlFileEnvironment[TReference, TMetadata]) (PatchedCompiledBzlFileValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileValue(ctx context.Context, key model_analysis_pb.CompiledBzlFile_KeyView, e CompiledBzlFileEnvironment[TReference, TMetadata]) (PatchedCompiledBzlFileValue[TMetadata], error) {
 	starlarkValueEncoders, gotStarlarkValueEncoders := getStarlarkValueEncoders(e)
 
 	valueEncodingOptionsFactory, err := c.newValueEncodingOptionsFactory(e, starlarkValueEncoders)
@@ -79,11 +93,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileValue(ctx co
 		return PatchedCompiledBzlFileValue[TMetadata]{}, err
 	}
 
-	bzlFileProperties := e.GetFilePropertiesValue(model_analysis_pb.FileProperties_Key_builder{
-		CanonicalRepo: canonicalRepo.String(),
-		Path:          canonicalLabel.GetRepoRelativePath(),
-	}.Build())
-	fileReader, gotFileReader := e.GetFileAccessParametersObject(&model_analysis_pb.FileAccessParameters_Key{})
+	bzlFileProperties := e.GetFilePropertiesValue((&model_analysis_pb.FileProperties_KeyBuilder{}).
+		SetCanonicalRepo(canonicalRepo.String()).
+		SetPath(canonicalLabel.GetRepoRelativePath()))
+	fileReader, gotFileReader := e.GetFileAccessParametersObject(&model_analysis_pb.FileAccessParameters_KeyBuilder{})
 	bzlFileBuiltins, bzlFileBuiltinsErr := c.getBzlFileBuiltins(thread, e, valueReaders, key.GetBuiltinsModuleNames())
 	if !bzlFileProperties.IsSet() || !gotFileReader {
 		return PatchedCompiledBzlFileValue[TMetadata]{}, evaluation.ErrMissingDependency
@@ -93,11 +106,11 @@ func (c *baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileValue(ctx co
 	}
 
 	exists := bzlFileProperties.Message.GetExists()
-	if exists == nil {
+	if !exists.IsSet() {
 		return PatchedCompiledBzlFileValue[TMetadata]{}, fmt.Errorf("file %#v does not exist", canonicalLabel.String())
 	}
-	buildFileContentsEntry, err := model_filesystem.NewFileContentsEntryFromProto(
-		model_core.Nested(bzlFileProperties, exists.GetContents()),
+	buildFileContentsEntry, err := model_filesystem.NewFileContentsEntry(
+		model_core.Nested(bzlFileProperties, bzlFileProperties.Message.GetExists().GetContents()),
 	)
 	if err != nil {
 		return PatchedCompiledBzlFileValue[TMetadata]{}, fmt.Errorf("invalid file contents: %w", err)
@@ -112,7 +125,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileValue(ctx co
 		return PatchedCompiledBzlFileValue[TMetadata]{}, err
 	}
 
-	identifierGenerator, err := c.getReferenceEqualIdentifierGenerator(model_core.NewSimpleMessage[TReference](proto.Message(key)))
+	identifierGenerator, err := c.getReferenceEqualIdentifierGeneratorForKey(string(keyMessageNameCompiledBzlFile), key.Raw())
 	if err != nil {
 		return PatchedCompiledBzlFileValue[TMetadata]{}, err
 	}
@@ -124,18 +137,17 @@ func (c *baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileValue(ctx co
 	}
 	globals := module.Globals()
 
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.CompiledBzlFile_Value, error) {
-		compiledProgram, err := model_starlark.EncodeCompiledProgram(thread, program, globals, valueEncodingOptionsFactory.newValueEncodingOptions(ctx, &canonicalLabel))
-		if err != nil {
-			return nil, err
-		}
-		return model_analysis_pb.CompiledBzlFile_Value_builder{
-			CompiledProgram: compiledProgram.Merge(patcher),
-		}.Build(), nil
-	})
+	compiledProgram, err := model_starlark.EncodeCompiledProgram(thread, program, globals, valueEncodingOptionsFactory.newValueEncodingOptions(ctx, &canonicalLabel))
+	if err != nil {
+		return PatchedCompiledBzlFileValue[TMetadata]{}, err
+	}
+	return model_core.NewPatchedMessage(
+		(&model_analysis_pb.CompiledBzlFile_ValueBuilder{}).SetCompiledProgram(compiledProgram.Message.Build()),
+		compiledProgram.Patcher,
+	), nil
 }
 
-func (*baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileGlobalValue(ctx context.Context, key *model_analysis_pb.CompiledBzlFileGlobal_Key, e CompiledBzlFileGlobalEnvironment[TReference, TMetadata]) (PatchedCompiledBzlFileGlobalValue[TMetadata], error) {
+func (*baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileGlobalValue(ctx context.Context, key model_analysis_pb.CompiledBzlFileGlobal_KeyView, e CompiledBzlFileGlobalEnvironment[TReference, TMetadata]) (PatchedCompiledBzlFileGlobalValue[TMetadata], error) {
 	valueReaders, gotValueReaders := getStarlarkValueReaders(e)
 
 	identifier, err := label.NewCanonicalStarlarkIdentifier(key.GetIdentifier())
@@ -143,22 +155,21 @@ func (*baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileGlobalValue(ct
 		return PatchedCompiledBzlFileGlobalValue[TMetadata]{}, fmt.Errorf("invalid identifier: %w", err)
 	}
 
-	allBuiltinsModulesNames := e.GetBuiltinsModuleNamesValue(&model_analysis_pb.BuiltinsModuleNames_Key{})
+	allBuiltinsModulesNames := e.GetBuiltinsModuleNamesValue(&model_analysis_pb.BuiltinsModuleNames_KeyBuilder{})
 	if !allBuiltinsModulesNames.IsSet() || !gotValueReaders {
 		return PatchedCompiledBzlFileGlobalValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	compiledBzlFile := e.GetCompiledBzlFileValue(model_analysis_pb.CompiledBzlFile_Key_builder{
-		Label:               identifier.GetCanonicalLabel().String(),
-		BuiltinsModuleNames: allBuiltinsModulesNames.Message.GetBuiltinsModuleNames(),
-	}.Build())
+	compiledBzlFile := e.GetCompiledBzlFileValue((&model_analysis_pb.CompiledBzlFile_KeyBuilder{}).
+		SetLabel(identifier.GetCanonicalLabel().String()).
+		SetBuiltinsModuleNames(allBuiltinsModulesNames.Message.GetBuiltinsModuleNames()))
 	if !compiledBzlFile.IsSet() {
 		return PatchedCompiledBzlFileGlobalValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
 	global, err := model_starlark.GetStructFieldValue(
 		ctx,
-		valueReaders.List,
+		valueReaders.ListView,
 		model_core.Nested(compiledBzlFile, compiledBzlFile.Message.GetCompiledProgram().GetGlobals()),
 		identifier.GetStarlarkIdentifier().String(),
 	)
@@ -166,12 +177,13 @@ func (*baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileGlobalValue(ct
 		return PatchedCompiledBzlFileGlobalValue[TMetadata]{}, err
 	}
 
-	patchedGlobal := model_core.Patch(e, global)
+	// Copy the value of the global as is, without unmarshaling it.
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 	return model_core.NewPatchedMessage(
-		model_analysis_pb.CompiledBzlFileGlobal_Value_builder{
-			Global: patchedGlobal.Message,
-		}.Build(),
-		patchedGlobal.Patcher,
+		(&model_analysis_pb.CompiledBzlFileGlobal_ValueBuilder{}).SetGlobal(
+			model_core.EmbedView(patcher, global, model_core.NewExistingObjectMetadataCreator(global.OutgoingReferences, e)),
+		),
+		patcher,
 	), nil
 }
 

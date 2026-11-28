@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -20,49 +21,47 @@ import (
 
 // getRuleDefinition looks up the definition of a rule, given its
 // Starlark identifier.
-func getRuleDefinition[TReference any](e CompiledBzlFileGlobalValueGetter[TReference], ruleIdentifier label.CanonicalStarlarkIdentifier) (model_core.Message[*model_starlark_pb.Rule_Definition, TReference], error) {
+func getRuleDefinition[TReference any](e CompiledBzlFileGlobalValueGetter[TReference], ruleIdentifier label.CanonicalStarlarkIdentifier) (model_core.Message[model_starlark_pb.Rule_DefinitionView, TReference], error) {
 	ruleIdentifierStr := ruleIdentifier.String()
-	ruleValue := e.GetCompiledBzlFileGlobalValue(model_analysis_pb.CompiledBzlFileGlobal_Key_builder{
-		Identifier: ruleIdentifierStr,
-	}.Build())
+	ruleValue := e.GetCompiledBzlFileGlobalValue((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).
+		SetIdentifier(ruleIdentifierStr))
 	if !ruleValue.IsSet() {
-		return model_core.Message[*model_starlark_pb.Rule_Definition, TReference]{}, evaluation.ErrMissingDependency
+		return model_core.Message[model_starlark_pb.Rule_DefinitionView, TReference]{}, evaluation.ErrMissingDependency
 	}
-	v := ruleValue.Message.GetGlobal().GetRule()
-	if v == nil {
-		return model_core.Message[*model_starlark_pb.Rule_Definition, TReference]{}, fmt.Errorf("%#v is not a rule", ruleIdentifierStr)
+	global := ruleValue.Message.GetGlobal()
+	if global.WhichKind() != model_starlark_pb.Value_Rule_case {
+		return model_core.Message[model_starlark_pb.Rule_DefinitionView, TReference]{}, fmt.Errorf("%#v is not a rule", ruleIdentifierStr)
 	}
-	d := v.GetDefinition()
-	if d == nil {
-		return model_core.Message[*model_starlark_pb.Rule_Definition, TReference]{}, fmt.Errorf("%#v is not a rule definition", ruleIdentifierStr)
+	rule := global.GetRule()
+	if rule.WhichKind() != model_starlark_pb.Rule_Definition_case {
+		return model_core.Message[model_starlark_pb.Rule_DefinitionView, TReference]{}, fmt.Errorf("%#v is not a rule definition", ruleIdentifierStr)
 	}
-	return model_core.Nested(ruleValue, d), nil
+	return model_core.Nested(ruleValue, rule.GetDefinition()), nil
 }
 
 // getSubruleDefinition looks up the definition of a subrule, given its
 // Starlark identifier.
-func getSubruleDefinition[TReference any](e CompiledBzlFileGlobalValueGetter[TReference], subruleIdentifier string) (model_core.Message[*model_starlark_pb.Subrule_Definition, TReference], error) {
-	subruleValue := e.GetCompiledBzlFileGlobalValue(model_analysis_pb.CompiledBzlFileGlobal_Key_builder{
-		Identifier: subruleIdentifier,
-	}.Build())
+func getSubruleDefinition[TReference any](e CompiledBzlFileGlobalValueGetter[TReference], subruleIdentifier string) (model_core.Message[model_starlark_pb.Subrule_DefinitionView, TReference], error) {
+	subruleValue := e.GetCompiledBzlFileGlobalValue((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).
+		SetIdentifier(subruleIdentifier))
 	if !subruleValue.IsSet() {
-		return model_core.Message[*model_starlark_pb.Subrule_Definition, TReference]{}, evaluation.ErrMissingDependency
+		return model_core.Message[model_starlark_pb.Subrule_DefinitionView, TReference]{}, evaluation.ErrMissingDependency
 	}
-	v := subruleValue.Message.GetGlobal().GetSubrule()
-	if v == nil {
-		return model_core.Message[*model_starlark_pb.Subrule_Definition, TReference]{}, fmt.Errorf("%#v is not a subrule", subruleIdentifier)
+	global := subruleValue.Message.GetGlobal()
+	if global.WhichKind() != model_starlark_pb.Value_Subrule_case {
+		return model_core.Message[model_starlark_pb.Subrule_DefinitionView, TReference]{}, fmt.Errorf("%#v is not a subrule", subruleIdentifier)
 	}
-	d := v.GetDefinition()
-	if d == nil {
-		return model_core.Message[*model_starlark_pb.Subrule_Definition, TReference]{}, fmt.Errorf("%#v is not a subrule definition", subruleIdentifier)
+	subrule := global.GetSubrule()
+	if subrule.WhichKind() != model_starlark_pb.Subrule_Definition_case {
+		return model_core.Message[model_starlark_pb.Subrule_DefinitionView, TReference]{}, fmt.Errorf("%#v is not a subrule definition", subruleIdentifier)
 	}
-	return model_core.Nested(subruleValue, d), nil
+	return model_core.Nested(subruleValue, subrule.GetDefinition()), nil
 }
 
 // getLabelAttrOptions returns the label options of an attr if it is of
 // type label, label_keyed_string_dict, label_list, or
 // string_keyed_label_dict. For other attr types, nil is returned.
-func getLabelAttrOptions(attr *model_starlark_pb.Attr) (labelOptions *model_starlark_pb.Attr_LabelOptions, isScalar, isLabelAttr bool) {
+func getLabelAttrOptions(attr model_starlark_pb.AttrView) (labelOptions model_starlark_pb.Attr_LabelOptionsView, isScalar, isLabelAttr bool) {
 	switch attr.WhichType() {
 	case model_starlark_pb.Attr_Label_case:
 		return attr.GetLabel().GetValueOptions(), true, true
@@ -73,7 +72,7 @@ func getLabelAttrOptions(attr *model_starlark_pb.Attr) (labelOptions *model_star
 	case model_starlark_pb.Attr_StringKeyedLabelDict_case:
 		return attr.GetStringKeyedLabelDict().GetDictValueOptions(), false, true
 	default:
-		return nil, false, false
+		return model_starlark_pb.Attr_LabelOptionsView{}, false, false
 	}
 }
 
@@ -90,10 +89,10 @@ func configureDefaultLabelAttr[TReference object.BasicReference, TMetadata model
 	e configureDefaultLabelAttrEnvironment[TReference, TMetadata],
 	valueReaders *model_starlark.ValueReaders[TReference],
 	configuration *labelAttrConfiguration[TReference],
-	defaultValue model_core.Message[*model_starlark_pb.Value, TReference],
+	defaultValue model_core.Message[model_starlark_pb.ValueView, TReference],
 	visibilityFromPackage label.CanonicalPackage,
 	patcher *model_core.ReferenceMessagePatcher[TMetadata],
-) (*model_analysis_pb.ConfiguredLabelAttr, error) {
+) (*model_analysis_pb.ConfiguredLabelAttrBuilder, error) {
 	// Gather all labels contained in the default value.
 	var originalLabels []string
 	if len(configuration.entries) > 0 {
@@ -106,18 +105,17 @@ func configureDefaultLabelAttr[TReference object.BasicReference, TMetadata model
 
 	// Resolve the labels in each of the output configurations.
 	missingDependencies := false
-	entries := make([]*model_analysis_pb.ConfiguredLabelAttr_Entry, 0, len(configuration.entries))
+	result := &model_analysis_pb.ConfiguredLabelAttrBuilder{}
 	for _, entry := range configuration.entries {
 		resolvedLabels := make([]string, 0, len(originalLabels))
 		for _, originalLabel := range originalLabels {
 			patchedConfigurationReference := model_core.Patch(e, entry.outputConfigurationReference)
 			resolvedLabelValue := e.GetVisibleTargetValue(
 				model_core.NewPatchedMessage(
-					model_analysis_pb.VisibleTarget_Key_builder{
-						FromPackage:            visibilityFromPackage.String(),
-						ToLabel:                originalLabel,
-						ConfigurationReference: patchedConfigurationReference.Message,
-					}.Build(),
+					(&model_analysis_pb.VisibleTarget_KeyBuilder{}).
+						SetFromPackage(visibilityFromPackage.String()).
+						SetToLabel(originalLabel).
+						SetConfigurationReference(patchedConfigurationReference.Message),
 					patchedConfigurationReference.Patcher,
 				),
 			)
@@ -127,20 +125,13 @@ func configureDefaultLabelAttr[TReference object.BasicReference, TMetadata model
 			}
 			resolvedLabels = append(resolvedLabels, resolvedLabelValue.Message.GetLabel())
 		}
-		entries = append(entries, model_analysis_pb.ConfiguredLabelAttr_Entry_builder{
-			Key:                          entry.key,
-			OutputConfigurationReference: model_core.Patch(e, entry.outputConfigurationReference).Merge(patcher),
-			ResolvedLabels:               resolvedLabels,
-		}.Build())
+		result.AddEntries((&model_analysis_pb.ConfiguredLabelAttr_EntryBuilder{}).SetKey(entry.key).SetOutputConfigurationReference(model_core.Patch(e, entry.outputConfigurationReference).Merge(patcher)).SetResolvedLabels(resolvedLabels).Build())
 	}
 	if missingDependencies {
 		return nil, evaluation.ErrMissingDependency
 	}
 
-	return model_analysis_pb.ConfiguredLabelAttr_builder{
-		Entries:                    entries,
-		DefaultValueLabelsResolved: true,
-	}.Build(), nil
+	return result.SetDefaultValueLabelsResolved(true), nil
 }
 
 // newConfiguredLabelAttrWithoutLabels creates a ConfiguredLabelAttr
@@ -150,17 +141,12 @@ func newConfiguredLabelAttrWithoutLabels[TReference object.BasicReference, TMeta
 	e model_core.ObjectManager[TReference, TMetadata],
 	configuration *labelAttrConfiguration[TReference],
 	patcher *model_core.ReferenceMessagePatcher[TMetadata],
-) *model_analysis_pb.ConfiguredLabelAttr {
-	entries := make([]*model_analysis_pb.ConfiguredLabelAttr_Entry, 0, len(configuration.entries))
+) *model_analysis_pb.ConfiguredLabelAttrBuilder {
+	result := &model_analysis_pb.ConfiguredLabelAttrBuilder{}
 	for _, entry := range configuration.entries {
-		entries = append(entries, model_analysis_pb.ConfiguredLabelAttr_Entry_builder{
-			Key:                          entry.key,
-			OutputConfigurationReference: model_core.Patch(e, entry.outputConfigurationReference).Merge(patcher),
-		}.Build())
+		result.AddEntries((&model_analysis_pb.ConfiguredLabelAttr_EntryBuilder{}).SetKey(entry.key).SetOutputConfigurationReference(model_core.Patch(e, entry.outputConfigurationReference).Merge(patcher)).Build())
 	}
-	return model_analysis_pb.ConfiguredLabelAttr_builder{
-		Entries: entries,
-	}.Build()
+	return result
 }
 
 type configureRuleLabelAttrEnvironment[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] interface {
@@ -180,16 +166,16 @@ func (c *baseComputer[TReference, TMetadata]) configureRuleLabelAttr(
 	analysisEncoders *Encoders[TReference],
 	starlarkValueEncoders *StarlarkValueEncoders[TReference],
 	ruleIdentifier label.CanonicalStarlarkIdentifier,
-	ruleDefinition model_core.Message[*model_starlark_pb.Rule_Definition, TReference],
-	namedAttr *model_starlark_pb.NamedAttr,
-	labelOptions *model_starlark_pb.Attr_LabelOptions,
-	configurationReference model_core.Message[*model_core_pb.DecodableReference, TReference],
+	ruleDefinition model_core.Message[model_starlark_pb.Rule_DefinitionView, TReference],
+	namedAttr model_starlark_pb.NamedAttrView,
+	labelOptions model_starlark_pb.Attr_LabelOptionsView,
+	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
 	transitionAttr *ruleUsageTransitionAttr[TReference, TMetadata],
 	execGroupPlatformLabels map[string]string,
 	resolveDefaultValue bool,
 	patcher *model_core.ReferenceMessagePatcher[TMetadata],
-) (*model_analysis_pb.ConfiguredLabelAttr, error) {
-	patchedTransition, mayHaveMultipleConfigurations, err := c.performTransition(
+) (*model_analysis_pb.ConfiguredLabelAttrBuilder, error) {
+	transitionResult, mayHaveMultipleConfigurations, err := c.performTransition(
 		ctx,
 		e,
 		analysisEncoders,
@@ -206,12 +192,12 @@ func (c *baseComputer[TReference, TMetadata]) configureRuleLabelAttr(
 		return nil, err
 	}
 	configuration := newLabelAttrConfigurationFromTransition(
-		model_core.Unpatch(e, patchedTransition).Decay(),
+		transitionResult,
 		mayHaveMultipleConfigurations,
 	)
 
 	defaultValue := namedAttr.GetAttr().GetDefault()
-	if !resolveDefaultValue || defaultValue == nil {
+	if !resolveDefaultValue || !defaultValue.IsSet() {
 		return newConfiguredLabelAttrWithoutLabels(e, &configuration, patcher), nil
 	}
 
@@ -232,9 +218,9 @@ func (c *baseComputer[TReference, TMetadata]) configureRuleLabelAttr(
 // rule. Providing these to newRuleUsageTransitionAttr yields an "attr"
 // parameter for transitions that only provides the values of private
 // attrs.
-func getAllPublicAttrIndices(ruleDefinition *model_starlark_pb.Rule_Definition) []uint32 {
+func getAllPublicAttrIndices(ruleDefinition model_starlark_pb.Rule_DefinitionView) []uint32 {
 	var indices []uint32
-	for _, namedAttr := range ruleDefinition.GetAttrs() {
+	for namedAttr := range ruleDefinition.GetAttrs().Values() {
 		if !strings.HasPrefix(namedAttr.GetName(), "_") {
 			indices = append(indices, uint32(len(indices)))
 		}
@@ -244,15 +230,15 @@ func getAllPublicAttrIndices(ruleDefinition *model_starlark_pb.Rule_Definition) 
 
 // getExecGroupPlatformLabels returns a map of exec group names to the
 // labels of the execution platforms that were selected for them.
-func getExecGroupPlatformLabels[TReference any](ruleDefinition *model_starlark_pb.Rule_Definition, configuredRule model_core.Message[*model_analysis_pb.ConfiguredRule_Value, TReference]) (map[string]string, error) {
+func getExecGroupPlatformLabels[TReference any](ruleDefinition model_starlark_pb.Rule_DefinitionView, configuredRule model_core.Message[model_analysis_pb.ConfiguredRule_ValueView, TReference]) (map[string]string, error) {
 	namedExecGroups := ruleDefinition.GetExecGroups()
 	execGroups := configuredRule.Message.GetExecGroups()
-	if len(execGroups) != len(namedExecGroups) {
-		return nil, fmt.Errorf("configured rule has %d exec groups, while the rule definition has %d exec groups", len(execGroups), len(namedExecGroups))
+	if execGroups.Len() != namedExecGroups.Len() {
+		return nil, fmt.Errorf("configured rule has %d exec groups, while the rule definition has %d exec groups", execGroups.Len(), namedExecGroups.Len())
 	}
-	execGroupPlatformLabels := make(map[string]string, len(execGroups))
-	for i, namedExecGroup := range namedExecGroups {
-		execGroupPlatformLabels[namedExecGroup.GetName()] = execGroups[i].GetPlatformLabel()
+	execGroupPlatformLabels := make(map[string]string, execGroups.Len())
+	for i, namedExecGroup := range namedExecGroups.All() {
+		execGroupPlatformLabels[namedExecGroup.GetName()] = execGroups.At(i).GetPlatformLabel()
 	}
 	return execGroupPlatformLabels, nil
 }
@@ -274,15 +260,15 @@ func configureExecGroups[TReference object.BasicReference, TMetadata model_core.
 	e configureExecGroupsEnvironment[TReference, TMetadata],
 	valueReaders *model_starlark.ValueReaders[TReference],
 	definingPackage label.CanonicalPackage,
-	namedExecGroups []*model_starlark_pb.NamedExecGroup,
-	configurationReference model_core.Message[*model_core_pb.DecodableReference, TReference],
-) ([]*model_analysis_pb.ConfiguredExecGroup, map[string]string, error) {
+	namedExecGroups protorecord.Repeated[model_starlark_pb.NamedExecGroupView],
+	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
+) ([]*model_analysis_pb.ConfiguredExecGroupBuilder, map[string]string, error) {
 	missingDependencies := false
-	execGroups := make([]*model_analysis_pb.ConfiguredExecGroup, 0, len(namedExecGroups))
-	execGroupPlatformLabels := make(map[string]string, len(namedExecGroups))
-	for _, namedExecGroup := range namedExecGroups {
+	execGroups := make([]*model_analysis_pb.ConfiguredExecGroupBuilder, 0, namedExecGroups.Len())
+	execGroupPlatformLabels := make(map[string]string, namedExecGroups.Len())
+	for namedExecGroup := range namedExecGroups.Values() {
 		execGroupDefinition := namedExecGroup.GetExecGroup()
-		if execGroupDefinition == nil {
+		if !execGroupDefinition.IsSet() {
 			return nil, nil, fmt.Errorf("missing definition of exec group %#v", namedExecGroup.GetName())
 		}
 		execCompatibleWith, err := constraintValuesToConstraints(
@@ -300,29 +286,26 @@ func configureExecGroups[TReference object.BasicReference, TMetadata model_core.
 			return nil, nil, fmt.Errorf("invalid constraint values for exec group %#v: %w", namedExecGroup.GetName(), err)
 		}
 		patchedConfigurationReference := model_core.Patch(e, configurationReference)
-		resolvedToolchains := e.GetResolvedToolchainsValue(
-			model_core.NewPatchedMessage(
-				model_analysis_pb.ResolvedToolchains_Key_builder{
-					ExecCompatibleWith:     execCompatibleWith,
-					ConfigurationReference: patchedConfigurationReference.Message,
-					Toolchains:             execGroupDefinition.GetToolchains(),
-				}.Build(),
-				patchedConfigurationReference.Patcher,
-			),
-		)
+		key := (&model_analysis_pb.ResolvedToolchains_KeyBuilder{}).
+			SetConfigurationReference(patchedConfigurationReference.Message)
+		addConstraints(execCompatibleWith, key.AddExecCompatibleWith)
+		toolchains := execGroupDefinition.GetToolchains()
+		for toolchain := range toolchains.Values() {
+			key.AddToolchains(model_core.EmbedViewWithoutReferences(toolchain))
+		}
+		resolvedToolchains := e.GetResolvedToolchainsValue(model_core.NewPatchedMessage(key, patchedConfigurationReference.Patcher))
 		if !resolvedToolchains.IsSet() {
 			missingDependencies = true
 			continue
 		}
 		toolchainIdentifiers := resolvedToolchains.Message.GetToolchainIdentifiers()
-		if actual, expected := len(toolchainIdentifiers), len(execGroupDefinition.GetToolchains()); actual != expected {
+		if actual, expected := len(toolchainIdentifiers), toolchains.Len(); actual != expected {
 			return nil, nil, fmt.Errorf("obtained %d resolved toolchains, while exec group %#v depends on %d toolchains", actual, namedExecGroup.GetName(), expected)
 		}
-		execGroups = append(execGroups, model_analysis_pb.ConfiguredExecGroup_builder{
-			ToolchainIdentifiers:  toolchainIdentifiers,
-			PlatformLabel:         resolvedToolchains.Message.GetPlatformLabel(),
-			PlatformPkixPublicKey: resolvedToolchains.Message.GetPlatformPkixPublicKey(),
-		}.Build())
+		execGroups = append(execGroups, (&model_analysis_pb.ConfiguredExecGroupBuilder{}).
+			SetToolchainIdentifiers(toolchainIdentifiers).
+			SetPlatformLabel(resolvedToolchains.Message.GetPlatformLabel()).
+			SetPlatformPkixPublicKey(resolvedToolchains.Message.GetPlatformPkixPublicKey()))
 		execGroupPlatformLabels[namedExecGroup.GetName()] = resolvedToolchains.Message.GetPlatformLabel()
 	}
 	if missingDependencies {
@@ -334,8 +317,8 @@ func configureExecGroups[TReference object.BasicReference, TMetadata model_core.
 // getSubruleDefinitions obtains the definitions of all subrules that
 // may be invoked by a rule or aspect, either directly or through other
 // subrules.
-func getSubruleDefinitions[TReference any](e CompiledBzlFileGlobalValueGetter[TReference], subruleIdentifiers []string) (map[string]model_core.Message[*model_starlark_pb.Subrule_Definition, TReference], error) {
-	subruleDefinitions := map[string]model_core.Message[*model_starlark_pb.Subrule_Definition, TReference]{}
+func getSubruleDefinitions[TReference any](e CompiledBzlFileGlobalValueGetter[TReference], subruleIdentifiers []string) (map[string]model_core.Message[model_starlark_pb.Subrule_DefinitionView, TReference], error) {
+	subruleDefinitions := map[string]model_core.Message[model_starlark_pb.Subrule_DefinitionView, TReference]{}
 	pendingSubruleIdentifiers := slices.Clone(subruleIdentifiers)
 	seenSubruleIdentifiers := map[string]struct{}{}
 	missingDependencies := false
@@ -379,19 +362,19 @@ func configureBuiltinTransitionLabelAttr[TReference object.BasicReference, TMeta
 	ctx context.Context,
 	e configureBuiltinTransitionLabelAttrEnvironment[TReference, TMetadata],
 	valueReaders *model_starlark.ValueReaders[TReference],
-	cfg model_core.Message[*model_starlark_pb.Transition, TReference],
-	defaultValue model_core.Message[*model_starlark_pb.Value, TReference],
+	cfg model_core.Message[model_starlark_pb.TransitionView, TReference],
+	defaultValue model_core.Message[model_starlark_pb.ValueView, TReference],
 	visibilityFromPackage label.CanonicalPackage,
-	configurationReference model_core.Message[*model_core_pb.DecodableReference, TReference],
+	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
 	execGroupPlatformLabels map[string]string,
 	patcher *model_core.ReferenceMessagePatcher[TMetadata],
-) (*model_analysis_pb.ConfiguredLabelAttr, error) {
-	patchedTransition, err := performBuiltinTransition(e, cfg, configurationReference, execGroupPlatformLabels)
+) (*model_analysis_pb.ConfiguredLabelAttrBuilder, error) {
+	transitionResult, err := performBuiltinTransition(e, cfg, configurationReference, execGroupPlatformLabels)
 	if err != nil {
 		return nil, err
 	}
 	configuration := newLabelAttrConfigurationFromTransition(
-		model_core.Unpatch(e, patchedTransition).Decay(),
+		transitionResult,
 		/* mayHaveMultipleConfigurations = */ false,
 	)
 	return configureDefaultLabelAttr(
@@ -413,14 +396,14 @@ func configureSubrules[TReference object.BasicReference, TMetadata model_core.Re
 	ctx context.Context,
 	e configureBuiltinTransitionLabelAttrEnvironment[TReference, TMetadata],
 	valueReaders *model_starlark.ValueReaders[TReference],
-	subruleDefinitions map[string]model_core.Message[*model_starlark_pb.Subrule_Definition, TReference],
-	configurationReference model_core.Message[*model_core_pb.DecodableReference, TReference],
+	subruleDefinitions map[string]model_core.Message[model_starlark_pb.Subrule_DefinitionView, TReference],
+	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
 	execGroupPlatformLabels map[string]string,
 	patcher *model_core.ReferenceMessagePatcher[TMetadata],
-) ([]*model_analysis_pb.ConfiguredSubrule, error) {
+) ([]*model_analysis_pb.ConfiguredSubruleBuilder, error) {
 	missingDependencies := false
 	sortedSubruleIdentifiers := slices.Sorted(maps.Keys(subruleDefinitions))
-	subrules := make([]*model_analysis_pb.ConfiguredSubrule, 0, len(sortedSubruleIdentifiers))
+	subrules := make([]*model_analysis_pb.ConfiguredSubruleBuilder, 0, len(sortedSubruleIdentifiers))
 	for _, subruleIdentifierStr := range sortedSubruleIdentifiers {
 		subruleIdentifier, err := label.NewCanonicalStarlarkIdentifier(subruleIdentifierStr)
 		if err != nil {
@@ -428,15 +411,14 @@ func configureSubrules[TReference object.BasicReference, TMetadata model_core.Re
 		}
 		subruleDefinition := subruleDefinitions[subruleIdentifierStr]
 		subrulePackage := subruleIdentifier.GetCanonicalLabel().GetCanonicalPackage()
-		namedAttrs := subruleDefinition.Message.GetAttrs()
-		attrs := make([]*model_analysis_pb.ConfiguredLabelAttr, 0, len(namedAttrs))
-		for _, namedAttr := range namedAttrs {
+		subrule := (&model_analysis_pb.ConfiguredSubruleBuilder{}).SetIdentifier(subruleIdentifierStr)
+		for namedAttr := range subruleDefinition.Message.GetAttrs().Values() {
 			labelOptions, _, isLabelAttr := getLabelAttrOptions(namedAttr.GetAttr())
-			if !isLabelAttr || labelOptions == nil {
+			if !isLabelAttr || !labelOptions.IsSet() {
 				return nil, fmt.Errorf("attr %#v of subrule %#v is not a label attr", namedAttr.GetName(), subruleIdentifierStr)
 			}
 			defaultValue := namedAttr.GetAttr().GetDefault()
-			if defaultValue == nil {
+			if !defaultValue.IsSet() {
 				return nil, fmt.Errorf("attr %#v of subrule %#v does not have a default value", namedAttr.GetName(), subruleIdentifierStr)
 			}
 			configuredAttr, err := configureBuiltinTransitionLabelAttr(
@@ -457,12 +439,9 @@ func configureSubrules[TReference object.BasicReference, TMetadata model_core.Re
 				}
 				return nil, fmt.Errorf("attr %#v of subrule %#v: %w", namedAttr.GetName(), subruleIdentifierStr, err)
 			}
-			attrs = append(attrs, configuredAttr)
+			subrule.AddAttrs(configuredAttr.Build())
 		}
-		subrules = append(subrules, model_analysis_pb.ConfiguredSubrule_builder{
-			Identifier: subruleIdentifierStr,
-			Attrs:      attrs,
-		}.Build())
+		subrules = append(subrules, subrule)
 	}
 	if missingDependencies {
 		return nil, evaluation.ErrMissingDependency
@@ -470,7 +449,7 @@ func configureSubrules[TReference object.BasicReference, TMetadata model_core.Re
 	return subrules, nil
 }
 
-func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleValue(ctx context.Context, key model_core.Message[*model_analysis_pb.ConfiguredRule_Key, TReference], e ConfiguredRuleEnvironment[TReference, TMetadata]) (PatchedConfiguredRuleValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleValue(ctx context.Context, key model_core.Message[model_analysis_pb.ConfiguredRule_KeyView, TReference], e ConfiguredRuleEnvironment[TReference, TMetadata]) (PatchedConfiguredRuleValue[TMetadata], error) {
 	ruleIdentifier, err := label.NewCanonicalStarlarkIdentifier(key.Message.GetIdentifier())
 	if err != nil {
 		return PatchedConfiguredRuleValue[TMetadata]{}, fmt.Errorf("invalid rule identifier: %w", err)
@@ -508,7 +487,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleValue(ctx con
 		return PatchedConfiguredRuleValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.ConfiguredRule_Value, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.ConfiguredRule_ValueBuilder, error) {
 		missingDependencies := false
 		subrules, err := configureSubrules(
 			ctx,
@@ -540,13 +519,13 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleValue(ctx con
 		if err != nil {
 			return nil, err
 		}
-		var labelAttrs []*model_analysis_pb.IndexedConfiguredLabelAttr
-		for attrIndex, namedAttr := range ruleDefinition.Message.GetAttrs() {
+		var labelAttrs []*model_analysis_pb.IndexedConfiguredLabelAttrBuilder
+		for attrIndex, namedAttr := range ruleDefinition.Message.GetAttrs().All() {
 			labelOptions, _, isLabelAttr := getLabelAttrOptions(namedAttr.GetAttr())
 			if !isLabelAttr {
 				continue
 			}
-			if labelOptions == nil {
+			if !labelOptions.IsSet() {
 				return nil, fmt.Errorf("attr %#v does not have label options", namedAttr.GetName())
 			}
 			configuredAttr, err := c.configureRuleLabelAttr(
@@ -572,10 +551,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleValue(ctx con
 				return nil, fmt.Errorf("attr %#v: %w", namedAttr.GetName(), err)
 			}
 			if configuredAttr != nil {
-				labelAttrs = append(labelAttrs, model_analysis_pb.IndexedConfiguredLabelAttr_builder{
-					AttrIndex:  uint32(attrIndex),
-					Configured: configuredAttr,
-				}.Build())
+				labelAttrs = append(labelAttrs, (&model_analysis_pb.IndexedConfiguredLabelAttrBuilder{}).SetAttrIndex(uint32(attrIndex)).SetConfigured(configuredAttr.Build()))
 			}
 		}
 
@@ -583,11 +559,17 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleValue(ctx con
 			return nil, evaluation.ErrMissingDependency
 		}
 
-		return model_analysis_pb.ConfiguredRule_Value_builder{
-			ExecGroups: execGroups,
-			Subrules:   subrules,
-			LabelAttrs: labelAttrs,
-		}.Build(), nil
+		value := &model_analysis_pb.ConfiguredRule_ValueBuilder{}
+		for _, execGroup := range execGroups {
+			value.AddExecGroups(execGroup.Build())
+		}
+		for _, subrule := range subrules {
+			value.AddSubrules(subrule.Build())
+		}
+		for _, attr := range labelAttrs {
+			value.AddLabelAttrs(attr.Build())
+		}
+		return value, nil
 	})
 }
 
@@ -597,7 +579,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleValue(ctx con
 // stores the resolved labels. Both the computation and the consumption
 // of ConfiguredLabelAttr MUST use this function to obtain the labels,
 // so that they are consistent.
-func getDefaultValueLabels[TReference object.BasicReference](ctx context.Context, valueReaders *model_starlark.ValueReaders[TReference], defaultValue model_core.Message[*model_starlark_pb.Value, TReference]) ([]string, error) {
+func getDefaultValueLabels[TReference object.BasicReference](ctx context.Context, valueReaders *model_starlark.ValueReaders[TReference], defaultValue model_core.Message[model_starlark_pb.ValueView, TReference]) ([]string, error) {
 	seenLabels := map[string]struct{}{}
 	var labels []string
 	if err := model_starlark.VisitAttrValueLabels(ctx, valueReaders, defaultValue, func(resolvedLabel label.ResolvedLabel) error {

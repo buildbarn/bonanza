@@ -2,14 +2,13 @@ package evaluation
 
 import (
 	"context"
-	"encoding"
 	"errors"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
-	model_format_pb "bonanza.build/pkg/proto/model/format"
+	model_format "bonanza.build/pkg/model/format"
+	model_core_pb "bonanza.build/pkg/proto/model/core"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // ErrMissingDependency is an error that can be returned by
@@ -20,7 +19,7 @@ import (
 var ErrMissingDependency = errors.New("missing dependency")
 
 // Computer of values belonging to keys. Keys are always provided in the
-// form of a Protobuf message. Values are opaque to the evaluation
+// form of a typed, encoded payload. Values are opaque to the evaluation
 // framework. They are yielded by the computer in the form of a
 // BinaryMarshaler. They are unmarshaled using an Unmarshaler that is
 // provided by the caller of Environment.GetValue(), or by
@@ -34,9 +33,9 @@ var ErrMissingDependency = errors.New("missing dependency")
 // exists. Objects are not written to the cache, and can't depend on
 // anything other than the value.
 type Computer[TReference any, TMetadata model_core.ReferenceMetadata] interface {
-	ComputeValue(ctx context.Context, key model_core.Message[proto.Message, TReference], e Environment[TReference, TMetadata]) (model_core.PatchedMessage[encoding.BinaryMarshaler, TMetadata], error)
-	ComputeObject(keyFormat *model_format_pb.Format, value model_core.TopLevelMessage[[]byte, TReference]) (any, error)
-	IsLookup(keyFormat *model_format_pb.Format) bool
+	ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference], e Environment[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, TMetadata], error)
+	ComputeObject(keyFormat model_format.Format, value model_core.TopLevelMessage[[]byte, TReference]) (any, error)
+	IsLookup(keyFormat model_format.Format) bool
 }
 
 // ComputerForTesting is used to generate mocks that are used by

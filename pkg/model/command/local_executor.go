@@ -2,6 +2,7 @@ package command
 
 import (
 	"context"
+	"encoding"
 	"maps"
 	"slices"
 	"sort"
@@ -11,6 +12,8 @@ import (
 	"syscall"
 	"time"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_encoding "bonanza.build/pkg/model/encoding"
@@ -43,8 +46,6 @@ import (
 	"golang.org/x/sync/semaphore"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/durationpb"
 )
 
 // Filenames of objects to be created inside the build directory.
@@ -199,28 +200,28 @@ func (e *localExecutor) CheckReadiness(ctx context.Context) error {
 // captureLog captures the contents of a file in the server logs
 // directory, so that it can be stored as a log in the outputs of the
 // command. If the file is not a regular file, false is returned.
-func captureLog(ctx context.Context, file virtual.LinkableLeaf, writableFileUploadDelay <-chan struct{}, fileCreationParameters *model_filesystem.FileCreationParameters) (model_core.PatchedMessage[*model_filesystem_pb.FileContents, dag.ObjectContentsWalker], bool, error) {
+func captureLog(ctx context.Context, file virtual.LinkableLeaf, writableFileUploadDelay <-chan struct{}, fileCreationParameters *model_filesystem.FileCreationParameters) (model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, dag.ObjectContentsWalker], bool, error) {
 	openReadFrozen := virtual.ApplyOpenReadFrozen{
 		WritableFileDelay: writableFileUploadDelay,
 	}
 	if !file.VirtualApply(&openReadFrozen) {
-		return model_core.PatchedMessage[*model_filesystem_pb.FileContents, dag.ObjectContentsWalker]{}, false, nil
+		return model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, dag.ObjectContentsWalker]{}, false, nil
 	}
 	if openReadFrozen.Err != nil {
-		return model_core.PatchedMessage[*model_filesystem_pb.FileContents, dag.ObjectContentsWalker]{}, false, util.StatusWrap(openReadFrozen.Err, "Failed to open file")
+		return model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, dag.ObjectContentsWalker]{}, false, util.StatusWrap(openReadFrozen.Err, "Failed to open file")
 	}
 	fileContents, err := model_filesystem.CreateChunkDiscardingFileMerkleTree(ctx, fileCreationParameters, openReadFrozen.Reader)
 	if err != nil {
-		return model_core.PatchedMessage[*model_filesystem_pb.FileContents, dag.ObjectContentsWalker]{}, false, util.StatusWrap(err, "Failed to create file Merkle tree")
+		return model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, dag.ObjectContentsWalker]{}, false, util.StatusWrap(err, "Failed to create file Merkle tree")
 	}
 	return fileContents, true, nil
 }
 
-var actionObjectFormat = model_format.NewProto[model_command_pb.Action]().ToProto()
+var actionObjectFormat = model_format.NewProto[model_command_pb.ActionView]().Format()
 
 func (e *localExecutor) Execute(ctx context.Context, action *model_executewithstorage.NamespacedAction, executionTimeout time.Duration, executionEvents chan<- *model_core.Decodable[object.LocalReference]) (*model_core.Decodable[object.LocalReference], time.Duration, remoteworker_pb.CurrentState_Completed_Result, error) {
 	// Reject actions that this worker can't process.
-	if !proto.Equal(action.Format, actionObjectFormat) {
+	if action.Format != actionObjectFormat {
 		return nil, 0, 0, status.Error(codes.InvalidArgument, "This worker cannot execute actions of this type")
 	}
 
@@ -246,7 +247,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 	)
 
 	referenceFormat := action.Namespace.ReferenceFormat
-	actionEncoder, err := e.binaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(
+	actionEncoder, err := e.binaryEncoderFactory.NewDeterministicBinaryEncoder(
 		action.Encoders,
 		uint32(referenceFormat.GetMaximumObjectSizeBytes()),
 	)
@@ -255,26 +256,32 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 	}
 
 	var virtualExecutionDuration time.Duration
-	result := model_core.MustBuildPatchedMessage(func(resultPatcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) *model_command_pb.Result {
+	var resultStatusCode codes.Code
+	result := model_core.MustBuildPatchedMessage(func(resultPatcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) *model_command_pb.ResultBuilder {
 		// Fetch the Command message, so that we know the arguments
 		// and environment variables of the process to spawn.
-		result := model_command_pb.Result_builder{
-			WorkerId: e.workerID,
-		}.Build()
+		result := &model_command_pb.ResultBuilder{}
+		for key, value := range e.workerID {
+			result.PutWorkerId(key, value)
+		}
+		setStatus := func(s *status.Status) {
+			resultStatusCode = s.Code()
+			result.SetStatus(wellknown.NewStatusBuilderFromProto(s.Proto()).Build())
+		}
 		actionReader := model_parser.LookupParsedObjectReader[object.LocalReference](
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](actionEncoder),
-				model_parser.NewProtoObjectParser[object.LocalReference, model_command_pb.Action](),
+				model_parser.NewProtoObjectParser[object.LocalReference, model_command_pb.ActionView](),
 			),
 		)
 		// An action that is not backed by an object is empty.
-		actionMessage := model_core.NewSimpleMessage[object.LocalReference](&model_command_pb.Action{})
+		actionMessage := model_core.NewSimpleMessage[object.LocalReference](model_command_pb.ActionView{})
 		if action.Reference != nil {
 			var err error
 			actionMessage, err = actionReader.ReadObject(ctx, *action.Reference)
 			if err != nil {
-				result.SetStatus(status.Convert(util.StatusWrap(err, "Failed to read action")).Proto())
+				setStatus(status.Convert(util.StatusWrap(err, "Failed to read action")))
 				return result
 			}
 		}
@@ -283,12 +290,12 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](actionEncoder),
-				model_parser.NewProtoObjectParser[object.LocalReference, model_command_pb.Command](),
+				model_parser.NewProtoObjectParser[object.LocalReference, model_command_pb.CommandView](),
 			),
 		)
 		command, err := model_parser.Dereference(ctx, commandReader, model_core.Nested(actionMessage, actionMessage.Message.GetCommandReference()))
 		if err != nil {
-			result.SetStatus(status.Convert(util.StatusWrap(err, "Failed to read command")).Proto())
+			setStatus(status.Convert(util.StatusWrap(err, "Failed to read command")))
 			return result
 		}
 
@@ -303,23 +310,23 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 				parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					model_parser.NewEncodedObjectParser[object.LocalReference](actionEncoder),
-					model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.ArgumentList_Element](),
+					model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.ArgumentList_ElementView](),
 				),
 			),
 			model_core.Nested(command, command.Message.GetArguments()),
-			func(element model_core.Message[*model_command_pb.ArgumentList_Element, object.LocalReference]) (*model_core_pb.DecodableReference, error) {
+			func(element model_core.Message[model_command_pb.ArgumentList_ElementView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
 				return element.Message.GetParent(), nil
 			},
 			&errIter,
 		) {
-			if !element.Message.HasLeaf() {
-				result.SetStatus(status.New(codes.InvalidArgument, "Invalid leaf element in arguments").Proto())
+			if element.Message.WhichLevel() != model_command_pb.ArgumentList_Element_Leaf_case {
+				setStatus(status.New(codes.InvalidArgument, "Invalid leaf element in arguments"))
 				return result
 			}
 			arguments = append(arguments, element.Message.GetLeaf())
 		}
 		if errIter != nil {
-			result.SetStatus(status.Convert(util.StatusWrap(err, "Failed to iterate arguments")).Proto())
+			setStatus(status.Convert(util.StatusWrap(errIter, "Failed to iterate arguments")))
 			return result
 		}
 
@@ -330,27 +337,27 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 				parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					model_parser.NewEncodedObjectParser[object.LocalReference](actionEncoder),
-					model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.EnvironmentVariableList_Element](),
+					model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.EnvironmentVariableList_ElementView](),
 				),
 			),
 			model_core.Nested(command, command.Message.GetEnvironmentVariables()),
-			func(entry model_core.Message[*model_command_pb.EnvironmentVariableList_Element, object.LocalReference]) (*model_core_pb.DecodableReference, error) {
+			func(entry model_core.Message[model_command_pb.EnvironmentVariableList_ElementView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
 				return entry.Message.GetParent(), nil
 			},
 			&errIter,
 		) {
-			level := entry.Message.GetLeaf()
-			if level == nil {
-				result.SetStatus(status.New(codes.InvalidArgument, "Invalid leaf entry in environment variables").Proto())
+			leaf := entry.Message.GetLeaf()
+			if !leaf.IsSet() {
+				setStatus(status.New(codes.InvalidArgument, "Invalid leaf entry in environment variables"))
 				return result
 			}
 			if environmentVariables == nil {
 				environmentVariables = map[string]string{}
 			}
-			environmentVariables[level.GetName()] = level.GetValue()
+			environmentVariables[leaf.GetName()] = leaf.GetValue()
 		}
 		if errIter != nil {
-			result.SetStatus(status.Convert(util.StatusWrap(err, "Failed to iterate environment variables")).Proto())
+			setStatus(status.Convert(util.StatusWrap(errIter, "Failed to iterate environment variables")))
 			return result
 		}
 
@@ -359,22 +366,22 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 		defer cancelIOError()
 		ioErrorCapturer := &capturingErrorLogger{cancel: cancelIOError}
 
-		fileCreationParameters, err := model_filesystem.NewFileCreationParametersFromProto(
+		fileCreationParameters, err := model_filesystem.NewFileCreationParameters(
 			command.Message.GetFileCreationParameters(),
 			referenceFormat,
 			e.binaryEncoderFactory,
 		)
 		if err != nil {
-			result.SetStatus(status.Convert(util.StatusWrap(err, "Invalid file creation parameters")).Proto())
+			setStatus(status.Convert(util.StatusWrap(err, "Invalid file creation parameters")))
 			return result
 		}
-		directoryCreationParameters, err := model_filesystem.NewDirectoryCreationParametersFromProto(
+		directoryCreationParameters, err := model_filesystem.NewDirectoryCreationParameters(
 			command.Message.GetDirectoryCreationParameters(),
 			referenceFormat,
 			e.binaryEncoderFactory,
 		)
 		if err != nil {
-			result.SetStatus(status.Convert(util.StatusWrap(err, "Invalid directory creation parameters")).Proto())
+			setStatus(status.Convert(util.StatusWrap(err, "Invalid directory creation parameters")))
 			return result
 		}
 		directoryEncoder := directoryCreationParameters.GetEncoder()
@@ -463,10 +470,10 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 		// is executed, such as the input root directory.
 		// Empty input roots are not backed by an object.
 		inputRootContentsFetcher := virtual.EmptyInitialContentsFetcher
-		if inputRootReferenceMessage := actionMessage.Message.GetInputRootReference().GetReference(); inputRootReferenceMessage != nil {
+		if inputRootReferenceMessage := actionMessage.Message.GetInputRootReference().GetReference(); inputRootReferenceMessage.IsSet() {
 			inputRootReference, err := model_core.FlattenDecodableReference(model_core.Nested(actionMessage, inputRootReferenceMessage))
 			if err != nil {
-				result.SetStatus(status.Convert(util.StatusWrap(err, "Invalid input root reference")).Proto())
+				setStatus(status.Convert(util.StatusWrap(err, "Invalid input root reference")))
 				return result
 			}
 			inputRootContentsFetcher = model_filesystem_virtual.NewObjectBackedInitialContentsFetcher(
@@ -488,7 +495,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 			serverLogsDirectoryComponent: virtual.InitialChild{}.FromDirectory(virtual.EmptyInitialContentsFetcher),
 			temporaryDirectoryComponent:  virtual.InitialChild{}.FromDirectory(virtual.EmptyInitialContentsFetcher),
 		}, false); err != nil {
-			result.SetStatus(status.Convert(util.StatusWrap(err, "Failed to create initial children of build directory")).Proto())
+			setStatus(status.Convert(util.StatusWrap(err, "Failed to create initial children of build directory")))
 			return result
 		}
 
@@ -500,7 +507,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 		if u := command.Message.GetStableInputRootPathUuid(); u != "" {
 			buildDirectoryUUID, err = uuid.Parse(u)
 			if err != nil {
-				result.SetStatus(status.Convert(util.StatusWrap(err, "Invalid stable input root path UUID")).Proto())
+				setStatus(status.Convert(util.StatusWrap(err, "Invalid stable input root path UUID")))
 				return result
 			}
 		} else {
@@ -509,7 +516,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 
 		buildDirectoryName := path.MustNewComponent(buildDirectoryUUID.String())
 		if err := e.topLevelDirectory.AddChild(ctx, buildDirectoryName, virtual.DirectoryChild{}.FromDirectory(buildDirectory)); err != nil {
-			result.SetStatus(status.Convert(util.StatusWrap(err, "Failed to attach build directory")).Proto())
+			setStatus(status.Convert(util.StatusWrap(err, "Failed to attach build directory")))
 			return result
 		}
 		defer e.topLevelDirectory.RemoveChild(buildDirectoryName)
@@ -549,8 +556,8 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 		}
 
 		setError := func(err error) {
-			if result.GetStatus() == nil {
-				result.SetStatus(status.Convert(err).Proto())
+			if !result.HasStatus() {
+				setStatus(status.Convert(err))
 			}
 		}
 
@@ -564,7 +571,9 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 		// Attach the exit code or execution error.
 		if runErr == nil {
 			result.SetExitCode(runResponse.ExitCode)
-			result.SetAuxiliaryMetadata(append(result.GetAuxiliaryMetadata(), runResponse.ResourceUsage...))
+			for _, usage := range runResponse.ResourceUsage {
+				result.AddAuxiliaryMetadata(wellknown.NewAnyBuilderFromProto(usage).Build())
+			}
 		} else {
 			setError(util.StatusWrap(runErr, "Failed to run command"))
 		}
@@ -574,7 +583,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 		writableFileUploadDelayChan := writableFileUploadDelayCtx.Done()
 
 		// Capture logs and output files.
-		var outputs model_command_pb.Outputs
+		outputs := &model_command_pb.OutputsBuilder{}
 		outputsPatcher := model_core.NewReferenceMessagePatcher[dag.ObjectContentsWalker]()
 
 		var logSizesBytes []uint64
@@ -589,7 +598,6 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 			// directory as logs. LookupAllChildren() returns
 			// files in alphabetical order, which is the order
 			// in which logs need to be stored.
-			var logs []*model_command_pb.Log
 			for _, file := range serverLogsFiles {
 				name := file.Name.String()
 				contents, isRegularFile, err := captureLog(ctx, file.Child, writableFileUploadDelayChan, fileCreationParameters)
@@ -600,16 +608,20 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 				if !isRegularFile {
 					continue
 				}
-				logSizesBytes = append(logSizesBytes, contents.Message.GetTotalSizeBytes())
-				logs = append(logs, model_command_pb.Log_builder{
-					Name:     name,
-					Contents: contents.Merge(outputsPatcher),
-				}.Build())
+				log := (&model_command_pb.LogBuilder{}).SetName(name)
+				var sizeBytes uint64
+				if contents.Message != nil {
+					sizeBytes = contents.Message.GetTotalSizeBytes()
+					log.SetContents(contents.Merge(outputsPatcher).Build())
+				} else {
+					contents.Discard()
+				}
+				logSizesBytes = append(logSizesBytes, sizeBytes)
+				outputs.AddLogs(log.Build())
 			}
-			outputs.SetLogs(logs)
 		}
 
-		if pattern := command.Message.GetOutputPathPattern(); pattern != nil {
+		if pattern := command.Message.GetOutputPathPattern(); pattern.IsSet() {
 			if inputRoot, err := buildDirectory.LookupChild(inputRootDirectoryComponent); err != nil {
 				setError(util.StatusWrap(err, "Failed to look up input root directory"))
 			} else if inputRootDirectory, _ := inputRoot.GetPair(); inputRootDirectory == nil {
@@ -631,7 +643,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 									parsedObjectPoolIngester,
 									model_parser.NewChainedObjectParser(
 										model_parser.NewEncodedObjectParser[object.LocalReference](actionEncoder),
-										model_parser.NewProtoObjectParser[object.LocalReference, model_command_pb.PathPattern_Children](),
+										model_parser.NewProtoObjectParser[object.LocalReference, model_command_pb.PathPattern_ChildrenView](),
 									),
 								),
 								writableFileUploadDelay: writableFileUploadDelayChan,
@@ -645,32 +657,27 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 					)
 				})
 				if err := group.Wait(); err == nil {
-					outputs.SetOutputRoot(outputRoot.Message.Message)
-					outputsPatcher.Merge(outputRoot.Message.Patcher)
+					model_filesystem.AddCreatedDirectoryEntries(&outputRoot, outputsPatcher, outputs.AddOutputRoot)
 				} else {
 					setError(util.StatusWrap(err, "Failed to capture output root"))
 				}
 			}
 		}
 
-		if proto.Size(&outputs) > 0 {
+		if outputsSizeBytes, _ := outputs.ComputeSize(); outputsSizeBytes > 0 {
 			// Action has one or more outputs. Upload them and
 			// attach a reference to the result message.
 			if createdObject, err := model_core.MarshalAndEncodeDeterministic(
-				model_core.NewPatchedMessage(model_format.NewProto[model_command_pb.Outputs]().NewMarshaler(&outputs), outputsPatcher),
+				model_core.NewPatchedMessage[encoding.BinaryMarshaler](outputs, outputsPatcher),
 				referenceFormat,
 				directoryEncoder,
 			); err != nil {
 				// TODO: Does this properly release all resources?
 				setError(util.StatusWrap(err, "Failed to marshal outputs"))
-			} else if createdObjectReference, err := resultPatcher.CaptureAndAddDecodableReference(
-				ctx,
-				createdObject,
-				model_core.WalkableCreatedObjectCapturer,
-			); err != nil {
+			} else if createdObjectReference, err := createdObject.Value.Capture(ctx, model_core.WalkableCreatedObjectCapturer); err != nil {
 				setError(util.StatusWrap(err, "Failed to capture outputs"))
 			} else {
-				result.SetOutputsReference(createdObjectReference)
+				result.SetOutputsReference(resultPatcher.AddDecodableReference(model_core.CopyDecodable(createdObject, createdObjectReference)).Build())
 
 				// The runner does not report when data
 				// was written to the logs. Emit a single
@@ -680,10 +687,9 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 				// TODO: Capture timing information if
 				// supported by the runner.
 				if slices.ContainsFunc(logSizesBytes, func(sizeBytes uint64) bool { return sizeBytes > 0 }) {
-					result.SetLogTimings([]*model_command_pb.LogTiming{model_command_pb.LogTiming_builder{
-						TotalDelay:    &durationpb.Duration{},
-						LogSizesBytes: logSizesBytes,
-					}.Build()})
+					result.AddLogTimings((&model_command_pb.LogTimingBuilder{}).
+						SetTotalDelay((&wellknown.DurationBuilder{}).Build()).
+						SetLogSizesBytes(logSizesBytes).Build())
 				}
 			}
 		}
@@ -694,9 +700,9 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 	// don't return a result reference if the result message is
 	// empty.
 	var resultReference *model_core.Decodable[object.LocalReference]
-	if proto.Size(result.Message) > 0 {
+	if resultSizeBytes, _ := result.Message.ComputeSize(); resultSizeBytes > 0 {
 		createdResult, err := model_core.MarshalAndEncodeDeterministic(
-			result.ToMarshaler(model_format.NewProto[model_command_pb.Result]()),
+			result.ToMarshaler(model_format.Builder[*model_command_pb.ResultBuilder]{}),
 			referenceFormat,
 			actionEncoder,
 		)
@@ -719,8 +725,8 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 	}
 
 	resultCode := remoteworker_pb.CurrentState_Completed_SUCCEEDED
-	if grpcCode := codes.Code(result.Message.GetStatus().GetCode()); grpcCode != codes.OK {
-		if grpcCode == codes.DeadlineExceeded {
+	if resultStatusCode != codes.OK {
+		if resultStatusCode == codes.DeadlineExceeded {
 			resultCode = remoteworker_pb.CurrentState_Completed_TIMED_OUT
 		} else {
 			resultCode = remoteworker_pb.CurrentState_Completed_FAILED
@@ -733,7 +739,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 
 type prepopulatedCapturableDirectoryOptions struct {
 	context                   context.Context
-	pathPatternChildrenReader model_parser.MessageObjectReader[object.LocalReference, *model_command_pb.PathPattern_Children]
+	pathPatternChildrenReader model_parser.MessageObjectReader[object.LocalReference, model_command_pb.PathPattern_ChildrenView]
 
 	writableFileUploadDelay <-chan struct{}
 	fileCreationParameters  *model_filesystem.FileCreationParameters
@@ -742,18 +748,18 @@ type prepopulatedCapturableDirectoryOptions struct {
 type prepopulatedCapturableDirectory struct {
 	options         *prepopulatedCapturableDirectoryOptions
 	directory       virtual.PrepopulatedDirectory
-	pattern         model_core.Message[*model_command_pb.PathPattern, object.LocalReference]
-	patternChildren atomic.Pointer[model_core.Message[*model_command_pb.PathPattern_Children, object.LocalReference]]
+	pattern         model_core.Message[model_command_pb.PathPatternView, object.LocalReference]
+	patternChildren atomic.Pointer[model_core.Message[model_command_pb.PathPattern_ChildrenView, object.LocalReference]]
 }
 
-func (d *prepopulatedCapturableDirectory) getPatternChildren() (model_core.Message[*model_command_pb.PathPattern_Children, object.LocalReference], error) {
+func (d *prepopulatedCapturableDirectory) getPatternChildren() (model_core.Message[model_command_pb.PathPattern_ChildrenView, object.LocalReference], error) {
 	if patternChildren := d.patternChildren.Load(); patternChildren != nil {
 		return *patternChildren, nil
 	}
 
 	patternChildren, err := PathPatternGetChildren(d.options.context, d.options.pathPatternChildrenReader, d.pattern)
 	if err != nil {
-		return model_core.Message[*model_command_pb.PathPattern_Children, object.LocalReference]{}, err
+		return model_core.Message[model_command_pb.PathPattern_ChildrenView, object.LocalReference]{}, err
 	}
 
 	d.patternChildren.Store(&patternChildren)
@@ -783,15 +789,16 @@ func (d *prepopulatedCapturableDirectory) ReadDir() ([]filesystem.FileInfo, erro
 	// of ReadDir() by name.
 	permittedEntries := patternChildren.Message.GetChildren()
 	var filteredEntries []filesystem.FileInfo
-	for len(entries) > 0 && len(permittedEntries) > 0 {
-		if cmp := strings.Compare(entries[0].Name().String(), permittedEntries[0].GetName()); cmp < 0 {
+	permittedEntryIndex := 0
+	for len(entries) > 0 && permittedEntryIndex < permittedEntries.Len() {
+		if cmp := strings.Compare(entries[0].Name().String(), permittedEntries.At(permittedEntryIndex).GetName()); cmp < 0 {
 			entries = entries[1:]
 		} else if cmp > 0 {
-			permittedEntries = permittedEntries[1:]
+			permittedEntryIndex++
 		} else {
 			filteredEntries = append(filteredEntries, entries[0])
 			entries = entries[1:]
-			permittedEntries = permittedEntries[1:]
+			permittedEntryIndex++
 		}
 	}
 	return filteredEntries, nil
@@ -823,23 +830,23 @@ func (d *prepopulatedCapturableDirectory) EnterCapturableDirectory(name path.Com
 		return nil, nil, err
 	}
 
-	var childPattern model_core.Message[*model_command_pb.PathPattern, object.LocalReference]
+	var childPattern model_core.Message[model_command_pb.PathPatternView, object.LocalReference]
 	if patternChildren.IsSet() {
 		// Determine if the requested directory is part of the
 		// path pattern. If not, hide it.
 		nameStr := name.String()
 		children := patternChildren.Message.GetChildren()
 		index, ok := sort.Find(
-			len(children),
-			func(i int) int { return strings.Compare(nameStr, children[i].GetName()) },
+			children.Len(),
+			func(i int) int { return strings.Compare(nameStr, children.At(i).GetName()) },
 		)
 		if !ok {
 			return nil, nil, syscall.ENOENT
 		}
 
 		// Extract the pattern to apply to the child.
-		childPatternMessage := children[index].GetPattern()
-		if childPatternMessage == nil {
+		childPatternMessage := children.At(index).GetPattern()
+		if !childPatternMessage.IsSet() {
 			return nil, nil, status.Error(codes.InvalidArgument, "Missing path pattern")
 		}
 		childPattern = model_core.Nested(patternChildren, childPatternMessage)
@@ -847,7 +854,7 @@ func (d *prepopulatedCapturableDirectory) EnterCapturableDirectory(name path.Com
 		// The current directory should be captured without any
 		// filtering. Also don't apply any filtering in the
 		// child directory.
-		childPattern = model_core.NewSimpleMessage[object.LocalReference](&model_command_pb.PathPattern{})
+		childPattern = model_core.NewSimpleMessage[object.LocalReference](model_command_pb.PathPatternView{})
 	}
 
 	child, err := d.directory.LookupChild(name)
@@ -871,10 +878,10 @@ func (d *prepopulatedCapturableDirectory) EnterCapturableDirectory(name path.Com
 		if err := getRawDirectory.Err; err != nil {
 			return nil, nil, err
 		}
-		createdDirectory, err := model_filesystem.NewCreatedDirectoryBare(
-			model_core.NewPatchedMessageListFromExisting(
-				getRawDirectory.RawDirectory,
-				func(index int) dag.ObjectContentsWalker {
+		createdDirectory, err := model_filesystem.NewCreatedDirectoryFromView(
+			getRawDirectory.RawDirectory,
+			model_core.ExistingObjectCapturerFunc[object.LocalReference, dag.ObjectContentsWalker](
+				func(object.LocalReference) dag.ObjectContentsWalker {
 					return dag.ExistingObjectContentsWalker
 				},
 			),
@@ -907,11 +914,11 @@ type prepopulatedCapturableFile struct {
 	node    virtual.Node
 }
 
-func (f *prepopulatedCapturableFile) CreateFileMerkleTree(ctx context.Context) (model_core.PatchedMessage[*model_filesystem_pb.FileContents, dag.ObjectContentsWalker], error) {
+func (f *prepopulatedCapturableFile) CreateFileMerkleTree(ctx context.Context) (model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], dag.ObjectContentsWalker], error) {
 	// Read-only object store backed files.
 	var getFileContents model_filesystem_virtual.ApplyGetFileContents
 	if f.node.VirtualApply(&getFileContents) {
-		return model_filesystem.FileContentsEntryToProto(&getFileContents.FileContents), nil
+		return model_filesystem.EmbedFileContentsBuilder(model_filesystem.FileContentsEntryToBuilder(&getFileContents.FileContents)), nil
 	}
 
 	// Mutable files created during execution.
@@ -920,16 +927,16 @@ func (f *prepopulatedCapturableFile) CreateFileMerkleTree(ctx context.Context) (
 	}
 	if f.node.VirtualApply(&openReadFrozen) {
 		if openReadFrozen.Err != nil {
-			return model_core.PatchedMessage[*model_filesystem_pb.FileContents, dag.ObjectContentsWalker]{}, util.StatusWrap(openReadFrozen.Err, "Failed to open file")
+			return model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], dag.ObjectContentsWalker]{}, util.StatusWrap(openReadFrozen.Err, "Failed to open file")
 		}
 		fileContents, err := model_filesystem.CreateChunkDiscardingFileMerkleTree(ctx, f.options.fileCreationParameters, openReadFrozen.Reader)
 		if err != nil {
-			return model_core.PatchedMessage[*model_filesystem_pb.FileContents, dag.ObjectContentsWalker]{}, util.StatusWrap(err, "Failed to create file Merkle tree")
+			return model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], dag.ObjectContentsWalker]{}, util.StatusWrap(err, "Failed to create file Merkle tree")
 		}
-		return fileContents, nil
+		return model_filesystem.EmbedFileContentsBuilder(fileContents), nil
 	}
 
-	return model_core.PatchedMessage[*model_filesystem_pb.FileContents, dag.ObjectContentsWalker]{}, status.Error(codes.InvalidArgument, "File is of an incorrect type")
+	return model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], dag.ObjectContentsWalker]{}, status.Error(codes.InvalidArgument, "File is of an incorrect type")
 }
 
 func (prepopulatedCapturableFile) Discard() {}

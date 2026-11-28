@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"sort"
 	"strings"
 
 	pg_label "bonanza.build/pkg/label"
@@ -13,8 +12,6 @@ import (
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // Subrule corresponds to a Starlark value of a subrule. Subrules are
@@ -139,37 +136,49 @@ func (sr *Subrule[TReference, TMetadata]) CallInternal(thread *eval.Thread, args
 // EncodeValue encodes a subrule to a Starlark value Protobuf message.
 // This allows it to be written to storage and subsequently reloaded
 // during target configuration.
-func (sr *Subrule[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
+func (sr *Subrule[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
 	if sr.Identifier == nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]{}, errors.New("subrule does not have a name")
+		return EncodedValue[TMetadata]{}, errors.New("subrule does not have a name")
 	}
 	if currentIdentifier == nil || *currentIdentifier != *sr.Identifier {
 		// Not the canonical identifier under which this subrule
 		// is known. Emit a reference.
-		return model_core.NewSimplePatchedMessage[TMetadata](model_starlark_pb.Value_builder{
-			Subrule: model_starlark_pb.Subrule_builder{
-				Reference: proto.String(sr.Identifier.String()),
-			}.Build(),
-		}.Build()), nil
+		return newSimpleEncodedValue[TMetadata](
+			(&model_starlark_pb.ValueBuilder{}).SetSubrule(
+				(&model_starlark_pb.SubruleBuilder{}).SetReference(sr.Identifier.String()).Build(),
+			),
+		), nil
 	}
 
 	definition, err := sr.definition.Encode(thread, path, options)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]{}, err
+		return EncodedValue[TMetadata]{}, err
 	}
-	return model_core.NewPatchedMessage(
-		model_starlark_pb.Value_builder{
-			Subrule: model_starlark_pb.Subrule_builder{
-				Definition: proto.ValueOrDefault(definition.Message),
-			}.Build(),
-		}.Build(),
+	return newEncodedValue(
+		(&model_starlark_pb.ValueBuilder{}).SetSubrule(
+			(&model_starlark_pb.SubruleBuilder{}).SetDefinition(definition.Message.Build()).Build(),
+		),
 		definition.Patcher,
 	), nil
 }
 
+// encodeSubruleIdentifiers converts a list of subrules to a sorted
+// list of identifiers without duplicates.
+func encodeSubruleIdentifiers[TReference any, TMetadata model_core.ReferenceMetadata](subrules []*Subrule[TReference, TMetadata]) ([]string, error) {
+	subruleIdentifiers := make([]string, 0, len(subrules))
+	for i, subrule := range subrules {
+		if subrule.Identifier == nil {
+			return nil, fmt.Errorf("subrule at index %d does not have an identifier", i)
+		}
+		subruleIdentifiers = append(subruleIdentifiers, subrule.Identifier.String())
+	}
+	slices.Sort(subruleIdentifiers)
+	return slices.Compact(subruleIdentifiers), nil
+}
+
 // SubruleDefinition contains the definition of a subrule.
 type SubruleDefinition[TReference any, TMetadata model_core.ReferenceMetadata] interface {
-	Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Subrule_Definition, TMetadata], error)
+	Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Subrule_DefinitionBuilder, TMetadata], error)
 }
 
 type starlarkSubruleDefinition[TReference any, TMetadata model_core.ReferenceMetadata] struct {
@@ -192,38 +201,30 @@ func NewStarlarkSubruleDefinition[TReference any, TMetadata model_core.Reference
 	}
 }
 
-func (sd *starlarkSubruleDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Subrule_Definition, TMetadata], error) {
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+func (sd *starlarkSubruleDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Subrule_DefinitionBuilder, TMetadata], error) {
+	subruleIdentifiers, err := encodeSubruleIdentifiers(sd.subrules)
+	if err != nil {
+		return model_core.PatchedMessage[*model_starlark_pb.Subrule_DefinitionBuilder, TMetadata]{}, err
+	}
 
 	implementation, err := EncodeFunction(thread, sd.implementation, path, options)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Subrule_Definition, TMetadata]{}, err
+		return model_core.PatchedMessage[*model_starlark_pb.Subrule_DefinitionBuilder, TMetadata]{}, err
 	}
-	patcher.Merge(implementation.Patcher)
+	patcher := implementation.Patcher
 
 	namedAttrs, err := encodeNamedAttrs(thread, sd.attrs, path, options)
 	if err != nil {
 		patcher.Discard()
-		return model_core.PatchedMessage[*model_starlark_pb.Subrule_Definition, TMetadata]{}, err
+		return model_core.PatchedMessage[*model_starlark_pb.Subrule_DefinitionBuilder, TMetadata]{}, err
 	}
-	patcher.Merge(namedAttrs.Patcher)
 
-	subruleIdentifiers := make([]string, 0, len(sd.subrules))
-	for i, subrule := range sd.subrules {
-		if subrule.Identifier == nil {
-			patcher.Discard()
-			return model_core.PatchedMessage[*model_starlark_pb.Subrule_Definition, TMetadata]{}, fmt.Errorf("subrule at index %d does not have an identifier", i)
-		}
-		subruleIdentifiers = append(subruleIdentifiers, subrule.Identifier.String())
-	}
-	sort.Strings(subruleIdentifiers)
-
+	definition := &model_starlark_pb.Subrule_DefinitionBuilder{}
+	addNamedAttrs(namedAttrs.Merge(patcher), definition.AddAttrs)
 	return model_core.NewPatchedMessage(
-		model_starlark_pb.Subrule_Definition_builder{
-			Attrs:              namedAttrs.Message,
-			Implementation:     implementation.Message,
-			SubruleIdentifiers: slices.Compact(subruleIdentifiers),
-		}.Build(),
+		definition.
+			SetImplementation(implementation.Message).
+			SetSubruleIdentifiers(subruleIdentifiers),
 		patcher,
 	), nil
 }
@@ -244,6 +245,6 @@ func NewProtoSubruleDefinition[TReference any, TMetadata model_core.ReferenceMet
 	return &protoSubruleDefinition[TReference, TMetadata]{}
 }
 
-func (protoSubruleDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Subrule_Definition, TMetadata], error) {
+func (protoSubruleDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Subrule_DefinitionBuilder, TMetadata], error) {
 	panic("rule definition was already encoded previously")
 }

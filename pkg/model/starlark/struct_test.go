@@ -9,20 +9,22 @@ import (
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
 )
 
 func TestAllStructFields(t *testing.T) {
-	strValue := func(s string) *model_starlark_pb.Value {
+	strValue := func(s string) *model_starlark_pb.ValueBuilder {
 		return newStringValue(s)
 	}
-	allFieldNames := func(structFields *model_starlark_pb.Struct_Fields, errOut *error) []string {
+	allFieldNames := func(structFields *model_starlark_pb.Struct_FieldsBuilder, errOut *error) []string {
 		var names []string
+		var structFieldsView model_core.Message[model_starlark_pb.Struct_FieldsView, object.LocalReference]
+		if structFields != nil {
+			structFieldsView = model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.Struct_FieldsView](structFields))
+		}
 		for name := range model_starlark.AllStructFields(
 			t.Context(),
 			nil,
-			model_core.NewSimpleMessage[object.LocalReference](structFields),
+			structFieldsView,
 			errOut,
 		) {
 			names = append(names, name)
@@ -32,13 +34,13 @@ func TestAllStructFields(t *testing.T) {
 
 	t.Run("Success", func(t *testing.T) {
 		var errIter error
-		require.Equal(t, []string{"a", "b"}, allFieldNames(model_starlark_pb.Struct_Fields_builder{
-			Keys: []string{"a", "b"},
-			Values: []*model_starlark_pb.List_Element{
-				model_starlark_pb.List_Element_builder{Leaf: proto.ValueOrDefault(strValue("1"))}.Build(),
-				model_starlark_pb.List_Element_builder{Leaf: proto.ValueOrDefault(strValue("2"))}.Build(),
-			},
-		}.Build(), &errIter))
+		require.Equal(t, []string{"a", "b"}, allFieldNames((&model_starlark_pb.Struct_FieldsBuilder{}).
+			AddKeys("a").
+			AddKeys("b").
+			AddValues((&model_starlark_pb.List_ElementBuilder{}).
+				SetLeaf(strValue("1").Build()).Build()).
+			AddValues((&model_starlark_pb.List_ElementBuilder{}).
+				SetLeaf(strValue("2").Build()).Build()), &errIter))
 		require.NoError(t, errIter)
 	})
 
@@ -46,25 +48,23 @@ func TestAllStructFields(t *testing.T) {
 		// Errors raised while processing values should be
 		// reported, as opposed to the struct being truncated.
 		var errIter error
-		require.Equal(t, []string{"a"}, allFieldNames(model_starlark_pb.Struct_Fields_builder{
-			Keys: []string{"a", "b"},
-			Values: []*model_starlark_pb.List_Element{
-				model_starlark_pb.List_Element_builder{Leaf: proto.ValueOrDefault(strValue("1"))}.Build(),
-				{},
-			},
-		}.Build(), &errIter))
+		require.Equal(t, []string{"a"}, allFieldNames((&model_starlark_pb.Struct_FieldsBuilder{}).
+			AddKeys("a").
+			AddKeys("b").
+			AddValues((&model_starlark_pb.List_ElementBuilder{}).
+				SetLeaf(strValue("1").Build()).Build()).
+			AddValues((&model_starlark_pb.List_ElementBuilder{}).Build()), &errIter))
 		require.EqualError(t, errIter, "not a valid leaf entry")
 	})
 
 	t.Run("FewerKeysThanValues", func(t *testing.T) {
 		var errIter error
-		require.Equal(t, []string{"a"}, allFieldNames(model_starlark_pb.Struct_Fields_builder{
-			Keys: []string{"a"},
-			Values: []*model_starlark_pb.List_Element{
-				model_starlark_pb.List_Element_builder{Leaf: proto.ValueOrDefault(strValue("1"))}.Build(),
-				model_starlark_pb.List_Element_builder{Leaf: proto.ValueOrDefault(strValue("2"))}.Build(),
-			},
-		}.Build(), &errIter))
+		require.Equal(t, []string{"a"}, allFieldNames((&model_starlark_pb.Struct_FieldsBuilder{}).
+			AddKeys("a").
+			AddValues((&model_starlark_pb.List_ElementBuilder{}).
+				SetLeaf(strValue("1").Build()).Build()).
+			AddValues((&model_starlark_pb.List_ElementBuilder{}).
+				SetLeaf(strValue("2").Build()).Build()), &errIter))
 		require.EqualError(t, errIter, "struct has fewer keys than values")
 	})
 }

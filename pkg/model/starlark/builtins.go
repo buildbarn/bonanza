@@ -17,8 +17,6 @@ import (
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // allowFilesUnpackerInto can be used to unpack allow_files arguments,
@@ -28,11 +26,11 @@ import (
 // indicated by setting the resulting message to nil.
 type allowFilesUnpackerInto struct{}
 
-func (allowFilesUnpackerInto) UnpackInto(thread *eval.Thread, v eval.Value, dst **model_starlark_pb.Attr_AllowFiles) error {
+func (allowFilesUnpackerInto) UnpackInto(thread *eval.Thread, v eval.Value, dst **AllowFiles) error {
 	switch typedV := v.(type) {
 	case eval.Bool:
 		if typedV {
-			*dst = &model_starlark_pb.Attr_AllowFiles{}
+			*dst = &AllowFiles{}
 		} else {
 			*dst = nil
 		}
@@ -45,9 +43,9 @@ func (allowFilesUnpackerInto) UnpackInto(thread *eval.Thread, v eval.Value, dst 
 		if err != nil {
 			return err
 		}
-		*dst = model_starlark_pb.Attr_AllowFiles_builder{
+		*dst = &AllowFiles{
 			FilenamePattern: nfa.Bytes(),
-		}.Build()
+		}
 	}
 	return nil
 }
@@ -60,9 +58,9 @@ func (allowFilesUnpackerInto) UnpackInto(thread *eval.Thread, v eval.Value, dst 
 // extensions provided to allow_files. Emulate this by discarding the
 // file extensions, which is equivalent to setting allow_files = True.
 // File targets remain prohibited if allow_files is not set.
-func applyAllowFilesFlags(allowFiles *model_starlark_pb.Attr_AllowFiles, flags []string) *model_starlark_pb.Attr_AllowFiles {
-	if allowFiles != nil && len(allowFiles.GetFilenamePattern()) > 0 && slices.Contains(flags, "SKIP_ANALYSIS_TIME_FILETYPE_CHECK") {
-		return &model_starlark_pb.Attr_AllowFiles{}
+func applyAllowFilesFlags(allowFiles *AllowFiles, flags []string) *AllowFiles {
+	if allowFiles != nil && len(allowFiles.FilenamePattern) > 0 && slices.Contains(flags, "SKIP_ANALYSIS_TIME_FILETYPE_CHECK") {
+		return &AllowFiles{}
 	}
 	return allowFiles
 }
@@ -121,7 +119,7 @@ func labelSetting[TReference object.BasicReference, TMetadata model_core.Referen
 	var buildSettingDefault string
 	var help string
 	var onLeaveScope string
-	scope := defaultBuildSettingScope
+	scope := defaultBuildSettingScope()
 	singletonList := false
 	visibility := targetRegistrar.getOmittedVisibility()
 	labelOrStringUnpackerInto := NewLabelOrStringUnpackerInto[TReference, TMetadata](currentPackage)
@@ -153,18 +151,18 @@ func labelSetting[TReference object.BasicReference, TMetadata model_core.Referen
 	return eval.None, targetRegistrar.registerExplicitTarget(
 		name,
 		model_core.NewPatchedMessage(
-			model_starlark_pb.Target_Definition_builder{
-				LabelSetting: model_starlark_pb.LabelSetting_builder{
-					BuildSettingDefault: buildSettingDefault,
-					Flag:                flag,
-					OnLeaveScope:        onLeaveScope,
-					Scope:               scope,
-					SingletonList:       singletonList,
-					Visibility:          visibilityPackageGroup.Message,
-				}.Build(),
-			}.Build(),
+			(&model_starlark_pb.Target_DefinitionBuilder{}).SetLabelSetting(
+				(&model_starlark_pb.LabelSettingBuilder{}).
+					SetBuildSettingDefault(buildSettingDefault).
+					SetFlag(flag).
+					SetOnLeaveScope(onLeaveScope).
+					SetScope(scope.Build()).
+					SetSingletonList(singletonList).
+					SetVisibility(visibilityPackageGroup.Message).Build(),
+			),
 			visibilityPackageGroup.Patcher,
 		),
+		nil,
 	)
 }
 
@@ -185,7 +183,7 @@ var (
 
 	// Provider sets that are satisfied by any target. This is the
 	// default for label attrs that don't specify any providers.
-	anyProviderSets = []*model_starlark_pb.ProviderSet{{}}
+	anyProviderSets = [][]string{{}}
 
 	// Providers that need to be yielded by the targets referenced by
 	// attrs that are injected into rules and subrules.
@@ -196,12 +194,10 @@ var (
 
 // newSingleProviderSets returns a list of sets of providers that only
 // requires a single provider to be present.
-func newSingleProviderSets(providerIdentifier string) []*model_starlark_pb.ProviderSet {
-	return []*model_starlark_pb.ProviderSet{model_starlark_pb.ProviderSet_builder{
-		ProviderIdentifiers: []string{
-			util.Must(pg_label.NewCanonicalStarlarkIdentifier(providerIdentifier)).String(),
-		},
-	}.Build()}
+func newSingleProviderSets(providerIdentifier string) [][]string {
+	return [][]string{{
+		util.Must(pg_label.NewCanonicalStarlarkIdentifier(providerIdentifier)).String(),
+	}}
 }
 
 // convertFragmentsToAttr converts a list of fragment dependencies of a
@@ -247,15 +243,9 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 	toolchainTypeUnpackerInto := NewToolchainTypeUnpackerInto[TReference, TMetadata]()
 	transitionDefinitionUnpackerInto := unpack.IfNotNone(NewTransitionDefinitionUnpackerInto[TReference, TMetadata]())
 
-	noneTransitionDefinition := NewProtoTransitionDefinition[TReference, TMetadata](
-		model_core.NewSimpleMessage[TReference](NoneTransition),
-	)
-	targetTransitionDefinition := NewProtoTransitionDefinition[TReference, TMetadata](
-		model_core.NewSimpleMessage[TReference](TargetTransition),
-	)
-	unconfiguredTransitionDefinition := NewProtoTransitionDefinition[TReference, TMetadata](
-		model_core.NewSimpleMessage[TReference](UnconfiguredTransition),
-	)
+	noneTransitionDefinition := NewNoneTransitionDefinition[TReference, TMetadata]()
+	targetTransitionDefinition := NewTargetTransitionDefinition[TReference, TMetadata]()
+	unconfiguredTransitionDefinition := NewUnconfiguredTransitionDefinition[TReference, TMetadata]()
 
 	configurationAttr := NewAttr[TReference, TMetadata](
 		NewLabelAttrType(false, false, false, LabelOptions[TReference, TMetadata]{
@@ -577,9 +567,9 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 						return nil, fmt.Errorf("%s: got %d positional arguments, want 0", b.Name(), len(args.Positional))
 					}
 
-					var allowFiles *model_starlark_pb.Attr_AllowFiles
+					var allowFiles *AllowFiles
 					var allowRules []string
-					var allowSingleFile *model_starlark_pb.Attr_AllowFiles
+					var allowSingleFile *AllowFiles
 					var aspects []*Aspect[TReference, TMetadata]
 					var cfg TransitionDefinition[TReference, TMetadata]
 					configurable := true
@@ -660,7 +650,7 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 					}
 
 					allowEmpty := true
-					var allowFiles *model_starlark_pb.Attr_AllowFiles
+					var allowFiles *AllowFiles
 					var aspects []*Aspect[TReference, TMetadata]
 					cfg := targetTransitionDefinition
 					configurable := true
@@ -725,7 +715,7 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 					}
 
 					allowEmpty := true
-					var allowFiles *model_starlark_pb.Attr_AllowFiles
+					var allowFiles *AllowFiles
 					var allowRules []string
 					var aspects []*Aspect[TReference, TMetadata]
 					cfg := targetTransitionDefinition
@@ -935,7 +925,7 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 					}
 
 					allowEmpty := true
-					var allowFiles *model_starlark_pb.Attr_AllowFiles
+					var allowFiles *AllowFiles
 					var aspects []*Aspect[TReference, TMetadata]
 					cfg := targetTransitionDefinition
 					configurable := true
@@ -1102,13 +1092,7 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 						return nil, err
 					}
 					return NewTransition(
-						NewProtoTransitionDefinition[TReference, TMetadata](
-							model_core.NewSimpleMessage[TReference](
-								model_starlark_pb.Transition_builder{
-									ExecGroup: proto.String(execGroup),
-								}.Build(),
-							),
-						),
+						NewExecGroupTransitionDefinition[TReference, TMetadata](execGroup),
 					), nil
 				},
 			),
@@ -1441,14 +1425,14 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 					return eval.None, targetRegistrar.registerExplicitTarget(
 						name,
 						model_core.NewPatchedMessage(
-							model_starlark_pb.Target_Definition_builder{
-								Alias: model_starlark_pb.Alias_builder{
-									Actual:     actualGroups.Message[0],
-									Visibility: visibilityPackageGroup.Message,
-								}.Build(),
-							}.Build(),
+							(&model_starlark_pb.Target_DefinitionBuilder{}).SetAlias(
+								(&model_starlark_pb.AliasBuilder{}).
+									SetActual(actualGroups.Message[0].Build()).
+									SetVisibility(visibilityPackageGroup.Message).Build(),
+							),
 							patcher,
 						),
+						/* test = */ nil,
 					)
 				},
 			),
@@ -1512,11 +1496,8 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 						visibilityPackageGroup, err := visibility.getTargetVisibility(
 							targetRegistrar,
 							thread,
-							model_starlark_pb.PackageGroup_builder{
-								Tree: model_starlark_pb.PackageGroup_Subpackages_builder{
-									IncludeSubpackages: true,
-								}.Build(),
-							}.Build(),
+							(&model_starlark_pb.PackageGroupBuilder{}).
+								SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).SetIncludeSubpackages(true).Build()),
 						)
 						if err != nil {
 							return nil, err
@@ -1525,13 +1506,12 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 						if err := targetRegistrar.registerExplicitTarget(
 							src,
 							model_core.NewPatchedMessage(
-								model_starlark_pb.Target_Definition_builder{
-									SourceFileTarget: model_starlark_pb.SourceFileTarget_builder{
-										Visibility: visibilityPackageGroup.Message,
-									}.Build(),
-								}.Build(),
+								(&model_starlark_pb.Target_DefinitionBuilder{}).
+									SetSourceFileTarget((&model_starlark_pb.SourceFileTargetBuilder{}).
+										SetVisibility(visibilityPackageGroup.Message).Build()),
 								visibilityPackageGroup.Patcher,
 							),
+							nil,
 						); err != nil {
 							return nil, err
 						}
@@ -1610,20 +1590,17 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 					}
 
 					slices.Sort(includes)
+					// TODO: Respect "packages" when constructing the tree.
 					return eval.None, targetRegistrar.registerExplicitTarget(
 						name,
 						model_core.NewSimplePatchedMessage[TMetadata](
-							model_starlark_pb.Target_Definition_builder{
-								PackageGroup: model_starlark_pb.PackageGroup_builder{
-									// TODO: Properly respect "packages"
-									// instead of always using "public".
-									Tree: model_starlark_pb.PackageGroup_Subpackages_builder{
-										IncludeSubpackages: true,
-									}.Build(),
-									IncludePackageGroups: slices.Compact(includes),
-								}.Build(),
-							}.Build(),
+							(&model_starlark_pb.Target_DefinitionBuilder{}).SetPackageGroup(
+								(&model_starlark_pb.PackageGroupBuilder{}).
+									SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).SetIncludeSubpackages(true).Build()).
+									SetIncludePackageGroups(slices.Compact(includes)).Build(),
+							),
 						),
+						nil,
 					)
 				},
 			),
@@ -1802,7 +1779,7 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 						testStrings = append(testStrings, l.String())
 					}
 
-					testSuite, err := newTestSuite(tags)
+					testSuite, filter, err := newTestSuite(tags)
 					if err != nil {
 						return nil, err
 					}
@@ -1816,19 +1793,25 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 						testsList.Discard()
 						return nil, err
 					}
-					testSuite.SetTests(testsList.Message)
-					testSuite.SetVisibility(visibilityPackageGroup.Message)
-					testsList.Patcher.Merge(visibilityPackageGroup.Patcher)
-					target := model_core.NewPatchedMessage(
-						model_starlark_pb.Target_Definition_builder{
-							TestSuite: proto.ValueOrDefault(testSuite),
-						}.Build(),
-						testsList.Patcher,
-					)
-					// If no tests are listed, the tests
-					// in the current package are filled
-					// in by TargetRegistrar.Finalize().
-					return eval.None, targetRegistrar.registerExplicitTarget(name, target)
+					testSuite.SetVisibility(visibilityPackageGroup.Merge(testsList.Patcher))
+					for _, test := range testsList.Message {
+						testSuite.AddTests(test.Build())
+					}
+					definition := &model_starlark_pb.Target_DefinitionBuilder{}
+					target := registeredTarget[TMetadata]{
+						builder: model_core.NewPatchedMessage(definition, testsList.Patcher),
+					}
+					if len(testStrings) == 0 {
+						// The tests of implicit test suites are
+						// filled in by Finalize(), meaning the
+						// test suite is only attached to the
+						// definition at that point.
+						target.implicitTestSuite = testSuite
+						target.testSuiteFilter = filter
+					} else {
+						definition.SetTestSuite(testSuite.Build())
+					}
+					return eval.None, targetRegistrar.registerTarget(name, target)
 				},
 			),
 		}),
@@ -2260,7 +2243,7 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 
 				targetRegistrar.defaultInheritableAttrs = model_core.Unpatch(
 					targetRegistrar.objectManager,
-					newDefaultAttrs,
+					model_core.BuildPatched(newDefaultAttrs),
 				).Decay()
 				targetRegistrar.setDefaultInheritableAttrs = true
 				return eval.None, nil

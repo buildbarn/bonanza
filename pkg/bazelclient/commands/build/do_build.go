@@ -24,6 +24,9 @@ import (
 	"bonanza.build/pkg/bazelclient/logging"
 	"bonanza.build/pkg/crypto"
 	"bonanza.build/pkg/dotbazel"
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/reflection"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/glob"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
@@ -67,8 +70,6 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/security/advancedtls"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
@@ -210,14 +211,15 @@ type localCapturableFile[TFile model_core.ReferenceMetadata] struct {
 	options *localCapturableDirectoryOptions[TFile]
 }
 
-func (f *localCapturableFile[TFile]) CreateFileMerkleTree(ctx context.Context) (model_core.PatchedMessage[*model_filesystem_pb.FileContents, TFile], error) {
+func (f *localCapturableFile[TFile]) CreateFileMerkleTree(ctx context.Context) (model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], TFile], error) {
 	defer f.Discard()
-	return model_filesystem.CreateFileMerkleTree(
+	contents, err := model_filesystem.CreateFileMerkleTree(
 		ctx,
 		f.options.fileParameters,
 		f.options.fileParameters.NewChunkingReader(io.NewSectionReader(f.file, 0, math.MaxInt64)),
 		f.options.capturer,
 	)
+	return model_filesystem.EmbedFileContentsBuilder(contents), err
 }
 
 func (f *localCapturableFile[TFile]) Discard() {
@@ -241,7 +243,7 @@ const defaultOutputGroupName = "default"
 // that were requested explicitly are returned, excluding "default" and
 // the output groups that are part of the default set. These are used to
 // implement --incompatible_fail_on_unknown_output_groups.
-func getOutputSelection(outputGroupsArguments, extraDefaultOutputGroupsArguments []string) (*model_analysis_pb.OutputSelection, []string) {
+func getOutputSelection(outputGroupsArguments, extraDefaultOutputGroupsArguments []string) (*model_analysis_pb.OutputSelectionBuilder, []string) {
 	splitArguments := func(arguments []string) []string {
 		var outputGroups []string
 		for _, argument := range arguments {
@@ -275,10 +277,10 @@ func getOutputSelection(outputGroupsArguments, extraDefaultOutputGroupsArguments
 	_, defaultInfoFiles := selected[defaultOutputGroupName]
 	delete(selected, defaultOutputGroupName)
 	delete(explicit, defaultOutputGroupName)
-	return model_analysis_pb.OutputSelection_builder{
-		DefaultInfoFiles: defaultInfoFiles,
-		OutputGroups:     slices.Sorted(maps.Keys(selected)),
-	}.Build(), slices.Sorted(maps.Keys(explicit))
+	selection := (&model_analysis_pb.OutputSelectionBuilder{}).
+		SetDefaultInfoFiles(defaultInfoFiles).
+		SetOutputGroups(slices.Sorted(maps.Keys(selected)))
+	return selection, slices.Sorted(maps.Keys(explicit))
 }
 
 // DoBuild implements the "bazel build" command, which builds a
@@ -287,7 +289,7 @@ func DoBuild(args *arguments.BuildCommand, workspacePath path.Parser) {
 	logger := logging.NewLoggerFromFlags(&args.CommonFlags)
 	commands.ValidateInsideWorkspace(logger, "build", workspacePath)
 
-	evaluation := Evaluate(logger, &args.CommonFlags, workspacePath, "build", func(currentPackage label.CanonicalPackage) proto.Message {
+	evaluation := Evaluate(logger, &args.CommonFlags, workspacePath, "build", func(currentPackage label.CanonicalPackage) model_core_pb.TopLevelAnyView {
 		// Convert the target patterns and tag filters to a
 		// query. This allows target patterns prefixed with "-"
 		// to exclude targets (e.g., "bazel build -- //...
@@ -305,22 +307,18 @@ func DoBuild(args *arguments.BuildCommand, workspacePath path.Parser) {
 		// CLI only supports specifying build setting overrides and a
 		// single list of platforms. However, there is no way to pick
 		// different build setting overrides depending on the platform.
-		commonBuildSettingOverrides := make([]*model_analysis_pb.BuildResult_Key_BuildSettingOverride, 0, len(args.BuildSettingOverrides))
+		commonBuildSettingOverrides := make([]*model_analysis_pb.BuildResult_Key_BuildSettingOverrideBuilder, 0, len(args.BuildSettingOverrides)+1)
 		rootRepo := currentPackage.GetCanonicalRepo()
 		for _, override := range args.BuildSettingOverrides {
-			commonBuildSettingOverrides = append(
-				commonBuildSettingOverrides, model_analysis_pb.BuildResult_Key_BuildSettingOverride_builder{
-					Label: rootRepo.AppendLabel(override.Label).String(),
-					Value: override.Value,
-				}.Build(),
-			)
+			commonBuildSettingOverrides = append(commonBuildSettingOverrides,
+				(&model_analysis_pb.BuildResult_Key_BuildSettingOverrideBuilder{}).
+					SetLabel(rootRepo.AppendLabel(override.Label).String()).
+					SetValue(override.Value))
 		}
-		commonBuildSettingOverrides = append(
-			commonBuildSettingOverrides, model_analysis_pb.BuildResult_Key_BuildSettingOverride_builder{
-				Label: "@bazel_tools//command_line_option:host_platform",
-				Value: args.BuildFlags.HostPlatform,
-			}.Build(),
-		)
+		commonBuildSettingOverrides = append(commonBuildSettingOverrides,
+			(&model_analysis_pb.BuildResult_Key_BuildSettingOverrideBuilder{}).
+				SetLabel("@bazel_tools//command_line_option:host_platform").
+				SetValue(args.BuildFlags.HostPlatform))
 
 		// Like Bazel, the target platform defaults to the host
 		// platform if --platforms is not provided.
@@ -328,17 +326,17 @@ func DoBuild(args *arguments.BuildCommand, workspacePath path.Parser) {
 		if len(targetPlatforms) == 0 {
 			targetPlatforms = []string{args.BuildFlags.HostPlatform}
 		}
-		configurations := make([]*model_analysis_pb.BuildResult_Key_Configuration, 0, len(targetPlatforms))
+
+		key := (&model_analysis_pb.BuildResult_KeyBuilder{}).SetQuery(label.QueryToString(query))
 		for _, targetPlatform := range targetPlatforms {
-			configurations = append(configurations, model_analysis_pb.BuildResult_Key_Configuration_builder{
-				BuildSettingOverrides: append(
-					[]*model_analysis_pb.BuildResult_Key_BuildSettingOverride{model_analysis_pb.BuildResult_Key_BuildSettingOverride_builder{
-						Label: "@bazel_tools//command_line_option:platforms",
-						Value: targetPlatform,
-					}.Build()},
-					commonBuildSettingOverrides...,
-				),
-			}.Build())
+			configuration := (&model_analysis_pb.BuildResult_Key_ConfigurationBuilder{}).
+				AddBuildSettingOverrides((&model_analysis_pb.BuildResult_Key_BuildSettingOverrideBuilder{}).
+					SetLabel("@bazel_tools//command_line_option:platforms").
+					SetValue(targetPlatform).Build())
+			for _, override := range commonBuildSettingOverrides {
+				configuration.AddBuildSettingOverrides(override.Build())
+			}
+			key.AddConfigurations(configuration.Build())
 		}
 
 		// Aspects to apply to the top-level targets. Like Bazel,
@@ -360,16 +358,12 @@ func DoBuild(args *arguments.BuildCommand, workspacePath path.Parser) {
 				aspects = append(aspects, apparentLabel.String()+aspect[separator:])
 			}
 		}
-		aspectParameters := make([]*model_analysis_pb.BuildResult_Key_AspectParameter, 0, len(args.BuildFlags.AspectsParameters))
 		for _, aspectParameter := range args.BuildFlags.AspectsParameters {
 			name, value, ok := strings.Cut(aspectParameter, "=")
 			if !ok {
 				logger.Fatal(formatted.Textf("Invalid aspect parameter %#v: expected <param_name>=<param_value>", aspectParameter))
 			}
-			aspectParameters = append(aspectParameters, model_analysis_pb.BuildResult_Key_AspectParameter_builder{
-				Name:  name,
-				Value: value,
-			}.Build())
+			key.AddAspectParameters((&model_analysis_pb.BuildResult_Key_AspectParameterBuilder{}).SetName(name).SetValue(value).Build())
 		}
 
 		outputSelection, explicitOutputGroups := getOutputSelection(args.BuildFlags.OutputGroups, args.BuildFlags.ExtraDefaultOutputGroups)
@@ -378,14 +372,10 @@ func DoBuild(args *arguments.BuildCommand, workspacePath path.Parser) {
 			requiredOutputGroups = explicitOutputGroups
 		}
 
-		return model_analysis_pb.BuildResult_Key_builder{
-			Query:                label.QueryToString(query),
-			Configurations:       configurations,
-			Aspects:              aspects,
-			AspectParameters:     aspectParameters,
-			Outputs:              outputSelection,
-			RequiredOutputGroups: requiredOutputGroups,
-		}.Build()
+		key.SetAspects(aspects).
+			SetOutputs(outputSelection.Build()).
+			SetRequiredOutputGroups(requiredOutputGroups)
+		return model_core.PackAny((model_analysis_pb.BuildResult_KeyView{}).MessageName(), key)
 	})
 	if outcomesLink, ok := evaluation.GetOutcomesLink(); ok {
 		logger.Info(formatted.Join(formatted.Text("Got build results "), outcomesLink))
@@ -422,7 +412,7 @@ const (
 // provided the canonical package corresponding to the current working
 // directory. It can be used to resolve relative labels and target
 // patterns.
-func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspacePath path.Parser, commandName string, getRequestedKey func(currentPackage label.CanonicalPackage) proto.Message) *Evaluation {
+func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspacePath path.Parser, commandName string, getRequestedKey func(currentPackage label.CanonicalPackage) model_core_pb.TopLevelAnyView) *Evaluation {
 	remoteCacheClient, err := newGRPCClient(commonFlags.RemoteCache, commonFlags)
 	if err != nil {
 		logger.Fatal(formatted.Textf("Failed to create gRPC client for --remote_cache=%#v: %s", commonFlags.RemoteCache, err))
@@ -533,38 +523,49 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 	}
 	chunkEncoders = append(chunkEncoders, newEncryptingEncoders(keys.fileChunks)...)
 
-	directoryParametersMessage := model_filesystem_pb.DirectoryCreationParameters_builder{
-		Access: model_filesystem_pb.DirectoryAccessParameters_builder{
-			Encoders: newEncryptingEncoders(keys.directories),
-		}.Build(),
-		DirectoriesParameters: model_chunking_pb.Parameters_builder{
-			MinimumSizeBytes: 8 * 1024,
-			HorizonSizeBytes: 8 * 8 * 1024,
-		}.Build(),
-	}.Build()
+	directoryEncoders := newEncryptingEncoders(keys.directories)
+	directoryAccessParameters := &model_filesystem_pb.DirectoryAccessParametersBuilder{}
+	for _, encoder := range directoryEncoders {
+		directoryAccessParameters.AddEncoders(model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
+	}
+	directoryParametersBuilder := (&model_filesystem_pb.DirectoryCreationParametersBuilder{}).
+		SetAccess(directoryAccessParameters.Build()).
+		SetDirectoriesParameters((&model_chunking_pb.ParametersBuilder{}).
+			SetMinimumSizeBytes(8 * 1024).
+			SetHorizonSizeBytes(8 * 8 * 1024).Build())
 	// The configurations of encoders are generated by the client
 	// itself, meaning there is no need to enforce a policy on them.
 	binaryEncoderFactory := model_encoding.NewBinaryEncoderFactory(true)
-	directoryParameters, err := model_filesystem.NewDirectoryCreationParametersFromProto(directoryParametersMessage, referenceFormat, binaryEncoderFactory)
+	directoryParameters, err := model_filesystem.NewDirectoryCreationParameters(
+		protorecord.ToView(directoryParametersBuilder.Build()),
+		referenceFormat,
+		binaryEncoderFactory,
+	)
 	if err != nil {
 		logger.Fatal(formatted.Textf("Invalid directory creation parameters: %s", err))
 	}
-	fileParametersMessage := model_filesystem_pb.FileCreationParameters_builder{
-		Access: model_filesystem_pb.FileAccessParameters_builder{
-			ChunkEncoders:            chunkEncoders,
-			FileContentsListEncoders: newEncryptingEncoders(keys.fileContentsLists),
-		}.Build(),
-		ChunkParameters: model_chunking_pb.Parameters_builder{
-			MinimumSizeBytes: 64 * 1024,
-			HorizonSizeBytes: 512 * 1024,
-		}.Build(),
-		ChunkGearTableSeed: keys.chunkGearTableSeed,
-		FileContentsListParameters: model_chunking_pb.Parameters_builder{
-			MinimumSizeBytes: 4 * 1024,
-			HorizonSizeBytes: 8 * 4 * 1024,
-		}.Build(),
-	}.Build()
-	fileParameters, err := model_filesystem.NewFileCreationParametersFromProto(fileParametersMessage, referenceFormat, binaryEncoderFactory)
+	fileContentsListEncoders := newEncryptingEncoders(keys.fileContentsLists)
+	fileAccessParameters := &model_filesystem_pb.FileAccessParametersBuilder{}
+	for _, encoder := range chunkEncoders {
+		fileAccessParameters.AddChunkEncoders(model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
+	}
+	for _, encoder := range fileContentsListEncoders {
+		fileAccessParameters.AddFileContentsListEncoders(model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
+	}
+	fileParametersBuilder := (&model_filesystem_pb.FileCreationParametersBuilder{}).
+		SetAccess(fileAccessParameters.Build()).
+		SetChunkParameters((&model_chunking_pb.ParametersBuilder{}).
+			SetMinimumSizeBytes(64 * 1024).
+			SetHorizonSizeBytes(512 * 1024).Build()).
+		SetChunkGearTableSeed(keys.chunkGearTableSeed).
+		SetFileContentsListParameters((&model_chunking_pb.ParametersBuilder{}).
+			SetMinimumSizeBytes(4 * 1024).
+			SetHorizonSizeBytes(8 * 4 * 1024).Build())
+	fileParameters, err := model_filesystem.NewFileCreationParameters(
+		protorecord.ToView(fileParametersBuilder.Build()),
+		referenceFormat,
+		binaryEncoderFactory,
+	)
 	if err != nil {
 		logger.Fatal(formatted.Textf("Invalid file creation parameters: %s", err))
 	}
@@ -652,58 +653,61 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 	// Construct a BuildSpecification message that lists all the
 	// modules and contains all of the flags to instruct what needs
 	// to be built.
-	buildSpecification := model_analysis_pb.BuildSpecification_Value_builder{
-		RootModuleName:                         rootModuleName.String(),
-		DirectoryCreationParameters:            directoryParametersMessage,
-		FileCreationParameters:                 fileParametersMessage,
-		IgnoreRootModuleDevDependencies:        commonFlags.IgnoreDevDependency,
-		BuiltinsModuleNames:                    builtinsModuleNames,
-		RepoPlatformLabel:                      commonFlags.RepoPlatform,
-		FetchPlatformPkixPublicKey:             fetcherPKIXPublicKey,
-		ActionEncoders:                         newEncryptingEncoders(keys.actions),
-		AnalysisEncoders:                       newEncryptingEncoders(keys.analysis),
-		StarlarkValueEncoders:                  newEncryptingEncoders(keys.starlarkValues),
-		AspectImplementationWrapperIdentifier:  aspectImplementationWrapperIdentifier,
-		RuleImplementationWrapperIdentifier:    ruleImplementationWrapperIdentifier,
-		SubruleImplementationWrapperIdentifier: subruleImplementationWrapperIdentifier,
-	}.Build()
+	actionEncoders := newEncryptingEncoders(keys.actions)
+	analysisEncoders := newEncryptingEncoders(keys.analysis)
+	starlarkValueEncoders := newEncryptingEncoders(keys.starlarkValues)
+	buildSpecification := (&model_analysis_pb.BuildSpecification_ValueBuilder{}).
+		SetRootModuleName(rootModuleName.String()).
+		SetDirectoryCreationParameters(directoryParametersBuilder.Build()).
+		SetFileCreationParameters(fileParametersBuilder.Build()).
+		SetIgnoreRootModuleDevDependencies(commonFlags.IgnoreDevDependency).
+		SetBuiltinsModuleNames(builtinsModuleNames).
+		SetRepoPlatformLabel(commonFlags.RepoPlatform).
+		SetFetchPlatformPkixPublicKey(fetcherPKIXPublicKey).
+		SetAspectImplementationWrapperIdentifier(aspectImplementationWrapperIdentifier).
+		SetRuleImplementationWrapperIdentifier(ruleImplementationWrapperIdentifier).
+		SetSubruleImplementationWrapperIdentifier(subruleImplementationWrapperIdentifier)
+	for _, encoder := range actionEncoders {
+		buildSpecification.AddActionEncoders(model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
+	}
+	for _, encoder := range analysisEncoders {
+		buildSpecification.AddAnalysisEncoders(model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
+	}
+	for _, encoder := range starlarkValueEncoders {
+		buildSpecification.AddStarlarkValueEncoders(model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
+	}
 	switch commonFlags.LockfileMode {
 	case arguments.LockfileMode_Off:
 	case arguments.LockfileMode_Update:
-		buildSpecification.SetUseLockfile(&model_analysis_pb.BuildSpecification_Value_UseLockfile{})
+		buildSpecification.SetUseLockfile((&model_analysis_pb.BuildSpecification_Value_UseLockfileBuilder{}).Build())
 	case arguments.LockfileMode_Refresh:
-		buildSpecification.SetUseLockfile(model_analysis_pb.BuildSpecification_Value_UseLockfile_builder{
-			Error: true,
-		}.Build())
+		buildSpecification.SetUseLockfile((&model_analysis_pb.BuildSpecification_Value_UseLockfileBuilder{}).SetError(true).Build())
 	case arguments.LockfileMode_Error:
-		buildSpecification.SetUseLockfile(model_analysis_pb.BuildSpecification_Value_UseLockfile_builder{
-			MaximumCacheDuration: &durationpb.Duration{Seconds: 3600},
-		}.Build())
+		buildSpecification.SetUseLockfile((&model_analysis_pb.BuildSpecification_Value_UseLockfileBuilder{}).
+			SetMaximumCacheDuration((&wellknown.DurationBuilder{}).SetSeconds(3600).Build()).Build())
 	default:
 		panic("unknown lockfile mode")
 	}
 	if len(commonFlags.Registry) > 0 {
 		buildSpecification.SetModuleRegistryUrls(commonFlags.Registry)
 	} else {
-		buildSpecification.SetModuleRegistryUrls([]string{"https://bcr.bazel.build/"})
+		buildSpecification.AddModuleRegistryUrls("https://bcr.bazel.build/")
 	}
 	buildSpecificationPatcher := model_core.NewReferenceMessagePatcher[dag.ObjectContentsWalker]()
 
-	modules := make([]*model_analysis_pb.BuildSpecification_Value_Module, 0, len(moduleNames))
 	for i, moduleName := range moduleNames {
 		createdRootDirectory := createdModuleRootDirectories[i]
 		if l := createdRootDirectory.MaximumSymlinkEscapementLevels; l == nil || *l != 0 {
 			logger.Fatal(formatted.Textf("Module %#v contains one or more symbolic links that potentially escape the module's root directory", moduleName.String()))
 		}
+		module := (&model_analysis_pb.BuildSpecification_Value_ModuleBuilder{}).SetName(moduleName.String())
 		if createdRootDirectory.IsEmpty() {
-			modules = append(modules, model_analysis_pb.BuildSpecification_Value_Module_builder{
-				Name:                   moduleName.String(),
-				RootDirectoryReference: createdRootDirectory.ToDirectoryReference(nil),
-			}.Build())
+			module.SetRootDirectoryReference(createdRootDirectory.ToDirectoryReference(nil).Build())
+			buildSpecification.AddModules(module.Build())
 			continue
 		}
 		createdObject, err := model_core.MarshalAndEncodeDeterministic(
-			createdRootDirectory.Message.ToMarshaler(model_format.NewProtoList[model_filesystem_pb.DirectoryEntry]()),
+			createdRootDirectory.ToMarshaler(),
 			referenceFormat,
 			directoryParameters.GetEncoder(),
 		)
@@ -713,28 +717,22 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 
 		createdObjectTree := model_core.CreatedObjectTree(createdObject.Value)
 		decodingParameters := createdObject.GetDecodingParameters()
-		modules = append(modules, model_analysis_pb.BuildSpecification_Value_Module_builder{
-			Name: moduleName.String(),
-			RootDirectoryReference: createdRootDirectory.ToDirectoryReference(
-				model_core_pb.DecodableReference_builder{
-					Reference: buildSpecificationPatcher.AddReference(
-						model_core.MetadataEntry[dag.ObjectContentsWalker]{
-							LocalReference: createdObject.Value.GetLocalReference(),
-							Metadata: model_filesystem.NewCapturedDirectoryWalker(
-								directoryParameters.DirectoryAccessParameters,
-								fileParameters,
-								moduleRootDirectories[i],
-								&createdObjectTree,
-								decodingParameters,
-							),
-						},
+		module.SetRootDirectoryReference(createdRootDirectory.ToDirectoryReference(
+			(&model_core_pb.DecodableReferenceBuilder{}).
+				SetReference(buildSpecificationPatcher.AddReference(model_core.MetadataEntry[dag.ObjectContentsWalker]{
+					LocalReference: createdObject.Value.GetLocalReference(),
+					Metadata: model_filesystem.NewCapturedDirectoryWalker(
+						directoryParameters.DirectoryAccessParameters,
+						fileParameters,
+						moduleRootDirectories[i],
+						&createdObjectTree,
+						decodingParameters,
 					),
-					DecodingParameters: decodingParameters,
-				}.Build(),
-			),
-		}.Build())
+				}).Build()).
+				SetDecodingParameters(decodingParameters),
+		).Build())
+		buildSpecification.AddModules(module.Build())
 	}
-	buildSpecification.SetModules(modules)
 
 	evaluationEncoder, err := binaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(
 		evaluationEncoders,
@@ -744,14 +742,14 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		logger.Fatal(formatted.Textf("Failed to create evaluation encoder: %s", err))
 	}
 	analysisEncoder, err := binaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(
-		buildSpecification.GetAnalysisEncoders(),
+		analysisEncoders,
 		uint32(referenceFormat.GetMaximumObjectSizeBytes()),
 	)
 	if err != nil {
 		logger.Fatal(formatted.Textf("Failed to create analysis encoder: %s", err))
 	}
 	starlarkValueEncoder, err := binaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(
-		buildSpecification.GetStarlarkValueEncoders(),
+		starlarkValueEncoders,
 		uint32(referenceFormat.GetMaximumObjectSizeBytes()),
 	)
 	if err != nil {
@@ -781,36 +779,28 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 	*/
 
 	overrides, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) (encoding.BinaryMarshaler, error) {
-		buildSpecificationKey, err := model_core.MarshalTopLevelAny(
-			model_core.NewSimpleTopLevelMessage[object.LocalReference](
-				&model_analysis_pb.BuildSpecification_Key{},
-			),
-		)
-		if err != nil {
-			return nil, err
-		}
+		buildSpecificationKey := model_core.NewSimpleTopLevelMessage[object.LocalReference](model_core.PackAny(
+			(model_analysis_pb.BuildSpecification_KeyView{}).MessageName(),
+			&model_analysis_pb.BuildSpecification_KeyBuilder{},
+		))
 		buildSpecificationKeyReference, err := model_core.ComputeTopLevelMessageReference(buildSpecificationKey, referenceFormat)
 		if err != nil {
 			return nil, err
 		}
 
-		buildSpecificationValue, err := model_core.MarshalOpaque(
-			model_core.NewPatchedMessage(buildSpecification, buildSpecificationPatcher).ToMarshaler(model_format.NewProto[model_analysis_pb.BuildSpecification_Value]()),
+		buildSpecificationValue := model_core.MarshalOpaque(
+			model_core.NewPatchedMessage(buildSpecification.Build().BuiltPayload, buildSpecificationPatcher),
 		)
-		if err != nil {
-			return nil, err
-		}
 
-		return model_format.NewProtoList[model_evaluation_pb.Evaluations]().NewMarshaler([]*model_evaluation_pb.Evaluations{model_evaluation_pb.Evaluations_builder{
-			Leaf: model_evaluation_pb.Evaluations_Leaf_builder{
-				KeyReference: buildSpecificationKeyReference.GetRawReference(),
-				Graphlet: model_evaluation_pb.Graphlet_builder{
-					EvaluationInline: model_evaluation_pb.Evaluation_builder{
-						Value: buildSpecificationValue.Merge(patcher),
-					}.Build(),
-				}.Build(),
-			}.Build(),
-		}.Build()}), nil
+		override := (&model_evaluation_pb.EvaluationsBuilder{}).
+			SetLeaf((&model_evaluation_pb.Evaluations_LeafBuilder{}).
+				SetKeyReference(buildSpecificationKeyReference.GetRawReference()).
+				SetGraphlet((&model_evaluation_pb.GraphletBuilder{}).
+					SetEvaluationInline((&model_evaluation_pb.EvaluationBuilder{}).
+						SetValue(buildSpecificationValue.Merge(patcher).Build()).Build()).Build()).Build())
+		return model_format.MessageListMarshaler[*model_evaluation_pb.EvaluationsBuilder]{}.NewMarshaler(
+			[]*model_evaluation_pb.EvaluationsBuilder{override},
+		), nil
 	})
 	if err != nil {
 		logger.Fatal(formatted.Textf("Failed to create overrides list message: %s", err))
@@ -823,48 +813,28 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 	// The evaluation key that is requested. Also create a marshaled
 	// copy of it, as we need to embed that into the bonanza_browser
 	// URL to link to the results.
-	patchedRequestedKey := model_core.NewSimplePatchedMessage[dag.ObjectContentsWalker](
-		getRequestedKey(currentPackage),
-	)
-	requestedKey, _ := patchedRequestedKey.SortAndSetReferences()
-	requestedKeyAny, err := model_core.MarshalTopLevelAny(requestedKey)
-	if err != nil {
-		logger.Fatal(formatted.Textf("Failed to marshal requested key: %s", err))
-	}
-	marshaledRequestedKey, err := model_core.MarshalTopLevelMessage(requestedKeyAny)
-	if err != nil {
-		logger.Fatal(formatted.Textf("Failed to marshal requested key: %s", err))
-	}
+	requestedKeyAny := model_core.NewSimpleTopLevelMessage[object.LocalReference](getRequestedKey(currentPackage))
+	marshaledRequestedKey := model_core.MarshalTopLevelMessage(requestedKeyAny)
 
 	// Construct an Action message.
 	actionMessage, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) (encoding.BinaryMarshaler, error) {
-		overridesReference, err := patcher.CaptureAndAddDecodableReference(
-			ctx,
-			createdOverrides,
-			model_core.WalkableCreatedObjectCapturer,
-		)
+		capturedOverrides, err := createdOverrides.Value.Capture(ctx, model_core.WalkableCreatedObjectCapturer)
 		if err != nil {
 			return nil, err
 		}
 
-		patchedRequestedKeyAny, err := model_core.MarshalAny(patchedRequestedKey)
-		if err != nil {
-			return nil, err
-		}
-
-		return model_format.NewProto[model_evaluation_pb.Action]().NewMarshaler(model_evaluation_pb.Action_builder{
-			OverridesReference: overridesReference,
-			RequestedKeys: []*model_evaluation_pb.Keys{model_evaluation_pb.Keys_builder{
-				Leaf: proto.ValueOrDefault(patchedRequestedKeyAny.Merge(patcher)),
-			}.Build()},
-			// Keep these parameters constant, so that the
-			// graphlets that are returned remain comparable
-			// across evaluations.
-			ChunkingParameters: model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: 8 * 1024,
-				HorizonSizeBytes: 8 * 8 * 1024,
-			}.Build(),
-		}.Build()), nil
+		// Keep these parameters constant, so that the
+		// graphlets that are returned remain comparable
+		// across evaluations.
+		return (&model_evaluation_pb.ActionBuilder{}).
+			SetOverridesReference(patcher.AddDecodableReference(model_core.CopyDecodable(createdOverrides, capturedOverrides)).Build()).
+			AddRequestedKeys((&model_evaluation_pb.KeysBuilder{}).
+				SetLeaf((&model_core_pb.AnyBuilder{}).
+					SetValue(protorecord.EmbedVerbatim(requestedKeyAny.Message)).
+					SetReferences((&model_core_pb.ReferenceSetBuilder{}).Build()).Build()).Build()).
+			SetChunkingParameters((&model_chunking_pb.ParametersBuilder{}).
+				SetMinimumSizeBytes(8 * 1024).
+				SetHorizonSizeBytes(8 * 8 * 1024).Build()), nil
 	})
 	if err != nil {
 		logger.Fatal(formatted.Textf("Failed to create action message: %s", err))
@@ -923,13 +893,14 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		logger.Fatal(formatted.Textf("Failed to create gRPC client for --remote_executor=%#v: %s", commonFlags.RemoteExecutor, err))
 	}
 	builderClient := model_executewithstorage.NewNamespaceAddingClient(
-		model_executewithstorage.NewProtoClient(
-			remoteexecution.NewProtoClient[*model_executewithstorage_pb.Action, model_executewithstorage_pb.Event, model_executewithstorage_pb.Result](
+		model_executewithstorage.NewClient(
+			remoteexecution.NewProtoClient[*model_executewithstorage_pb.ActionBuilder, model_executewithstorage_pb.EventView, model_executewithstorage_pb.ResultView](
 				remoteexecution.NewRemoteClient(
 					remoteexecution_pb.NewExecutionClient(remoteExecutorClient),
 					clientPrivateKey,
 					clientCertificateChain,
 				),
+				(model_executewithstorage_pb.ActionView{}).MessageName(),
 			),
 		),
 		object.Namespace{
@@ -956,13 +927,13 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 	browser, err := newBrowserLinker(
 		commonFlags.BrowserUrl, browser_pb.LinkedEncoders_builder{
 			Encoders: []*browser_pb.RecentlyObservedEncoder{
-				newLinkedEncoder("DirectoryAccessParameters", "encoders", directoryParametersMessage.GetAccess().GetEncoders()),
-				newLinkedEncoder("FileAccessParameters", "chunk_encoders", fileParametersMessage.GetAccess().GetChunkEncoders()),
-				newLinkedEncoder("FileAccessParameters", "file_contents_list_encoders", fileParametersMessage.GetAccess().GetFileContentsListEncoders()),
+				newLinkedEncoder("DirectoryAccessParameters", "encoders", directoryEncoders),
+				newLinkedEncoder("FileAccessParameters", "chunk_encoders", chunkEncoders),
+				newLinkedEncoder("FileAccessParameters", "file_contents_list_encoders", fileContentsListEncoders),
 				newLinkedEncoder("executewithstorage.Action", "action_encoders", evaluationEncoders),
-				newLinkedEncoder("BuildSpecification", "action_encoders", buildSpecification.GetActionEncoders()),
-				newLinkedEncoder("BuildSpecification", "analysis_encoders", buildSpecification.GetAnalysisEncoders()),
-				newLinkedEncoder("BuildSpecification", "starlark_value_encoders", buildSpecification.GetStarlarkValueEncoders()),
+				newLinkedEncoder("BuildSpecification", "action_encoders", actionEncoders),
+				newLinkedEncoder("BuildSpecification", "analysis_encoders", analysisEncoders),
+				newLinkedEncoder("BuildSpecification", "starlark_value_encoders", starlarkValueEncoders),
 			},
 		}.Build(),
 	)
@@ -974,8 +945,8 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		instanceName.AsURLSafeComponent(),
 		referenceFormat.ToProto().String(),
 	}
-	evaluationActionObjectFormat := model_format.NewProto[model_evaluation_pb.Action]().ToProto()
-	evaluationActionPathComponents, _ := model_format.ToPath(evaluationActionObjectFormat)
+	evaluationActionObjectFormat := model_format.NewProto[model_evaluation_pb.ActionView]().Format()
+	evaluationActionPathComponents, _ := evaluationActionObjectFormat.ToPath()
 	if actionURL, ok := browser.getURL(
 		slices.Concat(
 			objectPathPrefix,
@@ -1001,10 +972,14 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		),
 	)
 
+	// Evaluation keys, and the progress reported while
+	// evaluating them, are displayed in a generic way.
+	keyRegistry := util.Must(reflection.NewRegistry(model_analysis_pb.AnalysisFileDescriptor))
 	messageFormatter := messageFormatter{
 		renderer: render.Renderer{
 			Pretty:          commonFlags.MessageFormat == arguments.MessageFormat_Pretty,
 			ReferenceFormat: &referenceFormat,
+			Registry:        keyRegistry,
 		},
 		browser:          browser,
 		objectPathPrefix: objectPathPrefix,
@@ -1021,16 +996,20 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		parsedObjectPoolIngester,
 		model_parser.NewChainedObjectParser(
 			model_parser.NewEncodedObjectParser[object.LocalReference](evaluationEncoder),
-			model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_pb.Progress](),
+			model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_pb.ProgressView](),
 		),
 	)
+	evaluationEncoderViews, err := model_encoding.NewBinaryEncoderViews(evaluationEncoders)
+	if err != nil {
+		logger.Fatal(formatted.Textf("Invalid evaluation encoders: %s", err))
+	}
 	progressLinesWritten := 0
 	for update := range builderClient.RunAction(
 		context.Background(),
 		builderECDHPublicKey,
 		&model_executewithstorage.Action[object.LocalReference]{
 			Reference: &decodableActionReference,
-			Encoders:  evaluationEncoders,
+			Encoders:  evaluationEncoderViews,
 			Format:    evaluationActionObjectFormat,
 		},
 		encryptedaction_pb.Action_AdditionalData_builder{
@@ -1046,7 +1025,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		// The builder does not provide a progress reference if the
 		// progress message is empty.
 		progressReference := update.Event
-		progress := model_core.NewSimpleMessage[object.LocalReference](&model_evaluation_pb.Progress{})
+		progress := model_core.NewSimpleMessage[object.LocalReference](model_evaluation_pb.ProgressView{})
 		if progressReference != nil {
 			var err error
 			progress, err = progressReader.ReadObject(context.Background(), *progressReference)
@@ -1061,7 +1040,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 			"🚧 %d   🚦 %d   🚗💨 %d   🏁 %d   📤 %d   🌍 %d",
 			progress.Message.GetBlockedKeysCount(),
 			progress.Message.GetEvaluatableKeysCount(),
-			uint64(len(progress.Message.GetOldestEvaluatingKeys()))+progress.Message.GetAdditionalEvaluatingKeysCount(),
+			uint64(progress.Message.GetOldestEvaluatingKeys().Len())+progress.Message.GetAdditionalEvaluatingKeysCount(),
 			progress.Message.GetEvaluatedKeysCount(),
 			progress.Message.GetUploadingKeysCount(),
 			progress.Message.GetCompletedKeysCount(),
@@ -1085,25 +1064,29 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		}
 		messageColumns := max(terminalColumns-utf8.RuneCountInString(logging.InfoPrefix), 0)
 		maximumEvaluatingKeysToDisplay := terminalLines - progressLinesWritten - 1
-		if additionalEvaluatingKeysCount > 0 || len(evaluatingKeysToDisplay) > maximumEvaluatingKeysToDisplay {
+		if additionalEvaluatingKeysCount > 0 || evaluatingKeysToDisplay.Len() > maximumEvaluatingKeysToDisplay {
 			maximumEvaluatingKeysToDisplay--
 		}
 		if maximumEvaluatingKeysToDisplay < 0 {
 			maximumEvaluatingKeysToDisplay = 0
 		}
-		if len(evaluatingKeysToDisplay) > maximumEvaluatingKeysToDisplay {
-			additionalEvaluatingKeysCount += uint64(len(evaluatingKeysToDisplay)) - uint64(maximumEvaluatingKeysToDisplay)
-			evaluatingKeysToDisplay = evaluatingKeysToDisplay[:maximumEvaluatingKeysToDisplay]
+		evaluatingKeysToDisplayCount := evaluatingKeysToDisplay.Len()
+		if evaluatingKeysToDisplayCount > maximumEvaluatingKeysToDisplay {
+			additionalEvaluatingKeysCount += uint64(evaluatingKeysToDisplayCount) - uint64(maximumEvaluatingKeysToDisplay)
+			evaluatingKeysToDisplayCount = maximumEvaluatingKeysToDisplay
 		}
 
 		longestType := 0
-		for _, evaluatingKey := range progress.Message.GetOldestEvaluatingKeys() {
+		for evaluatingKey := range progress.Message.GetOldestEvaluatingKeys().Values() {
 			if l := len(getAbbreviatedTypeName(evaluatingKey.GetKey().GetValue().GetFormat().GetProtoTypeName())); longestType < l {
 				longestType = l
 			}
 		}
 
-		for _, evaluatingKey := range evaluatingKeysToDisplay {
+		for i, evaluatingKey := range evaluatingKeysToDisplay.All() {
+			if i >= evaluatingKeysToDisplayCount {
+				break
+			}
 			logger.Info(
 				formatted.Truncate(
 					messageColumns,
@@ -1140,13 +1123,13 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		parsedObjectPoolIngester,
 		model_parser.NewChainedObjectParser(
 			model_parser.NewEncodedObjectParser[object.LocalReference](evaluationEncoder),
-			model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_pb.Result](),
+			model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_pb.ResultView](),
 		),
 	)
 
 	// The builder does not return a result reference if the result
 	// message is empty.
-	result := model_core.NewSimpleMessage[object.LocalReference](&model_evaluation_pb.Result{})
+	result := model_core.NewSimpleMessage[object.LocalReference](model_evaluation_pb.ResultView{})
 	if resultReference != nil {
 		var err error
 		result, err = resultReader.ReadObject(context.Background(), *resultReference)
@@ -1156,7 +1139,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 	}
 
 	var outcomesReference *model_core.Decodable[object.LocalReference]
-	if rm := result.Message.GetOutcomesReference(); rm != nil {
+	if rm := result.Message.GetOutcomesReference(); rm.IsSet() {
 		r, err := model_core.FlattenDecodableReference(model_core.Nested(result, rm))
 		if err != nil {
 			logger.Fatal(formatted.Textf("Invalid evaluations reference: %s", err))
@@ -1164,9 +1147,9 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		outcomesReference = &r
 	}
 
-	if f := result.Message.GetFailure(); f != nil {
+	if f := result.Message.GetFailure(); f.IsSet() {
 		printStackTrace(namespace, model_core.Nested(result, f.GetStackTraceKeys()), logger, &messageFormatter, browser, outcomesReference)
-		logger.Fatal(formatted.Textf("Failed to perform %s: %s", commandName, status.FromProto(f.GetStatus())))
+		logger.Fatal(formatted.Textf("Failed to perform %s: %s", commandName, status.FromProto(f.GetStatus().ToProto())))
 	}
 
 	return &Evaluation{
@@ -1205,15 +1188,17 @@ func formatEvaluatingKeyProgress(line formatted.Node, keyTypeName string, marsha
 	if marshaledProgress == nil || !messageFormatter.renderer.Pretty {
 		return line
 	}
-	progressMessageType, err := model_evaluation.GetProgressMessageType(protoreflect.FullName(keyTypeName))
+	progressMessageDescriptor, err := model_evaluation.GetProgressMessageDescriptor(messageFormatter.renderer.Registry, keyTypeName)
 	if err != nil {
 		return line
 	}
-	progress, err := model_format.NewDynamicProto(progressMessageType).Unmarshal(marshaledProgress)
+	// Progress messages are reported without any outgoing
+	// references.
+	progress, err := model_format.NewDynamic(progressMessageDescriptor).Unmarshal(marshaledProgress, 0)
 	if err != nil {
 		return line
 	}
-	description, ok, err := model_evaluation.DescribeProgress(progress.ProtoReflect())
+	description, ok, err := model_evaluation.DescribeProgress(progress)
 	if err != nil || !ok {
 		return line
 	}
@@ -1230,7 +1215,7 @@ func formatEvaluatingKeyProgress(line formatted.Node, keyTypeName string, marsha
 		padding = minimumPadding
 	}
 	line = formatted.Join(line, formatted.Text(strings.Repeat(" ", padding)), progressNode)
-	if counter := description.Counter; counter != nil && counter.GetTotal() > 0 {
+	if counter := description.Counter; counter.GetTotal() > 0 {
 		current := min(counter.GetCurrent(), counter.GetTotal())
 		line = formatted.ProgressBar(int(uint64(columns)*current/counter.GetTotal()), line)
 	}
@@ -1248,33 +1233,32 @@ func plainTextWidth(n formatted.Node) int {
 
 // formatKey formats an evaluation key on a single line, prefixed with
 // its abbreviated type.
-func formatKey(namespace object.Namespace, keyAny model_core.Message[*model_core_pb.Any, object.LocalReference], messageFormatter *messageFormatter, browser *browserLinker, outcomesReference *model_core.Decodable[object.LocalReference], longestType int) formatted.Node {
+func formatKey(namespace object.Namespace, keyAny model_core.Message[model_core_pb.AnyView, object.LocalReference], messageFormatter *messageFormatter, browser *browserLinker, outcomesReference *model_core.Decodable[object.LocalReference], longestType int) formatted.Node {
 	abbreviatedType := getAbbreviatedTypeName(keyAny.Message.GetValue().GetFormat().GetProtoTypeName())
 	abbreviatedTypeNode := formatted.Text(abbreviatedType)
 	var body formatted.Node
 	if flattenedKey, err := model_core.FlattenAny(keyAny); err != nil {
 		body = formatted.Bold(formatted.Text(fmt.Sprintf("Failed to flatten key: %s", err)))
-	} else if key, err := model_core.UnmarshalTopLevelAnyNew[object.LocalReference](flattenedKey); err != nil {
+	} else if key, err := model_core.UnmarshalTopLevelAny(messageFormatter.renderer.Registry, flattenedKey); err != nil {
 		body = formatted.Bold(formatted.Text(fmt.Sprintf("Failed to unmarshal key: %s", err)))
 	} else {
 		if outcomesReference != nil {
-			if marshaledKey, err := model_core.MarshalTopLevelMessage(flattenedKey); err == nil {
-				if evaluationURL, ok := browser.getURL(
-					"evaluation",
-					namespace.InstanceName.AsURLSafeComponent(),
-					namespace.ReferenceFormat.ToProto().String(),
-					model_core.DecodableLocalReferenceToString(*outcomesReference),
-					base64.RawURLEncoding.EncodeToString(marshaledKey),
-				); ok {
-					abbreviatedTypeNode = formatted.Link(evaluationURL, abbreviatedTypeNode)
-				}
+			marshaledKey := model_core.MarshalTopLevelMessage(flattenedKey)
+			if evaluationURL, ok := browser.getURL(
+				"evaluation",
+				namespace.InstanceName.AsURLSafeComponent(),
+				namespace.ReferenceFormat.ToProto().String(),
+				model_core.DecodableLocalReferenceToString(*outcomesReference),
+				base64.RawURLEncoding.EncodeToString(marshaledKey),
+			); ok {
+				abbreviatedTypeNode = formatted.Link(evaluationURL, abbreviatedTypeNode)
 			}
 		}
-		if description, ok, err := model_evaluation.DescribeKey(key.Message.ProtoReflect()); messageFormatter.renderer.Pretty && err == nil && ok {
+		if description, ok, err := model_evaluation.DescribeKey(key.Message); messageFormatter.renderer.Pretty && err == nil && ok {
 			body = formatMessageDescription(description)
 		} else {
 			body = messageFormatter.formatSingleLine(
-				messageFormatter.message(model_core.Nested(key.Decay(), key.Message.ProtoReflect())),
+				messageFormatter.message(key.Decay()),
 			)
 		}
 	}
@@ -1287,18 +1271,18 @@ func formatKey(namespace object.Namespace, keyAny model_core.Message[*model_core
 	)
 }
 
-func printStackTrace(namespace object.Namespace, stackTraceKeys model_core.Message[[]*model_core_pb.Any, object.LocalReference], logger logging.Logger, messageFormatter *messageFormatter, browser *browserLinker, outcomesReference *model_core.Decodable[object.LocalReference]) {
-	if len(stackTraceKeys.Message) > 0 {
+func printStackTrace(namespace object.Namespace, stackTraceKeys model_core.Message[protorecord.Repeated[model_core_pb.AnyView], object.LocalReference], logger logging.Logger, messageFormatter *messageFormatter, browser *browserLinker, outcomesReference *model_core.Decodable[object.LocalReference]) {
+	if !stackTraceKeys.Message.IsEmpty() {
 		logger.Error(formatted.Text("Traceback (most recent key last):"))
 
 		longestType := 0
-		for _, keyAny := range stackTraceKeys.Message {
+		for keyAny := range stackTraceKeys.Message.Values() {
 			if l := len(getAbbreviatedTypeName(keyAny.GetValue().GetFormat().GetProtoTypeName())); longestType < l {
 				longestType = l
 			}
 		}
 
-		for _, keyAny := range stackTraceKeys.Message {
+		for keyAny := range stackTraceKeys.Message.Values() {
 			logger.Error(
 				formatKey(
 					namespace,

@@ -1,26 +1,50 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "executewithstorage",
     srcs = [
+        "client.go",
         "executor.go",
         "namespace_adding_client.go",
         "object_exporting_client.go",
-        "proto_client.go",
     ],
     importpath = "bonanza.build/pkg/model/executewithstorage",
     visibility = ["//visibility:public"],
     deps = [
+        "//pkg/encoding/protorecord",
         "//pkg/model/core",
+        "//pkg/model/format",
         "//pkg/proto/encryptedaction",
         "//pkg/proto/model/encoding",
         "//pkg/proto/model/executewithstorage",
-        "//pkg/proto/model/format",
         "//pkg/proto/remoteworker",
         "//pkg/remoteexecution",
         "//pkg/remoteworker",
         "//pkg/storage/object",
         "@com_github_buildbarn_bb_storage//pkg/util",
         "@org_golang_google_grpc//codes",
+    ],
+)
+
+go_test(
+    name = "executewithstorage_test",
+    srcs = ["round_trip_test.go"],
+    deps = [
+        ":executewithstorage",
+        "//pkg/encoding/protorecord/wellknown",
+        "//pkg/model/core",
+        "//pkg/model/format",
+        "//pkg/proto/encryptedaction",
+        "//pkg/proto/model/encoding",
+        "//pkg/proto/model/executewithstorage",
+        "//pkg/proto/remoteworker",
+        "//pkg/remoteexecution",
+        "//pkg/remoteworker",
+        "//pkg/storage/object",
+        "@com_github_buildbarn_bb_storage//pkg/testutil",
+        "@com_github_buildbarn_bb_storage//pkg/util",
+        "@com_github_stretchr_testify//require",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//status",
     ],
 )

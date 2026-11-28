@@ -11,7 +11,6 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 
@@ -27,50 +26,45 @@ func TestPackagesAtAndBelow(t *testing.T) {
 	buildFileLeaves := &testLeaves{
 		Files: []*testFileNode{{
 			Name:       "BUILD.bazel",
-			Properties: &model_filesystem_pb.FileProperties{},
+			Properties: &model_filesystem_pb.FilePropertiesBuilder{},
 		}},
 	}
-	packageDirectory := func(children ...testDirectoryNode) []*model_filesystem_pb.DirectoryEntry {
+	packageDirectory := func(children ...testDirectoryNode) []*model_filesystem_pb.DirectoryEntryBuilder {
 		return withDirectories(newTestDirectory(buildFileLeaves), children...)
 	}
-	plainDirectory := func(children ...testDirectoryNode) []*model_filesystem_pb.DirectoryEntry {
+	plainDirectory := func(children ...testDirectoryNode) []*model_filesystem_pb.DirectoryEntryBuilder {
 		return withDirectories(newTestDirectory(emptyLeaves), children...)
 	}
 
 	// compute computes the packages below "@@main+//foo" for a
 	// directory hierarchy where "foo" has the provided children.
-	compute := func(t *testing.T, fooChildren []testDirectoryNode, includes, excludes []string) (*model_analysis_pb.PackagesAtAndBelow_Value, error) {
+	compute := func(t *testing.T, fooChildren []testDirectoryNode, includes, excludes []string) (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder, error) {
 		e := NewMockPackagesAtAndBelowEnvironmentForTesting(ctrl)
 		e.EXPECT().GetDirectoryAccessParametersObject(
-			testutil.EqProto(t, &model_analysis_pb.DirectoryAccessParameters_Key{}),
+			eqKey(&model_analysis_pb.DirectoryAccessParameters_KeyBuilder{}),
 		).Return(&analysis.DirectoryReaders[model_core.CreatedObjectTree]{
 			DirectoryEntries: model_parser.LookupParsedObjectReader(
 				bct.parsedObjectPoolIngester,
-				model_parser.NewProtoListObjectParser[model_core.CreatedObjectTree, model_filesystem_pb.DirectoryEntry](),
+				model_parser.NewProtoListObjectParser[model_core.CreatedObjectTree, model_filesystem_pb.DirectoryEntryView](),
 			),
 		}, true)
 		e.EXPECT().GetRepoValue(
-			testutil.EqProto(t, model_analysis_pb.Repo_Key_builder{CanonicalRepo: "main+"}.Build()),
-		).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_Value {
-			return model_analysis_pb.Repo_Value_builder{
-				RootDirectoryReference: model_filesystem_pb.DirectoryReference_builder{
-					Reference: attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+			eqKey((&model_analysis_pb.Repo_KeyBuilder{}).SetCanonicalRepo("main+")),
+		).Return(testMessageBuilderView[model_analysis_pb.Repo_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_ValueBuilder {
+			return (&model_analysis_pb.Repo_ValueBuilder{}).
+				SetRootDirectoryReference((&model_filesystem_pb.DirectoryReferenceBuilder{}).
+					SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
 						return testDirectoryMarshaler(plainDirectory(
 							directoryNode("foo", packageDirectory(fooChildren...)),
 						))
-					})),
-				}.Build(),
-			}.Build()
-		}))
+					})).Build()).Build())
+		})))
 
 		var pattern []byte
 		if includes != nil {
 			pattern = util.Must(glob.NewNFAFromPatterns(includes, excludes)).Bytes()
 		}
-		value, err := bct.computer.ComputePackagesAtAndBelowValue(ctx, model_analysis_pb.PackagesAtAndBelow_Key_builder{
-			BasePackage: "@@main+//foo",
-			Pattern:     pattern,
-		}.Build(), e)
+		value, err := bct.computer.ComputePackagesAtAndBelowValue(ctx, testBuilderView[model_analysis_pb.PackagesAtAndBelow_KeyView]((&model_analysis_pb.PackagesAtAndBelow_KeyBuilder{}).SetBasePackage("@@main+//foo").SetPattern(pattern)), e)
 		if err != nil {
 			return nil, err
 		}
@@ -115,10 +109,8 @@ func TestPackagesAtAndBelow(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			value, err := compute(t, fooChildren, testCase.includes, testCase.excludes)
 			require.NoError(t, err)
-			testutil.RequireEqualProto(t, model_analysis_pb.PackagesAtAndBelow_Value_builder{
-				PackageAtBasePackage:     true,
-				PackagesBelowBasePackage: testCase.expected,
-			}.Build(), value)
+			requireEqualBuilders(t, addTestFields((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
+				SetPackageAtBasePackage(true), testCase.expected, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).AddPackagesBelowBasePackage), value)
 		})
 	}
 
@@ -127,7 +119,7 @@ func TestPackagesAtAndBelow(t *testing.T) {
 		// not be inspected. Directory "broken" has invalid
 		// contents, causing an error if it is inspected.
 		children := append([]testDirectoryNode{
-			directoryNode("broken", []*model_filesystem_pb.DirectoryEntry{{}}),
+			directoryNode("broken", []*model_filesystem_pb.DirectoryEntryBuilder{{}}),
 		}, fooChildren...)
 
 		_, err := compute(t, children, []string{"**"}, nil)
@@ -135,9 +127,7 @@ func TestPackagesAtAndBelow(t *testing.T) {
 
 		value, err := compute(t, children, []string{"a", "b/**"}, nil)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_analysis_pb.PackagesAtAndBelow_Value_builder{
-			PackageAtBasePackage:     true,
-			PackagesBelowBasePackage: []string{"a", "b/c", "b/d/e"},
-		}.Build(), value)
+		requireEqualBuilders(t, addTestFields((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
+			SetPackageAtBasePackage(true), []string{"a", "b/c", "b/d/e"}, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).AddPackagesBelowBasePackage), value)
 	})
 }

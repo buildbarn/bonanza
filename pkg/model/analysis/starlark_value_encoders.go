@@ -16,15 +16,16 @@ import (
 	"bonanza.build/pkg/storage/object"
 )
 
-func (baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersValue(ctx context.Context, key *model_analysis_pb.StarlarkValueEncoders_Key, e StarlarkValueEncodersEnvironment[TReference, TMetadata]) (PatchedStarlarkValueEncodersValue[TMetadata], error) {
-	buildSpecification := e.GetBuildSpecificationValue(&model_analysis_pb.BuildSpecification_Key{})
+func (baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersValue(ctx context.Context, key model_analysis_pb.StarlarkValueEncoders_KeyView, e StarlarkValueEncodersEnvironment[TReference, TMetadata]) (PatchedStarlarkValueEncodersValue[TMetadata], error) {
+	buildSpecification := e.GetBuildSpecificationValue(&model_analysis_pb.BuildSpecification_KeyBuilder{})
 	if !buildSpecification.IsSet() {
 		return PatchedStarlarkValueEncodersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.StarlarkValueEncoders_Value_builder{
-		FileAccessParameters:  buildSpecification.Message.GetFileCreationParameters().GetAccess(),
-		StarlarkValueEncoders: buildSpecification.Message.GetStarlarkValueEncoders(),
-	}.Build()), nil
+	value := (&model_analysis_pb.StarlarkValueEncoders_ValueBuilder{}).SetFileAccessParameters(
+		model_core.EmbedViewWithoutReferences(buildSpecification.Message.GetFileCreationParameters().GetAccess()),
+	)
+	addViewsWithoutReferences(buildSpecification.Message.GetStarlarkValueEncoders(), value.AddStarlarkValueEncoders)
+	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
 }
 
 // StarlarkValueEncoders contains the encoder that needs to be used to
@@ -47,8 +48,8 @@ func (sve *StarlarkValueEncoders[TReference]) newValueDecodingOptions(labelCreat
 	}
 }
 
-func (c *baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersObject(value model_core.Message[*model_analysis_pb.StarlarkValueEncoders_Value, TReference]) (*StarlarkValueEncoders[TReference], error) {
-	fileReader, err := model_filesystem.NewFileReaderFromProto(
+func (c *baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersObject(value model_core.Message[model_analysis_pb.StarlarkValueEncoders_ValueView, TReference]) (*StarlarkValueEncoders[TReference], error) {
+	fileReader, err := model_filesystem.NewFileReaderFromView(
 		value.Message.GetFileAccessParameters(),
 		c.referenceFormat,
 		c.binaryEncoderFactory,
@@ -59,7 +60,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersObject
 		return nil, err
 	}
 
-	encoder, err := c.binaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(
+	encoder, err := c.binaryEncoderFactory.NewDeterministicBinaryEncoder(
 		value.Message.GetStarlarkValueEncoders(),
 		uint32(c.referenceFormat.GetMaximumObjectSizeBytes()),
 	)
@@ -67,6 +68,20 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersObject
 		return nil, err
 	}
 	encodedObjectParser := model_parser.NewEncodedObjectParser[TReference](encoder)
+	dictReader := model_parser.LookupParsedObjectReader(
+		c.parsedObjectPoolIngester,
+		model_parser.NewChainedObjectParser(
+			encodedObjectParser,
+			model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.Dict_EntryView](),
+		),
+	)
+	listReader := model_parser.LookupParsedObjectReader(
+		c.parsedObjectPoolIngester,
+		model_parser.NewChainedObjectParser(
+			encodedObjectParser,
+			model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.List_ElementView](),
+		),
+	)
 	return &StarlarkValueEncoders[TReference]{
 		Encoder: encoder,
 		Readers: model_starlark.ValueReaders[TReference]{
@@ -74,28 +89,16 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersObject
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.CompiledProgram_FunctionEntry](),
+					model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.CompiledProgram_FunctionEntryView](),
 				),
 			),
-			Dict: model_parser.LookupParsedObjectReader(
-				c.parsedObjectPoolIngester,
-				model_parser.NewChainedObjectParser(
-					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.Dict_Entry](),
-				),
-			),
-			List: model_parser.LookupParsedObjectReader(
-				c.parsedObjectPoolIngester,
-				model_parser.NewChainedObjectParser(
-					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.List_Element](),
-				),
-			),
+			ListView: listReader,
+			DictView: dictReader,
 			PackageGroupOverrides: model_parser.LookupParsedObjectReader(
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoObjectParser[TReference, model_starlark_pb.PackageGroup_Subpackages_Overrides](),
+					model_parser.NewProtoObjectParser[TReference, model_starlark_pb.PackageGroup_Subpackages_OverridesView](),
 				),
 			),
 			FileReader: fileReader,
@@ -108,7 +111,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersObject
 // to be used to access objects containing Starlark values. If they are
 // not available yet, ok is set to false.
 func getStarlarkValueEncoders[TReference object.BasicReference](e StarlarkValueEncodersObjectGetter[TReference]) (*StarlarkValueEncoders[TReference], bool) {
-	return e.GetStarlarkValueEncodersObject(&model_analysis_pb.StarlarkValueEncoders_Key{})
+	return e.GetStarlarkValueEncodersObject(&model_analysis_pb.StarlarkValueEncoders_KeyBuilder{})
 }
 
 // getStarlarkValueReaders returns readers that can be used to follow

@@ -27,21 +27,20 @@ type parseLocalModuleDotBazelEnvironment[TReference object.BasicReference] inter
 
 func (*baseComputer[TReference, TMetadata]) parseLocalModuleInstanceModuleDotBazel(ctx context.Context, moduleInstance label.ModuleInstance, e parseLocalModuleDotBazelEnvironment[TReference], handler dotbazel.RootHandler) error {
 	// Load a file that we know exists in storage already.
-	moduleFileProperties := e.GetFilePropertiesValue(model_analysis_pb.FileProperties_Key_builder{
-		CanonicalRepo: moduleInstance.String(),
-		Path:          dotbazel.ModuleFilename,
-	}.Build())
+	moduleFileProperties := e.GetFilePropertiesValue((&model_analysis_pb.FileProperties_KeyBuilder{}).
+		SetCanonicalRepo(moduleInstance.String()).
+		SetPath(dotbazel.ModuleFilename))
 	if !moduleFileProperties.IsSet() {
 		return evaluation.ErrMissingDependency
 	}
 	exists := moduleFileProperties.Message.GetExists()
-	if exists == nil {
+	if !exists.IsSet() {
 		return fmt.Errorf("file %#v does not exist", dotbazel.ModuleTargetName.String())
 	}
 
 	return parseModuleDotBazel(
 		ctx,
-		model_core.Nested(moduleFileProperties, exists.GetContents()),
+		model_core.Nested(moduleFileProperties, moduleFileProperties.Message.GetExists().GetContents()),
 		moduleInstance,
 		e,
 		handler,
@@ -55,9 +54,8 @@ type parseActiveModuleDotBazelEnvironment[TReference object.BasicReference] inte
 
 func (*baseComputer[TReference, TMetadata]) parseActiveModuleInstanceModuleDotBazel(ctx context.Context, moduleInstance label.ModuleInstance, e parseActiveModuleDotBazelEnvironment[TReference], handler dotbazel.RootHandler) error {
 	// This module file might have to be loaded.
-	moduleFileContentsValue := e.GetModuleDotBazelContentsValue(model_analysis_pb.ModuleDotBazelContents_Key_builder{
-		ModuleInstance: moduleInstance.String(),
-	}.Build())
+	moduleFileContentsValue := e.GetModuleDotBazelContentsValue((&model_analysis_pb.ModuleDotBazelContents_KeyBuilder{}).
+		SetModuleInstance(moduleInstance.String()))
 	if !moduleFileContentsValue.IsSet() {
 		return evaluation.ErrMissingDependency
 	}
@@ -72,14 +70,14 @@ func (*baseComputer[TReference, TMetadata]) parseActiveModuleInstanceModuleDotBa
 
 var bazelToolsModule = util.Must(label.NewModule("bazel_tools"))
 
-func parseModuleDotBazel[TReference object.BasicReference](ctx context.Context, moduleContentsMsg model_core.Message[*model_filesystem_pb.FileContents, TReference], moduleInstance label.ModuleInstance, e FileAccessParametersObjectGetter[TReference], handler dotbazel.RootHandler) error {
-	fileReader, gotFileReader := e.GetFileAccessParametersObject(&model_analysis_pb.FileAccessParameters_Key{})
+func parseModuleDotBazel[TReference object.BasicReference](ctx context.Context, moduleContentsMsg model_core.Message[model_filesystem_pb.FileContentsView, TReference], moduleInstance label.ModuleInstance, e FileAccessParametersObjectGetter[TReference], handler dotbazel.RootHandler) error {
+	fileReader, gotFileReader := e.GetFileAccessParametersObject(&model_analysis_pb.FileAccessParameters_KeyBuilder{})
 	if !gotFileReader {
 		return evaluation.ErrMissingDependency
 	}
 
 	moduleTarget := moduleInstance.GetBareCanonicalRepo().GetRootPackage().AppendTargetName(dotbazel.ModuleTargetName)
-	moduleFileContentsEntry, err := model_filesystem.NewFileContentsEntryFromProto(
+	moduleFileContentsEntry, err := model_filesystem.NewFileContentsEntry(
 		moduleContentsMsg,
 	)
 	if err != nil {
@@ -171,8 +169,8 @@ func (c *baseComputer[TReference, TMetadata]) visitModuleDotBazelFilesBreadthFir
 	e visitModuleDotBazelFilesBreadthFirstEnvironment[TReference],
 	createHandler func(moduleInstance label.ModuleInstance, ignoreDevDependencies bool) dotbazel.ChildHandler,
 ) error {
-	rootModuleValue := e.GetRootModuleValue(&model_analysis_pb.RootModule_Key{})
-	modulesWithMultipleVersions, gotModulesWithMultipleVersions := e.GetModulesWithMultipleVersionsObject(&model_analysis_pb.ModulesWithMultipleVersions_Key{})
+	rootModuleValue := e.GetRootModuleValue(&model_analysis_pb.RootModule_KeyBuilder{})
+	modulesWithMultipleVersions, gotModulesWithMultipleVersions := e.GetModulesWithMultipleVersionsObject(&model_analysis_pb.ModulesWithMultipleVersions_KeyBuilder{})
 	if !rootModuleValue.IsSet() || !gotModulesWithMultipleVersions {
 		return evaluation.ErrMissingDependency
 	}
@@ -220,7 +218,7 @@ func (c *baseComputer[TReference, TMetadata]) visitModuleDotBazelFilesBreadthFir
 	return finalErr
 }
 
-func (baseComputer[TReference, TMetadata]) ComputeModuleDotBazelContentsValue(ctx context.Context, key *model_analysis_pb.ModuleDotBazelContents_Key, e ModuleDotBazelContentsEnvironment[TReference, TMetadata]) (PatchedModuleDotBazelContentsValue[TMetadata], error) {
+func (baseComputer[TReference, TMetadata]) ComputeModuleDotBazelContentsValue(ctx context.Context, key model_analysis_pb.ModuleDotBazelContents_KeyView, e ModuleDotBazelContentsEnvironment[TReference, TMetadata]) (PatchedModuleDotBazelContentsValue[TMetadata], error) {
 	moduleInstance, err := label.NewModuleInstance(key.GetModuleInstance())
 	if err != nil {
 		return PatchedModuleDotBazelContentsValue[TMetadata]{}, fmt.Errorf("invalid module instance: %w", err)
@@ -232,31 +230,28 @@ func (baseComputer[TReference, TMetadata]) ComputeModuleDotBazelContentsValue(ct
 	expectedVersion, hasVersion := moduleInstance.GetModuleVersion()
 
 	// Check to see if there is an override for this module, and if it has been loaded.
-	moduleOverrides := e.GetModulesWithOverridesValue(&model_analysis_pb.ModulesWithOverrides_Key{})
+	moduleOverrides := e.GetModulesWithOverridesValue(&model_analysis_pb.ModulesWithOverrides_KeyBuilder{})
 	if !moduleOverrides.IsSet() {
 		return PatchedModuleDotBazelContentsValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
 	overrideList := moduleOverrides.Message.GetOverridesList()
 	if _, found := sort.Find(
-		len(overrideList),
+		overrideList.Len(),
 		func(i int) int {
-			return strings.Compare(expectedNameStr, overrideList[i].GetName())
+			return strings.Compare(expectedNameStr, overrideList.At(i).GetName())
 		},
 	); found { // Override found.
 		// Access the MODULE.bazel file that is part of the module's sources.
-		filePropertiesValue := e.GetFilePropertiesValue(model_analysis_pb.FileProperties_Key_builder{
-			CanonicalRepo: canonicalRepo.String(),
-			Path:          dotbazel.ModuleFilename,
-		}.Build())
+		filePropertiesValue := e.GetFilePropertiesValue((&model_analysis_pb.FileProperties_KeyBuilder{}).
+			SetCanonicalRepo(canonicalRepo.String()).
+			SetPath(dotbazel.ModuleFilename))
 		if !filePropertiesValue.IsSet() {
 			return PatchedModuleDotBazelContentsValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
 		fileContents := model_core.Patch(e, model_core.Nested(filePropertiesValue, filePropertiesValue.Message.GetExists().GetContents()))
 		return model_core.NewPatchedMessage(
-			model_analysis_pb.ModuleDotBazelContents_Value_builder{
-				Contents: fileContents.Message,
-			}.Build(),
+			(&model_analysis_pb.ModuleDotBazelContents_ValueBuilder{}).SetContents(fileContents.Message),
 			fileContents.Patcher,
 		), nil
 	}
@@ -267,16 +262,16 @@ func (baseComputer[TReference, TMetadata]) ComputeModuleDotBazelContentsValue(ct
 	// separately instead of the one contained in the module's
 	// source archive. This prevents us from downloading and
 	// extracting modules that are otherwise unused by the build.
-	finalBuildListValue := e.GetModuleFinalBuildListValue(&model_analysis_pb.ModuleFinalBuildList_Key{})
+	finalBuildListValue := e.GetModuleFinalBuildListValue(&model_analysis_pb.ModuleFinalBuildList_KeyBuilder{})
 	if !finalBuildListValue.IsSet() {
 		return PatchedModuleDotBazelContentsValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
 	buildList := finalBuildListValue.Message.GetBuildList()
 	if i, ok := sort.Find(
-		len(buildList),
+		buildList.Len(),
 		func(i int) int {
-			module := buildList[i]
+			module := buildList.At(i)
 			if cmp := strings.Compare(expectedNameStr, module.GetName()); cmp != 0 {
 				return cmp
 			}
@@ -290,7 +285,7 @@ func (baseComputer[TReference, TMetadata]) ComputeModuleDotBazelContentsValue(ct
 			return 0
 		},
 	); ok {
-		foundModule := buildList[i]
+		foundModule := buildList.At(i)
 		foundVersion, err := label.NewModuleVersion(foundModule.GetDefinition().GetVersion())
 		if err != nil {
 			return PatchedModuleDotBazelContentsValue[TMetadata]{}, fmt.Errorf("invalid version %#v for module %#v: %w", foundModule.GetDefinition().GetVersion(), foundModule.GetName(), err)
@@ -302,26 +297,21 @@ func (baseComputer[TReference, TMetadata]) ComputeModuleDotBazelContentsValue(ct
 			}
 
 			fileContentsValue := e.GetHTTPFileContentsValue(
-				model_analysis_pb.HttpFileContents_Key_builder{
-					FetchOptions: model_analysis_pb.HttpFetchOptions_builder{
-						Target: model_fetch_pb.Target_builder{
-							Urls: []string{moduleFileURL},
-						}.Build(),
-					}.Build(),
-				}.Build(),
+				(&model_analysis_pb.HttpFileContents_KeyBuilder{}).
+					SetFetchOptions((&model_analysis_pb.HttpFetchOptionsBuilder{}).
+						SetTarget((&model_fetch_pb.TargetBuilder{}).
+							AddUrls(moduleFileURL).Build()).Build()),
 			)
 			if !fileContentsValue.IsSet() {
 				return PatchedModuleDotBazelContentsValue[TMetadata]{}, evaluation.ErrMissingDependency
 			}
 			fileContentsValueExists := fileContentsValue.Message.GetExists()
-			if fileContentsValueExists == nil {
+			if !fileContentsValueExists.IsSet() {
 				return PatchedModuleDotBazelContentsValue[TMetadata]{}, fmt.Errorf("file at URL %#v does not exist", moduleFileURL)
 			}
-			fileContents := model_core.Patch(e, model_core.Nested(fileContentsValue, fileContentsValueExists.GetContents()))
+			fileContents := model_core.Patch(e, model_core.Nested(fileContentsValue, fileContentsValue.Message.GetExists().GetContents()))
 			return model_core.NewPatchedMessage(
-				model_analysis_pb.ModuleDotBazelContents_Value_builder{
-					Contents: fileContents.Message,
-				}.Build(),
+				(&model_analysis_pb.ModuleDotBazelContents_ValueBuilder{}).SetContents(fileContents.Message),
 				fileContents.Patcher,
 			), nil
 		}

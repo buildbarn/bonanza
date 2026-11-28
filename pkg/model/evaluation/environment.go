@@ -1,10 +1,10 @@
 package evaluation
 
 import (
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_format "bonanza.build/pkg/model/format"
-
-	"google.golang.org/protobuf/proto"
+	model_core_pb "bonanza.build/pkg/proto/model/core"
 )
 
 // Environment that is provided to Computer.Compute*Value() to obtain
@@ -21,8 +21,8 @@ type Environment[TReference any, TMetadata model_core.ReferenceMetadata] interfa
 	// belonging to the key. Objects are computed by
 	// Computer.ComputeObject(), which is responsible for
 	// unmarshaling the value itself.
-	GetValue(key model_core.PatchedMessage[proto.Message, TMetadata], valueUnmarshaler model_format.Unmarshaler[any]) model_core.TopLevelMessage[any, TReference]
-	GetObject(key model_core.PatchedMessage[proto.Message, TMetadata]) (any, bool)
+	GetValue(key model_core.PatchedMessage[protorecord.Built[model_core_pb.TopLevelAnyView], TMetadata], valueUnmarshaler model_format.Unmarshaler[any]) model_core.TopLevelMessage[any, TReference]
+	GetObject(key model_core.PatchedMessage[protorecord.Built[model_core_pb.TopLevelAnyView], TMetadata]) (any, bool)
 
 	// ReportProgress can be invoked by implementations of Computer to
 	// publish the progress of evaluating the current key (e.g., the
@@ -32,7 +32,6 @@ type Environment[TReference any, TMetadata model_core.ReferenceMetadata] interfa
 	//
 	// The message is returned to clients without type information,
 	// meaning that its type must be implied by the type of the key.
-	// The message may not contain any references to objects, and may
-	// not be modified after being provided to this method.
-	ReportProgress(progress proto.Message)
+	// The message may not contain any references to objects.
+	ReportProgress(progress protorecord.MessageBuilder)
 }

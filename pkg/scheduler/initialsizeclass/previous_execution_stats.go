@@ -1,0 +1,93 @@
+package initialsizeclass
+
+import (
+	"encoding"
+	"math"
+	"slices"
+	"time"
+
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
+	model_core "bonanza.build/pkg/model/core"
+	model_initialsizeclass_pb "bonanza.build/pkg/proto/model/initialsizeclass"
+)
+
+// PreviousExecutionStats holds the scheduler's mutable state. The
+// individual historical entries are immutable views.
+type PreviousExecutionStats struct {
+	SizeClasses     map[uint32]*PerSizeClassStats
+	LastSeenFailure wellknown.TimestampView
+}
+
+type PerSizeClassStats struct {
+	PreviousExecutions         []model_initialsizeclass_pb.PreviousExecutionView
+	InitialPageRankProbability float64
+}
+
+// NewPreviousExecutionStatsFromView initializes mutable scheduler state
+// from the stored history.
+func NewPreviousExecutionStatsFromView(view model_initialsizeclass_pb.PreviousExecutionStatsView) *PreviousExecutionStats {
+	stats := &PreviousExecutionStats{LastSeenFailure: view.GetLastSeenFailure()}
+	if entries := view.GetSizeClasses(); len(entries) != 0 {
+		stats.SizeClasses = make(map[uint32]*PerSizeClassStats, len(entries))
+		for _, entry := range entries {
+			value := entry.GetValue()
+			stats.SizeClasses[entry.GetKey()] = &PerSizeClassStats{
+				PreviousExecutions:         value.GetPreviousExecutions().ToSlice(),
+				InitialPageRankProbability: value.GetInitialPageRankProbability(),
+			}
+		}
+	}
+	return stats
+}
+
+// Clone returns a snapshot safe to use while the original is updated.
+func (s *PreviousExecutionStats) Clone() *PreviousExecutionStats {
+	result := &PreviousExecutionStats{LastSeenFailure: s.LastSeenFailure}
+	if s.SizeClasses != nil {
+		result.SizeClasses = make(map[uint32]*PerSizeClassStats, len(s.SizeClasses))
+		for sizeClass, stats := range s.SizeClasses {
+			result.SizeClasses[sizeClass] = &PerSizeClassStats{
+				PreviousExecutions:         slices.Clone(stats.PreviousExecutions),
+				InitialPageRankProbability: stats.InitialPageRankProbability,
+			}
+		}
+	}
+	return result
+}
+
+// Builder prepares a snapshot for serialization.
+func (s *PreviousExecutionStats) Builder() encoding.BinaryMarshaler {
+	builder := (&model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}).
+		SetLastSeenFailure(model_core.EmbedViewWithoutReferences(s.LastSeenFailure))
+	for sizeClass, stats := range s.SizeClasses {
+		entry := (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
+			SetInitialPageRankProbability(stats.InitialPageRankProbability)
+		for _, execution := range stats.PreviousExecutions {
+			entry.AddPreviousExecutions(model_core.EmbedViewWithoutReferences(execution))
+		}
+		builder.PutSizeClasses(sizeClass, entry.Build())
+	}
+	return builder
+}
+
+func previousExecutionView(builder *model_initialsizeclass_pb.PreviousExecutionBuilder) model_initialsizeclass_pb.PreviousExecutionView {
+	return protorecord.ToView(builder.Build())
+}
+
+func executionDurationBuilder(d time.Duration) *wellknown.DurationBuilder {
+	return (&wellknown.DurationBuilder{}).SetSeconds(int64(d / time.Second)).SetNanos(int32(d % time.Second))
+}
+
+func executionDuration(view wellknown.DurationView) time.Duration {
+	seconds, nanos := view.GetSeconds(), time.Duration(view.GetNanos())
+	duration := time.Duration(seconds) * time.Second
+	result := duration + nanos
+	if int64(duration/time.Second) != seconds || (duration < 0 && nanos < 0 && result >= 0) || (duration > 0 && nanos > 0 && result < 0) {
+		if seconds < 0 {
+			return math.MinInt64
+		}
+		return math.MaxInt64
+	}
+	return result
+}

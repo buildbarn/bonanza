@@ -7,6 +7,7 @@ import (
 	"maps"
 	"slices"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -18,8 +19,6 @@ import (
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
-
-	"google.golang.org/protobuf/proto"
 )
 
 var (
@@ -34,7 +33,7 @@ var (
 // values to a list of Constraint messages that include both the
 // constraint setting and constraint value labels. These can be used to
 // perform matching of constraints.
-func constraintValuesToConstraints[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](ctx context.Context, e getProviderFromVisibleConfiguredTargetEnvironment[TReference, TMetadata], valueReaders *model_starlark.ValueReaders[TReference], fromPackage label.CanonicalPackage, constraintValues []string) ([]*model_analysis_pb.Constraint, error) {
+func constraintValuesToConstraints[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](ctx context.Context, e getProviderFromVisibleConfiguredTargetEnvironment[TReference, TMetadata], valueReaders *model_starlark.ValueReaders[TReference], fromPackage label.CanonicalPackage, constraintValues []string) ([]*model_analysis_pb.ConstraintBuilder, error) {
 	constraints := make(map[string]string, len(constraintValues))
 	missingDependencies := false
 	for _, constraintValue := range constraintValues {
@@ -42,7 +41,7 @@ func constraintValuesToConstraints[TReference object.BasicReference, TMetadata m
 			e,
 			fromPackage.String(),
 			constraintValue,
-			model_core.NewSimpleMessage[TReference]((*model_core_pb.DecodableReference)(nil)),
+			model_core.NewSimpleMessage[TReference](model_core_pb.DecodableReferenceView{}),
 			constraintValueInfoProviderIdentifier,
 		)
 		if err != nil {
@@ -55,46 +54,44 @@ func constraintValuesToConstraints[TReference object.BasicReference, TMetadata m
 
 		var actualConstraintSetting, actualConstraintValue, defaultConstraintValue *string
 		var errIter error
-		for key, value := range model_starlark.AllStructFields(ctx, valueReaders.List, constrainValueInfoProvider, &errIter) {
+		for key, value := range model_starlark.AllStructFields(ctx, valueReaders.ListView, constrainValueInfoProvider, &errIter) {
 			switch key {
 			case "constraint":
 				constraintSettingInfoProvider := value.Message.GetStruct()
-				if constraintSettingInfoProvider == nil {
+				if !constraintSettingInfoProvider.IsSet() {
 					return nil, fmt.Errorf("field \"constraint\" of ConstraintValueInfo provider of target %#v is not a struct", constraintValue)
 				}
 				var errIter error
 				for key, value := range model_starlark.AllStructFields(
 					ctx,
-					valueReaders.List,
-					model_core.Nested(value, constraintSettingInfoProvider.GetFields()),
+					valueReaders.ListView,
+					model_core.Nested(value, value.Message.GetStruct().GetFields()),
 					&errIter,
 				) {
 					switch key {
 					case "default_constraint_value":
 						switch value.Message.WhichKind() {
 						case model_starlark_pb.Value_Label_case:
-							defaultConstraintValue = proto.String(value.Message.GetLabel())
+							defaultConstraintValue = ptrTo(value.Message.GetLabel())
 						case model_starlark_pb.Value_None_case:
 						default:
 							return nil, fmt.Errorf("field \"constraint.default_constraint_value\" of ConstraintValueInfo provider of target %#v is not a Label or None", constraintValue)
 						}
 					case "label":
-						v := value.Message.GetLabel()
-						if v == "" {
+						if value.Message.WhichKind() != model_starlark_pb.Value_Label_case {
 							return nil, fmt.Errorf("field \"constraint.label\" of ConstraintValueInfo provider of target %#v is not a Label", constraintValue)
 						}
-						actualConstraintSetting = &v
+						actualConstraintSetting = ptrTo(value.Message.GetLabel())
 					}
 				}
 				if errIter != nil {
 					return nil, err
 				}
 			case "label":
-				v := value.Message.GetLabel()
-				if v == "" {
+				if value.Message.WhichKind() != model_starlark_pb.Value_Label_case {
 					return nil, fmt.Errorf("field \"label\" of ConstraintValueInfo provider of target %#v is not a Label", constraintValue)
 				}
-				actualConstraintValue = &v
+				actualConstraintValue = ptrTo(value.Message.GetLabel())
 			}
 		}
 		if errIter != nil {
@@ -121,14 +118,11 @@ func constraintValuesToConstraints[TReference object.BasicReference, TMetadata m
 		return nil, evaluation.ErrMissingDependency
 	}
 
-	sortedConstraints := make([]*model_analysis_pb.Constraint, 0, len(constraints))
+	sortedConstraints := make([]*model_analysis_pb.ConstraintBuilder, 0, len(constraints))
 	for _, constraintSetting := range slices.Sorted(maps.Keys(constraints)) {
 		sortedConstraints = append(
 			sortedConstraints,
-			model_analysis_pb.Constraint_builder{
-				Setting: constraintSetting,
-				Value:   constraints[constraintSetting],
-			}.Build(),
+			(&model_analysis_pb.ConstraintBuilder{}).SetSetting(constraintSetting).SetValue(constraints[constraintSetting]),
 		)
 	}
 	return sortedConstraints, nil
@@ -141,51 +135,47 @@ func (c *baseComputer[TReference, TMetadata]) mapStructFields(
 	ctx context.Context,
 	e ConfiguredTargetEnvironment[TReference, TMetadata],
 	starlarkValueEncoders *StarlarkValueEncoders[TReference],
-	in model_core.Message[*model_starlark_pb.Struct, TReference],
-	fieldMapper func(name string, value model_core.Message[*model_starlark_pb.Value, TReference]) (any, error),
-) (model_core.PatchedMessage[*model_starlark_pb.Struct, TMetadata], error) {
+	in model_core.Message[model_starlark_pb.StructView, TReference],
+	fieldMapper func(name string, value model_core.Message[model_starlark_pb.ValueView, TReference]) (any, error),
+) (model_core.PatchedMessage[*model_starlark_pb.StructBuilder, TMetadata], error) {
 	valueReaders := &starlarkValueEncoders.Readers
 	valueEncodingOptionsFactory, err := c.newValueEncodingOptionsFactory(e, starlarkValueEncoders)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Struct, TMetadata]{}, err
+		return model_core.PatchedMessage[*model_starlark_pb.StructBuilder, TMetadata]{}, err
 	}
 	fields := map[string]any{}
 	var errIter error
 	for name, value := range model_starlark.AllStructFields(
 		ctx,
-		valueReaders.List,
+		valueReaders.ListView,
 		model_core.Nested(in, in.Message.GetFields()),
 		&errIter,
 	) {
 		mappedValue, err := fieldMapper(name, value)
 		if err != nil {
-			return model_core.PatchedMessage[*model_starlark_pb.Struct, TMetadata]{}, fmt.Errorf("field %#v: %w", name, err)
+			return model_core.PatchedMessage[*model_starlark_pb.StructBuilder, TMetadata]{}, fmt.Errorf("field %#v: %w", name, err)
 		}
 		fields[name] = mappedValue
 	}
 	if errIter != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Struct, TMetadata]{}, errIter
+		return model_core.PatchedMessage[*model_starlark_pb.StructBuilder, TMetadata]{}, errIter
 	}
 
 	// The fields are either backed by storage, or depsets
 	// containing values that are backed by storage. Encoding these
 	// does not require any values to be decoded.
 	thread := eval.NewThread(ctx, eval.Universe())
-	encodedFields, err := model_starlark.NewStructFromDict[TReference, TMetadata](nil, fields).
+	encodedFieldsBuilder, err := model_starlark.NewStructFromDict[TReference, TMetadata](nil, fields).
 		EncodeStructFields(thread, nil, valueEncodingOptionsFactory.newValueEncodingOptions(ctx, nil))
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Struct, TMetadata]{}, err
+		return model_core.PatchedMessage[*model_starlark_pb.StructBuilder, TMetadata]{}, err
 	}
-
 	providerInstanceProperties := model_core.Patch(e, model_core.Nested(in, in.Message.GetProviderInstanceProperties()))
-	patcher := encodedFields.Patcher
-	patcher.Merge(providerInstanceProperties.Patcher)
 	return model_core.NewPatchedMessage(
-		model_starlark_pb.Struct_builder{
-			ProviderInstanceProperties: providerInstanceProperties.Message,
-			Fields:                     encodedFields.Message,
-		}.Build(),
-		patcher,
+		(&model_starlark_pb.StructBuilder{}).
+			SetProviderInstanceProperties(providerInstanceProperties.Merge(encodedFieldsBuilder.Patcher)).
+			SetFields(encodedFieldsBuilder.Message.Build()),
+		encodedFieldsBuilder.Patcher,
 	), nil
 }
 
@@ -196,8 +186,8 @@ func (c *baseComputer[TReference, TMetadata]) getSingleFileConfiguredTargetValue
 	ctx context.Context,
 	e ConfiguredTargetEnvironment[TReference, TMetadata],
 	starlarkValueEncoders *StarlarkValueEncoders[TReference],
-	emptyDefaultInfo model_core.Message[*model_starlark_pb.Struct, TReference],
-	file model_core.Message[*model_starlark_pb.File, TReference],
+	emptyDefaultInfo model_core.Message[model_starlark_pb.StructView, TReference],
+	file model_core.Message[model_starlark_pb.FileView, TReference],
 	identifierGenerator model_starlark.ReferenceEqualIdentifierGenerator,
 ) (PatchedConfiguredTargetValue[TMetadata], error) {
 	newDefaultInfo, err := c.mapStructFields(
@@ -205,28 +195,19 @@ func (c *baseComputer[TReference, TMetadata]) getSingleFileConfiguredTargetValue
 		e,
 		starlarkValueEncoders,
 		emptyDefaultInfo,
-		func(name string, value model_core.Message[*model_starlark_pb.Value, TReference]) (any, error) {
+		func(name string, value model_core.Message[model_starlark_pb.ValueView, TReference]) (any, error) {
 			switch name {
 			case "files":
 				return model_starlark.NewDepset(
 					model_starlark.NewDepsetContentsFromList[TReference, TMetadata](
-						[]any{
-							model_core.Nested(
-								file,
-								model_starlark_pb.List_Element_builder{
-									Leaf: model_starlark_pb.Value_builder{
-										File: file.Message,
-									}.Build(),
-								}.Build(),
-							),
-						},
+						[]any{model_starlark.NewFile[TReference, TMetadata](file)},
 						model_starlark_pb.Depset_DEFAULT,
 					),
 					identifierGenerator,
 				), nil
 			case "files_to_run":
 				filesToRun := value.Message.GetStruct()
-				if filesToRun == nil {
+				if !filesToRun.IsSet() {
 					return nil, errors.New("not a FilesToRunProvider")
 				}
 				patchedFilesToRun, err := c.mapStructFields(
@@ -234,15 +215,10 @@ func (c *baseComputer[TReference, TMetadata]) getSingleFileConfiguredTargetValue
 					e,
 					starlarkValueEncoders,
 					model_core.Nested(value, filesToRun),
-					func(name string, value model_core.Message[*model_starlark_pb.Value, TReference]) (any, error) {
+					func(name string, value model_core.Message[model_starlark_pb.ValueView, TReference]) (any, error) {
 						switch name {
 						case "executable":
-							return model_core.Nested(
-								file,
-								model_starlark_pb.Value_builder{
-									File: file.Message,
-								}.Build(),
-							), nil
+							return model_starlark.NewFile[TReference, TMetadata](file), nil
 						default:
 							return value, nil
 						}
@@ -251,13 +227,13 @@ func (c *baseComputer[TReference, TMetadata]) getSingleFileConfiguredTargetValue
 				if err != nil {
 					return nil, err
 				}
-				newFilesToRun := model_core.Unpatch(e, patchedFilesToRun).Decay()
-				return model_core.Nested(
-					newFilesToRun,
-					model_starlark_pb.Value_builder{
-						Struct: newFilesToRun.Message,
-					}.Build(),
-				), nil
+				return model_core.Unpatch(
+					e,
+					model_core.NewPatchedMessage(
+						(&model_starlark_pb.ValueBuilder{}).SetStruct(patchedFilesToRun.Message.Build()).Build(),
+						patchedFilesToRun.Patcher,
+					),
+				).Decay(), nil
 			default:
 				return value, nil
 			}
@@ -268,35 +244,32 @@ func (c *baseComputer[TReference, TMetadata]) getSingleFileConfiguredTargetValue
 	}
 
 	return model_core.NewPatchedMessage(
-		model_analysis_pb.ConfiguredTarget_Value_builder{
-			ProviderInstances: []*model_starlark_pb.Struct{
-				newDefaultInfo.Message,
-			},
-			IsFileTarget: true,
-		}.Build(),
+		(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}).
+			AddProviderInstances(newDefaultInfo.Message.Build()).
+			SetIsFileTarget(true),
 		newDefaultInfo.Patcher,
 	), nil
 }
 
 // computeConfiguredTargetValueWithAspects applies the last aspect in
 // the list of aspects provided in the key to the target.
-func (c *baseComputer[TReference, TMetadata]) computeConfiguredTargetValueWithAspects(ctx context.Context, key model_core.Message[*model_analysis_pb.ConfiguredTarget_Key, TReference], e ConfiguredTargetEnvironment[TReference, TMetadata]) (PatchedConfiguredTargetValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) computeConfiguredTargetValueWithAspects(ctx context.Context, key model_core.Message[model_analysis_pb.ConfiguredTarget_KeyView, TReference], e ConfiguredTargetEnvironment[TReference, TMetadata]) (PatchedConfiguredTargetValue[TMetadata], error) {
 	targetLabel, err := label.NewCanonicalLabel(key.Message.GetLabel())
 	if err != nil {
 		return PatchedConfiguredTargetValue[TMetadata]{}, fmt.Errorf("invalid target label: %w", err)
 	}
-	targetValue := e.GetTargetValue(model_analysis_pb.Target_Key_builder{
-		Label: targetLabel.String(),
-	}.Build())
+	targetValue := e.GetTargetValue((&model_analysis_pb.Target_KeyBuilder{}).
+		SetLabel(targetLabel.String()))
 	if !targetValue.IsSet() {
 		return PatchedConfiguredTargetValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	if targetValue.Message.GetDefinition() == nil {
+	if !targetValue.Message.GetDefinition().IsSet() {
 		return PatchedConfiguredTargetValue[TMetadata]{}, errors.New("target does not exist")
 	}
 
 	aspects := key.Message.GetVariant().GetAspects()
-	switch targetValue.Message.GetDefinition().WhichKind() {
+	targetKind := targetValue.Message.GetDefinition()
+	switch targetKind.WhichKind() {
 	case model_starlark_pb.Target_Definition_PredeclaredOutputFileTarget_case:
 		// Aspects never apply to file targets. However, aspects
 		// that set apply_to_generating_rules are applied to the
@@ -332,57 +305,59 @@ func (c *baseComputer[TReference, TMetadata]) computeConfiguredTargetValueWithAs
 		// the rule target itself are not attached to the output
 		// file, as TargetProviders only merges the providers of
 		// the aspects with those of the output file target.
-		aspectIdentifiers := make([]string, 0, len(aspects))
-		for _, aspect := range aspects {
+		aspectIdentifiers := make([]string, 0, aspects.Len())
+		for aspect := range aspects.Values() {
 			aspectIdentifiers = append(aspectIdentifiers, aspect.GetIdentifier())
 		}
-		generatingRuleAspectsValue := e.GetGeneratingRuleAspectsValue(model_analysis_pb.GeneratingRuleAspects_Key_builder{
-			AspectIdentifiers: aspectIdentifiers,
-		}.Build())
+		generatingRuleAspectsValue := e.GetGeneratingRuleAspectsValue((&model_analysis_pb.GeneratingRuleAspects_KeyBuilder{}).
+			SetAspectIdentifiers(aspectIdentifiers))
 		if !generatingRuleAspectsValue.IsSet() {
 			return PatchedConfiguredTargetValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
 		aspectIndices := generatingRuleAspectsValue.Message.GetAspectIndices()
-		if len(aspectIndices) == 0 || aspectIndices[len(aspectIndices)-1] != uint32(len(aspects)-1) {
-			return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.ConfiguredTarget_Value{}), nil
+		if len(aspectIndices) == 0 || aspectIndices[len(aspectIndices)-1] != uint32(aspects.Len()-1) {
+			return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.ConfiguredTarget_ValueBuilder{}), nil
 		}
-		generatingRuleAspects := make([]*model_starlark_pb.AppliedAspect, 0, len(aspectIndices))
+		generatingRuleAspects := make([]model_starlark_pb.AppliedAspectView, 0, len(aspectIndices))
 		for _, aspectIndex := range aspectIndices {
-			generatingRuleAspects = append(generatingRuleAspects, aspects[aspectIndex])
+			generatingRuleAspects = append(generatingRuleAspects, aspects.At(int(aspectIndex)))
 		}
 
-		ownerTargetName, err := label.NewTargetName(targetValue.Message.GetDefinition().GetPredeclaredOutputFileTarget().GetOwnerTargetName())
+		ownerTargetName, err := label.NewTargetName(targetKind.GetPredeclaredOutputFileTarget().GetOwnerTargetName())
 		if err != nil {
 			return PatchedConfiguredTargetValue[TMetadata]{}, fmt.Errorf("invalid owner target name: %w", err)
 		}
 		ownerConfiguredTarget := e.GetConfiguredTargetValue(
-			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_Key {
-				return model_analysis_pb.ConfiguredTarget_Key_builder{
-					Label: targetLabel.GetCanonicalPackage().AppendTargetName(ownerTargetName).String(),
-					Variant: newTargetVariant(
-						model_core.Patch(e, model_core.Nested(key, key.Message.GetVariant().GetConfigurationReference())).Merge(patcher),
-						model_core.PatchList(e, model_core.Nested(key, generatingRuleAspects)).Merge(patcher),
-					),
-				}.Build()
+			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
+				return (&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
+					SetLabel(targetLabel.GetCanonicalPackage().AppendTargetName(ownerTargetName).String()).
+					SetVariant(newTargetVariant(
+						patcher, e, model_core.Patch(e, model_core.Nested(key, key.Message.GetVariant().GetConfigurationReference())).Merge(patcher),
+						model_core.Nested(key, protorecord.NewRepeatedFromSlice(generatingRuleAspects)),
+					).Build())
 			}),
 		)
 		if !ownerConfiguredTarget.IsSet() {
 			return PatchedConfiguredTargetValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
-		return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_Value {
-			return model_analysis_pb.ConfiguredTarget_Value_builder{
-				ProviderInstances: model_core.PatchList(e, model_core.Nested(ownerConfiguredTarget, ownerConfiguredTarget.Message.GetProviderInstances())).Merge(patcher),
-			}.Build()
-		}), nil
+		// Copy the provider instances of the owner as is,
+		// without unmarshaling them.
+		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+		value := &model_analysis_pb.ConfiguredTarget_ValueBuilder{}
+		createMetadata := model_core.NewExistingObjectMetadataCreator(ownerConfiguredTarget.OutgoingReferences, e)
+		for providerInstance := range ownerConfiguredTarget.Message.GetProviderInstances().Values() {
+			value.AddProviderInstances(model_core.EmbedView(patcher, model_core.Nested(ownerConfiguredTarget, providerInstance), createMetadata))
+		}
+		return model_core.NewPatchedMessage(value, patcher), nil
 	case model_starlark_pb.Target_Definition_RuleTarget_case:
-		return c.computeAspectTargetValue(ctx, key, e, targetLabel, model_core.Nested(targetValue, targetValue.Message.GetDefinition().GetRuleTarget()))
+		return c.computeAspectTargetValue(ctx, key, e, targetLabel, model_core.Nested(targetValue, targetKind.GetRuleTarget()))
 	case model_starlark_pb.Target_Definition_TestSuite_case:
 		// TODO: Add support for applying aspects to test suites.
 		return PatchedConfiguredTargetValue[TMetadata]{}, errors.New("applying aspects to test suites is not supported yet")
 	default:
 		// Aspects never apply to package groups and source
 		// files.
-		return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.ConfiguredTarget_Value{}), nil
+		return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.ConfiguredTarget_ValueBuilder{}), nil
 	}
 }
 
@@ -390,8 +365,8 @@ func (c *baseComputer[TReference, TMetadata]) computeConfiguredTargetValueWithAs
 // testing ComputeConfiguredTargetValue().
 type ConfiguredTargetEnvironmentForTesting ConfiguredTargetEnvironment[model_core.CreatedObjectTree, model_core.CreatedObjectTree]
 
-func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredTargetValue(ctx context.Context, key model_core.Message[*model_analysis_pb.ConfiguredTarget_Key, TReference], e ConfiguredTargetEnvironment[TReference, TMetadata]) (PatchedConfiguredTargetValue[TMetadata], error) {
-	if len(key.Message.GetVariant().GetAspects()) > 0 {
+func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredTargetValue(ctx context.Context, key model_core.Message[model_analysis_pb.ConfiguredTarget_KeyView, TReference], e ConfiguredTargetEnvironment[TReference, TMetadata]) (PatchedConfiguredTargetValue[TMetadata], error) {
+	if !key.Message.GetVariant().GetAspects().IsEmpty() {
 		return c.computeConfiguredTargetValueWithAspects(ctx, key, e)
 	}
 
@@ -407,14 +382,13 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredTargetValue(ctx c
 	if err != nil {
 		return PatchedConfiguredTargetValue[TMetadata]{}, fmt.Errorf("invalid target label: %w", err)
 	}
-	emptyDefaultInfoValue := e.GetEmptyDefaultInfoValue(&model_analysis_pb.EmptyDefaultInfo_Key{})
-	targetValue := e.GetTargetValue(model_analysis_pb.Target_Key_builder{
-		Label: targetLabel.String(),
-	}.Build())
+	emptyDefaultInfoValue := e.GetEmptyDefaultInfoValue(&model_analysis_pb.EmptyDefaultInfo_KeyBuilder{})
+	targetValue := e.GetTargetValue((&model_analysis_pb.Target_KeyBuilder{}).
+		SetLabel(targetLabel.String()))
 	if !emptyDefaultInfoValue.IsSet() || !targetValue.IsSet() || !gotAnalysisEncoders || !gotStarlarkValueEncoders {
 		return PatchedConfiguredTargetValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	if targetValue.Message.GetDefinition() == nil {
+	if !targetValue.Message.GetDefinition().IsSet() {
 		return PatchedConfiguredTargetValue[TMetadata]{}, errors.New("target does not exist")
 	}
 
@@ -426,37 +400,33 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredTargetValue(ctx c
 		// computed by TargetIncomingEdgeTransition, yields the
 		// empty configuration, as their properties don't depend
 		// on it.
-		if key.Message.GetVariant() != nil {
+		if key.Message.GetVariant().IsSet() {
 			return PatchedConfiguredTargetValue[TMetadata]{}, errors.New("package groups and source file targets cannot be configured with a configuration")
 		}
 	}
 
-	switch targetValue.Message.GetDefinition().WhichKind() {
+	targetKind := targetValue.Message.GetDefinition()
+	switch targetKind.WhichKind() {
 	case model_starlark_pb.Target_Definition_PackageGroup_case:
 		patchedDefaultInfo := model_core.Patch(e, emptyDefaultInfo)
 		return model_core.NewPatchedMessage(
-			model_analysis_pb.ConfiguredTarget_Value_builder{
-				ProviderInstances: []*model_starlark_pb.Struct{
-					patchedDefaultInfo.Message,
-					model_starlark_pb.Struct_builder{
-						ProviderInstanceProperties: model_starlark_pb.Provider_InstanceProperties_builder{
-							ProviderIdentifier: packageSpecificationInfoProviderIdentifier.String(),
-						}.Build(),
-						Fields: &model_starlark_pb.Struct_Fields{},
-					}.Build(),
-				},
-			}.Build(),
+			(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}).
+				AddProviderInstances(patchedDefaultInfo.Message).
+				AddProviderInstances((&model_starlark_pb.StructBuilder{}).
+					SetProviderInstanceProperties((&model_starlark_pb.Provider_InstancePropertiesBuilder{}).
+						SetProviderIdentifier(packageSpecificationInfoProviderIdentifier.String()).Build()).
+					SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).Build()).Build()),
 			patchedDefaultInfo.Patcher,
 		), nil
 	case model_starlark_pb.Target_Definition_PredeclaredOutputFileTarget_case:
 		// The incoming edge transition of a predeclared output
 		// file is that of the rule target that owns it, so the
 		// configuration is also that of the owner.
-		ownerTargetNameStr := targetValue.Message.GetDefinition().GetPredeclaredOutputFileTarget().GetOwnerTargetName()
+		ownerTargetNameStr := targetKind.GetPredeclaredOutputFileTarget().GetOwnerTargetName()
 		ownerVariant := model_core.Nested(key, key.Message.GetVariant())
 
 		// Handcraft a DefaultInfo provider for this output file.
-		identifierGenerator, err := c.getReferenceEqualIdentifierGenerator(model_core.Nested(key, proto.Message(key.Message)))
+		identifierGenerator, err := c.getReferenceEqualIdentifierGenerator(key)
 		if err != nil {
 			return PatchedConfiguredTargetValue[TMetadata]{}, err
 		}
@@ -466,17 +436,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredTargetValue(ctx c
 			e,
 			starlarkValueEncoders,
 			emptyDefaultInfo,
-			model_core.Nested(
-				ownerVariant,
-				model_starlark_pb.File_builder{
-					Owner: model_starlark_pb.File_Owner_builder{
-						Variant:    ownerVariant.Message,
-						TargetName: ownerTargetNameStr,
-						Type:       model_starlark_pb.File_Owner_FILE,
-					}.Build(),
-					Label: targetLabel.String(),
-				}.Build(),
-			),
+			newOwnedFileView(ownerVariant, ownerTargetNameStr, model_starlark_pb.File_Owner_FILE, targetLabel.String()),
 			identifierGenerator,
 		)
 	case model_starlark_pb.Target_Definition_RuleTarget_case:
@@ -485,7 +445,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredTargetValue(ctx c
 			key,
 			e,
 			targetLabel,
-			model_core.Nested(targetValue, targetValue.Message.GetDefinition().GetRuleTarget()),
+			model_core.Nested(targetValue, targetKind.GetRuleTarget()),
 			analysisEncoders,
 			starlarkValueEncoders,
 			valueEncodingOptionsFactory,
@@ -493,7 +453,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredTargetValue(ctx c
 		)
 	case model_starlark_pb.Target_Definition_SourceFileTarget_case:
 		// Handcraft a DefaultInfo provider for this source file.
-		identifierGenerator, err := c.getReferenceEqualIdentifierGenerator(model_core.Nested(key, proto.Message(key.Message)))
+		identifierGenerator, err := c.getReferenceEqualIdentifierGenerator(key)
 		if err != nil {
 			return PatchedConfiguredTargetValue[TMetadata]{}, err
 		}
@@ -502,11 +462,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredTargetValue(ctx c
 			e,
 			starlarkValueEncoders,
 			emptyDefaultInfo,
-			model_core.NewSimpleMessage[TReference](
-				model_starlark_pb.File_builder{
-					Label: targetLabel.String(),
-				}.Build(),
-			),
+			model_core.NewSimpleMessage[TReference](protorecord.ToView(
+				(&model_starlark_pb.FileBuilder{}).SetLabel(targetLabel.String()).
+					Build(),
+			)),
 			identifierGenerator,
 		)
 	case model_starlark_pb.Target_Definition_TestSuite_case:
@@ -519,11 +478,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredTargetValue(ctx c
 		// built. Add support for this.
 		patchedDefaultInfo := model_core.Patch(e, emptyDefaultInfo)
 		return model_core.NewPatchedMessage(
-			model_analysis_pb.ConfiguredTarget_Value_builder{
-				ProviderInstances: []*model_starlark_pb.Struct{
-					patchedDefaultInfo.Message,
-				},
-			}.Build(),
+			(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}).
+				AddProviderInstances(patchedDefaultInfo.Message),
 			patchedDefaultInfo.Patcher,
 		), nil
 	default:
@@ -533,23 +489,34 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredTargetValue(ctx c
 
 // getProviderFromConfiguredTarget looks up a single provider that is
 // provided by a configured target.
-func getProviderFromConfiguredTarget[TReference any, TMetadata model_core.ReferenceMetadata](e TargetProviderValueGetter[TReference, TMetadata], targetLabel string, configurationReference model_core.PatchedMessage[*model_core_pb.DecodableReference, TMetadata], providerIdentifier label.CanonicalStarlarkIdentifier) (model_core.Message[*model_starlark_pb.Struct_Fields, TReference], error) {
+func getProviderFromConfiguredTarget[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
+	e interface {
+		TargetProviderValueGetter[TReference, TMetadata]
+		model_core.ExistingObjectCapturer[TReference, TMetadata]
+	},
+	targetLabel string,
+	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
+	providerIdentifier label.CanonicalStarlarkIdentifier,
+) (model_core.Message[model_starlark_pb.Struct_FieldsView, TReference], error) {
 	providerIdentifierStr := providerIdentifier.String()
 	targetProvider := e.GetTargetProviderValue(
-		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetProvider_Key {
-			return model_analysis_pb.TargetProvider_Key_builder{
-				Label:              targetLabel,
-				Variant:            newTargetVariant(configurationReference.Merge(patcher), nil),
-				ProviderIdentifier: providerIdentifierStr,
-			}.Build()
+		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetProvider_KeyBuilder {
+			key := (&model_analysis_pb.TargetProvider_KeyBuilder{}).
+				SetLabel(targetLabel).
+				SetProviderIdentifier(providerIdentifierStr)
+			if configurationReference.Message.IsSet() {
+				key.SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+					SetConfigurationReference(model_core.Patch(e, configurationReference).Merge(patcher)).Build())
+			}
+			return key
 		}),
 	)
 	if !targetProvider.IsSet() {
-		return model_core.Message[*model_starlark_pb.Struct_Fields, TReference]{}, evaluation.ErrMissingDependency
+		return model_core.Message[model_starlark_pb.Struct_FieldsView, TReference]{}, evaluation.ErrMissingDependency
 	}
 	fields := targetProvider.Message.GetFields()
-	if fields == nil {
-		return model_core.Message[*model_starlark_pb.Struct_Fields, TReference]{}, fmt.Errorf("target did not yield provider %#v", providerIdentifierStr)
+	if !fields.IsSet() {
+		return model_core.Message[model_starlark_pb.Struct_FieldsView, TReference]{}, fmt.Errorf("target did not yield provider %#v", providerIdentifierStr)
 	}
 	return model_core.Nested(targetProvider, fields), nil
 }
@@ -564,33 +531,29 @@ func getProviderFromVisibleConfiguredTarget[TReference object.BasicReference, TM
 	e getProviderFromVisibleConfiguredTargetEnvironment[TReference, TMetadata],
 	fromPackage string,
 	targetLabel string,
-	configurationReference model_core.Message[*model_core_pb.DecodableReference, TReference],
+	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
 	providerIdentifier label.CanonicalStarlarkIdentifier,
-) (model_core.Message[*model_starlark_pb.Struct_Fields, TReference], string, error) {
+) (model_core.Message[model_starlark_pb.Struct_FieldsView, TReference], string, error) {
 	patchedConfigurationReference := model_core.Patch(
 		e,
 		configurationReference,
 	)
 	visibleTarget := e.GetVisibleTargetValue(
 		model_core.NewPatchedMessage(
-			model_analysis_pb.VisibleTarget_Key_builder{
-				FromPackage:            fromPackage,
-				ToLabel:                targetLabel,
-				ConfigurationReference: patchedConfigurationReference.Message,
-			}.Build(),
+			(&model_analysis_pb.VisibleTarget_KeyBuilder{}).
+				SetFromPackage(fromPackage).
+				SetToLabel(targetLabel).
+				SetConfigurationReference(patchedConfigurationReference.Message),
 			patchedConfigurationReference.Patcher,
 		),
 	)
 	if !visibleTarget.IsSet() {
-		return model_core.Message[*model_starlark_pb.Struct_Fields, TReference]{}, "", evaluation.ErrMissingDependency
+		return model_core.Message[model_starlark_pb.Struct_FieldsView, TReference]{}, "", evaluation.ErrMissingDependency
 	}
 	p, err := getProviderFromConfiguredTarget(
 		e,
 		visibleTarget.Message.GetLabel(),
-		model_core.Patch(
-			e,
-			configurationReference,
-		),
+		configurationReference,
 		providerIdentifier,
 	)
 	return p, visibleTarget.Message.GetLabel(), err

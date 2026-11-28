@@ -13,8 +13,6 @@ import (
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/starlark/unpack"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/proto"
 )
 
 type repositoryRule[TReference any, TMetadata model_core.ReferenceMetadata] struct {
@@ -132,6 +130,7 @@ func (rr *repositoryRule[TReference, TMetadata]) CallInternal(thread *eval.Threa
 	valueEncodingOptions := thread.Local(ValueEncodingOptionsKey).(*ValueEncodingOptions[TReference, TMetadata])
 	var attrKeys []string
 	attrValuesBuilder := NewListBuilder[TReference, TMetadata](valueEncodingOptions)
+	defer attrValuesBuilder.Discard()
 	for i, attrName := range attrNames {
 		if value := values[i]; value != nil {
 			encodedValue, err := EncodeValue[TReference, TMetadata](
@@ -146,61 +145,56 @@ func (rr *repositoryRule[TReference, TMetadata]) CallInternal(thread *eval.Threa
 			}
 			attrKeys = append(attrKeys, attrName)
 			if err := attrValuesBuilder.PushChild(model_core.NewPatchedMessage(
-				model_starlark_pb.List_Element_builder{
-					Leaf: proto.ValueOrDefault(encodedValue.Message),
-				}.Build(),
+				NewListElementLeaf(encodedValue.Message),
 				encodedValue.Patcher,
 			)); err != nil {
 				return nil, err
 			}
 		}
 	}
-	attrValues, err := attrValuesBuilder.FinalizeList()
+	attrValuesBuilders, err := attrValuesBuilder.FinalizeList()
 	if err != nil {
 		return nil, err
 	}
+	fields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(attrKeys)
+	AddListElements(attrValuesBuilders.Message, fields.AddValues)
 
 	return eval.None, repoRegistrar.registerRepo(
 		name,
-		model_core.NewPatchedMessage(model_starlark_pb.Repo_builder{
-			Name: name,
-			Definition: model_starlark_pb.Repo_Definition_builder{
-				RepositoryRuleIdentifier: rr.Identifier.String(),
-				AttrValues: model_starlark_pb.Struct_Fields_builder{
-					Keys:   attrKeys,
-					Values: attrValues.Message,
-				}.Build(),
-			}.Build(),
-		}.Build(),
-			attrValues.Patcher,
+		model_core.NewPatchedMessage(
+			(&model_starlark_pb.RepoBuilder{}).
+				SetName(name).
+				SetDefinition((&model_starlark_pb.Repo_DefinitionBuilder{}).
+					SetRepositoryRuleIdentifier(rr.Identifier.String()).
+					SetAttrValues(fields.Build()).Build()),
+			attrValuesBuilders.Patcher,
 		),
 	)
 }
 
-func (rr *repositoryRule[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
+// EncodeValue encodes the value to a Value message.
+func (rr *repositoryRule[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
 	if rr.Identifier == nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]{}, errors.New("repository_rule does not have a name")
+		return EncodedValue[TMetadata]{}, errors.New("repository_rule does not have a name")
 	}
 	if currentIdentifier == nil || *currentIdentifier != *rr.Identifier {
 		// Not the canonical identifier under which this
 		// repository rule is known. Emit a reference.
-		return model_core.NewSimplePatchedMessage[TMetadata](model_starlark_pb.Value_builder{
-			RepositoryRule: model_starlark_pb.RepositoryRule_builder{
-				Reference: proto.String(rr.Identifier.String()),
-			}.Build(),
-		}.Build()), nil
+		return newSimpleEncodedValue[TMetadata](
+			(&model_starlark_pb.ValueBuilder{}).SetRepositoryRule(
+				(&model_starlark_pb.RepositoryRuleBuilder{}).SetReference(rr.Identifier.String()).Build(),
+			),
+		), nil
 	}
 
 	definition, err := rr.definition.Encode(thread, path, options)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]{}, err
+		return EncodedValue[TMetadata]{}, err
 	}
-	return model_core.NewPatchedMessage(
-		model_starlark_pb.Value_builder{
-			RepositoryRule: model_starlark_pb.RepositoryRule_builder{
-				Definition: proto.ValueOrDefault(definition.Message),
-			}.Build(),
-		}.Build(),
+	return newEncodedValue(
+		(&model_starlark_pb.ValueBuilder{}).SetRepositoryRule(
+			(&model_starlark_pb.RepositoryRuleBuilder{}).SetDefinition(definition.Message.Build()).Build(),
+		),
 		definition.Patcher,
 	), nil
 }
@@ -209,7 +203,7 @@ func (rr *repositoryRule[TReference, TMetadata]) EncodeValue(thread *eval.Thread
 // were provided to the repository rule's constructor function, such as
 // its attributes.
 type RepositoryRuleDefinition[TReference any, TMetadata model_core.ReferenceMetadata] interface {
-	Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.RepositoryRule_Definition, TMetadata], error)
+	Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.RepositoryRule_DefinitionBuilder, TMetadata], error)
 	GetAttrsCheap(thread *eval.Thread) (map[pg_label.StarlarkIdentifier]*Attr[TReference, TMetadata], error)
 }
 
@@ -229,27 +223,23 @@ func NewStarlarkRepositoryRuleDefinition[TReference any, TMetadata model_core.Re
 	}
 }
 
-func (rrd *starlarkRepositoryRuleDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.RepositoryRule_Definition, TMetadata], error) {
+func (rrd *starlarkRepositoryRuleDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.RepositoryRule_DefinitionBuilder, TMetadata], error) {
 	implementation, err := EncodeFunction(thread, rrd.implementation, path, options)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.RepositoryRule_Definition, TMetadata]{}, err
+		return model_core.PatchedMessage[*model_starlark_pb.RepositoryRule_DefinitionBuilder, TMetadata]{}, err
 	}
+	patcher := implementation.Patcher
 
 	namedAttrs, err := encodeNamedAttrs(thread, rrd.attrs, path, options)
 	if err != nil {
-		implementation.Discard()
-		return model_core.PatchedMessage[*model_starlark_pb.RepositoryRule_Definition, TMetadata]{}, err
+		patcher.Discard()
+		return model_core.PatchedMessage[*model_starlark_pb.RepositoryRule_DefinitionBuilder, TMetadata]{}, err
 	}
 
-	patcher := implementation.Patcher
-	patcher.Merge(namedAttrs.Patcher)
-	return model_core.NewPatchedMessage(
-		model_starlark_pb.RepositoryRule_Definition_builder{
-			Implementation: implementation.Message,
-			Attrs:          namedAttrs.Message,
-		}.Build(),
-		patcher,
-	), nil
+	definition := (&model_starlark_pb.RepositoryRule_DefinitionBuilder{}).
+		SetImplementation(implementation.Message)
+	addNamedAttrs(namedAttrs.Merge(patcher), definition.AddAttrs)
+	return model_core.NewPatchedMessage(definition, patcher), nil
 }
 
 func (rrd *starlarkRepositoryRuleDefinition[TReference, TMetadata]) GetAttrsCheap(thread *eval.Thread) (map[pg_label.StarlarkIdentifier]*Attr[TReference, TMetadata], error) {
@@ -257,7 +247,7 @@ func (rrd *starlarkRepositoryRuleDefinition[TReference, TMetadata]) GetAttrsChea
 }
 
 type protoRepositoryRuleDefinition[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
-	message         model_core.Message[*model_starlark_pb.RepositoryRule_Definition, TReference]
+	message         model_core.Message[model_starlark_pb.RepositoryRule_DefinitionView, TReference]
 	protoAttrsCache protoAttrsCache[TReference, TMetadata]
 }
 
@@ -265,13 +255,13 @@ type protoRepositoryRuleDefinition[TReference object.BasicReference, TMetadata m
 // object that is backed by a repository rule definition in the form of
 // a Protobuf message. This is called when a repository rule object is
 // reloaded from storage.
-func NewProtoRepositoryRuleDefinition[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](message model_core.Message[*model_starlark_pb.RepositoryRule_Definition, TReference]) RepositoryRuleDefinition[TReference, TMetadata] {
+func NewProtoRepositoryRuleDefinition[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](message model_core.Message[model_starlark_pb.RepositoryRule_DefinitionView, TReference]) RepositoryRuleDefinition[TReference, TMetadata] {
 	return &protoRepositoryRuleDefinition[TReference, TMetadata]{
 		message: message,
 	}
 }
 
-func (*protoRepositoryRuleDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.RepositoryRule_Definition, TMetadata], error) {
+func (*protoRepositoryRuleDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.RepositoryRule_DefinitionBuilder, TMetadata], error) {
 	panic("rule definition was already encoded previously")
 }
 
@@ -295,7 +285,7 @@ func NewReloadingRepositoryRuleDefinition[TReference object.BasicReference, TMet
 	}
 }
 
-func (*reloadingRepositoryRuleDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.RepositoryRule_Definition, TMetadata], error) {
+func (*reloadingRepositoryRuleDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.RepositoryRule_DefinitionBuilder, TMetadata], error) {
 	panic("repository rule definition was already encoded previously")
 }
 
@@ -313,14 +303,14 @@ func (rrd *reloadingRepositoryRuleDefinition[TReference, TMetadata]) getBase(thr
 			return nil, err
 		}
 		valueKind := value.Message.GetRepositoryRule()
-		if valueKind == nil {
+		if !valueKind.IsSet() {
 			return nil, fmt.Errorf("identifier %#v is not a repository rule", rrd.identifier.String())
 		}
-		definition := valueKind.GetDefinition()
-		if definition == nil {
+		repositoryRule := value.Message.GetRepositoryRule()
+		if repositoryRule.WhichKind() != model_starlark_pb.RepositoryRule_Definition_case {
 			return nil, fmt.Errorf("repository rule %#v does not have a definition", rrd.identifier.String())
 		}
-		rrd.base = NewProtoRepositoryRuleDefinition[TReference, TMetadata](model_core.Nested(value, definition))
+		rrd.base = NewProtoRepositoryRuleDefinition[TReference, TMetadata](model_core.Nested(value, repositoryRule.GetDefinition()))
 	}
 	return rrd.base, nil
 }

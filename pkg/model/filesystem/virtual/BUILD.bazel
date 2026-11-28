@@ -17,6 +17,7 @@ go_library(
     importpath = "bonanza.build/pkg/model/filesystem/virtual",
     visibility = ["//visibility:public"],
     deps = [
+        "//pkg/encoding/protorecord",
         "//pkg/encoding/varint",
         "//pkg/model/core",
         "//pkg/model/filesystem",

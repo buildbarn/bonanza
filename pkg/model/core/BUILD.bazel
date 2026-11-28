@@ -4,12 +4,12 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "core",
     srcs = [
+        "builder.go",
         "created_object.go",
         "decodable.go",
-        "get_index_from_reference_message.go",
         "leak_checking_object_manager.go",
-        "marshal_options.go",
         "message.go",
+        "message_view.go",
         "noop_reference_metadata.go",
         "object_capturer.go",
         "patched_message.go",
@@ -22,6 +22,8 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/ds",
+        "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/reflection",
         "//pkg/encoding/varint",
         "//pkg/model/encoding",
         "//pkg/model/format",
@@ -32,27 +34,32 @@ go_library(
         "@com_github_buildbarn_bb_storage//pkg/util",
         "@org_golang_google_grpc//codes",
         "@org_golang_google_grpc//status",
-        "@org_golang_google_protobuf//proto",
-        "@org_golang_google_protobuf//reflect/protoreflect",
     ],
 )
 
 go_test(
     name = "core_test",
     srcs = [
+        "builder_test.go",
         "message_test.go",
+        "message_view_test.go",
         "mocks_core_test.go",
         "patched_message_test.go",
         "reference_message_patcher_test.go",
     ],
     embed = [":core"],
     deps = [
+        "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/protorecordtest",
         "//pkg/model/format",
         "//pkg/proto/model/core",
         "//pkg/proto/model/filesystem",
+        "//pkg/proto/model/starlark",
         "//pkg/storage/object",
-        "@com_github_buildbarn_bb_storage//pkg/testutil",
+        "@com_github_buildbarn_bb_storage//pkg/util",
         "@com_github_stretchr_testify//require",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//status",
         "@org_uber_go_mock//gomock",
     ],
 )

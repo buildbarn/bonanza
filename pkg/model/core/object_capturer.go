@@ -3,10 +3,9 @@ package core
 import (
 	"context"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/storage/dag"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // CreatedObjectCapturer can be used as a factory type for reference
@@ -51,6 +50,16 @@ type ExistingObjectCapturer[TReference, TMetadata any] interface {
 	CaptureExistingObject(TReference) TMetadata
 }
 
+// ExistingObjectCapturerFunc is a function that implements
+// ExistingObjectCapturer.
+type ExistingObjectCapturerFunc[TReference, TMetadata any] func(TReference) TMetadata
+
+// CaptureExistingObject creates metadata for an object that already
+// exists by calling into the function.
+func (f ExistingObjectCapturerFunc[TReference, TMetadata]) CaptureExistingObject(reference TReference) TMetadata {
+	return f(reference)
+}
+
 // CaptureExistingObject creates reference metadata for an object that
 // already exists, and returns it in the form of a MetadataEntry that
 // can be passed to ReferenceMessagePatcher.AddReference().
@@ -72,52 +81,6 @@ type ObjectCapturer[TReference, TMetadata any] interface {
 	ExistingObjectCapturer[TReference, TMetadata]
 }
 
-// Patch an existing message, copying the message and causing all
-// containing references to be managed by a ReferenceMessagePatcher. For
-// each references contained within, metadata is created by calling into
-// an ExistingObjectCapturer.
-func Patch[
-	TMessage proto.Message,
-	TMetadata ReferenceMetadata,
-	TReference object.BasicReference,
-](
-	capturer ExistingObjectCapturer[TReference, TMetadata],
-	m Message[TMessage, TReference],
-) PatchedMessage[TMessage, TMetadata] {
-	return NewPatchedMessageFromExisting(
-		m,
-		func(index int) TMetadata {
-			return capturer.CaptureExistingObject(
-				m.OutgoingReferences.GetOutgoingReference(index),
-			)
-		},
-	)
-}
-
-// PatchList is identical to Patch(), except that it patches a list of
-// messages.
-func PatchList[
-	TMessage any,
-	TMessagePtr interface {
-		*TMessage
-		proto.Message
-	},
-	TMetadata ReferenceMetadata,
-	TReference object.BasicReference,
-](
-	capturer ExistingObjectCapturer[TReference, TMetadata],
-	existingList Message[[]*TMessage, TReference],
-) PatchedMessage[[]*TMessage, TMetadata] {
-	return NewPatchedMessageListFromExisting[TMessage, TMessagePtr](
-		existingList,
-		func(index int) TMetadata {
-			return capturer.CaptureExistingObject(
-				existingList.OutgoingReferences.GetOutgoingReference(index),
-			)
-		},
-	)
-}
-
 // ObjectReferencer is the inverse of ObjectCapturer, allowing metadata
 // to be converted back to references. This can be of use in
 // environments where objects also need to be accessible for reading
@@ -127,15 +90,14 @@ type ObjectReferencer[TReference, TMetadata any] interface {
 	ReferenceObject(MetadataEntry[TMetadata]) TReference
 }
 
-// Unpatch performs the opposite of Patch(). Namely, it assigns indices
-// to all references contained in the current message. Metadata that is
-// tracked by the ReferenceMessagePatcher is converted to references by
+// unpatchReferences assigns indices to all references tracked by a
+// ReferenceMessagePatcher, and converts their metadata to references by
 // calling into an ObjectReferencer.
-func Unpatch[TMessage, TReference any, TMetadata ReferenceMetadata](
+func unpatchReferences[TReference any, TMetadata ReferenceMetadata](
 	referencer ObjectReferencer[TReference, TMetadata],
-	m PatchedMessage[TMessage, TMetadata],
-) TopLevelMessage[TMessage, TReference] {
-	references, metadata := m.Patcher.SortAndSetReferences()
+	patcher *ReferenceMessagePatcher[TMetadata],
+) object.OutgoingReferences[TReference] {
+	references, metadata := patcher.SortAndSetReferences()
 	outgoingReferences := make(object.OutgoingReferencesList[TReference], 0, len(metadata))
 	for i, m := range metadata {
 		outgoingReferences = append(
@@ -146,7 +108,35 @@ func Unpatch[TMessage, TReference any, TMetadata ReferenceMetadata](
 			}),
 		)
 	}
-	return NewTopLevelMessage(m.Message, outgoingReferences)
+	return outgoingReferences
+}
+
+// Unpatch performs the opposite of Patch(). Namely, it assigns indices
+// to all references contained in the current message. Metadata that is
+// tracked by the ReferenceMessagePatcher is converted to references by
+// calling into an ObjectReferencer.
+//
+// As the message can no longer be modified once indices have been
+// assigned, it is marshaled, and a view of it is returned. Lists of
+// messages can be unpatched by combining them using
+// protorecord.BuildList(), yielding a protorecord.Repeated.
+func Unpatch[TView protorecord.ViewConstructor[TView], TReference any, TMetadata ReferenceMetadata](
+	referencer ObjectReferencer[TReference, TMetadata],
+	m PatchedMessage[protorecord.Built[TView], TMetadata],
+) TopLevelMessage[TView, TReference] {
+	outgoingReferences := unpatchReferences(referencer, m.Patcher)
+	return NewTopLevelMessage(protorecord.ToView(m.Message), outgoingReferences)
+}
+
+// UnpatchPayload is identical to Unpatch(), except that it can be
+// applied to payloads whose type is not known statically. The payload
+// is returned in marshaled form.
+func UnpatchPayload[TReference any, TMetadata ReferenceMetadata](
+	referencer ObjectReferencer[TReference, TMetadata],
+	m PatchedMessage[protorecord.BuiltPayload, TMetadata],
+) TopLevelMessage[[]byte, TReference] {
+	outgoingReferences := unpatchReferences(referencer, m.Patcher)
+	return NewTopLevelMessage(protorecord.Marshal(m.Message), outgoingReferences)
 }
 
 // ObjectManager represents an environment in which references and
@@ -167,4 +157,17 @@ type ObjectManager[TReference, TMetadata any] interface {
 type ObjectExporter[TInternal, TExternal any] interface {
 	ExportReference(ctx context.Context, internalReference TInternal) (TExternal, error)
 	ImportReference(externalReference TExternal) TInternal
+}
+
+// NewExistingObjectMetadataCreator creates a ReferenceMetadataCreator
+// that creates metadata for the outgoing references of an existing
+// object using an ExistingObjectCapturer. It can, for example, be
+// provided to EmbedView().
+func NewExistingObjectMetadataCreator[TReference, TMetadata any](
+	outgoingReferences object.OutgoingReferences[TReference],
+	capturer ExistingObjectCapturer[TReference, TMetadata],
+) ReferenceMetadataCreator[TMetadata] {
+	return func(index int) TMetadata {
+		return capturer.CaptureExistingObject(outgoingReferences.GetOutgoingReference(index))
+	}
 }

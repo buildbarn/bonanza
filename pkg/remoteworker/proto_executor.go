@@ -2,45 +2,47 @@ package remoteworker
 
 import (
 	"context"
+	"encoding"
 	"time"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	model_format "bonanza.build/pkg/model/format"
+	model_core_pb "bonanza.build/pkg/proto/model/core"
 	remoteworker_pb "bonanza.build/pkg/proto/remoteworker"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
 
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/anypb"
+	"google.golang.org/grpc/status"
 )
 
 type protoExecutor[
 	TAction any,
-	TEvent proto.Message,
-	TResult proto.Message,
-	TActionPtr interface {
-		*TAction
-		proto.Message
-	},
+	TEvent encoding.BinaryMarshaler,
+	TResult encoding.BinaryMarshaler,
+	TActionPtr model_format.ViewParser[TAction],
 ] struct {
-	Executor[TActionPtr, TEvent, TResult]
+	Executor[TAction, TEvent, TResult]
 }
 
 // NewProtoExecutor creates a decorator for Executor that assumes that
 // all payloads of an action (i.e., its action, execution event and
-// completion event message) are Protobuf messages. It marshals and
-// unmarshals all these messages, so that they can be sent and
-// transmitted in binary form.
+// completion event message) are messages stored in the record layout.
+// Actions are provided to the base executor in the form of views, while
+// execution events and results are returned in marshalable form (e.g.,
+// builders).
+//
+// Actions are expected to be wrapped in a
+// bonanza.model.core.TopLevelAny, so that incorrectly routed requests
+// can be denied reliably.
 func NewProtoExecutor[
 	TAction any,
-	TEvent proto.Message,
-	TResult proto.Message,
-	TActionPtr interface {
-		*TAction
-		proto.Message
-	},
+	TEvent encoding.BinaryMarshaler,
+	TResult encoding.BinaryMarshaler,
+	TActionPtr model_format.ViewParser[TAction],
 ](
-	base Executor[TActionPtr, TEvent, TResult],
+	base Executor[TAction, TEvent, TResult],
 ) Executor[[]byte, []byte, []byte] {
 	return &protoExecutor[TAction, TEvent, TResult, TActionPtr]{
 		Executor: base,
@@ -48,16 +50,18 @@ func NewProtoExecutor[
 }
 
 func (e *protoExecutor[TAction, TEvent, TResult, TActionPtr]) Execute(ctx context.Context, action []byte, executionTimeout time.Duration, executionEvents chan<- []byte) ([]byte, time.Duration, remoteworker_pb.CurrentState_Completed_Result, error) {
-	// Unmarshal the action message. Assume it's stored in a
-	// google.protobuf.Any message, so that we can more reliably
-	// deny incorrectly routed requests.
-	var actionAny anypb.Any
-	if err := proto.Unmarshal(action, &actionAny); err != nil {
-		return nil, 0, 0, util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to unmarshal action")
+	// Payloads exchanged through the remote execution protocol don't
+	// have any outgoing references.
+	actionAny, err := protorecord.Parse[model_core_pb.TopLevelAnyView](action, 0)
+	if err != nil {
+		return nil, 0, 0, util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to parse action")
 	}
-	var actionMessage TAction
-	if err := actionAny.UnmarshalTo(TActionPtr(&actionMessage)); err != nil {
-		return nil, 0, 0, util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to unmarshal action")
+	if actionType, expectedType := model_format.NewFormatFromView(actionAny.GetFormat()), model_format.NewProtoFormat(TActionPtr(new(TAction)).MessageName()); actionType != expectedType {
+		return nil, 0, 0, status.Errorf(codes.InvalidArgument, "Action is of type %#v, while %#v was expected", actionType.ProtoTypeName(), expectedType.ProtoTypeName())
+	}
+	actionMessage, err := model_format.NewProto[TAction, TActionPtr]().Unmarshal(actionAny.GetValue(), 0)
+	if err != nil {
+		return nil, 0, 0, util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to parse action")
 	}
 
 	// Invoke the base executor. Marshal any execution events that
@@ -71,7 +75,7 @@ func (e *protoExecutor[TAction, TEvent, TResult, TActionPtr]) Execute(ctx contex
 		gotError := false
 		for executionEventMessage := range executionEventMessages {
 			if !gotError {
-				if executionEvent, err := proto.Marshal(executionEventMessage); err == nil {
+				if executionEvent, err := executionEventMessage.MarshalBinary(); err == nil {
 					executionEvents <- executionEvent
 				} else {
 					// Stop processing any further
@@ -87,7 +91,7 @@ func (e *protoExecutor[TAction, TEvent, TResult, TActionPtr]) Execute(ctx contex
 		return nil
 	})
 	group.Go(func() (err error) {
-		completedEvent, virtualExecutionDuration, result, err = e.Executor.Execute(groupCtx, &actionMessage, executionTimeout, executionEventMessages)
+		completedEvent, virtualExecutionDuration, result, err = e.Executor.Execute(groupCtx, actionMessage, executionTimeout, executionEventMessages)
 		close(executionEventMessages)
 		return err
 	})
@@ -96,7 +100,7 @@ func (e *protoExecutor[TAction, TEvent, TResult, TActionPtr]) Execute(ctx contex
 	}
 
 	// Marshal the completion event.
-	marshaledCompletedEvent, err := proto.Marshal(completedEvent)
+	marshaledCompletedEvent, err := completedEvent.MarshalBinary()
 	if err != nil {
 		return nil, 0, 0, util.StatusWrapWithCode(err, codes.Internal, "Failed to marshal result")
 	}

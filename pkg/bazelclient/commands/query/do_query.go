@@ -29,7 +29,6 @@ import (
 	"github.com/buildbarn/bb-storage/pkg/filesystem/path"
 
 	"golang.org/x/term"
-	"google.golang.org/protobuf/proto"
 )
 
 // DoQuery implements the "bazel query" command, which evaluates a query
@@ -63,7 +62,7 @@ func DoQuery(args *arguments.QueryCommand, workspacePath path.Parser) {
 		panic("unknown query output format")
 	}
 
-	evaluation := build.Evaluate(logger, &args.CommonFlags, workspacePath, "query", func(currentPackage label.CanonicalPackage) proto.Message {
+	evaluation := build.Evaluate(logger, &args.CommonFlags, workspacePath, "query", func(currentPackage label.CanonicalPackage) model_core_pb.TopLevelAnyView {
 		// Resolve target patterns relative to the current
 		// package.
 		query, err := label.NewQuery(queryString, currentPackage.AppendTargetPattern)
@@ -76,11 +75,13 @@ func DoQuery(args *arguments.QueryCommand, workspacePath path.Parser) {
 				logger.Fatal(formatted.Textf("Failed to construct query expression for printing packages: %s", err))
 			}
 		}
-		return model_analysis_pb.QueryResult_Key_builder{
-			Query:               label.QueryToString(query),
-			IncludeImplicitDeps: args.QueryFlags.ImplicitDeps,
-			DefinitionDetail:    definitionDetail,
-		}.Build()
+		return model_core.PackAny(
+			(model_analysis_pb.QueryResult_KeyView{}).MessageName(),
+			(&model_analysis_pb.QueryResult_KeyBuilder{}).
+				SetQuery(label.QueryToString(query)).
+				SetIncludeImplicitDeps(args.QueryFlags.ImplicitDeps).
+				SetDefinitionDetail(definitionDetail),
+		)
 	})
 
 	// Apply syntax highlighting to targets printed using
@@ -133,7 +134,7 @@ func printQueryResult(ctx context.Context, evaluation *build.Evaluation, output 
 	if err != nil {
 		return 0, err
 	}
-	queryResult, err := model_core.UnmarshalOpaque(opaqueValue, model_format.NewProto[model_analysis_pb.QueryResult_Value]())
+	queryResult, err := model_core.UnmarshalOpaque(opaqueValue, model_format.NewProto[model_analysis_pb.QueryResult_ValueView]())
 	if err != nil {
 		return 0, fmt.Errorf("failed to unmarshal value: %w", err)
 	}
@@ -148,7 +149,7 @@ func printQueryResult(ctx context.Context, evaluation *build.Evaluation, output 
 		parsedObjectPoolIngester,
 		model_parser.NewChainedObjectParser(
 			model_parser.NewEncodedObjectParser[object.LocalReference](analysisEncoder),
-			model_parser.NewProtoListObjectParser[object.LocalReference, model_analysis_pb.QueryTarget](),
+			model_parser.NewProtoListObjectParser[object.LocalReference, model_analysis_pb.QueryTargetView](),
 		),
 	)
 	starlarkRenderer := render.StarlarkRenderer{
@@ -157,21 +158,21 @@ func printQueryResult(ctx context.Context, evaluation *build.Evaluation, output 
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](starlarkValueEncoder),
-				model_parser.NewProtoListObjectParser[object.LocalReference, model_starlark_pb.Dict_Entry](),
+				model_parser.NewProtoListObjectParser[object.LocalReference, model_starlark_pb.Dict_EntryView](),
 			),
 		),
 		ListReader: model_parser.LookupParsedObjectReader(
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](starlarkValueEncoder),
-				model_parser.NewProtoListObjectParser[object.LocalReference, model_starlark_pb.List_Element](),
+				model_parser.NewProtoListObjectParser[object.LocalReference, model_starlark_pb.List_ElementView](),
 			),
 		),
 		TestSuiteTestReader: model_parser.LookupParsedObjectReader(
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](analysisEncoder),
-				model_parser.NewProtoListObjectParser[object.LocalReference, model_starlark_pb.TestSuite_Test](),
+				model_parser.NewProtoListObjectParser[object.LocalReference, model_starlark_pb.TestSuite_TestView](),
 			),
 		),
 	}
@@ -182,18 +183,19 @@ func printQueryResult(ctx context.Context, evaluation *build.Evaluation, output 
 		ctx,
 		targetReader,
 		model_core.Nested(queryResult.Decay(), queryResult.Message.GetTargets()),
-		func(entry model_core.Message[*model_analysis_pb.QueryTarget, object.LocalReference]) (*model_core_pb.DecodableReference, error) {
+		func(entry model_core.Message[model_analysis_pb.QueryTargetView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
 			return entry.Message.GetParent().GetReference(), nil
 		},
 		&errIter,
 	) {
 		leaf := entry.Message.GetLeaf()
-		if leaf == nil {
+		if !leaf.IsSet() {
 			return count, errors.New("not a valid leaf entry")
 		}
-		targetLabel, err := label.NewCanonicalLabel(leaf.GetLabel())
+		labelString := leaf.GetLabel()
+		targetLabel, err := label.NewCanonicalLabel(labelString)
 		if err != nil {
-			return count, fmt.Errorf("invalid label %#v: %w", leaf.GetLabel(), err)
+			return count, fmt.Errorf("invalid label %#v: %w", labelString, err)
 		}
 		switch output {
 		case arguments.QueryOutput_Label:
@@ -201,13 +203,13 @@ func printQueryResult(ctx context.Context, evaluation *build.Evaluation, output 
 		case arguments.QueryOutput_LabelKind:
 			kind, errKind := model_starlark.GetTargetKind(leaf.GetDefinition())
 			if errKind != nil {
-				return count, fmt.Errorf("failed to obtain kind of target %#v: %w", leaf.GetLabel(), errKind)
+				return count, fmt.Errorf("failed to obtain kind of target %#v: %w", labelString, errKind)
 			}
 			_, err = fmt.Fprintln(w, kind, targetLabel.String())
 		case arguments.QueryOutput_Build:
 			// Separate targets by an empty line, as is
 			// done in BUILD files.
-			doc := starlarkRenderer.Target(
+			doc := starlarkRenderer.TargetView(
 				targetLabel,
 				model_core.Nested(entry, leaf.GetDefinition()),
 				leaf.GetPublicAttrNames(),

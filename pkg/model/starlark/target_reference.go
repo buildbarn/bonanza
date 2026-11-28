@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -14,8 +15,6 @@ import (
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // ConfiguredTargetReference contains the properties of a Starlark Target
@@ -28,18 +27,18 @@ import (
 // configured.
 type ConfiguredTargetReference[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
 	label            pg_label.CanonicalLabel
-	encodedProviders model_core.Message[[]*model_starlark_pb.Struct, TReference]
+	encodedProviders model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference]
 	decodedProviders []*Struct[TReference, TMetadata]
 }
 
 // NewConfiguredTargetReference creates a ConfiguredTargetReference
 // object, which contains the properties of a Starlark Target object of
 // a configured target.
-func NewConfiguredTargetReference[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](label pg_label.CanonicalLabel, providers model_core.Message[[]*model_starlark_pb.Struct, TReference]) *ConfiguredTargetReference[TReference, TMetadata] {
+func NewConfiguredTargetReference[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](label pg_label.CanonicalLabel, providers model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference]) *ConfiguredTargetReference[TReference, TMetadata] {
 	return &ConfiguredTargetReference[TReference, TMetadata]{
 		label:            label,
-		encodedProviders: providers,
-		decodedProviders: make([]*Struct[TReference, TMetadata], len(providers.Message)),
+		encodedProviders: model_core.Nested(providers, providers.Message),
+		decodedProviders: make([]*Struct[TReference, TMetadata], providers.Message.Len()),
 	}
 }
 
@@ -49,9 +48,9 @@ func NewConfiguredTargetReference[TReference object.BasicReference, TMetadata mo
 func (ctr *ConfiguredTargetReference[TReference, TMetadata]) getProviderValue(thread *eval.Thread, providerIdentifier pg_label.CanonicalStarlarkIdentifier) (*Struct[TReference, TMetadata], error) {
 	providerIdentifierStr := providerIdentifier.String()
 	index, ok := sort.Find(
-		len(ctr.encodedProviders.Message),
+		ctr.encodedProviders.Message.Len(),
 		func(i int) int {
-			return strings.Compare(providerIdentifierStr, ctr.encodedProviders.Message[i].GetProviderInstanceProperties().GetProviderIdentifier())
+			return strings.Compare(providerIdentifierStr, ctr.encodedProviders.Message.At(i).GetProviderInstanceProperties().GetProviderIdentifier())
 		},
 	)
 	if !ok {
@@ -63,7 +62,7 @@ func (ctr *ConfiguredTargetReference[TReference, TMetadata]) getProviderValue(th
 		var err error
 		strukt, err = DecodeStruct[TReference, TMetadata](
 			thread,
-			model_core.Nested(ctr.encodedProviders, ctr.encodedProviders.Message[index]),
+			model_core.Nested(ctr.encodedProviders, ctr.encodedProviders.Message.At(index)),
 		)
 		if err != nil {
 			return nil, err
@@ -141,7 +140,7 @@ func (tr *TargetReference[TReference, TMetadata]) equal(thread *eval.Thread, oth
 			if tr.configured.label != other.configured.label {
 				return false, nil
 			}
-			if !model_core.MessagesEqualList(tr.configured.encodedProviders, other.configured.encodedProviders) {
+			if !model_core.ViewsEqualList(tr.configured.encodedProviders, other.configured.encodedProviders) {
 				return false, nil
 			}
 		}
@@ -250,40 +249,36 @@ func (tr *TargetReference[TReference, TMetadata]) Get(thread *eval.Thread, v eva
 // EncodeValue encodes a Starlark Target value to a Protobuf message, so
 // that it can be written to storage and restored at a later point in
 // time.
-func (tr *TargetReference[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_starlark_pb.Value {
-		m := model_starlark_pb.TargetReference_builder{
-			OriginalLabel: tr.originalLabel.String(),
-		}.Build()
-		if ctr := tr.configured; ctr != nil {
-			m.SetConfigured(model_starlark_pb.TargetReference_Configured_builder{
-				Label: ctr.label.String(),
-				Providers: model_core.PatchList(
-					options.ObjectCapturer,
-					ctr.encodedProviders,
-				).Merge(patcher),
-			}.Build())
+func (tr *TargetReference[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	targetReference := (&model_starlark_pb.TargetReferenceBuilder{}).SetOriginalLabel(tr.originalLabel.String())
+	if ctr := tr.configured; ctr != nil {
+		configured := (&model_starlark_pb.TargetReference_ConfiguredBuilder{}).SetLabel(ctr.label.String())
+		createMetadata := model_core.NewExistingObjectMetadataCreator(ctr.encodedProviders.OutgoingReferences, options.ObjectCapturer)
+		for provider := range ctr.encodedProviders.Message.Values() {
+			configured.AddProviders(model_core.EmbedView(patcher, model_core.Nested(ctr.encodedProviders, provider), createMetadata))
 		}
-		return model_starlark_pb.Value_builder{
-			TargetReference: proto.ValueOrDefault(m),
-		}.Build()
-	}), nil
+		targetReference.SetConfigured(configured.Build())
+	}
+	return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetTargetReference(targetReference.Build()), patcher), nil
 }
 
-func decodeTargetReference[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](encodedValue model_core.Message[*model_starlark_pb.Value, TReference], targetReference *model_starlark_pb.TargetReference) (eval.Value, error) {
-	originalLabel, err := pg_label.NewResolvedLabel(targetReference.GetOriginalLabel())
+func decodeTargetReference[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](targetReference model_core.Message[model_starlark_pb.TargetReferenceView, TReference]) (eval.Value, error) {
+	originalLabelStr := targetReference.Message.GetOriginalLabel()
+	originalLabel, err := pg_label.NewResolvedLabel(originalLabelStr)
 	if err != nil {
-		return nil, fmt.Errorf("invalid original label %#v: %w", targetReference.GetOriginalLabel(), err)
+		return nil, fmt.Errorf("invalid original label %#v: %w", originalLabelStr, err)
 	}
 	var configuredTargetReference *ConfiguredTargetReference[TReference, TMetadata]
-	if configured := targetReference.GetConfigured(); configured != nil {
-		label, err := pg_label.NewCanonicalLabel(configured.GetLabel())
+	if configured := targetReference.Message.GetConfigured(); configured.IsSet() {
+		labelStr := configured.GetLabel()
+		label, err := pg_label.NewCanonicalLabel(labelStr)
 		if err != nil {
-			return nil, fmt.Errorf("invalid label %#v: %w", configured.GetLabel(), err)
+			return nil, fmt.Errorf("invalid label %#v: %w", labelStr, err)
 		}
 		configuredTargetReference = NewConfiguredTargetReference[TReference, TMetadata](
 			label,
-			model_core.Nested(encodedValue, configured.GetProviders()),
+			model_core.Nested(targetReference, configured.GetProviders()),
 		)
 	}
 	return NewTargetReference[TReference, TMetadata](

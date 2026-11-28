@@ -34,9 +34,12 @@ option go_package = "bonanza.build/pkg/proto/model/evaluation";
 // the message's contents.
 message MessageDescription {
   // Template of the description of the message. Placeholders of the
-  // form "{field}" or "{field.nested_field}" are replaced by the values
-  // of the corresponding fields of the message. The literal characters
-  // "{" and "}" can be emitted by writing "{{" and "}}", respectively.
+  // form "{field}" or "{field.nestedField}" are replaced by the values
+  // of the corresponding fields of the message. Fields are referred to
+  // by their JSON names (i.e., in lower camel case), as descriptors
+  // embedded into the generated code don't contain the names of fields
+  // as they are declared in .proto files. The literal characters "{"
+  // and "}" can be emitted by writing "{{" and "}}", respectively.
   //
   // Placeholders may only refer to fields of scalar types, or repeated
   // fields thereof. Values of repeated fields are joined using ", ".

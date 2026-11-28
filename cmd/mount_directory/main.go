@@ -114,12 +114,13 @@ func main() {
 			),
 		)
 
-		rootDirectoryReference, err := model_core.NewDecodableLocalReferenceFromWeakProto(
-			namespace.ReferenceFormat,
-			configuration.GetRootDirectoryReference(),
-		)
+		rootDirectoryLocalReference, err := namespace.ReferenceFormat.NewLocalReference(configuration.GetRootDirectoryReference().GetReference())
 		if err != nil {
 			return util.StatusWrap(err, "Invalid root directory reference")
+		}
+		rootDirectoryReference, err := model_core.NewDecodable(rootDirectoryLocalReference, configuration.GetRootDirectoryReference().GetDecodingParameters())
+		if err != nil {
+			return util.StatusWrap(err, "Invalid root directory reference decoding parameters")
 		}
 
 		rootDirectoryIndex := uint(0)

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"iter"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_parser "bonanza.build/pkg/model/parser"
@@ -16,29 +17,29 @@ import (
 // returning both the key and value of every entry contained within.
 func AllDictLeafEntries[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, []*model_starlark_pb.Dict_Entry],
-	rootDict model_core.Message[*model_starlark_pb.Dict, TReference],
+	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.Dict_EntryView]],
+	rootDict model_core.Message[model_starlark_pb.DictView, TReference],
 	errOut *error,
-) iter.Seq2[model_core.Message[*model_starlark_pb.Value, TReference], model_core.Message[*model_starlark_pb.Value, TReference]] {
+) iter.Seq2[model_core.Message[model_starlark_pb.ValueView, TReference], model_core.Message[model_starlark_pb.ValueView, TReference]] {
 	allLeaves := btree.AllLeaves(
 		ctx,
 		reader,
 		model_core.Nested(rootDict, rootDict.Message.GetEntries()),
-		func(entry model_core.Message[*model_starlark_pb.Dict_Entry, TReference]) (*model_core_pb.DecodableReference, error) {
+		func(entry model_core.Message[model_starlark_pb.Dict_EntryView, TReference]) (model_core_pb.DecodableReferenceView, error) {
 			return entry.Message.GetParent().GetReference(), nil
 		},
 		errOut,
 	)
-	return func(yield func(model_core.Message[*model_starlark_pb.Value, TReference], model_core.Message[*model_starlark_pb.Value, TReference]) bool) {
-		allLeaves(func(entry model_core.Message[*model_starlark_pb.Dict_Entry, TReference]) bool {
-			leafEntry := entry.Message.GetLeaf()
-			if leafEntry == nil {
+	return func(yield func(model_core.Message[model_starlark_pb.ValueView, TReference], model_core.Message[model_starlark_pb.ValueView, TReference]) bool) {
+		allLeaves(func(entry model_core.Message[model_starlark_pb.Dict_EntryView, TReference]) bool {
+			if entry.Message.WhichLevel() != model_starlark_pb.Dict_Entry_Leaf_case {
 				*errOut = errors.New("not a valid leaf entry")
 				return false
 			}
+			leaf := entry.Message.GetLeaf()
 			return yield(
-				model_core.Nested(entry, leafEntry.GetKey()),
-				model_core.Nested(entry, leafEntry.GetValue()),
+				model_core.Nested(entry, leaf.GetKey()),
+				model_core.Nested(entry, leaf.GetValue()),
 			)
 		})
 	}

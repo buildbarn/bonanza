@@ -30,24 +30,25 @@ type Parameters struct {
 	horizonSizeBytes int
 }
 
-// NewParametersFromProto converts chunking parameters stored in a
-// Protobuf message to their native counterpart. It validates that the
-// provided sizes are in bounds, and that the resulting objects do not
-// exceed the maximum object size of the reference format.
-func NewParametersFromProto(m *model_chunking_pb.Parameters, referenceFormat object.ReferenceFormat) (Parameters, error) {
-	if m == nil {
+// NewParametersFromView validates the chunking parameters and converts
+// them to their native representation.
+func NewParametersFromView(m model_chunking_pb.ParametersView, referenceFormat object.ReferenceFormat) (Parameters, error) {
+	if !m.IsSet() {
 		return Parameters{}, status.Error(codes.InvalidArgument, "No chunking parameters provided")
 	}
+	return NewParameters(m.GetMinimumSizeBytes(), m.GetHorizonSizeBytes(), referenceFormat)
+}
 
-	minimumSizeBytes := uint64(m.GetMinimumSizeBytes())
+// NewParameters validates the minimum size and lookahead horizon for the
+// given reference format.
+func NewParameters(minimumSizeBytes, horizonSizeBytes uint32, referenceFormat object.ReferenceFormat) (Parameters, error) {
 	if minimumSizeBytes < minimumMinimumSizeBytes {
 		return Parameters{}, status.Errorf(codes.InvalidArgument, "Minimum size is below %d bytes", minimumMinimumSizeBytes)
 	}
-	if maximumObjectSizeBytes := uint64(referenceFormat.GetMaximumObjectSizeBytes()); minimumSizeBytes*2-1 > maximumObjectSizeBytes {
+	if maximumObjectSizeBytes := uint64(referenceFormat.GetMaximumObjectSizeBytes()); uint64(minimumSizeBytes)*2-1 > maximumObjectSizeBytes {
 		return Parameters{}, status.Errorf(codes.InvalidArgument, "Maximum size (twice the minimum size) is above maximum object size of %d bytes", maximumObjectSizeBytes)
 	}
-	horizonSizeBytes := uint64(m.GetHorizonSizeBytes())
-	if horizonSizeBytes > maximumHorizonMultiplier*minimumSizeBytes {
+	if uint64(horizonSizeBytes) > maximumHorizonMultiplier*uint64(minimumSizeBytes) {
 		return Parameters{}, status.Errorf(codes.InvalidArgument, "Horizon size is more than %d times as large as the minimum size", maximumHorizonMultiplier)
 	}
 

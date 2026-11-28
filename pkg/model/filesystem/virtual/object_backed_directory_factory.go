@@ -129,11 +129,11 @@ func (df *ObjectBackedDirectoryFactory) resolveHandle(r io.ByteReader) (virtual.
 		return virtual.DirectoryChild{}, virtual.StatusErrIO
 	}
 	entries := cluster.Message.Directories[directoryIndex].Entries
-	if entryIndex > uint(len(entries)) {
+	if entryIndex > uint(entries.Len()) {
 		return virtual.DirectoryChild{}, virtual.StatusErrIO
 	}
-	symlink := entries[entryIndex-1].GetNode().GetSymlink()
-	if symlink == nil {
+	node := entries.At(int(entryIndex - 1)).GetNode()
+	if node.WhichKind() != model_filesystem_pb.DirectoryEntry_Node_Symlink_case {
 		return virtual.DirectoryChild{}, virtual.StatusErrIO
 	}
 	leaf, s := df.createSymlink(
@@ -145,7 +145,7 @@ func (df *ObjectBackedDirectoryFactory) resolveHandle(r io.ByteReader) (virtual.
 			},
 			EntryIndex: int(entryIndex - 1),
 		},
-		symlink.GetTarget(),
+		node.GetSymlink().GetTarget(),
 	)
 	if s != virtual.StatusOK {
 		return virtual.DirectoryChild{}, s
@@ -196,13 +196,10 @@ type objectBackedDirectory struct {
 	directoriesCount uint32
 }
 
-func (d *objectBackedDirectory) lookupFile(node model_core.Message[*model_filesystem_pb.DirectoryEntry_Node, object.LocalReference], properties *model_filesystem_pb.FileProperties) (virtual.LinkableLeaf, virtual.Status) {
+func (d *objectBackedDirectory) lookupFile(node model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, object.LocalReference]) (virtual.LinkableLeaf, virtual.Status) {
 	df := d.factory
-	if properties == nil {
-		df.errorLogger.Log(status.Errorf(codes.InvalidArgument, "File %#v does not have any properties", node.Message.GetName()))
-		return nil, virtual.StatusErrIO
-	}
-	fileContents, err := model_filesystem.NewFileContentsEntryFromProto(model_core.Nested(node, properties.GetContents()))
+	properties := node.Message.GetFile()
+	fileContents, err := model_filesystem.NewFileContentsEntry(model_core.Nested(node, properties.GetContents()))
 	if err != nil {
 		df.errorLogger.Log(util.StatusWrapf(err, "Invalid contents for file %#v", node.Message.GetName()))
 		return nil, virtual.StatusErrIO
@@ -290,7 +287,7 @@ func (d *objectBackedDirectory) VirtualLookup(ctx context.Context, name path.Com
 		child.VirtualGetAttributes(ctx, requested, out)
 		return virtual.DirectoryChild{}.FromDirectory(child), virtual.StatusOK
 	case model_filesystem_pb.DirectoryEntry_Node_File_case:
-		child, s := d.lookupFile(nodeMessage, nodeMessage.Message.GetFile())
+		child, s := d.lookupFile(nodeMessage)
 		if s != virtual.StatusOK {
 			return virtual.DirectoryChild{}, s
 		}
@@ -326,7 +323,7 @@ func (d *objectBackedDirectory) VirtualOpenChild(ctx context.Context, name path.
 		if existingOptions == nil {
 			return nil, 0, virtual.ChangeInfo{}, virtual.StatusErrExist
 		}
-		leaf, s := d.lookupFile(nodeMessage, nodeMessage.Message.GetFile())
+		leaf, s := d.lookupFile(nodeMessage)
 		if s != virtual.StatusOK {
 			return nil, 0, virtual.ChangeInfo{}, s
 		}
@@ -389,7 +386,7 @@ func (d *objectBackedDirectory) VirtualReadDir(ctx context.Context, firstCookie 
 			childDirectory.VirtualGetAttributes(ctx, requested, &attributes)
 			child = virtual.DirectoryChild{}.FromDirectory(childDirectory)
 		case model_filesystem_pb.DirectoryEntry_Node_File_case:
-			leaf, s := d.lookupFile(nodeMessage, nodeMessage.Message.GetFile())
+			leaf, s := d.lookupFile(nodeMessage)
 			if s != virtual.StatusOK {
 				return s
 			}

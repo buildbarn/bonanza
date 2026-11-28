@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"bonanza.build/pkg/dotbazel"
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -35,7 +36,7 @@ type registeredExecutionPlatformExtractingModuleDotBazelHandler[TReference objec
 	labelResolver         label.Resolver
 	moduleInstance        label.ModuleInstance
 	ignoreDevDependencies bool
-	executionPlatforms    *[]*model_analysis_pb.ExecutionPlatform
+	executionPlatforms    *[]*model_analysis_pb.ExecutionPlatformBuilder
 }
 
 func (registeredExecutionPlatformExtractingModuleDotBazelHandler[TReference, TMetadata]) BazelDep(name label.Module, version *label.ModuleVersion, repoName *label.ApparentRepo, devDependency bool) error {
@@ -50,23 +51,22 @@ func (registeredExecutionPlatformExtractingModuleDotBazelHandler[TReference, TMe
 	return nil
 }
 
-func extractFromPlatformInfoConstraints[TReference object.BasicReference](ctx context.Context, valueReaders *model_starlark.ValueReaders[TReference], value model_core.Message[*model_starlark_pb.Value, TReference]) ([]*model_analysis_pb.Constraint, error) {
-	dict := value.Message.GetDict()
-	if dict == nil {
+func extractFromPlatformInfoConstraints[TReference object.BasicReference](ctx context.Context, valueReaders *model_starlark.ValueReaders[TReference], value model_core.Message[model_starlark_pb.ValueView, TReference]) ([]*model_analysis_pb.ConstraintBuilder, error) {
+	if value.Message.WhichKind() != model_starlark_pb.Value_Dict_case {
 		return nil, errors.New("constraints field is not a dict")
 	}
 	var iterErr error
 	constraints := map[string]string{}
 	for key, value := range model_starlark.AllDictLeafEntries(
 		ctx,
-		valueReaders.Dict,
-		model_core.Nested(value, dict),
+		valueReaders.DictView,
+		model_core.Nested(value, value.Message.GetDict()),
 		&iterErr,
 	) {
-		keyLabel := key.Message.GetLabel()
-		if keyLabel == "" {
+		if key.Message.WhichKind() != model_starlark_pb.Value_Label_case {
 			return nil, errors.New("key of constraints field is not a label")
 		}
+		keyLabel := key.Message.GetLabel()
 		switch value.Message.WhichKind() {
 		case model_starlark_pb.Value_Label_case:
 			constraints[keyLabel] = value.Message.GetLabel()
@@ -85,19 +85,23 @@ func extractFromPlatformInfoConstraints[TReference object.BasicReference](ctx co
 	if iterErr != nil {
 		return nil, fmt.Errorf("failed to iterate dict of constraints field: %w", iterErr)
 	}
-	sortedConstraints := make([]*model_analysis_pb.Constraint, 0, len(constraints))
+	sortedConstraints := make([]*model_analysis_pb.ConstraintBuilder, 0, len(constraints))
 	for _, setting := range slices.Sorted(maps.Keys(constraints)) {
-		sortedConstraints = append(sortedConstraints, model_analysis_pb.Constraint_builder{
-			Setting: setting,
-			Value:   constraints[setting],
-		}.Build())
+		sortedConstraints = append(sortedConstraints, (&model_analysis_pb.ConstraintBuilder{}).SetSetting(setting).SetValue(constraints[setting]))
 	}
 	return sortedConstraints, nil
 }
 
+// addConstraints adds a list of constraints to a message under
+// construction.
+func addConstraints[TBuilder any](constraints []*model_analysis_pb.ConstraintBuilder, add func(protorecord.Built[model_analysis_pb.ConstraintView]) TBuilder) {
+	for _, constraint := range constraints {
+		add(constraint.Build())
+	}
+}
+
 func (h *registeredExecutionPlatformExtractingModuleDotBazelHandler[TReference, TMetadata]) RegisterExecutionPlatforms(platformTargetPatterns []label.ApparentTargetPattern, devDependency bool) error {
 	if !devDependency || !h.ignoreDevDependencies {
-		listReader := h.valueReaders.List
 		for _, apparentPlatformTargetPattern := range platformTargetPatterns {
 			canonicalPlatformTargetPattern, err := label.Canonicalize(h.labelResolver, h.moduleInstance.GetBareCanonicalRepo(), apparentPlatformTargetPattern)
 			if err != nil {
@@ -117,7 +121,7 @@ func (h *registeredExecutionPlatformExtractingModuleDotBazelHandler[TReference, 
 				platformInfoProvider, err := getProviderFromConfiguredTarget(
 					h.environment,
 					canonicalPlatformLabelStr,
-					model_core.NewSimplePatchedMessage[TMetadata]((*model_core_pb.DecodableReference)(nil)),
+					model_core.Message[model_core_pb.DecodableReferenceView, TReference]{},
 					platformInfoProviderIdentifier,
 				)
 				if err != nil {
@@ -129,12 +133,12 @@ func (h *registeredExecutionPlatformExtractingModuleDotBazelHandler[TReference, 
 				// are the only two fields that need to be
 				// considered when using platforms for executing
 				// actions.
-				var constraints []*model_analysis_pb.Constraint
+				var constraints []*model_analysis_pb.ConstraintBuilder
 				var execPKIXPublicKey []byte
 				var errIter error
 				for key, value := range model_starlark.AllStructFields(
 					h.context,
-					listReader,
+					h.valueReaders.ListView,
 					platformInfoProvider,
 					&errIter,
 				) {
@@ -172,11 +176,11 @@ func (h *registeredExecutionPlatformExtractingModuleDotBazelHandler[TReference, 
 					return fmt.Errorf("exec_pkix_public_key field of PlatformInfo of execution platform %#v is not set to a non-empty string", canonicalPlatformLabelStr)
 				}
 
-				*h.executionPlatforms = append(*h.executionPlatforms, model_analysis_pb.ExecutionPlatform_builder{
-					Label:             canonicalPlatformLabelStr,
-					Constraints:       constraints,
-					ExecPkixPublicKey: execPKIXPublicKey,
-				}.Build())
+				executionPlatform := (&model_analysis_pb.ExecutionPlatformBuilder{}).
+					SetLabel(canonicalPlatformLabelStr).
+					SetExecPkixPublicKey(execPKIXPublicKey)
+				addConstraints(constraints, executionPlatform.AddConstraints)
+				*h.executionPlatforms = append(*h.executionPlatforms, executionPlatform)
 			}
 			if iterErr != nil {
 				return fmt.Errorf("failed to expand target pattern %#v: %w", canonicalPlatformTargetPattern.String(), iterErr)
@@ -200,11 +204,11 @@ func (registeredExecutionPlatformExtractingModuleDotBazelHandler[TReference, TMe
 	}, nil
 }
 
-func (c *baseComputer[TReference, TMetadata]) ComputeRegisteredExecutionPlatformsValue(ctx context.Context, key *model_analysis_pb.RegisteredExecutionPlatforms_Key, e RegisteredExecutionPlatformsEnvironment[TReference, TMetadata]) (PatchedRegisteredExecutionPlatformsValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) ComputeRegisteredExecutionPlatformsValue(ctx context.Context, key model_analysis_pb.RegisteredExecutionPlatforms_KeyView, e RegisteredExecutionPlatformsEnvironment[TReference, TMetadata]) (PatchedRegisteredExecutionPlatformsValue[TMetadata], error) {
 	analysisReaders, gotAnalysisReaders := getAnalysisReaders(e)
 	valueReaders, gotValueReaders := getStarlarkValueReaders(e)
 
-	var executionPlatforms []*model_analysis_pb.ExecutionPlatform
+	var executionPlatforms []*model_analysis_pb.ExecutionPlatformBuilder
 
 	if !gotAnalysisReaders || !gotValueReaders {
 		return PatchedRegisteredExecutionPlatformsValue[TMetadata]{}, evaluation.ErrMissingDependency
@@ -228,7 +232,9 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRegisteredExecutionPlatform
 	if len(executionPlatforms) == 0 {
 		return PatchedRegisteredExecutionPlatformsValue[TMetadata]{}, errors.New("failed to find registered execution platforms in any of the MODULE.bazel files")
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.RegisteredExecutionPlatforms_Value_builder{
-		ExecutionPlatforms: executionPlatforms,
-	}.Build()), nil
+	value := &model_analysis_pb.RegisteredExecutionPlatforms_ValueBuilder{}
+	for _, executionPlatform := range executionPlatforms {
+		value.AddExecutionPlatforms(executionPlatform.Build())
+	}
+	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
 }

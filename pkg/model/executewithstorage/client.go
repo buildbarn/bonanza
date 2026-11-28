@@ -5,11 +5,12 @@ import (
 	"crypto/ecdh"
 	"iter"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
+	model_format "bonanza.build/pkg/model/format"
 	encryptedaction_pb "bonanza.build/pkg/proto/encryptedaction"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 	model_executewithstorage_pb "bonanza.build/pkg/proto/model/executewithstorage"
-	model_format_pb "bonanza.build/pkg/proto/model/format"
 	"bonanza.build/pkg/remoteexecution"
 	"bonanza.build/pkg/storage/object"
 
@@ -30,8 +31,8 @@ import (
 // empty. As objects cannot be empty, no object is stored in that case.
 type Action[TReference any] struct {
 	Reference *model_core.Decodable[TReference]
-	Encoders  []*model_encoding_pb.BinaryEncoder
-	Format    *model_format_pb.Format
+	Encoders  protorecord.Repeated[model_encoding_pb.BinaryEncoderView]
+	Format    model_format.Format
 }
 
 // NamespacedAction is an Action whose object, and any objects it
@@ -42,29 +43,29 @@ type NamespacedAction struct {
 	Action[object.LocalReference]
 }
 
-type protoClient struct {
-	base remoteexecution.Client[*model_executewithstorage_pb.Action, *model_executewithstorage_pb.Event, *model_executewithstorage_pb.Result]
+type client struct {
+	base remoteexecution.Client[*model_executewithstorage_pb.ActionBuilder, model_executewithstorage_pb.EventView, model_executewithstorage_pb.ResultView]
 }
 
-// NewProtoClient creates a decorator for the remote execution client
+// NewClient creates a decorator for the remote execution client
 // that makes it simpler to run actions on workers that make use of the
 // "executewithstorage" protocol (i.e., workers that rely on actions,
 // execution events, and results to be backed by object storage).
 //
 // The advantage of using this decorator is that the caller can use
 // native types for decodable references, as opposed to sending and
-// receiving their Protobuf message equivalents. If the worker does not
+// receiving their message equivalents. If the worker does not
 // provide execution event or result references, these are set to nil,
 // indicating that these messages are empty.
-func NewProtoClient(
-	base remoteexecution.Client[*model_executewithstorage_pb.Action, *model_executewithstorage_pb.Event, *model_executewithstorage_pb.Result],
+func NewClient(
+	base remoteexecution.Client[*model_executewithstorage_pb.ActionBuilder, model_executewithstorage_pb.EventView, model_executewithstorage_pb.ResultView],
 ) remoteexecution.Client[*NamespacedAction, *model_core.Decodable[object.LocalReference], *model_core.Decodable[object.LocalReference]] {
-	return &protoClient{
+	return &client{
 		base: base,
 	}
 }
 
-func (c *protoClient) RunAction(
+func (c *client) RunAction(
 	ctx context.Context,
 	platformECDHPublicKey *ecdh.PublicKey,
 	action *NamespacedAction,
@@ -73,17 +74,20 @@ func (c *protoClient) RunAction(
 	errOut *error,
 ) iter.Seq[remoteexecution.ExecutionUpdate[*model_core.Decodable[object.LocalReference]]] {
 	// Convert the action reference.
-	var resultMessage *model_executewithstorage_pb.Result
+	actionMessage := (&model_executewithstorage_pb.ActionBuilder{}).
+		SetNamespace(action.Namespace.ToBuilder().Build()).
+		SetActionReference(model_core.OptionalDecodableLocalReferenceToWeakBuilder(action.Reference).Build()).
+		SetActionFormat(action.Format.ToBuilder().Build())
+	for encoder := range action.Encoders.Values() {
+		actionMessage.AddActionEncoders(protorecord.EmbedVerbatim(encoder))
+	}
+
+	var resultMessage model_executewithstorage_pb.ResultView
 	var errBase error
 	executionEventMessages := c.base.RunAction(
 		ctx,
 		platformECDHPublicKey,
-		model_executewithstorage_pb.Action_builder{
-			Namespace:       action.Namespace.ToProto(),
-			ActionEncoders:  action.Encoders,
-			ActionReference: model_core.OptionalDecodableLocalReferenceToWeakProto(action.Reference),
-			ActionFormat:    action.Format,
-		}.Build(),
+		actionMessage,
 		actionAdditionalData,
 		&resultMessage,
 		&errBase,
@@ -95,8 +99,8 @@ func (c *protoClient) RunAction(
 		for executionUpdate := range executionEventMessages {
 			update, err := remoteexecution.MapExecutionUpdateEvent(
 				executionUpdate,
-				func(executionEventMessage *model_executewithstorage_pb.Event) (*model_core.Decodable[object.LocalReference], error) {
-					executionEventReference, err := model_core.NewOptionalDecodableLocalReferenceFromWeakProto(referenceFormat, executionEventMessage.GetEventReference())
+				func(executionEventMessage model_executewithstorage_pb.EventView) (*model_core.Decodable[object.LocalReference], error) {
+					executionEventReference, err := model_core.NewOptionalDecodableLocalReferenceFromWeak(referenceFormat, executionEventMessage.GetEventReference())
 					if err != nil {
 						return nil, util.StatusWrapWithCode(err, codes.Internal, "Received invalid execution event reference")
 					}
@@ -118,7 +122,7 @@ func (c *protoClient) RunAction(
 		}
 
 		// Convert the result reference.
-		resultReference, err := model_core.NewOptionalDecodableLocalReferenceFromWeakProto(referenceFormat, resultMessage.GetResultReference())
+		resultReference, err := model_core.NewOptionalDecodableLocalReferenceFromWeak(referenceFormat, resultMessage.GetResultReference())
 		if err != nil {
 			*errOut = util.StatusWrapWithCode(err, codes.Internal, "Received invalid result reference")
 			return

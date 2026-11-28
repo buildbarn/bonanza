@@ -5,16 +5,14 @@ import (
 	"errors"
 	"fmt"
 
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
-
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/emptypb"
 )
 
-func (c *baseComputer[TReference, TMetadata]) ComputeRuleUsageIncomingEdgeTransitionValue(ctx context.Context, key model_core.Message[*model_analysis_pb.RuleUsageIncomingEdgeTransition_Key, TReference], e RuleUsageIncomingEdgeTransitionEnvironment[TReference, TMetadata]) (PatchedRuleUsageIncomingEdgeTransitionValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) ComputeRuleUsageIncomingEdgeTransitionValue(ctx context.Context, key model_core.Message[model_analysis_pb.RuleUsageIncomingEdgeTransition_KeyView, TReference], e RuleUsageIncomingEdgeTransitionEnvironment[TReference, TMetadata]) (PatchedRuleUsageIncomingEdgeTransitionValue[TMetadata], error) {
 	ruleIdentifier, err := label.NewCanonicalStarlarkIdentifier(key.Message.GetIdentifier())
 	if err != nil {
 		return PatchedRuleUsageIncomingEdgeTransitionValue[TMetadata]{}, fmt.Errorf("invalid rule identifier: %w", err)
@@ -31,19 +29,22 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRuleUsageIncomingEdgeTransi
 
 	configurationReference := model_core.Nested(key, key.Message.GetConfigurationReference())
 	cfgTransition := ruleDefinition.Message.GetCfgTransition()
-	if cfgTransition == nil {
+	if !cfgTransition.IsSet() {
 		// Rule does not have an incoming edge transition, so
 		// the configuration remains unchanged.
-		return model_core.Patch(e, model_core.Nested(key, model_analysis_pb.RuleUsageIncomingEdgeTransition_Value_builder{
-			OutputConfigurationReference: proto.ValueOrDefault(key.Message.GetConfigurationReference()),
-		}.Build())), nil
+		reference := model_core.Patch(e, model_core.Nested(key, key.Message.GetConfigurationReference()))
+		return model_core.NewPatchedMessage(
+			(&model_analysis_pb.RuleUsageIncomingEdgeTransition_ValueBuilder{}).
+				SetOutputConfigurationReference(reference.Message),
+			reference.Patcher,
+		), nil
 	}
 
 	transitionAttr, err := newRuleUsageTransitionAttr[TReference, TMetadata](ruleDefinition, key.Message.GetExplicitPublicAttrIndices(), starlarkValueEncoders)
 	if err != nil {
 		return PatchedRuleUsageIncomingEdgeTransitionValue[TMetadata]{}, err
 	}
-	patchedConfigurationReferences, err := c.performUserDefinedTransitionCached(
+	transitionResult, err := c.performUserDefinedTransitionCached(
 		ctx,
 		e,
 		analysisEncoders,
@@ -54,21 +55,21 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRuleUsageIncomingEdgeTransi
 	)
 	if err != nil {
 		if errors.Is(err, errTransitionDependsOnAttrs) {
-			return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.RuleUsageIncomingEdgeTransition_Value_builder{
-				DependsOnExplicitAttrs: &emptypb.Empty{},
-			}.Build()), nil
+			return model_core.NewSimplePatchedMessage[TMetadata](
+				(&model_analysis_pb.RuleUsageIncomingEdgeTransition_ValueBuilder{}).SetDependsOnExplicitAttrs((&wellknown.EmptyBuilder{}).Build()),
+			), nil
 		}
 		return PatchedRuleUsageIncomingEdgeTransitionValue[TMetadata]{}, err
 	}
 
-	entries := patchedConfigurationReferences.Message.GetEntries()
-	if l := len(entries); l != 1 {
+	entries := transitionResult.Message.GetEntries()
+	if l := entries.Len(); l != 1 {
 		return PatchedRuleUsageIncomingEdgeTransitionValue[TMetadata]{}, fmt.Errorf("incoming edge transition used by rule %#v is a 1:%d transition, while a 1:1 transition was expected", ruleIdentifier.String(), l)
 	}
+	reference := model_core.Patch(e, model_core.Nested(transitionResult, entries.At(0).GetOutputConfigurationReference()))
 	return model_core.NewPatchedMessage(
-		model_analysis_pb.RuleUsageIncomingEdgeTransition_Value_builder{
-			OutputConfigurationReference: proto.ValueOrDefault(entries[0].GetOutputConfigurationReference()),
-		}.Build(),
-		patchedConfigurationReferences.Patcher,
+		(&model_analysis_pb.RuleUsageIncomingEdgeTransition_ValueBuilder{}).
+			SetOutputConfigurationReference(reference.Message),
+		reference.Patcher,
 	), nil
 }

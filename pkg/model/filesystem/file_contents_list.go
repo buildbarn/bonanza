@@ -4,6 +4,7 @@ import (
 	"math"
 	"math/bits"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
@@ -20,17 +21,18 @@ import (
 // permit binary searching.
 type FileContentsList[TReference object.BasicReference] []FileContentsEntry[TReference]
 
-// NewFileContentsListFromProto converts a list of FileContents messages
+// NewFileContentsList converts a list of FileContents messages
 // that were previously written to storage to its native counterpart.
-func NewFileContentsListFromProto[TReference object.BasicReference](l model_core.Message[[]*model_filesystem_pb.FileContents, TReference]) (FileContentsList[TReference], error) {
-	if len(l.Message) < 2 {
+func NewFileContentsList[TReference object.BasicReference](l model_core.Message[protorecord.Repeated[model_filesystem_pb.FileContentsView], TReference]) (FileContentsList[TReference], error) {
+	partsCount := l.Message.Len()
+	if partsCount < 2 {
 		return nil, status.Error(codes.InvalidArgument, "File contents list contains fewer than two parts")
 	}
 
 	var cumulativeEndBytes uint64
-	fileContentsList := make(FileContentsList[TReference], 0, len(l.Message))
-	for i, part := range l.Message {
-		entry, err := NewFileContentsEntryFromProto(model_core.Nested(l, part))
+	fileContentsList := make(FileContentsList[TReference], 0, partsCount)
+	for i, part := range l.Message.All() {
+		entry, err := NewFileContentsEntry(model_core.Nested(l, part))
 		if err != nil {
 			return nil, util.StatusWrapf(err, "Part at index %d", i)
 		}

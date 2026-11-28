@@ -9,6 +9,9 @@ import (
 	"errors"
 	"time"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/reflection"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -38,7 +41,6 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 )
 
 // ComputerFactory is called into by the executor to obtain an instance
@@ -66,6 +68,7 @@ type executor struct {
 	cacheLookupResultIndirectionMaximumAge time.Duration
 	binaryEncoderFactory                   model_encoding.BinaryEncoderFactory
 	clock                                  clock.Clock
+	registry                               *reflection.Registry
 }
 
 // NewExecutor creates a remote worker that is capable of executing
@@ -84,6 +87,7 @@ func NewExecutor(
 	cacheLookupResultIndirectionMaximumAge time.Duration,
 	binaryEncoderFactory model_encoding.BinaryEncoderFactory,
 	clock clock.Clock,
+	registry *reflection.Registry,
 ) remoteworker.Executor[*model_executewithstorage.NamespacedAction, *model_core.Decodable[object.LocalReference], *model_core.Decodable[object.LocalReference]] {
 	return &executor{
 		objectDownloader:                       objectDownloader,
@@ -99,6 +103,7 @@ func NewExecutor(
 		cacheLookupResultIndirectionMaximumAge: cacheLookupResultIndirectionMaximumAge,
 		binaryEncoderFactory:                   binaryEncoderFactory,
 		clock:                                  clock,
+		registry:                               registry,
 	}
 }
 
@@ -106,7 +111,7 @@ func (executor) CheckReadiness(ctx context.Context) error {
 	return nil
 }
 
-var actionObjectFormat = model_format.NewProto[model_evaluation_pb.Action]().ToProto()
+var actionObjectFormat = model_format.NewProto[model_evaluation_pb.ActionView]().Format()
 
 func (e *executor) Execute(ctx context.Context, action *model_executewithstorage.NamespacedAction, executionTimeout time.Duration, executionEvents chan<- *model_core.Decodable[object.LocalReference]) (*model_core.Decodable[object.LocalReference], time.Duration, remoteworker_pb.CurrentState_Completed_Result, error) {
 	// Objects created during evaluation are buffered in memory,
@@ -137,21 +142,21 @@ func (e *executor) Execute(ctx context.Context, action *model_executewithstorage
 }
 
 func (e *executor) execute(ctx context.Context, action *model_executewithstorage.NamespacedAction, executionEvents chan<- *model_core.Decodable[object.LocalReference], objectPool *buffered.ObjectPool) (*model_core.Decodable[object.LocalReference], remoteworker_pb.CurrentState_Completed_Result, error) {
-	if !proto.Equal(action.Format, actionObjectFormat) {
+	if action.Format != actionObjectFormat {
 		return nil, 0, status.Error(codes.InvalidArgument, "This worker cannot execute actions of this type")
 	}
 
 	instanceName := action.Namespace.InstanceName
 	referenceFormat := action.Namespace.ReferenceFormat
 
-	deterministicActionEncoder, err := e.binaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(
+	deterministicActionEncoder, err := e.binaryEncoderFactory.NewDeterministicBinaryEncoder(
 		action.Encoders,
 		uint32(referenceFormat.GetMaximumObjectSizeBytes()),
 	)
 	if err != nil {
 		return nil, 0, util.StatusWrap(err, "Failed to create deterministic action encoder")
 	}
-	keyedActionEncoder, err := e.binaryEncoderFactory.NewKeyedBinaryEncoderFromProto(
+	keyedActionEncoder, err := e.binaryEncoderFactory.NewKeyedBinaryEncoder(
 		action.Encoders,
 		uint32(referenceFormat.GetMaximumObjectSizeBytes()),
 	)
@@ -161,8 +166,12 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 
 	objectManager := buffered.NewObjectManager(objectPool)
 	objectExporter := buffered.ObjectExporter
-	resultMessage := model_core.MustBuildPatchedMessage(func(resultPatcher *model_core.ReferenceMessagePatcher[buffered.ReferenceMetadata]) *model_evaluation_pb.Result {
-		var result model_evaluation_pb.Result
+	resultMessage := model_core.MustBuildPatchedMessage(func(resultPatcher *model_core.ReferenceMessagePatcher[buffered.ReferenceMetadata]) *model_evaluation_pb.ResultBuilder {
+		result := &model_evaluation_pb.ResultBuilder{}
+		setFailure := func(s *status.Status) {
+			result.SetFailure((&model_evaluation_pb.Result_FailureBuilder{}).
+				SetStatus(wellknown.NewStatusBuilderFromProto(s.Proto()).Build()).Build())
+		}
 		parsedObjectPoolIngester := model_parser.NewParsedObjectPoolIngester[buffered.Reference](
 			e.parsedObjectPool,
 			buffered.NewObjectReader(
@@ -176,11 +185,11 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[buffered.Reference](deterministicActionEncoder),
-				model_parser.NewProtoObjectParser[buffered.Reference, model_evaluation_pb.Action](),
+				model_parser.NewProtoObjectParser[buffered.Reference, model_evaluation_pb.ActionView](),
 			),
 		)
 		// An action that is not backed by an object is empty.
-		actionMessage := model_core.NewSimpleMessage[buffered.Reference](&model_evaluation_pb.Action{})
+		actionMessage := model_core.NewSimpleMessage[buffered.Reference](model_evaluation_pb.ActionView{})
 		if action.Reference != nil {
 			var err error
 			actionMessage, err = actionReader.ReadObject(
@@ -191,18 +200,14 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 				),
 			)
 			if err != nil {
-				result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-					Status: status.Convert(err).Proto(),
-				}.Build())
-				return &result
+				setFailure(status.Convert(err))
+				return result
 			}
 		}
-		chunkingParameters, err := chunking.NewParametersFromProto(actionMessage.Message.GetChunkingParameters(), referenceFormat)
+		chunkingParameters, err := chunking.NewParametersFromView(actionMessage.Message.GetChunkingParameters(), referenceFormat)
 		if err != nil {
-			result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-				Status: status.Convert(util.StatusWrap(err, "Invalid chunking parameters")).Proto(),
-			}.Build())
-			return &result
+			setFailure(status.Convert(util.StatusWrap(err, "Invalid chunking parameters")))
+			return result
 		}
 
 		// Keys for which we have overrides in place.
@@ -210,7 +215,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[buffered.Reference](deterministicActionEncoder),
-				model_parser.NewProtoListObjectParser[buffered.Reference, model_evaluation_pb.Evaluations](),
+				model_parser.NewProtoListObjectParser[buffered.Reference, model_evaluation_pb.EvaluationsView](),
 			),
 		)
 		overrides, err := model_parser.MaybeDereference(
@@ -219,10 +224,8 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 			model_core.Nested(actionMessage, actionMessage.Message.GetOverridesReference()),
 		)
 		if err != nil {
-			result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-				Status: status.Convert(err).Proto(),
-			}.Build())
-			return &result
+			setFailure(status.Convert(err))
+			return result
 		}
 
 		// Compute a hash of all the keys for which overrides
@@ -236,82 +239,70 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 			ctx,
 			evaluationsReader,
 			overrides,
-			/* traverser = */ func(evaluation model_core.Message[*model_evaluation_pb.Evaluations, buffered.Reference]) (*model_core_pb.DecodableReference, error) {
+			/* traverser = */ func(evaluation model_core.Message[model_evaluation_pb.EvaluationsView, buffered.Reference]) (model_core_pb.DecodableReferenceView, error) {
 				return evaluation.Message.GetParent().GetReference(), nil
 			},
 			&errIterOverrideKeys,
 		) {
 			overrideLeaf := override.Message.GetLeaf()
-			if overrideLeaf == nil {
-				result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-					Status: status.New(codes.InvalidArgument, "Override is not a valid leaf").Proto(),
-				}.Build())
-				return &result
+			if !overrideLeaf.IsSet() {
+				setFailure(status.New(codes.InvalidArgument, "Override is not a valid leaf"))
+				return result
 			}
 			keyReference, err := referenceFormat.NewLocalReference(overrideLeaf.GetKeyReference())
 			if err != nil {
-				result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-					Status: status.Convert(err).Proto(),
-				}.Build())
-				return &result
+				setFailure(status.Convert(err))
+				return result
 			}
 			rawKeyReference := keyReference.GetRawReference()
 			if bytes.Compare(previousKeyReferenceWithOverride, rawKeyReference) >= 0 {
-				result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-					Status: status.New(codes.InvalidArgument, "Overrides are not sorted by key reference, or contain duplicates").Proto(),
-				}.Build())
-				return &result
+				setFailure(status.New(codes.InvalidArgument, "Overrides are not sorted by key reference, or contain duplicates"))
+				return result
 			}
 			previousKeyReferenceWithOverride = rawKeyReference
 			keyReferencesWithOverridesHasher.Write(rawKeyReference)
 		}
 		if errIterOverrideKeys != nil {
-			result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-				Status: status.Convert(errIterOverrideKeys).Proto(),
-			}.Build())
-			return &result
+			setFailure(status.Convert(errIterOverrideKeys))
+			return result
 		}
 
 		cacheTagSignaturePublicKey := e.cacheTagSignaturePrivateKey.Public().(ed25519.PublicKey)
 		cacheTagSignaturePKIXPublicKey, err := x509.MarshalPKIXPublicKey(cacheTagSignaturePublicKey)
 		if err != nil {
-			result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-				Status: status.Convert(err).Proto(),
-			}.Build())
-			return &result
+			setFailure(status.Convert(err))
+			return result
 		}
 
-		actionTagKeyData, _ := model_core.MustBuildPatchedMessage(
-			func(patcher *model_core.ReferenceMessagePatcher[model_core.NoopReferenceMetadata]) *model_evaluation_cache_pb.ActionTagKeyData {
-				return model_evaluation_cache_pb.ActionTagKeyData_builder{
-					CommonTagKeyData: model_tag_pb.CommonKeyData_builder{
-						SignaturePublicKey: cacheTagSignaturePKIXPublicKey,
-						ReferenceFormat:    referenceFormat.ToProto(),
-						ObjectEncoders:     action.Encoders,
-					}.Build(),
-					KeyReferencesWithOverridesHash: keyReferencesWithOverridesHasher.Sum(nil),
-					ChunkingParameters:             actionMessage.Message.GetChunkingParameters(),
-				}.Build()
-			},
-		).SortAndSetReferences()
-		actionTagKeyReference, err := model_core.ComputeTopLevelMessageReference(
-			actionTagKeyData,
-			referenceFormat,
-		)
+		commonTagKeyData := (&model_tag_pb.CommonKeyDataBuilder{}).
+			SetSignaturePublicKey(cacheTagSignaturePKIXPublicKey).
+			SetReferenceFormat(referenceFormat.ToProto())
+		for encoder := range action.Encoders.Values() {
+			commonTagKeyData.AddObjectEncoders(protorecord.EmbedVerbatim(encoder))
+		}
+		actionTagKeyData := (&model_evaluation_cache_pb.ActionTagKeyDataBuilder{}).
+			SetCommonTagKeyData(commonTagKeyData.Build()).
+			SetKeyReferencesWithOverridesHash(keyReferencesWithOverridesHasher.Sum(nil)).
+			SetChunkingParameters(model_core.EmbedViewWithoutReferences(actionMessage.Message.GetChunkingParameters()))
+		actionTagKeyReference, err := object.NewLocalReferenceFromData(referenceFormat, object.OutgoingReferencesList[object.LocalReference]{}, protorecord.Marshal(actionTagKeyData))
+		if err != nil {
+			setFailure(status.Convert(err))
+			return result
+		}
 
 		queues := e.evaluationQueuesFactory.NewQueues()
 		keysReader := model_parser.LookupParsedObjectReader(
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[buffered.Reference](deterministicActionEncoder),
-				model_parser.NewProtoListObjectParser[buffered.Reference, model_evaluation_pb.Keys](),
+				model_parser.NewProtoListObjectParser[buffered.Reference, model_evaluation_pb.KeysView](),
 			),
 		)
 		evaluationReader := model_parser.LookupParsedObjectReader(
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[buffered.Reference](deterministicActionEncoder),
-				model_parser.NewProtoObjectParser[buffered.Reference, model_evaluation_pb.Evaluation](),
+				model_parser.NewProtoObjectParser[buffered.Reference, model_evaluation_pb.EvaluationView](),
 			),
 		)
 		recursiveComputer := NewRecursiveComputer(
@@ -322,6 +313,8 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 					objectExporter,
 					chunkingParameters,
 				),
+				e.registry,
+				referenceFormat,
 			),
 			queues,
 			referenceFormat,
@@ -353,7 +346,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 				parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					model_parser.NewEncodedObjectParser[buffered.Reference](keyedActionEncoder),
-					model_parser.NewProtoObjectParser[buffered.Reference, model_evaluation_cache_pb.LookupResult](),
+					model_parser.NewProtoObjectParser[buffered.Reference, model_evaluation_cache_pb.LookupResultView](),
 				),
 			),
 			keysReader,
@@ -369,109 +362,87 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 			ctx,
 			evaluationsReader,
 			overrides,
-			/* traverser = */ func(evaluation model_core.Message[*model_evaluation_pb.Evaluations, buffered.Reference]) (*model_core_pb.DecodableReference, error) {
+			/* traverser = */ func(evaluation model_core.Message[model_evaluation_pb.EvaluationsView, buffered.Reference]) (model_core_pb.DecodableReferenceView, error) {
 				return evaluation.Message.GetParent().GetReference(), nil
 			},
 			&errIterRegisterOverrides,
 		) {
 			overrideLeaf := override.Message.GetLeaf()
-			if overrideLeaf == nil {
-				result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-					Status: status.New(codes.InvalidArgument, "Override is not a valid leaf").Proto(),
-				}.Build())
-				return &result
+			if !overrideLeaf.IsSet() {
+				setFailure(status.New(codes.InvalidArgument, "Override is not a valid leaf"))
+				return result
 			}
 			keyReference, err := referenceFormat.NewLocalReference(overrideLeaf.GetKeyReference())
 			if err != nil {
-				result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-					Status: status.Convert(err).Proto(),
-				}.Build())
-				return &result
+				setFailure(status.Convert(err))
+				return result
 			}
 			evaluation, err := GraphletGetEvaluation(ctx, evaluationReader, model_core.Nested(override, overrideLeaf.GetGraphlet()))
 			if err != nil {
-				result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-					Status: status.Convert(err).Proto(),
-				}.Build())
-				return &result
+				setFailure(status.Convert(err))
+				return result
 			}
 			value, err := model_core.FlattenOpaque(model_core.Nested(evaluation, evaluation.Message.GetValue()))
 			if err != nil {
-				result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-					Status: status.Convert(err).Proto(),
-				}.Build())
-				return &result
+				setFailure(status.Convert(err))
+				return result
 			}
 			if err := recursiveComputer.OverrideKeyState(keyReference, value); err != nil {
-				result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-					Status: status.Convert(err).Proto(),
-				}.Build())
-				return &result
+				setFailure(status.Convert(err))
+				return result
 			}
 		}
 		if errIterRegisterOverrides != nil {
-			result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-				Status: status.Convert(errIterRegisterOverrides).Proto(),
-			}.Build())
-			return &result
+			setFailure(status.Convert(errIterRegisterOverrides))
+			return result
 		}
 
 		// Determine which keys are requested. For each of them
 		// create a KeyState so that its value will be computed.
 		var errIterRequestedKeys error
-		var requestedKeys []model_core.TopLevelMessage[*model_core_pb.TopLevelAny, buffered.Reference]
+		var requestedKeys []model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, buffered.Reference]
 		var requestedKeyReferences []object.LocalReference
 		for requestedKeyNode := range btree.AllLeaves(
 			ctx,
 			keysReader,
 			model_core.Nested(actionMessage, actionMessage.Message.GetRequestedKeys()),
-			/* traverser = */ func(evaluation model_core.Message[*model_evaluation_pb.Keys, buffered.Reference]) (*model_core_pb.DecodableReference, error) {
+			/* traverser = */ func(evaluation model_core.Message[model_evaluation_pb.KeysView, buffered.Reference]) (model_core_pb.DecodableReferenceView, error) {
 				return evaluation.Message.GetParent().GetReference(), nil
 			},
 			&errIterRequestedKeys,
 		) {
 			requestedKeyLeaf := requestedKeyNode.Message.GetLeaf()
-			if requestedKeyLeaf == nil {
-				result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-					Status: status.New(codes.InvalidArgument, "Key is not a valid leaf").Proto(),
-				}.Build())
-				return &result
+			if !requestedKeyLeaf.IsSet() {
+				setFailure(status.New(codes.InvalidArgument, "Key is not a valid leaf"))
+				return result
 			}
 
 			requestedKey, err := model_core.FlattenAny(model_core.Nested(requestedKeyNode, requestedKeyLeaf))
 			if err != nil {
-				result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-					Status: status.Convert(err).Proto(),
-				}.Build())
-				return &result
+				setFailure(status.Convert(err))
+				return result
 			}
 			requestedKeys = append(requestedKeys, requestedKey)
 
 			requestedKeyReference, err := model_core.ComputeTopLevelMessageReference(requestedKey, referenceFormat)
 			if err != nil {
-				result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-					Status: status.Convert(err).Proto(),
-				}.Build())
-				return &result
+				setFailure(status.Convert(err))
+				return result
 			}
 			requestedKeyReferences = append(requestedKeyReferences, requestedKeyReference)
 
 		}
 		if errIterRequestedKeys != nil {
-			result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-				Status: status.Convert(errIterRequestedKeys).Proto(),
-			}.Build())
-			return &result
+			setFailure(status.Convert(errIterRequestedKeys))
+			return result
 		}
 
 		var requestedKeyStates []*KeyState[buffered.Reference, buffered.ReferenceMetadata]
 		for _, requestedKey := range requestedKeys {
 			keyState, err := recursiveComputer.GetOrCreateKeyState(requestedKey)
 			if err != nil {
-				result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-					Status: status.Convert(err).Proto(),
-				}.Build())
-				return &result
+				setFailure(status.Convert(err))
+				return result
 			}
 			requestedKeyStates = append(requestedKeyStates, keyState)
 		}
@@ -499,9 +470,9 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 					// a reference if the progress message is
 					// empty (e.g., if all counters are zero).
 					var progressReference *model_core.Decodable[object.LocalReference]
-					if proto.Size(progress.Message) > 0 {
+					if progressSizeBytes, _ := progress.Message.ComputeSize(); progressSizeBytes > 0 {
 						createdProgress, err := model_core.MarshalAndEncodeDeterministic(
-							progress.ToMarshaler(model_format.NewProto[model_evaluation_pb.Progress]()),
+							progress.ToMarshaler(model_format.Builder[*model_evaluation_pb.ProgressBuilder]{}),
 							referenceFormat,
 							deterministicActionEncoder,
 						)
@@ -584,35 +555,29 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 
 		outcomes, err := recursiveComputer.GetEvaluations(ctx, requestedKeyStates)
 		if err != nil {
-			result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-				Status: status.Convert(err).Proto(),
-			}.Build())
-			return &result
+			setFailure(status.Convert(err))
+			return result
 		}
 		if len(outcomes.Message) > 0 {
 			createdEvaluations, err := model_core.MarshalAndEncodeDeterministic(
-				outcomes.ToMarshaler(model_format.NewProtoList[model_evaluation_pb.Evaluations]()),
+				outcomes.ToMarshaler(model_format.MessageListMarshaler[evaluationsNode]{}),
 				referenceFormat,
 				deterministicActionEncoder,
 			)
 			if err != nil {
-				result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-					Status: status.Convert(err).Proto(),
-				}.Build())
-				return &result
+				setFailure(status.Convert(err))
+				return result
 			}
-			outcomesReference, err := resultPatcher.CaptureAndAddDecodableReference(ctx, createdEvaluations, objectManager)
+			capturedEvaluations, err := createdEvaluations.Value.Capture(ctx, objectManager)
 			if err != nil {
-				result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-					Status: status.Convert(err).Proto(),
-				}.Build())
-				return &result
+				setFailure(status.Convert(err))
+				return result
 			}
-			result.SetOutcomesReference(outcomesReference)
+			result.SetOutcomesReference(resultPatcher.AddDecodableReference(model_core.CopyDecodable(createdEvaluations, capturedEvaluations)).Build())
 		}
 
 		if errComputeAndUpload != nil {
-			var patchedStackTraceKeys []*model_core_pb.Any
+			failure := &model_evaluation_pb.Result_FailureBuilder{}
 			for {
 				var nestedErr NestedError[buffered.Reference, buffered.ReferenceMetadata]
 				if !errors.As(errComputeAndUpload, &nestedErr) {
@@ -621,29 +586,18 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 
 				key, err := recursiveComputer.GetKeyStateKeyMessage(ctx, nestedErr.KeyState)
 				if err != nil {
-					result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-						Status: status.Convert(err).Proto(),
-					}.Build())
-					return &result
+					setFailure(status.Convert(err))
+					return result
 				}
-				patchedStackTraceKeys = append(
-					patchedStackTraceKeys,
-					model_core.Patch(
-						objectManager,
-						model_core.WrapTopLevelAny(key).Decay(),
-					).Merge(resultPatcher),
-				)
+				failure.AddStackTraceKeys(model_core.EmbedTopLevelAny(resultPatcher, objectManager, key).Build())
 
 				errComputeAndUpload = nestedErr.Err
 			}
 
-			result.SetFailure(model_evaluation_pb.Result_Failure_builder{
-				StackTraceKeys: patchedStackTraceKeys,
-				Status:         status.Convert(errComputeAndUpload).Proto(),
-			}.Build())
-			return &result
+			result.SetFailure(failure.SetStatus(wellknown.NewStatusBuilderFromProto(status.Convert(errComputeAndUpload).Proto()).Build()).Build())
+			return result
 		}
-		return &result
+		return result
 	})
 
 	// Store the result in an object. As objects cannot be empty,
@@ -651,9 +605,9 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 	// empty (e.g., if evaluation succeeded without yielding any
 	// outcomes).
 	var resultReference *model_core.Decodable[object.LocalReference]
-	if proto.Size(resultMessage.Message) > 0 {
+	if resultSizeBytes, _ := resultMessage.Message.ComputeSize(); resultSizeBytes > 0 {
 		createdResult, err := model_core.MarshalAndEncodeDeterministic(
-			resultMessage.ToMarshaler(model_format.NewProto[model_evaluation_pb.Result]()),
+			resultMessage.ToMarshaler(model_format.Builder[*model_evaluation_pb.ResultBuilder]{}),
 			referenceFormat,
 			deterministicActionEncoder,
 		)
@@ -680,7 +634,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 	}
 
 	resultCode := remoteworker_pb.CurrentState_Completed_SUCCEEDED
-	if resultMessage.Message.GetFailure() != nil {
+	if resultMessage.Message.HasFailure() {
 		resultCode = remoteworker_pb.CurrentState_Completed_FAILED
 	}
 	return resultReference, resultCode, nil

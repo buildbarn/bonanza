@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"sort"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/glob"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -23,26 +24,26 @@ import (
 // symbolic links encountered during glob() expansion.
 type globPathResolver[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
 	walker  *globDirectoryWalker[TReference, TMetadata]
-	stack   util.NonEmptyStack[model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]]
+	stack   util.NonEmptyStack[model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]]
 	gotFile bool
 }
 
 // lookupNode looks up a node in the current directory. If the node is
 // a directory, its contents are pushed onto the stack.
-func (r *globPathResolver[TReference, TMetadata]) lookupNode(name path.Component) (*model_filesystem_pb.DirectoryEntry_Node, error) {
+func (r *globPathResolver[TReference, TMetadata]) lookupNode(name path.Component) (model_filesystem_pb.DirectoryEntry_NodeView, error) {
 	w := r.walker
 	d := r.stack.Peek()
 	node, directoryIndex, err := model_filesystem.DirectoryLookupNode(w.context, w.directoryReaders.DirectoryEntries, d, name)
 	if err != nil {
-		return nil, err
+		return model_filesystem_pb.DirectoryEntry_NodeView{}, err
 	}
 	if !node.IsSet() {
-		return nil, errors.New("path does not exist")
+		return model_filesystem_pb.DirectoryEntry_NodeView{}, errors.New("path does not exist")
 	}
-	if node.Message.GetDirectory() != nil {
+	if node.Message.GetDirectory().IsSet() {
 		childDirectory, err := model_filesystem.DirectoryGetChild(w.context, w.directoryReaders.DirectoryEntries, d, directoryIndex)
 		if err != nil {
-			return nil, err
+			return model_filesystem_pb.DirectoryEntry_NodeView{}, err
 		}
 		r.stack.Push(childDirectory)
 	}
@@ -116,7 +117,7 @@ type globDirectoryWalker[TReference object.BasicReference, TMetadata model_core.
 	matchedPaths       []string
 }
 
-func (w *globDirectoryWalker[TReference, TMetadata]) walkDirectory(dStack util.NonEmptyStack[model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]], dPath *path.Trace, dMatcher *glob.Matcher) error {
+func (w *globDirectoryWalker[TReference, TMetadata]) walkDirectory(dStack util.NonEmptyStack[model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]], dPath *path.Trace, dMatcher *glob.Matcher) error {
 	var childMatcher glob.Matcher
 	d := dStack.Peek()
 
@@ -222,11 +223,10 @@ MatchNodes:
 	return nil
 }
 
-func (c *baseComputer[TReference, TMetadata]) ComputeGlobValue(ctx context.Context, key *model_analysis_pb.Glob_Key, e GlobEnvironment[TReference, TMetadata]) (PatchedGlobValue[TMetadata], error) {
-	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_Key{})
-	filesInPackageValue := e.GetFilesInPackageValue(model_analysis_pb.FilesInPackage_Key_builder{
-		Package: key.GetPackage(),
-	}.Build())
+func (c *baseComputer[TReference, TMetadata]) ComputeGlobValue(ctx context.Context, key model_analysis_pb.Glob_KeyView, e GlobEnvironment[TReference, TMetadata]) (PatchedGlobValue[TMetadata], error) {
+	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_KeyBuilder{})
+	filesInPackageValue := e.GetFilesInPackageValue((&model_analysis_pb.FilesInPackage_KeyBuilder{}).
+		SetPackage(key.GetPackage()))
 	if !gotDirectoryReaders || !filesInPackageValue.IsSet() {
 		return PatchedGlobValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -259,7 +259,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeGlobValue(ctx context.Conte
 	// character.
 	sort.Strings(w.matchedPaths)
 
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.Glob_Value_builder{
-		MatchedPaths: w.matchedPaths,
-	}.Build()), nil
+	return model_core.NewSimplePatchedMessage[TMetadata](
+		(&model_analysis_pb.Glob_ValueBuilder{}).
+			SetMatchedPaths(w.matchedPaths),
+	), nil
 }

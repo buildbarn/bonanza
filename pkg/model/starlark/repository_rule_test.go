@@ -8,15 +8,12 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_starlark "bonanza.build/pkg/model/starlark"
-	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
 )
 
 func TestRepositoryRuleReference(t *testing.T) {
@@ -30,43 +27,33 @@ func TestRepositoryRuleReference(t *testing.T) {
 	})
 	repositoryRule, err := model_starlark.DecodeValue[object.LocalReference, model_core.NoopReferenceMetadata](
 		thread,
-		model_core.NewSimpleMessage[object.LocalReference](model_starlark_pb.Value_builder{
-			RepositoryRule: model_starlark_pb.RepositoryRule_builder{
-				Reference: proto.String("@@rules+//:defs.bzl%my_repository_rule"),
-			}.Build(),
-		}.Build()),
+		model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.ValueView]((&model_starlark_pb.ValueBuilder{}).
+			SetRepositoryRule((&model_starlark_pb.RepositoryRuleBuilder{}).
+				SetReference("@@rules+//:defs.bzl%my_repository_rule").Build()))),
 		/* currentIdentifier = */ nil,
 	)
 	require.NoError(t, err)
 
 	var resolvedIdentifiers []string
-	thread.SetLocal(model_starlark.GlobalResolverKey, model_starlark.GlobalResolver[object.LocalReference](func(identifier label.CanonicalStarlarkIdentifier) (model_core.Message[*model_starlark_pb.Value, object.LocalReference], error) {
+	thread.SetLocal(model_starlark.GlobalResolverKey, model_starlark.GlobalResolver[object.LocalReference](func(identifier label.CanonicalStarlarkIdentifier) (model_core.Message[model_starlark_pb.ValueView, object.LocalReference], error) {
 		resolvedIdentifiers = append(resolvedIdentifiers, identifier.String())
-		return model_core.NewSimpleMessage[object.LocalReference](model_starlark_pb.Value_builder{
-			RepositoryRule: model_starlark_pb.RepositoryRule_builder{
-				Definition: model_starlark_pb.RepositoryRule_Definition_builder{
-					Attrs: []*model_starlark_pb.NamedAttr{model_starlark_pb.NamedAttr_builder{
-						Name: "value",
-						Attr: model_starlark_pb.Attr_builder{
-							String: &model_starlark_pb.Attr_StringType{},
-						}.Build(),
-					}.Build()},
-				}.Build(),
-			}.Build(),
-		}.Build()), nil
+		return model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.ValueView]((&model_starlark_pb.ValueBuilder{}).
+			SetRepositoryRule((&model_starlark_pb.RepositoryRuleBuilder{}).
+				SetDefinition((&model_starlark_pb.RepositoryRule_DefinitionBuilder{}).
+					AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+						SetName("value").
+						SetAttr((&model_starlark_pb.AttrBuilder{}).
+							SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).Build()).Build()).Build()).Build()).Build()))), nil
 	}))
 	repoRegistrar := model_starlark.NewRepoRegistrar[model_core.NoopReferenceMetadata]()
 	thread.SetLocal(model_starlark.RepoRegistrarKey, repoRegistrar)
 	thread.SetLocal(model_starlark.CanonicalPackageKey, util.Must(label.NewCanonicalPackage("@@rules+")))
 	thread.SetLocal(model_starlark.ValueEncodingOptionsKey, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.NoopReferenceMetadata]{
-		Context:               t.Context(),
-		ObjectEncoder:         model_encoding.NewChainedDeterministicBinaryEncoder(nil),
-		ObjectReferenceFormat: object.SHA256V1ReferenceFormat,
-		ObjectCapturer:        model_core.NewDiscardingObjectCapturer[object.LocalReference](),
-		ObjectChunkingParameters: util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-			MinimumSizeBytes: 1024,
-			HorizonSizeBytes: 8 * 1024,
-		}.Build(), object.SHA256V1ReferenceFormat)),
+		Context:                  t.Context(),
+		ObjectEncoder:            model_encoding.NewChainedDeterministicBinaryEncoder(nil),
+		ObjectReferenceFormat:    object.SHA256V1ReferenceFormat,
+		ObjectCapturer:           model_core.NewDiscardingObjectCapturer[object.LocalReference](),
+		ObjectChunkingParameters: util.Must(chunking.NewParameters(1024, 8*1024, object.SHA256V1ReferenceFormat)),
 	})
 
 	_, err = eval.Call(thread, repositoryRule, eval.Args{
@@ -76,5 +63,7 @@ func TestRepositoryRuleReference(t *testing.T) {
 	require.Equal(t, []string{"@@rules+//:defs.bzl%my_repository_rule"}, resolvedIdentifiers)
 	repos := repoRegistrar.GetRepos()
 	require.Contains(t, repos, "repo")
-	require.Equal(t, "@@rules+//:defs.bzl%my_repository_rule", repos["repo"].Message.GetDefinition().GetRepositoryRuleIdentifier())
+	repo, err := toTopLevelView[model_starlark_pb.RepoView](repos["repo"], nil)
+	require.NoError(t, err)
+	require.Equal(t, "@@rules+//:defs.bzl%my_repository_rule", repo.Message.GetDefinition().GetRepositoryRuleIdentifier())
 }

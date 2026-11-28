@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/label"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
@@ -21,13 +23,11 @@ import (
 	"bonanza.build/pkg/starlark/syntax"
 	"bonanza.build/pkg/storage/object"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/buildbarn/go-cdc"
 	"github.com/stretchr/testify/require"
 
 	"golang.org/x/sync/semaphore"
-	"google.golang.org/protobuf/proto"
 )
 
 func TestStringStorage(t *testing.T) {
@@ -35,18 +35,18 @@ func TestStringStorage(t *testing.T) {
 	referenceFormat := util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1))
 	encoder := model_encoding.NewChainedDeterministicBinaryEncoder(nil)
 	store := &inMemoryObjectStore{objects: map[object.LocalReference]*object.Contents{}}
-	fileCreationParameters, err := model_filesystem.NewFileCreationParametersFromProto(
-		model_filesystem_pb.FileCreationParameters_builder{
-			Access: &model_filesystem_pb.FileAccessParameters{},
-			ChunkParameters: model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: 1 << 12,
-				HorizonSizeBytes: 1 << 14,
-			}.Build(),
-			FileContentsListParameters: model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: 1 << 10,
-				HorizonSizeBytes: 8 << 10,
-			}.Build(),
-		}.Build(),
+	fileCreationParameters, err := model_filesystem.NewFileCreationParameters(
+		protorecord.ToView(
+			(&model_filesystem_pb.FileCreationParametersBuilder{}).
+				SetAccess((&model_filesystem_pb.FileAccessParametersBuilder{}).Build()).
+				SetChunkParameters((&model_chunking_pb.ParametersBuilder{}).
+					SetMinimumSizeBytes(1<<12).
+					SetHorizonSizeBytes(1<<14).Build()).
+				SetFileContentsListParameters((&model_chunking_pb.ParametersBuilder{}).
+					SetMinimumSizeBytes(1<<10).
+					SetHorizonSizeBytes(8<<10).Build()).
+				Build(),
+		),
 		referenceFormat,
 		model_encoding.NewBinaryEncoderFactory(true),
 	)
@@ -54,15 +54,12 @@ func TestStringStorage(t *testing.T) {
 
 	newEncodingOptions := func(fileCreationParameters *model_filesystem.FileCreationParameters) *model_starlark.ValueEncodingOptions[object.LocalReference, model_core.NoopReferenceMetadata] {
 		options := &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.NoopReferenceMetadata]{
-			Context:               ctx,
-			ObjectEncoder:         encoder,
-			ObjectReferenceFormat: referenceFormat,
-			ObjectCapturer:        store,
-			ObjectChunkingParameters: util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: 1024,
-				HorizonSizeBytes: 8 * 1024,
-			}.Build(), referenceFormat)),
-			FileCreationParameters: fileCreationParameters,
+			Context:                  ctx,
+			ObjectEncoder:            encoder,
+			ObjectReferenceFormat:    referenceFormat,
+			ObjectCapturer:           store,
+			ObjectChunkingParameters: util.Must(chunking.NewParameters(1024, 8*1024, referenceFormat)),
+			FileCreationParameters:   fileCreationParameters,
 		}
 		return options
 	}
@@ -90,8 +87,8 @@ func TestStringStorage(t *testing.T) {
 		thread.MaximumLargeStringConversionBytes = 1 << 30
 		thread.SetLocal(model_starlark.ValueDecodingOptionsKey, &model_starlark.ValueDecodingOptions[object.LocalReference]{
 			Readers: &model_starlark.ValueReaders[object.LocalReference]{
-				Dict: newProtoListReader[model_starlark_pb.Dict_Entry](store, encoder),
-				List: newProtoListReader[model_starlark_pb.List_Element](store, encoder),
+				DictView: newViewListReader[model_starlark_pb.Dict_EntryView](store, encoder),
+				ListView: newViewListReader[model_starlark_pb.List_ElementView](store, encoder),
 
 				FileReader: fileReader,
 			},
@@ -99,19 +96,15 @@ func TestStringStorage(t *testing.T) {
 		return thread
 	}
 
-	encode := func(t *testing.T, thread *eval.Thread, value eval.Value) model_core.Message[*model_starlark_pb.Value, object.LocalReference] {
-		encoded, err := model_starlark.EncodeValue(thread, value, nil, nil, encodingOptions)
-		require.NoError(t, err)
-		topLevel, _ := encoded.SortAndSetReferences()
-
+	encode := func(t *testing.T, thread *eval.Thread, value eval.Value) model_core.Message[model_starlark_pb.ValueView, object.LocalReference] {
 		// Strings may contain arbitrary bytes, so the resulting
 		// message must be marshalable regardless of whether the
 		// string is valid UTF-8.
-		_, err = proto.Marshal(topLevel.Message)
+		encoded, err := encodeValueView(model_starlark.EncodeValue(thread, value, nil, nil, encodingOptions))
 		require.NoError(t, err)
-		return topLevel.Decay()
+		return encoded.Decay()
 	}
-	roundTrip := func(t *testing.T, thread *eval.Thread, value eval.Value) (eval.Value, model_core.Message[*model_starlark_pb.Value, object.LocalReference]) {
+	roundTrip := func(t *testing.T, thread *eval.Thread, value eval.Value) (eval.Value, model_core.Message[model_starlark_pb.ValueView, object.LocalReference]) {
 		message := encode(t, thread, value)
 		decoded, err := model_starlark.DecodeValue[object.LocalReference, model_core.NoopReferenceMetadata](thread, message, nil)
 		require.NoError(t, err)
@@ -125,7 +118,7 @@ func TestStringStorage(t *testing.T) {
 		thread := newThread(t)
 		decoded, message := roundTrip(t, thread, eval.String("\200"))
 		require.Equal(t, eval.String("\200"), decoded)
-		testutil.RequireEqualProto(t, newStringValue("\200"), message.Message)
+		protorecordtest.RequireEqual(t, newStringValue("\200"), message.Message)
 
 		// Such strings can only be obtained as bytes, as Go
 		// strings are expected to contain UTF-8.
@@ -143,7 +136,7 @@ func TestStringStorage(t *testing.T) {
 		thread := newThread(t)
 		decoded, message := roundTrip(t, thread, eval.String(""))
 		require.Equal(t, eval.String(""), decoded)
-		testutil.RequireEqualProto(t, newStringValue(""), message.Message)
+		protorecordtest.RequireEqual(t, newStringValue(""), message.Message)
 	})
 
 	t.Run("InlineLimit", func(t *testing.T) {
@@ -151,7 +144,7 @@ func TestStringStorage(t *testing.T) {
 		thread := newThread(t)
 		decoded, message := roundTrip(t, thread, eval.String(strings.Repeat("x", 1024)))
 		require.Equal(t, eval.String(strings.Repeat("x", 1024)), decoded)
-		testutil.RequireEqualProto(t, newStringValue(strings.Repeat("x", 1024)), message.Message)
+		protorecordtest.RequireEqual(t, newStringValue(strings.Repeat("x", 1024)), message.Message)
 
 		decoded, message = roundTrip(t, thread, eval.String(strings.Repeat("x", 1025)))
 		require.IsType(t, &eval.LargeString{}, decoded)
@@ -223,11 +216,11 @@ func TestStringStorage(t *testing.T) {
 		objectsBefore := len(store.objects)
 		reencoded := encode(t, thread, decoded)
 		require.Equal(t, objectsBefore, len(store.objects))
-		testutil.RequireEqualProto(t, message.Message, reencoded.Message)
+		protorecordtest.RequireEqual(t, message.Message, reencoded.Message)
 
 		// Encoding is canonical: encoding the same string again
 		// yields the same message.
-		testutil.RequireEqualProto(t, message.Message, encode(t, thread, eval.String(data)).Message)
+		protorecordtest.RequireEqual(t, message.Message, encode(t, thread, eval.String(data)).Message)
 	})
 
 	t.Run("FileContentsUnpacker", func(t *testing.T) {
@@ -239,7 +232,7 @@ func TestStringStorage(t *testing.T) {
 		// thread used for unpacking has no file reader.
 		thread := newThread(t)
 		decoded, _ := roundTrip(t, thread, eval.String(data))
-		var fileContents model_core.Message[*model_filesystem_pb.FileContents, object.LocalReference]
+		var fileContents model_core.Message[model_filesystem_pb.FileContentsView, object.LocalReference]
 		blindThread := newTestThread(t)
 		require.NoError(t, unpacker.UnpackInto(blindThread, decoded, &fileContents))
 
@@ -250,10 +243,10 @@ func TestStringStorage(t *testing.T) {
 			model_filesystem.NewSimpleFileMerkleTreeCapturer[model_core.NoopReferenceMetadata](store),
 		)
 		require.NoError(t, err)
-		expectedTopLevel, _ := expected.SortAndSetReferences()
-		testutil.RequireEqualProto(t, expectedTopLevel.Message, fileContents.Message)
-		actualEntry := util.Must(model_filesystem.NewFileContentsEntryFromProto(fileContents))
-		expectedEntry := util.Must(model_filesystem.NewFileContentsEntryFromProto(expectedTopLevel.Decay()))
+		expectedTopLevel, _ := model_core.SortAndSetReferences(model_core.BuildPatched(expected))
+		protorecordtest.RequireEqual(t, expectedTopLevel.Message, fileContents.Message)
+		actualEntry := util.Must(model_filesystem.NewFileContentsEntry(fileContents))
+		expectedEntry := util.Must(model_filesystem.NewFileContentsEntry(expectedTopLevel.Decay()))
 		require.Equal(t, expectedEntry.GetReference(), actualEntry.GetReference())
 
 		// The contents should be readable through the resulting
@@ -272,7 +265,7 @@ func TestStringStorage(t *testing.T) {
 
 	t.Run("LargeWithoutFileCreationParameters", func(t *testing.T) {
 		thread := newThread(t)
-		_, err := model_starlark.EncodeValue(thread, eval.String(data), nil, nil, newEncodingOptions(nil))
+		_, err := encodeValueView(model_starlark.EncodeValue(thread, eval.String(data), nil, nil, newEncodingOptions(nil)))
 		require.ErrorContains(t, err, "cannot be encoded from within this context")
 	})
 
@@ -313,11 +306,8 @@ def char_to_int(c):
 		module := model_starlark.NewBzlModule(filename, nil, nil)
 		require.NoError(t, eval.ExecFile(thread, program, module))
 
-		encodedProgram, err := model_starlark.EncodeCompiledProgram(thread, program, module.Globals(), encodingOptions)
+		encodedProgram, err := compiledProgramView(model_starlark.EncodeCompiledProgram(thread, program, module.Globals(), encodingOptions))
 		require.NoError(t, err)
-		topLevel, _ := encodedProgram.SortAndSetReferences()
-		_, err = proto.Marshal(topLevel.Message)
-		require.NoError(t, err)
-		require.Equal(t, []string{"CHAR_TO_INT", "char_to_int"}, topLevel.Message.GetGlobals().GetKeys())
+		require.Equal(t, []string{"CHAR_TO_INT", "char_to_int"}, encodedProgram.Message.GetGlobals().GetKeys())
 	})
 }

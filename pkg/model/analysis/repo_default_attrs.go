@@ -15,7 +15,7 @@ import (
 	"bonanza.build/pkg/starlark/eval"
 )
 
-func (c *baseComputer[TReference, TMetadata]) ComputeRepoDefaultAttrsValue(ctx context.Context, key *model_analysis_pb.RepoDefaultAttrs_Key, e RepoDefaultAttrsEnvironment[TReference, TMetadata]) (PatchedRepoDefaultAttrsValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) ComputeRepoDefaultAttrsValue(ctx context.Context, key model_analysis_pb.RepoDefaultAttrs_KeyView, e RepoDefaultAttrsEnvironment[TReference, TMetadata]) (PatchedRepoDefaultAttrsValue[TMetadata], error) {
 	starlarkValueEncoders, gotStarlarkValueEncoders := getStarlarkValueEncoders(e)
 
 	canonicalRepo, err := label.NewCanonicalRepo(key.GetCanonicalRepo())
@@ -23,26 +23,23 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoDefaultAttrsValue(ctx c
 		return PatchedRepoDefaultAttrsValue[TMetadata]{}, fmt.Errorf("invalid canonical repo: %w", err)
 	}
 
-	repoFileProperties := e.GetFilePropertiesValue(model_analysis_pb.FileProperties_Key_builder{
-		CanonicalRepo: canonicalRepo.String(),
-		Path:          dotbazel.RepoFilename,
-	}.Build())
+	repoFileProperties := e.GetFilePropertiesValue((&model_analysis_pb.FileProperties_KeyBuilder{}).
+		SetCanonicalRepo(canonicalRepo.String()).
+		SetPath(dotbazel.RepoFilename))
 
-	fileReader, gotFileReader := e.GetFileAccessParametersObject(&model_analysis_pb.FileAccessParameters_Key{})
+	fileReader, gotFileReader := e.GetFileAccessParametersObject(&model_analysis_pb.FileAccessParameters_KeyBuilder{})
 	if !repoFileProperties.IsSet() || !gotFileReader || !gotStarlarkValueEncoders {
 		return PatchedRepoDefaultAttrsValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
 	// Read the contents of REPO.bazel.
 	repoFileLabel := canonicalRepo.GetRootPackage().AppendTargetName(dotbazel.RepoTargetName)
-	exists := repoFileProperties.Message.GetExists()
-	if exists == nil {
-		return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.RepoDefaultAttrs_Value_builder{
-			InheritableAttrs: model_starlark.DefaultInheritableAttrs,
-		}.Build()), nil
+	if !repoFileProperties.Message.GetExists().IsSet() {
+		return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.RepoDefaultAttrs_ValueBuilder{}).
+			SetInheritableAttrs(model_starlark.NewDefaultInheritableAttrsBuilder().Build())), nil
 	}
-	repoFileContentsEntry, err := model_filesystem.NewFileContentsEntryFromProto(
-		model_core.Nested(repoFileProperties, exists.GetContents()),
+	repoFileContentsEntry, err := model_filesystem.NewFileContentsEntry(
+		model_core.Nested(repoFileProperties, repoFileProperties.Message.GetExists().GetContents()),
 	)
 	if err != nil {
 		return PatchedRepoDefaultAttrsValue[TMetadata]{}, fmt.Errorf("invalid contents for file %#v: %w", repoFileLabel.String(), err)
@@ -55,7 +52,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoDefaultAttrsValue(ctx c
 	// Extract the default inheritable attrs from REPO.bazel.
 	// Calls to ignore_directories() are discarded, as directories
 	// are already ignored by the client when uploading sources.
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.RepoDefaultAttrs_Value, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.RepoDefaultAttrs_ValueBuilder, error) {
 		thread := eval.NewThread(ctx, eval.Universe())
 		thread.Print = func(_ *eval.Thread, msg string) error {
 			// TODO: Provide logging sink.
@@ -64,7 +61,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoDefaultAttrsValue(ctx c
 		}
 		thread.SetLocal(model_starlark.LabelResolverKey, newLabelResolver(e))
 
-		var defaultAttrs model_core.PatchedMessage[*model_starlark_pb.InheritableAttrs, TMetadata]
+		var defaultAttrs model_core.PatchedMessage[*model_starlark_pb.InheritableAttrsBuilder, TMetadata]
 		if err := dotbazel.ParseRepo(
 			thread,
 			string(repoFileData),
@@ -80,10 +77,9 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoDefaultAttrsValue(ctx c
 			return nil, fmt.Errorf("failed to parse %#v: %w", repoFileLabel.String(), err)
 		}
 		if !defaultAttrs.IsSet() {
-			defaultAttrs = model_core.NewSimplePatchedMessage[TMetadata](model_starlark.DefaultInheritableAttrs)
+			defaultAttrs = model_core.NewSimplePatchedMessage[TMetadata](model_starlark.NewDefaultInheritableAttrsBuilder())
 		}
-		return model_analysis_pb.RepoDefaultAttrs_Value_builder{
-			InheritableAttrs: defaultAttrs.Merge(patcher),
-		}.Build(), nil
+		return (&model_analysis_pb.RepoDefaultAttrs_ValueBuilder{}).
+			SetInheritableAttrs(defaultAttrs.Merge(patcher).Build()), nil
 	})
 }

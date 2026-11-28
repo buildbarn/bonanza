@@ -7,6 +7,7 @@ import (
 	"math"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
@@ -19,10 +20,14 @@ import (
 // ValueReaders contains all of the object readers that are needed to
 // decode any type of Starlark value object.
 type ValueReaders[TReference any] struct {
-	CompiledProgramFunctions model_parser.MessageObjectReader[TReference, []*model_starlark_pb.CompiledProgram_FunctionEntry]
-	Dict                     model_parser.MessageObjectReader[TReference, []*model_starlark_pb.Dict_Entry]
-	List                     model_parser.MessageObjectReader[TReference, []*model_starlark_pb.List_Element]
-	PackageGroupOverrides    model_parser.MessageObjectReader[TReference, *model_starlark_pb.PackageGroup_Subpackages_Overrides]
+	CompiledProgramFunctions model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.CompiledProgram_FunctionEntryView]]
+	PackageGroupOverrides    model_parser.MessageObjectReader[TReference, model_starlark_pb.PackageGroup_Subpackages_OverridesView]
+
+	// Readers of lists and dicts that return views. These are used
+	// by values that are backed by storage, so that lists and
+	// dicts can be accessed without unmarshaling them.
+	ListView model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.List_ElementView]]
+	DictView model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.Dict_EntryView]]
 
 	// FileReader is used to read the contents of strings that are
 	// too large to be stored inline.
@@ -80,7 +85,7 @@ func getValueDecodingOptions[TReference any](thread *eval.Thread) (*ValueDecodin
 // currentIdentifier is set if the value is assigned to a global, which
 // is needed to decode values that track their own name, such as rules
 // and providers.
-func DecodeValue[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, value model_core.Message[*model_starlark_pb.Value, TReference], currentIdentifier *pg_label.CanonicalStarlarkIdentifier) (eval.Value, error) {
+func DecodeValue[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, value model_core.Message[model_starlark_pb.ValueView, TReference], currentIdentifier *pg_label.CanonicalStarlarkIdentifier) (eval.Value, error) {
 	switch value.Message.WhichKind() {
 	case model_starlark_pb.Value_None_case:
 		return eval.None, nil
@@ -116,9 +121,9 @@ func DecodeValue[TReference object.BasicReference, TMetadata model_core.Referenc
 	case model_starlark_pb.Value_Tuple_case:
 		// Tuples are stored inline, so there is no need to defer
 		// decoding of their elements.
-		tupleElements := value.Message.GetTuple().GetElements()
-		elements := make([]eval.Value, 0, len(tupleElements))
-		for i, element := range tupleElements {
+		encodedElements := value.Message.GetTuple().GetElements()
+		elements := make([]eval.Value, 0, encodedElements.Len())
+		for i, element := range encodedElements.All() {
 			decodedElement, err := DecodeValue[TReference, TMetadata](thread, model_core.Nested(value, element), nil)
 			if err != nil {
 				return nil, fmt.Errorf("at index %d: %w", i, err)
@@ -159,9 +164,10 @@ func DecodeValue[TReference object.BasicReference, TMetadata model_core.Referenc
 	case model_starlark_pb.Value_File_case:
 		return NewFile[TReference, TMetadata](model_core.Nested(value, value.Message.GetFile())), nil
 	case model_starlark_pb.Value_Label_case:
-		resolvedLabel, err := pg_label.NewResolvedLabel(value.Message.GetLabel())
+		label := value.Message.GetLabel()
+		resolvedLabel, err := pg_label.NewResolvedLabel(label)
 		if err != nil {
-			return nil, fmt.Errorf("invalid label %#v: %w", value.Message.GetLabel(), err)
+			return nil, fmt.Errorf("invalid label %#v: %w", label, err)
 		}
 		options, err := getValueDecodingOptions[TReference](thread)
 		if err != nil {
@@ -176,14 +182,153 @@ func DecodeValue[TReference object.BasicReference, TMetadata model_core.Referenc
 	case model_starlark_pb.Value_Struct_case:
 		return DecodeStruct[TReference, TMetadata](thread, model_core.Nested(value, value.Message.GetStruct()))
 	case model_starlark_pb.Value_TargetReference_case:
-		return decodeTargetReference[TReference, TMetadata](value, value.Message.GetTargetReference())
+		return decodeTargetReference[TReference, TMetadata](model_core.Nested(value, value.Message.GetTargetReference()))
 	case model_starlark_pb.Value_ToolchainType_case:
 		return decodeToolchainType[TReference, TMetadata](value.Message.GetToolchainType())
-	case 0:
+	case model_starlark_pb.Value_Aspect_case:
+		aspect := value.Message.GetAspect()
+		switch aspect.WhichKind() {
+		case model_starlark_pb.Aspect_Reference_case:
+			identifier, err := pg_label.NewCanonicalStarlarkIdentifier(aspect.GetReference())
+			if err != nil {
+				return nil, err
+			}
+			return NewAspect[TReference, TMetadata](&identifier, nil), nil
+		case model_starlark_pb.Aspect_Definition_case:
+			if currentIdentifier == nil {
+				return nil, errors.New("encoded aspect does not have a name")
+			}
+			return NewAspect(currentIdentifier, NewProtoAspectDefinition[TReference, TMetadata]()), nil
+		default:
+			return nil, errors.New("encoded aspect does not have a reference or definition")
+		}
+	case model_starlark_pb.Value_Attr_case:
+		attr := model_core.Nested(value, value.Message.GetAttr())
+		attrType, err := DecodeAttrType[TReference, TMetadata](attr)
+		if err != nil {
+			return nil, err
+		}
+
+		var defaultValue eval.Value
+		if d := attr.Message.GetDefault(); d.IsSet() {
+			// TODO: Should we also canonicalize?
+			defaultValue, err = DecodeValue[TReference, TMetadata](thread, model_core.Nested(attr, d), nil)
+			if err != nil {
+				return nil, err
+			}
+		}
+		return NewAttr[TReference, TMetadata](attrType, defaultValue, attr.Message.GetConfigurable()), nil
+	case model_starlark_pb.Value_ModuleExtension_case:
+		return NewModuleExtension(NewProtoModuleExtensionDefinition[TReference, TMetadata](
+			model_core.Nested(value, value.Message.GetModuleExtension()),
+		)), nil
+	case model_starlark_pb.Value_TagClass_case:
+		return NewTagClass(NewProtoTagClassDefinition[TReference, TMetadata](
+			model_core.Nested(value, value.Message.GetTagClass()),
+		)), nil
+	case model_starlark_pb.Value_Macro_case:
+		macro := value.Message.GetMacro()
+		switch macro.WhichKind() {
+		case model_starlark_pb.Macro_Reference_case:
+			identifier, err := pg_label.NewCanonicalStarlarkIdentifier(macro.GetReference())
+			if err != nil {
+				return nil, err
+			}
+			return NewMacro(&identifier, NewReloadingMacroDefinition[TReference, TMetadata](identifier)), nil
+		case model_starlark_pb.Macro_Definition_case:
+			if currentIdentifier == nil {
+				return nil, errors.New("encoded macro does not have a name")
+			}
+			return NewMacro(currentIdentifier, NewProtoMacroDefinition[TReference, TMetadata](
+				model_core.Nested(value, macro.GetDefinition()),
+			)), nil
+		default:
+			return nil, errors.New("encoded macro does not have a reference or definition")
+		}
+	case model_starlark_pb.Value_Provider_case:
+		return DecodeProvider[TReference, TMetadata](model_core.Nested(value, value.Message.GetProvider()))
+	case model_starlark_pb.Value_RepositoryRule_case:
+		repositoryRule := value.Message.GetRepositoryRule()
+		switch repositoryRule.WhichKind() {
+		case model_starlark_pb.RepositoryRule_Reference_case:
+			identifier, err := pg_label.NewCanonicalStarlarkIdentifier(repositoryRule.GetReference())
+			if err != nil {
+				return nil, err
+			}
+			return NewRepositoryRule(&identifier, NewReloadingRepositoryRuleDefinition[TReference, TMetadata](identifier)), nil
+		case model_starlark_pb.RepositoryRule_Definition_case:
+			if currentIdentifier == nil {
+				return nil, errors.New("encoded repository_rule does not have a name")
+			}
+			return NewRepositoryRule(currentIdentifier, NewProtoRepositoryRuleDefinition[TReference, TMetadata](
+				model_core.Nested(value, repositoryRule.GetDefinition()),
+			)), nil
+		default:
+			return nil, errors.New("encoded repository_rule does not have a reference or definition")
+		}
+	case model_starlark_pb.Value_Subrule_case:
+		subrule := value.Message.GetSubrule()
+		switch subrule.WhichKind() {
+		case model_starlark_pb.Subrule_Reference_case:
+			identifier, err := pg_label.NewCanonicalStarlarkIdentifier(subrule.GetReference())
+			if err != nil {
+				return nil, err
+			}
+			return NewSubrule[TReference, TMetadata](&identifier, nil), nil
+		case model_starlark_pb.Subrule_Definition_case:
+			if currentIdentifier == nil {
+				return nil, errors.New("encoded subrule does not have a name")
+			}
+			return NewSubrule(currentIdentifier, NewProtoSubruleDefinition[TReference, TMetadata]()), nil
+		default:
+			return nil, errors.New("encoded subrule does not have a reference or definition")
+		}
+	case model_starlark_pb.Value_Transition_case:
+		definition, err := DecodeTransitionDefinition[TReference, TMetadata](model_core.Nested(value, value.Message.GetTransition()))
+		if err != nil {
+			return nil, err
+		}
+		t := NewTransition(definition)
+		if currentIdentifier != nil {
+			t.AssignIdentifier(*currentIdentifier)
+		}
+		return t, nil
+	case model_starlark_pb.Value_Rule_case:
+		rule := value.Message.GetRule()
+		switch rule.WhichKind() {
+		case model_starlark_pb.Rule_Reference_case:
+			identifier, err := pg_label.NewCanonicalStarlarkIdentifier(rule.GetReference())
+			if err != nil {
+				return nil, err
+			}
+			return NewRule(&identifier, NewReloadingRuleDefinition[TReference, TMetadata](identifier)), nil
+		case model_starlark_pb.Rule_Definition_case:
+			if currentIdentifier == nil {
+				return nil, errors.New("encoded rule does not have a name")
+			}
+			return NewRule(currentIdentifier, NewProtoRuleDefinition[TReference, TMetadata](
+				model_core.Nested(value, rule.GetDefinition()),
+			)), nil
+		default:
+			return nil, errors.New("encoded rule does not have a reference or definition")
+		}
+	case model_starlark_pb.Value_Function_case:
+		return DecodeFunction[TReference, TMetadata](model_core.Nested(value, value.Message.GetFunction())), nil
+	case model_starlark_pb.Value_Kind_not_set_case:
 		return nil, errors.New("value has no kind")
 	default:
-		return decodeFunctionValue[TReference, TMetadata](thread, value, currentIdentifier)
+		return nil, errors.New("unknown value kind")
 	}
+}
+
+// encodeStoredValue re-encodes a value that is backed by storage, by
+// copying the original message as is.
+func encodeStoredValue[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](value model_core.Message[model_starlark_pb.ValueView, TReference], options *ValueEncodingOptions[TReference, TMetadata]) EncodedValue[TMetadata] {
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	return model_core.NewPatchedMessage(
+		model_core.EmbedView(patcher, value, model_core.NewExistingObjectMetadataCreator(value.OutgoingReferences, options.ObjectCapturer)),
+		patcher,
+	)
 }
 
 // storedSequence contains the state shared by lists and sets that are
@@ -191,8 +336,8 @@ func DecodeValue[TReference object.BasicReference, TMetadata model_core.Referenc
 // parents contain the number of elements contained within, meaning
 // that the length can be computed by only looking at the root.
 type storedSequence[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
-	value    model_core.Message[*model_starlark_pb.Value, TReference]
-	elements model_core.Message[[]*model_starlark_pb.List_Element, TReference]
+	value    model_core.Message[model_starlark_pb.ValueView, TReference]
+	elements model_core.Message[protorecord.Repeated[model_starlark_pb.List_ElementView], TReference]
 
 	// Length of the sequence, or -1 if not computed yet.
 	length int
@@ -206,15 +351,12 @@ func (s *storedSequence[TReference, TMetadata]) Truth(t *eval.Thread) (bool, err
 func (s *storedSequence[TReference, TMetadata]) Len(*eval.Thread) (int, error) {
 	if s.length < 0 {
 		count := uint64(0)
-		for _, element := range s.elements.Message {
+		for element := range s.elements.Message.Values() {
 			switch element.WhichLevel() {
 			case model_starlark_pb.List_Element_Leaf_case:
 				count++
 			case model_starlark_pb.List_Element_Parent_case:
-				count += element.GetParent().GetCount()
-				if count < element.GetParent().GetCount() {
-					count = math.MaxUint64
-				}
+				count = addListElementCounts(count, element.GetParent().GetCount())
 			default:
 				return 0, errors.New("invalid list element level")
 			}
@@ -235,7 +377,7 @@ func (s *storedSequence[TReference, TMetadata]) Iterate(t *eval.Thread, errOut *
 			return
 		}
 		var errIter error
-		for element := range AllListLeafElements(t.Context(), options.Readers.List, s.elements, &errIter) {
+		for element := range AllListLeafElements(t.Context(), options.Readers.ListView, s.elements, &errIter) {
 			decodedElement, err := DecodeValue[TReference, TMetadata](t, element, nil)
 			if err != nil {
 				*errOut = err
@@ -251,8 +393,10 @@ func (s *storedSequence[TReference, TMetadata]) Iterate(t *eval.Thread, errOut *
 	}
 }
 
-func (s *storedSequence[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
-	return model_core.Patch(options.ObjectCapturer, s.value), nil
+// EncodeValue returns the original message of the list or set, so
+// that it doesn't need to be stored once more.
+func (s *storedSequence[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
+	return encodeStoredValue(s.value, options), nil
 }
 
 // storedList is an immutable list that is backed by storage.
@@ -297,7 +441,7 @@ func (l *storedList[TReference, TMetadata]) Index(t *eval.Thread, i int) (eval.V
 	elements := l.elements
 descend:
 	for {
-		for _, element := range elements.Message {
+		for element := range elements.Message.Values() {
 			switch element.WhichLevel() {
 			case model_starlark_pb.List_Element_Leaf_case:
 				if remaining == 0 {
@@ -305,14 +449,16 @@ descend:
 				}
 				remaining--
 			case model_starlark_pb.List_Element_Parent_case:
-				if remaining < element.GetParent().GetCount() {
-					elements, err = model_parser.Dereference(t.Context(), options.Readers.List, model_core.Nested(elements, element.GetParent().GetReference()))
+				parent := element.GetParent()
+				if count := parent.GetCount(); remaining < count {
+					elements, err = model_parser.Dereference(t.Context(), options.Readers.ListView, model_core.Nested(elements, parent.GetReference()))
 					if err != nil {
 						return nil, err
 					}
 					continue descend
+				} else {
+					remaining -= count
 				}
-				remaining -= element.GetParent().GetCount()
 			default:
 				return nil, errors.New("invalid list element level")
 			}
@@ -392,7 +538,7 @@ func (s *storedSet[TReference, TMetadata]) getIndex(t *eval.Thread) (eval.Set, e
 }
 
 func (s *storedSet[TReference, TMetadata]) Repr(t *eval.Thread, p *eval.Printer) error {
-	if len(s.elements.Message) == 0 {
+	if s.elements.Message.IsEmpty() {
 		p.WriteString("set()")
 		return nil
 	}
@@ -451,8 +597,8 @@ func (*storedSet[TReference, TMetadata]) Clear(*eval.Thread) error {
 type storedDict[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
 	eval.DictMarker
 
-	value model_core.Message[*model_starlark_pb.Value, TReference]
-	dict  model_core.Message[*model_starlark_pb.Dict, TReference]
+	value model_core.Message[model_starlark_pb.ValueView, TReference]
+	dict  model_core.Message[model_starlark_pb.DictView, TReference]
 
 	// In-memory copy of the dict, constructed on first use. It is
 	// never exposed, so it is not mutated.
@@ -464,7 +610,7 @@ var _ eval.Dict = (*storedDict[object.LocalReference, model_core.NoopReferenceMe
 func (*storedDict[TReference, TMetadata]) Type() string { return "dict" }
 
 func (d *storedDict[TReference, TMetadata]) Truth(*eval.Thread) (bool, error) {
-	return len(d.dict.Message.GetEntries()) > 0, nil
+	return !d.dict.Message.GetEntries().IsEmpty(), nil
 }
 
 func (d *storedDict[TReference, TMetadata]) getIndex(t *eval.Thread) (eval.Dict, error) {
@@ -508,7 +654,7 @@ func (d *storedDict[TReference, TMetadata]) Items(t *eval.Thread, errOut *error)
 			return
 		}
 		var errIter error
-		for key, value := range AllDictLeafEntries(t.Context(), options.Readers.Dict, d.dict, &errIter) {
+		for key, value := range AllDictLeafEntries(t.Context(), options.Readers.DictView, d.dict, &errIter) {
 			decodedKey, err := DecodeValue[TReference, TMetadata](t, key, nil)
 			if err != nil {
 				*errOut = fmt.Errorf("in key: %w", err)
@@ -571,8 +717,10 @@ func (d *storedDict[TReference, TMetadata]) CompareSameType(t *eval.Thread, op s
 	return index.(eval.Comparable).CompareSameType(t, op, y, depth)
 }
 
-func (d *storedDict[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
-	return model_core.Patch(options.ObjectCapturer, d.value), nil
+// EncodeValue returns the original message of the dict, so that it
+// doesn't need to be stored once more.
+func (d *storedDict[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
+	return encodeStoredValue(d.value, options), nil
 }
 
 func (*storedDict[TReference, TMetadata]) SetKey(*eval.Thread, eval.Value, eval.Value) error {

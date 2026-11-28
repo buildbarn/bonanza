@@ -8,12 +8,11 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 )
 
-func (baseComputer[TReference, TMetadata]) ComputeRegisteredFetchPlatformValue(ctx context.Context, key *model_analysis_pb.RegisteredFetchPlatform_Key, e RegisteredFetchPlatformEnvironment[TReference, TMetadata]) (PatchedRegisteredFetchPlatformValue[TMetadata], error) {
-	buildSpecification := e.GetBuildSpecificationValue(&model_analysis_pb.BuildSpecification_Key{})
+func (baseComputer[TReference, TMetadata]) ComputeRegisteredFetchPlatformValue(ctx context.Context, key model_analysis_pb.RegisteredFetchPlatform_KeyView, e RegisteredFetchPlatformEnvironment[TReference, TMetadata]) (PatchedRegisteredFetchPlatformValue[TMetadata], error) {
+	buildSpecification := e.GetBuildSpecificationValue(&model_analysis_pb.BuildSpecification_KeyBuilder{})
 	if !buildSpecification.IsSet() {
 		return PatchedRegisteredFetchPlatformValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.RegisteredFetchPlatform_Value_builder{
-		FetchPlatformPkixPublicKey: buildSpecification.Message.GetFetchPlatformPkixPublicKey(),
-	}.Build()), nil
+	return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.RegisteredFetchPlatform_ValueBuilder{}).
+		SetFetchPlatformPkixPublicKey(buildSpecification.Message.GetFetchPlatformPkixPublicKey())), nil
 }

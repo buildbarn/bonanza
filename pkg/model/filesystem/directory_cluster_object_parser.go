@@ -5,6 +5,7 @@ import (
 	"iter"
 	"unique"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
@@ -36,7 +37,7 @@ type DirectoryCluster struct {
 // Directory contained in a DirectoryCluster.
 type Directory struct {
 	// The top level of the directory's B-tree.
-	Entries []*model_filesystem_pb.DirectoryEntry
+	Entries protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]
 
 	// For each of the entries in the directory, the index at which
 	// the contents of the subdirectory are stored in the
@@ -58,7 +59,7 @@ func (*directoryClusterObjectParser[TReference]) ParseObject(in model_core.Messa
 	if len(decodingParameters) > 0 {
 		return model_core.Message[DirectoryCluster, TReference]{}, status.Error(codes.InvalidArgument, "Unexpected decoding parameters")
 	}
-	entries, err := model_format.NewProtoList[model_filesystem_pb.DirectoryEntry]().Unmarshal(in.Message)
+	entries, err := model_format.NewProtoList[model_filesystem_pb.DirectoryEntryView]().Unmarshal(in.Message, in.OutgoingReferences.GetDegree())
 	if err != nil {
 		return model_core.Message[DirectoryCluster, TReference]{}, err
 	}
@@ -72,11 +73,11 @@ func (*directoryClusterObjectParser[TReference]) ParseObject(in model_core.Messa
 // addDirectory recursively visits all directories contained in the
 // object and stores them in a list. This allows the caller to address
 // each directory separately.
-func (c *DirectoryCluster) addDirectory(entries []*model_filesystem_pb.DirectoryEntry) error {
+func (c *DirectoryCluster) addDirectory(entries protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]) error {
 	directoryIndex := len(c.Directories)
 	c.Directories = append(c.Directories, Directory{Entries: entries})
-	childDirectoryIndices := make([]int, 0, len(entries))
-	for _, entry := range entries {
+	childDirectoryIndices := make([]int, 0, entries.Len())
+	for entry := range entries.Values() {
 		switch entry.WhichLevel() {
 		case model_filesystem_pb.DirectoryEntry_Parent_case, model_filesystem_pb.DirectoryEntry_Node_case:
 			childDirectoryIndices = append(childDirectoryIndices, -1)
@@ -114,7 +115,7 @@ type DirectoryClusterLocation struct {
 }
 
 // GetDirectory returns the directory stored at the location.
-func (l *DirectoryClusterLocation) GetDirectory() model_core.Message[[]*model_filesystem_pb.DirectoryEntry, object.LocalReference] {
+func (l *DirectoryClusterLocation) GetDirectory() model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], object.LocalReference] {
 	return model_core.Nested(l.Cluster, l.Cluster.Message.Directories[l.Index].Entries)
 }
 
@@ -135,18 +136,24 @@ type DirectoryClusterNode struct {
 }
 
 // GetNode returns the node that is stored at the location.
-func (n *DirectoryClusterNode) GetNode() model_core.Message[*model_filesystem_pb.DirectoryEntry_Node, object.LocalReference] {
+func (n *DirectoryClusterNode) GetNode() model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, object.LocalReference] {
 	d := n.Location.GetDirectory()
-	return model_core.Nested(d, d.Message[n.EntryIndex].GetNode())
+	return model_core.Nested(d, d.Message.At(n.EntryIndex).GetNode())
 }
 
 func clusterDirectoryTree(reader model_parser.MessageObjectReader[object.LocalReference, DirectoryCluster]) directoryTree[DirectoryClusterLocation] {
 	return directoryTree[DirectoryClusterLocation]{
-		getEntries: func(location DirectoryClusterLocation) []*model_filesystem_pb.DirectoryEntry {
-			return location.Cluster.Message.Directories[location.Index].Entries
+		entriesCount: func(location DirectoryClusterLocation) int {
+			return location.Cluster.Message.Directories[location.Index].Entries.Len()
 		},
-		descend: func(ctx context.Context, location DirectoryClusterLocation, parent *model_filesystem_pb.DirectoryEntry_Parent) (DirectoryClusterLocation, error) {
-			reference, err := model_core.FlattenDecodableReference(model_core.Nested(location.Cluster, parent.GetReference()))
+		entryInfo: func(location DirectoryClusterLocation, index int) (directoryEntryInfo, error) {
+			return getDirectoryEntryViewInfo(location.Cluster.Message.Directories[location.Index].Entries.At(index))
+		},
+		descend: func(ctx context.Context, location DirectoryClusterLocation, index int) (DirectoryClusterLocation, error) {
+			reference, err := model_core.FlattenDecodableReference(model_core.Nested(
+				location.Cluster,
+				location.Cluster.Message.Directories[location.Index].Entries.At(index).GetParent().GetReference(),
+			))
 			if err != nil {
 				return DirectoryClusterLocation{}, err
 			}

@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_command "bonanza.build/pkg/model/command"
 	model_core "bonanza.build/pkg/model/core"
@@ -39,7 +40,6 @@ import (
 
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/semaphore"
-	"google.golang.org/protobuf/proto"
 )
 
 // ruleTargetAnalysis holds the state that is used while analyzing a
@@ -56,9 +56,9 @@ type ruleTargetAnalysis[TReference object.BasicReference, TMetadata model_core.R
 	analysisEncoders       *Encoders[TReference]
 	targetLabel            label.CanonicalLabel
 	ruleIdentifier         label.CanonicalStarlarkIdentifier
-	ruleDefinition         model_core.Message[*model_starlark_pb.Rule_Definition, TReference]
-	ruleTarget             model_core.Message[*model_starlark_pb.RuleTarget, TReference]
-	configurationReference model_core.Message[*model_core_pb.DecodableReference, TReference]
+	ruleDefinition         model_core.Message[model_starlark_pb.Rule_DefinitionView, TReference]
+	ruleTarget             model_core.Message[model_starlark_pb.RuleTargetView, TReference]
+	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference]
 	outputRegistrar        *targetOutputRegistrar[TReference, TMetadata]
 
 	missingDependencies bool
@@ -72,16 +72,16 @@ type ruleTargetAnalysis[TReference object.BasicReference, TMetadata model_core.R
 	// If set, aspects that are being applied to the rule target,
 	// and need to be propagated to the targets referenced by its
 	// label attrs, keyed by attr name.
-	propagatedAspects func(attrName string) model_core.Message[[]*model_starlark_pb.AppliedAspect, TReference]
+	propagatedAspects func(attrName string) model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference]
 	outputsValues     map[string]any
 	splitAttrValues   map[string]any
 }
 
 // getPropagatedAspects returns the aspects that need to be applied to
 // the targets referenced by a label attr of the rule.
-func (a *ruleTargetAnalysis[TReference, TMetadata]) getPropagatedAspects(attrName string) model_core.Message[[]*model_starlark_pb.AppliedAspect, TReference] {
+func (a *ruleTargetAnalysis[TReference, TMetadata]) getPropagatedAspects(attrName string) model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference] {
 	if a.propagatedAspects == nil {
-		return model_core.NewSimpleMessage[TReference]([]*model_starlark_pb.AppliedAspect(nil))
+		return model_core.NewSimpleMessage[TReference](protorecord.Repeated[model_starlark_pb.AppliedAspectView]{})
 	}
 	return a.propagatedAspects(attrName)
 }
@@ -91,7 +91,7 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) getPropagatedAspects(attrNam
 // values are taken from the attrs of the rule target with the same
 // names as the public attrs of the aspect.
 func (a *ruleTargetAnalysis[TReference, TMetadata]) getAspectParameters(
-	aspect model_core.Message[*model_analysis_pb.LabelAttrAspects_Value_Aspect, TReference],
+	aspect model_core.Message[model_analysis_pb.LabelAttrAspects_Value_AspectView, TReference],
 	valueEncodingOptions *model_starlark.ValueEncodingOptions[TReference, TMetadata],
 ) (*model_core.Decodable[model_core.CreatedObject[TMetadata]], error) {
 	return encodeAspectParameters(
@@ -100,7 +100,7 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) getAspectParameters(
 		a.analysisEncoders.Encoder,
 		valueEncodingOptions,
 		aspect,
-		func(publicAttr *model_starlark_pb.NamedAttr) (eval.Value, error) {
+		func(publicAttr model_starlark_pb.NamedAttrView) (eval.Value, error) {
 			attrValue, ok := a.attrValues[publicAttr.GetName()]
 			if !ok {
 				return nil, fmt.Errorf("aspect %#v requires rule %#v to have attr %#v", aspect.Message.GetIdentifier(), a.ruleIdentifier.String(), publicAttr.GetName())
@@ -119,7 +119,7 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) getAspectParameters(
 // aspects that are propagated along the attr, followed by the aspects
 // listed in attr.label(aspects = ...). Aspects that occur multiple
 // times with identical parameters are only applied once.
-func (a *ruleTargetAnalysis[TReference, TMetadata]) getLabelAttrAspects(namedAttr *model_starlark_pb.NamedAttr) (model_core.Message[[]*model_starlark_pb.AppliedAspect, TReference], error) {
+func (a *ruleTargetAnalysis[TReference, TMetadata]) getLabelAttrAspects(namedAttr model_starlark_pb.NamedAttrView) (model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference], error) {
 	propagatedAspects := a.getPropagatedAspects(namedAttr.GetName())
 	labelOptions, _, _ := getLabelAttrOptions(namedAttr.GetAttr())
 	attrAspectIdentifiers := labelOptions.GetAspects()
@@ -128,48 +128,48 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) getLabelAttrAspects(namedAtt
 	}
 
 	e := a.environment
-	labelAttrAspects := e.GetLabelAttrAspectsValue(model_analysis_pb.LabelAttrAspects_Key_builder{
-		AspectIdentifiers: attrAspectIdentifiers,
-	}.Build())
+	labelAttrAspects := e.GetLabelAttrAspectsValue((&model_analysis_pb.LabelAttrAspects_KeyBuilder{}).
+		SetAspectIdentifiers(attrAspectIdentifiers))
 	valueEncodingOptionsFactory, err := a.computer.newValueEncodingOptionsFactory(e, a.starlarkValueEncoders)
 	if err != nil {
-		return model_core.Message[[]*model_starlark_pb.AppliedAspect, TReference]{}, err
+		return model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference]{}, err
 	}
 	if !labelAttrAspects.IsSet() {
-		return model_core.Message[[]*model_starlark_pb.AppliedAspect, TReference]{}, evaluation.ErrMissingDependency
+		return model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference]{}, evaluation.ErrMissingDependency
 	}
 
 	// Compute the parameters of the aspects listed by the attr.
 	valueEncodingOptions := valueEncodingOptionsFactory.newValueEncodingOptions(a.context, nil)
-	attrAspects := labelAttrAspects.Message.GetAspects()
-	attrAspectParameters := make([]*model_core.Decodable[model_core.CreatedObject[TMetadata]], 0, len(attrAspects))
-	for _, aspect := range attrAspects {
+	attrAspectParameters := make([]*model_core.Decodable[model_core.CreatedObject[TMetadata]], 0, labelAttrAspects.Message.GetAspects().Len())
+	for aspect := range labelAttrAspects.Message.GetAspects().Values() {
 		parameters, err := a.getAspectParameters(model_core.Nested(labelAttrAspects, aspect), valueEncodingOptions)
 		if err != nil {
-			return model_core.Message[[]*model_starlark_pb.AppliedAspect, TReference]{}, err
+			return model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference]{}, err
 		}
 		attrAspectParameters = append(attrAspectParameters, parameters)
 	}
 
-	patchedAspects, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) ([]*model_starlark_pb.AppliedAspect, error) {
-		aspects := model_core.PatchList(e, propagatedAspects).Merge(patcher)
-		for i, aspect := range attrAspects {
-			appliedAspect := model_starlark_pb.AppliedAspect_builder{
-				Identifier: aspect.GetIdentifier(),
-			}.Build()
-			if parameters := attrAspectParameters[i]; parameters != nil {
-				reference, err := patcher.CaptureAndAddDecodableReference(a.context, *parameters, e)
-				if err != nil {
-					return nil, err
-				}
-				appliedAspect.SetParameters(reference)
-			}
-			aspects = append(aspects, appliedAspect)
+	patchedAspects, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (protorecord.Built[protorecord.Repeated[model_starlark_pb.AppliedAspectView]], error) {
+		aspects := make([]protorecord.Built[model_starlark_pb.AppliedAspectView], 0, propagatedAspects.Message.Len()+len(attrAspectParameters))
+		createMetadata := model_core.NewExistingObjectMetadataCreator(propagatedAspects.OutgoingReferences, e)
+		for aspect := range propagatedAspects.Message.Values() {
+			aspects = append(aspects, model_core.EmbedView(patcher, model_core.Nested(propagatedAspects, aspect), createMetadata))
 		}
-		return aspects, nil
+		for i, aspect := range labelAttrAspects.Message.GetAspects().All() {
+			appliedAspect := (&model_starlark_pb.AppliedAspectBuilder{}).SetIdentifier(aspect.GetIdentifier())
+			if parameters := attrAspectParameters[i]; parameters != nil {
+				captured, err := parameters.Value.Capture(a.context, e)
+				if err != nil {
+					return protorecord.Built[protorecord.Repeated[model_starlark_pb.AppliedAspectView]]{}, err
+				}
+				appliedAspect.SetParameters(patcher.AddDecodableReference(model_core.CopyDecodable(*parameters, captured)).Build())
+			}
+			aspects = append(aspects, appliedAspect.Build())
+		}
+		return protorecord.BuildList(aspects), nil
 	})
 	if err != nil {
-		return model_core.Message[[]*model_starlark_pb.AppliedAspect, TReference]{}, err
+		return model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference]{}, err
 	}
 	aspects := model_core.Unpatch(e, patchedAspects).Decay()
 
@@ -179,14 +179,14 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) getLabelAttrAspects(namedAtt
 		hasParameters bool
 		parameters    model_core.Decodable[TReference]
 	}
-	seenAspects := make(map[string]seenAspect, len(aspects.Message))
-	deduplicatedAspects := make([]*model_starlark_pb.AppliedAspect, 0, len(aspects.Message))
-	for _, aspect := range aspects.Message {
+	seenAspects := make(map[string]seenAspect, aspects.Message.Len())
+	deduplicatedAspects := make([]model_starlark_pb.AppliedAspectView, 0, aspects.Message.Len())
+	for _, aspect := range aspects.Message.All() {
 		var current seenAspect
-		if aspect.GetParameters() != nil {
-			parameters, err := model_core.FlattenDecodableReference(model_core.Nested(aspects, aspect.GetParameters()))
+		if aspectParameters := aspect.GetParameters(); aspectParameters.IsSet() {
+			parameters, err := model_core.FlattenDecodableReference(model_core.Nested(aspects, aspectParameters))
 			if err != nil {
-				return model_core.Message[[]*model_starlark_pb.AppliedAspect, TReference]{}, fmt.Errorf("invalid parameters of aspect %#v: %w", aspect.GetIdentifier(), err)
+				return model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference]{}, fmt.Errorf("invalid parameters of aspect %#v: %w", aspect.GetIdentifier(), err)
 			}
 			current = seenAspect{hasParameters: true, parameters: parameters}
 		}
@@ -195,28 +195,29 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) getLabelAttrAspects(namedAtt
 				(current.hasParameters &&
 					(previous.parameters.Value.GetLocalReference() != current.parameters.Value.GetLocalReference() ||
 						!bytes.Equal(previous.parameters.GetDecodingParameters(), current.parameters.GetDecodingParameters()))) {
-				return model_core.Message[[]*model_starlark_pb.AppliedAspect, TReference]{}, fmt.Errorf("aspect %#v is applied multiple times with different parameters", aspect.GetIdentifier())
+				return model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference]{}, fmt.Errorf("aspect %#v is applied multiple times with different parameters", aspect.GetIdentifier())
 			}
 			continue
 		}
 		seenAspects[aspect.GetIdentifier()] = current
 		deduplicatedAspects = append(deduplicatedAspects, aspect)
 	}
-	return model_core.Nested(aspects, deduplicatedAspects), nil
+	return model_core.Nested(aspects, protorecord.NewRepeatedFromSlice(deduplicatedAspects)), nil
 }
 
 // attrs iterates over all attrs of the rule, providing the value of the
 // attr in the rule target if the attr is public.
-func (a *ruleTargetAnalysis[TReference, TMetadata]) attrs() iter.Seq2[*model_starlark_pb.NamedAttr, model_core.Message[*model_starlark_pb.RuleTarget_PublicAttrValue, TReference]] {
-	return func(yield func(*model_starlark_pb.NamedAttr, model_core.Message[*model_starlark_pb.RuleTarget_PublicAttrValue, TReference]) bool) {
+func (a *ruleTargetAnalysis[TReference, TMetadata]) attrs() iter.Seq2[model_starlark_pb.NamedAttrView, model_core.Message[model_starlark_pb.RuleTarget_PublicAttrValueView, TReference]] {
+	return func(yield func(model_starlark_pb.NamedAttrView, model_core.Message[model_starlark_pb.RuleTarget_PublicAttrValueView, TReference]) bool) {
 		// The number of public attr values has already been
 		// validated by getConfigurationFreeAttrValues().
 		publicAttrValues := a.ruleTarget.Message.GetPublicAttrValues()
-		for _, namedAttr := range a.ruleDefinition.Message.GetAttrs() {
-			var publicAttrValue *model_starlark_pb.RuleTarget_PublicAttrValue
+		publicAttrValuesIndex := 0
+		for namedAttr := range a.ruleDefinition.Message.GetAttrs().Values() {
+			var publicAttrValue model_starlark_pb.RuleTarget_PublicAttrValueView
 			if !strings.HasPrefix(namedAttr.GetName(), "_") {
-				publicAttrValue = publicAttrValues[0]
-				publicAttrValues = publicAttrValues[1:]
+				publicAttrValue = publicAttrValues.At(publicAttrValuesIndex)
+				publicAttrValuesIndex++
 			}
 			if !yield(namedAttr, model_core.Nested(a.ruleTarget, publicAttrValue)) {
 				return
@@ -258,9 +259,9 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) configureNonLabelAttrs() err
 
 		var attrValueBuilder model_starlark.AttrValueBuilder
 		var attrOutputs []eval.Value
-		for _, valuePart := range valueParts.Message {
+		for _, valuePart := range valueParts {
 			decodedPart, err := model_starlark.DecodeAttrValuePart[TReference, TMetadata](
-				thread, model_core.Nested(valueParts, valuePart),
+				thread, valuePart,
 				a.starlarkValueEncoders.newValueDecodingOptions(func(resolvedLabel label.ResolvedLabel) (eval.Value, error) {
 					switch namedAttr.GetAttr().WhichType() {
 					case model_starlark_pb.Attr_Output_case, model_starlark_pb.Attr_OutputList_case:
@@ -360,15 +361,15 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) getFeatures() (model_starlar
 		return model_starlark.FeatureSet{}, fmt.Errorf("build setting %s: %w", commandLineOptionFeaturesLabel, err)
 	}
 	commandLineFeaturesList := commandLineFeaturesValue.Message.GetList()
-	if commandLineFeaturesList == nil {
+	if !commandLineFeaturesList.IsSet() {
 		return model_starlark.FeatureSet{}, fmt.Errorf("value of build setting %s is not a list", commandLineOptionFeaturesLabel)
 	}
 	var commandLineFeatures []string
 	var errIter error
 	for element := range model_starlark.AllListLeafElements(
 		a.context,
-		valueReaders.List,
-		model_core.Nested(commandLineFeaturesValue, commandLineFeaturesList.GetElements()),
+		valueReaders.ListView,
+		model_core.Nested(commandLineFeaturesValue, commandLineFeaturesValue.Message.GetList().GetElements()),
 		&errIter,
 	) {
 		feature, ok, err := model_starlark.GetString(a.context, valueReaders.FileReader, element, maximumLargeStringSizeBytes)
@@ -401,8 +402,8 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) getFeatures() (model_starlar
 //
 // usageLabelAttrs is empty if ConfiguredRuleUsage was not needed.
 func (a *ruleTargetAnalysis[TReference, TMetadata]) configureLabelAttrs(
-	ruleLabelAttrs model_core.Message[[]*model_analysis_pb.IndexedConfiguredLabelAttr, TReference],
-	usageLabelAttrs model_core.Message[[]*model_analysis_pb.IndexedConfiguredLabelAttr, TReference],
+	ruleLabelAttrs model_core.Message[protorecord.Repeated[model_analysis_pb.IndexedConfiguredLabelAttrView], TReference],
+	usageLabelAttrs model_core.Message[protorecord.Repeated[model_analysis_pb.IndexedConfiguredLabelAttrView], TReference],
 	execGroupPlatformLabels map[string]string,
 ) error {
 	ruleLabelAttrsCursor := newIndexedConfiguredLabelAttrCursor(ruleLabelAttrs)
@@ -415,7 +416,7 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) configureLabelAttrs(
 		if !isLabelAttr {
 			continue
 		}
-		if labelOptions == nil {
+		if !labelOptions.IsSet() {
 			return fmt.Errorf("attr %#v does not have label options", namedAttr.GetName())
 		}
 		usageLabelAttr, hasUsageLabelAttr, err := usageLabelAttrsCursor.get(attrIndex)
@@ -446,7 +447,7 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) configureLabelAttrs(
 			// are explicitly set by this target. User defined
 			// transitions get access to all non-label attr
 			// values.
-			patchedTransition, mayHaveMultipleConfigurations, err := a.computer.performTransition(
+			transitionResult, mayHaveMultipleConfigurations, err := a.computer.performTransition(
 				a.context,
 				a.environment,
 				a.analysisEncoders,
@@ -464,7 +465,7 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) configureLabelAttrs(
 				return fmt.Errorf("attr %#v: %w", namedAttr.GetName(), err)
 			}
 			configuration = newLabelAttrConfigurationFromTransition(
-				model_core.Unpatch(a.environment, patchedTransition).Decay(),
+				transitionResult,
 				mayHaveMultipleConfigurations,
 			)
 		}
@@ -486,9 +487,9 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) configureLabelAttrs(
 // the corresponding values of ctx.executable, ctx.file, ctx.files and
 // ctx.split_attr.
 func (a *ruleTargetAnalysis[TReference, TMetadata]) configureLabelAttr(
-	namedAttr *model_starlark_pb.NamedAttr,
+	namedAttr model_starlark_pb.NamedAttrView,
 	isScalar bool,
-	publicAttrValue model_core.Message[*model_starlark_pb.RuleTarget_PublicAttrValue, TReference],
+	publicAttrValue model_core.Message[model_starlark_pb.RuleTarget_PublicAttrValueView, TReference],
 	configuration *labelAttrConfiguration[TReference],
 ) error {
 	filesCollector := a.files.newAttr(namedAttr)
@@ -516,7 +517,7 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) configureLabelAttr(
 		// a configuration.
 		valueParts, _, err := getAttrValueParts(
 			a.environment,
-			model_core.NewSimpleMessage[TReference]((*model_core_pb.DecodableReference)(nil)),
+			model_core.NewSimpleMessage[TReference](model_core_pb.DecodableReferenceView{}),
 			targetPackage,
 			model_core.Nested(a.ruleDefinition, namedAttr),
 			publicAttrValue,
@@ -528,9 +529,9 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) configureLabelAttr(
 			}
 			return err
 		}
-		for _, valuePart := range valueParts.Message {
+		for _, valuePart := range valueParts {
 			decodedPart, err := model_starlark.DecodeAttrValuePart[TReference, TMetadata](
-				thread, model_core.Nested(valueParts, valuePart),
+				thread, valuePart,
 				a.starlarkValueEncoders.newValueDecodingOptions(newUnconfiguredTargetReference[TReference, TMetadata]),
 			)
 			if err != nil {
@@ -544,7 +545,7 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) configureLabelAttr(
 		filesCollector.setConfigured()
 		if configuration.defaultValueLabelsResolved {
 			defaultValue := namedAttr.GetAttr().GetDefault()
-			if defaultValue == nil {
+			if !defaultValue.IsSet() {
 				return fmt.Errorf("missing value for mandatory attr %#v", namedAttr.GetName())
 			}
 			if err := setLabelAttrConfigurationDefaultValue(a.context, configuration, &a.starlarkValueEncoders.Readers, model_core.Nested(a.ruleDefinition, defaultValue)); err != nil {
@@ -553,17 +554,17 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) configureLabelAttr(
 		}
 		for i := range configuration.entries {
 			entry := &configuration.entries[i]
-			var valueParts model_core.Message[[]*model_starlark_pb.Value, TReference]
+			var valueParts []model_core.Message[model_starlark_pb.ValueView, TReference]
 			var usedDefaultValue bool
 			if configuration.defaultValueLabelsResolved {
 				// The attr is left at its default value,
 				// and all labels contained in it have
 				// already been resolved.
 				defaultValue := namedAttr.GetAttr().GetDefault()
-				if defaultValue == nil {
+				if !defaultValue.IsSet() {
 					return fmt.Errorf("missing value for mandatory attr %#v", namedAttr.GetName())
 				}
-				valueParts = model_core.Nested(a.ruleDefinition, []*model_starlark_pb.Value{defaultValue})
+				valueParts = []model_core.Message[model_starlark_pb.ValueView, TReference]{model_core.Nested(a.ruleDefinition, defaultValue)}
 				usedDefaultValue = true
 			} else {
 				var err error
@@ -606,9 +607,9 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) configureLabelAttr(
 				),
 			)
 			var splitAttrEntryBuilder model_starlark.AttrValueBuilder
-			for i, valuePart := range valueParts.Message {
+			for i, valuePart := range valueParts {
 				decodedPart, err := model_starlark.DecodeAttrValuePart[TReference, TMetadata](
-					thread, model_core.Nested(valueParts, valuePart),
+					thread, valuePart,
 					valueDecodingOptions,
 				)
 				if err != nil {
@@ -665,9 +666,9 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) configureLabelAttr(
 // that may be invoked by the rule implementation function. Doing this
 // eagerly prevents restarts of the implementation function when
 // subrules are invoked.
-func (a *ruleTargetAnalysis[TReference, TMetadata]) configureSubrules(configuredSubrules model_core.Message[[]*model_analysis_pb.ConfiguredSubrule, TReference]) (map[string]configuredSubrule[TReference], error) {
-	subrules := make(map[string]configuredSubrule[TReference], len(configuredSubrules.Message))
-	for _, configuredSubruleValue := range configuredSubrules.Message {
+func (a *ruleTargetAnalysis[TReference, TMetadata]) configureSubrules(configuredSubrules model_core.Message[protorecord.Repeated[model_analysis_pb.ConfiguredSubruleView], TReference]) (map[string]configuredSubrule[TReference], error) {
+	subrules := make(map[string]configuredSubrule[TReference], configuredSubrules.Message.Len())
+	for configuredSubruleValue := range configuredSubrules.Message.Values() {
 		subruleDefinition, err := getSubruleDefinition(a.environment, configuredSubruleValue.GetIdentifier())
 		if err != nil {
 			if errors.Is(err, evaluation.ErrMissingDependency) {
@@ -711,7 +712,7 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) prefetchToolchains(execGroup
 				if _, err := getProviderFromConfiguredTarget(
 					a.environment,
 					toolchainIdentifier,
-					model_core.Patch(a.environment, a.configurationReference),
+					a.configurationReference,
 					toolchainInfoProviderIdentifier,
 				); errors.Is(err, evaluation.ErrMissingDependency) {
 					a.missingDependencies = true
@@ -730,7 +731,7 @@ func registerSubruleInvoker[TReference object.BasicReference, TMetadata model_co
 	tc *targetContext[TReference, TMetadata],
 	permittedSubruleIdentifiers []string,
 	subrules map[string]configuredSubrule[TReference],
-	ruleImplementationWrappers model_core.Message[*model_analysis_pb.RuleImplementationWrappers_Value, TReference],
+	ruleImplementationWrappers model_core.Message[model_analysis_pb.RuleImplementationWrappers_ValueView, TReference],
 ) {
 	// Subrules may only invoke subrules that they declare
 	// themselves. Keep track of the stack of (sub)rules that are
@@ -773,7 +774,7 @@ func registerSubruleInvoker[TReference object.BasicReference, TMetadata model_co
 // returns the provider instances that it returned.
 func (a *ruleTargetAnalysis[TReference, TMetadata]) invokeImplementation(
 	rc *ruleContext[TReference, TMetadata],
-	ruleImplementationWrappers model_core.Message[*model_analysis_pb.RuleImplementationWrappers_Value, TReference],
+	ruleImplementationWrappers model_core.Message[model_analysis_pb.RuleImplementationWrappers_ValueView, TReference],
 ) ([]*model_starlark.Struct[TReference, TMetadata], error) {
 	// Instead of calling the implementation function directly, we
 	// call the rule implementation wrapper function, having both the
@@ -845,12 +846,12 @@ func (c *baseComputer[TReference, TMetadata]) configureRuleTargetAttrs(
 	analysisEncoders *Encoders[TReference],
 	targetLabel label.CanonicalLabel,
 	ruleIdentifier label.CanonicalStarlarkIdentifier,
-	ruleDefinition model_core.Message[*model_starlark_pb.Rule_Definition, TReference],
-	ruleTarget model_core.Message[*model_starlark_pb.RuleTarget, TReference],
-	configurationReference model_core.Message[*model_core_pb.DecodableReference, TReference],
+	ruleDefinition model_core.Message[model_starlark_pb.Rule_DefinitionView, TReference],
+	ruleTarget model_core.Message[model_starlark_pb.RuleTargetView, TReference],
+	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
 	outputRegistrar *targetOutputRegistrar[TReference, TMetadata],
-	propagatedAspects func(attrName string) model_core.Message[[]*model_starlark_pb.AppliedAspect, TReference],
-) (*ruleTargetAnalysis[TReference, TMetadata], model_core.Message[*model_analysis_pb.ConfiguredRule_Value, TReference], []targetContextExecGroupState, error) {
+	propagatedAspects func(attrName string) model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference],
+) (*ruleTargetAnalysis[TReference, TMetadata], model_core.Message[model_analysis_pb.ConfiguredRule_ValueView, TReference], []targetContextExecGroupState, error) {
 	attrValues, edgeTransitionAttrValues, err := getConfigurationFreeAttrValues[TReference, TMetadata](
 		thread,
 		starlarkValueEncoders,
@@ -859,7 +860,7 @@ func (c *baseComputer[TReference, TMetadata]) configureRuleTargetAttrs(
 		ruleDefinition,
 	)
 	if err != nil {
-		return nil, model_core.Message[*model_analysis_pb.ConfiguredRule_Value, TReference]{}, nil, err
+		return nil, model_core.Message[model_analysis_pb.ConfiguredRule_ValueView, TReference]{}, nil, err
 	}
 
 	a := &ruleTargetAnalysis[TReference, TMetadata]{
@@ -889,16 +890,15 @@ func (c *baseComputer[TReference, TMetadata]) configureRuleTargetAttrs(
 	// select(). These are all independent of each other, so
 	// request them at the same time.
 	missingConfiguredRuleUsage := false
-	var usageLabelAttrs model_core.Message[[]*model_analysis_pb.IndexedConfiguredLabelAttr, TReference]
+	var usageLabelAttrs model_core.Message[protorecord.Repeated[model_analysis_pb.IndexedConfiguredLabelAttrView], TReference]
 	if explicitPublicAttrIndices, needed := getConfiguredRuleUsageExplicitPublicAttrIndices(ruleDefinition.Message, ruleTarget.Message.GetPublicAttrValues()); needed {
 		patchedConfigurationReference := model_core.Patch(e, configurationReference)
 		configuredRuleUsage := e.GetConfiguredRuleUsageValue(
 			model_core.NewPatchedMessage(
-				model_analysis_pb.ConfiguredRuleUsage_Key_builder{
-					Identifier:                ruleIdentifier.String(),
-					ConfigurationReference:    patchedConfigurationReference.Message,
-					ExplicitPublicAttrIndices: explicitPublicAttrIndices,
-				}.Build(),
+				(&model_analysis_pb.ConfiguredRuleUsage_KeyBuilder{}).
+					SetIdentifier(ruleIdentifier.String()).
+					SetConfigurationReference(patchedConfigurationReference.Message).
+					SetExplicitPublicAttrIndices(explicitPublicAttrIndices),
 				patchedConfigurationReference.Patcher,
 			),
 		)
@@ -911,32 +911,29 @@ func (c *baseComputer[TReference, TMetadata]) configureRuleTargetAttrs(
 	patchedConfigurationReference := model_core.Patch(e, configurationReference)
 	configuredRule := e.GetConfiguredRuleValue(
 		model_core.NewPatchedMessage(
-			model_analysis_pb.ConfiguredRule_Key_builder{
-				Identifier:             ruleIdentifier.String(),
-				ConfigurationReference: patchedConfigurationReference.Message,
-			}.Build(),
+			(&model_analysis_pb.ConfiguredRule_KeyBuilder{}).
+				SetIdentifier(ruleIdentifier.String()).
+				SetConfigurationReference(patchedConfigurationReference.Message),
 			patchedConfigurationReference.Patcher,
 		),
 	)
 	if err := a.configureNonLabelAttrs(); err != nil {
-		return nil, model_core.Message[*model_analysis_pb.ConfiguredRule_Value, TReference]{}, nil, err
+		return nil, model_core.Message[model_analysis_pb.ConfiguredRule_ValueView, TReference]{}, nil, err
 	}
 	if missingConfiguredRuleUsage || !configuredRule.IsSet() || a.missingDependencies {
-		return nil, model_core.Message[*model_analysis_pb.ConfiguredRule_Value, TReference]{}, nil, evaluation.ErrMissingDependency
+		return nil, model_core.Message[model_analysis_pb.ConfiguredRule_ValueView, TReference]{}, nil, evaluation.ErrMissingDependency
 	}
 
 	execGroupPlatformLabels, err := getExecGroupPlatformLabels(ruleDefinition.Message, configuredRule)
 	if err != nil {
-		return nil, model_core.Message[*model_analysis_pb.ConfiguredRule_Value, TReference]{}, nil, err
+		return nil, model_core.Message[model_analysis_pb.ConfiguredRule_ValueView, TReference]{}, nil, err
 	}
-	configuredExecGroups := configuredRule.Message.GetExecGroups()
-	execGroups := make([]targetContextExecGroupState, 0, len(configuredExecGroups))
-	for _, execGroup := range configuredExecGroups {
-		toolchainIdentifiers := execGroup.GetToolchainIdentifiers()
+	execGroups := make([]targetContextExecGroupState, 0, configuredRule.Message.GetExecGroups().Len())
+	for execGroup := range configuredRule.Message.GetExecGroups().Values() {
 		execGroups = append(execGroups, targetContextExecGroupState{
 			platformPkixPublicKey: execGroup.GetPlatformPkixPublicKey(),
-			toolchainIdentifiers:  toolchainIdentifiers,
-			toolchainInfos:        make([]eval.Value, len(toolchainIdentifiers)),
+			toolchainIdentifiers:  execGroup.GetToolchainIdentifiers(),
+			toolchainInfos:        make([]eval.Value, len(execGroup.GetToolchainIdentifiers())),
 		})
 	}
 
@@ -946,10 +943,10 @@ func (c *baseComputer[TReference, TMetadata]) configureRuleTargetAttrs(
 		usageLabelAttrs,
 		execGroupPlatformLabels,
 	); err != nil {
-		return nil, model_core.Message[*model_analysis_pb.ConfiguredRule_Value, TReference]{}, nil, err
+		return nil, model_core.Message[model_analysis_pb.ConfiguredRule_ValueView, TReference]{}, nil, err
 	}
 	if err := a.checkAttrsNonEmpty(); err != nil {
-		return nil, model_core.Message[*model_analysis_pb.ConfiguredRule_Value, TReference]{}, nil, err
+		return nil, model_core.Message[model_analysis_pb.ConfiguredRule_ValueView, TReference]{}, nil, err
 	}
 	return a, configuredRule, execGroups, nil
 }
@@ -959,7 +956,7 @@ func (c *baseComputer[TReference, TMetadata]) configureRuleTargetAttrs(
 // after select() has been resolved, as that is the earliest point at
 // which the value of a configurable attr is known.
 func (a *ruleTargetAnalysis[TReference, TMetadata]) checkAttrsNonEmpty() error {
-	for _, namedAttr := range a.ruleDefinition.Message.GetAttrs() {
+	for namedAttr := range a.ruleDefinition.Message.GetAttrs().Values() {
 		compositeOptions, ok := model_starlark.GetAttrCompositeOptions(namedAttr.GetAttr())
 		if !ok || compositeOptions.GetAllowEmpty() {
 			continue
@@ -987,26 +984,26 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) checkAttrsNonEmpty() error {
 // implementation function.
 func (c *baseComputer[TReference, TMetadata]) computeRuleTargetValue(
 	ctx context.Context,
-	key model_core.Message[*model_analysis_pb.ConfiguredTarget_Key, TReference],
+	key model_core.Message[model_analysis_pb.ConfiguredTarget_KeyView, TReference],
 	e ConfiguredTargetEnvironment[TReference, TMetadata],
 	targetLabel label.CanonicalLabel,
-	ruleTarget model_core.Message[*model_starlark_pb.RuleTarget, TReference],
+	ruleTarget model_core.Message[model_starlark_pb.RuleTargetView, TReference],
 	analysisEncoders *Encoders[TReference],
 	starlarkValueEncoders *StarlarkValueEncoders[TReference],
 	valueEncodingOptionsFactory *valueEncodingOptionsFactory[TReference, TMetadata],
-	emptyDefaultInfo model_core.Message[*model_starlark_pb.Struct, TReference],
+	emptyDefaultInfo model_core.Message[model_starlark_pb.StructView, TReference],
 ) (PatchedConfiguredTargetValue[TMetadata], error) {
 	ruleIdentifier, err := label.NewCanonicalStarlarkIdentifier(ruleTarget.Message.GetRuleIdentifier())
 	if err != nil {
 		return PatchedConfiguredTargetValue[TMetadata]{}, err
 	}
 
-	allBuiltinsModulesNames := e.GetBuiltinsModuleNamesValue(&model_analysis_pb.BuiltinsModuleNames_Key{})
-	actionEncoders, gotActionEncoders := e.GetActionEncodersObject(&model_analysis_pb.ActionEncoders_Key{})
-	directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_Key{})
-	fileCreationParameters, gotFileCreationParameters := e.GetFileCreationParametersObject(&model_analysis_pb.FileCreationParameters_Key{})
+	allBuiltinsModulesNames := e.GetBuiltinsModuleNamesValue(&model_analysis_pb.BuiltinsModuleNames_KeyBuilder{})
+	actionEncoders, gotActionEncoders := e.GetActionEncodersObject(&model_analysis_pb.ActionEncoders_KeyBuilder{})
+	directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{})
+	fileCreationParameters, gotFileCreationParameters := e.GetFileCreationParametersObject(&model_analysis_pb.FileCreationParameters_KeyBuilder{})
 	ruleDefinition, ruleDefinitionErr := getRuleDefinition(e, ruleIdentifier)
-	ruleImplementationWrappers := e.GetRuleImplementationWrappersValue(&model_analysis_pb.RuleImplementationWrappers_Key{})
+	ruleImplementationWrappers := e.GetRuleImplementationWrappersValue(&model_analysis_pb.RuleImplementationWrappers_KeyBuilder{})
 	if ruleDefinitionErr != nil && !errors.Is(ruleDefinitionErr, evaluation.ErrMissingDependency) {
 		return PatchedConfiguredTargetValue[TMetadata]{}, ruleDefinitionErr
 	}
@@ -1101,7 +1098,7 @@ func (c *baseComputer[TReference, TMetadata]) computeRuleTargetValue(
 	}()
 
 	registerSubruleInvoker(thread, rc.targetContext, ruleDefinition.Message.GetSubruleIdentifiers(), subrules, ruleImplementationWrappers)
-	identifierGenerator, err := c.getReferenceEqualIdentifierGenerator(model_core.Nested(key, proto.Message(key.Message)))
+	identifierGenerator, err := c.getReferenceEqualIdentifierGenerator(key)
 	if err != nil {
 		return PatchedConfiguredTargetValue[TMetadata]{}, err
 	}
@@ -1130,44 +1127,70 @@ func checkProvides(providersSeen map[string]struct{}, provides []string) error {
 	return nil
 }
 
+// encodedProviderInstance is a provider instance returned by the
+// implementation function of a rule or aspect, which has been encoded.
+type encodedProviderInstance struct {
+	identifier string
+	value      protorecord.Built[model_starlark_pb.StructView]
+}
+
+// configuredTargetOutputNode is a node of the B-tree of outputs of a
+// configured target that is under construction. As the path of the
+// first output cannot be obtained from the builder, it is stored
+// separately for the purpose of computing parent nodes.
+type configuredTargetOutputNode struct {
+	*model_analysis_pb.ConfiguredTarget_Value_OutputBuilder
+
+	firstPackageRelativePath string
+	isParent                 bool
+}
+
+// configuredTargetActionNode is a node of the B-tree of actions of a
+// configured target that is under construction.
+type configuredTargetActionNode struct {
+	*model_analysis_pb.ConfiguredTarget_Value_ActionBuilder
+
+	firstID  []byte
+	isParent bool
+}
+
 // encodeTargetOutputsAndActions converts the outputs and actions that
 // were declared by the implementation function of a rule or aspect to
-// B-trees that can be stored in a ConfiguredTarget value.
+// B-trees, and adds them to a ConfiguredTarget value.
 func (c *baseComputer[TReference, TMetadata]) encodeTargetOutputsAndActions(
 	ctx context.Context,
-	e ConfiguredTargetEnvironment[TReference, TMetadata],
+	e model_core.CreatedObjectCapturer[TMetadata],
 	analysisEncoders *Encoders[TReference],
 	outputRegistrar *targetOutputRegistrar[TReference, TMetadata],
 	tc *targetContext[TReference, TMetadata],
-	patcher *model_core.ReferenceMessagePatcher[TMetadata],
-) ([]*model_analysis_pb.ConfiguredTarget_Value_Output, []*model_analysis_pb.ConfiguredTarget_Value_Action, error) {
+	value model_core.PatchedMessage[*model_analysis_pb.ConfiguredTarget_ValueBuilder, TMetadata],
+) error {
 	// Construct list of outputs of the target.
 	outputsTreeBuilder := btree.NewHeightAwareBuilder(
 		btree.NewProllyChunkerFactory[TMetadata](
 			c.chunkingParameters,
-			/* isParent = */ func(output *model_analysis_pb.ConfiguredTarget_Value_Output) bool {
-				return output.GetParent() != nil
+			/* isParent = */ func(output configuredTargetOutputNode) bool {
+				return output.isParent
 			},
 		),
 		btree.NewObjectCreatingNodeMerger(
 			analysisEncoders.Encoder,
 			c.referenceFormat,
-			/* parentNodeComputer = */ btree.Capturing(ctx, e, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_analysis_pb.ConfiguredTarget_Value_Output, object.LocalReference]) model_core.PatchedMessage[*model_analysis_pb.ConfiguredTarget_Value_Output, TMetadata] {
-				var firstPackageRelativePath string
-				switch childNodes.Message[0].WhichLevel() {
-				case model_analysis_pb.ConfiguredTarget_Value_Output_Leaf_case:
-					firstPackageRelativePath = childNodes.Message[0].GetLeaf().GetPackageRelativePath()
-				case model_analysis_pb.ConfiguredTarget_Value_Output_Parent_case:
-					firstPackageRelativePath = childNodes.Message[0].GetParent().GetFirstPackageRelativePath()
-				}
-				return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_Value_Output {
-					return model_analysis_pb.ConfiguredTarget_Value_Output_builder{
-						Parent: model_analysis_pb.ConfiguredTarget_Value_Output_Parent_builder{
-							Reference:                patcher.AddDecodableReference(createdObject),
-							FirstPackageRelativePath: firstPackageRelativePath,
-						}.Build(),
-					}.Build()
-				})
+			/* parentNodeComputer = */ btree.Capturing(ctx, e, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]configuredTargetOutputNode, object.LocalReference]) model_core.PatchedMessage[configuredTargetOutputNode, TMetadata] {
+				firstPackageRelativePath := childNodes.Message[0].firstPackageRelativePath
+				patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+				return model_core.NewPatchedMessage(
+					configuredTargetOutputNode{
+						ConfiguredTarget_Value_OutputBuilder: (&model_analysis_pb.ConfiguredTarget_Value_OutputBuilder{}).SetParent(
+							(&model_analysis_pb.ConfiguredTarget_Value_Output_ParentBuilder{}).
+								SetReference(patcher.AddDecodableReference(createdObject).Build()).
+								SetFirstPackageRelativePath(firstPackageRelativePath).Build(),
+						),
+						firstPackageRelativePath: firstPackageRelativePath,
+						isParent:                 true,
+					},
+					patcher,
+				)
 			}),
 		),
 	)
@@ -1177,82 +1200,91 @@ func (c *baseComputer[TReference, TMetadata]) encodeTargetOutputsAndActions(
 	for _, packageRelativePath := range slices.Sorted(maps.Keys(outputsByPackageRelativePath)) {
 		output := outputsByPackageRelativePath[packageRelativePath]
 		if !output.definition.IsSet() {
-			return nil, nil, fmt.Errorf("file %#v is not an output of any action", packageRelativePath)
+			return fmt.Errorf("file %#v is not an output of any action", packageRelativePath)
 		}
+		definition := output.definition.Move()
 		if err := outputsTreeBuilder.PushChild(
-			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_Value_Output {
-				return model_analysis_pb.ConfiguredTarget_Value_Output_builder{
-					Leaf: model_analysis_pb.ConfiguredTarget_Value_Output_Leaf_builder{
-						PackageRelativePath: packageRelativePath,
-						Definition:          output.definition.Merge(patcher),
-					}.Build(),
-				}.Build()
-			}),
+			model_core.NewPatchedMessage(
+				configuredTargetOutputNode{
+					ConfiguredTarget_Value_OutputBuilder: (&model_analysis_pb.ConfiguredTarget_Value_OutputBuilder{}).SetLeaf(
+						(&model_analysis_pb.ConfiguredTarget_Value_Output_LeafBuilder{}).
+							SetPackageRelativePath(packageRelativePath).
+							SetDefinition(definition.Message.Build()).Build(),
+					),
+					firstPackageRelativePath: packageRelativePath,
+				},
+				definition.Patcher,
+			),
 		); err != nil {
-			return nil, nil, err
+			return err
 		}
 	}
 	outputsList, err := outputsTreeBuilder.FinalizeList()
 	if err != nil {
-		return nil, nil, err
+		return err
 	}
-	patcher.Merge(outputsList.Patcher)
+	for _, output := range outputsList.Message {
+		value.Message.AddOutputs(output.ConfiguredTarget_Value_OutputBuilder.Build())
+	}
+	value.Patcher.Merge(outputsList.Patcher)
 
 	// Construct list of actions of the target.
 	actionsTreeBuilder := btree.NewHeightAwareBuilder(
 		btree.NewProllyChunkerFactory[TMetadata](
 			c.chunkingParameters,
-			/* isParent = */ func(action *model_analysis_pb.ConfiguredTarget_Value_Action) bool {
-				return action.GetParent() != nil
+			/* isParent = */ func(action configuredTargetActionNode) bool {
+				return action.isParent
 			},
 		),
 		btree.NewObjectCreatingNodeMerger(
 			analysisEncoders.Encoder,
 			c.referenceFormat,
-			/* parentNodeComputer = */ btree.Capturing(ctx, e, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_analysis_pb.ConfiguredTarget_Value_Action, object.LocalReference]) model_core.PatchedMessage[*model_analysis_pb.ConfiguredTarget_Value_Action, TMetadata] {
-				var firstID []byte
-				switch childNodes.Message[0].WhichLevel() {
-				case model_analysis_pb.ConfiguredTarget_Value_Action_Leaf_case:
-					firstID = childNodes.Message[0].GetLeaf().GetId()
-				case model_analysis_pb.ConfiguredTarget_Value_Action_Parent_case:
-					firstID = childNodes.Message[0].GetParent().GetFirstId()
-				}
-				return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_Value_Action {
-					return model_analysis_pb.ConfiguredTarget_Value_Action_builder{
-						Parent: model_analysis_pb.ConfiguredTarget_Value_Action_Parent_builder{
-							Reference: patcher.AddDecodableReference(createdObject),
-							FirstId:   firstID,
-						}.Build(),
-					}.Build()
-				})
+			/* parentNodeComputer = */ btree.Capturing(ctx, e, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]configuredTargetActionNode, object.LocalReference]) model_core.PatchedMessage[configuredTargetActionNode, TMetadata] {
+				firstID := childNodes.Message[0].firstID
+				patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+				return model_core.NewPatchedMessage(
+					configuredTargetActionNode{
+						ConfiguredTarget_Value_ActionBuilder: (&model_analysis_pb.ConfiguredTarget_Value_ActionBuilder{}).SetParent(
+							(&model_analysis_pb.ConfiguredTarget_Value_Action_ParentBuilder{}).
+								SetReference(patcher.AddDecodableReference(createdObject).Build()).
+								SetFirstId(firstID).Build(),
+						),
+						firstID:  firstID,
+						isParent: true,
+					},
+					patcher,
+				)
 			}),
 		),
 	)
 	defer actionsTreeBuilder.Discard()
 
-	slices.SortFunc(tc.actions, func(a, b model_core.PatchedMessage[*model_analysis_pb.ConfiguredTarget_Value_Action_Leaf, TMetadata]) int {
+	slices.SortFunc(tc.actions, func(a, b model_core.PatchedMessage[*model_analysis_pb.ConfiguredTarget_Value_Action_LeafBuilder, TMetadata]) int {
 		return bytes.Compare(a.Message.GetId(), b.Message.GetId())
 	})
-	for _, action := range tc.actions {
+	for i := range tc.actions {
+		action := tc.actions[i].Move()
 		if err := actionsTreeBuilder.PushChild(
-			model_core.MustBuildPatchedMessage(
-				func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_Value_Action {
-					return model_analysis_pb.ConfiguredTarget_Value_Action_builder{
-						Leaf: action.Merge(patcher),
-					}.Build()
+			model_core.NewPatchedMessage(
+				configuredTargetActionNode{
+					ConfiguredTarget_Value_ActionBuilder: (&model_analysis_pb.ConfiguredTarget_Value_ActionBuilder{}).SetLeaf(action.Message.Build()),
+					firstID:                              action.Message.GetId(),
 				},
+				action.Patcher,
 			),
 		); err != nil {
-			return nil, nil, err
+			return err
 		}
 	}
 	actionsList, err := actionsTreeBuilder.FinalizeList()
 	if err != nil {
-		return nil, nil, err
+		return err
 	}
-	patcher.Merge(actionsList.Patcher)
-
-	return outputsList.Message, actionsList.Message, nil
+	for _, action := range actionsList.Message {
+		value.Message.AddActions(action.ConfiguredTarget_Value_ActionBuilder.Build())
+	}
+	value.Patcher.Merge(actionsList.Patcher)
+	return nil
 }
 
 // encodeRuleTargetValue converts the provider instances returned by
@@ -1264,17 +1296,17 @@ func (c *baseComputer[TReference, TMetadata]) encodeRuleTargetValue(
 	thread *eval.Thread,
 	analysisEncoders *Encoders[TReference],
 	valueEncodingOptionsFactory *valueEncodingOptionsFactory[TReference, TMetadata],
-	emptyDefaultInfo model_core.Message[*model_starlark_pb.Struct, TReference],
+	emptyDefaultInfo model_core.Message[model_starlark_pb.StructView, TReference],
 	providerInstances []*model_starlark.Struct[TReference, TMetadata],
 	provides []string,
 	outputRegistrar *targetOutputRegistrar[TReference, TMetadata],
 	tc *targetContext[TReference, TMetadata],
 ) (PatchedConfiguredTargetValue[TMetadata], error) {
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.ConfiguredTarget_Value, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.ConfiguredTarget_ValueBuilder, error) {
 		// Convert list of providers to a map where the provider
 		// identifier is the key.
 		providersSeen := make(map[string]struct{}, len(providerInstances)+1)
-		encodedProviderInstances := make([]*model_starlark_pb.Struct, 0, len(providerInstances)+1)
+		encodedProviderInstances := make([]encodedProviderInstance, 0, len(providerInstances)+1)
 		for i, providerInstance := range providerInstances {
 			providerIdentifier, err := providerInstance.GetProviderIdentifier()
 			if err != nil {
@@ -1290,17 +1322,20 @@ func (c *baseComputer[TReference, TMetadata]) encodeRuleTargetValue(
 			if err != nil {
 				return nil, err
 			}
-			encodedProviderInstances = append(encodedProviderInstances, v.Merge(patcher))
+			encodedProviderInstances = append(encodedProviderInstances, encodedProviderInstance{
+				identifier: providerIdentifierStr,
+				value:      v.Merge(patcher).Build(),
+			})
 		}
 
 		// If the rule did not return an instance of
 		// DefaultInfo, inject an empty instance.
 		defaultInfoProviderIdentifierStr := defaultInfoProviderIdentifier.String()
 		if _, ok := providersSeen[defaultInfoProviderIdentifierStr]; !ok {
-			encodedProviderInstances = append(
-				encodedProviderInstances,
-				model_core.Patch(e, emptyDefaultInfo).Merge(patcher),
-			)
+			encodedProviderInstances = append(encodedProviderInstances, encodedProviderInstance{
+				identifier: defaultInfoProviderIdentifierStr,
+				value:      model_core.Patch(e, emptyDefaultInfo).Merge(patcher),
+			})
 			providersSeen[defaultInfoProviderIdentifierStr] = struct{}{}
 		}
 
@@ -1311,49 +1346,43 @@ func (c *baseComputer[TReference, TMetadata]) encodeRuleTargetValue(
 			return nil, err
 		}
 
-		slices.SortFunc(encodedProviderInstances, func(a, b *model_starlark_pb.Struct) int {
-			return strings.Compare(
-				a.GetProviderInstanceProperties().GetProviderIdentifier(),
-				b.GetProviderInstanceProperties().GetProviderIdentifier(),
-			)
+		slices.SortFunc(encodedProviderInstances, func(a, b encodedProviderInstance) int {
+			return strings.Compare(a.identifier, b.identifier)
 		})
 
-		outputs, actions, err := c.encodeTargetOutputsAndActions(ctx, e, analysisEncoders, outputRegistrar, tc, patcher)
-		if err != nil {
+		value := model_core.NewPatchedMessage(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}, patcher)
+		for _, providerInstance := range encodedProviderInstances {
+			value.Message.AddProviderInstances(providerInstance.value)
+		}
+		if err := c.encodeTargetOutputsAndActions(ctx, e, analysisEncoders, outputRegistrar, tc, value); err != nil {
 			return nil, err
 		}
-
-		// TODO: We should use inlinedtree.Build() here.
-		return model_analysis_pb.ConfiguredTarget_Value_builder{
-			ProviderInstances: encodedProviderInstances,
-			Outputs:           outputs,
-			Actions:           actions,
-		}.Build(), nil
+		return value.Message, nil
 	})
 }
 
 func getAttrValueParts[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	e getValueFromSelectGroupEnvironment[TReference, TMetadata],
-	configurationReference model_core.Message[*model_core_pb.DecodableReference, TReference],
+	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
 	ruleTargetPackage label.CanonicalPackage,
-	namedAttr model_core.Message[*model_starlark_pb.NamedAttr, TReference],
-	publicAttrValue model_core.Message[*model_starlark_pb.RuleTarget_PublicAttrValue, TReference],
-) (valueParts model_core.Message[[]*model_starlark_pb.Value, TReference], usedDefaultValue bool, err error) {
+	namedAttr model_core.Message[model_starlark_pb.NamedAttrView, TReference],
+	publicAttrValue model_core.Message[model_starlark_pb.RuleTarget_PublicAttrValueView, TReference],
+) (valueParts []model_core.Message[model_starlark_pb.ValueView, TReference], usedDefaultValue bool, err error) {
 	if !strings.HasPrefix(namedAttr.Message.GetName(), "_") {
 		// Attr is public. Extract the value from the rule target.
 		selectGroups := publicAttrValue.Message.GetValueParts()
-		if len(selectGroups) == 0 {
-			return model_core.Message[[]*model_starlark_pb.Value, TReference]{}, false, fmt.Errorf("attr %#v has no select groups", namedAttr.Message.GetName())
+		if selectGroups.IsEmpty() {
+			return nil, false, fmt.Errorf("attr %#v has no select groups", namedAttr.Message.GetName())
 		}
 
-		valueParts := make([]*model_starlark_pb.Value, 0, len(selectGroups))
+		valueParts := make([]model_core.Message[model_starlark_pb.ValueView, TReference], 0, selectGroups.Len())
 		missingDependencies := false
-		for _, selectGroup := range selectGroups {
+		for selectGroup := range selectGroups.Values() {
 			valuePart, err := getValueFromSelectGroup(
 				e,
 				configurationReference,
 				ruleTargetPackage,
-				selectGroup,
+				model_core.Nested(publicAttrValue, selectGroup),
 				false,
 			)
 			if err == nil {
@@ -1361,28 +1390,25 @@ func getAttrValueParts[TReference object.BasicReference, TMetadata model_core.Re
 			} else if errors.Is(err, evaluation.ErrMissingDependency) {
 				missingDependencies = true
 			} else {
-				return model_core.Message[[]*model_starlark_pb.Value, TReference]{}, false, err
+				return nil, false, err
 			}
 		}
 		if missingDependencies {
-			return model_core.Message[[]*model_starlark_pb.Value, TReference]{}, false, evaluation.ErrMissingDependency
+			return nil, false, evaluation.ErrMissingDependency
 		}
 
 		// Use the value from the rule target if it's not None.
-		if len(valueParts) > 1 {
-			return model_core.Nested(publicAttrValue, valueParts), false, nil
-		}
-		if valueParts[0].GetNone() == nil {
-			return model_core.Nested(publicAttrValue, valueParts), false, nil
+		if len(valueParts) > 1 || valueParts[0].Message.WhichKind() != model_starlark_pb.Value_None_case {
+			return valueParts, false, nil
 		}
 	}
 
 	// No value provided. Use the default value from the rule definition.
 	defaultValue := namedAttr.Message.GetAttr().GetDefault()
-	if defaultValue == nil {
-		return model_core.Message[[]*model_starlark_pb.Value, TReference]{}, false, fmt.Errorf("missing value for mandatory attr %#v", namedAttr.Message.GetName())
+	if !defaultValue.IsSet() {
+		return nil, false, fmt.Errorf("missing value for mandatory attr %#v", namedAttr.Message.GetName())
 	}
-	return model_core.Nested(namedAttr, []*model_starlark_pb.Value{defaultValue}), true, nil
+	return []model_core.Message[model_starlark_pb.ValueView, TReference]{model_core.Nested(namedAttr, defaultValue)}, true, nil
 }
 
 // getConfigurationFreeAttrValues computes the values of the attrs of
@@ -1401,66 +1427,65 @@ func getConfigurationFreeAttrValues[TReference object.BasicReference, TMetadata 
 	thread *eval.Thread,
 	starlarkValueEncoders *StarlarkValueEncoders[TReference],
 	targetLabel label.CanonicalLabel,
-	ruleTarget model_core.Message[*model_starlark_pb.RuleTarget, TReference],
-	ruleDefinition model_core.Message[*model_starlark_pb.Rule_Definition, TReference],
+	ruleTarget model_core.Message[model_starlark_pb.RuleTargetView, TReference],
+	ruleDefinition model_core.Message[model_starlark_pb.Rule_DefinitionView, TReference],
 ) (attrValues, edgeTransitionAttrValues map[string]any, err error) {
 	// Set all common attrs.
-	namedAttrs := ruleDefinition.Message.GetAttrs()
-	attrValues = make(map[string]any, len(namedAttrs)+2)
+	attrValues = make(map[string]any, ruleDefinition.Message.GetAttrs().Len()+2)
 	attrValues["name"] = eval.String(targetLabel.GetTargetName().String())
 
-	ruleTargetTags := ruleTarget.Message.GetTags()
-	tags := make([]eval.Value, 0, len(ruleTargetTags))
-	for _, tag := range ruleTargetTags {
+	tags := make([]eval.Value, 0, len(ruleTarget.Message.GetTags()))
+	for _, tag := range ruleTarget.Message.GetTags() {
 		tags = append(tags, eval.String(tag))
 	}
 	attrValues["tags"] = eval.NewList(tags)
 
 	attrValues["testonly"] = eval.Bool(ruleTarget.Message.GetInheritableAttrs().GetTestonly())
 
-	edgeTransitionAttrValues = make(map[string]any, len(namedAttrs)+2)
+	edgeTransitionAttrValues = make(map[string]any, ruleDefinition.Message.GetAttrs().Len()+2)
 	for k, v := range attrValues {
 		edgeTransitionAttrValues[k] = v
 	}
 
 	ruleTargetPublicAttrValues := ruleTarget.Message.GetPublicAttrValues()
+	ruleTargetPublicAttrValuesIndex := 0
 GetConfigurationFreeAttrValues:
-	for _, namedAttr := range namedAttrs {
-		var publicAttrValue *model_starlark_pb.RuleTarget_PublicAttrValue
+	for namedAttr := range ruleDefinition.Message.GetAttrs().Values() {
+		var publicAttrValue model_starlark_pb.RuleTarget_PublicAttrValueView
 		if !strings.HasPrefix(namedAttr.GetName(), "_") {
-			if len(ruleTargetPublicAttrValues) == 0 {
+			if ruleTargetPublicAttrValuesIndex >= ruleTargetPublicAttrValues.Len() {
 				return nil, nil, errors.New("rule target has fewer public attr values than the rule definition has public attrs")
 			}
-			publicAttrValue = ruleTargetPublicAttrValues[0]
-			ruleTargetPublicAttrValues = ruleTargetPublicAttrValues[1:]
+			publicAttrValue = ruleTargetPublicAttrValues.At(ruleTargetPublicAttrValuesIndex)
+			ruleTargetPublicAttrValuesIndex++
 		}
 
-		var valueParts []model_core.Message[*model_starlark_pb.Value, TReference]
+		var valueParts []model_core.Message[model_starlark_pb.ValueView, TReference]
 		if !strings.HasPrefix(namedAttr.GetName(), "_") {
 			// Attr is public. Extract the value from the
 			// rule target.
 			selectGroups := publicAttrValue.GetValueParts()
-			if len(selectGroups) == 0 {
+			if selectGroups.IsEmpty() {
 				return nil, nil, fmt.Errorf("attr %#v has no select groups", namedAttr.GetName())
 			}
-			for _, selectGroup := range selectGroups {
-				if len(selectGroup.GetConditions()) > 0 {
+			for selectGroup := range selectGroups.Values() {
+				if !selectGroup.GetConditions().IsEmpty() {
 					// Conditions are present, meaning the
 					// value depends on a configuration.
 					continue GetConfigurationFreeAttrValues
 				}
 				noMatch := selectGroup.GetNoMatchValue()
-				if noMatch == nil {
+				if !noMatch.IsSet() {
 					// No default value provided.
 					continue GetConfigurationFreeAttrValues
 				}
-				valueParts = append(valueParts, model_core.Nested(ruleTarget, noMatch))
+				valueParts = append(valueParts, model_core.Nested(ruleTarget, selectGroup.GetNoMatchValue()))
 			}
 
 			// If the value is None, fall back to the default
 			// value from the rule definition.
 			if len(valueParts) == 1 {
-				if valueParts[0].Message.GetNone() != nil {
+				if valueParts[0].Message.GetNone().IsSet() {
 					valueParts = valueParts[:0]
 				}
 			}
@@ -1470,7 +1495,7 @@ GetConfigurationFreeAttrValues:
 		// definition.
 		if len(valueParts) == 0 {
 			defaultValue := namedAttr.GetAttr().GetDefault()
-			if defaultValue == nil {
+			if !defaultValue.IsSet() {
 				return nil, nil, fmt.Errorf("missing value for mandatory attr %#v", namedAttr.GetName())
 			}
 			valueParts = append(valueParts, model_core.Nested(ruleDefinition, defaultValue))
@@ -1507,7 +1532,7 @@ GetConfigurationFreeAttrValues:
 
 		edgeTransitionAttrValues[namedAttr.GetName()] = attrValue
 	}
-	if l := len(ruleTargetPublicAttrValues); l != 0 {
+	if l := ruleTargetPublicAttrValues.Len() - ruleTargetPublicAttrValuesIndex; l != 0 {
 		return nil, nil, fmt.Errorf("rule target has %d more public attr values than the rule definition has public attrs", l)
 	}
 	return attrValues, edgeTransitionAttrValues, nil
@@ -1519,10 +1544,10 @@ type targetOutput[TMetadata model_core.ReferenceMetadata] struct {
 	fileType            model_starlark_pb.File_Owner_Type
 
 	// Variable fields.
-	definition model_core.PatchedMessage[*model_analysis_pb.TargetOutputDefinition, TMetadata]
+	definition model_core.PatchedMessage[*model_analysis_pb.TargetOutputDefinitionBuilder, TMetadata]
 }
 
-func (o *targetOutput[TMetadata]) setDefinition(definition model_core.PatchedMessage[*model_analysis_pb.TargetOutputDefinition, TMetadata]) error {
+func (o *targetOutput[TMetadata]) setDefinition(definition model_core.PatchedMessage[*model_analysis_pb.TargetOutputDefinitionBuilder, TMetadata]) error {
 	if o.definition.IsSet() {
 		return fmt.Errorf("file %#v is an output of multiple actions", o.packageRelativePath.String())
 	}
@@ -1534,7 +1559,7 @@ type targetOutputRegistrar[TReference object.BasicReference, TMetadata model_cor
 	// The variant of the target that declares the outputs, as stored
 	// in File.Owner.variant. If outputs are declared by an aspect, it
 	// contains the aspects that are applied to the target.
-	variant     model_core.Message[*model_starlark_pb.TargetVariant, TReference]
+	variant     model_core.Message[model_starlark_pb.TargetVariantView, TReference]
 	targetLabel label.CanonicalLabel
 
 	outputsByPackageRelativePath map[string]*targetOutput[TMetadata]
@@ -1596,14 +1621,7 @@ func (or *targetOutputRegistrar[TReference, TMetadata]) registerOutput(filename 
 	}
 	or.outputsByPackageRelativePath[filenameStr] = o
 	f := model_starlark.NewFile[TReference, TMetadata](
-		model_core.Nested(or.variant, model_starlark_pb.File_builder{
-			Owner: model_starlark_pb.File_Owner_builder{
-				Variant:    or.variant.Message,
-				TargetName: or.targetLabel.GetTargetName().String(),
-				Type:       fileType,
-			}.Build(),
-			Label: or.targetLabel.GetCanonicalPackage().AppendTargetName(filename).String(),
-		}.Build()),
+		newOwnedFileView(or.variant, or.targetLabel.GetTargetName().String(), fileType, or.targetLabel.GetCanonicalPackage().AppendTargetName(filename).String()),
 	)
 	or.outputsByFile[f] = o
 	if or.filesByPackageRelativePath == nil {
@@ -1659,15 +1677,15 @@ type targetContext[TReference object.BasicReference, TMetadata model_core.Refere
 	starlarkValueEncoders       *StarlarkValueEncoders[TReference]
 	analysisEncoders            *Encoders[TReference]
 	targetLabel                 label.CanonicalLabel
-	configurationReference      model_core.Message[*model_core_pb.DecodableReference, TReference]
-	namedExecGroups             model_core.Message[[]*model_starlark_pb.NamedExecGroup, TReference]
+	configurationReference      model_core.Message[model_core_pb.DecodableReferenceView, TReference]
+	namedExecGroups             model_core.Message[protorecord.Repeated[model_starlark_pb.NamedExecGroupView], TReference]
 	execGroups                  []targetContextExecGroupState
-	executableFileToFilesToRun  map[*model_starlark.File[TReference, TMetadata]]model_core.Message[*model_starlark_pb.Struct, TReference]
+	executableFileToFilesToRun  map[*model_starlark.File[TReference, TMetadata]]model_core.Message[model_starlark_pb.StructView, TReference]
 	outputRegistrar             *targetOutputRegistrar[TReference, TMetadata]
 	actionEncoder               model_encoding.DeterministicBinaryEncoder
 	directoryCreationParameters *model_filesystem.DirectoryCreationParameters
 	fileCreationParameters      *model_filesystem.FileCreationParameters
-	actions                     model_core.PatchedMessageList[*model_analysis_pb.ConfiguredTarget_Value_Action_Leaf, TMetadata]
+	actions                     model_core.PatchedMessageList[*model_analysis_pb.ConfiguredTarget_Value_Action_LeafBuilder, TMetadata]
 }
 
 // ruleContext is the ctx object that is provided to the
@@ -1676,8 +1694,8 @@ type ruleContext[TReference object.BasicReference, TMetadata model_core.Referenc
 	*targetContext[TReference, TMetadata]
 
 	ruleIdentifier    label.CanonicalStarlarkIdentifier
-	ruleDefinition    model_core.Message[*model_starlark_pb.Rule_Definition, TReference]
-	ruleTarget        model_core.Message[*model_starlark_pb.RuleTarget, TReference]
+	ruleDefinition    model_core.Message[model_starlark_pb.Rule_DefinitionView, TReference]
+	ruleTarget        model_core.Message[model_starlark_pb.RuleTargetView, TReference]
 	features          model_starlark.FeatureSet
 	attr              eval.Value
 	splitAttr         eval.Value
@@ -1724,7 +1742,7 @@ func (rc *ruleContext[TReference, TMetadata]) Attr(thread *eval.Thread, name str
 	case "build_setting_value":
 		if rc.buildSettingValue == nil {
 			buildSetting := rc.ruleTarget.Message.GetBuildSetting()
-			if buildSetting == nil {
+			if !buildSetting.IsSet() {
 				return nil, eval.NoSuchAttrError{Value: rc, Name: name}
 			}
 
@@ -1733,14 +1751,15 @@ func (rc *ruleContext[TReference, TMetadata]) Attr(thread *eval.Thread, name str
 				rc.context,
 				rc.analysisEncoders.Readers.BuildSettingOverride,
 				getBuildSettingOverridesFromReference(rc.configurationReference),
-				func(entry model_core.Message[*model_analysis_pb.BuildSettingOverride, TReference]) (int, *model_core_pb.DecodableReference) {
+				func(entry model_core.Message[model_analysis_pb.BuildSettingOverrideView, TReference]) (int, model_core_pb.DecodableReferenceView) {
 					switch entry.Message.WhichLevel() {
 					case model_analysis_pb.BuildSettingOverride_Leaf_case:
-						return strings.Compare(targetLabelStr, entry.Message.GetLeaf().GetLabel()), nil
+						return strings.Compare(targetLabelStr, entry.Message.GetLeaf().GetLabel()), model_core_pb.DecodableReferenceView{}
 					case model_analysis_pb.BuildSettingOverride_Parent_case:
-						return strings.Compare(targetLabelStr, entry.Message.GetParent().GetFirstLabel()), entry.Message.GetParent().GetReference()
+						parent := entry.Message.GetParent()
+						return strings.Compare(targetLabelStr, parent.GetFirstLabel()), parent.GetReference()
 					default:
-						return 0, nil
+						return 0, model_core_pb.DecodableReferenceView{}
 					}
 				},
 			)
@@ -1748,13 +1767,13 @@ func (rc *ruleContext[TReference, TMetadata]) Attr(thread *eval.Thread, name str
 				return nil, err
 			}
 
-			var encodedValue model_core.Message[*model_starlark_pb.Value, TReference]
+			var encodedValue model_core.Message[model_starlark_pb.ValueView, TReference]
 			if override.IsSet() {
 				overrideLeaf := override.Message.GetLeaf()
-				if overrideLeaf == nil {
+				if !overrideLeaf.IsSet() {
 					return nil, errors.New("build setting override is not a valid leaf")
 				}
-				encodedValue = model_core.Nested(override, overrideLeaf.GetValue())
+				encodedValue = model_core.Nested(override, override.Message.GetLeaf().GetValue())
 			} else {
 				encodedValue = model_core.Nested(rc.ruleTarget, buildSetting.GetDefault())
 			}
@@ -1783,15 +1802,14 @@ func (rc *ruleContext[TReference, TMetadata]) Attr(thread *eval.Thread, name str
 	case "info_file":
 		// TODO: Fill all of this in properly.
 		return model_starlark.NewFile[TReference, TMetadata](
-			model_core.NewSimpleMessage[TReference](
-				model_starlark_pb.File_builder{
-					Owner: model_starlark_pb.File_Owner_builder{
-						TargetName: "stamp",
-						Type:       model_starlark_pb.File_Owner_FILE,
-					}.Build(),
-					Label: "@@builtins_core+//:stable-status.txt",
-				}.Build(),
-			),
+			model_core.NewSimpleMessage[TReference](protorecord.ToView(
+				(&model_starlark_pb.FileBuilder{}).
+					SetOwner((&model_starlark_pb.File_OwnerBuilder{}).
+						SetTargetName("stamp").
+						SetType(model_starlark_pb.File_Owner_FILE).Build()).
+					SetLabel("@@builtins_core+//:stable-status.txt").
+					Build(),
+			)),
 		), nil
 	case "label":
 		return model_starlark.NewLabel[TReference, TMetadata](rc.targetLabel.AsResolved()), nil
@@ -1802,15 +1820,14 @@ func (rc *ruleContext[TReference, TMetadata]) Attr(thread *eval.Thread, name str
 	case "version_file":
 		// TODO: Fill all of this in properly.
 		return model_starlark.NewFile[TReference, TMetadata](
-			model_core.NewSimpleMessage[TReference](
-				model_starlark_pb.File_builder{
-					Owner: model_starlark_pb.File_Owner_builder{
-						TargetName: "stamp",
-						Type:       model_starlark_pb.File_Owner_FILE,
-					}.Build(),
-					Label: "@@builtins_core+//:volatile-status.txt",
-				}.Build(),
-			),
+			model_core.NewSimpleMessage[TReference](protorecord.ToView(
+				(&model_starlark_pb.FileBuilder{}).
+					SetOwner((&model_starlark_pb.File_OwnerBuilder{}).
+						SetTargetName("stamp").
+						SetType(model_starlark_pb.File_Owner_FILE).Build()).
+					SetLabel("@@builtins_core+//:volatile-status.txt").
+					Build(),
+			)),
 		), nil
 	default:
 		return nil, eval.NoSuchAttrError{Value: rc, Name: name}
@@ -1836,7 +1853,7 @@ var ruleContextAttrNames = []string{
 
 func (rc *ruleContext[TReference, TMetadata]) AttrNames(*eval.Thread) ([]string, error) {
 	attrNames := append([]string(nil), ruleContextAttrNames...)
-	if rc.ruleTarget.Message.GetBuildSetting() != nil {
+	if rc.ruleTarget.Message.GetBuildSetting().IsSet() {
 		attrNames = append(attrNames, "build_setting_value")
 	}
 	return attrNames, nil
@@ -1860,14 +1877,13 @@ func (rc *targetContext[TReference, TMetadata]) setOutputToStaticDirectory(outpu
 		return err
 	}
 
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	staticPackageDirectory := &model_analysis_pb.TargetOutputDefinition_StaticPackageDirectoryBuilder{}
+	model_filesystem.AddCreatedDirectoryEntries(&createdDirectory, patcher, staticPackageDirectory.AddEntries)
 	return output.setDefinition(
 		model_core.NewPatchedMessage(
-			model_analysis_pb.TargetOutputDefinition_builder{
-				StaticPackageDirectory: model_analysis_pb.TargetOutputDefinition_StaticPackageDirectory_builder{
-					Entries: createdDirectory.Message.Message,
-				}.Build(),
-			}.Build(),
-			createdDirectory.Message.Patcher,
+			(&model_analysis_pb.TargetOutputDefinitionBuilder{}).SetStaticPackageDirectory(staticPackageDirectory.Build()),
+			patcher,
 		),
 	)
 }
@@ -2047,28 +2063,25 @@ func (rca *targetContextActions[TReference, TMetadata]) doExpandTemplate(thread 
 		return nil, err
 	}
 
-	substitutionsList := make([]*model_analysis_pb.TargetOutputDefinition_ExpandTemplate_Substitution, 0, len(substitutions))
-	for _, needle := range slices.Sorted(maps.Keys(substitutions)) {
-		substitutionsList = append(substitutionsList, model_analysis_pb.TargetOutputDefinition_ExpandTemplate_Substitution_builder{
-			Needle:      []byte(needle),
-			Replacement: substitutions[needle],
-		}.Build())
-	}
-
 	if output.fileType != model_starlark_pb.File_Owner_FILE {
 		return nil, errors.New("output was not declared as a regular file")
 	}
-	patchedTemplate := model_core.Patch(rc.environment, template.GetDefinition())
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	templateDefinition := template.GetDefinition()
+	expandTemplate := (&model_analysis_pb.TargetOutputDefinition_ExpandTemplateBuilder{}).
+		SetTemplate(model_core.EmbedView(patcher, templateDefinition, model_core.NewExistingObjectMetadataCreator(templateDefinition.OutgoingReferences, rc.environment))).
+		SetIsExecutable(isExecutable)
+	for _, needle := range slices.Sorted(maps.Keys(substitutions)) {
+		expandTemplate.AddSubstitutions(
+			(&model_analysis_pb.TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder{}).
+				SetNeedle([]byte(needle)).
+				SetReplacement(substitutions[needle]).Build(),
+		)
+	}
 	return eval.None, output.setDefinition(
 		model_core.NewPatchedMessage(
-			model_analysis_pb.TargetOutputDefinition_builder{
-				ExpandTemplate: model_analysis_pb.TargetOutputDefinition_ExpandTemplate_builder{
-					Template:      patchedTemplate.Message,
-					IsExecutable:  isExecutable,
-					Substitutions: substitutionsList,
-				}.Build(),
-			}.Build(),
-			patchedTemplate.Patcher,
+			(&model_analysis_pb.TargetOutputDefinitionBuilder{}).SetExpandTemplate(expandTemplate.Build()),
+			patcher,
 		),
 	)
 }
@@ -2076,39 +2089,30 @@ func (rca *targetContextActions[TReference, TMetadata]) doExpandTemplate(thread 
 // promoteStringArgumentsToArgs promotes a non-empty list of strings to
 // an Args object that when evaluated expands to the same values.
 func promoteStringArgumentsToArgs[TMetadata model_core.ReferenceMetadata](
-	stringArgumentsListBuilder btree.Builder[*model_starlark_pb.List_Element, TMetadata],
-	argsList btree.Builder[*model_analysis_pb.Args, TMetadata],
+	stringArgumentsListBuilder btree.Builder[model_starlark.ListElement, TMetadata],
+	argsList btree.Builder[*model_analysis_pb.ArgsBuilder, TMetadata],
 ) error {
-	stringArgumentsList, err := stringArgumentsListBuilder.FinalizeList()
+	elements, err := stringArgumentsListBuilder.FinalizeList()
 	if err != nil {
 		return err
 	}
-	return argsList.PushChild(
-		model_core.NewPatchedMessage(
-			model_analysis_pb.Args_builder{
-				Leaf: model_analysis_pb.Args_Leaf_builder{
-					Adds: []*model_analysis_pb.Args_Leaf_Add{model_analysis_pb.Args_Leaf_Add_builder{
-						Leaf: model_analysis_pb.Args_Leaf_Add_Leaf_builder{
-							Values: model_starlark_pb.Value_builder{
-								List: model_starlark_pb.List_builder{
-									Elements: stringArgumentsList.Message,
-								}.Build(),
-							}.Build(),
-							FormatEach: "%s",
-							Separate:   &model_analysis_pb.Args_Leaf_Add_Leaf_Separate{},
-						}.Build(),
-					}.Build()},
-				}.Build(),
-			}.Build(),
-			stringArgumentsList.Patcher,
-		),
-	)
+	list := &model_starlark_pb.ListBuilder{}
+	model_starlark.AddListElements(elements.Message, list.AddElements)
+	add := (&model_analysis_pb.Args_Leaf_Add_LeafBuilder{}).
+		SetValues((&model_starlark_pb.ValueBuilder{}).SetList(list.Build()).Build()).
+		SetFormatEach("%s").
+		SetSeparate((&model_analysis_pb.Args_Leaf_Add_Leaf_SeparateBuilder{}).Build())
+	return argsList.PushChild(model_core.NewPatchedMessage(
+		(&model_analysis_pb.ArgsBuilder{}).SetLeaf((&model_analysis_pb.Args_LeafBuilder{}).
+			AddAdds((&model_analysis_pb.Args_Leaf_AddBuilder{}).SetLeaf(add.Build()).Build()).Build()),
+		elements.Patcher,
+	))
 }
 
 // newFilesToRunProviderFromStruct converts a Starlark
 // FilesToRunProvider object to a Protobuf message, so that it may be
 // embedded in a target action definition.
-func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(thread *eval.Thread, s *model_starlark.Struct[TReference, TMetadata]) (model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_Leaf, TMetadata], *model_starlark.File[TReference, TMetadata], error) {
+func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(thread *eval.Thread, s *model_starlark.Struct[TReference, TMetadata]) (model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata], *model_starlark.File[TReference, TMetadata], error) {
 	// Unpack individual struct fields.
 	type filesToRunProviderFields struct {
 		executable           *model_starlark.File[TReference, TMetadata]
@@ -2127,7 +2131,7 @@ func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(
 			}
 		},
 	).UnpackInto(thread, s, &fields); err != nil {
-		return model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_Leaf, TMetadata]{}, nil, err
+		return model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata]{}, nil, err
 	}
 
 	// Encode individual fields.
@@ -2135,33 +2139,33 @@ func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(
 	executable := model_core.Patch(rc.environment, fields.executable.GetDefinition())
 	runfilesFiles, err := fields.runfilesFiles.EncodeList(thread, nil, valueEncodingOptions)
 	if err != nil {
-		return model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_Leaf, TMetadata]{}, nil, fmt.Errorf("runfiles files: %w", err)
+		return model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata]{}, nil, fmt.Errorf("runfiles files: %w", err)
 	}
 	runfilesSymlinks, err := fields.runfilesSymlinks.EncodeList(thread, nil, valueEncodingOptions)
 	if err != nil {
-		return model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_Leaf, TMetadata]{}, nil, fmt.Errorf("runfiles symlinks: %w", err)
+		return model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata]{}, nil, fmt.Errorf("runfiles symlinks: %w", err)
 	}
 	runfilesRootSymlinks, err := fields.runfilesRootSymlinks.EncodeList(thread, nil, valueEncodingOptions)
 	if err != nil {
-		return model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_Leaf, TMetadata]{}, nil, fmt.Errorf("runfiles root symlinks: %w", err)
+		return model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata]{}, nil, fmt.Errorf("runfiles root symlinks: %w", err)
 	}
 
 	patchedFilesToRunProvider, err := inlinedtree.Build(
-		inlinedtree.CandidateList[*model_analysis_pb.FilesToRunProvider_Leaf, TMetadata]{
+		inlinedtree.CandidateList[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata]{
 			// Fields that should always be inlined into the
 			// FilesToRunProvider.
 			inlinedtree.AlwaysInline(
 				executable.Patcher,
-				func(filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_Leaf, TMetadata]) {
+				func(filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata]) {
 					filesToRunProvider.Message.SetExecutable(executable.Message)
 				},
 			),
 			// Fields that can be stored externally if needed.
 			{
-				ExternalMessage: runfilesFiles.ToMarshaler(model_format.NewProtoList[model_starlark_pb.List_Element]()),
+				ExternalMessage: runfilesFiles.ToMarshaler(model_format.MessageListMarshaler[model_starlark.ListElement]{}),
 				Encoder:         rc.analysisEncoders.Encoder,
 				ParentAppender: func(
-					filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_Leaf, TMetadata],
+					filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata],
 					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
 				) error {
 					runfilesFiles, err := btree.MaybeMergeNodes(
@@ -2171,21 +2175,21 @@ func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(
 						btree.Capturing(
 							rc.context,
 							valueEncodingOptions.ObjectCapturer,
-							model_starlark.ComputeListParentNode,
+							model_starlark.ComputeListElementParentNode,
 						),
 					)
 					if err != nil {
 						return err
 					}
-					filesToRunProvider.Message.SetRunfilesFiles(runfilesFiles)
+					model_starlark.AddListElements(runfilesFiles, filesToRunProvider.Message.AddRunfilesFiles)
 					return nil
 				},
 			},
 			{
-				ExternalMessage: runfilesSymlinks.ToMarshaler(model_format.NewProtoList[model_starlark_pb.List_Element]()),
+				ExternalMessage: runfilesSymlinks.ToMarshaler(model_format.MessageListMarshaler[model_starlark.ListElement]{}),
 				Encoder:         rc.analysisEncoders.Encoder,
 				ParentAppender: func(
-					filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_Leaf, TMetadata],
+					filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata],
 					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
 				) error {
 					runfilesSymlinks, err := btree.MaybeMergeNodes(
@@ -2195,21 +2199,21 @@ func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(
 						btree.Capturing(
 							rc.context,
 							valueEncodingOptions.ObjectCapturer,
-							model_starlark.ComputeListParentNode,
+							model_starlark.ComputeListElementParentNode,
 						),
 					)
 					if err != nil {
 						return err
 					}
-					filesToRunProvider.Message.SetRunfilesSymlinks(runfilesSymlinks)
+					model_starlark.AddListElements(runfilesSymlinks, filesToRunProvider.Message.AddRunfilesSymlinks)
 					return nil
 				},
 			},
 			{
-				ExternalMessage: runfilesRootSymlinks.ToMarshaler(model_format.NewProtoList[model_starlark_pb.List_Element]()),
+				ExternalMessage: runfilesRootSymlinks.ToMarshaler(model_format.MessageListMarshaler[model_starlark.ListElement]{}),
 				Encoder:         rc.analysisEncoders.Encoder,
 				ParentAppender: func(
-					filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_Leaf, TMetadata],
+					filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata],
 					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
 				) error {
 					runfilesRootSymlinks, err := btree.MaybeMergeNodes(
@@ -2219,13 +2223,13 @@ func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(
 						btree.Capturing(
 							rc.context,
 							valueEncodingOptions.ObjectCapturer,
-							model_starlark.ComputeListParentNode,
+							model_starlark.ComputeListElementParentNode,
 						),
 					)
 					if err != nil {
 						return err
 					}
-					filesToRunProvider.Message.SetRunfilesRootSymlinks(runfilesRootSymlinks)
+					model_starlark.AddListElements(runfilesRootSymlinks, filesToRunProvider.Message.AddRunfilesRootSymlinks)
 					return nil
 				},
 			},
@@ -2299,20 +2303,16 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 
 	valueEncodingOptions := rc.valueEncodingOptionsFactory.newValueEncodingOptions(rc.context, nil)
 	var inputsDirect []eval.Value
-	toolsParentNodeComputer := btree.Capturing(rc.context, valueEncodingOptions.ObjectCapturer, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_analysis_pb.FilesToRunProvider, object.LocalReference]) model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider, TMetadata] {
-		return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.FilesToRunProvider {
-			return model_analysis_pb.FilesToRunProvider_builder{
-				Parent: model_analysis_pb.FilesToRunProvider_Parent_builder{
-					Reference: patcher.AddDecodableReference(createdObject),
-				}.Build(),
-			}.Build()
+	toolsParentNodeComputer := btree.Capturing(rc.context, valueEncodingOptions.ObjectCapturer, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_analysis_pb.FilesToRunProviderBuilder, object.LocalReference]) model_core.PatchedMessage[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata] {
+		return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.FilesToRunProviderBuilder {
+			return (&model_analysis_pb.FilesToRunProviderBuilder{}).SetParent((&model_analysis_pb.FilesToRunProvider_ParentBuilder{}).SetReference(patcher.AddDecodableReference(createdObject).Build()).Build())
 		})
 	})
 	toolsBuilder := btree.NewHeightAwareBuilder(
 		btree.NewProllyChunkerFactory[TMetadata](
 			valueEncodingOptions.ObjectChunkingParameters,
-			/* isParent = */ func(filesToRunProvider *model_analysis_pb.FilesToRunProvider) bool {
-				return filesToRunProvider.GetParent() != nil
+			/* isParent = */ func(filesToRunProvider *model_analysis_pb.FilesToRunProviderBuilder) bool {
+				return filesToRunProvider.HasParent()
 			},
 		),
 		btree.NewObjectCreatingNodeMerger(
@@ -2336,16 +2336,14 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 		if executableFile != nil {
 			inputsDirect = append(inputsDirect, executableFile)
 		} else {
-			var patchedFilesToRun model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_Leaf, TMetadata]
+			var patchedFilesToRun model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata]
 			patchedFilesToRun, executableFile, err = rc.newFilesToRunProviderFromStruct(thread, executableFilesToRunProvider)
 			if err != nil {
 				return nil, fmt.Errorf("executable: %w", err)
 			}
 			if err := toolsBuilder.PushChild(
 				model_core.NewPatchedMessage(
-					model_analysis_pb.FilesToRunProvider_builder{
-						Leaf: patchedFilesToRun.Message,
-					}.Build(),
+					(&model_analysis_pb.FilesToRunProviderBuilder{}).SetLeaf(patchedFilesToRun.Message.Build()),
 					patchedFilesToRun.Patcher,
 				),
 			); err != nil {
@@ -2384,30 +2382,21 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 		return nil, err
 	}
 	if err := stringArgumentsListBuilder.PushChild(
-		model_core.NewPatchedMessage(
-			model_starlark_pb.List_Element_builder{
-				Leaf: encodedArgv0.Message,
-			}.Build(),
-			encodedArgv0.Patcher,
-		),
+		model_core.NewPatchedMessage(model_starlark.NewListElementLeaf(encodedArgv0.Message), encodedArgv0.Patcher),
 	); err != nil {
 		return nil, err
 	}
 
-	argsParentNodeComputer := btree.Capturing(rc.context, valueEncodingOptions.ObjectCapturer, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_analysis_pb.Args, object.LocalReference]) model_core.PatchedMessage[*model_analysis_pb.Args, TMetadata] {
-		return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.Args {
-			return model_analysis_pb.Args_builder{
-				Parent: model_analysis_pb.Args_Parent_builder{
-					Reference: patcher.AddDecodableReference(createdObject),
-				}.Build(),
-			}.Build()
+	argsParentNodeComputer := btree.Capturing(rc.context, valueEncodingOptions.ObjectCapturer, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_analysis_pb.ArgsBuilder, object.LocalReference]) model_core.PatchedMessage[*model_analysis_pb.ArgsBuilder, TMetadata] {
+		return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ArgsBuilder {
+			return (&model_analysis_pb.ArgsBuilder{}).SetParent((&model_analysis_pb.Args_ParentBuilder{}).SetReference(patcher.AddDecodableReference(createdObject).Build()).Build())
 		})
 	})
 	argsListBuilder := btree.NewHeightAwareBuilder(
 		btree.NewProllyChunkerFactory[TMetadata](
 			valueEncodingOptions.ObjectChunkingParameters,
-			/* isParent = */ func(args *model_analysis_pb.Args) bool {
-				return args.GetParent() != nil
+			/* isParent = */ func(args *model_analysis_pb.ArgsBuilder) bool {
+				return args.HasParent()
 			},
 		),
 		btree.NewObjectCreatingNodeMerger(
@@ -2434,9 +2423,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 			}
 			if err := argsListBuilder.PushChild(
 				model_core.NewPatchedMessage(
-					model_analysis_pb.Args_builder{
-						Leaf: encodedArgs.Message,
-					}.Build(),
+					(&model_analysis_pb.ArgsBuilder{}).SetLeaf(encodedArgs.Message.Build()),
 					encodedArgs.Patcher,
 				),
 			); err != nil {
@@ -2452,12 +2439,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 				return nil, err
 			}
 			if err := stringArgumentsListBuilder.PushChild(
-				model_core.NewPatchedMessage(
-					model_starlark_pb.List_Element_builder{
-						Leaf: encodedTypedArgument.Message,
-					}.Build(),
-					encodedTypedArgument.Patcher,
-				),
+				model_core.NewPatchedMessage(model_starlark.NewListElementLeaf(encodedTypedArgument.Message), encodedTypedArgument.Patcher),
 			); err != nil {
 				return nil, err
 			}
@@ -2490,8 +2472,8 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 
 	execGroups := rc.namedExecGroups.Message
 	execGroupIndex, ok := sort.Find(
-		len(execGroups),
-		func(i int) int { return strings.Compare(execGroup, execGroups[i].GetName()) },
+		execGroups.Len(),
+		func(i int) int { return strings.Compare(execGroup, execGroups.At(i).GetName()) },
 	)
 	if !ok {
 		return nil, fmt.Errorf("rule does not have an exec group with name %#v", execGroup)
@@ -2505,16 +2487,14 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 	for _, output := range outputs {
 		if err := output.setDefinition(
 			model_core.NewSimplePatchedMessage[TMetadata](
-				model_analysis_pb.TargetOutputDefinition_builder{
-					ActionId: actionID,
-				}.Build(),
+				(&model_analysis_pb.TargetOutputDefinitionBuilder{}).SetActionId(actionID),
 			),
 		); err != nil {
 			return nil, err
 		}
 		outputPathPatternSet.Add(strings.SplitSeq(output.packageRelativePath.String(), "/"))
 	}
-	outputPathPatternChildren, err := outputPathPatternSet.ToProto(
+	outputPathPatternChildren, err := outputPathPatternSet.ToBuilder(
 		rc.context,
 		rc.actionEncoder,
 		rc.computer.chunkingParameters.GetInlinedTreeOptions(),
@@ -2545,7 +2525,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 		}
 	}
 	var createdInitialOutputDirectory model_filesystem.CreatedDirectory[TMetadata]
-	defer createdInitialOutputDirectory.Message.Discard()
+	defer createdInitialOutputDirectory.Discard()
 	group, groupCtx := errgroup.WithContext(rc.context)
 	group.Go(func() error {
 		return model_filesystem.CreateDirectoryMerkleTree(
@@ -2590,9 +2570,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 				}
 				if err := toolsBuilder.PushChild(
 					model_core.NewPatchedMessage(
-						model_analysis_pb.FilesToRunProvider_builder{
-							Leaf: patchedFilesToRun.Message,
-						}.Build(),
+						(&model_analysis_pb.FilesToRunProviderBuilder{}).SetLeaf(patchedFilesToRun.Message.Build()),
 						patchedFilesToRun.Patcher,
 					),
 				); err != nil {
@@ -2619,22 +2597,23 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 	defer toolsList.Discard()
 
 	actionDefinition, err := inlinedtree.Build(
-		inlinedtree.CandidateList[*model_analysis_pb.TargetActionDefinition, TMetadata]{
+		inlinedtree.CandidateList[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata]{
 			// Fields that should always be inlined into the
 			// action definition.
 			inlinedtree.AlwaysInline(
 				model_core.NewReferenceMessagePatcher[TMetadata](),
-				func(actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinition, TMetadata]) {
-					actionDefinition.Message.SetPlatformPkixPublicKey(rc.execGroups[execGroupIndex].platformPkixPublicKey)
-					actionDefinition.Message.SetUseDefaultShellEnv(useDefaultShellEnv)
+				func(actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata]) {
+					actionDefinition.Message.
+						SetPlatformPkixPublicKey(rc.execGroups[execGroupIndex].platformPkixPublicKey).
+						SetUseDefaultShellEnv(useDefaultShellEnv)
 				},
 			),
 			// Fields that can be stored externally if needed.
 			{
-				ExternalMessage: argsList.ToMarshaler(model_format.NewProtoList[model_analysis_pb.Args]()),
+				ExternalMessage: argsList.ToMarshaler(model_format.MessageListMarshaler[*model_analysis_pb.ArgsBuilder]{}),
 				Encoder:         rc.analysisEncoders.Encoder,
 				ParentAppender: func(
-					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinition, TMetadata],
+					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata],
 					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
 				) error {
 					arguments, err := btree.MaybeMergeNodes(
@@ -2646,15 +2625,17 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 					if err != nil {
 						return err
 					}
-					actionDefinition.Message.SetArguments(arguments)
+					for _, argument := range arguments {
+						actionDefinition.Message.AddArguments(argument.Build())
+					}
 					return nil
 				},
 			},
 			{
-				ExternalMessage: envList.ToMarshaler(model_format.NewProtoList[model_command_pb.EnvironmentVariableList_Element]()),
+				ExternalMessage: envList.ToMarshaler(model_format.MessageListMarshaler[*model_command_pb.EnvironmentVariableList_ElementBuilder]{}),
 				Encoder:         rc.actionEncoder,
 				ParentAppender: func(
-					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinition, TMetadata],
+					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata],
 					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
 				) error {
 					env, err := btree.MaybeMergeNodes(
@@ -2666,15 +2647,17 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 					if err != nil {
 						return err
 					}
-					actionDefinition.Message.SetEnv(env)
+					for _, variable := range env {
+						actionDefinition.Message.AddEnv(variable.Build())
+					}
 					return nil
 				},
 			},
 			{
-				ExternalMessage: encodedInputs.ToMarshaler(model_format.NewProtoList[model_starlark_pb.List_Element]()),
+				ExternalMessage: encodedInputs.ToMarshaler(model_format.MessageListMarshaler[model_starlark.ListElement]{}),
 				Encoder:         rc.analysisEncoders.Encoder,
 				ParentAppender: func(
-					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinition, TMetadata],
+					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata],
 					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
 				) error {
 					inputs, err := btree.MaybeMergeNodes(
@@ -2684,21 +2667,21 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 						btree.Capturing(
 							rc.context,
 							valueEncodingOptions.ObjectCapturer,
-							model_starlark.ComputeListParentNode,
+							model_starlark.ComputeListElementParentNode,
 						),
 					)
 					if err != nil {
 						return err
 					}
-					actionDefinition.Message.SetInputs(inputs)
+					model_starlark.AddListElements(inputs, actionDefinition.Message.AddInputs)
 					return nil
 				},
 			},
 			{
-				ExternalMessage: toolsList.ToMarshaler(model_format.NewProtoList[model_analysis_pb.FilesToRunProvider]()),
+				ExternalMessage: toolsList.ToMarshaler(model_format.MessageListMarshaler[*model_analysis_pb.FilesToRunProviderBuilder]{}),
 				Encoder:         rc.analysisEncoders.Encoder,
 				ParentAppender: func(
-					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinition, TMetadata],
+					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata],
 					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
 				) error {
 					tools, err := btree.MaybeMergeNodes(
@@ -2710,42 +2693,43 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 					if err != nil {
 						return err
 					}
-					actionDefinition.Message.SetTools(tools)
+					for _, tool := range tools {
+						actionDefinition.Message.AddTools(tool.Build())
+					}
 					return nil
 				},
 			},
 			{
-				ExternalMessage: outputPathPatternChildren.ToMarshaler(model_format.NewProto[model_command_pb.PathPattern_Children]()),
+				ExternalMessage: model_command.PathPatternChildrenMarshaler(outputPathPatternChildren),
 				Encoder:         rc.actionEncoder,
 				ParentAppender: inlinedtree.Capturing(rc.context, rc.environment, func(
-					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinition, TMetadata],
+					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata],
 					externalObject *model_core.Decodable[model_core.MetadataEntry[TMetadata]],
 				) {
-					actionDefinition.Message.SetOutputPathPattern(model_command.GetPathPatternWithChildren(
+					if outputPathPattern := model_command.GetPathPatternWithChildren(
 						outputPathPatternChildren,
 						externalObject,
 						actionDefinition.Patcher,
-					))
+					); outputPathPattern != nil {
+						actionDefinition.Message.SetOutputPathPattern(outputPathPattern.Build())
+					}
 				}),
 			},
 			{
-				ExternalMessage: createdInitialOutputDirectory.Message.ToMarshaler(model_format.NewProtoList[model_filesystem_pb.DirectoryEntry]()),
+				ExternalMessage: createdInitialOutputDirectory.NewInlineCandidateMarshaler(),
 				Encoder:         rc.directoryCreationParameters.GetEncoder(),
 				ParentAppender: func(
-					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinition, TMetadata],
+					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata],
 					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
 				) error {
-					initialOutputDirectory, err := btree.MaybeMergeNodes(
-						createdInitialOutputDirectory.Message.Message,
+					return model_filesystem.AppendCreatedDirectoryToParent(
+						rc.context,
+						rc.environment,
+						&createdInitialOutputDirectory,
 						externalObject,
 						actionDefinition.Patcher,
-						model_filesystem.NewDirectoryEntryParentNodeComputer(rc.context, rc.environment),
+						actionDefinition.Message.AddInitialOutputDirectory,
 					)
-					if err != nil {
-						return err
-					}
-					actionDefinition.Message.SetInitialOutputDirectory(initialOutputDirectory)
-					return nil
 				},
 			},
 		},
@@ -2755,10 +2739,9 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 		return nil, err
 	}
 	rc.actions = append(rc.actions, model_core.NewPatchedMessage(
-		model_analysis_pb.ConfiguredTarget_Value_Action_Leaf_builder{
-			Id:         actionID,
-			Definition: actionDefinition.Message,
-		}.Build(),
+		(&model_analysis_pb.ConfiguredTarget_Value_Action_LeafBuilder{}).
+			SetId(actionID).
+			SetDefinition(actionDefinition.Message.Build()),
 		actionDefinition.Patcher,
 	))
 	return eval.None, nil
@@ -2835,20 +2818,19 @@ func (rca *targetContextActions[TReference, TMetadata]) doSymlink(thread *eval.T
 			return nil, errors.New("target_file can only be used in combination with outputs that are declared as directories or regular files")
 		}
 		targetFileDefinition := targetFile.GetDefinition()
-		if o := targetFileDefinition.Message.GetOwner(); o != nil && output.fileType != o.GetType() {
+		if o := targetFileDefinition.Message.GetOwner(); o.IsSet() && output.fileType != o.GetType() {
 			return nil, errors.New("output and target_file have different file types")
 		}
 
-		patchedTargetFileDefinition := model_core.Patch(rc.environment, targetFileDefinition)
+		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 		return eval.None, output.setDefinition(
 			model_core.NewPatchedMessage(
-				model_analysis_pb.TargetOutputDefinition_builder{
-					Symlink: model_analysis_pb.TargetOutputDefinition_Symlink_builder{
-						Target:       patchedTargetFileDefinition.Message,
-						IsExecutable: isExecutable,
-					}.Build(),
-				}.Build(),
-				patchedTargetFileDefinition.Patcher,
+				(&model_analysis_pb.TargetOutputDefinitionBuilder{}).SetSymlink(
+					(&model_analysis_pb.TargetOutputDefinition_SymlinkBuilder{}).
+						SetTarget(model_core.EmbedView(patcher, targetFileDefinition, model_core.NewExistingObjectMetadataCreator(targetFileDefinition.OutgoingReferences, rc.environment))).
+						SetIsExecutable(isExecutable).Build(),
+				),
+				patcher,
 			),
 		)
 	}
@@ -2950,16 +2932,16 @@ func (rca *targetContextActions[TReference, TMetadata]) doWrite(thread *eval.Thr
 			return nil, err
 		}
 		return eval.None, output.setDefinition(
-			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetOutputDefinition {
-				return model_analysis_pb.TargetOutputDefinition_builder{
-					Write: model_analysis_pb.TargetOutputDefinition_Write_builder{
-						Content:      encodedContent.Merge(patcher),
-						IsExecutable: isExecutable,
-					}.Build(),
-				}.Build()
-			}),
+			model_core.NewPatchedMessage(
+				(&model_analysis_pb.TargetOutputDefinitionBuilder{}).SetWrite(
+					(&model_analysis_pb.TargetOutputDefinition_WriteBuilder{}).
+						SetContent(encodedContent.Message.Build()).
+						SetIsExecutable(isExecutable).Build(),
+				),
+				encodedContent.Patcher,
+			),
 		)
-	case model_core.Message[*model_filesystem_pb.FileContents, TReference]:
+	case model_core.Message[model_filesystem_pb.FileContentsView, TReference]:
 		// Large string that is backed by storage. Its Merkle
 		// tree is identical to the one that would be created
 		// below, so there is no need to read the string.
@@ -2987,7 +2969,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doWrite(thread *eval.Thr
 			&singleFileDirectory[TMetadata, TMetadata]{
 				components:   output.packageRelativePath.ToComponents(),
 				isExecutable: isExecutable,
-				file:         model_filesystem.NewSimpleCapturableFile(fileContents),
+				file:         model_filesystem.NewSimpleCapturableFile(model_filesystem.EmbedFileContentsBuilder(fileContents)),
 			},
 		)
 	default:
@@ -3024,8 +3006,8 @@ func (rca *targetContextExecGroups[TReference, TMetadata]) Get(thread *eval.Thre
 	rc := rca.targetContext
 	execGroups := rc.namedExecGroups.Message
 	execGroupIndex, ok := sort.Find(
-		len(execGroups),
-		func(i int) int { return strings.Compare(execGroupName, execGroups[i].GetName()) },
+		execGroups.Len(),
+		func(i int) int { return strings.Compare(execGroupName, execGroups.At(i).GetName()) },
 	)
 	if !ok {
 		return nil, false, nil
@@ -3071,16 +3053,16 @@ func (tc *toolchainContext[TReference, TMetadata]) Get(thread *eval.Thread, v ev
 		return nil, false, err
 	}
 
-	namedExecGroup := rc.namedExecGroups.Message[tc.execGroupIndex]
+	namedExecGroup := rc.namedExecGroups.Message.At(tc.execGroupIndex)
 	execGroupDefinition := namedExecGroup.GetExecGroup()
-	if execGroupDefinition == nil {
+	if !execGroupDefinition.IsSet() {
 		return nil, false, errors.New("missing definition of exec group")
 	}
 
 	toolchains := execGroupDefinition.GetToolchains()
 	toolchainIndex, ok := sort.Find(
-		len(toolchains),
-		func(i int) int { return strings.Compare(toolchainType, toolchains[i].GetToolchainType()) },
+		toolchains.Len(),
+		func(i int) int { return strings.Compare(toolchainType, toolchains.At(i).GetToolchainType()) },
 	)
 	if !ok {
 		// Exec group does not depend on the toolchain type.
@@ -3099,24 +3081,17 @@ func (tc *toolchainContext[TReference, TMetadata]) Get(thread *eval.Thread, v ev
 			encodedToolchainInfo, err := getProviderFromConfiguredTarget(
 				rc.environment,
 				toolchainIdentifier,
-				model_core.Patch(
-					rc.environment,
-					rc.configurationReference,
-				),
+				rc.configurationReference,
 				toolchainInfoProviderIdentifier,
 			)
 			if err != nil {
 				return nil, true, err
 			}
 
-			toolchainInfo, err = model_starlark.DecodeStruct[TReference, TMetadata](
+			toolchainInfo, err = model_starlark.DecodeStructFields(
 				thread,
-				model_core.Nested(encodedToolchainInfo, model_starlark_pb.Struct_builder{
-					ProviderInstanceProperties: model_starlark_pb.Provider_InstanceProperties_builder{
-						ProviderIdentifier: toolchainInfoProviderIdentifier.String(),
-					}.Build(),
-					Fields: encodedToolchainInfo.Message,
-				}.Build()),
+				encodedToolchainInfo,
+				model_starlark.NewProviderInstanceProperties[TReference, TMetadata](&toolchainInfoProviderIdentifier, false, nil, ""),
 			)
 			if err != nil {
 				return nil, true, err
@@ -3143,7 +3118,7 @@ type argsAdd[TReference any, TMetadata model_core.ReferenceMetadata] struct {
 	formatEach        string
 	omitIfEmpty       bool
 	uniquify          bool
-	setStyle          func(leaf *model_analysis_pb.Args_Leaf_Add_Leaf)
+	setStyle          func(leaf *model_analysis_pb.Args_Leaf_Add_LeafBuilder)
 }
 
 // argsUseParamFile records all arguments provided to
@@ -3207,33 +3182,25 @@ func (args[TReference, TMetadata]) AttrNames(*eval.Thread) ([]string, error) {
 	return argsAttrNames, nil
 }
 
-func (a *args[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *model_starlark.ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_analysis_pb.Args_Leaf, TMetadata], error) {
-	var useParamFile *model_analysis_pb.Args_Leaf_UseParamFile
+func (a *args[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *model_starlark.ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_analysis_pb.Args_LeafBuilder, TMetadata], error) {
+	args := &model_analysis_pb.Args_LeafBuilder{}
 	if u := a.useParamFile; u != nil {
-		useParamFile = model_analysis_pb.Args_Leaf_UseParamFile_builder{
-			Format:       a.paramFileFormat,
-			ParamFileArg: u.paramFileArg,
-			UseAlways:    u.useAlways,
-		}.Build()
+		args.SetUseParamFile((&model_analysis_pb.Args_Leaf_UseParamFileBuilder{}).
+			SetFormat(a.paramFileFormat).
+			SetParamFileArg(u.paramFileArg).
+			SetUseAlways(u.useAlways).Build())
 	}
 
 	addsListBuilder := btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](
-			options.ObjectChunkingParameters,
-			/* isParent = */ func(add *model_analysis_pb.Args_Leaf_Add) bool {
-				return add.GetParent() != nil
-			},
-		),
+		btree.NewProllyChunkerFactory[TMetadata](options.ObjectChunkingParameters, (*model_analysis_pb.Args_Leaf_AddBuilder).HasParent),
 		btree.NewObjectCreatingNodeMerger(
 			a.encoder,
 			options.ObjectReferenceFormat,
-			btree.Capturing(options.Context, options.ObjectCapturer, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_analysis_pb.Args_Leaf_Add, object.LocalReference]) model_core.PatchedMessage[*model_analysis_pb.Args_Leaf_Add, TMetadata] {
-				return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.Args_Leaf_Add {
-					return model_analysis_pb.Args_Leaf_Add_builder{
-						Parent: model_analysis_pb.Args_Leaf_Add_Parent_builder{
-							Reference: patcher.AddDecodableReference(createdObject),
-						}.Build(),
-					}.Build()
+			btree.Capturing(options.Context, options.ObjectCapturer, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], _ model_core.Message[[]*model_analysis_pb.Args_Leaf_AddBuilder, object.LocalReference]) model_core.PatchedMessage[*model_analysis_pb.Args_Leaf_AddBuilder, TMetadata] {
+				return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.Args_Leaf_AddBuilder {
+					return (&model_analysis_pb.Args_Leaf_AddBuilder{}).
+						SetParent((&model_analysis_pb.Args_Leaf_Add_ParentBuilder{}).
+							SetReference(patcher.AddDecodableReference(createdObject).Build()).Build())
 				})
 			}),
 		),
@@ -3241,21 +3208,20 @@ func (a *args[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Va
 	defer addsListBuilder.Discard()
 
 	for _, add := range a.adds {
-		leaf, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.Args_Leaf_Add_Leaf, error) {
-			leaf := model_analysis_pb.Args_Leaf_Add_Leaf_builder{
-				StartWith:         add.startWith,
-				ExpandDirectories: add.expandDirectories,
-				FormatEach:        add.formatEach,
-				OmitIfEmpty:       add.omitIfEmpty,
-				Uniquify:          add.uniquify,
-			}.Build()
-
-			values, err := model_starlark.EncodeValue(thread, add.values, nil, nil, options)
+		node, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.Args_Leaf_AddBuilder, error) {
+			encodedValues, err := model_starlark.EncodeValue(thread, add.values, nil, nil, options)
 			if err != nil {
 				return nil, err
 			}
-			leaf.SetValues(values.Merge(patcher))
-
+			leaf := (&model_analysis_pb.Args_Leaf_Add_LeafBuilder{}).
+				SetExpandDirectories(add.expandDirectories).
+				SetFormatEach(add.formatEach).
+				SetOmitIfEmpty(add.omitIfEmpty).
+				SetUniquify(add.uniquify).
+				SetValues(encodedValues.Merge(patcher))
+			if add.startWith != nil {
+				leaf.SetStartWith(*add.startWith)
+			}
 			if add.mapEach != nil {
 				mapEach, err := model_starlark.EncodeFunction(thread, add.mapEach, path, options)
 				if err != nil {
@@ -3265,35 +3231,23 @@ func (a *args[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Va
 			}
 
 			add.setStyle(leaf)
-			return leaf, nil
+			return (&model_analysis_pb.Args_Leaf_AddBuilder{}).SetLeaf(leaf.Build()), nil
 		})
 		if err != nil {
-			return model_core.PatchedMessage[*model_analysis_pb.Args_Leaf, TMetadata]{}, err
+			return model_core.PatchedMessage[*model_analysis_pb.Args_LeafBuilder, TMetadata]{}, err
 		}
-
-		if err := addsListBuilder.PushChild(
-			model_core.NewPatchedMessage(
-				model_analysis_pb.Args_Leaf_Add_builder{
-					Leaf: leaf.Message,
-				}.Build(),
-				leaf.Patcher,
-			),
-		); err != nil {
-			return model_core.PatchedMessage[*model_analysis_pb.Args_Leaf, TMetadata]{}, err
+		if err := addsListBuilder.PushChild(node); err != nil {
+			return model_core.PatchedMessage[*model_analysis_pb.Args_LeafBuilder, TMetadata]{}, err
 		}
 	}
-	addsList, err := addsListBuilder.FinalizeList()
+	adds, err := addsListBuilder.FinalizeList()
 	if err != nil {
-		return model_core.PatchedMessage[*model_analysis_pb.Args_Leaf, TMetadata]{}, err
+		return model_core.PatchedMessage[*model_analysis_pb.Args_LeafBuilder, TMetadata]{}, err
 	}
-
-	return model_core.NewPatchedMessage(
-		model_analysis_pb.Args_Leaf_builder{
-			Adds:         addsList.Message,
-			UseParamFile: useParamFile,
-		}.Build(),
-		addsList.Patcher,
-	), nil
+	for _, add := range adds.Message {
+		args.AddAdds(add.Build())
+	}
+	return model_core.NewPatchedMessage(args, adds.Patcher), nil
 }
 
 func (a *args[TReference, TMetadata]) doAdd(thread *eval.Thread, b *eval.Builtin, args eval.Args) (eval.Value, error) {
@@ -3338,8 +3292,8 @@ func (a *args[TReference, TMetadata]) doAdd(thread *eval.Thread, b *eval.Builtin
 		startWith:  startWith,
 		values:     eval.NewList([]eval.Value{value}),
 		formatEach: format,
-		setStyle: func(leaf *model_analysis_pb.Args_Leaf_Add_Leaf) {
-			leaf.SetSeparate(&model_analysis_pb.Args_Leaf_Add_Leaf_Separate{})
+		setStyle: func(leaf *model_analysis_pb.Args_Leaf_Add_LeafBuilder) {
+			leaf.SetSeparate((&model_analysis_pb.Args_Leaf_Add_Leaf_SeparateBuilder{}).Build())
 		},
 	})
 	return a, nil
@@ -3408,11 +3362,15 @@ func (a *args[TReference, TMetadata]) doAddAll(thread *eval.Thread, b *eval.Buil
 		formatEach:        formatEach,
 		omitIfEmpty:       omitIfEmpty,
 		uniquify:          uniquify,
-		setStyle: func(leaf *model_analysis_pb.Args_Leaf_Add_Leaf) {
-			leaf.SetSeparate(model_analysis_pb.Args_Leaf_Add_Leaf_Separate_builder{
-				BeforeEach:    beforeEachStr,
-				TerminateWith: terminateWithStr,
-			}.Build())
+		setStyle: func(leaf *model_analysis_pb.Args_Leaf_Add_LeafBuilder) {
+			separate := &model_analysis_pb.Args_Leaf_Add_Leaf_SeparateBuilder{}
+			if beforeEachStr != nil {
+				separate.SetBeforeEach(*beforeEachStr)
+			}
+			if terminateWithStr != nil {
+				separate.SetTerminateWith(*terminateWithStr)
+			}
+			leaf.SetSeparate(separate.Build())
 		},
 	}
 	a.adds = append(a.adds, add)
@@ -3455,11 +3413,8 @@ func (a *args[TReference, TMetadata]) doAddJoined(thread *eval.Thread, b *eval.B
 		formatEach:        formatEach,
 		omitIfEmpty:       omitIfEmpty,
 		uniquify:          uniquify,
-		setStyle: func(leaf *model_analysis_pb.Args_Leaf_Add_Leaf) {
-			leaf.SetJoined(model_analysis_pb.Args_Leaf_Add_Leaf_Joined_builder{
-				JoinWith:     joinWith,
-				FormatJoined: formatJoined,
-			}.Build())
+		setStyle: func(leaf *model_analysis_pb.Args_Leaf_Add_LeafBuilder) {
+			leaf.SetJoined((&model_analysis_pb.Args_Leaf_Add_Leaf_JoinedBuilder{}).SetJoinWith(joinWith).SetFormatJoined(formatJoined).Build())
 		},
 	}
 	a.adds = append(a.adds, add)

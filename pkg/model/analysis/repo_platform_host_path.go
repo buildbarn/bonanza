@@ -7,13 +7,14 @@ import (
 	"fmt"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
+	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/filesystem/path"
@@ -21,17 +22,15 @@ import (
 
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/semaphore"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/durationpb"
 )
 
-func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(ctx context.Context, key *model_analysis_pb.RepoPlatformHostPath_Key, e RepoPlatformHostPathEnvironment[TReference, TMetadata]) (PatchedRepoPlatformHostPathValue[TMetadata], error) {
-	actionEncoders, gotActionEncoders := e.GetActionEncodersObject(&model_analysis_pb.ActionEncoders_Key{})
-	directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_Key{})
-	directoryCreationParametersMessage := e.GetDirectoryCreationParametersValue(&model_analysis_pb.DirectoryCreationParameters_Key{})
-	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_Key{})
-	fileCreationParametersMessage := e.GetFileCreationParametersValue(&model_analysis_pb.FileCreationParameters_Key{})
-	repoPlatform := e.GetRegisteredRepoPlatformValue(&model_analysis_pb.RegisteredRepoPlatform_Key{})
+func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(ctx context.Context, key model_analysis_pb.RepoPlatformHostPath_KeyView, e RepoPlatformHostPathEnvironment[TReference, TMetadata]) (PatchedRepoPlatformHostPathValue[TMetadata], error) {
+	actionEncoders, gotActionEncoders := e.GetActionEncodersObject(&model_analysis_pb.ActionEncoders_KeyBuilder{})
+	directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{})
+	directoryCreationParametersMessage := e.GetDirectoryCreationParametersValue(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{})
+	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_KeyBuilder{})
+	fileCreationParametersMessage := e.GetFileCreationParametersValue(&model_analysis_pb.FileCreationParameters_KeyBuilder{})
+	repoPlatform := e.GetRegisteredRepoPlatformValue(&model_analysis_pb.RegisteredRepoPlatform_KeyBuilder{})
 	if !gotActionEncoders ||
 		!gotDirectoryCreationParameters ||
 		!directoryCreationParametersMessage.IsSet() ||
@@ -42,7 +41,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 	}
 
 	environment := map[string]string{}
-	for _, environmentVariable := range repoPlatform.Message.GetRepositoryOsEnviron() {
+	for environmentVariable := range repoPlatform.Message.GetRepositoryOsEnviron().Values() {
 		if _, ok := environment[environmentVariable.GetName()]; !ok {
 			environment[environmentVariable.GetName()] = environmentVariable.GetValue()
 		}
@@ -63,36 +62,25 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 	// into its input root directory, using "cp -RH".
 	// TODO: This should use inlinedtree.Build().
 	const capturedFilename = "captured"
+	command := (&model_command_pb.CommandBuilder{}).
+		AddArguments((&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf("cp").Build()).
+		AddArguments((&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf("-RH").Build()).
+		AddArguments((&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf(key.GetAbsolutePath()).Build()).
+		AddArguments((&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf(capturedFilename).Build()).
+		SetDirectoryCreationParameters(model_core.EmbedViewWithoutReferences(directoryCreationParametersMessage.Message.GetDirectoryCreationParameters())).
+		SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersMessage.Message.GetFileCreationParameters())).
+		SetWorkingDirectory((*path.Trace)(nil).GetUNIXString()).
+		SetOutputPathPattern((&model_command_pb.PathPatternBuilder{}).
+			SetChildrenInline((&model_command_pb.PathPattern_ChildrenBuilder{}).
+				AddChildren((&model_command_pb.PathPattern_ChildBuilder{}).
+					SetName(capturedFilename).
+					SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build()).Build()).Build())
+	for _, variable := range environmentVariableList.Message {
+		command.AddEnvironmentVariables(variable.Build())
+	}
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
 		model_core.NewPatchedMessage(
-			model_format.NewProto[model_command_pb.Command]().NewMarshaler(model_command_pb.Command_builder{
-				Arguments: []*model_command_pb.ArgumentList_Element{
-					model_command_pb.ArgumentList_Element_builder{
-						Leaf: proto.String("cp"),
-					}.Build(),
-					model_command_pb.ArgumentList_Element_builder{
-						Leaf: proto.String("-RH"),
-					}.Build(),
-					model_command_pb.ArgumentList_Element_builder{
-						Leaf: proto.String(key.GetAbsolutePath()),
-					}.Build(),
-					model_command_pb.ArgumentList_Element_builder{
-						Leaf: proto.String(capturedFilename),
-					}.Build(),
-				},
-				EnvironmentVariables:        environmentVariableList.Message,
-				DirectoryCreationParameters: directoryCreationParametersMessage.Message.GetDirectoryCreationParameters(),
-				FileCreationParameters:      fileCreationParametersMessage.Message.GetFileCreationParameters(),
-				OutputPathPattern: model_command_pb.PathPattern_builder{
-					ChildrenInline: model_command_pb.PathPattern_Children_builder{
-						Children: []*model_command_pb.PathPattern_Child{model_command_pb.PathPattern_Child_builder{
-							Name:    capturedFilename,
-							Pattern: &model_command_pb.PathPattern{},
-						}.Build()},
-					}.Build(),
-				}.Build(),
-				WorkingDirectory: (*path.Trace)(nil).GetUNIXString(),
-			}.Build()),
+			encoding.BinaryMarshaler(command),
 			environmentVariableList.Patcher,
 		),
 		referenceFormat,
@@ -120,15 +108,13 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 	}
 
 	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (encoding.BinaryMarshaler, error) {
-		patcher.Merge(inputRootReference.Patcher)
-		commandReference, err := patcher.CaptureAndAddDecodableReference(ctx, createdCommand, e)
+		capturedCommand, err := createdCommand.Value.Capture(ctx, e)
 		if err != nil {
 			return nil, err
 		}
-		return model_format.NewProto[model_command_pb.Action]().NewMarshaler(model_command_pb.Action_builder{
-			CommandReference:   commandReference,
-			InputRootReference: inputRootReference.Message,
-		}.Build()), nil
+		return (&model_command_pb.ActionBuilder{}).
+			SetCommandReference(patcher.AddDecodableReference(model_core.CopyDecodable(createdCommand, capturedCommand)).Build()).
+			SetInputRootReference(inputRootReference.Merge(patcher)), nil
 	})
 	if err != nil {
 		return PatchedRepoPlatformHostPathValue[TMetadata]{}, fmt.Errorf("failed to create action: %w", err)
@@ -138,18 +124,16 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 		return PatchedRepoPlatformHostPathValue[TMetadata]{}, fmt.Errorf("failed to encode action: %w", err)
 	}
 
-	actionResultKey, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.SuccessfulActionResult_Key, error) {
+	actionResultKey, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.SuccessfulActionResult_KeyBuilder, error) {
 		actionReference, err := patcher.CaptureAndAddDecodableReference(ctx, createdAction, e)
 		if err != nil {
 			return nil, err
 		}
-		return model_analysis_pb.SuccessfulActionResult_Key_builder{
-			ExecuteRequest: model_analysis_pb.ExecuteRequest_builder{
-				PlatformPkixPublicKey: repoPlatform.Message.GetExecPkixPublicKey(),
-				ActionReference:       actionReference,
-				ExecutionTimeout:      &durationpb.Duration{Seconds: 600},
-			}.Build(),
-		}.Build(), nil
+		return (&model_analysis_pb.SuccessfulActionResult_KeyBuilder{}).
+			SetExecuteRequest((&model_analysis_pb.ExecuteRequestBuilder{}).
+				SetPlatformPkixPublicKey(repoPlatform.Message.GetExecPkixPublicKey()).
+				SetActionReference(actionReference.Build()).
+				SetExecutionTimeout((&wellknown.DurationBuilder{}).SetSeconds(600).Build()).Build()), nil
 	})
 	if err != nil {
 		return PatchedRepoPlatformHostPathValue[TMetadata]{}, fmt.Errorf("failed to create action result key: %w", err)
@@ -176,7 +160,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 	if !capturedNode.IsSet() {
 		return PatchedRepoPlatformHostPathValue[TMetadata]{}, errors.New("action did not capture host path")
 	}
-	if capturedNode.Message.GetDirectory() != nil {
+	if capturedNode.Message.WhichKind() == model_filesystem_pb.DirectoryEntry_Node_Directory_case {
 		// The captured path is a directory. Check whether it
 		// contains any more symlinks that point to locations
 		// outside this directory. If so, invoke
@@ -230,24 +214,27 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 			return PatchedRepoPlatformHostPathValue[TMetadata]{}, err
 		}
 
+		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+		directory := &model_analysis_pb.RepoPlatformHostPath_Value_DirectoryBuilder{}
+		model_filesystem.AddCreatedDirectoryEntries(&createdRootDirectory, patcher, directory.AddEntries)
 		return model_core.NewPatchedMessage(
-			model_analysis_pb.RepoPlatformHostPath_Value_builder{
-				Directory: model_analysis_pb.RepoPlatformHostPath_Value_Directory_builder{
-					Entries: createdRootDirectory.Message.Message,
-				}.Build(),
-			}.Build(),
-			createdRootDirectory.Message.Patcher,
+			(&model_analysis_pb.RepoPlatformHostPath_ValueBuilder{}).SetDirectory(directory.Build()),
+			patcher,
 		), nil
 	}
 
-	if file := capturedNode.Message.GetFile(); file != nil {
+	if capturedNode.Message.WhichKind() == model_filesystem_pb.DirectoryEntry_Node_File_case {
 		// The captured path is a regular file.
-		patchedFileProperties := model_core.Patch(e, model_core.Nested(capturedNode, file))
+		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 		return model_core.NewPatchedMessage(
-			model_analysis_pb.RepoPlatformHostPath_Value_builder{
-				File: proto.ValueOrDefault(patchedFileProperties.Message),
-			}.Build(),
-			patchedFileProperties.Patcher,
+			(&model_analysis_pb.RepoPlatformHostPath_ValueBuilder{}).SetFile(
+				model_core.EmbedView(
+					patcher,
+					model_core.Nested(capturedNode, capturedNode.Message.GetFile()),
+					model_core.NewExistingObjectMetadataCreator(capturedNode.OutgoingReferences, e),
+				),
+			),
+			patcher,
 		), nil
 	}
 
@@ -395,9 +382,10 @@ func (sr *changeTrackingDirectorySymlinksRelativizer[TReference, TMetadata]) rel
 				// upload this file to storage, so that
 				// we can replace the symlink with the
 				// actual contents.
-				replacement := sr.environment.GetRepoPlatformHostPathValue(model_analysis_pb.RepoPlatformHostPath_Key_builder{
-					AbsolutePath: normalizedPath.GetUNIXString(),
-				}.Build())
+				replacement := sr.environment.GetRepoPlatformHostPathValue(
+					(&model_analysis_pb.RepoPlatformHostPath_KeyBuilder{}).
+						SetAbsolutePath(normalizedPath.GetUNIXString()),
+				)
 				if !replacement.IsSet() {
 					// TODO: Only return this error at the
 					// very end, so that capturing can be

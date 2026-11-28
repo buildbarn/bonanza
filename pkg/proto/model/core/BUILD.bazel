@@ -8,9 +8,9 @@ proto_library(
     import_prefix = "bonanza.build",
     visibility = ["//visibility:public"],
     deps = [
+        "//pkg/proto/encoding/protorecord:protorecord_proto",
         "//pkg/proto/model/format:format_proto",
         "@protobuf//:descriptor_proto",
-        "@protobuf//:go_features_proto",
     ],
 )
 
@@ -25,8 +25,8 @@ go_proto_library(
     proto = ":core_proto",
     visibility = ["//visibility:public"],
     deps = [
+        "//pkg/proto/encoding/protorecord",
         "//pkg/proto/model/format",
-        "@org_golang_google_protobuf//types/gofeaturespb",
     ],
 )
 

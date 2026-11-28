@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -13,9 +15,6 @@ import (
 	"bonanza.build/pkg/starlark/syntax"
 	"bonanza.build/pkg/starlark/unpack"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 // BuildSetting is a Starlark build setting object that may be provided
@@ -59,10 +58,8 @@ func (BuildSetting[TReference, TMetadata]) Truth(*eval.Thread) (bool, error) {
 
 // Encode a Starlark build setting object to a Protobuf message, so that
 // it can be written to storage.
-func (bs *BuildSetting[TReference, TMetadata]) Encode() *model_starlark_pb.BuildSetting {
-	buildSetting := model_starlark_pb.BuildSetting_builder{
-		Flag: bs.flag,
-	}.Build()
+func (bs *BuildSetting[TReference, TMetadata]) Encode() *model_starlark_pb.BuildSettingBuilder {
+	buildSetting := (&model_starlark_pb.BuildSettingBuilder{}).SetFlag(bs.flag)
 	bs.buildSettingType.Encode(buildSetting)
 	return buildSetting
 }
@@ -72,7 +69,7 @@ func (bs *BuildSetting[TReference, TMetadata]) Encode() *model_starlark_pb.Build
 // config.bool() or config.string().
 type BuildSettingType[TReference any, TMetadata model_core.ReferenceMetadata] interface {
 	Type() string
-	Encode(out *model_starlark_pb.BuildSetting)
+	Encode(out *model_starlark_pb.BuildSettingBuilder)
 	GetCanonicalizer(currentPackage pg_label.CanonicalPackage) BuildSettingCanonicalizer
 
 	// GetAttrType returns the type of the attribute that
@@ -107,8 +104,8 @@ func (boolBuildSettingType[TReference, TMetadata]) Type() string {
 	return "bool"
 }
 
-func (boolBuildSettingType[TReference, TMetadata]) Encode(out *model_starlark_pb.BuildSetting) {
-	out.SetBool(&emptypb.Empty{})
+func (boolBuildSettingType[TReference, TMetadata]) Encode(out *model_starlark_pb.BuildSettingBuilder) {
+	out.SetBool((&wellknown.EmptyBuilder{}).Build())
 }
 
 func (boolBuildSettingType[TReference, TMetadata]) GetCanonicalizer(currentPackage pg_label.CanonicalPackage) BuildSettingCanonicalizer {
@@ -161,8 +158,8 @@ func (intBuildSettingType[TReference, TMetadata]) Type() string {
 	return "int"
 }
 
-func (intBuildSettingType[TReference, TMetadata]) Encode(out *model_starlark_pb.BuildSetting) {
-	out.SetInt(&emptypb.Empty{})
+func (intBuildSettingType[TReference, TMetadata]) Encode(out *model_starlark_pb.BuildSettingBuilder) {
+	out.SetInt((&wellknown.EmptyBuilder{}).Build())
 }
 
 func (intBuildSettingType[TReference, TMetadata]) GetCanonicalizer(currentPackage pg_label.CanonicalPackage) BuildSettingCanonicalizer {
@@ -257,10 +254,8 @@ func (labelListBuildSettingType[TReference, TMetadata]) Type() string {
 	return "label_list"
 }
 
-func (bst labelListBuildSettingType[TReference, TMetadata]) Encode(out *model_starlark_pb.BuildSetting) {
-	out.SetLabelList(model_starlark_pb.BuildSetting_ListType_builder{
-		Repeatable: bst.repeatable,
-	}.Build())
+func (bst labelListBuildSettingType[TReference, TMetadata]) Encode(out *model_starlark_pb.BuildSettingBuilder) {
+	out.SetLabelList((&model_starlark_pb.BuildSetting_ListTypeBuilder{}).SetRepeatable(bst.repeatable).Build())
 }
 
 func (bst labelListBuildSettingType[TReference, TMetadata]) GetCanonicalizer(currentPackage pg_label.CanonicalPackage) BuildSettingCanonicalizer {
@@ -273,7 +268,7 @@ func (bst labelListBuildSettingType[TReference, TMetadata]) GetCanonicalizer(cur
 
 func (labelListBuildSettingType[TReference, TMetadata]) GetAttrType() AttrType[TReference, TMetadata] {
 	return NewLabelListAttrType( /* allowEmpty = */ true, LabelOptions[TReference, TMetadata]{
-		Cfg:       NewProtoTransitionDefinition[TReference, TMetadata](model_core.NewSimpleMessage[TReference](TargetTransition)),
+		Cfg:       NewTargetTransitionDefinition[TReference, TMetadata](),
 		Providers: anyProviderSets,
 	})
 }
@@ -301,8 +296,8 @@ func (stringBuildSettingType[TReference, TMetadata]) Type() string {
 	return "string"
 }
 
-func (stringBuildSettingType[TReference, TMetadata]) Encode(out *model_starlark_pb.BuildSetting) {
-	out.SetString(&emptypb.Empty{})
+func (stringBuildSettingType[TReference, TMetadata]) Encode(out *model_starlark_pb.BuildSettingBuilder) {
+	out.SetString_((&wellknown.EmptyBuilder{}).Build())
 }
 
 func (stringBuildSettingType[TReference, TMetadata]) GetCanonicalizer(currentPackage pg_label.CanonicalPackage) BuildSettingCanonicalizer {
@@ -339,10 +334,8 @@ func (stringListBuildSettingType[TReference, TMetadata]) Type() string {
 	return "string_list"
 }
 
-func (bst stringListBuildSettingType[TReference, TMetadata]) Encode(out *model_starlark_pb.BuildSetting) {
-	out.SetStringList(model_starlark_pb.BuildSetting_ListType_builder{
-		Repeatable: bst.repeatable,
-	}.Build())
+func (bst stringListBuildSettingType[TReference, TMetadata]) Encode(out *model_starlark_pb.BuildSettingBuilder) {
+	out.SetStringList((&model_starlark_pb.BuildSetting_ListTypeBuilder{}).SetRepeatable(bst.repeatable).Build())
 }
 
 func (bst stringListBuildSettingType[TReference, TMetadata]) GetCanonicalizer(currentPackage pg_label.CanonicalPackage) BuildSettingCanonicalizer {
@@ -389,32 +382,26 @@ type buildSettingScopeUnpackerInto[TReference any, TMetadata model_core.Referenc
 // in which the build setting is declared. Resolution errors are
 // preserved in the resolved label, so that they are only reported when
 // used.
-func NewBuildSettingScopeUnpackerInto[TReference any, TMetadata model_core.ReferenceMetadata](currentPackage pg_label.CanonicalPackage) unpack.UnpackerInto[*model_starlark_pb.BuildSettingScope] {
+func NewBuildSettingScopeUnpackerInto[TReference any, TMetadata model_core.ReferenceMetadata](currentPackage pg_label.CanonicalPackage) unpack.UnpackerInto[*model_starlark_pb.BuildSettingScopeBuilder] {
 	return &buildSettingScopeUnpackerInto[TReference, TMetadata]{
 		currentPackage: currentPackage,
 	}
 }
 
-func (ui *buildSettingScopeUnpackerInto[TReference, TMetadata]) UnpackInto(thread *eval.Thread, v eval.Value, dst **model_starlark_pb.BuildSettingScope) error {
+func (ui *buildSettingScopeUnpackerInto[TReference, TMetadata]) UnpackInto(thread *eval.Thread, v eval.Value, dst **model_starlark_pb.BuildSettingScopeBuilder) error {
 	var scope string
 	if err := unpack.String.UnpackInto(thread, v, &scope); err != nil {
 		return err
 	}
 	switch scope {
 	case "target":
-		*dst = model_starlark_pb.BuildSettingScope_builder{
-			Target: &emptypb.Empty{},
-		}.Build()
+		*dst = (&model_starlark_pb.BuildSettingScopeBuilder{}).SetTarget((&wellknown.EmptyBuilder{}).Build())
 		return nil
 	case "project":
-		*dst = model_starlark_pb.BuildSettingScope_builder{
-			Project: &emptypb.Empty{},
-		}.Build()
+		*dst = (&model_starlark_pb.BuildSettingScopeBuilder{}).SetProject((&wellknown.EmptyBuilder{}).Build())
 		return nil
 	case "universal":
-		*dst = model_starlark_pb.BuildSettingScope_builder{
-			Universal: &emptypb.Empty{},
-		}.Build()
+		*dst = (&model_starlark_pb.BuildSettingScopeBuilder{}).SetUniversal((&wellknown.EmptyBuilder{}).Build())
 		return nil
 	}
 	if flag, ok := strings.CutPrefix(scope, "exec:--"); ok {
@@ -422,20 +409,18 @@ func (ui *buildSettingScopeUnpackerInto[TReference, TMetadata]) UnpackInto(threa
 		if err := NewLabelOrStringUnpackerInto[TReference, TMetadata](ui.currentPackage).UnpackInto(thread, eval.String(flag), &resolvedFlag); err != nil {
 			return fmt.Errorf("invalid build setting scope %#v: %w", scope, err)
 		}
-		*dst = model_starlark_pb.BuildSettingScope_builder{
-			Exec: proto.String(resolvedFlag.String()),
-		}.Build()
+		*dst = (&model_starlark_pb.BuildSettingScopeBuilder{}).SetExec(resolvedFlag.String())
 		return nil
 	}
 	return fmt.Errorf("invalid build setting scope %#v", scope)
 }
 
 func (ui *buildSettingScopeUnpackerInto[TReference, TMetadata]) Canonicalize(thread *eval.Thread, v eval.Value) (eval.Value, error) {
-	var scope *model_starlark_pb.BuildSettingScope
+	var scope *model_starlark_pb.BuildSettingScopeBuilder
 	if err := ui.UnpackInto(thread, v, &scope); err != nil {
 		return nil, err
 	}
-	scopeStr, err := FormatBuildSettingScope(scope)
+	scopeStr, err := FormatBuildSettingScope(protorecord.ToView(scope.Build()))
 	if err != nil {
 		return nil, err
 	}
@@ -448,14 +433,14 @@ func (buildSettingScopeUnpackerInto[TReference, TMetadata]) GetConcatenationOper
 
 // defaultBuildSettingScope is the scope of build settings whose "scope"
 // attribute is not set.
-var defaultBuildSettingScope = model_starlark_pb.BuildSettingScope_builder{
-	Target: &emptypb.Empty{},
-}.Build()
+func defaultBuildSettingScope() *model_starlark_pb.BuildSettingScopeBuilder {
+	return (&model_starlark_pb.BuildSettingScopeBuilder{}).SetTarget((&wellknown.EmptyBuilder{}).Build())
+}
 
 // FormatBuildSettingScope converts the Protobuf message representation
 // of a build setting scope back to the value of the "scope" attribute
 // of a build setting (e.g., "universal" or "exec:--@@foo+//:bar").
-func FormatBuildSettingScope(scope *model_starlark_pb.BuildSettingScope) (string, error) {
+func FormatBuildSettingScope(scope model_starlark_pb.BuildSettingScopeView) (string, error) {
 	switch scope.WhichKind() {
 	case model_starlark_pb.BuildSettingScope_Target_case:
 		return "target", nil

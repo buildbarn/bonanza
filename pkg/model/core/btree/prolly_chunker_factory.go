@@ -4,19 +4,16 @@ import (
 	"hash/fnv"
 	"sort"
 
-	"bonanza.build/pkg/encoding/varint"
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
-
-	"google.golang.org/protobuf/proto"
 )
 
-var marshalOptions = proto.MarshalOptions{UseCachedSize: true}
-
-type prollyChunkerFactory[TNode proto.Message, TMetadata model_core.ReferenceMetadata] struct {
-	minimumSizeBytes int
-	horizonSizeBytes int
-	isParent         func(TNode) bool
+type prollyChunkerFactory[TNode protorecord.MessageBuilder, TMetadata model_core.ReferenceMetadata] struct {
+	minimumSizeBytes     int
+	horizonSizeBytes     int
+	elementOverheadBytes int
+	isParent             func(TNode) bool
 }
 
 // NewProllyChunkerFactory returns a ChunkerFactory that is capable of
@@ -58,16 +55,20 @@ type prollyChunkerFactory[TNode proto.Message, TMetadata model_core.ReferenceMet
 // more nodes before objects can be emitted.
 //
 // The size computation that is used by this type assumes that the
-// resulting nodes are stored in an object where each node is prefixed
-// with a variable length integer indicating the node's size.
-func NewProllyChunkerFactory[TMetadata model_core.ReferenceMetadata, TNode proto.Message](
+// resulting nodes are stored in an object using the list layout (see
+// protorecord.AppendList). The per-node overhead of that layout depends
+// on the size of the object as a whole. As objects are generally at
+// most twice the minimum size, the overhead of an object of that size
+// is used.
+func NewProllyChunkerFactory[TMetadata model_core.ReferenceMetadata, TNode protorecord.MessageBuilder](
 	parameters chunking.Parameters,
 	isParent func(TNode) bool,
 ) ChunkerFactory[TNode, TMetadata] {
 	return &prollyChunkerFactory[TNode, TMetadata]{
-		minimumSizeBytes: parameters.GetMinimumSizeBytes(),
-		horizonSizeBytes: parameters.GetHorizonSizeBytes(),
-		isParent:         isParent,
+		minimumSizeBytes:     parameters.GetMinimumSizeBytes(),
+		horizonSizeBytes:     parameters.GetHorizonSizeBytes(),
+		elementOverheadBytes: protorecord.ListWidthBytes(2 * parameters.GetMinimumSizeBytes()),
+		isParent:             isParent,
 	}
 }
 
@@ -78,7 +79,7 @@ func (cf *prollyChunkerFactory[TNode, TMetadata]) NewChunker() Chunker[TNode, TM
 	}
 }
 
-type prollyChunker[TNode proto.Message, TMetadata model_core.ReferenceMetadata] struct {
+type prollyChunker[TNode protorecord.MessageBuilder, TMetadata model_core.ReferenceMetadata] struct {
 	factory *prollyChunkerFactory[TNode, TMetadata]
 
 	// Nodes that have been pushed, but not popped yet.
@@ -145,8 +146,8 @@ func (c *prollyChunker[TNode, TMetadata]) PushSingle(node model_core.PatchedMess
 	// cuts are placed at the most optimal position, and the final
 	// object on this level respects the minimum number of objects
 	// and size.
-	messageSizeBytes := marshalOptions.Size(node.Message)
-	sizeBytes := node.Patcher.GetReferencesSizeBytes() + varint.SizeBytes(messageSizeBytes) + messageSizeBytes
+	messageSizeBytes := messageSizeBytes(node.Message)
+	sizeBytes := node.Patcher.GetReferencesSizeBytes() + c.factory.elementOverheadBytes + messageSizeBytes
 	c.nodes = append(c.nodes, node)
 	c.cumulativeSizesBytes = append(c.cumulativeSizesBytes, c.cumulativeSizesBytes[len(c.cumulativeSizesBytes)-1]+sizeBytes)
 	c.hashes = append(c.hashes, 0)
@@ -168,11 +169,7 @@ func (c *prollyChunker[TNode, TMetadata]) PushSingle(node model_core.PatchedMess
 			for _, reference := range references {
 				hasher.Write(reference.GetRawReference())
 			}
-			var err error
-			c.marshaledNode, err = marshalOptions.MarshalAppend(c.marshaledNode[:0], node.Message)
-			if err != nil {
-				return err
-			}
+			c.marshaledNode = node.Message.AppendTo(c.marshaledNode[:0])
 			hasher.Write(c.marshaledNode)
 			c.hashes[c.hashesComputed] = hasher.Sum64()
 		}
@@ -316,4 +313,10 @@ func (c *prollyChunker[TNode, TMetadata]) PopMultiple(threshold PopThreshold) mo
 
 func (c *prollyChunker[TNode, TMetadata]) Discard() {
 	c.nodes.Discard()
+}
+
+// messageSizeBytes returns the size of the marshaled form of a node.
+func messageSizeBytes(m protorecord.MessageBuilder) int {
+	sizeBytes, _ := m.ComputeSize()
+	return sizeBytes
 }

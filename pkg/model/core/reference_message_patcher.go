@@ -7,10 +7,8 @@ import (
 	"sort"
 
 	"bonanza.build/pkg/ds"
-	"bonanza.build/pkg/proto/model/core"
+	model_core_pb "bonanza.build/pkg/proto/model/core"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 // ReferenceMetadata is freeform metadata that can be associated with
@@ -73,35 +71,31 @@ type MetadataEntry[TMetadata any] struct {
 	Metadata TMetadata
 }
 
-// AddReference allocates a new Reference message that is associated
-// with a given object.LocalReference and caller provided metadata.
-func (p *ReferenceMessagePatcher[TMetadata]) AddReference(capturedObject MetadataEntry[TMetadata]) *core.Reference {
-	message := core.Reference_builder{
-		Index: math.MaxUint32,
-	}.Build()
-	p.addIndex(&message.Index, capturedObject)
-	return message
+// AddReference allocates a new Reference message builder that is
+// associated with a given object.LocalReference and caller provided
+// metadata.
+func (p *ReferenceMessagePatcher[TMetadata]) AddReference(capturedObject MetadataEntry[TMetadata]) *model_core_pb.ReferenceBuilder {
+	b := (&model_core_pb.ReferenceBuilder{}).SetIndex(math.MaxUint32)
+	p.addIndex(b.GetIndexPointer(), capturedObject)
+	return b
 }
 
-// AddDecodableReference is a helper function for AddReference that can
-// be called in the common case where a DecodableReference needs to be
-// emitted.
-func (p *ReferenceMessagePatcher[TMetadata]) AddDecodableReference(capturedObject Decodable[MetadataEntry[TMetadata]]) *core.DecodableReference {
-	return core.DecodableReference_builder{
-		Reference:          p.AddReference(capturedObject.Value),
-		DecodingParameters: capturedObject.GetDecodingParameters(),
-	}.Build()
+// AddDecodableReference is a helper function for
+// AddReference that can be called in the common case where a
+// DecodableReference needs to be emitted.
+func (p *ReferenceMessagePatcher[TMetadata]) AddDecodableReference(capturedObject Decodable[MetadataEntry[TMetadata]]) *model_core_pb.DecodableReferenceBuilder {
+	return (&model_core_pb.DecodableReferenceBuilder{}).
+		SetReference(p.AddReference(capturedObject.Value).Build()).
+		SetDecodingParameters(capturedObject.GetDecodingParameters())
 }
 
-// CaptureAndAddDecodableReference is a helper function for
-// AddDecodableReference, which first captures an object and then
-// creates a decodable reference message for it which can be attached to
-// a parent object.
+// CaptureAndAddDecodableReference captures an object and builds
+// a reference to it for embedding in a parent.
 func (p *ReferenceMessagePatcher[TMetadata]) CaptureAndAddDecodableReference(
 	ctx context.Context,
 	createdObject Decodable[CreatedObject[TMetadata]],
 	capturer CreatedObjectCapturer[TMetadata],
-) (*core.DecodableReference, error) {
+) (*model_core_pb.DecodableReferenceBuilder, error) {
 	capturedObject, err := createdObject.Value.Capture(ctx, capturer)
 	if err != nil {
 		return nil, err
@@ -126,68 +120,6 @@ func (p *ReferenceMessagePatcher[TMetadata]) addIndex(index *uint32, capturedObj
 			indices:  []*uint32{index},
 		}
 		p.maybeIncreaseHeight(reference.GetHeight() + 1)
-	}
-}
-
-type referenceMessageAdder[TMetadata ReferenceMetadata, TReference object.BasicReference] struct {
-	patcher            *ReferenceMessagePatcher[TMetadata]
-	outgoingReferences object.OutgoingReferences[TReference]
-	createMetadata     ReferenceMetadataCreator[TMetadata]
-}
-
-func (a *referenceMessageAdder[TMetadata, TReference]) addReferenceMessagesRecursively(message protoreflect.Message) {
-	switch m := message.Interface().(type) {
-	case *core.Reference:
-		// If the reference message refers to a valid object,
-		// let it be managed by the patcher. If it is invalid,
-		// we at least change the index to MaxUint32, so that
-		// any future attempts to resolve it will fail.
-		if index, err := GetIndexFromReferenceMessage(m, a.outgoingReferences.GetDegree()); err == nil {
-			reference := a.outgoingReferences.GetOutgoingReference(index).GetLocalReference()
-			a.patcher.addIndex(&m.Index, MetadataEntry[TMetadata]{
-				LocalReference: reference,
-				Metadata:       a.createMetadata(index),
-			})
-		}
-		m.Index = math.MaxUint32
-	case *core.ReferenceSet:
-		// Similarly, let all entries in a reference set message
-		// be managed by the patcher.
-		previousRawIndex := uint32(0)
-		degree := a.outgoingReferences.GetDegree()
-		for i, rawIndex := range m.Indices {
-			if rawIndex <= previousRawIndex || int64(rawIndex) > int64(degree) {
-				// Set is not sorted or contains indices
-				// that are out of bounds. Truncate the
-				// set, so that at least the leading
-				// references remain functional.
-				m.Indices = m.Indices[:i]
-				break
-			}
-			index := int(rawIndex - 1)
-			reference := a.outgoingReferences.GetOutgoingReference(index).GetLocalReference()
-			a.patcher.addIndex(&m.Indices[i], MetadataEntry[TMetadata]{
-				LocalReference: reference,
-				Metadata:       a.createMetadata(index),
-			})
-			m.Indices[i] = math.MaxUint32
-			previousRawIndex = rawIndex
-		}
-	default:
-		message.Range(func(fieldDescriptor protoreflect.FieldDescriptor, value protoreflect.Value) bool {
-			if k := fieldDescriptor.Kind(); k == protoreflect.MessageKind || k == protoreflect.GroupKind {
-				if fieldDescriptor.IsList() {
-					l := value.List()
-					n := l.Len()
-					for i := 0; i < n; i++ {
-						a.addReferenceMessagesRecursively(l.Get(i).Message())
-					}
-				} else {
-					a.addReferenceMessagesRecursively(value.Message())
-				}
-			}
-			return true
-		})
 	}
 }
 
@@ -268,7 +200,7 @@ func (p *ReferenceMessagePatcher[TMetadata]) SortAndSetReferences() (object.Outg
 	for i, reference := range sortedReferences.Slice {
 		referenceMessages := p.messagesByReference[reference]
 		for _, index := range referenceMessages.indices {
-			*index = uint32(i) + 1
+			*index = uint32(i)
 		}
 		sortedMetadata = append(sortedMetadata, referenceMessages.metadata)
 	}

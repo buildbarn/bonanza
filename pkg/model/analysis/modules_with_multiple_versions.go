@@ -9,22 +9,20 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 )
 
-func (baseComputer[TReference, TMetadata]) ComputeModulesWithMultipleVersionsValue(ctx context.Context, key *model_analysis_pb.ModulesWithMultipleVersions_Key, e ModulesWithMultipleVersionsEnvironment[TReference, TMetadata]) (PatchedModulesWithMultipleVersionsValue[TMetadata], error) {
-	modulesWithOverridesValue := e.GetModulesWithOverridesValue(&model_analysis_pb.ModulesWithOverrides_Key{})
+func (baseComputer[TReference, TMetadata]) ComputeModulesWithMultipleVersionsValue(ctx context.Context, key model_analysis_pb.ModulesWithMultipleVersions_KeyView, e ModulesWithMultipleVersionsEnvironment[TReference, TMetadata]) (PatchedModulesWithMultipleVersionsValue[TMetadata], error) {
+	modulesWithOverridesValue := e.GetModulesWithOverridesValue(&model_analysis_pb.ModulesWithOverrides_KeyBuilder{})
 	if !modulesWithOverridesValue.IsSet() {
 		return PatchedModulesWithMultipleVersionsValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	var modulesWithMultipleVersions []*model_analysis_pb.OverridesListModule
-	for _, module := range modulesWithOverridesValue.Message.GetOverridesList() {
+	value := &model_analysis_pb.ModulesWithMultipleVersions_ValueBuilder{}
+	for module := range modulesWithOverridesValue.Message.GetOverridesList().Values() {
 		if len(module.GetVersions()) > 0 {
-			modulesWithMultipleVersions = append(modulesWithMultipleVersions, module)
+			value.AddOverridesList(model_core.EmbedViewWithoutReferences(module))
 		}
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.ModulesWithMultipleVersions_Value_builder{
-		OverridesList: modulesWithMultipleVersions,
-	}.Build()), nil
+	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
 }
 
-func (baseComputer[TReference, TMetadata]) ComputeModulesWithMultipleVersionsObject(modulesWithMultipleVersionsValue model_core.Message[*model_analysis_pb.ModulesWithMultipleVersions_Value, TReference]) (map[label.Module]OverrideVersions, error) {
+func (baseComputer[TReference, TMetadata]) ComputeModulesWithMultipleVersionsObject(modulesWithMultipleVersionsValue model_core.Message[model_analysis_pb.ModulesWithMultipleVersions_ValueView, TReference]) (map[label.Module]OverrideVersions, error) {
 	return parseOverridesList(modulesWithMultipleVersionsValue.Message.GetOverridesList())
 }

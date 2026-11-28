@@ -38,15 +38,13 @@ func newRepoOverridesGetter[TReference any](e ModuleExtensionRepoOverridesValueG
 		if overrides, ok := cache[moduleExtension]; ok {
 			return overrides, nil
 		}
-		overridesValue := e.GetModuleExtensionRepoOverridesValue(model_analysis_pb.ModuleExtensionRepoOverrides_Key_builder{
-			ModuleExtension: moduleExtension.String(),
-		}.Build())
+		overridesValue := e.GetModuleExtensionRepoOverridesValue((&model_analysis_pb.ModuleExtensionRepoOverrides_KeyBuilder{}).
+			SetModuleExtension(moduleExtension.String()))
 		if !overridesValue.IsSet() {
 			return nil, evaluation.ErrMissingDependency
 		}
-		overridesList := overridesValue.Message.GetOverrides()
-		overrides := make(map[label.ApparentRepo]label.CanonicalRepo, len(overridesList))
-		for _, override := range overridesList {
+		overrides := make(map[label.ApparentRepo]label.CanonicalRepo, overridesValue.Message.GetOverrides().Len())
+		for override := range overridesValue.Message.GetOverrides().Values() {
 			fromApparentRepo, err := label.NewApparentRepo(override.GetFromApparentRepo())
 			if err != nil {
 				return nil, fmt.Errorf("invalid apparent repo %#v: %w", override.GetFromApparentRepo(), err)
@@ -333,7 +331,7 @@ func (p repoMappingCapturingModuleExtensionProxy) InjectRepo(repos map[label.App
 // repos of a given module extension, using override_repo() and
 // inject_repo(). The repos used as overrides are resolved without
 // taking any overrides into account.
-func (h *repoMappingCapturingModuleDotBazelHandler) getRepoOverrides(moduleExtension label.ModuleExtension) ([]*model_analysis_pb.ModuleExtensionRepoOverrides_Value_Override, error) {
+func (h *repoMappingCapturingModuleDotBazelHandler) getRepoOverrides(moduleExtension label.ModuleExtension) ([]*model_analysis_pb.ModuleExtensionRepoOverrides_Value_OverrideBuilder, error) {
 	// Resolve the module extensions of all overrides. Even
 	// though we only return overrides for a single module
 	// extension, we need to know about overrides of other
@@ -362,7 +360,7 @@ func (h *repoMappingCapturingModuleDotBazelHandler) getRepoOverrides(moduleExten
 		}
 	}
 
-	overrides := make([]*model_analysis_pb.ModuleExtensionRepoOverrides_Value_Override, 0, len(matchingOverrides))
+	overrides := make([]*model_analysis_pb.ModuleExtensionRepoOverrides_Value_OverrideBuilder, 0, len(matchingOverrides))
 	for _, override := range matchingOverrides {
 		target, ok := h.repos[override.toApparentRepo]
 		if !ok {
@@ -384,26 +382,28 @@ func (h *repoMappingCapturingModuleDotBazelHandler) getRepoOverrides(moduleExten
 		if err != nil {
 			return nil, fmt.Errorf("failed to resolve repo %#v: %w", override.toApparentRepo.String(), err)
 		}
-		overrides = append(overrides, model_analysis_pb.ModuleExtensionRepoOverrides_Value_Override_builder{
-			FromApparentRepo: override.fromApparentRepo.String(),
-			ToCanonicalRepo:  canonicalRepo.String(),
-			MustExist:        override.mustExist,
-		}.Build())
+		overrides = append(
+			overrides,
+			(&model_analysis_pb.ModuleExtensionRepoOverrides_Value_OverrideBuilder{}).
+				SetFromApparentRepo(override.fromApparentRepo.String()).
+				SetToCanonicalRepo(canonicalRepo.String()).
+				SetMustExist(override.mustExist),
+		)
 	}
-	slices.SortFunc(overrides, func(a, b *model_analysis_pb.ModuleExtensionRepoOverrides_Value_Override) int {
+	slices.SortFunc(overrides, func(a, b *model_analysis_pb.ModuleExtensionRepoOverrides_Value_OverrideBuilder) int {
 		return strings.Compare(a.GetFromApparentRepo(), b.GetFromApparentRepo())
 	})
 	return overrides, nil
 }
 
-func (c *baseComputer[TReference, TMetadata]) ComputeModuleRepoMappingValue(ctx context.Context, key *model_analysis_pb.ModuleRepoMapping_Key, e ModuleRepoMappingEnvironment[TReference, TMetadata]) (PatchedModuleRepoMappingValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) ComputeModuleRepoMappingValue(ctx context.Context, key model_analysis_pb.ModuleRepoMapping_KeyView, e ModuleRepoMappingEnvironment[TReference, TMetadata]) (PatchedModuleRepoMappingValue[TMetadata], error) {
 	moduleInstance, err := label.NewModuleInstance(key.GetModuleInstance())
 	if err != nil {
 		return PatchedModuleRepoMappingValue[TMetadata]{}, fmt.Errorf("invalid module instance %#v: %w", key.GetModuleInstance(), err)
 	}
 
-	rootModuleValue := e.GetRootModuleValue(&model_analysis_pb.RootModule_Key{})
-	modulesWithMultipleVersions, gotModulesWithMultipleVersions := e.GetModulesWithMultipleVersionsObject(&model_analysis_pb.ModulesWithMultipleVersions_Key{})
+	rootModuleValue := e.GetRootModuleValue(&model_analysis_pb.RootModule_KeyBuilder{})
+	modulesWithMultipleVersions, gotModulesWithMultipleVersions := e.GetModulesWithMultipleVersionsObject(&model_analysis_pb.ModulesWithMultipleVersions_KeyBuilder{})
 	if !rootModuleValue.IsSet() || !gotModulesWithMultipleVersions {
 		return PatchedModuleRepoMappingValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -420,7 +420,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleRepoMappingValue(ctx 
 
 	repos := handler.repos
 	getRepoOverrides := newRepoOverridesGetter(e)
-	mappings := make([]*model_analysis_pb.RepoMapping, 0, len(repos))
+	value := &model_analysis_pb.ModuleRepoMapping_ValueBuilder{}
 	missingDependencies := false
 	for _, apparentRepo := range slices.SortedFunc(
 		maps.Keys(repos),
@@ -435,28 +435,26 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleRepoMappingValue(ctx 
 			return PatchedModuleRepoMappingValue[TMetadata]{}, fmt.Errorf("failed to create mapping for repo %#v: %s", apparentRepo.String(), err)
 		}
 		fromApparentRepo := apparentRepo.String()
-		mappings = append(mappings, newRepoMapping(
+		value.AddMappings(newRepoMapping(
 			fromApparentRepo,
 			canonicalRepo.String(),
 			getModuleRepoMappingDefault(fromApparentRepo),
-		))
+		).Build())
 	}
 	if missingDependencies {
 		return PatchedModuleRepoMappingValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.ModuleRepoMapping_Value_builder{
-		Mappings: mappings,
-	}.Build()), nil
+	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
 }
 
-func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoOverridesValue(ctx context.Context, key *model_analysis_pb.ModuleExtensionRepoOverrides_Key, e ModuleExtensionRepoOverridesEnvironment[TReference, TMetadata]) (PatchedModuleExtensionRepoOverridesValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoOverridesValue(ctx context.Context, key model_analysis_pb.ModuleExtensionRepoOverrides_KeyView, e ModuleExtensionRepoOverridesEnvironment[TReference, TMetadata]) (PatchedModuleExtensionRepoOverridesValue[TMetadata], error) {
 	moduleExtension, err := label.NewModuleExtension(key.GetModuleExtension())
 	if err != nil {
 		return PatchedModuleExtensionRepoOverridesValue[TMetadata]{}, fmt.Errorf("invalid module extension %#v: %w", key.GetModuleExtension(), err)
 	}
 
-	rootModuleValue := e.GetRootModuleValue(&model_analysis_pb.RootModule_Key{})
-	modulesWithMultipleVersions, gotModulesWithMultipleVersions := e.GetModulesWithMultipleVersionsObject(&model_analysis_pb.ModulesWithMultipleVersions_Key{})
+	rootModuleValue := e.GetRootModuleValue(&model_analysis_pb.RootModule_KeyBuilder{})
+	modulesWithMultipleVersions, gotModulesWithMultipleVersions := e.GetModulesWithMultipleVersionsObject(&model_analysis_pb.ModulesWithMultipleVersions_KeyBuilder{})
 	if !rootModuleValue.IsSet() || !gotModulesWithMultipleVersions {
 		return PatchedModuleExtensionRepoOverridesValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -484,7 +482,9 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoOverride
 	if err != nil {
 		return PatchedModuleExtensionRepoOverridesValue[TMetadata]{}, err
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.ModuleExtensionRepoOverrides_Value_builder{
-		Overrides: overrides,
-	}.Build()), nil
+	value := &model_analysis_pb.ModuleExtensionRepoOverrides_ValueBuilder{}
+	for _, override := range overrides {
+		value.AddOverrides(override.Build())
+	}
+	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
 }

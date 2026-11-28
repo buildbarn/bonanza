@@ -12,20 +12,19 @@ import (
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 )
 
-func (*baseComputer[TReference, TMetadata]) ComputeTargetActionValue(ctx context.Context, key model_core.Message[*model_analysis_pb.TargetAction_Key, TReference], e TargetActionEnvironment[TReference, TMetadata]) (PatchedTargetActionValue[TMetadata], error) {
+func (*baseComputer[TReference, TMetadata]) ComputeTargetActionValue(ctx context.Context, key model_core.Message[model_analysis_pb.TargetAction_KeyView, TReference], e TargetActionEnvironment[TReference, TMetadata]) (PatchedTargetActionValue[TMetadata], error) {
 	analysisReaders, gotAnalysisReaders := getAnalysisReaders(e)
 
 	id := key.Message.GetId()
-	if id == nil {
+	if !id.IsSet() {
 		return PatchedTargetActionValue[TMetadata]{}, errors.New("no target action identifier specified")
 	}
 	patchedVariant := model_core.Patch(e, model_core.Nested(key, id.GetVariant()))
 	configuredTarget := e.GetConfiguredTargetValue(
 		model_core.NewPatchedMessage(
-			model_analysis_pb.ConfiguredTarget_Key_builder{
-				Label:   id.GetLabel(),
-				Variant: patchedVariant.Message,
-			}.Build(),
+			(&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
+				SetLabel(id.GetLabel()).
+				SetVariant(patchedVariant.Message),
 			patchedVariant.Patcher,
 		),
 	)
@@ -38,14 +37,15 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetActionValue(ctx context
 		ctx,
 		analysisReaders.ConfiguredTargetAction,
 		model_core.Nested(configuredTarget, configuredTarget.Message.GetActions()),
-		func(entry model_core.Message[*model_analysis_pb.ConfiguredTarget_Value_Action, TReference]) (int, *model_core_pb.DecodableReference) {
+		func(entry model_core.Message[model_analysis_pb.ConfiguredTarget_Value_ActionView, TReference]) (int, model_core_pb.DecodableReferenceView) {
 			switch entry.Message.WhichLevel() {
 			case model_analysis_pb.ConfiguredTarget_Value_Action_Leaf_case:
-				return bytes.Compare(actionID, entry.Message.GetLeaf().GetId()), nil
+				return bytes.Compare(actionID, entry.Message.GetLeaf().GetId()), model_core_pb.DecodableReferenceView{}
 			case model_analysis_pb.ConfiguredTarget_Value_Action_Parent_case:
-				return bytes.Compare(actionID, entry.Message.GetParent().GetFirstId()), entry.Message.GetParent().GetReference()
+				parent := entry.Message.GetParent()
+				return bytes.Compare(actionID, parent.GetFirstId()), parent.GetReference()
 			default:
-				return 0, nil
+				return 0, model_core_pb.DecodableReferenceView{}
 			}
 		},
 	)
@@ -56,15 +56,13 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetActionValue(ctx context
 		return PatchedTargetActionValue[TMetadata]{}, errors.New("target does not yield an action with the provided identifier")
 	}
 	actionLevel := action.Message.GetLeaf()
-	if actionLevel == nil {
+	if !actionLevel.IsSet() {
 		return PatchedTargetActionValue[TMetadata]{}, errors.New("action is not a leaf")
 	}
 
 	patchedDefinition := model_core.Patch(e, model_core.Nested(action, actionLevel.GetDefinition()))
 	return model_core.NewPatchedMessage(
-		model_analysis_pb.TargetAction_Value_builder{
-			Definition: patchedDefinition.Message,
-		}.Build(),
+		(&model_analysis_pb.TargetAction_ValueBuilder{}).SetDefinition(patchedDefinition.Message),
 		patchedDefinition.Patcher,
 	), nil
 }

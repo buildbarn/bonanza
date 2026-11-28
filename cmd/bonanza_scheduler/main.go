@@ -8,12 +8,14 @@ import (
 	"time"
 
 	"bonanza.build/pkg/crypto"
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_tag "bonanza.build/pkg/model/tag"
 	buildqueuestate_pb "bonanza.build/pkg/proto/buildqueuestate"
 	"bonanza.build/pkg/proto/configuration/bonanza_scheduler"
+	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 	model_initialsizeclass_pb "bonanza.build/pkg/proto/model/initialsizeclass"
 	model_tag_pb "bonanza.build/pkg/proto/model/tag"
 	remoteexecution_pb "bonanza.build/pkg/proto/remoteexecution"
@@ -45,6 +47,18 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
+
+type previousExecutionStatsReader struct {
+	model_parser.MessageObjectReader[object.LocalReference, model_initialsizeclass_pb.PreviousExecutionStatsView]
+}
+
+func (r previousExecutionStatsReader) ReadObject(ctx context.Context, reference model_core.Decodable[object.LocalReference]) (model_core.Message[*initialsizeclass.PreviousExecutionStats, object.LocalReference], error) {
+	history, err := r.MessageObjectReader.ReadObject(ctx, reference)
+	if err != nil {
+		return model_core.Message[*initialsizeclass.PreviousExecutionStats, object.LocalReference]{}, err
+	}
+	return model_core.Nested(history, initialsizeclass.NewPreviousExecutionStatsFromView(history.Message)), nil
+}
 
 func main() {
 	program.RunMain(func(ctx context.Context, siblingsGroup, dependenciesGroup program.Group) error {
@@ -93,24 +107,25 @@ func main() {
 			if err != nil {
 				return util.StatusWrap(err, "Failed to create tag signature public key")
 			}
-			previousExecutionStatsCommonKeyData, _ := model_core.NewSimplePatchedMessage[model_core.NoopReferenceMetadata](model_tag_pb.CommonKeyData_builder{
-				SignaturePublicKey: tagSignaturePublicKey,
-				ReferenceFormat:    referenceFormat.ToProto(),
-				ObjectEncoders:     storeConfiguration.GetObjectEncoders(),
-			}.Build()).SortAndSetReferences()
-			previousExecutionStatsCommonKeyDataReference, err = model_core.ComputeTopLevelMessageReference(previousExecutionStatsCommonKeyData, referenceFormat)
+			previousExecutionStatsCommonKeyData := (&model_tag_pb.CommonKeyDataBuilder{}).
+				SetSignaturePublicKey(tagSignaturePublicKey).
+				SetReferenceFormat(referenceFormat.ToProto())
+			for _, encoder := range storeConfiguration.GetObjectEncoders() {
+				previousExecutionStatsCommonKeyData.AddObjectEncoders(model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
+			}
+			previousExecutionStatsCommonKeyDataReference, err = object.NewLocalReferenceFromData(referenceFormat, object.OutgoingReferencesList[object.LocalReference]{}, protorecord.Marshal(previousExecutionStatsCommonKeyData))
 			if err != nil {
 				return util.StatusWrap(err, "Failed to create common key data for PreviousExecutionStats")
 			}
 
-			previousExecutionStatsStore = model_tag.NewStorageBackedMutableProtoStore(
+			previousExecutionStatsStore = model_tag.NewStorageBackedMutableProtoStore[initialsizeclass.PreviousExecutionStats, *initialsizeclass.PreviousExecutionStats](
 				referenceFormat,
 				tag_namespacemapping.NewNamespaceAddingResolver(
 					tag_grpc.NewResolver(tag_pb.NewResolverClient(grpcClient) /* leaseValidationContextSource = */, nil),
 					namespace,
 				),
 				tagSignaturePrivateKey,
-				model_parser.NewParsedObjectReader(
+				previousExecutionStatsReader{MessageObjectReader: model_parser.NewParsedObjectReader(
 					model_parser.NewDownloadingObjectReader(
 						object_namespacemapping.NewNamespaceAddingDownloader(
 							object_grpc.NewDownloader(object_pb.NewDownloaderClient(grpcClient)),
@@ -119,9 +134,11 @@ func main() {
 					),
 					model_parser.NewChainedObjectParser(
 						model_parser.NewEncodedObjectParser[object.LocalReference](objectEncoder),
-						model_parser.NewProtoObjectParser[object.LocalReference, model_initialsizeclass_pb.PreviousExecutionStats](),
+						model_parser.NewProtoObjectParser[object.LocalReference, model_initialsizeclass_pb.PreviousExecutionStatsView](),
 					),
-				),
+				)},
+				(*initialsizeclass.PreviousExecutionStats).Builder,
+				(*initialsizeclass.PreviousExecutionStats).Clone,
 				objectEncoder,
 				dag_namespacemapping.NewNamespaceAddingUploader(
 					dag_grpc.NewUploader(

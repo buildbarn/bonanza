@@ -26,11 +26,13 @@ func (fileContentsListObjectParser[TReference]) ParseObject(in model_core.Messag
 	if len(decodingParameters) > 0 {
 		return nil, status.Error(codes.InvalidArgument, "Unexpected decoding parameters")
 	}
-	l, err := model_format.NewProtoList[model_filesystem_pb.FileContents]().Unmarshal(in.Message)
+	// Parse the list using views, so that the FileContents messages
+	// don't need to be unmarshaled before converting them.
+	l, err := model_format.NewProtoList[model_filesystem_pb.FileContentsView]().Unmarshal(in.Message, in.OutgoingReferences.GetDegree())
 	if err != nil {
 		return nil, err
 	}
-	return NewFileContentsListFromProto(model_core.Nested(in, l))
+	return NewFileContentsList(model_core.Nested(in, l))
 }
 
 type fileContentsListObjectParserKey struct{}

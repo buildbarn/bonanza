@@ -15,11 +15,10 @@ import (
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 )
 
-func (*baseComputer[TReference, TMetadata]) ComputeMacroExpansionContextValue(ctx context.Context, key *model_analysis_pb.MacroExpansionContext_Key, e MacroExpansionContextEnvironment[TReference, TMetadata]) (PatchedMacroExpansionContextValue[TMetadata], error) {
+func (*baseComputer[TReference, TMetadata]) ComputeMacroExpansionContextValue(ctx context.Context, key model_analysis_pb.MacroExpansionContext_KeyView, e MacroExpansionContextEnvironment[TReference, TMetadata]) (PatchedMacroExpansionContextValue[TMetadata], error) {
 	analysisReaders, gotAnalysisReaders := getAnalysisReaders(e)
 
-	macroInstanceName := key.GetMacroInstanceName()
-	if len(macroInstanceName) == 0 {
+	if len(key.GetMacroInstanceName()) == 0 {
 		return PatchedMacroExpansionContextValue[TMetadata]{}, errors.New("no macro instance name provided")
 	}
 
@@ -28,41 +27,39 @@ func (*baseComputer[TReference, TMetadata]) ComputeMacroExpansionContextValue(ct
 	// Macro expansion contexts are stored by name suffix, meaning
 	// only the last element of the macro instance name needs to be
 	// compared.
-	parentValue := e.GetPackageValue(model_analysis_pb.Package_Key_builder{
-		Label:             key.GetPackage(),
-		MacroInstanceName: macroInstanceName[:len(macroInstanceName)-1],
-	}.Build())
+	parentValue := e.GetPackageValue((&model_analysis_pb.Package_KeyBuilder{}).
+		SetLabel(key.GetPackage()).
+		SetMacroInstanceName(key.GetMacroInstanceName()[:len(key.GetMacroInstanceName())-1]))
 	if !parentValue.IsSet() || !gotAnalysisReaders {
 		return PatchedMacroExpansionContextValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	nameSuffix := macroInstanceName[len(macroInstanceName)-1]
+	nameSuffix := key.GetMacroInstanceName()[len(key.GetMacroInstanceName())-1]
 	macroExpansionContext, err := btree.Find(
 		ctx,
 		analysisReaders.MacroExpansionContextEntry,
 		model_core.Nested(parentValue, parentValue.Message.GetMacroExpansionContexts()),
-		func(entry model_core.Message[*model_starlark_pb.MacroExpansionContext_Entry, TReference]) (int, *model_core_pb.DecodableReference) {
+		func(entry model_core.Message[model_starlark_pb.MacroExpansionContext_EntryView, TReference]) (int, model_core_pb.DecodableReferenceView) {
 			switch entry.Message.WhichLevel() {
 			case model_starlark_pb.MacroExpansionContext_Entry_Leaf_case:
-				return model_starlark.CompareMacroInstanceNames(nameSuffix, entry.Message.GetLeaf().GetNameSuffix()), nil
+				return model_starlark.CompareMacroInstanceNames(nameSuffix, entry.Message.GetLeaf().GetNameSuffix()), model_core_pb.DecodableReferenceView{}
 			case model_starlark_pb.MacroExpansionContext_Entry_Parent_case:
-				return model_starlark.CompareMacroInstanceNames(nameSuffix, entry.Message.GetParent().GetFirstNameSuffix()), entry.Message.GetParent().GetReference()
+				parent := entry.Message.GetParent()
+				return model_starlark.CompareMacroInstanceNames(nameSuffix, parent.GetFirstNameSuffix()), parent.GetReference()
 			default:
-				return 0, nil
+				return 0, model_core_pb.DecodableReferenceView{}
 			}
 		},
 	)
 	if err != nil {
 		return PatchedMacroExpansionContextValue[TMetadata]{}, err
 	}
-	level := macroExpansionContext.Message.GetLeaf()
-	if level == nil {
-		return PatchedMacroExpansionContextValue[TMetadata]{}, fmt.Errorf("macro instance %#v does not exist", strings.Join(macroInstanceName, ""))
+	if macroExpansionContext.Message.WhichLevel() != model_starlark_pb.MacroExpansionContext_Entry_Leaf_case {
+		return PatchedMacroExpansionContextValue[TMetadata]{}, fmt.Errorf("macro instance %#v does not exist", strings.Join(key.GetMacroInstanceName(), ""))
 	}
-	return model_core.Patch(
-		e,
-		model_core.Nested(macroExpansionContext, model_analysis_pb.MacroExpansionContext_Value_builder{
-			Definition: level.GetDefinition(),
-		}.Build()),
+	definition := model_core.Patch(e, model_core.Nested(macroExpansionContext, macroExpansionContext.Message.GetLeaf().GetDefinition()))
+	return model_core.NewPatchedMessage(
+		(&model_analysis_pb.MacroExpansionContext_ValueBuilder{}).SetDefinition(definition.Message),
+		definition.Patcher,
 	), nil
 }
 

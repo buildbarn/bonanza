@@ -70,8 +70,9 @@ message Action {
   //
   // Clients and workers are free to encode actions definitions in any
   // format of choice. However, if Protobuf messages are used, they
-  // SHOULD be wrapped inside google.protobuf.Any. That way workers are
-  // able to accurately reject actions of the wrong type.
+  // SHOULD be stored in the record layout and wrapped inside
+  // bonanza.model.core.TopLevelAny. That way workers are able to
+  // accurately reject actions of the wrong type.
   bytes ciphertext = 5;
 }
 

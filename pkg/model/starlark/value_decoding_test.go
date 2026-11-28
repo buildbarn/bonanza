@@ -5,12 +5,11 @@ import (
 	"fmt"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
-	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
-	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/starlark/compile"
@@ -19,13 +18,11 @@ import (
 	"bonanza.build/pkg/starlark/syntax"
 	"bonanza.build/pkg/storage/object"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 )
 
 // inMemoryObjectStore captures objects that are created while
@@ -51,37 +48,21 @@ func (s *inMemoryObjectStore) ReadObject(ctx context.Context, reference object.L
 	return model_core.NewRawMessage(contents), nil
 }
 
-func newProtoListReader[TMessage any, TMessagePtr interface {
-	*TMessage
-	proto.Message
-}](store *inMemoryObjectStore, encoder model_encoding.DeterministicBinaryEncoder) model_parser.MessageObjectReader[object.LocalReference, []TMessagePtr] {
-	return model_parser.NewParsedObjectReader(
-		store,
-		model_parser.NewChainedObjectParser(
-			model_parser.NewEncodedObjectParser[object.LocalReference](encoder),
-			model_parser.NewProtoListObjectParser[object.LocalReference, TMessage, TMessagePtr](),
-		),
-	)
-}
-
 func TestDecodeValue(t *testing.T) {
 	ctx := t.Context()
 	encoder := model_encoding.NewChainedDeterministicBinaryEncoder(nil)
 	store := &inMemoryObjectStore{objects: map[object.LocalReference]*object.Contents{}}
 	encodingOptions := &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.NoopReferenceMetadata]{
-		Context:               ctx,
-		ObjectEncoder:         encoder,
-		ObjectReferenceFormat: util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
-		ObjectCapturer:        store,
-		ObjectChunkingParameters: util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-			MinimumSizeBytes: 1024,
-			HorizonSizeBytes: 8 * 1024,
-		}.Build(), util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
+		Context:                  ctx,
+		ObjectEncoder:            encoder,
+		ObjectReferenceFormat:    util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
+		ObjectCapturer:           store,
+		ObjectChunkingParameters: util.Must(chunking.NewParameters(1024, 8*1024, util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
 	}
 	decodingOptions := &model_starlark.ValueDecodingOptions[object.LocalReference]{
 		Readers: &model_starlark.ValueReaders[object.LocalReference]{
-			Dict: newProtoListReader[model_starlark_pb.Dict_Entry](store, encoder),
-			List: newProtoListReader[model_starlark_pb.List_Element](store, encoder),
+			DictView: newViewListReader[model_starlark_pb.Dict_EntryView](store, encoder),
+			ListView: newViewListReader[model_starlark_pb.List_ElementView](store, encoder),
 		},
 	}
 	thread := eval.NewThread(ctx, eval.Universe())
@@ -112,10 +93,10 @@ func TestDecodeValue(t *testing.T) {
 		eval.NewSet(),
 	})
 
-	roundTrip := func(t *testing.T, value eval.Value) (eval.Value, model_core.Message[*model_starlark_pb.Value, object.LocalReference]) {
-		encoded, err := model_starlark.EncodeValue(thread, value, nil, nil, encodingOptions)
+	roundTrip := func(t *testing.T, value eval.Value) (eval.Value, model_core.Message[model_starlark_pb.ValueView, object.LocalReference]) {
+		encoded, err := encodeValueView(model_starlark.EncodeValue(thread, value, nil, nil, encodingOptions))
 		require.NoError(t, err)
-		topLevel, _ := encoded.SortAndSetReferences()
+		topLevel := encoded
 		message := topLevel.Decay()
 		decoded, err := model_starlark.DecodeValue[object.LocalReference, model_core.NoopReferenceMetadata](thread, message, nil)
 		require.NoError(t, err)
@@ -165,11 +146,10 @@ func TestDecodeValue(t *testing.T) {
 		// new objects.
 		decoded, message := roundTrip(t, nested)
 		objectsBefore := len(store.objects)
-		reencoded, err := model_starlark.EncodeValue(thread, decoded, nil, nil, encodingOptions)
+		reencoded, err := encodeValueView(model_starlark.EncodeValue(thread, decoded, nil, nil, encodingOptions))
 		require.NoError(t, err)
 		require.Equal(t, objectsBefore, len(store.objects))
-		topLevel, _ := reencoded.SortAndSetReferences()
-		testutil.RequireEqualProto(t, message.Message, topLevel.Decay().Message)
+		protorecordtest.RequireEqual(t, message.Message, reencoded.Message)
 
 		// Elements of the list are themselves backed by
 		// storage, so wrapping them in a new list should only
@@ -180,10 +160,9 @@ func TestDecodeValue(t *testing.T) {
 			elements = append(elements, element)
 		}
 		require.NoError(t, errIter)
-		reencoded, err = model_starlark.EncodeValue(thread, eval.NewList(elements), nil, nil, encodingOptions)
+		reencoded, err = encodeValueView(model_starlark.EncodeValue(thread, eval.NewList(elements), nil, nil, encodingOptions))
 		require.NoError(t, err)
-		topLevel, _ = reencoded.SortAndSetReferences()
-		testutil.RequireEqualProto(t, message.Message, topLevel.Decay().Message)
+		protorecordtest.RequireEqual(t, message.Message, reencoded.Message)
 	})
 
 	t.Run("Starlark", func(t *testing.T) {
@@ -298,7 +277,7 @@ test()
 		// preserved when encoding them by name.
 		join, err := eval.Call(thread, eval.Universe()["getattr"], eval.Args{Positional: []eval.Value{eval.String(","), eval.String("join")}})
 		require.NoError(t, err)
-		_, err = model_starlark.EncodeValue(thread, join, nil, nil, encodingOptions)
+		_, err = encodeValueView(model_starlark.EncodeValue(thread, join, nil, nil, encodingOptions))
 		require.EqualError(t, err, "method join of string value cannot be encoded")
 	})
 }

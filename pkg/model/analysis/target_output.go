@@ -12,16 +12,15 @@ import (
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 )
 
-func (*baseComputer[TReference, TMetadata]) ComputeTargetOutputValue(ctx context.Context, key model_core.Message[*model_analysis_pb.TargetOutput_Key, TReference], e TargetOutputEnvironment[TReference, TMetadata]) (PatchedTargetOutputValue[TMetadata], error) {
+func (*baseComputer[TReference, TMetadata]) ComputeTargetOutputValue(ctx context.Context, key model_core.Message[model_analysis_pb.TargetOutput_KeyView, TReference], e TargetOutputEnvironment[TReference, TMetadata]) (PatchedTargetOutputValue[TMetadata], error) {
 	analysisReaders, gotAnalysisReaders := getAnalysisReaders(e)
 
 	patchedVariant := model_core.Patch(e, model_core.Nested(key, key.Message.GetVariant()))
 	configuredTarget := e.GetConfiguredTargetValue(
 		model_core.NewPatchedMessage(
-			model_analysis_pb.ConfiguredTarget_Key_builder{
-				Label:   key.Message.GetLabel(),
-				Variant: patchedVariant.Message,
-			}.Build(),
+			(&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
+				SetLabel(key.Message.GetLabel()).
+				SetVariant(patchedVariant.Message),
 			patchedVariant.Patcher,
 		),
 	)
@@ -34,14 +33,15 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetOutputValue(ctx context
 		ctx,
 		analysisReaders.ConfiguredTargetOutput,
 		model_core.Nested(configuredTarget, configuredTarget.Message.GetOutputs()),
-		func(entry model_core.Message[*model_analysis_pb.ConfiguredTarget_Value_Output, TReference]) (int, *model_core_pb.DecodableReference) {
+		func(entry model_core.Message[model_analysis_pb.ConfiguredTarget_Value_OutputView, TReference]) (int, model_core_pb.DecodableReferenceView) {
 			switch entry.Message.WhichLevel() {
 			case model_analysis_pb.ConfiguredTarget_Value_Output_Leaf_case:
-				return strings.Compare(packageRelativePath, entry.Message.GetLeaf().GetPackageRelativePath()), nil
+				return strings.Compare(packageRelativePath, entry.Message.GetLeaf().GetPackageRelativePath()), model_core_pb.DecodableReferenceView{}
 			case model_analysis_pb.ConfiguredTarget_Value_Output_Parent_case:
-				return strings.Compare(packageRelativePath, entry.Message.GetParent().GetFirstPackageRelativePath()), entry.Message.GetParent().GetReference()
+				parent := entry.Message.GetParent()
+				return strings.Compare(packageRelativePath, parent.GetFirstPackageRelativePath()), parent.GetReference()
 			default:
-				return 0, nil
+				return 0, model_core_pb.DecodableReferenceView{}
 			}
 		},
 	)
@@ -52,15 +52,13 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetOutputValue(ctx context
 		return PatchedTargetOutputValue[TMetadata]{}, errors.New("target does not yield an output with the provided package relative path")
 	}
 	outputLevel := output.Message.GetLeaf()
-	if outputLevel == nil {
+	if !outputLevel.IsSet() {
 		return PatchedTargetOutputValue[TMetadata]{}, errors.New("output is not a leaf")
 	}
 
 	patchedDefinition := model_core.Patch(e, model_core.Nested(output, outputLevel.GetDefinition()))
 	return model_core.NewPatchedMessage(
-		model_analysis_pb.TargetOutput_Value_builder{
-			Definition: patchedDefinition.Message,
-		}.Build(),
+		(&model_analysis_pb.TargetOutput_ValueBuilder{}).SetDefinition(patchedDefinition.Message),
 		patchedDefinition.Patcher,
 	), nil
 }

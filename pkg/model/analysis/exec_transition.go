@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -17,8 +18,6 @@ import (
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
-
-	"google.golang.org/protobuf/proto"
 )
 
 type createInitialConfigurationEnvironment[TReference any, TMetadata model_core.ReferenceMetadata] interface {
@@ -43,11 +42,11 @@ func (c *baseComputer[TReference, TMetadata]) createInitialConfiguration(
 	starlarkValueEncoders *StarlarkValueEncoders[TReference],
 	thread *eval.Thread,
 	rootPackage label.CanonicalPackage,
-	configuration *model_analysis_pb.BuildResult_Key_Configuration,
-) (model_core.PatchedMessage[*model_core_pb.DecodableReference, TMetadata], error) {
+	configuration model_analysis_pb.BuildResult_Key_ConfigurationView,
+) (model_core.PatchedMessage[*model_core_pb.DecodableReferenceBuilder, TMetadata], error) {
 	valueEncodingOptionsFactory, err := c.newValueEncodingOptionsFactory(e, starlarkValueEncoders)
 	if err != nil {
-		return model_core.PatchedMessage[*model_core_pb.DecodableReference, TMetadata]{}, err
+		return model_core.PatchedMessage[*model_core_pb.DecodableReferenceBuilder, TMetadata]{}, err
 	}
 
 	// Walk over all provided build setting overrides and group all
@@ -56,12 +55,12 @@ func (c *baseComputer[TReference, TMetadata]) createInitialConfiguration(
 	originalBuildSettingLabelIndices := map[string]int{}
 	visibleBuildSettingLabelIndices := map[string]int{}
 	missingDependencies := false
-	for _, buildSettingOverride := range configuration.GetBuildSettingOverrides() {
+	for buildSettingOverride := range configuration.GetBuildSettingOverrides().Values() {
 		index, ok := originalBuildSettingLabelIndices[buildSettingOverride.GetLabel()]
 		if !ok {
 			apparentBuildSettingLabel, err := rootPackage.AppendLabel(buildSettingOverride.GetLabel())
 			if err != nil {
-				return model_core.PatchedMessage[*model_core_pb.DecodableReference, TMetadata]{}, fmt.Errorf("invalid build setting label %#v: %w", buildSettingOverride.GetLabel(), err)
+				return model_core.PatchedMessage[*model_core_pb.DecodableReferenceBuilder, TMetadata]{}, fmt.Errorf("invalid build setting label %#v: %w", buildSettingOverride.GetLabel(), err)
 			}
 			expectedOutput, err := getExpectedTransitionOutput[TReference, TMetadata](e, rootPackage, apparentBuildSettingLabel)
 			if err != nil {
@@ -71,7 +70,7 @@ func (c *baseComputer[TReference, TMetadata]) createInitialConfiguration(
 				}
 			}
 			if !expectedOutput.isFlag {
-				return model_core.PatchedMessage[*model_core_pb.DecodableReference, TMetadata]{}, fmt.Errorf("build setting with label %#v is not callable on the command line", expectedOutput.label)
+				return model_core.PatchedMessage[*model_core_pb.DecodableReferenceBuilder, TMetadata]{}, fmt.Errorf("build setting with label %#v is not callable on the command line", expectedOutput.label)
 			}
 			index, ok = visibleBuildSettingLabelIndices[expectedOutput.label]
 			if !ok {
@@ -86,7 +85,7 @@ func (c *baseComputer[TReference, TMetadata]) createInitialConfiguration(
 		buildSettings[index].values = append(buildSettings[index].values, buildSettingOverride.GetValue())
 	}
 	if missingDependencies {
-		return model_core.PatchedMessage[*model_core_pb.DecodableReference, TMetadata]{}, evaluation.ErrMissingDependency
+		return model_core.PatchedMessage[*model_core_pb.DecodableReferenceBuilder, TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
 	// Sort all build settings by label, as that's the order in
@@ -102,7 +101,7 @@ func (c *baseComputer[TReference, TMetadata]) createInitialConfiguration(
 		expectedOutput := &buildSetting.expectedOutput
 		canonicalizedValue, err := expectedOutput.canonicalizer.CanonicalizeStringList(buildSetting.values, labelResolver)
 		if err != nil {
-			return model_core.PatchedMessage[*model_core_pb.DecodableReference, TMetadata]{}, fmt.Errorf("invalid values for build setting label %#v: %w", expectedOutput.label, err)
+			return model_core.PatchedMessage[*model_core_pb.DecodableReferenceBuilder, TMetadata]{}, fmt.Errorf("invalid values for build setting label %#v: %w", expectedOutput.label, err)
 		}
 		buildSettingValuesToApply = append(buildSettingValuesToApply, buildSettingValueToApply[TReference]{
 			label:              expectedOutput.label,
@@ -116,13 +115,13 @@ func (c *baseComputer[TReference, TMetadata]) createInitialConfiguration(
 		thread,
 		e,
 		analysisEncoders,
-		model_core.NewSimpleMessage[TReference]((*model_core_pb.DecodableReference)(nil)),
+		model_core.NewSimpleMessage[TReference](model_core_pb.DecodableReferenceView{}),
 		buildSettingValuesToApply,
 		valueEncodingOptionsFactory.newValueEncodingOptions(ctx, nil),
 	)
 }
 
-func (c *baseComputer[TReference, TMetadata]) ComputeExecTransitionValue(ctx context.Context, key model_core.Message[*model_analysis_pb.ExecTransition_Key, TReference], e ExecTransitionEnvironment[TReference, TMetadata]) (PatchedExecTransitionValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) ComputeExecTransitionValue(ctx context.Context, key model_core.Message[model_analysis_pb.ExecTransition_KeyView, TReference], e ExecTransitionEnvironment[TReference, TMetadata]) (PatchedExecTransitionValue[TMetadata], error) {
 	analysisEncoders, gotAnalysisEncoders := getAnalysisEncoders(e)
 	starlarkValueEncoders, gotStarlarkValueEncoders := getStarlarkValueEncoders(e)
 	fileReader, gotFileReader := getFileReader(e)
@@ -132,8 +131,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeExecTransitionValue(ctx con
 		return PatchedExecTransitionValue[TMetadata]{}, err
 	}
 
-	allBuiltinsModulesNames := e.GetBuiltinsModuleNamesValue(&model_analysis_pb.BuiltinsModuleNames_Key{})
-	rootModuleValue := e.GetRootModuleValue(&model_analysis_pb.RootModule_Key{})
+	allBuiltinsModulesNames := e.GetBuiltinsModuleNamesValue(&model_analysis_pb.BuiltinsModuleNames_KeyBuilder{})
+	rootModuleValue := e.GetRootModuleValue(&model_analysis_pb.RootModule_KeyBuilder{})
 	if !allBuiltinsModulesNames.IsSet() || !rootModuleValue.IsSet() || !gotAnalysisEncoders || !gotStarlarkValueEncoders || !gotFileReader {
 		return PatchedExecTransitionValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -195,9 +194,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeExecTransitionValue(ctx con
 		analysisReaders,
 		valueReaders,
 		thread,
-		model_core.NewSimpleMessage[TReference](model_starlark_pb.Transition_UserDefined_builder{
-			Identifier: proto.String(execConfigStr),
-		}.Build()),
+		model_core.NewSimpleMessage[TReference](protorecord.ToView((&model_starlark_pb.Transition_UserDefinedBuilder{}).SetIdentifier(execConfigStr).Build())),
 		inputConfigurationReference,
 		stubbedTransitionAttr{},
 	)
@@ -234,7 +231,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeExecTransitionValue(ctx con
 					model_starlark.NewLabel[TReference, TMetadata](canonicalTargetPlatform.AsResolved()),
 				}),
 				// TODO: This is not correct, but likely not harmful.
-				defaultValue: model_core.NewSimpleMessage[TReference](&model_starlark_pb.Value{}),
+				defaultValue: model_core.NewSimpleMessage[TReference](model_starlark_pb.ValueView{}),
 			},
 		),
 		buildSettingValuesToApply[platformsInsertionIndex:]...,
@@ -247,7 +244,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeExecTransitionValue(ctx con
 		thread,
 		e,
 		analysisEncoders,
-		model_core.NewSimpleMessage[TReference]((*model_core_pb.DecodableReference)(nil)),
+		model_core.NewSimpleMessage[TReference](model_core_pb.DecodableReferenceView{}),
 		buildSettingValuesToApply,
 		valueEncodingOptionsFactory.newValueEncodingOptions(ctx, nil),
 	)
@@ -256,9 +253,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeExecTransitionValue(ctx con
 	}
 
 	return model_core.NewPatchedMessage(
-		model_analysis_pb.ExecTransition_Value_builder{
-			OutputConfigurationReference: outputConfigurationReference.Message,
-		}.Build(),
+		(&model_analysis_pb.ExecTransition_ValueBuilder{}).SetOutputConfigurationReference(outputConfigurationReference.Message.Build()),
 		outputConfigurationReference.Patcher,
 	), nil
 }

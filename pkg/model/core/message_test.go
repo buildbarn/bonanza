@@ -3,11 +3,17 @@ package core_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
+	model_format "bonanza.build/pkg/model/format"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	"bonanza.build/pkg/storage/object"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func TestFlattenReferenceSet(t *testing.T) {
@@ -18,7 +24,7 @@ func TestFlattenReferenceSet(t *testing.T) {
 
 	t.Run("Empty", func(t *testing.T) {
 		outgoingReferences, err := model_core.FlattenReferenceSet(
-			model_core.NewMessage(&model_core_pb.ReferenceSet{}, object.OutgoingReferences[object.LocalReference](outer)),
+			model_core.NewMessage(model_core.MustBuildView[model_core_pb.ReferenceSetView](&model_core_pb.ReferenceSetBuilder{}), object.OutgoingReferences[object.LocalReference](outer)),
 		)
 		require.NoError(t, err)
 		require.Equal(t, 0, outgoingReferences.GetDegree())
@@ -26,21 +32,34 @@ func TestFlattenReferenceSet(t *testing.T) {
 
 	t.Run("Unsorted", func(t *testing.T) {
 		_, err := model_core.FlattenReferenceSet(
-			model_core.NewMessage(model_core_pb.ReferenceSet_builder{Indices: []uint32{3, 1}}.Build(), object.OutgoingReferences[object.LocalReference](outer)),
+			model_core.NewMessage(model_core.MustBuildView[model_core_pb.ReferenceSetView]((&model_core_pb.ReferenceSetBuilder{}).
+				AddIndices(2).
+				AddIndices(0)), object.OutgoingReferences[object.LocalReference](outer)),
 		)
 		require.Error(t, err)
 	})
 
 	t.Run("OutOfBounds", func(t *testing.T) {
-		_, err := model_core.FlattenReferenceSet(
-			model_core.NewMessage(model_core_pb.ReferenceSet_builder{Indices: []uint32{1, 4}}.Build(), object.OutgoingReferences[object.LocalReference](outer)),
-		)
-		require.Error(t, err)
+		// Messages containing indices that are out of bounds
+		// are rejected when they are unmarshaled. Encountering
+		// them afterwards indicates a programming error.
+		data := protorecord.Marshal((&model_core_pb.ReferenceSetBuilder{}).
+			AddIndices(0).
+			AddIndices(3))
+		_, err := model_format.NewProto[model_core_pb.ReferenceSetView]().Unmarshal(data, outer.GetDegree())
+		require.Equal(t, codes.InvalidArgument, status.Code(err))
+		require.ErrorContains(t, err, "link index 3 is out of range, as the link table only has 3 entries")
+		referenceSet := util.Must(protorecord.Parse[model_core_pb.ReferenceSetView](data, protorecord.UnknownLinkTableSize))
+		require.Panics(t, func() {
+			model_core.FlattenReferenceSet(model_core.NewMessage(referenceSet, object.OutgoingReferences[object.LocalReference](outer)))
+		})
 	})
 
 	t.Run("Subset", func(t *testing.T) {
 		outgoingReferences, err := model_core.FlattenReferenceSet(
-			model_core.NewMessage(model_core_pb.ReferenceSet_builder{Indices: []uint32{1, 3}}.Build(), object.OutgoingReferences[object.LocalReference](outer)),
+			model_core.NewMessage(model_core.MustBuildView[model_core_pb.ReferenceSetView]((&model_core_pb.ReferenceSetBuilder{}).
+				AddIndices(0).
+				AddIndices(2)), object.OutgoingReferences[object.LocalReference](outer)),
 		)
 		require.NoError(t, err)
 		require.Equal(t, 2, outgoingReferences.GetDegree())

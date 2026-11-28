@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"bonanza.build/pkg/dotbazel"
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/glob"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
@@ -29,25 +30,24 @@ var allPackagesPattern = util.Must(glob.NewNFAFromPatterns([]string{"**"}, nil))
 func getPackageDirectory[TReference object.BasicReference](
 	ctx context.Context,
 	e RepoValueGetter[TReference],
-	directoryEntriesReader model_parser.MessageObjectReader[TReference, []*model_filesystem_pb.DirectoryEntry],
+	directoryEntriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]],
 	canonicalPackageStr string,
-) (model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference], error) {
+) (model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], error) {
 	canonicalPackage, err := label.NewCanonicalPackage(canonicalPackageStr)
 	if err != nil {
-		return model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]{}, errors.New("invalid base package")
+		return model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{}, errors.New("invalid base package")
 	}
 
-	repoValue := e.GetRepoValue(model_analysis_pb.Repo_Key_builder{
-		CanonicalRepo: canonicalPackage.GetCanonicalRepo().String(),
-	}.Build())
+	repoValue := e.GetRepoValue((&model_analysis_pb.Repo_KeyBuilder{}).
+		SetCanonicalRepo(canonicalPackage.GetCanonicalRepo().String()))
 	if !repoValue.IsSet() {
-		return model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]{}, evaluation.ErrMissingDependency
+		return model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{}, evaluation.ErrMissingDependency
 	}
 
 	// Obtain the root directory of the repo.
 	baseDirectory, err := model_filesystem.DirectoryDereference(ctx, directoryEntriesReader, model_core.Nested(repoValue, repoValue.Message.GetRootDirectoryReference()))
 	if err != nil {
-		return model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]{}, err
+		return model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{}, err
 	}
 
 	// Traverse into the directory belonging to the package path.
@@ -57,22 +57,22 @@ func getPackageDirectory[TReference object.BasicReference](
 	) {
 		name, ok := path.NewComponent(component)
 		if !ok {
-			return model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]{}, errors.New("invalid base package")
+			return model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{}, errors.New("invalid base package")
 		}
 		baseDirectory, err = model_filesystem.DirectoryLookupChild(ctx, directoryEntriesReader, baseDirectory, name)
 		if err != nil {
-			return model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]{}, err
+			return model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{}, err
 		}
 		if !baseDirectory.IsSet() {
 			// Base package does not exist.
-			return model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]{}, nil
+			return model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{}, nil
 		}
 	}
 	return baseDirectory, nil
 }
 
-func (*baseComputer[TReference, TMetadata]) ComputePackagesAtAndBelowValue(ctx context.Context, key *model_analysis_pb.PackagesAtAndBelow_Key, e PackagesAtAndBelowEnvironment[TReference, TMetadata]) (PatchedPackagesAtAndBelowValue[TMetadata], error) {
-	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_Key{})
+func (*baseComputer[TReference, TMetadata]) ComputePackagesAtAndBelowValue(ctx context.Context, key model_analysis_pb.PackagesAtAndBelow_KeyView, e PackagesAtAndBelowEnvironment[TReference, TMetadata]) (PatchedPackagesAtAndBelowValue[TMetadata], error) {
+	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_KeyBuilder{})
 	if !gotDirectoryReaders {
 		return PatchedPackagesAtAndBelowValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -82,7 +82,7 @@ func (*baseComputer[TReference, TMetadata]) ComputePackagesAtAndBelowValue(ctx c
 		return PatchedPackagesAtAndBelowValue[TMetadata]{}, err
 	}
 	if !packageDirectory.IsSet() {
-		return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.PackagesAtAndBelow_Value{}), nil
+		return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}), nil
 	}
 
 	// Only return packages whose relative paths match the pattern.
@@ -106,10 +106,9 @@ func (*baseComputer[TReference, TMetadata]) ComputePackagesAtAndBelowValue(ctx c
 		return PatchedPackagesAtAndBelowValue[TMetadata]{}, err
 	}
 
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.PackagesAtAndBelow_Value_builder{
-		PackageAtBasePackage:     packageAtBasePackage,
-		PackagesBelowBasePackage: checker.packagesBelowBasePackage,
-	}.Build()), nil
+	return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
+		SetPackageAtBasePackage(packageAtBasePackage).
+		SetPackagesBelowBasePackage(checker.packagesBelowBasePackage)), nil
 }
 
 // PackagesAtAndBelowEnvironmentForTesting is used to generate mocks
@@ -126,7 +125,7 @@ type packageExistenceChecker[TReference any] struct {
 // packages. Only packages whose relative path is matched are returned,
 // and directories are only traversed if they may contain matching
 // packages.
-func (pec *packageExistenceChecker[TReference]) findPackagesBelow(d model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference], dTrace *path.Trace, dMatcher *glob.Matcher) error {
+func (pec *packageExistenceChecker[TReference]) findPackagesBelow(d model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], dTrace *path.Trace, dMatcher *glob.Matcher) error {
 	var childMatcher glob.Matcher
 
 	var errIter error
@@ -177,14 +176,14 @@ MatchDirectories:
 // directoryPackage returns true if the provided directory is the root
 // directory of a package. A directory is a root directory of a package
 // if it contains a BUILD.bazel or BUILD file.
-func directoryIsPackage[TReference any](ctx context.Context, entriesReader model_parser.MessageObjectReader[TReference, []*model_filesystem_pb.DirectoryEntry], d model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]) (bool, error) {
+func directoryIsPackage[TReference any](ctx context.Context, entriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]], d model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]) (bool, error) {
 	// TODO: Should we also consider symlinks having such names?
 	for _, filename := range dotbazel.BuildComponents {
 		node, _, err := model_filesystem.DirectoryLookupNode(ctx, entriesReader, d, filename)
 		if err != nil {
 			return false, err
 		}
-		if node.IsSet() && node.Message.GetFile() != nil {
+		if node.IsSet() && node.Message.GetFile().IsSet() {
 			// Current directory is a package.
 			return true, nil
 		}

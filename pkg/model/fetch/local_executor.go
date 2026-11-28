@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"crypto/sha512"
+	"encoding"
 	"encoding/hex"
 	"hash"
 	"io"
@@ -12,6 +13,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_executewithstorage "bonanza.build/pkg/model/executewithstorage"
@@ -31,7 +34,6 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 )
 
 type localExecutor struct {
@@ -74,27 +76,27 @@ func (localExecutor) CheckReadiness(ctx context.Context) error {
 	return nil
 }
 
-var actionObjectFormat = model_format.NewProto[model_fetch_pb.Action]().ToProto()
+var actionObjectFormat = model_format.NewProto[model_fetch_pb.ActionView]().Format()
 
 // uploadMessage stores a message in an object, and uploads it to
 // storage. As objects cannot be empty, no reference is returned if the
 // message is empty.
-func uploadMessage[TMessage any, TMessagePtr interface {
-	*TMessage
-	proto.Message
+func uploadMessage[TBuilder interface {
+	protorecord.MessageBuilder
+	encoding.BinaryMarshaler
 }](
 	ctx context.Context,
 	e *localExecutor,
 	namespace object.Namespace,
 	actionEncoder model_encoding.DeterministicBinaryEncoder,
-	message model_core.PatchedMessage[TMessagePtr, dag.ObjectContentsWalker],
+	message model_core.PatchedMessage[TBuilder, dag.ObjectContentsWalker],
 ) (*model_core.Decodable[object.LocalReference], error) {
-	if proto.Size(message.Message) == 0 {
+	if sizeBytes, _ := message.Message.ComputeSize(); sizeBytes == 0 {
 		message.Discard()
 		return nil, nil
 	}
 	createdObject, err := model_core.MarshalAndEncodeDeterministic(
-		message.ToMarshaler(model_format.NewProto[TMessage, TMessagePtr]()),
+		message.ToMarshaler(model_format.Builder[TBuilder]{}),
 		namespace.ReferenceFormat,
 		actionEncoder,
 	)
@@ -156,10 +158,7 @@ func (e *localExecutor) copyWithProgress(
 			case <-tChan:
 			}
 
-			event := model_fetch_pb.Event_builder{
-				Url:                 url,
-				DownloadedSizeBytes: bytesRead.Load(),
-			}.Build()
+			event := (&model_fetch_pb.EventBuilder{}).SetUrl(url).SetDownloadedSizeBytes(bytesRead.Load())
 			if sizeBytes > 0 {
 				event.SetTotalSizeBytes(uint64(sizeBytes))
 			}
@@ -190,12 +189,12 @@ func (e *localExecutor) copyWithProgress(
 }
 
 func (e *localExecutor) Execute(ctx context.Context, namespacedAction *model_executewithstorage.NamespacedAction, executionTimeout time.Duration, executionEvents chan<- *model_core.Decodable[object.LocalReference]) (*model_core.Decodable[object.LocalReference], time.Duration, remoteworker_pb.CurrentState_Completed_Result, error) {
-	if !proto.Equal(namespacedAction.Format, actionObjectFormat) {
+	if namespacedAction.Format != actionObjectFormat {
 		return nil, 0, 0, status.Error(codes.InvalidArgument, "This worker cannot execute actions of this type")
 	}
 	namespace := namespacedAction.Namespace
 	referenceFormat := namespace.ReferenceFormat
-	actionEncoder, err := e.binaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(
+	actionEncoder, err := e.binaryEncoderFactory.NewDeterministicBinaryEncoder(
 		namespacedAction.Encoders,
 		uint32(referenceFormat.GetMaximumObjectSizeBytes()),
 	)
@@ -211,47 +210,49 @@ func (e *localExecutor) Execute(ctx context.Context, namespacedAction *model_exe
 	)
 
 	var virtualExecutionDuration time.Duration
-	result := model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) *model_fetch_pb.Result {
-		var result model_fetch_pb.Result
+	result := model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) *model_fetch_pb.ResultBuilder {
+		result := &model_fetch_pb.ResultBuilder{}
 		actionReader := model_parser.LookupParsedObjectReader[object.LocalReference](
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](actionEncoder),
-				model_parser.NewProtoObjectParser[object.LocalReference, model_fetch_pb.Action](),
+				model_parser.NewProtoObjectParser[object.LocalReference, model_fetch_pb.ActionView](),
 			),
 		)
 		// An action that is not backed by an object is empty.
-		action := model_core.NewSimpleMessage[object.LocalReference](&model_fetch_pb.Action{})
+		action := model_core.NewSimpleMessage[object.LocalReference](model_fetch_pb.ActionView{})
 		if namespacedAction.Reference != nil {
 			var err error
 			action, err = actionReader.ReadObject(ctx, *namespacedAction.Reference)
 			if err != nil {
-				result.SetFailure(status.Convert(util.StatusWrap(err, "Failed to read action")).Proto())
-				return &result
+				result.SetFailure(wellknown.NewStatusBuilderFromProto(status.Convert(util.StatusWrap(err, "Failed to read action")).Proto()).Build())
+				return result
 			}
 		}
 
-		fileCreationParameters, err := model_filesystem.NewFileCreationParametersFromProto(action.Message.GetFileCreationParameters(), referenceFormat, e.binaryEncoderFactory)
+		fileCreationParameters, err := model_filesystem.NewFileCreationParameters(action.Message.GetFileCreationParameters(), referenceFormat, e.binaryEncoderFactory)
 		if err != nil {
-			result.SetFailure(status.Convert(util.StatusWrap(err, "Invalid file creation parameters")).Proto())
-			return &result
+			result.SetFailure(wellknown.NewStatusBuilderFromProto(status.Convert(util.StatusWrap(err, "Invalid file creation parameters")).Proto()).Build())
+			return result
 		}
 
 		target := action.Message.GetTarget()
-		if target == nil {
-			result.SetFailure(status.New(codes.InvalidArgument, "No target provided").Proto())
-			return &result
+		if !target.IsSet() {
+			result.SetFailure(wellknown.NewStatusBuilderFromProto(status.New(codes.InvalidArgument, "No target provided").Proto()).Build())
+			return result
 		}
+
+		headers := target.GetHeaders()
 
 		var downloadErrors []error
 	ProcessURLs:
 		for _, url := range target.GetUrls() {
 			downloadedFile, err := e.filePool.NewFile(pool.ZeroHoleSource, 0)
 			if err != nil {
-				result.SetFailure(status.Convert(util.StatusWrapWithCode(err, codes.Internal, "Failed to create temporary file for download")).Proto())
-				return &result
+				result.SetFailure(wellknown.NewStatusBuilderFromProto(status.Convert(util.StatusWrapWithCode(err, codes.Internal, "Failed to create temporary file for download")).Proto()).Build())
+				return result
 			}
-			body, sizeBytes, err := e.fetcher.Fetch(ctx, url, target.GetHeaders())
+			body, sizeBytes, err := e.fetcher.Fetch(ctx, url, headers)
 			if err != nil {
 				downloadedFile.Close()
 				if status.Code(err) != codes.NotFound {
@@ -283,7 +284,7 @@ func (e *localExecutor) Execute(ctx context.Context, namespacedAction *model_exe
 			}
 
 			var hasher hash.Hash
-			if integrity := target.GetIntegrity(); integrity == nil {
+			if integrity := target.GetIntegrity(); !integrity.IsSet() {
 				hasher = sha256.New()
 			} else {
 				switch integrity.GetHashAlgorithm() {
@@ -295,24 +296,24 @@ func (e *localExecutor) Execute(ctx context.Context, namespacedAction *model_exe
 					hasher = sha512.New()
 				default:
 					downloadedFile.Close()
-					result.SetFailure(status.New(codes.Internal, "Unknown subresource integrity hash algorithm").Proto())
-					return &result
+					result.SetFailure(wellknown.NewStatusBuilderFromProto(status.New(codes.Internal, "Unknown subresource integrity hash algorithm").Proto()).Build())
+					return result
 				}
 			}
 			if _, err := io.Copy(hasher, io.NewSectionReader(downloadedFile, 0, math.MaxInt64)); err != nil {
 				downloadedFile.Close()
-				result.SetFailure(status.Convert(util.StatusWrapWithCode(err, codes.Internal, "Failed to hash file")).Proto())
-				return &result
+				result.SetFailure(wellknown.NewStatusBuilderFromProto(status.Convert(util.StatusWrapWithCode(err, codes.Internal, "Failed to hash file")).Proto()).Build())
+				return result
 			}
 			hash := hasher.Sum(nil)
 
 			var sha256 []byte
-			if integrity := target.GetIntegrity(); integrity == nil {
+			if integrity := target.GetIntegrity(); !integrity.IsSet() {
 				sha256 = hash
 			} else if !bytes.Equal(hash, integrity.GetHash()) {
 				downloadedFile.Close()
-				result.SetFailure(status.Newf(codes.InvalidArgument, "File has hash %s, while %s was expected", hex.EncodeToString(hash), hex.EncodeToString(integrity.GetHash())).Proto())
-				return &result
+				result.SetFailure(wellknown.NewStatusBuilderFromProto(status.Newf(codes.InvalidArgument, "File has hash %s, while %s was expected", hex.EncodeToString(hash), hex.EncodeToString(integrity.GetHash())).Proto()).Build())
+				return result
 			}
 
 			// Compute a Merkle tree of the file and return
@@ -322,23 +323,21 @@ func (e *localExecutor) Execute(ctx context.Context, namespacedAction *model_exe
 			// large amount of memory otherwise.
 			fileMerkleTree, err := model_filesystem.CreateChunkDiscardingFileMerkleTree(ctx, fileCreationParameters, downloadedFile)
 			if err != nil {
-				result.SetFailure(status.Convert(util.StatusWrapWithCode(err, codes.Internal, "Failed to create file Merkle tree")).Proto())
-				return &result
+				result.SetFailure(wellknown.NewStatusBuilderFromProto(status.Convert(util.StatusWrapWithCode(err, codes.Internal, "Failed to create file Merkle tree")).Proto()).Build())
+				return result
 			}
-			patcher.Merge(fileMerkleTree.Patcher)
-			result.SetSuccess(model_fetch_pb.Result_Success_builder{
-				Contents: fileMerkleTree.Message,
-				Sha256:   sha256,
-			}.Build())
-			return &result
+			result.SetSuccess((&model_fetch_pb.Result_SuccessBuilder{}).
+				SetContents(fileMerkleTree.Merge(patcher).Build()).
+				SetSha256(sha256).Build())
+			return result
 		}
 
 		if len(downloadErrors) > 0 {
-			result.SetFailure(status.Convert(util.StatusFromMultiple(downloadErrors)).Proto())
+			result.SetFailure(wellknown.NewStatusBuilderFromProto(status.Convert(util.StatusFromMultiple(downloadErrors)).Proto()).Build())
 		} else {
-			result.SetFailure(status.New(codes.NotFound, "File not found").Proto())
+			result.SetFailure(wellknown.NewStatusBuilderFromProto(status.New(codes.NotFound, "File not found").Proto()).Build())
 		}
-		return &result
+		return result
 	})
 
 	// Store the result in an object.
@@ -348,7 +347,7 @@ func (e *localExecutor) Execute(ctx context.Context, namespacedAction *model_exe
 	}
 
 	resultCode := remoteworker_pb.CurrentState_Completed_SUCCEEDED
-	if result.Message.GetFailure() != nil {
+	if result.Message.HasFailure() {
 		resultCode = remoteworker_pb.CurrentState_Completed_FAILED
 	}
 	return resultReference, virtualExecutionDuration, resultCode, nil

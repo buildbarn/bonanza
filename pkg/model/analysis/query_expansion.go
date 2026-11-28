@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -22,8 +23,6 @@ import (
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // labelSet is a set of canonical labels of targets, as yielded by the
@@ -82,7 +81,7 @@ type queryAttr[TReference any] struct {
 	// The value of the attribute, as a sequence of parts that need
 	// to be concatenated. Each part may have multiple alternative
 	// values, due to the use of select().
-	parts [][]model_core.Message[*model_starlark_pb.Value, TReference]
+	parts [][]model_core.Message[model_starlark_pb.ValueView, TReference]
 	// Labels of the conditions of select() expressions used by the
 	// attribute.
 	conditionLabels []string
@@ -90,32 +89,47 @@ type queryAttr[TReference any] struct {
 
 // appendSelectGroup adds the alternative values of a select()
 // expression to an attribute value.
-func (a *queryAttr[TReference]) appendSelectGroup(selectGroup model_core.Message[*model_starlark_pb.Select_Group, TReference]) {
-	var alternatives []model_core.Message[*model_starlark_pb.Value, TReference]
-	for _, condition := range selectGroup.Message.GetConditions() {
+func (a *queryAttr[TReference]) appendSelectGroup(selectGroup model_core.Message[model_starlark_pb.Select_GroupView, TReference]) {
+	var alternatives []model_core.Message[model_starlark_pb.ValueView, TReference]
+	for condition := range selectGroup.Message.GetConditions().Values() {
 		a.conditionLabels = append(a.conditionLabels, condition.GetConditionIdentifier())
 		alternatives = append(alternatives, model_core.Nested(selectGroup, condition.GetValue()))
 	}
-	if noMatch := selectGroup.Message.GetNoMatchValue(); noMatch != nil {
+	if noMatch := selectGroup.Message.GetNoMatchValue(); noMatch.IsSet() {
 		alternatives = append(alternatives, model_core.Nested(selectGroup, noMatch))
 	}
 	a.parts = append(a.parts, alternatives)
 }
 
-func newQueryLabelListValue[TReference any](labels []string) model_core.Message[*model_starlark_pb.Value, TReference] {
-	elements := make([]*model_starlark_pb.List_Element, 0, len(labels))
-	for _, l := range labels {
-		elements = append(elements, model_starlark_pb.List_Element_builder{
-			Leaf: model_starlark_pb.Value_builder{
-				Label: proto.String(l),
-			}.Build(),
-		}.Build())
+// newQueryValue converts a Value message that is constructed to
+// evaluate a query to a view. As these values are never written to
+// storage, they don't contain any outgoing references.
+func newQueryValue[TReference any](value *model_starlark_pb.ValueBuilder) model_core.Message[model_starlark_pb.ValueView, TReference] {
+	return model_core.NewSimpleMessage[TReference](protorecord.ToView(value.Build()))
+}
+
+// newQueryListValue creates a Value message containing a list, for
+// use in attributes of query targets.
+func newQueryListValue[TReference, T any](elements []T, newElement func(T) *model_starlark_pb.ValueBuilder) model_core.Message[model_starlark_pb.ValueView, TReference] {
+	list := &model_starlark_pb.ListBuilder{}
+	for _, element := range elements {
+		list.AddElements((&model_starlark_pb.List_ElementBuilder{}).SetLeaf(newElement(element).Build()).Build())
 	}
-	return model_core.NewSimpleMessage[TReference](model_starlark_pb.Value_builder{
-		List: model_starlark_pb.List_builder{
-			Elements: elements,
-		}.Build(),
-	}.Build())
+	return newQueryValue[TReference]((&model_starlark_pb.ValueBuilder{}).SetList(list.Build()))
+}
+
+func newQueryLabelListValue[TReference any](labels []string) model_core.Message[model_starlark_pb.ValueView, TReference] {
+	return newQueryListValue[TReference](labels, func(l string) *model_starlark_pb.ValueBuilder {
+		return (&model_starlark_pb.ValueBuilder{}).SetLabel(l)
+	})
+}
+
+func newQueryStringListValue[TReference any](strs []string) model_core.Message[model_starlark_pb.ValueView, TReference] {
+	return newQueryListValue[TReference](strs, newQueryStringValue)
+}
+
+func newQueryBoolValue[TReference any](b bool) model_core.Message[model_starlark_pb.ValueView, TReference] {
+	return newQueryValue[TReference]((&model_starlark_pb.ValueBuilder{}).SetBool(b))
 }
 
 // queryRuleTarget contains properties of a rule target that are needed
@@ -140,22 +154,21 @@ func (t *queryRuleTarget[TReference]) getAttr(name string) (*queryAttr[TReferenc
 func getQueryRuleDefinition[TReference any](
 	e CompiledBzlFileGlobalValueGetter[TReference],
 	ruleIdentifier label.CanonicalStarlarkIdentifier,
-) (model_core.Message[*model_starlark_pb.Rule_Definition, TReference], error) {
-	ruleValue := e.GetCompiledBzlFileGlobalValue(model_analysis_pb.CompiledBzlFileGlobal_Key_builder{
-		Identifier: ruleIdentifier.String(),
-	}.Build())
+) (model_core.Message[model_starlark_pb.Rule_DefinitionView, TReference], error) {
+	ruleValue := e.GetCompiledBzlFileGlobalValue((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).
+		SetIdentifier(ruleIdentifier.String()))
 	if !ruleValue.IsSet() {
-		return model_core.Message[*model_starlark_pb.Rule_Definition, TReference]{}, evaluation.ErrMissingDependency
+		return model_core.Message[model_starlark_pb.Rule_DefinitionView, TReference]{}, evaluation.ErrMissingDependency
 	}
-	v := ruleValue.Message.GetGlobal().GetRule()
-	if v == nil {
-		return model_core.Message[*model_starlark_pb.Rule_Definition, TReference]{}, fmt.Errorf("%#v is not a rule", ruleIdentifier.String())
+	rule := ruleValue.Message.GetGlobal().GetRule()
+	if !rule.IsSet() {
+		return model_core.Message[model_starlark_pb.Rule_DefinitionView, TReference]{}, fmt.Errorf("%#v is not a rule", ruleIdentifier.String())
 	}
-	d := v.GetDefinition()
-	if d == nil {
-		return model_core.Message[*model_starlark_pb.Rule_Definition, TReference]{}, fmt.Errorf("%#v is not a rule definition", ruleIdentifier.String())
+	definition := rule.GetDefinition()
+	if !definition.IsSet() {
+		return model_core.Message[model_starlark_pb.Rule_DefinitionView, TReference]{}, fmt.Errorf("%#v is not a rule definition", ruleIdentifier.String())
 	}
-	return model_core.Nested(ruleValue, d), nil
+	return model_core.Nested(ruleValue, definition), nil
 }
 
 // getQueryRuleTarget obtains the attribute values of a rule target,
@@ -164,7 +177,7 @@ func getQueryRuleDefinition[TReference any](
 func getQueryRuleTarget[TReference any](
 	e CompiledBzlFileGlobalValueGetter[TReference],
 	targetLabel label.CanonicalLabel,
-	ruleTarget model_core.Message[*model_starlark_pb.RuleTarget, TReference],
+	ruleTarget model_core.Message[model_starlark_pb.RuleTargetView, TReference],
 ) (*queryRuleTarget[TReference], error) {
 	ruleIdentifier, err := label.NewCanonicalStarlarkIdentifier(ruleTarget.Message.GetRuleIdentifier())
 	if err != nil {
@@ -178,51 +191,40 @@ func getQueryRuleTarget[TReference any](
 	t := &queryRuleTarget[TReference]{}
 
 	// Attributes that are common to all rules.
-	ruleTargetTags := ruleTarget.Message.GetTags()
-	tags := make([]*model_starlark_pb.List_Element, 0, len(ruleTargetTags))
-	for _, tag := range ruleTargetTags {
-		tags = append(tags, model_starlark_pb.List_Element_builder{
-			Leaf: proto.ValueOrDefault(newQueryStringValue(tag)),
-		}.Build())
-	}
 	t.attrs = append(
 		t.attrs,
 		queryAttr[TReference]{
 			name:       "exec_compatible_with",
 			isExplicit: true,
-			parts: [][]model_core.Message[*model_starlark_pb.Value, TReference]{{
+			parts: [][]model_core.Message[model_starlark_pb.ValueView, TReference]{{
 				newQueryLabelListValue[TReference](ruleTarget.Message.GetExecCompatibleWith()),
 			}},
 		},
 		queryAttr[TReference]{
 			name: "name",
-			parts: [][]model_core.Message[*model_starlark_pb.Value, TReference]{{
-				model_core.NewSimpleMessage[TReference](newQueryStringValue(targetLabel.GetTargetName().String())),
+			parts: [][]model_core.Message[model_starlark_pb.ValueView, TReference]{{
+				newQueryValue[TReference](newQueryStringValue(targetLabel.GetTargetName().String())),
 			}},
 			isExplicit: true,
 		},
 		queryAttr[TReference]{
 			name: "package_metadata",
-			parts: [][]model_core.Message[*model_starlark_pb.Value, TReference]{{
+			parts: [][]model_core.Message[model_starlark_pb.ValueView, TReference]{{
 				newQueryLabelListValue[TReference](ruleTarget.Message.GetInheritableAttrs().GetPackageMetadata()),
 			}},
 		},
 		queryAttr[TReference]{
 			name:       "tags",
 			isExplicit: true,
-			parts: [][]model_core.Message[*model_starlark_pb.Value, TReference]{{
-				model_core.NewSimpleMessage[TReference](model_starlark_pb.Value_builder{
-					List: model_starlark_pb.List_builder{Elements: tags}.Build(),
-				}.Build()),
+			parts: [][]model_core.Message[model_starlark_pb.ValueView, TReference]{{
+				newQueryStringListValue[TReference](ruleTarget.Message.GetTags()),
 			}},
 		},
 		queryAttr[TReference]{
 			name:       "testonly",
 			isExplicit: true,
-			parts: [][]model_core.Message[*model_starlark_pb.Value, TReference]{{
-				model_core.NewSimpleMessage[TReference](model_starlark_pb.Value_builder{
-					Bool: proto.Bool(ruleTarget.Message.GetInheritableAttrs().GetTestonly()),
-				}.Build()),
+			parts: [][]model_core.Message[model_starlark_pb.ValueView, TReference]{{
+				newQueryBoolValue[TReference](ruleTarget.Message.GetInheritableAttrs().GetTestonly()),
 			}},
 		},
 	)
@@ -230,29 +232,29 @@ func getQueryRuleTarget[TReference any](
 		name:       "target_compatible_with",
 		isExplicit: true,
 	}
-	for _, selectGroup := range ruleTarget.Message.GetTargetCompatibleWith() {
+	for selectGroup := range ruleTarget.Message.GetTargetCompatibleWith().Values() {
 		targetCompatibleWith.appendSelectGroup(model_core.Nested(ruleTarget, selectGroup))
 	}
 	t.attrs = append(t.attrs, targetCompatibleWith)
-	if buildSettingDefault := ruleTarget.Message.GetBuildSetting().GetDefault(); buildSettingDefault != nil {
+	if buildSettingDefault := ruleTarget.Message.GetBuildSetting().GetDefault(); buildSettingDefault.IsSet() {
 		t.attrs = append(t.attrs, queryAttr[TReference]{
 			name:       "build_setting_default",
 			isExplicit: true,
-			parts: [][]model_core.Message[*model_starlark_pb.Value, TReference]{{
+			parts: [][]model_core.Message[model_starlark_pb.ValueView, TReference]{{
 				model_core.Nested(ruleTarget, buildSettingDefault),
 			}},
 		})
 	}
-	if onLeaveScope := ruleTarget.Message.GetBuildSetting().GetOnLeaveScope(); onLeaveScope != nil {
+	if onLeaveScope := ruleTarget.Message.GetBuildSetting().GetOnLeaveScope(); onLeaveScope.IsSet() {
 		t.attrs = append(t.attrs, queryAttr[TReference]{
 			name:       "on_leave_scope",
 			isExplicit: true,
-			parts: [][]model_core.Message[*model_starlark_pb.Value, TReference]{{
+			parts: [][]model_core.Message[model_starlark_pb.ValueView, TReference]{{
 				model_core.Nested(ruleTarget, onLeaveScope),
 			}},
 		})
 	}
-	if buildSetting := ruleTarget.Message.GetBuildSetting(); buildSetting != nil {
+	if buildSetting := ruleTarget.Message.GetBuildSetting(); buildSetting.IsSet() {
 		scopeStr, err := model_starlark.FormatBuildSettingScope(buildSetting.GetScope())
 		if err != nil {
 			return nil, fmt.Errorf("attr \"scope\": %w", err)
@@ -260,42 +262,38 @@ func getQueryRuleTarget[TReference any](
 		t.attrs = append(t.attrs, queryAttr[TReference]{
 			name:       "scope",
 			isExplicit: true,
-			parts: [][]model_core.Message[*model_starlark_pb.Value, TReference]{{
-				model_core.NewSimpleMessage[TReference](newQueryStringValue(scopeStr)),
+			parts: [][]model_core.Message[model_starlark_pb.ValueView, TReference]{{
+				newQueryValue[TReference](newQueryStringValue(scopeStr)),
 			}},
 		})
 	}
-	if test := ruleTarget.Message.GetTest(); test != nil {
+	if test := ruleTarget.Message.GetTest(); test.IsSet() {
 		// Attributes that are common to all tests.
-		newSimpleAttr := func(name string, value *model_starlark_pb.Value) queryAttr[TReference] {
+		newSimpleAttr := func(name string, value model_core.Message[model_starlark_pb.ValueView, TReference]) queryAttr[TReference] {
 			return queryAttr[TReference]{
 				name:       name,
 				isExplicit: true,
-				parts: [][]model_core.Message[*model_starlark_pb.Value, TReference]{{
-					model_core.NewSimpleMessage[TReference](value),
+				parts: [][]model_core.Message[model_starlark_pb.ValueView, TReference]{{
+					value,
 				}},
 			}
 		}
 		args := queryAttr[TReference]{name: "args", isExplicit: true}
-		for _, selectGroup := range test.GetArgs() {
+		for selectGroup := range test.GetArgs().Values() {
 			args.appendSelectGroup(model_core.Nested(ruleTarget, selectGroup))
 		}
 		shardCount := queryAttr[TReference]{name: "shard_count", isExplicit: true}
-		for _, selectGroup := range test.GetShardCount() {
+		for selectGroup := range test.GetShardCount().Values() {
 			shardCount.appendSelectGroup(model_core.Nested(ruleTarget, selectGroup))
 		}
 		t.attrs = append(
 			t.attrs,
 			args,
-			newSimpleAttr("flaky", model_starlark_pb.Value_builder{
-				Bool: proto.Bool(test.GetFlaky()),
-			}.Build()),
-			newSimpleAttr("local", model_starlark_pb.Value_builder{
-				Bool: proto.Bool(test.GetLocal()),
-			}.Build()),
+			newSimpleAttr("flaky", newQueryBoolValue[TReference](test.GetFlaky())),
+			newSimpleAttr("local", newQueryBoolValue[TReference](test.GetLocal())),
 			shardCount,
-			newSimpleAttr("size", newQueryStringValue(model_starlark.FormatTestSize(test.GetSize()))),
-			newSimpleAttr("timeout", newQueryStringValue(model_starlark.FormatTestTimeout(test.GetTimeout()))),
+			newSimpleAttr("size", newQueryValue[TReference](newQueryStringValue(model_starlark.FormatTestSize(test.GetSize())))),
+			newSimpleAttr("timeout", newQueryValue[TReference](newQueryStringValue(model_starlark.FormatTestTimeout(test.GetTimeout())))),
 		)
 	}
 
@@ -303,7 +301,8 @@ func getQueryRuleTarget[TReference any](
 	// are stored in the rule target, in the same order as the
 	// attributes in the rule definition.
 	publicAttrValues := ruleTarget.Message.GetPublicAttrValues()
-	for _, namedAttr := range ruleDefinition.Message.GetAttrs() {
+	publicAttrValuesIndex := 0
+	for namedAttr := range ruleDefinition.Message.GetAttrs().Values() {
 		attr := queryAttr[TReference]{name: namedAttr.GetName()}
 		switch namedAttr.GetAttr().WhichType() {
 		case model_starlark_pb.Attr_Output_case, model_starlark_pb.Attr_OutputList_case:
@@ -311,23 +310,23 @@ func getQueryRuleTarget[TReference any](
 		}
 
 		if !strings.HasPrefix(namedAttr.GetName(), "_") {
-			if len(publicAttrValues) == 0 {
+			if publicAttrValuesIndex >= publicAttrValues.Len() {
 				return nil, errors.New("rule target has fewer public attr values than the rule definition has public attrs")
 			}
-			valueParts := publicAttrValues[0].GetValueParts()
-			publicAttrValues = publicAttrValues[1:]
+			valueParts := publicAttrValues.At(publicAttrValuesIndex).GetValueParts()
+			publicAttrValuesIndex++
 
 			// Values that are None cause the default value
 			// to be used.
 			isNone := false
-			if len(valueParts) == 1 && len(valueParts[0].GetConditions()) == 0 {
-				if noMatch := valueParts[0].GetNoMatchValue(); noMatch != nil {
-					isNone = noMatch.GetNone() != nil
+			if valueParts.Len() == 1 && valueParts.At(0).GetConditions().IsEmpty() {
+				if noMatch := valueParts.At(0).GetNoMatchValue(); noMatch.IsSet() {
+					isNone = noMatch.GetNone().IsSet()
 				}
 			}
 			if !isNone {
 				attr.isExplicit = true
-				for _, selectGroup := range valueParts {
+				for selectGroup := range valueParts.Values() {
 					attr.appendSelectGroup(model_core.Nested(ruleTarget, selectGroup))
 				}
 			}
@@ -335,17 +334,17 @@ func getQueryRuleTarget[TReference any](
 
 		if !attr.isExplicit {
 			defaultValue := namedAttr.GetAttr().GetDefault()
-			if defaultValue == nil {
+			if !defaultValue.IsSet() {
 				// Mandatory attribute without a value.
 				continue
 			}
-			attr.parts = [][]model_core.Message[*model_starlark_pb.Value, TReference]{{
+			attr.parts = [][]model_core.Message[model_starlark_pb.ValueView, TReference]{{
 				model_core.Nested(ruleDefinition, defaultValue),
 			}}
 		}
 		t.attrs = append(t.attrs, attr)
 	}
-	if l := len(publicAttrValues); l != 0 {
+	if l := publicAttrValues.Len() - publicAttrValuesIndex; l != 0 {
 		return nil, fmt.Errorf("rule target has %d more public attr values than the rule definition has public attrs", l)
 	}
 	return t, nil
@@ -358,7 +357,7 @@ func getQueryRuleTarget[TReference any](
 // As the list of tests of a test suite is stored as a B-tree, it needs
 // to be loaded into memory to provide it as the value of the "tests"
 // attribute.
-func (*baseComputer[TReference, TMetadata]) getQueryTestSuiteTarget(ctx context.Context, analysisReaders *Readers[TReference], valueReaders *model_starlark.ValueReaders[TReference], targetLabel label.CanonicalLabel, testSuite model_core.Message[*model_starlark_pb.TestSuite, TReference]) (*queryRuleTarget[TReference], error) {
+func (*baseComputer[TReference, TMetadata]) getQueryTestSuiteTarget(ctx context.Context, analysisReaders *Readers[TReference], valueReaders *model_starlark.ValueReaders[TReference], targetLabel label.CanonicalLabel, testSuite model_core.Message[model_starlark_pb.TestSuiteView, TReference]) (*queryRuleTarget[TReference], error) {
 	var tests []string
 	var errIter error
 	for test := range allTestSuiteTests(ctx, analysisReaders, model_core.Nested(testSuite, testSuite.Message.GetTests()), &errIter) {
@@ -369,34 +368,26 @@ func (*baseComputer[TReference, TMetadata]) getQueryTestSuiteTarget(ctx context.
 	}
 
 	tags := model_starlark.GetTestSuiteQueryTags(testSuite.Message)
-	tagElements := make([]*model_starlark_pb.List_Element, 0, len(tags))
-	for _, tag := range tags {
-		tagElements = append(tagElements, model_starlark_pb.List_Element_builder{
-			Leaf: proto.ValueOrDefault(newQueryStringValue(tag)),
-		}.Build())
-	}
 	return &queryRuleTarget[TReference]{
 		attrs: []queryAttr[TReference]{
 			{
 				name:       "name",
 				isExplicit: true,
-				parts: [][]model_core.Message[*model_starlark_pb.Value, TReference]{{
-					model_core.NewSimpleMessage[TReference](newQueryStringValue(targetLabel.GetTargetName().String())),
+				parts: [][]model_core.Message[model_starlark_pb.ValueView, TReference]{{
+					newQueryValue[TReference](newQueryStringValue(targetLabel.GetTargetName().String())),
 				}},
 			},
 			{
 				name:       "tags",
 				isExplicit: true,
-				parts: [][]model_core.Message[*model_starlark_pb.Value, TReference]{{
-					model_core.NewSimpleMessage[TReference](model_starlark_pb.Value_builder{
-						List: model_starlark_pb.List_builder{Elements: tagElements}.Build(),
-					}.Build()),
+				parts: [][]model_core.Message[model_starlark_pb.ValueView, TReference]{{
+					newQueryStringListValue[TReference](tags),
 				}},
 			},
 			{
 				name:       "tests",
 				isExplicit: true,
-				parts: [][]model_core.Message[*model_starlark_pb.Value, TReference]{{
+				parts: [][]model_core.Message[model_starlark_pb.ValueView, TReference]{{
 					newQueryLabelListValue[TReference](tests),
 				}},
 			},
@@ -449,7 +440,7 @@ func (s *queryValueString) String() string {
 // dicts are converted to "{a=b, c=d}", labels are converted to
 // canonical labels, and Booleans are converted to "0" and "1". It
 // returns false if the value has no string representation.
-func (c *baseComputer[TReference, TMetadata]) stringifyQueryValue(ctx context.Context, valueReaders *model_starlark.ValueReaders[TReference], fileReader *model_filesystem.FileReader[TReference], value model_core.Message[*model_starlark_pb.Value, TReference]) (queryValueString, bool, error) {
+func (c *baseComputer[TReference, TMetadata]) stringifyQueryValue(ctx context.Context, valueReaders *model_starlark.ValueReaders[TReference], fileReader *model_filesystem.FileReader[TReference], value model_core.Message[model_starlark_pb.ValueView, TReference]) (queryValueString, bool, error) {
 	switch value.Message.WhichKind() {
 	case model_starlark_pb.Value_Bool_case:
 		if value.Message.GetBool() {
@@ -475,7 +466,7 @@ func (c *baseComputer[TReference, TMetadata]) stringifyQueryValue(ctx context.Co
 	case model_starlark_pb.Value_List_case:
 		s := queryValueString{isList: true}
 		var errIter error
-		for element := range model_starlark.AllListLeafElements(ctx, valueReaders.List, model_core.Nested(value, value.Message.GetList().GetElements()), &errIter) {
+		for element := range model_starlark.AllListLeafElements(ctx, valueReaders.ListView, model_core.Nested(value, value.Message.GetList().GetElements()), &errIter) {
 			elementString, ok, err := c.stringifyQueryValue(ctx, valueReaders, fileReader, element)
 			if err != nil || !ok {
 				return queryValueString{}, ok, err
@@ -486,7 +477,7 @@ func (c *baseComputer[TReference, TMetadata]) stringifyQueryValue(ctx context.Co
 	case model_starlark_pb.Value_Dict_case:
 		var entries []string
 		var errIter error
-		for key, value := range model_starlark.AllDictLeafEntries(ctx, valueReaders.Dict, model_core.Nested(value, value.Message.GetDict()), &errIter) {
+		for key, value := range model_starlark.AllDictLeafEntries(ctx, valueReaders.DictView, model_core.Nested(value, value.Message.GetDict()), &errIter) {
 			keyString, ok, err := c.stringifyQueryValue(ctx, valueReaders, fileReader, key)
 			if err != nil || !ok {
 				return queryValueString{}, ok, err
@@ -576,14 +567,13 @@ func parseRootModuleQuery[TReference any](e labelResolverEnvironment[TReference]
 
 // newQueryExpansionKey returns the QueryExpansion key that needs to
 // be requested to evaluate a query expression.
-func newQueryExpansionKey(query label.Query[label.CanonicalTargetPattern], includeImplicitDeps bool) *model_analysis_pb.QueryExpansion_Key {
+func newQueryExpansionKey(query label.Query[label.CanonicalTargetPattern], includeImplicitDeps bool) *model_analysis_pb.QueryExpansion_KeyBuilder {
 	// Implicit dependencies don't affect the results of queries
 	// that don't follow any dependencies (e.g., target patterns).
 	// Don't request separate keys for them.
-	return model_analysis_pb.QueryExpansion_Key_builder{
-		Query:               label.QueryToString(query),
-		IncludeImplicitDeps: includeImplicitDeps && queryUsesDependencies(query),
-	}.Build()
+	return (&model_analysis_pb.QueryExpansion_KeyBuilder{}).
+		SetQuery(label.QueryToString(query)).
+		SetIncludeImplicitDeps(includeImplicitDeps && queryUsesDependencies(query))
 }
 
 // getQueryLabels returns the labels of the targets yielded by a query
@@ -627,22 +617,21 @@ func (c *baseComputer[TReference, TMetadata]) getQueryLabelsOfOperands(ctx conte
 
 // getQueryTargetDefinitions returns the definitions of a list of
 // targets. This can also be used to check that targets exist.
-func getQueryTargetDefinitions[TReference any](e TargetValueGetter[TReference], labels []label.CanonicalLabel) ([]model_core.Message[*model_starlark_pb.Target_Definition, TReference], error) {
-	definitions := make([]model_core.Message[*model_starlark_pb.Target_Definition, TReference], 0, len(labels))
+func getQueryTargetDefinitions[TReference any](e TargetValueGetter[TReference], labels []label.CanonicalLabel) ([]model_core.Message[model_starlark_pb.Target_DefinitionView, TReference], error) {
+	definitions := make([]model_core.Message[model_starlark_pb.Target_DefinitionView, TReference], 0, len(labels))
 	missingDependencies := false
 	for _, l := range labels {
-		target := e.GetTargetValue(model_analysis_pb.Target_Key_builder{
-			Label: l.String(),
-		}.Build())
+		target := e.GetTargetValue((&model_analysis_pb.Target_KeyBuilder{}).
+			SetLabel(l.String()))
 		if !target.IsSet() {
 			missingDependencies = true
 			continue
 		}
 		targetDefinition := target.Message.GetDefinition()
-		if targetDefinition == nil {
+		if !targetDefinition.IsSet() {
 			return nil, fmt.Errorf("target %#v does not exist", l.String())
 		}
-		definitions = append(definitions, model_core.Nested(target, targetDefinition))
+		definitions = append(definitions, model_core.Nested(target, target.Message.GetDefinition()))
 	}
 	if missingDependencies {
 		return nil, evaluation.ErrMissingDependency
@@ -657,10 +646,9 @@ func (c *baseComputer[TReference, TMetadata]) getQueryDirectDependencies(ctx con
 	dependencies := make(map[label.CanonicalLabel][]label.CanonicalLabel, len(labels))
 	missingDependencies := false
 	for _, l := range labels {
-		value := e.GetTargetDirectDependenciesValue(model_analysis_pb.TargetDirectDependencies_Key_builder{
-			Label:               l.String(),
-			IncludeImplicitDeps: includeImplicitDeps,
-		}.Build())
+		value := e.GetTargetDirectDependenciesValue((&model_analysis_pb.TargetDirectDependencies_KeyBuilder{}).
+			SetLabel(l.String()).
+			SetIncludeImplicitDeps(includeImplicitDeps))
 		if !value.IsSet() {
 			missingDependencies = true
 			continue
@@ -707,7 +695,19 @@ func (c *baseComputer[TReference, TMetadata]) queryDeps(ctx context.Context, e T
 // and by target patterns like "//foo:all". In addition to rule targets,
 // this includes targets declared using built-in functions that behave
 // like rules.
-func isQueryRuleTarget(definition *model_starlark_pb.Target_Definition) bool {
+func isQueryRuleTargetKind(definition model_starlark_pb.Target_DefinitionView) bool {
+	switch definition.WhichKind() {
+	case model_starlark_pb.Target_Definition_Alias_case,
+		model_starlark_pb.Target_Definition_LabelSetting_case,
+		model_starlark_pb.Target_Definition_RuleTarget_case,
+		model_starlark_pb.Target_Definition_TestSuite_case:
+		return true
+	default:
+		return false
+	}
+}
+
+func isQueryRuleTarget(definition model_starlark_pb.Target_DefinitionView) bool {
 	switch definition.WhichKind() {
 	case model_starlark_pb.Target_Definition_Alias_case,
 		model_starlark_pb.Target_Definition_LabelSetting_case,
@@ -856,7 +856,7 @@ func (c *baseComputer[TReference, TMetadata]) applyPerTargetQueryExpression(ctx 
 		} else {
 			ruleIdentifier := expression.RuleIdentifier.String()
 			for i, definition := range definitions {
-				if ruleTarget := definition.Message.GetRuleTarget(); ruleTarget != nil && ruleTarget.GetRuleIdentifier() == ruleIdentifier {
+				if ruleTarget := definition.Message.GetRuleTarget(); ruleTarget.IsSet() && ruleTarget.GetRuleIdentifier() == ruleIdentifier {
 					results[labels[i]] = struct{}{}
 				}
 			}
@@ -876,7 +876,7 @@ func (c *baseComputer[TReference, TMetadata]) applyPerTargetQueryExpression(ctx 
 		missingDependencies := false
 		for i, definition := range definitions {
 			ruleTarget := definition.Message.GetRuleTarget()
-			if ruleTarget == nil {
+			if !ruleTarget.IsSet() {
 				continue
 			}
 			ruleIdentifier, err := label.NewCanonicalStarlarkIdentifier(ruleTarget.GetRuleIdentifier())
@@ -977,9 +977,8 @@ func getQuerySiblingsPackages(query label.Query[label.CanonicalTargetPattern], s
 // matched by rules(). These can be computed without loading the targets
 // individually, as their definitions are contained in the package.
 func (c *baseComputer[TReference, TMetadata]) getQueryPackageTargets(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisReaders *Readers[TReference], canonicalPackage label.CanonicalPackage) (labelSet, labelSet, error) {
-	packageTargets := e.GetPackageTargetsValue(model_analysis_pb.PackageTargets_Key_builder{
-		Package: canonicalPackage.String(),
-	}.Build())
+	packageTargets := e.GetPackageTargetsValue((&model_analysis_pb.PackageTargets_KeyBuilder{}).
+		SetPackage(canonicalPackage.String()))
 	if !packageTargets.IsSet() {
 		return nil, nil, evaluation.ErrMissingDependency
 	}
@@ -1094,7 +1093,7 @@ const queryStreamingBatchSize = 1000
 // sorted if the results of their operands are sorted, such as
 // expressions that process targets individually, some(), siblings()
 // and visible().
-func (c *baseComputer[TReference, TMetadata]) expandQueryStreaming(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisEncoders *Encoders[TReference], valueReaders *model_starlark.ValueReaders[TReference], query label.Query[label.CanonicalTargetPattern], includeImplicitDeps bool) (model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) expandQueryStreaming(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisEncoders *Encoders[TReference], valueReaders *model_starlark.ValueReaders[TReference], query label.Query[label.CanonicalTargetPattern], includeImplicitDeps bool) (model_core.PatchedMessage[[]targetLabelNode, TMetadata], error) {
 	analysisReaders := &analysisEncoders.Readers
 	expressions := query.GetExpressions()
 	expression := expressions[len(expressions)-1]
@@ -1122,13 +1121,13 @@ func (c *baseComputer[TReference, TMetadata]) expandQueryStreaming(ctx context.C
 			for _, canonicalPackage := range slices.Compact(packages) {
 				if err := c.pushQueryPackageTargets(ctx, e, analysisReaders, canonicalPackage, pushLabel); err != nil {
 					if !errors.Is(err, evaluation.ErrMissingDependency) {
-						return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+						return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 					}
 					missingDependencies = true
 				}
 			}
 			if missingDependencies {
-				return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, evaluation.ErrMissingDependency
+				return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, evaluation.ErrMissingDependency
 			}
 			return treeBuilder.FinalizeList()
 		}
@@ -1154,7 +1153,7 @@ func (c *baseComputer[TReference, TMetadata]) expandQueryStreaming(ctx context.C
 		predicatePackages, err := c.getQueryPredicatePackages(ctx, e, analysisReaders, query.GetSubquery(expr.Predicate), includeImplicitDeps)
 		if err != nil {
 			if !errors.Is(err, evaluation.ErrMissingDependency) {
-				return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+				return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 			}
 			// Still request the operand, so that it can
 			// be evaluated concurrently.
@@ -1168,7 +1167,7 @@ func (c *baseComputer[TReference, TMetadata]) expandQueryStreaming(ctx context.C
 	}
 	queryExpansion := e.GetQueryExpansionValue(newQueryExpansionKey(query.GetSubquery(operand), includeImplicitDeps))
 	if missingDependencies || !queryExpansion.IsSet() {
-		return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, evaluation.ErrMissingDependency
+		return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, evaluation.ErrMissingDependency
 	}
 	var errIter error
 	labels := c.allTargetLabels(ctx, analysisReaders, model_core.Nested(queryExpansion, queryExpansion.Message.GetTargetLabels()), &errIter)
@@ -1176,12 +1175,12 @@ func (c *baseComputer[TReference, TMetadata]) expandQueryStreaming(ctx context.C
 	switch expr := expression.(type) {
 	case *label.QuerySome[label.CanonicalTargetPattern]:
 		if expr.Count == 0 {
-			return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, errors.New("count of some() must be positive")
+			return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, errors.New("count of some() must be positive")
 		}
 		count := uint32(0)
 		for l := range labels {
 			if err := pushLabel(l); err != nil {
-				return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+				return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 			}
 			count++
 			if count >= expr.Count {
@@ -1189,10 +1188,10 @@ func (c *baseComputer[TReference, TMetadata]) expandQueryStreaming(ctx context.C
 			}
 		}
 		if errIter != nil {
-			return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, errIter
+			return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, errIter
 		}
 		if count == 0 {
-			return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, errors.New("argument set of some() is empty")
+			return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, errors.New("argument set of some() is empty")
 		}
 
 	case *label.QuerySiblings[label.CanonicalTargetPattern]:
@@ -1209,13 +1208,13 @@ func (c *baseComputer[TReference, TMetadata]) expandQueryStreaming(ctx context.C
 			lastPackage = &canonicalPackage
 			if err := c.pushQueryPackageTargets(ctx, e, analysisReaders, canonicalPackage, pushLabel); err != nil {
 				if !errors.Is(err, evaluation.ErrMissingDependency) {
-					return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+					return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 				}
 				missingDependencies = true
 			}
 		}
 		if errIter != nil {
-			return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, errIter
+			return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, errIter
 		}
 
 	default:
@@ -1251,21 +1250,21 @@ func (c *baseComputer[TReference, TMetadata]) expandQueryStreaming(ctx context.C
 			batch = append(batch, l)
 			if len(batch) == queryStreamingBatchSize {
 				if err := flushBatch(); err != nil {
-					return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+					return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 				}
 			}
 		}
 		if errIter != nil {
-			return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, errIter
+			return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, errIter
 		}
 		if len(batch) > 0 {
 			if err := flushBatch(); err != nil {
-				return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+				return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 			}
 		}
 	}
 	if missingDependencies {
-		return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, evaluation.ErrMissingDependency
+		return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, evaluation.ErrMissingDependency
 	}
 	return treeBuilder.FinalizeList()
 }
@@ -1273,9 +1272,8 @@ func (c *baseComputer[TReference, TMetadata]) expandQueryStreaming(ctx context.C
 // pushQueryPackageTargets calls a function for the labels of all
 // targets in a package, including file targets, in sorted order.
 func (c *baseComputer[TReference, TMetadata]) pushQueryPackageTargets(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisReaders *Readers[TReference], canonicalPackage label.CanonicalPackage, yield func(label.CanonicalLabel) error) error {
-	packageTargets := e.GetPackageTargetsValue(model_analysis_pb.PackageTargets_Key_builder{
-		Package: canonicalPackage.String(),
-	}.Build())
+	packageTargets := e.GetPackageTargetsValue((&model_analysis_pb.PackageTargets_KeyBuilder{}).
+		SetPackage(canonicalPackage.String()))
 	if !packageTargets.IsSet() {
 		return evaluation.ErrMissingDependency
 	}
@@ -1425,106 +1423,14 @@ func (c *baseComputer[TReference, TMetadata]) forEachQueryRuleTargetAttr(ctx con
 	return nil
 }
 
-// newTargetLabelTreeBuilder creates a B-tree builder for storing lists
-// of TargetLabel messages, as used by the values of QueryExpansion and
-// TargetDirectDependencies.
-func (c *baseComputer[TReference, TMetadata]) newTargetLabelTreeBuilder(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata]) btree.Builder[*model_analysis_pb.TargetLabel, TMetadata] {
-	return btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](
-			c.chunkingParameters,
-			/* isParent = */ func(targetLabel *model_analysis_pb.TargetLabel) bool {
-				return targetLabel.GetParent() != nil
-			},
-		),
-		btree.NewObjectCreatingNodeMerger(
-			analysisEncoders.Encoder,
-			c.referenceFormat,
-			/* parentNodeComputer = */ btree.Capturing(ctx, capturer, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_analysis_pb.TargetLabel, object.LocalReference]) model_core.PatchedMessage[*model_analysis_pb.TargetLabel, TMetadata] {
-				var firstLabel, lastLabel string
-				switch childNodes.Message[0].WhichLevel() {
-				case model_analysis_pb.TargetLabel_Leaf_case:
-					firstLabel = childNodes.Message[0].GetLeaf()
-				case model_analysis_pb.TargetLabel_Parent_case:
-					firstLabel = childNodes.Message[0].GetParent().GetFirstLabel()
-				}
-				switch xmsg := childNodes.Message[len(childNodes.Message)-1]; xmsg.WhichLevel() {
-				case model_analysis_pb.TargetLabel_Leaf_case:
-					lastLabel = xmsg.GetLeaf()
-				case model_analysis_pb.TargetLabel_Parent_case:
-					lastLabel = xmsg.GetParent().GetLastLabel()
-				}
-				return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetLabel {
-					return model_analysis_pb.TargetLabel_builder{
-						Parent: model_analysis_pb.TargetLabel_Parent_builder{
-							Reference:  patcher.AddDecodableReference(createdObject),
-							FirstLabel: firstLabel,
-							LastLabel:  lastLabel,
-						}.Build(),
-					}.Build()
-				})
-			}),
-		),
-	)
-}
-
-// pushTargetLabel adds a single label to a B-tree of TargetLabel
-// messages.
-func pushTargetLabel[TMetadata model_core.ReferenceMetadata](treeBuilder btree.Builder[*model_analysis_pb.TargetLabel, TMetadata], l label.CanonicalLabel) error {
-	return treeBuilder.PushChild(model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.TargetLabel_builder{
-		Leaf: proto.String(l.String()),
-	}.Build()))
-}
-
-// buildTargetLabels creates a B-tree of TargetLabel messages containing
-// a set of labels, in the order defined by label.CanonicalLabel.Compare().
-func (c *baseComputer[TReference, TMetadata]) buildTargetLabels(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata], labels labelSet) (model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata], error) {
-	treeBuilder := c.newTargetLabelTreeBuilder(ctx, analysisEncoders, capturer)
-	defer treeBuilder.Discard()
-	for _, l := range labels.sorted() {
-		if err := pushTargetLabel(treeBuilder, l); err != nil {
-			return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
-		}
-	}
-	return treeBuilder.FinalizeList()
-}
-
-// allTargetLabels returns the labels contained in a B-tree of
-// TargetLabel messages.
-func (*baseComputer[TReference, TMetadata]) allTargetLabels(ctx context.Context, analysisReaders *Readers[TReference], targetLabels model_core.Message[[]*model_analysis_pb.TargetLabel, TReference], errOut *error) iter.Seq[label.CanonicalLabel] {
-	return func(yield func(label.CanonicalLabel) bool) {
-		for entry := range btree.AllLeaves(
-			ctx,
-			analysisReaders.TargetLabel,
-			targetLabels,
-			func(entry model_core.Message[*model_analysis_pb.TargetLabel, TReference]) (*model_core_pb.DecodableReference, error) {
-				return entry.Message.GetParent().GetReference(), nil
-			},
-			errOut,
-		) {
-			level := entry.Message.GetLeaf()
-			if level == "" {
-				*errOut = errors.New("not a valid leaf entry")
-				return
-			}
-			targetLabel, err := label.NewCanonicalLabel(level)
-			if err != nil {
-				*errOut = fmt.Errorf("invalid target label %#v: %w", level, err)
-				return
-			}
-			if !yield(targetLabel) {
-				return
-			}
-		}
-	}
-}
-
 // targetLabelsMergeCursor keeps track of the position in a B-tree of
 // TargetLabel messages, while merging it with other B-trees.
 type targetLabelsMergeCursor[TReference object.BasicReference] struct {
-	// Lists of nodes that still need to be processed, where the
-	// last list contains the current node at index zero. Lists
-	// preceding it belong to ancestors of the current node.
-	stack []model_core.Message[[]*model_analysis_pb.TargetLabel, TReference]
+	// Lists of nodes that still need to be processed, each with
+	// the index of the next node to process. The last list contains
+	// the current node. Lists preceding it belong to ancestors of
+	// the current node.
+	stack []targetLabelsList[TReference]
 	// Range of labels contained in the current node.
 	first, last label.CanonicalLabel
 	// If the current node is a parent node, the reference of the
@@ -1533,46 +1439,62 @@ type targetLabelsMergeCursor[TReference object.BasicReference] struct {
 	reference model_core.Decodable[object.LocalReference]
 }
 
-func newTargetLabelsMergeCursor[TReference object.BasicReference](list model_core.Message[[]*model_analysis_pb.TargetLabel, TReference]) *targetLabelsMergeCursor[TReference] {
+// targetLabelsList is a list of nodes in a B-tree of TargetLabel
+// messages, together with the index of the next node to process.
+type targetLabelsList[TReference any] struct {
+	labels model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelView], TReference]
+	next   int
+}
+
+func newTargetLabelsList[TReference any](labels model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelView], TReference]) targetLabelsList[TReference] {
+	return targetLabelsList[TReference]{
+		labels: model_core.Nested(labels, labels.Message),
+	}
+}
+
+func (l *targetLabelsList[TReference]) isExhausted() bool {
+	return l.next >= l.labels.Message.Len()
+}
+
+func newTargetLabelsMergeCursor[TReference object.BasicReference](list model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelView], TReference]) *targetLabelsMergeCursor[TReference] {
 	mc := &targetLabelsMergeCursor[TReference]{}
-	if len(list.Message) > 0 {
-		mc.stack = append(mc.stack, list)
+	if !list.Message.IsEmpty() {
+		mc.stack = append(mc.stack, newTargetLabelsList(list))
 	}
 	return mc
 }
 
 // getHead returns the current node of the cursor. The cursor must not
 // be exhausted.
-func (mc *targetLabelsMergeCursor[TReference]) getHead() model_core.Message[*model_analysis_pb.TargetLabel, TReference] {
+func (mc *targetLabelsMergeCursor[TReference]) getHead() model_core.Message[model_analysis_pb.TargetLabelView, TReference] {
 	top := mc.stack[len(mc.stack)-1]
-	return model_core.Nested(top, top.Message[0])
+	return model_core.Nested(top.labels, top.labels.Message.At(top.next))
 }
 
 // advance the cursor to the next node, skipping over any children of
 // the current node.
 func (mc *targetLabelsMergeCursor[TReference]) advance() {
-	top := &mc.stack[len(mc.stack)-1]
-	top.Message = top.Message[1:]
-	for len(mc.stack) > 0 && len(mc.stack[len(mc.stack)-1].Message) == 0 {
+	mc.stack[len(mc.stack)-1].next++
+	for len(mc.stack) > 0 && mc.stack[len(mc.stack)-1].isExhausted() {
 		mc.stack = mc.stack[:len(mc.stack)-1]
 	}
 }
 
 // descend into the current node, which must be a parent node, so that
 // its first child becomes the current node.
-func (mc *targetLabelsMergeCursor[TReference]) descend(ctx context.Context, reader model_parser.MessageObjectReader[TReference, []*model_analysis_pb.TargetLabel]) error {
+func (mc *targetLabelsMergeCursor[TReference]) descend(ctx context.Context, reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.TargetLabelView]]) error {
 	head := mc.getHead()
 	parent := head.Message.GetParent()
-	if parent == nil {
+	if !parent.IsSet() {
 		return errors.New("cannot descend into a leaf")
 	}
-	children, err := model_parser.Dereference(ctx, reader, model_core.Nested(head, parent.GetReference()))
+	children, err := model_parser.Dereference(ctx, reader, model_core.Nested(head, head.Message.GetParent().GetReference()))
 	if err != nil {
 		return err
 	}
 	mc.advance()
-	if len(children.Message) > 0 {
-		mc.stack = append(mc.stack, children)
+	if !children.Message.IsEmpty() {
+		mc.stack = append(mc.stack, newTargetLabelsList(children))
 	}
 	return nil
 }
@@ -1584,13 +1506,15 @@ func (mc *targetLabelsMergeCursor[TReference]) load() (bool, error) {
 		return false, nil
 	}
 	var first, last string
-	switch xmsg := mc.getHead().Message; xmsg.WhichLevel() {
+	switch head := mc.getHead(); head.Message.WhichLevel() {
 	case model_analysis_pb.TargetLabel_Leaf_case:
-		first, last = xmsg.GetLeaf(), xmsg.GetLeaf()
+		first = head.Message.GetLeaf()
+		last = first
 		mc.isParent = false
 	case model_analysis_pb.TargetLabel_Parent_case:
-		first, last = xmsg.GetParent().GetFirstLabel(), xmsg.GetParent().GetLastLabel()
-		reference, err := model_core.FlattenDecodableReference(model_core.Nested(mc.getHead(), xmsg.GetParent().GetReference()))
+		parent := head.Message.GetParent()
+		first, last = parent.GetFirstLabel(), parent.GetLastLabel()
+		reference, err := model_core.FlattenDecodableReference(model_core.Nested(head, parent.GetReference()))
 		if err != nil {
 			return false, fmt.Errorf("invalid reference: %w", err)
 		}
@@ -1644,7 +1568,7 @@ func (mc *targetLabelsMergeCursor[TReference]) getHeight() int {
 // balanced, this ensures that merging B-trees whose labels don't
 // overlap is cheap, and that the resulting B-tree shares most of its
 // objects with the B-trees being merged.
-func (c *baseComputer[TReference, TMetadata]) mergeTargetLabels(ctx context.Context, e model_core.ObjectCapturer[TReference, TMetadata], analysisEncoders *Encoders[TReference], lists []model_core.Message[[]*model_analysis_pb.TargetLabel, TReference]) (model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) mergeTargetLabels(ctx context.Context, e model_core.ObjectCapturer[TReference, TMetadata], analysisEncoders *Encoders[TReference], lists []model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelView], TReference]) (model_core.PatchedMessage[[]targetLabelNode, TMetadata], error) {
 	analysisReaders := &analysisEncoders.Readers
 	treeBuilder := c.newTargetLabelTreeBuilder(ctx, analysisEncoders, e)
 	defer treeBuilder.Discard()
@@ -1667,7 +1591,7 @@ func (c *baseComputer[TReference, TMetadata]) mergeTargetLabels(ctx context.Cont
 	}
 	for i := len(cursors) - 1; i >= 0; i-- {
 		if err := loadCursor(i); err != nil {
-			return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+			return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 		}
 	}
 
@@ -1698,13 +1622,13 @@ func (c *baseComputer[TReference, TMetadata]) mergeTargetLabels(ctx context.Cont
 			// of the other B-trees, except for ones that
 			// have an identical node. Copy it as is, and
 			// skip over it in all B-trees.
-			if err := treeBuilder.PushChild(model_core.Patch(e, cursor.getHead())); err != nil {
-				return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+			if err := pushTargetLabelNodes(treeBuilder, e, model_core.Nested(cursor.getHead(), protorecord.NewRepeatedFromSlice([]model_analysis_pb.TargetLabelView{cursor.getHead().Message}))); err != nil {
+				return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 			}
 			for _, i := range slices.Backward(identical) {
 				cursors[i].advance()
 				if err := loadCursor(i); err != nil {
-					return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+					return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 				}
 			}
 			continue
@@ -1714,10 +1638,10 @@ func (c *baseComputer[TReference, TMetadata]) mergeTargetLabels(ctx context.Cont
 			// The current node overlaps with other
 			// B-trees. Look at its children instead.
 			if err := cursor.descend(ctx, analysisReaders.TargetLabel); err != nil {
-				return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+				return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 			}
 			if err := loadCursor(minimum); err != nil {
-				return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+				return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 			}
 			continue
 		}
@@ -1728,10 +1652,10 @@ func (c *baseComputer[TReference, TMetadata]) mergeTargetLabels(ctx context.Cont
 		for i := len(cursors) - 1; i >= 0; i-- {
 			if other := cursors[i]; other.isParent && other.first == cursor.first {
 				if err := other.descend(ctx, analysisReaders.TargetLabel); err != nil {
-					return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+					return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 				}
 				if err := loadCursor(i); err != nil {
-					return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+					return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 				}
 			}
 		}
@@ -1749,7 +1673,7 @@ func (c *baseComputer[TReference, TMetadata]) mergeTargetLabels(ctx context.Cont
 // reference. This means that the cost of these operations is
 // proportional to the number of overlapping nodes, as opposed to the
 // number of labels.
-func (c *baseComputer[TReference, TMetadata]) intersectOrSubtractTargetLabels(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisEncoders *Encoders[TReference], operator label.QuerySetOperator, left, right model_core.Message[[]*model_analysis_pb.TargetLabel, TReference]) (model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) intersectOrSubtractTargetLabels(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisEncoders *Encoders[TReference], operator label.QuerySetOperator, left, right model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelView], TReference]) (model_core.PatchedMessage[[]targetLabelNode, TMetadata], error) {
 	analysisReaders := &analysisEncoders.Readers
 	var intersect bool
 	switch operator {
@@ -1767,11 +1691,11 @@ func (c *baseComputer[TReference, TMetadata]) intersectOrSubtractTargetLabels(ct
 	leftCursor, rightCursor := newTargetLabelsMergeCursor(left), newTargetLabelsMergeCursor(right)
 	leftOK, err := leftCursor.load()
 	if err != nil {
-		return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+		return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 	}
 	rightOK, err := rightCursor.load()
 	if err != nil {
-		return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+		return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 	}
 
 	for leftOK && (rightOK || !intersect) {
@@ -1802,37 +1726,37 @@ func (c *baseComputer[TReference, TMetadata]) intersectOrSubtractTargetLabels(ct
 			// overlap with the other node.
 			if leftCursor.getHeight() >= rightCursor.getHeight() {
 				if err := leftCursor.descend(ctx, analysisReaders.TargetLabel); err != nil {
-					return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+					return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 				}
 				if leftOK, err = leftCursor.load(); err != nil {
-					return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+					return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 				}
 			} else {
 				if err := rightCursor.descend(ctx, analysisReaders.TargetLabel); err != nil {
-					return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+					return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 				}
 				if rightOK, err = rightCursor.load(); err != nil {
-					return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+					return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 				}
 			}
 			continue
 		}
 
 		if copyLeft {
-			if err := treeBuilder.PushChild(model_core.Patch(e, leftCursor.getHead())); err != nil {
-				return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+			if err := pushTargetLabelNodes(treeBuilder, e, model_core.Nested(leftCursor.getHead(), protorecord.NewRepeatedFromSlice([]model_analysis_pb.TargetLabelView{leftCursor.getHead().Message}))); err != nil {
+				return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 			}
 		}
 		if advanceLeft {
 			leftCursor.advance()
 			if leftOK, err = leftCursor.load(); err != nil {
-				return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+				return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 			}
 		}
 		if advanceRight {
 			rightCursor.advance()
 			if rightOK, err = rightCursor.load(); err != nil {
-				return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+				return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 			}
 		}
 	}
@@ -1880,17 +1804,17 @@ func (c *baseComputer[TReference, TMetadata]) allQueryLabels(
 // x, and the tests that are part of test suites contained in x. As
 // test suites may refer to tests in other packages, the expanded test
 // suites are merged with the tests contained in x.
-func (c *baseComputer[TReference, TMetadata]) expandQueryTests(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisEncoders *Encoders[TReference], operand label.Query[label.CanonicalTargetPattern], includeImplicitDeps bool) (model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) expandQueryTests(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisEncoders *Encoders[TReference], operand label.Query[label.CanonicalTargetPattern], includeImplicitDeps bool) (model_core.PatchedMessage[[]targetLabelNode, TMetadata], error) {
 	analysisReaders := &analysisEncoders.Readers
 	queryExpansion := e.GetQueryExpansionValue(newQueryExpansionKey(operand, includeImplicitDeps))
 	if !queryExpansion.IsSet() {
-		return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, evaluation.ErrMissingDependency
+		return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
 	// Load the targets in batches, so that the number of targets
 	// that is loaded into memory at once is bounded.
 	tests := labelSet{}
-	var testSuites []model_core.Message[[]*model_analysis_pb.TargetLabel, TReference]
+	var testSuites []model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelView], TReference]
 	missingDependencies := false
 	batch := make([]label.CanonicalLabel, 0, queryStreamingBatchSize)
 	flushBatch := func() error {
@@ -1908,13 +1832,12 @@ func (c *baseComputer[TReference, TMetadata]) expandQueryTests(ctx context.Conte
 		for i, definition := range definitions {
 			switch definition.Message.WhichKind() {
 			case model_starlark_pb.Target_Definition_RuleTarget_case:
-				if definition.Message.GetRuleTarget().GetTest() != nil {
+				if definition.Message.GetRuleTarget().GetTest().IsSet() {
 					tests[batch[i]] = struct{}{}
 				}
 			case model_starlark_pb.Target_Definition_TestSuite_case:
-				testSuiteTests := e.GetTestSuiteTestsValue(model_analysis_pb.TestSuiteTests_Key_builder{
-					Label: batch[i].String(),
-				}.Build())
+				testSuiteTests := e.GetTestSuiteTestsValue((&model_analysis_pb.TestSuiteTests_KeyBuilder{}).
+					SetLabel(batch[i].String()))
 				if !testSuiteTests.IsSet() {
 					missingDependencies = true
 					continue
@@ -1930,25 +1853,25 @@ func (c *baseComputer[TReference, TMetadata]) expandQueryTests(ctx context.Conte
 		batch = append(batch, l)
 		if len(batch) == queryStreamingBatchSize {
 			if err := flushBatch(); err != nil {
-				return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+				return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 			}
 		}
 	}
 	if errIter != nil {
-		return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, errIter
+		return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, errIter
 	}
 	if len(batch) > 0 {
 		if err := flushBatch(); err != nil {
-			return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+			return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 		}
 	}
 	if missingDependencies {
-		return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, evaluation.ErrMissingDependency
+		return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	return c.mergeTargetLabels(ctx, e, analysisEncoders, append(testSuites, newTargetLabelLeaves[TReference](tests)))
+	return c.mergeTargetLabels(ctx, e, analysisEncoders, append(testSuites, newTargetLabelLeafViews[TReference](tests.sorted())))
 }
 
-func (c *baseComputer[TReference, TMetadata]) ComputeQueryExpansionValue(ctx context.Context, key *model_analysis_pb.QueryExpansion_Key, e QueryExpansionEnvironment[TReference, TMetadata]) (PatchedQueryExpansionValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) ComputeQueryExpansionValue(ctx context.Context, key model_analysis_pb.QueryExpansion_KeyView, e QueryExpansionEnvironment[TReference, TMetadata]) (PatchedQueryExpansionValue[TMetadata], error) {
 	analysisEncoders, gotAnalysisEncoders := getAnalysisEncoders(e)
 	valueReaders, gotValueReaders := getStarlarkValueReaders(e)
 
@@ -1967,7 +1890,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeQueryExpansionValue(ctx con
 		return PatchedQueryExpansionValue[TMetadata]{}, errors.New("implicit dependencies cannot be included, as they do not affect the results of the query")
 	}
 
-	var targetLabels model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]
+	var targetLabels model_core.PatchedMessage[[]targetLabelNode, TMetadata]
 	expressions := query.GetExpressions()
 
 	if !gotAnalysisEncoders || !gotValueReaders {
@@ -2006,12 +1929,9 @@ func (c *baseComputer[TReference, TMetadata]) ComputeQueryExpansionValue(ctx con
 	if err != nil {
 		return PatchedQueryExpansionValue[TMetadata]{}, err
 	}
-	return model_core.NewPatchedMessage(
-		model_analysis_pb.QueryExpansion_Value_builder{
-			TargetLabels: targetLabels.Message,
-		}.Build(),
-		targetLabels.Patcher,
-	), nil
+	value := &model_analysis_pb.QueryExpansion_ValueBuilder{}
+	addTargetLabelNodes(targetLabels.Message, value.AddTargetLabels)
+	return model_core.NewPatchedMessage(value, targetLabels.Patcher), nil
 }
 
 // expandQuerySetOperation applies a set operation to the results of
@@ -2019,7 +1939,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeQueryExpansionValue(ctx con
 // memory, the B-trees containing their results are merged. Nested
 // unions (e.g., "a + b + c") are flattened, so that the results of all
 // operands are merged at once.
-func (c *baseComputer[TReference, TMetadata]) expandQuerySetOperation(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisEncoders *Encoders[TReference], query label.Query[label.CanonicalTargetPattern], setOperation *label.QuerySetOperation[label.CanonicalTargetPattern], includeImplicitDeps bool) (model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) expandQuerySetOperation(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisEncoders *Encoders[TReference], query label.Query[label.CanonicalTargetPattern], setOperation *label.QuerySetOperation[label.CanonicalTargetPattern], includeImplicitDeps bool) (model_core.PatchedMessage[[]targetLabelNode, TMetadata], error) {
 	var operands []int
 	if setOperation.Operator == label.QuerySetOperatorUnion {
 		expressions := query.GetExpressions()
@@ -2043,7 +1963,7 @@ func (c *baseComputer[TReference, TMetadata]) expandQuerySetOperation(ctx contex
 	// Request the results of all operands before returning
 	// ErrMissingDependency, so that they can be evaluated
 	// concurrently.
-	lists := make([]model_core.Message[[]*model_analysis_pb.TargetLabel, TReference], 0, len(operands))
+	lists := make([]model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelView], TReference], 0, len(operands))
 	missingDependencies := false
 	for _, operand := range operands {
 		queryExpansion := e.GetQueryExpansionValue(newQueryExpansionKey(query.GetSubquery(operand), includeImplicitDeps))
@@ -2054,7 +1974,7 @@ func (c *baseComputer[TReference, TMetadata]) expandQuerySetOperation(ctx contex
 		lists = append(lists, model_core.Nested(queryExpansion, queryExpansion.Message.GetTargetLabels()))
 	}
 	if missingDependencies {
-		return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, evaluation.ErrMissingDependency
+		return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
 	if setOperation.Operator == label.QuerySetOperatorUnion {
@@ -2242,14 +2162,14 @@ func getQueryExcludedDirectories(query label.Query[label.CanonicalTargetPattern]
 
 // expandQueryPerPackageWithExclusions evaluates a query for which
 // getQueryExcludedDirectories() succeeds.
-func (c *baseComputer[TReference, TMetadata]) expandQueryPerPackageWithExclusions(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisEncoders *Encoders[TReference], query label.Query[label.CanonicalTargetPattern], base perPackageQueryBase, excludedPackages []label.CanonicalPackage) (model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) expandQueryPerPackageWithExclusions(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisEncoders *Encoders[TReference], query label.Query[label.CanonicalTargetPattern], base perPackageQueryBase, excludedPackages []label.CanonicalPackage) (model_core.PatchedMessage[[]targetLabelNode, TMetadata], error) {
 	// Only retain exclusions that are below the base package. If
 	// the base package itself is excluded, the query yields no
 	// results.
 	relevantExclusions := make([]label.CanonicalPackage, 0, len(excludedPackages))
 	for _, excludedPackage := range excludedPackages {
 		if base.canonicalPackage.IsAtOrBelow(excludedPackage) {
-			return model_core.NewSimplePatchedMessage[TMetadata]([]*model_analysis_pb.TargetLabel(nil)), nil
+			return model_core.NewSimplePatchedMessage[TMetadata]([]targetLabelNode(nil)), nil
 		}
 		if excludedPackage.IsAtOrBelow(base.canonicalPackage) {
 			relevantExclusions = append(relevantExclusions, excludedPackage)
@@ -2262,16 +2182,12 @@ func (c *baseComputer[TReference, TMetadata]) expandQueryPerPackageWithExclusion
 		// results of the query without exclusions.
 		queryExpansion := e.GetQueryExpansionValue(newQueryExpansionKey(query, false))
 		if !queryExpansion.IsSet() {
-			return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, evaluation.ErrMissingDependency
+			return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, evaluation.ErrMissingDependency
 		}
 		treeBuilder := c.newTargetLabelTreeBuilder(ctx, analysisEncoders, e)
 		defer treeBuilder.Discard()
-		for _, targetLabel := range queryExpansion.Message.GetTargetLabels() {
-			if err := treeBuilder.PushChild(
-				model_core.Patch(e, model_core.Nested(queryExpansion, targetLabel)),
-			); err != nil {
-				return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
-			}
+		if err := pushTargetLabelNodes(treeBuilder, e, model_core.Nested(queryExpansion, queryExpansion.Message.GetTargetLabels())); err != nil {
+			return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 		}
 		return treeBuilder.FinalizeList()
 	}
@@ -2305,34 +2221,32 @@ func (c *baseComputer[TReference, TMetadata]) expandQueryPerPackageWithExclusion
 // for these directories. The queries of other subpackages are identical
 // to the ones used if no exclusions are provided, so that their results
 // can be reused.
-func (c *baseComputer[TReference, TMetadata]) expandQueryPerPackage(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisEncoders *Encoders[TReference], query label.Query[label.CanonicalTargetPattern], basePackage label.CanonicalPackage, includeFileTargets bool, excludedPackages []label.CanonicalPackage) (model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata], error) {
-	packagesAtAndBelow := e.GetPackagesAtAndBelowValue(model_analysis_pb.PackagesAtAndBelow_Key_builder{
-		BasePackage: basePackage.String(),
-		Pattern:     allPackagesPattern,
-	}.Build())
+func (c *baseComputer[TReference, TMetadata]) expandQueryPerPackage(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisEncoders *Encoders[TReference], query label.Query[label.CanonicalTargetPattern], basePackage label.CanonicalPackage, includeFileTargets bool, excludedPackages []label.CanonicalPackage) (model_core.PatchedMessage[[]targetLabelNode, TMetadata], error) {
+	packagesAtAndBelow := e.GetPackagesAtAndBelowValue((&model_analysis_pb.PackagesAtAndBelow_KeyBuilder{}).
+		SetBasePackage(basePackage.String()).
+		SetPattern(allPackagesPattern))
 	if !packagesAtAndBelow.IsSet() {
-		return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, evaluation.ErrMissingDependency
+		return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
 	// Construct queries for each of the packages. Results of the
 	// base package precede the ones of subpackages, which are
 	// sorted by their components. This means that the resulting
 	// labels remain sorted.
-	packagesBelowBasePackage := packagesAtAndBelow.Message.GetPackagesBelowBasePackage()
-	packageQueries := make([]label.Query[label.CanonicalTargetPattern], 0, 1+len(packagesBelowBasePackage))
+	packageQueries := make([]label.Query[label.CanonicalTargetPattern], 0, 1+len(packagesAtAndBelow.Message.GetPackagesBelowBasePackage()))
 	if packagesAtAndBelow.Message.GetPackageAtBasePackage() {
 		packageQuery, err := label.ReplaceQuerySets(query, func([]label.CanonicalTargetPattern) (label.Query[label.CanonicalTargetPattern], bool) {
 			return basePackage.ToTargetsQuery(includeFileTargets), true
 		})
 		if err != nil {
-			return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+			return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 		}
 		packageQueries = append(packageQueries, packageQuery)
 	}
-	for _, packagePath := range packagesBelowBasePackage {
+	for _, packagePath := range packagesAtAndBelow.Message.GetPackagesBelowBasePackage() {
 		childPackage, err := basePackage.AppendPackagePath(packagePath)
 		if err != nil {
-			return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, fmt.Errorf("invalid package path %#v: %w", packagePath, err)
+			return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, fmt.Errorf("invalid package path %#v: %w", packagePath, err)
 		}
 		if slices.ContainsFunc(excludedPackages, childPackage.IsAtOrBelow) {
 			// Subpackage is contained in an excluded
@@ -2344,7 +2258,7 @@ func (c *baseComputer[TReference, TMetadata]) expandQueryPerPackage(ctx context.
 			return childTargetPattern, nil
 		})
 		if err != nil {
-			return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+			return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 		}
 		for _, excludedPackage := range excludedPackages {
 			if excludedPackage.IsAtOrBelow(childPackage) {
@@ -2367,16 +2281,12 @@ func (c *baseComputer[TReference, TMetadata]) expandQueryPerPackage(ctx context.
 			missingDependencies = true
 			continue
 		}
-		for _, targetLabel := range queryExpansion.Message.GetTargetLabels() {
-			if err := treeBuilder.PushChild(
-				model_core.Patch(e, model_core.Nested(queryExpansion, targetLabel)),
-			); err != nil {
-				return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
-			}
+		if err := pushTargetLabelNodes(treeBuilder, e, model_core.Nested(queryExpansion, queryExpansion.Message.GetTargetLabels())); err != nil {
+			return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 		}
 	}
 	if missingDependencies {
-		return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, evaluation.ErrMissingDependency
+		return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, evaluation.ErrMissingDependency
 	}
 	return treeBuilder.FinalizeList()
 }
@@ -2458,7 +2368,7 @@ func (c *baseComputer[TReference, TMetadata]) evaluateSinglePackageQuery(ctx con
 
 // expandQuerySet computes the labels of the targets matched by a set
 // of target patterns.
-func (c *baseComputer[TReference, TMetadata]) expandQuerySet(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisEncoders *Encoders[TReference], targetPatterns []label.CanonicalTargetPattern) (model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) expandQuerySet(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisEncoders *Encoders[TReference], targetPatterns []label.CanonicalTargetPattern) (model_core.PatchedMessage[[]targetLabelNode, TMetadata], error) {
 	analysisReaders := &analysisEncoders.Readers
 	if len(targetPatterns) == 1 {
 		// Expand individual target patterns, so that the
@@ -2466,7 +2376,7 @@ func (c *baseComputer[TReference, TMetadata]) expandQuerySet(ctx context.Context
 		treeBuilder := c.newTargetLabelTreeBuilder(ctx, analysisEncoders, e)
 		defer treeBuilder.Discard()
 		if err := c.expandTargetPattern(ctx, e, analysisReaders, targetPatterns[0], treeBuilder); err != nil {
-			return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+			return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 		}
 		return treeBuilder.FinalizeList()
 	}
@@ -2475,7 +2385,7 @@ func (c *baseComputer[TReference, TMetadata]) expandQuerySet(ctx context.Context
 	// target pattern separately, and merge the results. Labels
 	// that are referenced explicitly are merged in as well.
 	var singleLabels []label.CanonicalLabel
-	lists := make([]model_core.Message[[]*model_analysis_pb.TargetLabel, TReference], 0, len(targetPatterns)+1)
+	lists := make([]model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelView], TReference], 0, len(targetPatterns)+1)
 	missingDependencies := false
 	for _, targetPattern := range targetPatterns {
 		if l, ok := targetPattern.AsCanonicalLabel(); ok {
@@ -2492,26 +2402,20 @@ func (c *baseComputer[TReference, TMetadata]) expandQuerySet(ctx context.Context
 
 	// Ensure that targets that are referenced explicitly exist.
 	if _, err := getQueryTargetDefinitions(e, singleLabels); err != nil {
-		return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, err
+		return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 	}
 	if missingDependencies {
-		return model_core.PatchedMessage[[]*model_analysis_pb.TargetLabel, TMetadata]{}, evaluation.ErrMissingDependency
+		return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
 	slices.SortFunc(singleLabels, label.CanonicalLabel.Compare)
-	singleTargetLabels := make([]*model_analysis_pb.TargetLabel, 0, len(singleLabels))
-	for _, l := range slices.CompactFunc(singleLabels, func(a, b label.CanonicalLabel) bool { return a == b }) {
-		singleTargetLabels = append(singleTargetLabels, model_analysis_pb.TargetLabel_builder{
-			Leaf: proto.String(l.String()),
-		}.Build())
-	}
-	lists = append(lists, model_core.NewSimpleMessage[TReference](singleTargetLabels))
+	lists = append(lists, newTargetLabelLeafViews[TReference](slices.CompactFunc(singleLabels, func(a, b label.CanonicalLabel) bool { return a == b })))
 	return c.mergeTargetLabels(ctx, e, analysisEncoders, lists)
 }
 
 // expandTargetPattern adds the labels of the targets matched by a
 // single target pattern to a B-tree.
-func (c *baseComputer[TReference, TMetadata]) expandTargetPattern(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisReaders *Readers[TReference], targetPattern label.CanonicalTargetPattern, treeBuilder btree.Builder[*model_analysis_pb.TargetLabel, TMetadata]) error {
+func (c *baseComputer[TReference, TMetadata]) expandTargetPattern(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisReaders *Readers[TReference], targetPattern label.CanonicalTargetPattern, treeBuilder btree.Builder[targetLabelNode, TMetadata]) error {
 	if l, ok := targetPattern.AsCanonicalLabel(); ok {
 		// Target pattern refers to a single target. Ensure that
 		// it actually exists.
@@ -2525,9 +2429,8 @@ func (c *baseComputer[TReference, TMetadata]) expandTargetPattern(ctx context.Co
 		// Target pattern of shape "@@a+//b:all",
 		// "@@a+//b:all-targets" or "@@a+//b:*".
 		canonicalPackage := initialTarget.GetCanonicalPackage()
-		packageTargets := e.GetPackageTargetsValue(model_analysis_pb.PackageTargets_Key_builder{
-			Package: canonicalPackage.String(),
-		}.Build())
+		packageTargets := e.GetPackageTargetsValue((&model_analysis_pb.PackageTargets_KeyBuilder{}).
+			SetPackage(canonicalPackage.String()))
 		if !packageTargets.IsSet() {
 			return evaluation.ErrMissingDependency
 		}
@@ -2560,10 +2463,9 @@ func (c *baseComputer[TReference, TMetadata]) expandTargetPattern(ctx context.Co
 	}
 
 	// Target pattern of shape "@@a+//b/..." or "@@a+//b/...:*".
-	packagesAtAndBelow := e.GetPackagesAtAndBelowValue(model_analysis_pb.PackagesAtAndBelow_Key_builder{
-		BasePackage: basePackage.String(),
-		Pattern:     allPackagesPattern,
-	}.Build())
+	packagesAtAndBelow := e.GetPackagesAtAndBelowValue((&model_analysis_pb.PackagesAtAndBelow_KeyBuilder{}).
+		SetBasePackage(basePackage.String()).
+		SetPattern(allPackagesPattern))
 	if !packagesAtAndBelow.IsSet() {
 		return evaluation.ErrMissingDependency
 	}
@@ -2573,9 +2475,8 @@ func (c *baseComputer[TReference, TMetadata]) expandTargetPattern(ctx context.Co
 	// remain sorted.
 	missingDependencies := false
 	if packagesAtAndBelow.Message.GetPackageAtBasePackage() {
-		packageTargets := e.GetPackageTargetsValue(model_analysis_pb.PackageTargets_Key_builder{
-			Package: basePackage.String(),
-		}.Build())
+		packageTargets := e.GetPackageTargetsValue((&model_analysis_pb.PackageTargets_KeyBuilder{}).
+			SetPackage(basePackage.String()))
 		if packageTargets.IsSet() {
 			if err := c.forEachPackageTargetLabel(ctx, analysisReaders, basePackage, model_core.Nested(packageTargets, packageTargets.Message.GetTargets()), includeFileTargets, func(l label.CanonicalLabel) error {
 				return pushTargetLabel(treeBuilder, l)
@@ -2603,12 +2504,8 @@ func (c *baseComputer[TReference, TMetadata]) expandTargetPattern(ctx context.Co
 			continue
 		}
 
-		for _, targetLabel := range childQueryExpansion.Message.GetTargetLabels() {
-			if err := treeBuilder.PushChild(
-				model_core.Patch(e, model_core.Nested(childQueryExpansion, targetLabel)),
-			); err != nil {
-				return err
-			}
+		if err := pushTargetLabelNodes(treeBuilder, e, model_core.Nested(childQueryExpansion, childQueryExpansion.Message.GetTargetLabels())); err != nil {
+			return err
 		}
 	}
 	if missingDependencies {
@@ -2625,7 +2522,7 @@ func (*baseComputer[TReference, TMetadata]) forEachPackageTargetLabel(
 	ctx context.Context,
 	analysisReaders *Readers[TReference],
 	canonicalPackage label.CanonicalPackage,
-	targets model_core.Message[[]*model_analysis_pb.Package_Value_Target, TReference],
+	targets model_core.Message[protorecord.Repeated[model_analysis_pb.Package_Value_TargetView], TReference],
 	includeFileTargets bool,
 	yield func(label.CanonicalLabel) error,
 ) error {
@@ -2634,21 +2531,20 @@ func (*baseComputer[TReference, TMetadata]) forEachPackageTargetLabel(
 		ctx,
 		analysisReaders.PackageValueTarget,
 		targets,
-		func(entry model_core.Message[*model_analysis_pb.Package_Value_Target, TReference]) (*model_core_pb.DecodableReference, error) {
-			if level := entry.Message.GetParent(); level != nil {
-				return level.GetReference(), nil
-			}
-			return nil, nil
+		func(entry model_core.Message[model_analysis_pb.Package_Value_TargetView, TReference]) (model_core_pb.DecodableReferenceView, error) {
+			return entry.Message.GetParent().GetReference(), nil
 		},
 		&errIter,
 	) {
 		level := entry.Message.GetLeaf()
-		if level == nil {
+		if !level.IsSet() {
 			return errors.New("not a valid leaf entry")
 		}
-		reportTarget := isQueryRuleTarget(level.GetDefinition())
+		definition := level.GetDefinition()
+		kind := definition.WhichKind()
+		reportTarget := isQueryRuleTargetKind(definition)
 		if includeFileTargets {
-			switch level.GetDefinition().WhichKind() {
+			switch kind {
 			case model_starlark_pb.Target_Definition_PredeclaredOutputFileTarget_case,
 				model_starlark_pb.Target_Definition_SourceFileTarget_case:
 				reportTarget = true
@@ -2675,10 +2571,8 @@ type QueryExpansionEnvironmentForTesting QueryExpansionEnvironment[model_core.Cr
 // for use in attributes of query targets. As these values are only
 // used to evaluate queries and are never written to storage, the
 // string can be stored inline, regardless of its size.
-func newQueryStringValue(s string) *model_starlark_pb.Value {
-	return model_starlark_pb.Value_builder{
-		Str: model_filesystem_pb.MaybeInlineFileContents_builder{
-			ContentsInline: []byte(s),
-		}.Build(),
-	}.Build()
+func newQueryStringValue(s string) *model_starlark_pb.ValueBuilder {
+	return (&model_starlark_pb.ValueBuilder{}).SetStr(
+		(&model_filesystem_pb.MaybeInlineFileContentsBuilder{}).SetContentsInline([]byte(s)).Build(),
+	)
 }

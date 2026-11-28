@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -14,46 +15,45 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
-
-	"google.golang.org/protobuf/proto"
 )
 
-func (*baseComputer[TReference, TMetadata]) lookupTargetDefinitionInTargetList(ctx context.Context, analysisReaders *Readers[TReference], targetList model_core.Message[[]*model_analysis_pb.Package_Value_Target, TReference], targetName label.TargetName) (model_core.Message[*model_starlark_pb.Target_Definition, TReference], error) {
+func (*baseComputer[TReference, TMetadata]) lookupTargetDefinitionInTargetList(ctx context.Context, analysisReaders *Readers[TReference], targetList model_core.Message[protorecord.Repeated[model_analysis_pb.Package_Value_TargetView], TReference], targetName label.TargetName) (model_core.Message[model_starlark_pb.Target_DefinitionView, TReference], error) {
 	targetNameStr := targetName.String()
 	target, err := btree.Find(
 		ctx,
 		analysisReaders.PackageValueTarget,
 		targetList,
-		func(entry model_core.Message[*model_analysis_pb.Package_Value_Target, TReference]) (int, *model_core_pb.DecodableReference) {
+		func(entry model_core.Message[model_analysis_pb.Package_Value_TargetView, TReference]) (int, model_core_pb.DecodableReferenceView) {
 			switch entry.Message.WhichLevel() {
 			case model_analysis_pb.Package_Value_Target_Leaf_case:
-				return strings.Compare(targetNameStr, entry.Message.GetLeaf().GetName()), nil
+				return strings.Compare(targetNameStr, entry.Message.GetLeaf().GetName()), model_core_pb.DecodableReferenceView{}
 			case model_analysis_pb.Package_Value_Target_Parent_case:
-				return strings.Compare(targetNameStr, entry.Message.GetParent().GetFirstName()), entry.Message.GetParent().GetReference()
+				parent := entry.Message.GetParent()
+				return strings.Compare(targetNameStr, parent.GetFirstName()), parent.GetReference()
 			default:
-				return 0, nil
+				return 0, model_core_pb.DecodableReferenceView{}
 			}
 		},
 	)
 	if err != nil {
-		return model_core.Message[*model_starlark_pb.Target_Definition, TReference]{}, err
+		return model_core.Message[model_starlark_pb.Target_DefinitionView, TReference]{}, err
 	}
 	if !target.IsSet() {
-		return model_core.Message[*model_starlark_pb.Target_Definition, TReference]{}, nil
+		return model_core.Message[model_starlark_pb.Target_DefinitionView, TReference]{}, nil
 	}
 
 	level := target.Message.GetLeaf()
-	if level == nil {
-		return model_core.Message[*model_starlark_pb.Target_Definition, TReference]{}, errors.New("target list has an unknown level type")
+	if !level.IsSet() {
+		return model_core.Message[model_starlark_pb.Target_DefinitionView, TReference]{}, errors.New("target list has an unknown level type")
 	}
 	definition := level.GetDefinition()
-	if definition == nil {
-		return model_core.Message[*model_starlark_pb.Target_Definition, TReference]{}, errors.New("target does not have a definition")
+	if !definition.IsSet() {
+		return model_core.Message[model_starlark_pb.Target_DefinitionView, TReference]{}, errors.New("target does not have a definition")
 	}
 	return model_core.Nested(target, definition), nil
 }
 
-func (c *baseComputer[TReference, TMetadata]) ComputeTargetValue(ctx context.Context, key *model_analysis_pb.Target_Key, e TargetEnvironment[TReference, TMetadata]) (PatchedTargetValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) ComputeTargetValue(ctx context.Context, key model_analysis_pb.Target_KeyView, e TargetEnvironment[TReference, TMetadata]) (PatchedTargetValue[TMetadata], error) {
 	analysisReaders, gotAnalysisReaders := getAnalysisReaders(e)
 
 	targetLabel, err := label.NewCanonicalLabel(key.GetLabel())
@@ -88,10 +88,9 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetValue(ctx context.Con
 		return PatchedTargetValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 	for {
-		packageValue := e.GetPackageValue(model_analysis_pb.Package_Key_builder{
-			Label:             canonicalPackage,
-			MacroInstanceName: macroInstanceName,
-		}.Build())
+		packageValue := e.GetPackageValue((&model_analysis_pb.Package_KeyBuilder{}).
+			SetLabel(canonicalPackage).
+			SetMacroInstanceName(macroInstanceName))
 		if !packageValue.IsSet() {
 			return PatchedTargetValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
@@ -102,9 +101,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetValue(ctx context.Con
 		if definition.IsSet() {
 			patchedDefinition := model_core.Patch(e, definition)
 			return model_core.NewPatchedMessage(
-				model_analysis_pb.Target_Value_builder{
-					Definition: patchedDefinition.Message,
-				}.Build(),
+				(&model_analysis_pb.Target_ValueBuilder{}).SetDefinition(patchedDefinition.Message),
 				patchedDefinition.Patcher,
 			), nil
 		}
@@ -115,18 +112,20 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetValue(ctx context.Con
 			ctx,
 			analysisReaders.MacroExpansionContextEntry,
 			model_core.Nested(packageValue, packageValue.Message.GetMacroExpansionContexts()),
-			func(entry model_core.Message[*model_starlark_pb.MacroExpansionContext_Entry, TReference]) (int, *model_core_pb.DecodableReference) {
+			func(entry model_core.Message[model_starlark_pb.MacroExpansionContext_EntryView, TReference]) (int, model_core_pb.DecodableReferenceView) {
 				switch entry.Message.WhichLevel() {
 				case model_starlark_pb.MacroExpansionContext_Entry_Leaf_case:
-					r := model_starlark.CompareMacroInstanceNames(nameSuffix, entry.Message.GetLeaf().GetNameSuffix())
+					leafNameSuffix := entry.Message.GetLeaf().GetNameSuffix()
+					r := model_starlark.CompareMacroInstanceNames(nameSuffix, leafNameSuffix)
 					if r >= 0 {
-						precedingNameSuffix = proto.String(entry.Message.GetLeaf().GetNameSuffix())
+						precedingNameSuffix = &leafNameSuffix
 					}
-					return r, nil
+					return r, model_core_pb.DecodableReferenceView{}
 				case model_starlark_pb.MacroExpansionContext_Entry_Parent_case:
-					return model_starlark.CompareMacroInstanceNames(nameSuffix, entry.Message.GetParent().GetFirstNameSuffix()), entry.Message.GetParent().GetReference()
+					parent := entry.Message.GetParent()
+					return model_starlark.CompareMacroInstanceNames(nameSuffix, parent.GetFirstNameSuffix()), parent.GetReference()
 				default:
-					return 0, nil
+					return 0, model_core_pb.DecodableReferenceView{}
 				}
 			},
 		); err != nil {
@@ -134,7 +133,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetValue(ctx context.Con
 		}
 		if precedingNameSuffix == nil || !model_starlark.IsValidMacroDeclarationName(*precedingNameSuffix, nameSuffix) {
 			// Target does not exist.
-			return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.Target_Value{}), nil
+			return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.Target_ValueBuilder{}), nil
 		}
 		ownerNameLength := macroInstanceNameLength + len(*precedingNameSuffix)
 		macroInstanceName = append(macroInstanceName, targetNameStr[macroInstanceNameLength:ownerNameLength])

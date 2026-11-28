@@ -4,26 +4,30 @@ import (
 	"errors"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 )
 
 func TestAllLeaves(t *testing.T) {
-	root := model_core.NewSimpleMessage[object.LocalReference]([]*model_filesystem_pb.FileContents{
-		model_filesystem_pb.FileContents_builder{TotalSizeBytes: 1}.Build(),
-		model_filesystem_pb.FileContents_builder{TotalSizeBytes: 2}.Build(),
-		model_filesystem_pb.FileContents_builder{TotalSizeBytes: 3}.Build(),
-	})
-	allLeaves := func(traverser btree.Traverser[*model_filesystem_pb.FileContents, object.LocalReference], errOut *error) func(yield func(model_core.Message[*model_filesystem_pb.FileContents, object.LocalReference]) bool) {
+	var entries []model_filesystem_pb.FileContentsView
+	for size := uint64(1); size <= 3; size++ {
+		entries = append(entries, util.Must(protorecord.Parse[model_filesystem_pb.FileContentsView](protorecord.Marshal(
+			(&model_filesystem_pb.FileContentsBuilder{}).SetTotalSizeBytes(size),
+		), protorecord.UnknownLinkTableSize)))
+	}
+	root := model_core.NewSimpleMessage[object.LocalReference](protorecord.NewRepeatedFromSlice(entries))
+	allLeaves := func(traverser btree.Traverser[model_filesystem_pb.FileContentsView, object.LocalReference], errOut *error) func(yield func(model_core.Message[model_filesystem_pb.FileContentsView, object.LocalReference]) bool) {
 		return btree.AllLeaves(t.Context(), nil, root, traverser, errOut)
 	}
-	noParents := func(model_core.Message[*model_filesystem_pb.FileContents, object.LocalReference]) (*model_core_pb.DecodableReference, error) {
-		return nil, nil
+	noParents := func(model_core.Message[model_filesystem_pb.FileContentsView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
+		return model_core_pb.DecodableReferenceView{}, nil
 	}
 
 	t.Run("Success", func(t *testing.T) {
@@ -39,11 +43,11 @@ func TestAllLeaves(t *testing.T) {
 	t.Run("TraverserFailure", func(t *testing.T) {
 		var sizes []uint64
 		var errIter error
-		for entry := range allLeaves(func(entry model_core.Message[*model_filesystem_pb.FileContents, object.LocalReference]) (*model_core_pb.DecodableReference, error) {
+		for entry := range allLeaves(func(entry model_core.Message[model_filesystem_pb.FileContentsView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
 			if entry.Message.GetTotalSizeBytes() == 2 {
-				return nil, errors.New("invalid entry")
+				return model_core_pb.DecodableReferenceView{}, errors.New("invalid entry")
 			}
-			return nil, nil
+			return model_core_pb.DecodableReferenceView{}, nil
 		}, &errIter) {
 			sizes = append(sizes, entry.Message.GetTotalSizeBytes())
 		}

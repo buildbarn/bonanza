@@ -11,7 +11,6 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/stretchr/testify/require"
 
 	"go.uber.org/mock/gomock"
@@ -19,58 +18,62 @@ import (
 
 // newRuleTargetDeclaration creates an entry in the list of targets
 // and macro instances of a package that corresponds to a rule target.
-func newRuleTargetDeclaration(name, ruleIdentifier string) *model_analysis_pb.Package_Value_Target {
-	return model_analysis_pb.Package_Value_Target_builder{
-		Leaf: model_starlark_pb.Target_builder{
-			Name: name,
-			Definition: model_starlark_pb.Target_Definition_builder{
-				RuleTarget: model_starlark_pb.RuleTarget_builder{
-					RuleIdentifier: ruleIdentifier,
-				}.Build(),
-			}.Build(),
-		}.Build(),
-	}.Build()
+func newRuleTargetDeclaration(name, ruleIdentifier string) *model_analysis_pb.Package_Value_TargetBuilder {
+	return (&model_analysis_pb.Package_Value_TargetBuilder{}).
+		SetLeaf((&model_starlark_pb.TargetBuilder{}).
+			SetName(name).
+			SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
+				SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
+					SetRuleIdentifier(ruleIdentifier).Build()).Build()).Build())
 }
 
 // newSourceFileTargetDeclaration creates an entry in the list of
 // targets and macro instances of a package that corresponds to a
 // source file target.
-func newSourceFileTargetDeclaration(name string) *model_analysis_pb.Package_Value_Target {
-	return model_analysis_pb.Package_Value_Target_builder{
-		Leaf: model_starlark_pb.Target_builder{
-			Name: name,
-			Definition: model_starlark_pb.Target_Definition_builder{
-				SourceFileTarget: &model_starlark_pb.SourceFileTarget{},
-			}.Build(),
-		}.Build(),
-	}.Build()
+func newSourceFileTargetDeclaration(name string) *model_analysis_pb.Package_Value_TargetBuilder {
+	return (&model_analysis_pb.Package_Value_TargetBuilder{}).
+		SetLeaf((&model_starlark_pb.TargetBuilder{}).
+			SetName(name).
+			SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
+				SetSourceFileTarget((&model_starlark_pb.SourceFileTargetBuilder{}).Build()).Build()).Build())
 }
 
 // newMacroExpansionContextDeclaration creates an entry in the list of
 // macro expansion contexts of a package or macro instance. For macro
 // instances declared by other macro instances, the name suffix is
 // relative to the name of the declaring macro instance.
-func newMacroExpansionContextDeclaration(nameSuffix string) *model_starlark_pb.MacroExpansionContext_Entry {
-	return model_starlark_pb.MacroExpansionContext_Entry_builder{
-		Leaf: model_starlark_pb.MacroExpansionContext_builder{
-			NameSuffix: nameSuffix,
-			Definition: model_starlark_pb.MacroExpansionContext_Definition_builder{
-				RootMacroInstanceDefinition: model_starlark_pb.MacroInstance_Definition_builder{
-					MacroIdentifier: "@@rules+//:defs.bzl%my_macro",
-				}.Build(),
-			}.Build(),
-		}.Build(),
-	}.Build()
+func newMacroExpansionContextDeclaration(nameSuffix string) *model_starlark_pb.MacroExpansionContext_EntryBuilder {
+	return newMacroExpansionContextDeclarationWithDefinition(nameSuffix, newTestMacroExpansionContextDefinition(model_starlark_pb.MacroInstance_NOT_A_FINALIZER))
+}
+
+// newMacroExpansionContextDeclarationWithDefinition is identical to
+// newMacroExpansionContextDeclaration(), except that the definition of
+// the macro expansion context is provided.
+func newMacroExpansionContextDeclarationWithDefinition(nameSuffix string, definition *model_starlark_pb.MacroExpansionContext_DefinitionBuilder) *model_starlark_pb.MacroExpansionContext_EntryBuilder {
+	return (&model_starlark_pb.MacroExpansionContext_EntryBuilder{}).
+		SetLeaf((&model_starlark_pb.MacroExpansionContextBuilder{}).
+			SetNameSuffix(nameSuffix).
+			SetDefinition(definition.Build()).Build())
+}
+
+// newTestMacroExpansionContextDefinition creates the definition of a
+// macro expansion context, as used by
+// newMacroExpansionContextDeclaration().
+func newTestMacroExpansionContextDefinition(finalizer model_starlark_pb.MacroInstance_Finalizer) *model_starlark_pb.MacroExpansionContext_DefinitionBuilder {
+	return (&model_starlark_pb.MacroExpansionContext_DefinitionBuilder{}).
+		SetRootMacroInstanceDefinition((&model_starlark_pb.MacroInstance_DefinitionBuilder{}).
+			SetMacroIdentifier("@@rules+//:defs.bzl%my_macro").
+			SetFinalizer(finalizer).Build())
 }
 
 // declarations is a helper type for constructing the targets and macro
 // expansion contexts in Package values.
 type declarations struct {
-	targets                []*model_analysis_pb.Package_Value_Target
-	macroExpansionContexts []*model_starlark_pb.MacroExpansionContext_Entry
+	targets                []*model_analysis_pb.Package_Value_TargetBuilder
+	macroExpansionContexts []*model_starlark_pb.MacroExpansionContext_EntryBuilder
 }
 
-func newDeclarations(targets ...*model_analysis_pb.Package_Value_Target) declarations {
+func newDeclarations(targets ...*model_analysis_pb.Package_Value_TargetBuilder) declarations {
 	return declarations{targets: targets}
 }
 
@@ -87,33 +90,27 @@ func TestTarget(t *testing.T) {
 
 	expectPackage := func(e *MockTargetEnvironmentForTesting, d declarations) {
 		e.EXPECT().GetPackageValue(
-			testutil.EqProto(t, model_analysis_pb.Package_Key_builder{Label: "@@main+//foo"}.Build()),
-		).Return(model_core.NewSimpleMessage[model_core.CreatedObjectTree](model_analysis_pb.Package_Value_builder{
-			Targets:                d.targets,
-			MacroExpansionContexts: d.macroExpansionContexts,
-		}.Build()))
+			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo")),
+		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestProtoMessages(addTestFields(&model_analysis_pb.Package_ValueBuilder{}, d.targets, (*model_analysis_pb.Package_ValueBuilder).AddTargets), d.macroExpansionContexts, (*model_analysis_pb.Package_ValueBuilder).AddMacroExpansionContexts))))
 	}
 	expectMacroInstance := func(e *MockTargetEnvironmentForTesting, macroInstanceNameSuffixes []string, d declarations) {
 		e.EXPECT().GetPackageValue(
-			testutil.EqProto(t, model_analysis_pb.Package_Key_builder{Label: "@@main+//foo", MacroInstanceName: macroInstanceNameSuffixes}.Build()),
-		).Return(model_core.NewSimpleMessage[model_core.CreatedObjectTree](model_analysis_pb.Package_Value_builder{
-			Targets:                d.targets,
-			MacroExpansionContexts: d.macroExpansionContexts,
-		}.Build()))
+			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo").SetMacroInstanceName(macroInstanceNameSuffixes)),
+		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestProtoMessages(addTestFields(&model_analysis_pb.Package_ValueBuilder{}, d.targets, (*model_analysis_pb.Package_ValueBuilder).AddTargets), d.macroExpansionContexts, (*model_analysis_pb.Package_ValueBuilder).AddMacroExpansionContexts))))
 	}
 	// getRuleIdentifier returns the identifier of the rule of a
 	// target. Targets that don't exist are reported as an error.
 	getRuleIdentifier := func(t *testing.T, label string, e *MockTargetEnvironmentForTesting) (string, error) {
-		value, err := bct.computer.ComputeTargetValue(ctx, model_analysis_pb.Target_Key_builder{Label: label}.Build(), e)
+		value, err := bct.computer.ComputeTargetValue(ctx, testBuilderView[model_analysis_pb.Target_KeyView]((&model_analysis_pb.Target_KeyBuilder{}).SetLabel(label)), e)
 		if err != nil {
 			return "", err
 		}
-		definition := value.Message.GetDefinition()
-		if definition == nil {
+		definition := testBuilderView[model_analysis_pb.Target_ValueView](value.Message).GetDefinition()
+		if !definition.IsSet() {
 			return "", errors.New("target does not exist")
 		}
 		ruleTarget := definition.GetRuleTarget()
-		require.NotNil(t, ruleTarget)
+		require.True(t, ruleTarget.IsSet())
 		return ruleTarget.GetRuleIdentifier(), nil
 	}
 
@@ -177,15 +174,13 @@ func TestTarget(t *testing.T) {
 		e := NewMockTargetEnvironmentForTesting(ctrl)
 		e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
 		e.EXPECT().GetPackageValue(
-			testutil.EqProto(t, model_analysis_pb.Package_Key_builder{Label: "@@main+//foo"}.Build()),
-		).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Package_Value {
-			return model_analysis_pb.Package_Value_builder{
-				MacroExpansionContexts: []*model_starlark_pb.MacroExpansionContext_Entry{
-					newMacroExpansionContextsParent(patcher, "a", "bar"),
-					newMacroExpansionContextsParent(patcher, "bar0", "qux"),
-				},
-			}.Build()
-		}))
+			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo")),
+		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Package_ValueBuilder {
+			return addTestProtoMessages(&model_analysis_pb.Package_ValueBuilder{}, []*model_starlark_pb.MacroExpansionContext_EntryBuilder{
+				newMacroExpansionContextsParent(patcher, "a", "bar"),
+				newMacroExpansionContextsParent(patcher, "bar0", "qux"),
+			}, (*model_analysis_pb.Package_ValueBuilder).AddMacroExpansionContexts)
+		})))
 		expectMacroInstance(e, []string{"bar"}, newDeclarations(
 			newRuleTargetDeclaration("bar_x", "@@rules+//:defs.bzl%in_macro"),
 		))
@@ -271,8 +266,8 @@ func TestTarget(t *testing.T) {
 		e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
 		expectPackage(e, newDeclarations().withMacroExpansionContexts("a"))
 		e.EXPECT().GetPackageValue(
-			testutil.EqProto(t, model_analysis_pb.Package_Key_builder{Label: "@@main+//foo", MacroInstanceName: []string{"a"}}.Build()),
-		).Return(model_core.Message[*model_analysis_pb.Package_Value, model_core.CreatedObjectTree]{})
+			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo").SetMacroInstanceName([]string{"a"})),
+		).Return(model_core.Message[model_analysis_pb.Package_ValueView, model_core.CreatedObjectTree]{})
 
 		_, err := getRuleIdentifier(t, "@@main+//foo:a_b_c", e)
 		require.Equal(t, evaluation.ErrMissingDependency, err)
@@ -288,9 +283,9 @@ func TestTarget(t *testing.T) {
 
 		// Targets that don't exist should yield a value
 		// without a definition, as opposed to an error.
-		value, err := bct.computer.ComputeTargetValue(ctx, model_analysis_pb.Target_Key_builder{Label: "@@main+//foo:bar_out"}.Build(), e)
+		value, err := bct.computer.ComputeTargetValue(ctx, testBuilderView[model_analysis_pb.Target_KeyView]((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//foo:bar_out")), e)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, &model_analysis_pb.Target_Value{}, value.Message)
+		requireEqualBuilders(t, &model_analysis_pb.Target_ValueBuilder{}, value.Message)
 
 		// Macro instances themselves are not targets.
 		e = NewMockTargetEnvironmentForTesting(ctrl)
@@ -307,47 +302,40 @@ func TestTarget(t *testing.T) {
 // newMacroExpansionContextsParent creates a parent node in a list of
 // macro expansion contexts, whose children are stored in a separate
 // object.
-func newMacroExpansionContextsParent(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], nameSuffixes ...string) *model_starlark_pb.MacroExpansionContext_Entry {
-	children := make([]*model_starlark_pb.MacroExpansionContext_Entry, 0, len(nameSuffixes))
+func newMacroExpansionContextsParent(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], nameSuffixes ...string) *model_starlark_pb.MacroExpansionContext_EntryBuilder {
+	children := make([]*model_starlark_pb.MacroExpansionContext_EntryBuilder, 0, len(nameSuffixes))
 	for _, nameSuffix := range nameSuffixes {
 		children = append(children, newMacroExpansionContextDeclaration(nameSuffix))
 	}
-	return model_starlark_pb.MacroExpansionContext_Entry_builder{
-		Parent: model_starlark_pb.MacroExpansionContext_Entry_Parent_builder{
-			Reference: attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-				return model_format.NewProtoList[model_starlark_pb.MacroExpansionContext_Entry]().NewMarshaler(children)
-			})),
-			FirstNameSuffix: nameSuffixes[0],
-		}.Build(),
-	}.Build()
+	return (&model_starlark_pb.MacroExpansionContext_EntryBuilder{}).
+		SetParent((&model_starlark_pb.MacroExpansionContext_Entry_ParentBuilder{}).
+			SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+				return model_format.MessageListMarshaler[*model_starlark_pb.MacroExpansionContext_EntryBuilder]{}.NewMarshaler(children)
+			})).Build()).
+			SetFirstNameSuffix(nameSuffixes[0]).Build())
 }
 
 // newMacroInstanceEntry creates an entry in a list of macro instances
 // of macro "@@rules+//:defs.bzl%my_macro", as stored in macro
 // expansion contexts.
-func newMacroInstanceEntry(nameSuffix string) *model_starlark_pb.MacroInstance_Entry {
-	return model_starlark_pb.MacroInstance_Entry_builder{
-		Leaf: model_starlark_pb.MacroInstance_builder{
-			NameSuffix: nameSuffix,
-			Definition: model_starlark_pb.MacroInstance_Definition_builder{
-				MacroIdentifier: "@@rules+//:defs.bzl%my_macro",
-			}.Build(),
-		}.Build(),
-	}.Build()
+func newMacroInstanceEntry(nameSuffix string) *model_starlark_pb.MacroInstance_EntryBuilder {
+	return (&model_starlark_pb.MacroInstance_EntryBuilder{}).
+		SetLeaf((&model_starlark_pb.MacroInstanceBuilder{}).
+			SetNameSuffix(nameSuffix).
+			SetDefinition((&model_starlark_pb.MacroInstance_DefinitionBuilder{}).
+				SetMacroIdentifier("@@rules+//:defs.bzl%my_macro").Build()).Build())
 }
 
 // newMacroInstancesParent creates a parent node in a list of macro
 // instances, whose children are stored in a separate object.
-func newMacroInstancesParent(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], nameSuffixes ...string) *model_starlark_pb.MacroInstance_Entry {
-	children := make([]*model_starlark_pb.MacroInstance_Entry, 0, len(nameSuffixes))
+func newMacroInstancesParent(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], nameSuffixes ...string) *model_starlark_pb.MacroInstance_EntryBuilder {
+	children := make([]*model_starlark_pb.MacroInstance_EntryBuilder, 0, len(nameSuffixes))
 	for _, nameSuffix := range nameSuffixes {
 		children = append(children, newMacroInstanceEntry(nameSuffix))
 	}
-	return model_starlark_pb.MacroInstance_Entry_builder{
-		Parent: model_starlark_pb.MacroInstance_Entry_Parent_builder{
-			Reference: attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-				return model_format.NewProtoList[model_starlark_pb.MacroInstance_Entry]().NewMarshaler(children)
-			})),
-		}.Build(),
-	}.Build()
+	return (&model_starlark_pb.MacroInstance_EntryBuilder{}).
+		SetParent((&model_starlark_pb.MacroInstance_Entry_ParentBuilder{}).
+			SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+				return model_format.MessageListMarshaler[*model_starlark_pb.MacroInstance_EntryBuilder]{}.NewMarshaler(children)
+			})).Build()).Build())
 }

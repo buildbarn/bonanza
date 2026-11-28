@@ -19,6 +19,7 @@ go_test(
     srcs = ["parameters_test.go"],
     deps = [
         ":chunking",
+        "//pkg/encoding/protorecord",
         "//pkg/model/core/inlinedtree",
         "//pkg/proto/model/chunking",
         "//pkg/proto/storage/object",

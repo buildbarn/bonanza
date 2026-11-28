@@ -1,0 +1,96 @@
+package format
+
+import (
+	"encoding"
+
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/reflection"
+
+	"github.com/buildbarn/bb-storage/pkg/util"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+// Dynamic is a Format for payloads containing a single message, whose
+// type is only known at runtime. Messages are accessed using
+// reflection.DynamicMessage.
+type Dynamic struct {
+	descriptor reflection.MessageDescriptor
+}
+
+var (
+	_ Marshaler[reflection.DynamicMessage]   = Dynamic{}
+	_ Unmarshaler[reflection.DynamicMessage] = Dynamic{}
+)
+
+// NewDynamic creates a Dynamic for a given message type.
+func NewDynamic(descriptor reflection.MessageDescriptor) Dynamic {
+	return Dynamic{descriptor: descriptor}
+}
+
+// NewDynamicFromName creates a Dynamic for a message type, which is
+// looked up by name in a registry.
+func NewDynamicFromName(registry *reflection.Registry, typeName string) (Dynamic, error) {
+	descriptor, ok := registry.FindMessageByName(typeName)
+	if !ok {
+		return Dynamic{}, status.Errorf(codes.InvalidArgument, "Unknown message type %#v", typeName)
+	}
+	return NewDynamic(descriptor), nil
+}
+
+// Format returns the format of the payloads.
+func (f Dynamic) Format() Format {
+	return NewProtoFormat(f.descriptor.FullName())
+}
+
+// Unmarshal validates a message and provides access to its contents.
+func (f Dynamic) Unmarshal(data []byte, degree int) (reflection.DynamicMessage, error) {
+	m, err := reflection.ParseDynamicMessage(f.descriptor, data, degree)
+	if err != nil {
+		return reflection.DynamicMessage{}, util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to parse message")
+	}
+	return m, nil
+}
+
+// NewMarshaler converts a message to a BinaryMarshaler.
+func (Dynamic) NewMarshaler(value reflection.DynamicMessage) encoding.BinaryMarshaler {
+	return rawBinaryMarshaler{data: value.Raw()}
+}
+
+// DynamicList is an Unmarshaler for payloads containing a list of
+// messages, whose type is only known at runtime. Messages are accessed
+// using reflection.DynamicMessage.
+type DynamicList struct {
+	descriptor reflection.MessageDescriptor
+}
+
+var _ Unmarshaler[[]reflection.DynamicMessage] = DynamicList{}
+
+// NewDynamicList creates a DynamicList for a given message type.
+func NewDynamicList(descriptor reflection.MessageDescriptor) DynamicList {
+	return DynamicList{descriptor: descriptor}
+}
+
+// Format returns the format of the payloads.
+func (f DynamicList) Format() Format {
+	return NewProtoListFormat(f.descriptor.FullName())
+}
+
+// Unmarshal validates a list of messages and provides access to their
+// contents.
+func (f DynamicList) Unmarshal(data []byte, degree int) ([]reflection.DynamicMessage, error) {
+	elements, err := protorecord.ListElements(data)
+	if err != nil {
+		return nil, util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to parse list")
+	}
+	messages := make([]reflection.DynamicMessage, 0, len(elements))
+	for i, element := range elements {
+		m, err := reflection.ParseDynamicMessage(f.descriptor, element, degree)
+		if err != nil {
+			return nil, util.StatusWrapfWithCode(err, codes.InvalidArgument, "Failed to parse element %d", i)
+		}
+		messages = append(messages, m)
+	}
+	return messages, nil
+}

@@ -28,7 +28,7 @@ type Evaluation struct {
 	evaluationEncoder        model_encoding.DeterministicBinaryEncoder
 	analysisEncoder          model_encoding.DeterministicBinaryEncoder
 	starlarkValueEncoder     model_encoding.DeterministicBinaryEncoder
-	requestedKey             model_core.TopLevelMessage[*model_core_pb.TopLevelAny, object.LocalReference]
+	requestedKey             model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference]
 	marshaledRequestedKey    []byte
 	outcomesReference        *model_core.Decodable[object.LocalReference]
 }
@@ -79,50 +79,51 @@ func (e *Evaluation) GetParsedObjectPoolIngester() *model_parser.ParsedObjectPoo
 // GetRequestedValue returns the value of the requested key. As values
 // are stored without type information, the caller is responsible for
 // unmarshaling it into a message of the right type.
-func (e *Evaluation) GetRequestedValue(ctx context.Context) (model_core.Message[*model_core_pb.Opaque, object.LocalReference], error) {
+func (e *Evaluation) GetRequestedValue(ctx context.Context) (model_core.Message[model_core_pb.OpaqueView, object.LocalReference], error) {
 	if e.outcomesReference == nil {
-		return model_core.Message[*model_core_pb.Opaque, object.LocalReference]{}, errors.New("evaluation did not yield any outcomes")
+		return model_core.Message[model_core_pb.OpaqueView, object.LocalReference]{}, errors.New("evaluation did not yield any outcomes")
 	}
 	keyReference, err := model_core.ComputeTopLevelMessageReference(e.requestedKey, e.referenceFormat)
 	if err != nil {
-		return model_core.Message[*model_core_pb.Opaque, object.LocalReference]{}, fmt.Errorf("failed to compute reference of requested key: %w", err)
+		return model_core.Message[model_core_pb.OpaqueView, object.LocalReference]{}, fmt.Errorf("failed to compute reference of requested key: %w", err)
 	}
 
 	evaluationsReader := model_parser.LookupParsedObjectReader(
 		e.parsedObjectPoolIngester,
 		model_parser.NewChainedObjectParser(
 			model_parser.NewEncodedObjectParser[object.LocalReference](e.evaluationEncoder),
-			model_parser.NewProtoListObjectParser[object.LocalReference, model_evaluation_pb.Evaluations](),
+			model_parser.NewProtoListObjectParser[object.LocalReference, model_evaluation_pb.EvaluationsView](),
 		),
 	)
 	outcomes, err := evaluationsReader.ReadObject(ctx, *e.outcomesReference)
 	if err != nil {
-		return model_core.Message[*model_core_pb.Opaque, object.LocalReference]{}, fmt.Errorf("failed to read outcomes: %w", err)
+		return model_core.Message[model_core_pb.OpaqueView, object.LocalReference]{}, fmt.Errorf("failed to read outcomes: %w", err)
 	}
 	evaluations, err := btree.Find(
 		ctx,
 		evaluationsReader,
 		outcomes,
-		func(entry model_core.Message[*model_evaluation_pb.Evaluations, object.LocalReference]) (int, *model_core_pb.DecodableReference) {
+		func(entry model_core.Message[model_evaluation_pb.EvaluationsView, object.LocalReference]) (int, model_core_pb.DecodableReferenceView) {
 			switch entry.Message.WhichLevel() {
 			case model_evaluation_pb.Evaluations_Leaf_case:
-				return bytes.Compare(keyReference.GetRawReference(), entry.Message.GetLeaf().GetKeyReference()), nil
+				return bytes.Compare(keyReference.GetRawReference(), entry.Message.GetLeaf().GetKeyReference()), model_core_pb.DecodableReferenceView{}
 			case model_evaluation_pb.Evaluations_Parent_case:
-				return bytes.Compare(keyReference.GetRawReference(), entry.Message.GetParent().GetFirstKeyReference()), entry.Message.GetParent().GetReference()
+				parent := entry.Message.GetParent()
+				return bytes.Compare(keyReference.GetRawReference(), parent.GetFirstKeyReference()), parent.GetReference()
 			default:
-				return 0, nil
+				return 0, model_core_pb.DecodableReferenceView{}
 			}
 		},
 	)
 	if err != nil {
-		return model_core.Message[*model_core_pb.Opaque, object.LocalReference]{}, fmt.Errorf("failed to look up requested key in outcomes: %w", err)
+		return model_core.Message[model_core_pb.OpaqueView, object.LocalReference]{}, fmt.Errorf("failed to look up requested key in outcomes: %w", err)
 	}
 	if !evaluations.IsSet() {
-		return model_core.Message[*model_core_pb.Opaque, object.LocalReference]{}, errors.New("requested key is not present in outcomes")
+		return model_core.Message[model_core_pb.OpaqueView, object.LocalReference]{}, errors.New("requested key is not present in outcomes")
 	}
 	leaf := evaluations.Message.GetLeaf()
-	if leaf == nil {
-		return model_core.Message[*model_core_pb.Opaque, object.LocalReference]{}, errors.New("outcomes entry of requested key is not a valid leaf")
+	if !leaf.IsSet() {
+		return model_core.Message[model_core_pb.OpaqueView, object.LocalReference]{}, errors.New("outcomes entry of requested key is not a valid leaf")
 	}
 
 	evaluation, err := model_evaluation.GraphletGetEvaluation(
@@ -131,17 +132,16 @@ func (e *Evaluation) GetRequestedValue(ctx context.Context) (model_core.Message[
 			e.parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](e.evaluationEncoder),
-				model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_pb.Evaluation](),
+				model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_pb.EvaluationView](),
 			),
 		),
 		model_core.Nested(evaluations, leaf.GetGraphlet()),
 	)
 	if err != nil {
-		return model_core.Message[*model_core_pb.Opaque, object.LocalReference]{}, fmt.Errorf("failed to obtain evaluation of requested key: %w", err)
+		return model_core.Message[model_core_pb.OpaqueView, object.LocalReference]{}, fmt.Errorf("failed to obtain evaluation of requested key: %w", err)
 	}
-	value := evaluation.Message.GetValue()
-	if value == nil {
-		return model_core.Message[*model_core_pb.Opaque, object.LocalReference]{}, errors.New("evaluation of requested key has no value")
+	if !evaluation.Message.GetValue().IsSet() {
+		return model_core.Message[model_core_pb.OpaqueView, object.LocalReference]{}, errors.New("evaluation of requested key has no value")
 	}
-	return model_core.Nested(evaluation, value), nil
+	return model_core.Nested(evaluation, evaluation.Message.GetValue()), nil
 }

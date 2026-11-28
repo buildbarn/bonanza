@@ -3,6 +3,7 @@ package starlark_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark "bonanza.build/pkg/model/starlark"
@@ -29,12 +30,12 @@ func TestTargetReferenceProviders(t *testing.T) {
 		util.Must(label.NewResolvedLabel("@@main+//:target")),
 		model_starlark.NewConfiguredTargetReference[object.LocalReference, model_core.NoopReferenceMetadata](
 			util.Must(label.NewCanonicalLabel("@@main+//:target")),
-			model_core.NewSimpleMessage[object.LocalReference]([]*model_starlark_pb.Struct{model_starlark_pb.Struct_builder{
-				Fields: &model_starlark_pb.Struct_Fields{},
-				ProviderInstanceProperties: model_starlark_pb.Provider_InstanceProperties_builder{
-					ProviderIdentifier: "@@rules+//:defs.bzl%FooInfo",
-				}.Build(),
-			}.Build()}),
+			model_core.NewSimpleMessage[object.LocalReference](protorecord.NewRepeatedFromSlice([]model_starlark_pb.StructView{
+				model_core.MustBuildView[model_starlark_pb.StructView]((&model_starlark_pb.StructBuilder{}).
+					SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).Build()).
+					SetProviderInstanceProperties((&model_starlark_pb.Provider_InstancePropertiesBuilder{}).
+						SetProviderIdentifier("@@rules+//:defs.bzl%FooInfo").Build())),
+			})),
 		),
 	)
 

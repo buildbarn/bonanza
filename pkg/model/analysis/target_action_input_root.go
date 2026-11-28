@@ -19,11 +19,11 @@ import (
 
 var componentMainWorkspaceName = path.MustNewComponent("_main")
 
-func (*baseComputer[TReference, TMetadata]) ComputeTargetActionInputRootValue(ctx context.Context, key model_core.Message[*model_analysis_pb.TargetActionInputRoot_Key, TReference], e TargetActionInputRootEnvironment[TReference, TMetadata]) (PatchedTargetActionInputRootValue[TMetadata], error) {
+func (*baseComputer[TReference, TMetadata]) ComputeTargetActionInputRootValue(ctx context.Context, key model_core.Message[model_analysis_pb.TargetActionInputRoot_KeyView, TReference], e TargetActionInputRootEnvironment[TReference, TMetadata]) (PatchedTargetActionInputRootValue[TMetadata], error) {
 	analysisReaders, gotAnalysisReaders := getAnalysisReaders(e)
 
 	id := model_core.Nested(key, key.Message.GetId())
-	if id.Message == nil {
+	if !id.Message.IsSet() {
 		return PatchedTargetActionInputRootValue[TMetadata]{}, errors.New("no target action identifier specified")
 	}
 	targetLabel, err := label.NewCanonicalLabel(id.Message.GetLabel())
@@ -34,15 +34,14 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetActionInputRootValue(ct
 	patchedID := model_core.Patch(e, id)
 	action := e.GetTargetActionValue(
 		model_core.NewPatchedMessage(
-			model_analysis_pb.TargetAction_Key_builder{
-				Id: patchedID.Message,
-			}.Build(),
+			(&model_analysis_pb.TargetAction_KeyBuilder{}).
+				SetId(patchedID.Message),
 			patchedID.Patcher,
 		),
 	)
-	directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_Key{})
-	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_Key{})
-	fileCreationParametersMessage := e.GetFileCreationParametersValue(&model_analysis_pb.FileCreationParameters_Key{})
+	directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{})
+	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_KeyBuilder{})
+	fileCreationParametersMessage := e.GetFileCreationParametersValue(&model_analysis_pb.FileCreationParameters_KeyBuilder{})
 	if !action.IsSet() ||
 		!gotDirectoryCreationParameters ||
 		!gotDirectoryReaders ||
@@ -51,7 +50,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetActionInputRootValue(ct
 	}
 
 	actionDefinition := action.Message.GetDefinition()
-	if actionDefinition == nil {
+	if !actionDefinition.IsSet() {
 		return PatchedTargetActionInputRootValue[TMetadata]{}, errors.New("action definition missing")
 	}
 
@@ -93,13 +92,13 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetActionInputRootValue(ct
 		ctx,
 		analysisReaders.FilesToRunProvider,
 		model_core.Nested(action, actionDefinition.GetTools()),
-		func(element model_core.Message[*model_analysis_pb.FilesToRunProvider, TReference]) (*model_core_pb.DecodableReference, error) {
+		func(element model_core.Message[model_analysis_pb.FilesToRunProviderView, TReference]) (model_core_pb.DecodableReferenceView, error) {
 			return element.Message.GetParent().GetReference(), nil
 		},
 		&errIter,
 	) {
 		toolLevel := tool.Message.GetLeaf()
-		if toolLevel == nil {
+		if !toolLevel.IsSet() {
 			return PatchedTargetActionInputRootValue[TMetadata]{}, errors.New("not a valid leaf entry for tool")
 		}
 		toolLeaf := toolLevel
@@ -147,10 +146,10 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetActionInputRootValue(ct
 		// "${RUNFILES_DIR}/_main/../${path}" work.
 		runfilesDirectory.GetOrCreateDirectory(componentMainWorkspaceName)
 
-		if len(toolLeaf.GetRunfilesSymlinks()) > 0 {
+		if !toolLeaf.GetRunfilesSymlinks().IsEmpty() {
 			return PatchedTargetActionInputRootValue[TMetadata]{}, errors.New("TODO: add runfiles symlinks to the input root")
 		}
-		if len(toolLeaf.GetRunfilesRootSymlinks()) > 0 {
+		if !toolLeaf.GetRunfilesRootSymlinks().IsEmpty() {
 			return PatchedTargetActionInputRootValue[TMetadata]{}, errors.New("TODO: add runfiles root symlinks to the input root")
 		}
 	}
@@ -174,9 +173,8 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetActionInputRootValue(ct
 	if err != nil {
 		return PatchedTargetActionInputRootValue[TMetadata]{}, err
 	}
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.TargetActionInputRoot_Value, error) {
-		return model_analysis_pb.TargetActionInputRoot_Value_builder{
-			InputRootReference: inputRootReference.Merge(patcher),
-		}.Build(), nil
-	})
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetActionInputRoot_ValueBuilder {
+		return (&model_analysis_pb.TargetActionInputRoot_ValueBuilder{}).
+			SetInputRootReference(inputRootReference.Merge(patcher).Build())
+	}), nil
 }

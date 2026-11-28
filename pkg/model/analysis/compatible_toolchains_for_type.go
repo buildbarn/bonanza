@@ -3,6 +3,7 @@ package analysis
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
@@ -25,8 +26,8 @@ type getTargetPlatformInfoProviderEnvironment[TReference any, TMetadata model_co
 
 func getTargetPlatformInfoProvider[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	e getTargetPlatformInfoProviderEnvironment[TReference, TMetadata],
-	configurationReference model_core.Message[*model_core_pb.DecodableReference, TReference],
-) (model_core.Message[*model_starlark_pb.Struct_Fields, TReference], error) {
+	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
+) (model_core.Message[model_starlark_pb.Struct_FieldsView, TReference], error) {
 	platformsLabelStr := commandLineOptionPlatformsLabel.String()
 	platformInfoProvider, _, err := getProviderFromVisibleConfiguredTarget(
 		e,
@@ -36,17 +37,16 @@ func getTargetPlatformInfoProvider[TReference object.BasicReference, TMetadata m
 		platformInfoProviderIdentifier,
 	)
 	if err != nil {
-		return model_core.Message[*model_starlark_pb.Struct_Fields, TReference]{}, fmt.Errorf("failed to obtain PlatformInfo provider for target %#v: %w", platformsLabelStr, err)
+		return model_core.Message[model_starlark_pb.Struct_FieldsView, TReference]{}, fmt.Errorf("failed to obtain PlatformInfo provider for target %#v: %w", platformsLabelStr, err)
 	}
 	return platformInfoProvider, nil
 }
 
-func (*baseComputer[TReference, TMetadata]) ComputeCompatibleToolchainsForTypeValue(ctx context.Context, key model_core.Message[*model_analysis_pb.CompatibleToolchainsForType_Key, TReference], e CompatibleToolchainsForTypeEnvironment[TReference, TMetadata]) (PatchedCompatibleToolchainsForTypeValue[TMetadata], error) {
+func (*baseComputer[TReference, TMetadata]) ComputeCompatibleToolchainsForTypeValue(ctx context.Context, key model_core.Message[model_analysis_pb.CompatibleToolchainsForType_KeyView, TReference], e CompatibleToolchainsForTypeEnvironment[TReference, TMetadata]) (PatchedCompatibleToolchainsForTypeValue[TMetadata], error) {
 	valueReaders, gotValueReaders := getStarlarkValueReaders(e)
 
-	registeredToolchains := e.GetRegisteredToolchainsForTypeValue(model_analysis_pb.RegisteredToolchainsForType_Key_builder{
-		ToolchainType: key.Message.GetToolchainType(),
-	}.Build())
+	registeredToolchains := e.GetRegisteredToolchainsForTypeValue((&model_analysis_pb.RegisteredToolchainsForType_KeyBuilder{}).
+		SetToolchainType(key.Message.GetToolchainType()))
 	if !registeredToolchains.IsSet() || !gotValueReaders {
 		return PatchedCompatibleToolchainsForTypeValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -57,7 +57,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeCompatibleToolchainsForTypeVa
 		return PatchedCompatibleToolchainsForTypeValue[TMetadata]{}, err
 	}
 
-	constraintsValue, err := model_starlark.GetStructFieldValue(ctx, valueReaders.List, platformInfoProvider, "constraints")
+	constraintsValue, err := model_starlark.GetStructFieldValue(ctx, valueReaders.ListView, platformInfoProvider, "constraints")
 	if err != nil {
 		return PatchedCompatibleToolchainsForTypeValue[TMetadata]{}, fmt.Errorf("failed to obtain constraints field of PlatformInfo provider of target platform: %w", err)
 	}
@@ -68,10 +68,10 @@ func (*baseComputer[TReference, TMetadata]) ComputeCompatibleToolchainsForTypeVa
 
 	missingDependencies := false
 	allToolchains := registeredToolchains.Message.GetToolchains()
-	var compatibleToolchains []*model_analysis_pb.RegisteredToolchain
+	value := &model_analysis_pb.CompatibleToolchainsForType_ValueBuilder{}
 FindCompatibleToolchains:
-	for _, toolchain := range allToolchains {
-		if compatibleWith := toolchain.GetCompatibleWith(); compatibleWith != nil && !constraintsAreCompatible(constraints, compatibleWith.GetTarget()) {
+	for toolchain := range allToolchains.Values() {
+		if compatibleWith := toolchain.GetCompatibleWith(); compatibleWith.IsSet() && !constraintsAreCompatible(slices.Values(constraints), compatibleWith.GetTarget().Values()) {
 			// Missing incompatible constraint value.
 			continue FindCompatibleToolchains
 		}
@@ -82,14 +82,13 @@ FindCompatibleToolchains:
 				return PatchedCompatibleToolchainsForTypeValue[TMetadata]{}, fmt.Errorf("invalid target setting label %#v: %w", targetSettingLabel, err)
 			}
 			selectValue := e.GetSelectValue(
-				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.Select_Key {
-					return model_analysis_pb.Select_Key_builder{
-						ConditionIdentifiers:   []string{targetSetting},
-						ConfigurationReference: model_core.Patch(e, configurationReference).Merge(patcher),
+				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.Select_KeyBuilder {
+					return (&model_analysis_pb.Select_KeyBuilder{}).
+						SetConditionIdentifiers([]string{targetSetting}).
+						SetConfigurationReference(model_core.Patch(e, configurationReference).Merge(patcher)).
 						// Visibility for target settings is already
 						// validated when configuring the toolchain target.
-						FromPackage: targetSettingLabel.GetCanonicalPackage().String(),
-					}.Build()
+						SetFromPackage(targetSettingLabel.GetCanonicalPackage().String())
 				}),
 			)
 			if !selectValue.IsSet() {
@@ -101,13 +100,11 @@ FindCompatibleToolchains:
 				continue FindCompatibleToolchains
 			}
 		}
-		compatibleToolchains = append(compatibleToolchains, toolchain)
+		value.AddToolchains(model_core.EmbedViewWithoutReferences(toolchain))
 	}
 	if missingDependencies {
 		return PatchedCompatibleToolchainsForTypeValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.CompatibleToolchainsForType_Value_builder{
-		Toolchains: compatibleToolchains,
-	}.Build()), nil
+	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -42,14 +43,14 @@ type labelAttrConfiguration[TReference any] struct {
 
 type labelAttrConfigurationEntry[TReference any] struct {
 	key                          string
-	outputConfigurationReference model_core.Message[*model_core_pb.DecodableReference, TReference]
+	outputConfigurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference]
 	resolvedLabels               []string
 }
 
 // setLabelAttrConfigurationDefaultValue provides the default value of
 // the attr, which is needed to look up resolved labels if
 // defaultValueLabelsResolved is set.
-func setLabelAttrConfigurationDefaultValue[TReference object.BasicReference](ctx context.Context, c *labelAttrConfiguration[TReference], valueReaders *model_starlark.ValueReaders[TReference], defaultValue model_core.Message[*model_starlark_pb.Value, TReference]) error {
+func setLabelAttrConfigurationDefaultValue[TReference object.BasicReference](ctx context.Context, c *labelAttrConfiguration[TReference], valueReaders *model_starlark.ValueReaders[TReference], defaultValue model_core.Message[model_starlark_pb.ValueView, TReference]) error {
 	originalLabels, err := getDefaultValueLabels(ctx, valueReaders, defaultValue)
 	if err != nil {
 		return err
@@ -69,18 +70,17 @@ func setLabelAttrConfigurationDefaultValue[TReference object.BasicReference](ctx
 // need to be converted to lists, and ctx.split_attr needs to be
 // populated, even if the transition happens to yield a single
 // configuration.
-func transitionMayHaveMultipleConfigurations(cfg *model_starlark_pb.Transition) bool {
-	return cfg.GetUserDefined() != nil
+func transitionMayHaveMultipleConfigurations(cfg model_starlark_pb.TransitionView) bool {
+	return cfg.WhichKind() == model_starlark_pb.Transition_UserDefined_case
 }
 
 // newLabelAttrConfigurationFromProto converts a ConfiguredLabelAttr
 // message, as computed by ConfiguredRule or ConfiguredRuleUsage, to a
 // labelAttrConfiguration. cfg is the outgoing edge transition of the
 // attr, as provided in the attr's definition.
-func newLabelAttrConfigurationFromProto[TReference any](configured model_core.Message[*model_analysis_pb.ConfiguredLabelAttr, TReference], cfg *model_starlark_pb.Transition) labelAttrConfiguration[TReference] {
-	configuredEntries := configured.Message.GetEntries()
-	entries := make([]labelAttrConfigurationEntry[TReference], 0, len(configuredEntries))
-	for _, entry := range configuredEntries {
+func newLabelAttrConfigurationFromProto[TReference any](configured model_core.Message[model_analysis_pb.ConfiguredLabelAttrView, TReference], cfg model_starlark_pb.TransitionView) labelAttrConfiguration[TReference] {
+	entries := make([]labelAttrConfigurationEntry[TReference], 0, configured.Message.GetEntries().Len())
+	for entry := range configured.Message.GetEntries().Values() {
 		entries = append(entries, labelAttrConfigurationEntry[TReference]{
 			key:                          entry.GetKey(),
 			outputConfigurationReference: model_core.Nested(configured, entry.GetOutputConfigurationReference()),
@@ -98,10 +98,9 @@ func newLabelAttrConfigurationFromProto[TReference any](configured model_core.Me
 // labelAttrConfiguration based on the result of applying an outgoing
 // edge transition. Labels contained in the attr value still need to be
 // resolved.
-func newLabelAttrConfigurationFromTransition[TReference any](transition model_core.Message[*model_analysis_pb.UserDefinedTransition_Value_Success, TReference], mayHaveMultipleConfigurations bool) labelAttrConfiguration[TReference] {
-	transitionEntries := transition.Message.GetEntries()
-	entries := make([]labelAttrConfigurationEntry[TReference], 0, len(transitionEntries))
-	for _, entry := range transitionEntries {
+func newLabelAttrConfigurationFromTransition[TReference any](transition transitionResult[TReference], mayHaveMultipleConfigurations bool) labelAttrConfiguration[TReference] {
+	entries := make([]labelAttrConfigurationEntry[TReference], 0, transition.Message.GetEntries().Len())
+	for entry := range transition.Message.GetEntries().Values() {
 		entries = append(entries, labelAttrConfigurationEntry[TReference]{
 			key:                          entry.GetKey(),
 			outputConfigurationReference: model_core.Nested(transition, entry.GetOutputConfigurationReference()),
@@ -117,41 +116,44 @@ func newLabelAttrConfigurationFromTransition[TReference any](transition model_co
 // label attrs in a sparse list of IndexedConfiguredLabelAttr messages,
 // while iterating over the attrs of a rule definition in order.
 type indexedConfiguredLabelAttrCursor[TReference any] struct {
-	remaining model_core.Message[[]*model_analysis_pb.IndexedConfiguredLabelAttr, TReference]
+	labelAttrs model_core.Message[protorecord.Repeated[model_analysis_pb.IndexedConfiguredLabelAttrView], TReference]
+	// Index of the first entry that has not been consumed.
+	next int
 }
 
-func newIndexedConfiguredLabelAttrCursor[TReference any](labelAttrs model_core.Message[[]*model_analysis_pb.IndexedConfiguredLabelAttr, TReference]) indexedConfiguredLabelAttrCursor[TReference] {
-	return indexedConfiguredLabelAttrCursor[TReference]{remaining: labelAttrs}
+func newIndexedConfiguredLabelAttrCursor[TReference any](labelAttrs model_core.Message[protorecord.Repeated[model_analysis_pb.IndexedConfiguredLabelAttrView], TReference]) indexedConfiguredLabelAttrCursor[TReference] {
+	return indexedConfiguredLabelAttrCursor[TReference]{
+		labelAttrs: model_core.Nested(labelAttrs, labelAttrs.Message),
+	}
 }
 
 // get returns the value of the label attr at a given index, if present
 // in the list. It must be called with strictly increasing indices, and
 // only for label attrs.
-func (c *indexedConfiguredLabelAttrCursor[TReference]) get(attrIndex int) (model_core.Message[*model_analysis_pb.ConfiguredLabelAttr, TReference], bool, error) {
-	if len(c.remaining.Message) == 0 {
-		return model_core.Message[*model_analysis_pb.ConfiguredLabelAttr, TReference]{}, false, nil
+func (c *indexedConfiguredLabelAttrCursor[TReference]) get(attrIndex int) (model_core.Message[model_analysis_pb.ConfiguredLabelAttrView, TReference], bool, error) {
+	if c.next >= c.labelAttrs.Message.Len() {
+		return model_core.Message[model_analysis_pb.ConfiguredLabelAttrView, TReference]{}, false, nil
 	}
-	first := c.remaining.Message[0]
+	first := c.labelAttrs.Message.At(c.next)
 	if int64(first.GetAttrIndex()) < int64(attrIndex) {
-		return model_core.Message[*model_analysis_pb.ConfiguredLabelAttr, TReference]{}, false, fmt.Errorf("label attr entry with attr index %d is not sorted, or does not refer to a label attr", first.GetAttrIndex())
+		return model_core.Message[model_analysis_pb.ConfiguredLabelAttrView, TReference]{}, false, fmt.Errorf("label attr entry with attr index %d is not sorted, or does not refer to a label attr", first.GetAttrIndex())
 	}
 	if int64(first.GetAttrIndex()) > int64(attrIndex) {
-		return model_core.Message[*model_analysis_pb.ConfiguredLabelAttr, TReference]{}, false, nil
+		return model_core.Message[model_analysis_pb.ConfiguredLabelAttrView, TReference]{}, false, nil
 	}
-	firstConfigured := first.GetConfigured()
-	if firstConfigured == nil {
-		return model_core.Message[*model_analysis_pb.ConfiguredLabelAttr, TReference]{}, false, fmt.Errorf("label attr entry with attr index %d does not have a value", first.GetAttrIndex())
+	if !first.GetConfigured().IsSet() {
+		return model_core.Message[model_analysis_pb.ConfiguredLabelAttrView, TReference]{}, false, fmt.Errorf("label attr entry with attr index %d does not have a value", first.GetAttrIndex())
 	}
-	c.remaining.Message = c.remaining.Message[1:]
-	return model_core.Nested(c.remaining, firstConfigured), true, nil
+	c.next++
+	return model_core.Nested(c.labelAttrs, first.GetConfigured()), true, nil
 }
 
 // finish checks that all entries in the list have been consumed. Any
 // remaining entries refer to attrs that don't exist or are not label
 // attrs.
 func (c *indexedConfiguredLabelAttrCursor[TReference]) finish() error {
-	if len(c.remaining.Message) > 0 {
-		return fmt.Errorf("label attr entry with attr index %d does not refer to a label attr", c.remaining.Message[0].GetAttrIndex())
+	if c.next < c.labelAttrs.Message.Len() {
+		return fmt.Errorf("label attr entry with attr index %d does not refer to a label attr", c.labelAttrs.Message.At(c.next).GetAttrIndex())
 	}
 	return nil
 }
@@ -168,11 +170,11 @@ type configuredTargetReferenceCreatorEnvironment[TReference any, TMetadata model
 // this check should only be performed against rule targets.
 func checkRequiredProviders(
 	resolvedLabel string,
-	providerInstances []*model_starlark_pb.Struct,
-	requiredProviders []*model_starlark_pb.ProviderSet,
+	providerInstances protorecord.Repeated[model_starlark_pb.StructView],
+	requiredProviders protorecord.Repeated[model_starlark_pb.ProviderSetView],
 ) error {
 	// Empty sets are satisfied by any target.
-	for _, providerSet := range requiredProviders {
+	for providerSet := range requiredProviders.Values() {
 		if len(providerSet.GetProviderIdentifiers()) == 0 {
 			return nil
 		}
@@ -183,10 +185,10 @@ func checkRequiredProviders(
 	// the provider instances, while keeping track of the next
 	// provider to match for each set. Sets for which a provider is
 	// found to be missing are marked with a negative index.
-	nextIndices := make([]int, len(requiredProviders))
-	for _, providerInstance := range providerInstances {
+	nextIndices := make([]int, requiredProviders.Len())
+	for providerInstance := range providerInstances.Values() {
 		providerIdentifier := providerInstance.GetProviderInstanceProperties().GetProviderIdentifier()
-		for i, providerSet := range requiredProviders {
+		for i, providerSet := range requiredProviders.All() {
 			nextIndex := nextIndices[i]
 			if nextIndex < 0 {
 				continue
@@ -207,8 +209,8 @@ func checkRequiredProviders(
 		}
 	}
 
-	sets := make([]string, 0, len(requiredProviders))
-	for _, providerSet := range requiredProviders {
+	sets := make([]string, 0, requiredProviders.Len())
+	for providerSet := range requiredProviders.Values() {
 		sets = append(sets, "["+strings.Join(providerSet.GetProviderIdentifiers(), ", ")+"]")
 	}
 	return fmt.Errorf("target %#v does not have all mandatory providers of any of the sets %s", resolvedLabel, strings.Join(sets, ", "))
@@ -233,9 +235,9 @@ func newConfiguredTargetReferenceCreator[TReference object.BasicReference, TMeta
 	entry *labelAttrConfigurationEntry[TReference],
 	visibilityFromPackage label.CanonicalPackage,
 	requirements *labelAttrRequirements[TReference, TMetadata],
-	aspects model_core.Message[[]*model_starlark_pb.AppliedAspect, TReference],
+	aspects model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference],
 	missingDependencies *bool,
-	onConfiguredTarget func(resolvedLabel string, providerInstances model_core.Message[[]*model_starlark_pb.Struct, TReference]) error,
+	onConfiguredTarget func(resolvedLabel string, providerInstances model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference]) error,
 ) func(label.ResolvedLabel) (eval.Value, error) {
 	return func(originalLabel label.ResolvedLabel) (eval.Value, error) {
 		canonicalOriginalLabel, err := originalLabel.AsCanonical()
@@ -256,11 +258,10 @@ func newConfiguredTargetReferenceCreator[TReference object.BasicReference, TMeta
 			patchedConfigurationReference := model_core.Patch(e, entry.outputConfigurationReference)
 			resolvedLabelValue := e.GetVisibleTargetValue(
 				model_core.NewPatchedMessage(
-					model_analysis_pb.VisibleTarget_Key_builder{
-						FromPackage:            visibilityFromPackage.String(),
-						ToLabel:                canonicalOriginalLabel.String(),
-						ConfigurationReference: patchedConfigurationReference.Message,
-					}.Build(),
+					(&model_analysis_pb.VisibleTarget_KeyBuilder{}).
+						SetFromPackage(visibilityFromPackage.String()).
+						SetToLabel(canonicalOriginalLabel.String()).
+						SetConfigurationReference(patchedConfigurationReference.Message),
 					patchedConfigurationReference.Patcher,
 				),
 			)
@@ -282,13 +283,12 @@ func newConfiguredTargetReferenceCreator[TReference object.BasicReference, TMeta
 		patchedConfigurationReference := model_core.Patch(e, entry.outputConfigurationReference)
 		targetProviders := e.GetTargetProvidersValue(
 			model_core.NewPatchedMessage(
-				model_analysis_pb.TargetProviders_Key_builder{
-					Label: resolvedLabelStr,
-					Variant: newTargetVariant(
-						patchedConfigurationReference.Message,
-						model_core.PatchList(e, aspects).Merge(patchedConfigurationReference.Patcher),
-					),
-				}.Build(),
+				(&model_analysis_pb.TargetProviders_KeyBuilder{}).
+					SetLabel(resolvedLabelStr).
+					SetVariant(newTargetVariant(
+						patchedConfigurationReference.Patcher, e, patchedConfigurationReference.Message,
+						aspects,
+					).Build()),
 				patchedConfigurationReference.Patcher,
 			),
 		)
@@ -331,7 +331,7 @@ func newUnconfiguredTargetReference[TReference object.BasicReference, TMetadata 
 // of its attrs, which are provided to the subrule's implementation
 // function as keyword arguments.
 type configuredSubrule[TReference any] struct {
-	definition model_core.Message[*model_starlark_pb.Subrule_Definition, TReference]
+	definition model_core.Message[model_starlark_pb.Subrule_DefinitionView, TReference]
 	kwargs     []eval.NamedArg
 }
 
@@ -350,31 +350,31 @@ func configureResolvedLabelAttrs[TReference object.BasicReference, TMetadata mod
 	e configuredTargetReferenceCreatorEnvironment[TReference, TMetadata],
 	thread *eval.Thread,
 	starlarkValueEncoders *StarlarkValueEncoders[TReference],
-	namedAttrs model_core.Message[[]*model_starlark_pb.NamedAttr, TReference],
-	configuredAttrs model_core.Message[[]*model_analysis_pb.ConfiguredLabelAttr, TReference],
+	namedAttrs model_core.Message[protorecord.Repeated[model_starlark_pb.NamedAttrView], TReference],
+	configuredAttrs model_core.Message[protorecord.Repeated[model_analysis_pb.ConfiguredLabelAttrView], TReference],
 	files *labelAttrFiles[TReference, TMetadata],
 ) ([]eval.NamedArg, error) {
-	if len(configuredAttrs.Message) != len(namedAttrs.Message) {
-		return nil, fmt.Errorf("%d attrs were provided, while %d configured attrs were provided", len(namedAttrs.Message), len(configuredAttrs.Message))
+	if configuredAttrs.Message.Len() != namedAttrs.Message.Len() {
+		return nil, fmt.Errorf("%d attrs were provided, while %d configured attrs were provided", namedAttrs.Message.Len(), configuredAttrs.Message.Len())
 	}
 
 	missingDependencies := false
-	kwargs := make([]eval.NamedArg, 0, len(namedAttrs.Message))
-	for i, namedAttr := range namedAttrs.Message {
+	kwargs := make([]eval.NamedArg, 0, namedAttrs.Message.Len())
+	for i, namedAttr := range namedAttrs.Message.All() {
 		labelOptions, isScalar, _ := getLabelAttrOptions(namedAttr.GetAttr())
 		requirements, err := newLabelAttrRequirements[TReference, TMetadata](ctx, thread, &starlarkValueEncoders.Readers, namedAttr.GetAttr())
 		if err != nil {
 			return nil, fmt.Errorf("attr %#v: %w", namedAttr.GetName(), err)
 		}
 		configuration := newLabelAttrConfigurationFromProto(
-			model_core.Nested(configuredAttrs, configuredAttrs.Message[i]),
+			model_core.Nested(configuredAttrs, configuredAttrs.Message.At(i)),
 			labelOptions.GetCfg(),
 		)
 		if !configuration.defaultValueLabelsResolved {
 			return nil, fmt.Errorf("labels in the default value of attr %#v have not been resolved", namedAttr.GetName())
 		}
 		defaultValue := namedAttr.GetAttr().GetDefault()
-		if defaultValue == nil {
+		if !defaultValue.IsSet() {
 			return nil, fmt.Errorf("missing value for mandatory attr %#v", namedAttr.GetName())
 		}
 		valuePart := model_core.Nested(namedAttrs, defaultValue)
@@ -383,7 +383,7 @@ func configureResolvedLabelAttrs[TReference object.BasicReference, TMetadata mod
 		}
 
 		var filesCollector *labelAttrFilesCollector[TReference, TMetadata]
-		var onConfiguredTarget func(string, model_core.Message[[]*model_starlark_pb.Struct, TReference]) error
+		var onConfiguredTarget func(string, model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference]) error
 		if files != nil {
 			filesCollector = files.newAttr(namedAttr)
 			onConfiguredTarget = filesCollector.addTarget
@@ -417,7 +417,7 @@ func configureResolvedLabelAttrs[TReference object.BasicReference, TMetadata mod
 							&configuration.entries[i],
 							/* visibilityFromPackage = */ label.CanonicalPackage{},
 							requirements,
-							/* aspects = */ model_core.NewSimpleMessage[TReference]([]*model_starlark_pb.AppliedAspect(nil)),
+							/* aspects = */ model_core.NewSimpleMessage[TReference](protorecord.Repeated[model_starlark_pb.AppliedAspectView]{}),
 							&missingDependencies,
 							onConfiguredTarget,
 						),

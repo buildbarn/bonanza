@@ -28,24 +28,23 @@ type FileCreationParameters struct {
 	fileContentsListParameters chunking.Parameters
 }
 
-// NewFileCreationParametersFromProto converts the file creation
-// parameters that are stored in a Protobuf message to its native
-// counterpart. It also validates that the provided sizes are in bounds.
-func NewFileCreationParametersFromProto(m *model_filesystem_pb.FileCreationParameters, referenceFormat object.ReferenceFormat, binaryEncoderFactory model_encoding.BinaryEncoderFactory) (*FileCreationParameters, error) {
-	if m == nil {
+// NewFileCreationParameters validates the file creation parameters
+// and converts them to their native representation.
+func NewFileCreationParameters(m model_filesystem_pb.FileCreationParametersView, referenceFormat object.ReferenceFormat, binaryEncoderFactory model_encoding.BinaryEncoderFactory) (*FileCreationParameters, error) {
+	if !m.IsSet() {
 		return nil, status.Error(codes.InvalidArgument, "No file creation parameters provided")
 	}
 
-	accessParameters, err := NewFileAccessParametersFromProto(m.GetAccess(), referenceFormat, binaryEncoderFactory)
+	accessParameters, err := NewFileAccessParameters(m.GetAccess(), referenceFormat, binaryEncoderFactory)
 	if err != nil {
 		return nil, err
 	}
 
-	chunkParameters, err := chunking.NewParametersFromProto(m.GetChunkParameters(), referenceFormat)
+	chunkParameters, err := chunking.NewParametersFromView(m.GetChunkParameters(), referenceFormat)
 	if err != nil {
 		return nil, util.StatusWrap(err, "Invalid chunk parameters")
 	}
-	fileContentsListParameters, err := chunking.NewParametersFromProto(m.GetFileContentsListParameters(), referenceFormat)
+	fileContentsListParameters, err := chunking.NewParametersFromView(m.GetFileContentsListParameters(), referenceFormat)
 	if err != nil {
 		return nil, util.StatusWrap(err, "Invalid file contents list parameters")
 	}

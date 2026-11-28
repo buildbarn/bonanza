@@ -22,7 +22,7 @@ import (
 	"github.com/buildbarn/bb-storage/pkg/filesystem/path"
 )
 
-func (c *baseComputer[TReference, TMetadata]) ComputeModulesWithRemoteOverridesValue(ctx context.Context, key *model_analysis_pb.ModulesWithRemoteOverrides_Key, e ModulesWithRemoteOverridesEnvironment[TReference, TMetadata]) (PatchedModulesWithRemoteOverridesValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) ComputeModulesWithRemoteOverridesValue(ctx context.Context, key model_analysis_pb.ModulesWithRemoteOverrides_KeyView, e ModulesWithRemoteOverridesEnvironment[TReference, TMetadata]) (PatchedModulesWithRemoteOverridesValue[TMetadata], error) {
 	starlarkValueEncoders, gotStarlarkValueEncoders := getStarlarkValueEncoders(e)
 
 	if !gotStarlarkValueEncoders {
@@ -33,7 +33,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModulesWithRemoteOverridesV
 		return PatchedModulesWithRemoteOverridesValue[TMetadata]{}, err
 	}
 
-	rootModuleValue := e.GetRootModuleValue(&model_analysis_pb.RootModule_Key{})
+	rootModuleValue := e.GetRootModuleValue(&model_analysis_pb.RootModule_KeyBuilder{})
 	if !rootModuleValue.IsSet() {
 		return PatchedModulesWithRemoteOverridesValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -45,7 +45,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModulesWithRemoteOverridesV
 	}
 
 	// Parse out the root module to find the overrides.
-	overrideModules := []*model_analysis_pb.ModuleOverride{}
+	var overrideModules []*model_analysis_pb.ModuleOverrideBuilder
 	handler := &overrideExtractingModuleDotBazelHandler[TReference, TMetadata]{
 		overrideModules:      &overrideModules,
 		valueEncodingOptions: valueEncodingOptionsFactory.newValueEncodingOptions(ctx, nil),
@@ -57,12 +57,11 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModulesWithRemoteOverridesV
 	}
 
 	// Set any overrides coming from a remote location.
-	return model_core.NewPatchedMessage(
-		model_analysis_pb.ModulesWithRemoteOverrides_Value_builder{
-			ModuleOverrides: overrideModules,
-		}.Build(),
-		handler.patcher,
-	), nil
+	value := &model_analysis_pb.ModulesWithRemoteOverrides_ValueBuilder{}
+	for _, overrideModule := range overrideModules {
+		value.AddModuleOverrides(overrideModule.Build())
+	}
+	return model_core.NewPatchedMessage(value, handler.patcher), nil
 }
 
 // overrideExtractingModuleDotBazelHandler is capable of capturing the paths
@@ -71,7 +70,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModulesWithRemoteOverridesV
 // are needed by server to determine which remote modules to download perform
 // the build.
 type overrideExtractingModuleDotBazelHandler[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
-	overrideModules      *[]*model_analysis_pb.ModuleOverride // Keep them in order for duplication checks and caching.
+	overrideModules      *[]*model_analysis_pb.ModuleOverrideBuilder // Keep them in order for duplication checks and caching.
 	valueEncodingOptions *model_starlark.ValueEncodingOptions[TReference, TMetadata]
 	patcher              *model_core.ReferenceMessagePatcher[TMetadata]
 }
@@ -92,8 +91,8 @@ func stringersToStrings[E fmt.Stringer, T ~[]E](slice T) []string {
 	return strs
 }
 
-func (h *overrideExtractingModuleDotBazelHandler[TReference, TMetadata]) addOverrideModule(override *model_analysis_pb.ModuleOverride) error {
-	idx, found := slices.BinarySearchFunc(*h.overrideModules, override, func(a, b *model_analysis_pb.ModuleOverride) int {
+func (h *overrideExtractingModuleDotBazelHandler[TReference, TMetadata]) addOverrideModule(override *model_analysis_pb.ModuleOverrideBuilder) error {
+	idx, found := slices.BinarySearchFunc(*h.overrideModules, override, func(a, b *model_analysis_pb.ModuleOverrideBuilder) int {
 		return strings.Compare(a.GetName(), b.GetName())
 	})
 	if found {
@@ -132,15 +131,17 @@ func (h *overrideExtractingModuleDotBazelHandler[TReference, TMetadata]) Multipl
 		registry = registryURL.String()
 	}
 
-	return h.addOverrideModule(model_analysis_pb.ModuleOverride_builder{
-		Name: moduleName.String(),
-		Definition: model_analysis_pb.ModuleOverride_Definition_builder{
-			MultipleVersions: model_analysis_pb.ModuleOverride_MultipleVersions_builder{
-				Versions: vers,
-				Registry: registry,
-			}.Build(),
-		}.Build(),
-	}.Build())
+	return h.addOverrideModule(
+		(&model_analysis_pb.ModuleOverrideBuilder{}).
+			SetName(moduleName.String()).
+			SetDefinition(
+				(&model_analysis_pb.ModuleOverride_DefinitionBuilder{}).SetMultipleVersions(
+					(&model_analysis_pb.ModuleOverride_MultipleVersionsBuilder{}).
+						SetVersions(vers).
+						SetRegistry(registry).Build(),
+				).Build(),
+			),
+	)
 }
 
 func (overrideExtractingModuleDotBazelHandler[TReference, TMetadata]) RegisterExecutionPlatforms(platformLabels []label.ApparentTargetPattern, devDependency bool) error {
@@ -155,21 +156,21 @@ func (h *overrideExtractingModuleDotBazelHandler[TReference, TMetadata]) Reposit
 	attrNames := slices.Collect(maps.Keys(attrs))
 	sort.Strings(attrNames)
 
-	fields, err := model_starlark.EncodeStructFields(thread, attrs, h.valueEncodingOptions)
+	fieldsBuilder, err := model_starlark.EncodeStructFields(thread, attrs, h.valueEncodingOptions)
 	if err != nil {
 		return err
 	}
-	h.patcher.Merge(fields.Patcher)
-
-	return h.addOverrideModule(model_analysis_pb.ModuleOverride_builder{
-		Name: moduleName.String(),
-		Definition: model_analysis_pb.ModuleOverride_Definition_builder{
-			RepositoryRule: model_starlark_pb.Repo_Definition_builder{
-				RepositoryRuleIdentifier: repositoryRuleIdentifier.String(),
-				AttrValues:               fields.Message,
-			}.Build(),
-		}.Build(),
-	}.Build())
+	return h.addOverrideModule(
+		(&model_analysis_pb.ModuleOverrideBuilder{}).
+			SetName(moduleName.String()).
+			SetDefinition(
+				(&model_analysis_pb.ModuleOverride_DefinitionBuilder{}).SetRepositoryRule(
+					(&model_starlark_pb.Repo_DefinitionBuilder{}).
+						SetRepositoryRuleIdentifier(repositoryRuleIdentifier.String()).
+						SetAttrValues(fieldsBuilder.Merge(h.patcher).Build()).Build(),
+				).Build(),
+			),
+	)
 }
 
 func (h *overrideExtractingModuleDotBazelHandler[TReference, TMetadata]) SingleVersionOverride(moduleName label.Module, version *label.ModuleVersion, registryURL *url.URL, patchOptions *dotbazel.PatchOptions) error {
@@ -180,18 +181,20 @@ func (h *overrideExtractingModuleDotBazelHandler[TReference, TMetadata]) SingleV
 	if registryURL != nil {
 		registry = registryURL.String()
 	}
-	return h.addOverrideModule(model_analysis_pb.ModuleOverride_builder{
-		Name: moduleName.String(),
-		Definition: model_analysis_pb.ModuleOverride_Definition_builder{
-			SingleVersion: model_analysis_pb.ModuleOverride_SingleVersion_builder{
-				Version:       vers,
-				Registry:      registry,
-				PatchLabels:   stringersToStrings(patchOptions.Patches),
-				PatchCommands: patchOptions.PatchCmds,
-				PatchStrip:    int64(patchOptions.PatchStrip),
-			}.Build(),
-		}.Build(),
-	}.Build())
+	return h.addOverrideModule(
+		(&model_analysis_pb.ModuleOverrideBuilder{}).
+			SetName(moduleName.String()).
+			SetDefinition(
+				(&model_analysis_pb.ModuleOverride_DefinitionBuilder{}).SetSingleVersion(
+					(&model_analysis_pb.ModuleOverride_SingleVersionBuilder{}).
+						SetVersion(vers).
+						SetRegistry(registry).
+						SetPatchLabels(stringersToStrings(patchOptions.Patches)).
+						SetPatchCommands(patchOptions.PatchCmds).
+						SetPatchStrip(int64(patchOptions.PatchStrip)).Build(),
+				).Build(),
+			),
+	)
 }
 
 func (overrideExtractingModuleDotBazelHandler[TReference, TMetadata]) UseExtension(extensionBzlFile label.ApparentLabel, extensionName label.StarlarkIdentifier, devDependency, isolate bool) (dotbazel.ModuleExtensionProxy, error) {

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark "bonanza.build/pkg/model/starlark"
@@ -11,11 +13,8 @@ import (
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/storage/object"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
 )
 
 func TestAttrConfigurable(t *testing.T) {
@@ -62,7 +61,7 @@ func TestAttrConfigurable(t *testing.T) {
 		globals, err := execGlobals("OUTPUT = attr.output()\nOUTPUT_LIST = attr.output_list()\n")
 		require.NoError(t, err)
 		for _, name := range []string{"OUTPUT", "OUTPUT_LIST"} {
-			encodedAttr, err := globals[name].(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(newTestThread(t), nil, nil, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{})
+			encodedAttr, err := encodeValueView(globals[name].(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(newTestThread(t), nil, nil, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{}))
 			require.NoError(t, err)
 			require.False(t, encodedAttr.Message.GetAttr().GetConfigurable())
 		}
@@ -72,11 +71,11 @@ func TestAttrConfigurable(t *testing.T) {
 		// Whether an attribute is configurable should be
 		// preserved when encoding and decoding it.
 		for _, configurable := range []bool{true, false} {
-			encodedAttr, err := model_starlark.NewAttr[object.LocalReference, model_core.CreatedObjectTree](
+			encodedAttr, err := encodeValueView(model_starlark.NewAttr[object.LocalReference, model_core.CreatedObjectTree](
 				model_starlark.NewStringAttrType[object.LocalReference, model_core.CreatedObjectTree](nil),
 				/* defaultValue = */ nil,
 				configurable,
-			).EncodeValue(newTestThread(t), nil, nil, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{})
+			).EncodeValue(newTestThread(t), nil, nil, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{}))
 			require.NoError(t, err)
 			require.Equal(t, configurable, encodedAttr.Message.GetAttr().GetConfigurable())
 
@@ -88,9 +87,9 @@ func TestAttrConfigurable(t *testing.T) {
 				nil,
 			)
 			require.NoError(t, err)
-			reencodedAttr, err := decodedAttr.(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(thread, nil, nil, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{})
+			reencodedAttr, err := encodeValueView(decodedAttr.(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(thread, nil, nil, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{}))
 			require.NoError(t, err)
-			testutil.RequireEqualProto(t, encodedAttr.Message, reencodedAttr.Message)
+			protorecordtest.RequireEqual(t, encodedAttr.Message, reencodedAttr.Message)
 		}
 	})
 }
@@ -104,8 +103,8 @@ func TestAttrAllowEmpty(t *testing.T) {
 			nil,
 		)
 	}
-	encode := func(t *testing.T, value eval.Value) *model_starlark_pb.Attr {
-		encodedValue, err := value.(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(newTestThread(t), nil, nil, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{})
+	encode := func(t *testing.T, value eval.Value) model_starlark_pb.AttrView {
+		encodedValue, err := encodeValueView(value.(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(newTestThread(t), nil, nil, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{}))
 		require.NoError(t, err)
 		return encodedValue.Message.GetAttr()
 	}
@@ -148,13 +147,12 @@ func TestAttrAllowEmpty(t *testing.T) {
 				thread.SetLocal(model_starlark.ValueDecodingOptionsKey, &model_starlark.ValueDecodingOptions[object.LocalReference]{})
 				decodedAttr, err := model_starlark.DecodeValue[object.LocalReference, model_core.CreatedObjectTree](
 					thread,
-					model_core.NewSimpleMessage[object.LocalReference](model_starlark_pb.Value_builder{
-						Attr: proto.ValueOrDefault(encodedAttr),
-					}.Build()),
+					model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.ValueView]((&model_starlark_pb.ValueBuilder{}).
+						SetAttr(protorecord.EmbedVerbatim(encodedAttr)))),
 					nil,
 				)
 				require.NoError(t, err)
-				testutil.RequireEqualProto(t, encodedAttr, encode(t, decodedAttr))
+				protorecordtest.RequireEqual(t, encodedAttr, encode(t, decodedAttr))
 			}
 		})
 	}
@@ -171,7 +169,7 @@ func TestAttrAllowEmpty(t *testing.T) {
 		require.NoError(t, err)
 		for _, name := range []string{"INT_LIST", "STRING_LIST"} {
 			encodedAttr := encode(t, globals[name])
-			require.Nil(t, encodedAttr.GetDefault(), name)
+			require.False(t, encodedAttr.GetDefault().IsSet(), name)
 			compositeOptions, _ := model_starlark.GetAttrCompositeOptions(encodedAttr)
 			require.False(t, compositeOptions.GetAllowEmpty(), name)
 			require.True(t, encodedAttr.GetConfigurable(), name)
@@ -181,9 +179,8 @@ func TestAttrAllowEmpty(t *testing.T) {
 	})
 
 	t.Run("NonComposite", func(t *testing.T) {
-		_, ok := model_starlark.GetAttrCompositeOptions(model_starlark_pb.Attr_builder{
-			String: &model_starlark_pb.Attr_StringType{},
-		}.Build())
+		_, ok := model_starlark.GetAttrCompositeOptions(model_core.MustBuildView[model_starlark_pb.AttrView]((&model_starlark_pb.AttrBuilder{}).
+			SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).Build())))
 		require.False(t, ok)
 	})
 }
@@ -198,32 +195,23 @@ func TestAttrValues(t *testing.T) {
 		nil,
 	)
 	require.NoError(t, err)
-	for name, expectedType := range map[string]*model_starlark_pb.Attr{
-		"INT": model_starlark_pb.Attr_builder{
-			Int: model_starlark_pb.Attr_IntType_builder{Values: []int32{1, 2}}.Build(),
-		}.Build(),
-		"STRING": model_starlark_pb.Attr_builder{
-			String: model_starlark_pb.Attr_StringType_builder{Values: []string{"a", "b"}}.Build(),
-		}.Build(),
+	for name, expectedType := range map[string]*model_starlark_pb.AttrBuilder{
+		"INT": (&model_starlark_pb.AttrBuilder{}).
+			SetInt((&model_starlark_pb.Attr_IntTypeBuilder{}).
+				AddValues(1).
+				AddValues(2).Build()),
+		"STRING": (&model_starlark_pb.AttrBuilder{}).
+			SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).
+				AddValues("a").
+				AddValues("b").Build()),
 	} {
-		encodedValue, err := globals[name].(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(newTestThread(t), nil, nil, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{})
+		encodedValue, err := encodeValueView(globals[name].(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(newTestThread(t), nil, nil, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{}))
 		require.NoError(t, err)
 		encodedAttr := encodedValue.Message.GetAttr()
-		testutil.RequireEqualProto(t, expectedType, model_starlark_pb.Attr_builder{
-			Bool:                 encodedAttr.GetBool(),
-			Int:                  encodedAttr.GetInt(),
-			IntList:              encodedAttr.GetIntList(),
-			Label:                encodedAttr.GetLabel(),
-			LabelKeyedStringDict: encodedAttr.GetLabelKeyedStringDict(),
-			LabelList:            encodedAttr.GetLabelList(),
-			Output:               encodedAttr.GetOutput(),
-			OutputList:           encodedAttr.GetOutputList(),
-			StringDict:           encodedAttr.GetStringDict(),
-			StringKeyedLabelDict: encodedAttr.GetStringKeyedLabelDict(),
-			StringList:           encodedAttr.GetStringList(),
-			StringListDict:       encodedAttr.GetStringListDict(),
-			String:               encodedAttr.GetString(),
-		}.Build())
+		// Only compare the type of the attr, ignoring the
+		// default value (field 1) and whether it is
+		// configurable (field 15).
+		protorecordtest.RequireEqual(t, expectedType, protorecord.NewValidatedMessage(protorecordtest.WithoutFields(t, encodedAttr.Raw(), 1, 15)))
 
 		thread := newTestThread(t)
 		thread.SetLocal(model_starlark.ValueDecodingOptionsKey, &model_starlark.ValueDecodingOptions[object.LocalReference]{})
@@ -233,14 +221,14 @@ func TestAttrValues(t *testing.T) {
 			nil,
 		)
 		require.NoError(t, err)
-		reencodedValue, err := decodedAttr.(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(thread, nil, nil, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{})
+		reencodedValue, err := encodeValueView(decodedAttr.(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(thread, nil, nil, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{}))
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, encodedValue.Message, reencodedValue.Message)
+		protorecordtest.RequireEqual(t, encodedValue.Message, reencodedValue.Message)
 	}
 }
 
 func TestAttrProviders(t *testing.T) {
-	encodeProviders := func(t *testing.T, providers string) []*model_starlark_pb.ProviderSet {
+	encodeProviders := func(t *testing.T, providers string) protorecord.Repeated[model_starlark_pb.ProviderSetView] {
 		globals, err := execBzlFile(
 			newTestThread(t),
 			util.Must(label.NewCanonicalLabel("@@rules+//:defs.bzl")),
@@ -248,55 +236,56 @@ func TestAttrProviders(t *testing.T) {
 			nil,
 		)
 		require.NoError(t, err)
-		encodedAttr, err := globals["ATTR"].(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(newTestThread(t), nil, nil, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{})
+		encodedAttr, err := encodeValueView(globals["ATTR"].(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(newTestThread(t), nil, nil, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{}))
 		require.NoError(t, err)
 		return encodedAttr.Message.GetAttr().GetLabelList().GetListValueOptions().GetProviders()
 	}
-	newProviderSet := func(providerIdentifiers ...string) *model_starlark_pb.ProviderSet {
-		return model_starlark_pb.ProviderSet_builder{ProviderIdentifiers: providerIdentifiers}.Build()
+	newProviderSet := func(providerIdentifiers ...string) *model_starlark_pb.ProviderSetBuilder {
+		return (&model_starlark_pb.ProviderSetBuilder{}).
+			SetProviderIdentifiers(providerIdentifiers)
 	}
 
 	t.Run("Default", func(t *testing.T) {
 		// Not specifying any providers yields a single empty
 		// set, which is satisfied by any target.
 		providerSets := encodeProviders(t, "[]")
-		require.Len(t, providerSets, 1)
-		testutil.RequireEqualProto(t, newProviderSet(), providerSets[0])
+		require.Equal(t, 1, providerSets.Len())
+		protorecordtest.RequireEqual(t, newProviderSet(), providerSets.At(0))
 	})
 
 	t.Run("FlatList", func(t *testing.T) {
 		// A flat list of providers corresponds to a single set.
 		// Providers in a set are sorted and deduplicated.
-		testutil.RequireEqualProto(
+		protorecordtest.RequireEqual(
 			t,
 			newProviderSet("@@rules+//:defs.bzl%A", "@@rules+//:defs.bzl%B"),
-			encodeProviders(t, "[B, A, B]")[0],
+			encodeProviders(t, "[B, A, B]").At(0),
 		)
 	})
 
 	t.Run("NestedLists", func(t *testing.T) {
 		// Sets are sorted and deduplicated as well.
 		providerSets := encodeProviders(t, "[[C], [B, A], [A, B]]")
-		require.Len(t, providerSets, 2)
-		testutil.RequireEqualProto(t, newProviderSet("@@rules+//:defs.bzl%A", "@@rules+//:defs.bzl%B"), providerSets[0])
-		testutil.RequireEqualProto(t, newProviderSet("@@rules+//:defs.bzl%C"), providerSets[1])
+		require.Equal(t, 2, providerSets.Len())
+		protorecordtest.RequireEqual(t, newProviderSet("@@rules+//:defs.bzl%A", "@@rules+//:defs.bzl%B"), providerSets.At(0))
+		protorecordtest.RequireEqual(t, newProviderSet("@@rules+//:defs.bzl%C"), providerSets.At(1))
 	})
 
 	t.Run("Supersets", func(t *testing.T) {
 		// Sets that are a superset of another set are
 		// redundant, and should be removed.
 		providerSets := encodeProviders(t, "[[A, B, C], [B], [A, C], [C, B]]")
-		require.Len(t, providerSets, 2)
-		testutil.RequireEqualProto(t, newProviderSet("@@rules+//:defs.bzl%A", "@@rules+//:defs.bzl%C"), providerSets[0])
-		testutil.RequireEqualProto(t, newProviderSet("@@rules+//:defs.bzl%B"), providerSets[1])
+		require.Equal(t, 2, providerSets.Len())
+		protorecordtest.RequireEqual(t, newProviderSet("@@rules+//:defs.bzl%A", "@@rules+//:defs.bzl%C"), providerSets.At(0))
+		protorecordtest.RequireEqual(t, newProviderSet("@@rules+//:defs.bzl%B"), providerSets.At(1))
 	})
 
 	t.Run("EmptySet", func(t *testing.T) {
 		// An empty set is satisfied by any target, meaning that
 		// it subsumes all other sets.
 		providerSets := encodeProviders(t, "[[A], []]")
-		require.Len(t, providerSets, 1)
-		testutil.RequireEqualProto(t, newProviderSet(), providerSets[0])
+		require.Equal(t, 1, providerSets.Len())
+		protorecordtest.RequireEqual(t, newProviderSet(), providerSets.At(0))
 	})
 
 	t.Run("UnnamedProvider", func(t *testing.T) {
@@ -314,7 +303,7 @@ func TestAttrProviders(t *testing.T) {
 }
 
 func TestAttrSkipAnalysisTimeFileTypeCheck(t *testing.T) {
-	encodeAllowFiles := func(t *testing.T, code string) *model_starlark_pb.Attr_AllowFiles {
+	encodeAllowFiles := func(t *testing.T, code string) model_starlark_pb.Attr_AllowFilesView {
 		globals, err := execBzlFile(
 			newTestThread(t),
 			util.Must(label.NewCanonicalLabel("@@rules+//:defs.bzl")),
@@ -322,10 +311,10 @@ func TestAttrSkipAnalysisTimeFileTypeCheck(t *testing.T) {
 			nil,
 		)
 		require.NoError(t, err)
-		encodedAttr, err := globals["ATTR"].(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(newTestThread(t), nil, nil, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{})
+		encodedAttr, err := encodeValueView(globals["ATTR"].(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(newTestThread(t), nil, nil, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{}))
 		require.NoError(t, err)
 		attr := encodedAttr.Message.GetAttr()
-		if labelList := attr.GetLabelList(); labelList != nil {
+		if labelList := attr.GetLabelList(); labelList.IsSet() {
 			return labelList.GetListValueOptions().GetAllowFiles()
 		}
 		return attr.GetLabel().GetValueOptions().GetAllowFiles()
@@ -338,21 +327,21 @@ func TestAttrSkipAnalysisTimeFileTypeCheck(t *testing.T) {
 	t.Run("Extensions", func(t *testing.T) {
 		// The flag causes file extensions to be discarded, as
 		// if allow_files = True was provided.
-		testutil.RequireEqualProto(
+		protorecordtest.RequireEqual(
 			t,
-			&model_starlark_pb.Attr_AllowFiles{},
+			&model_starlark_pb.Attr_AllowFilesBuilder{},
 			encodeAllowFiles(t, `attr.label_list(allow_files = [".cc"], flags = ["SKIP_ANALYSIS_TIME_FILETYPE_CHECK"])`),
 		)
-		testutil.RequireEqualProto(
+		protorecordtest.RequireEqual(
 			t,
-			&model_starlark_pb.Attr_AllowFiles{},
+			&model_starlark_pb.Attr_AllowFilesBuilder{},
 			encodeAllowFiles(t, `attr.label(allow_single_file = [".cc"], flags = ["SKIP_ANALYSIS_TIME_FILETYPE_CHECK"])`),
 		)
 	})
 
 	t.Run("NoFiles", func(t *testing.T) {
 		// File targets remain prohibited.
-		require.Nil(t, encodeAllowFiles(t, `attr.label_list(flags = ["SKIP_ANALYSIS_TIME_FILETYPE_CHECK"])`))
+		require.False(t, encodeAllowFiles(t, `attr.label_list(flags = ["SKIP_ANALYSIS_TIME_FILETYPE_CHECK"])`).IsSet())
 	})
 }
 
@@ -415,18 +404,19 @@ subrule(implementation = _impl, attrs = {"_a": attr.label(cfg = _transition)})`)
 }
 
 func TestVisitAttrValueLabels(t *testing.T) {
-	labelValue := func(l string) *model_starlark_pb.Value {
-		return model_starlark_pb.Value_builder{Label: proto.String(l)}.Build()
+	labelValue := func(l string) *model_starlark_pb.ValueBuilder {
+		return (&model_starlark_pb.ValueBuilder{}).
+			SetLabel(l)
 	}
-	strValue := func(s string) *model_starlark_pb.Value {
+	strValue := func(s string) *model_starlark_pb.ValueBuilder {
 		return newStringValue(s)
 	}
-	visitLabels := func(value *model_starlark_pb.Value) []string {
+	visitLabels := func(value *model_starlark_pb.ValueBuilder) []string {
 		var labels []string
 		require.NoError(t, model_starlark.VisitAttrValueLabels(
 			t.Context(),
 			&model_starlark.ValueReaders[object.LocalReference]{},
-			model_core.NewSimpleMessage[object.LocalReference](value),
+			model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.ValueView](value)),
 			func(l label.ResolvedLabel) error {
 				labels = append(labels, l.String())
 				return nil
@@ -440,45 +430,35 @@ func TestVisitAttrValueLabels(t *testing.T) {
 	})
 
 	t.Run("List", func(t *testing.T) {
-		require.Equal(t, []string{"@@a+//:b", "@@a+//:c"}, visitLabels(model_starlark_pb.Value_builder{
-			List: model_starlark_pb.List_builder{
-				Elements: []*model_starlark_pb.List_Element{
-					model_starlark_pb.List_Element_builder{Leaf: proto.ValueOrDefault(labelValue("@@a+//:b"))}.Build(),
-					model_starlark_pb.List_Element_builder{Leaf: proto.ValueOrDefault(labelValue("@@a+//:c"))}.Build(),
-				},
-			}.Build(),
-		}.Build()))
+		require.Equal(t, []string{"@@a+//:b", "@@a+//:c"}, visitLabels((&model_starlark_pb.ValueBuilder{}).
+			SetList((&model_starlark_pb.ListBuilder{}).
+				AddElements((&model_starlark_pb.List_ElementBuilder{}).
+					SetLeaf(labelValue("@@a+//:b").Build()).Build()).
+				AddElements((&model_starlark_pb.List_ElementBuilder{}).
+					SetLeaf(labelValue("@@a+//:c").Build()).Build()).Build())))
 	})
 
 	t.Run("Dict", func(t *testing.T) {
 		// Labels may be contained in both keys (e.g.,
 		// attr.label_keyed_string_dict()) and values (e.g.,
 		// attr.string_keyed_label_dict()).
-		require.Equal(t, []string{"@@a+//:b", "@@a+//:c"}, visitLabels(model_starlark_pb.Value_builder{
-			Dict: model_starlark_pb.Dict_builder{
-				Entries: []*model_starlark_pb.Dict_Entry{
-					model_starlark_pb.Dict_Entry_builder{
-						Leaf: model_starlark_pb.Dict_Entry_Leaf_builder{
-							Key:   labelValue("@@a+//:b"),
-							Value: strValue("x"),
-						}.Build(),
-					}.Build(),
-					model_starlark_pb.Dict_Entry_builder{
-						Leaf: model_starlark_pb.Dict_Entry_Leaf_builder{
-							Key:   strValue("y"),
-							Value: labelValue("@@a+//:c"),
-						}.Build(),
-					}.Build(),
-				},
-			}.Build(),
-		}.Build()))
+		require.Equal(t, []string{"@@a+//:b", "@@a+//:c"}, visitLabels((&model_starlark_pb.ValueBuilder{}).
+			SetDict((&model_starlark_pb.DictBuilder{}).
+				AddEntries((&model_starlark_pb.Dict_EntryBuilder{}).
+					SetLeaf((&model_starlark_pb.Dict_Entry_LeafBuilder{}).
+						SetKey(labelValue("@@a+//:b").Build()).
+						SetValue(strValue("x").Build()).Build()).Build()).
+				AddEntries((&model_starlark_pb.Dict_EntryBuilder{}).
+					SetLeaf((&model_starlark_pb.Dict_Entry_LeafBuilder{}).
+						SetKey(strValue("y").Build()).
+						SetValue(labelValue("@@a+//:c").Build()).Build()).Build()).Build())))
 	})
 
 	t.Run("InvalidLabel", func(t *testing.T) {
 		require.ErrorContains(t, model_starlark.VisitAttrValueLabels(
 			t.Context(),
 			&model_starlark.ValueReaders[object.LocalReference]{},
-			model_core.NewSimpleMessage[object.LocalReference](labelValue("foo")),
+			model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.ValueView](labelValue("foo"))),
 			func(l label.ResolvedLabel) error {
 				return nil
 			},
@@ -489,8 +469,7 @@ func TestVisitAttrValueLabels(t *testing.T) {
 		// Values that can't contain labels, and functions
 		// that compute default values, should be ignored.
 		require.Empty(t, visitLabels(strValue("x")))
-		require.Empty(t, visitLabels(model_starlark_pb.Value_builder{
-			Function: &model_starlark_pb.Function{},
-		}.Build()))
+		require.Empty(t, visitLabels((&model_starlark_pb.ValueBuilder{}).
+			SetFunction((&model_starlark_pb.FunctionBuilder{}).Build())))
 	})
 }

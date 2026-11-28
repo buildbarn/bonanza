@@ -3,6 +3,7 @@ package starlark
 import (
 	"fmt"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -49,13 +50,13 @@ type visibilityArgument[TReference object.BasicReference, TMetadata model_core.R
 	// the top level of a BUILD file, targets for which no
 	// visibility is provided explicitly use the package's default
 	// visibility, unless defaultVisibilityOverride is set.
-	getTargetVisibility(tr *TargetRegistrar[TReference, TMetadata], thread *eval.Thread, defaultVisibilityOverride *model_starlark_pb.PackageGroup) (model_core.PatchedMessage[*model_starlark_pb.PackageGroup, TMetadata], error)
+	getTargetVisibility(tr *TargetRegistrar[TReference, TMetadata], thread *eval.Thread, defaultVisibilityOverride *model_starlark_pb.PackageGroupBuilder) (model_core.PatchedMessage[protorecord.Built[model_starlark_pb.PackageGroupView], TMetadata], error)
 
 	// getMacroInstanceVisibility computes the visibility of a macro
 	// instance. In addition to the packages that are provided
 	// explicitly, macro instances are always visible to the
 	// location from which the macro is called.
-	getMacroInstanceVisibility(tr *TargetRegistrar[TReference, TMetadata], thread *eval.Thread, currentPackage pg_label.CanonicalPackage) (model_core.PatchedMessage[*model_starlark_pb.PackageGroup, TMetadata], error)
+	getMacroInstanceVisibility(tr *TargetRegistrar[TReference, TMetadata], thread *eval.Thread, currentPackage pg_label.CanonicalPackage) (model_core.PatchedMessage[protorecord.Built[model_starlark_pb.PackageGroupView], TMetadata], error)
 }
 
 // topLevelVisibilityArgument contains the value of a "visibility"
@@ -65,24 +66,23 @@ type topLevelVisibilityArgument[TReference object.BasicReference, TMetadata mode
 	labels []pg_label.ResolvedLabel
 }
 
-func (v topLevelVisibilityArgument[TReference, TMetadata]) getTargetVisibility(tr *TargetRegistrar[TReference, TMetadata], thread *eval.Thread, defaultVisibilityOverride *model_starlark_pb.PackageGroup) (model_core.PatchedMessage[*model_starlark_pb.PackageGroup, TMetadata], error) {
+func (v topLevelVisibilityArgument[TReference, TMetadata]) getTargetVisibility(tr *TargetRegistrar[TReference, TMetadata], thread *eval.Thread, defaultVisibilityOverride *model_starlark_pb.PackageGroupBuilder) (model_core.PatchedMessage[protorecord.Built[model_starlark_pb.PackageGroupView], TMetadata], error) {
 	if len(v.labels) > 0 {
-		// Explicit visibility provided. Construct new package group.
-		return NewPackageGroupFromVisibility[TMetadata](tr.context, v.labels, tr.encoder, tr.inlinedTreeOptions, tr.objectManager)
+		group, err := NewPackageGroupFromVisibility[TMetadata](tr.context, v.labels, tr.encoder, tr.inlinedTreeOptions, tr.objectManager)
+		if err != nil {
+			return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.PackageGroupView], TMetadata]{}, err
+		}
+		return model_core.NewPatchedMessage(group.Message.Build(), group.Patcher), nil
 	}
 	if defaultVisibilityOverride != nil {
-		return model_core.NewSimplePatchedMessage[TMetadata](defaultVisibilityOverride), nil
+		return model_core.NewSimplePatchedMessage[TMetadata](defaultVisibilityOverride.Build()), nil
 	}
 
-	// Inherit visibility from repo() in the REPO.bazel file or
-	// package() in the BUILD.bazel file.
-	return model_core.Patch(
-		tr.objectManager,
-		model_core.Nested(tr.defaultInheritableAttrs, tr.defaultInheritableAttrs.Message.GetVisibility()),
-	), nil
+	// Inherit visibility from repo() or package().
+	return model_core.Patch(tr.objectManager, model_core.Nested(tr.defaultInheritableAttrs, tr.defaultInheritableAttrs.Message.GetVisibility())), nil
 }
 
-func (v topLevelVisibilityArgument[TReference, TMetadata]) getMacroInstanceVisibility(tr *TargetRegistrar[TReference, TMetadata], thread *eval.Thread, currentPackage pg_label.CanonicalPackage) (model_core.PatchedMessage[*model_starlark_pb.PackageGroup, TMetadata], error) {
+func (v topLevelVisibilityArgument[TReference, TMetadata]) getMacroInstanceVisibility(tr *TargetRegistrar[TReference, TMetadata], thread *eval.Thread, currentPackage pg_label.CanonicalPackage) (model_core.PatchedMessage[protorecord.Built[model_starlark_pb.PackageGroupView], TMetadata], error) {
 	if len(v.labels) == 0 {
 		// No explicit visibility provided. Just like rule
 		// targets, inherit the visibility from repo() in the
@@ -95,13 +95,17 @@ func (v topLevelVisibilityArgument[TReference, TMetadata]) getMacroInstanceVisib
 			currentPackage,
 		)
 	}
-	return NewPackageGroupFromVisibility[TMetadata](
+	group, err := NewPackageGroupFromVisibility[TMetadata](
 		tr.context,
 		getTopLevelMacroInstanceVisibility(v.labels, currentPackage),
 		tr.encoder,
 		tr.inlinedTreeOptions,
 		tr.objectManager,
 	)
+	if err != nil {
+		return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.PackageGroupView], TMetadata]{}, err
+	}
+	return model_core.NewPatchedMessage(group.Message.Build(), group.Patcher), nil
 }
 
 type topLevelVisibilityUnpackerInto[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
@@ -132,22 +136,22 @@ type macroVisibilityArgument[TReference object.BasicReference, TMetadata model_c
 	forwarded bool
 }
 
-func (v macroVisibilityArgument[TReference, TMetadata]) getTargetVisibility(tr *TargetRegistrar[TReference, TMetadata], thread *eval.Thread, defaultVisibilityOverride *model_starlark_pb.PackageGroup) (model_core.PatchedMessage[*model_starlark_pb.PackageGroup, TMetadata], error) {
+func (v macroVisibilityArgument[TReference, TMetadata]) getTargetVisibility(tr *TargetRegistrar[TReference, TMetadata], thread *eval.Thread, defaultVisibilityOverride *model_starlark_pb.PackageGroupBuilder) (model_core.PatchedMessage[protorecord.Built[model_starlark_pb.PackageGroupView], TMetadata], error) {
 	// Targets and macro instances declared by symbolic macros are
 	// always visible to the package containing the macro's
 	// definition. The package's default visibility does not apply.
-	var visibility model_core.Message[*model_starlark_pb.PackageGroup, TReference]
+	return v.getMacroInstanceVisibility(tr, thread, tr.macro.definitionPackage)
+}
+
+func (v macroVisibilityArgument[TReference, TMetadata]) getMacroInstanceVisibility(tr *TargetRegistrar[TReference, TMetadata], thread *eval.Thread, currentPackage pg_label.CanonicalPackage) (model_core.PatchedMessage[protorecord.Built[model_starlark_pb.PackageGroupView], TMetadata], error) {
+	// The location from which the macro is called is the package
+	// containing the definition of the macro instance that is
+	// being expanded.
+	var visibility model_core.Message[model_starlark_pb.PackageGroupView, TReference]
 	if v.forwarded {
 		visibility = tr.macro.visibility
 	}
 	return tr.addPackageToVisibility(thread, visibility, tr.macro.definitionPackage)
-}
-
-func (v macroVisibilityArgument[TReference, TMetadata]) getMacroInstanceVisibility(tr *TargetRegistrar[TReference, TMetadata], thread *eval.Thread, currentPackage pg_label.CanonicalPackage) (model_core.PatchedMessage[*model_starlark_pb.PackageGroup, TMetadata], error) {
-	// The location from which the macro is called is the package
-	// containing the definition of the macro instance that is
-	// being expanded.
-	return v.getTargetVisibility(tr, thread, nil)
 }
 
 type macroVisibilityUnpackerInto[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct{}

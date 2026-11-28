@@ -11,12 +11,12 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/ds",
+        "//pkg/encoding/protorecord",
         "//pkg/model/core",
         "//pkg/model/encoding",
         "//pkg/proto/model/command",
         "//pkg/storage/object",
         "@com_github_buildbarn_bb_storage//pkg/util",
-        "@org_golang_google_protobuf//proto",
     ],
 )
 
@@ -30,16 +30,14 @@ go_test(
     ],
     embed = [":inlinedtree"],
     deps = [
+        "//pkg/encoding/protorecord/protorecordtest",
         "//pkg/model/core",
-        "//pkg/model/format",
         "//pkg/proto/model/command",
         "//pkg/proto/model/core",
         "//pkg/proto/storage/object",
         "//pkg/storage/object",
-        "@com_github_buildbarn_bb_storage//pkg/testutil",
         "@com_github_buildbarn_bb_storage//pkg/util",
         "@com_github_stretchr_testify//require",
-        "@org_golang_google_protobuf//proto",
         "@org_uber_go_mock//gomock",
     ],
 )

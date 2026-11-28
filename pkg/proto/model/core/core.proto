@@ -3,8 +3,8 @@ edition = "2024";
 package bonanza.model.core;
 
 import "bonanza.build/pkg/proto/model/format/format.proto";
+import "bonanza.build/pkg/proto/encoding/protorecord/protorecord.proto";
 import "google/protobuf/descriptor.proto";
-import "google/protobuf/go_features.proto";
 
 option features.field_presence = IMPLICIT;
 option go_package = "bonanza.build/pkg/proto/model/core";
@@ -23,21 +23,16 @@ extend google.protobuf.FieldOptions {
 // in a meaningful way, as it may be encoded. If the intent is that the
 // referenced object can be decoded (which generally is the case),
 // DecodableReference should be used.
+//
+// As this message is a link, it holds the zero-based index of an
+// outgoing reference of the current object that refers to the child
+// object. It is stored as exactly 4 bytes, holding the index as a
+// little endian integer. This permits altering indices without
+// affecting the encoding of other parts of messages, and permits
+// references to be located without knowing the schema.
 message Reference {
-  // ReferenceMessagePatcher needs to be able to obtain pointers to the
-  // index field, so that it can be updated once all outgoing
-  // references of an object are known and sorted. Use the hybrid API,
-  // so that the field is exported, while getters, setters and builders
-  // remain available.
-  option features.(pb.go).api_level = API_HYBRID;
-
-  // One-based index of an outgoing reference of the current object that
-  // refers to the child object.
-  //
-  // Type fixed32 is used, as this permits altering indices without
-  // affecting the encoding of other parts of messages. One-based
-  // indexing is used to ensure that the field is always encoded.
-  fixed32 index = 1;
+  option (bonanza.encoding.protorecord.link) = {
+  };
 }
 
 // DecodableReference is a reference to another object contained in the
@@ -89,14 +84,16 @@ message WeakDecodableReference {
 // ReferenceSet is similar to Reference, except that it holds a set of
 // outgoing references. Its use over 'repeated Reference' is preferred,
 // as its representation is far more dense.
+//
+// As this message is a set of links, it holds the zero-based indices
+// of the outgoing references contained in the set, which need to be
+// listed in strictly increasing order. A set containing a single
+// reference is stored as a plain 4-byte index, like a Reference. Larger
+// sets are stored as packed lists of 4-byte indices that are flagged as
+// holding links.
 message ReferenceSet {
-  // Like for Reference, ReferenceMessagePatcher needs to be able to
-  // obtain pointers to the indices.
-  option features.(pb.go).api_level = API_HYBRID;
-
-  // Set of indices of references contained in the set. Indices need to
-  // be listed in strictly increasing order.
-  repeated fixed32 indices = 1;
+  option (bonanza.encoding.protorecord.link_set) = {
+  };
 }
 
 // TopLevelAny is similar to google.protobuf.Any, except that the type
@@ -108,7 +105,7 @@ message TopLevelAny {
   bonanza.model.format.Format format = 1;
 
   // The marshaled payload.
-  bytes value = 2;
+  bytes value = 2 [(bonanza.encoding.protorecord.deferred_payload) = {}];
 }
 
 // Any is a wrapper around TopLevelAny that is capable of holding

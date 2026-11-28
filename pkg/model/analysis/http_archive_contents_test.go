@@ -10,6 +10,7 @@ import (
 	"math/rand"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_analysis "bonanza.build/pkg/model/analysis"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -20,7 +21,6 @@ import (
 	model_fetch_pb "bonanza.build/pkg/proto/model/fetch"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/buildbarn/go-cdc"
 	"github.com/stretchr/testify/require"
 	"github.com/ulikunitz/xz"
@@ -92,18 +92,18 @@ func testRandomData(sizeBytes int) string {
 	return string(data)
 }
 
-var testFetchOptions = model_analysis_pb.HttpFetchOptions_builder{
-	Target: model_fetch_pb.Target_builder{
-		Urls: []string{"https://example.com/archive"},
-	}.Build(),
-}.Build()
+func testFetchOptions() *model_analysis_pb.HttpFetchOptionsBuilder {
+	return (&model_analysis_pb.HttpFetchOptionsBuilder{}).SetTarget(
+		(&model_fetch_pb.TargetBuilder{}).AddUrls("https://example.com/archive").Build(),
+	)
+}
 
 // httpArchiveContentsResult contains the outcome of calling
 // ComputeHTTPArchiveContentsValue().
 type httpArchiveContentsResult struct {
 	value    model_analysis.PatchedHTTPArchiveContentsValue[model_core.CreatedObjectTree]
 	err      error
-	progress []*model_analysis_pb.HttpArchiveContents_Progress
+	progress []model_analysis_pb.HttpArchiveContents_ProgressView
 }
 
 // computeHTTPArchiveContents calls ComputeHTTPArchiveContentsValue(),
@@ -118,27 +118,23 @@ func (bct *baseComputerTester) computeHTTPArchiveContents(ctx context.Context, t
 		model_filesystem.NewSimpleFileMerkleTreeCapturer[model_core.CreatedObjectTree](capturer),
 	)
 	require.NoError(t, err)
-	archiveContentsMessage := model_core.Unpatch(capturer, archiveContents).Decay()
+	archiveContentsMessage := model_core.Unpatch(capturer, model_core.BuildPatched(archiveContents)).Decay()
 
 	e := NewMockHTTPArchiveContentsEnvironmentForTesting(ctrl)
 	e.EXPECT().GetFileAccessParametersObject(
-		testutil.EqProto(t, &model_analysis_pb.FileAccessParameters_Key{}),
+		eqKey(&model_analysis_pb.FileAccessParameters_KeyBuilder{}),
 	).Return(bct.newFileReader(), true)
 	e.EXPECT().GetDirectoryCreationParametersObject(
-		testutil.EqProto(t, &model_analysis_pb.DirectoryCreationParameters_Key{}),
+		eqKey(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{}),
 	).Return(bct.newDirectoryCreationParameters(), true)
 	e.EXPECT().GetFileCreationParametersObject(
-		testutil.EqProto(t, &model_analysis_pb.FileCreationParameters_Key{}),
+		eqKey(&model_analysis_pb.FileCreationParameters_KeyBuilder{}),
 	).Return(bct.newFileCreationParameters(), true)
 	e.EXPECT().GetHTTPFileContentsValue(
-		testutil.EqProto(t, model_analysis_pb.HttpFileContents_Key_builder{
-			FetchOptions: testFetchOptions,
-		}.Build()),
-	).Return(model_core.Nested(archiveContentsMessage, model_analysis_pb.HttpFileContents_Value_builder{
-		Exists: model_fetch_pb.Result_Success_builder{
-			Contents: archiveContentsMessage.Message,
-		}.Build(),
-	}.Build()))
+		eqKey((&model_analysis_pb.HttpFileContents_KeyBuilder{}).SetFetchOptions(testFetchOptions().Build())),
+	).Return(testMessageBuilderView[model_analysis_pb.HttpFileContents_ValueView](model_core.Nested(archiveContentsMessage, (&model_analysis_pb.HttpFileContents_ValueBuilder{}).
+		SetExists((&model_fetch_pb.Result_SuccessBuilder{}).
+			SetContents(protorecord.EmbedVerbatim(archiveContentsMessage.Message)).Build()))))
 	e.EXPECT().CaptureCreatedObject(gomock.Any(), gomock.Any()).
 		DoAndReturn(capturer.CaptureCreatedObject).AnyTimes()
 	e.EXPECT().CaptureExistingObject(gomock.Any()).
@@ -148,16 +144,17 @@ func (bct *baseComputerTester) computeHTTPArchiveContents(ctx context.Context, t
 
 	var result httpArchiveContentsResult
 	e.EXPECT().ReportHTTPArchiveContentsProgress(gomock.Any()).
-		Do(func(progress *model_analysis_pb.HttpArchiveContents_Progress) {
-			result.progress = append(result.progress, progress)
+		Do(func(progress *model_analysis_pb.HttpArchiveContents_ProgressBuilder) {
+			data, err := progress.MarshalBinary()
+			require.NoError(t, err)
+			view, err := protorecord.Parse[model_analysis_pb.HttpArchiveContents_ProgressView](data, protorecord.UnknownLinkTableSize)
+			require.NoError(t, err)
+			result.progress = append(result.progress, view)
 		}).AnyTimes()
 
 	result.value, result.err = bct.computer.ComputeHTTPArchiveContentsValue(
 		ctx,
-		model_analysis_pb.HttpArchiveContents_Key_builder{
-			FetchOptions: testFetchOptions,
-			Format:       format,
-		}.Build(),
+		testBuilderView[model_analysis_pb.HttpArchiveContents_KeyView]((&model_analysis_pb.HttpArchiveContents_KeyBuilder{}).SetFetchOptions(testFetchOptions().Build()).SetFormat(format)),
 		e,
 	)
 	return result
@@ -169,18 +166,19 @@ func (bct *baseComputerTester) computeHTTPArchiveContents(ctx context.Context, t
 // map to "file:" or "executable:", followed by their contents. Symbolic
 // links map to "symlink:", followed by their target.
 func (bct *baseComputerTester) readHTTPArchiveContents(ctx context.Context, t *testing.T, value model_analysis.PatchedHTTPArchiveContentsValue[model_core.CreatedObjectTree]) map[string]string {
-	m := model_core.Unpatch(createdObjectTreeCapturer{}, value).Decay()
-	require.NotNil(t, m.Message.GetExists())
+	m := model_core.Unpatch(createdObjectTreeCapturer{}, model_core.BuildPatched(value)).Decay()
+	valueView := m.Message
+	require.True(t, valueView.GetExists().IsSet())
 
 	directoryReader := model_parser.LookupParsedObjectReader(
 		bct.parsedObjectPoolIngester,
-		model_parser.NewProtoListObjectParser[model_core.CreatedObjectTree, model_filesystem_pb.DirectoryEntry](),
+		model_parser.NewProtoListObjectParser[model_core.CreatedObjectTree, model_filesystem_pb.DirectoryEntryView](),
 	)
 	fileReader := bct.newFileReader()
 	contents := map[string]string{}
 
-	var walk func(prefix string, directory model_core.Message[[]*model_filesystem_pb.DirectoryEntry, model_core.CreatedObjectTree])
-	walk = func(prefix string, directory model_core.Message[[]*model_filesystem_pb.DirectoryEntry, model_core.CreatedObjectTree]) {
+	var walk func(prefix string, directory model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree])
+	walk = func(prefix string, directory model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree]) {
 		var errIter error
 		for node := range model_filesystem.DirectoryAllNodes(ctx, directoryReader, directory, &errIter) {
 			name := prefix + node.Message.GetName()
@@ -188,11 +186,12 @@ func (bct *baseComputerTester) readHTTPArchiveContents(ctx context.Context, t *t
 			case model_filesystem_pb.DirectoryEntry_Node_Directory_case:
 				contents[name+"/"] = "directory"
 			case model_filesystem_pb.DirectoryEntry_Node_File_case:
-				entry, err := model_filesystem.NewFileContentsEntryFromProto(model_core.Nested(node, node.Message.GetFile().GetContents()))
+				file := node.Message.GetFile()
+				entry, err := model_filesystem.NewFileContentsEntry(model_core.Nested(node, file.GetContents()))
 				require.NoError(t, err)
 				data, err := fileReader.FileReadAll(ctx, entry, 1<<30)
 				require.NoError(t, err)
-				if node.Message.GetFile().GetIsExecutable() {
+				if file.GetIsExecutable() {
 					contents[name] = "executable:" + string(data)
 				} else {
 					contents[name] = "file:" + string(data)
@@ -211,7 +210,7 @@ func (bct *baseComputerTester) readHTTPArchiveContents(ctx context.Context, t *t
 		require.NoError(t, errIter)
 	}
 
-	rootDirectory, err := model_filesystem.DirectoryDereference(ctx, directoryReader, model_core.Nested(m, m.Message.GetExists().GetContents()))
+	rootDirectory, err := model_filesystem.DirectoryDereference(ctx, directoryReader, model_core.Nested(m, valueView.GetExists().GetContents()))
 	require.NoError(t, err)
 	walk("", rootDirectory)
 	return contents
@@ -229,17 +228,12 @@ func TestHTTPArchiveContents(t *testing.T) {
 		e.EXPECT().GetDirectoryCreationParametersObject(gomock.Any()).Return(bct.newDirectoryCreationParameters(), true)
 		e.EXPECT().GetFileCreationParametersObject(gomock.Any()).Return(bct.newFileCreationParameters(), true)
 		e.EXPECT().GetHTTPFileContentsValue(
-			testutil.EqProto(t, model_analysis_pb.HttpFileContents_Key_builder{
-				FetchOptions: testFetchOptions,
-			}.Build()),
-		).Return(model_core.Message[*model_analysis_pb.HttpFileContents_Value, model_core.CreatedObjectTree]{})
+			eqKey((&model_analysis_pb.HttpFileContents_KeyBuilder{}).SetFetchOptions(testFetchOptions().Build())),
+		).Return(model_core.Message[model_analysis_pb.HttpFileContents_ValueView, model_core.CreatedObjectTree]{})
 
 		_, err := bct.computer.ComputeHTTPArchiveContentsValue(
 			ctx,
-			model_analysis_pb.HttpArchiveContents_Key_builder{
-				FetchOptions: testFetchOptions,
-				Format:       model_analysis_pb.HttpArchiveContents_Key_TAR_GZ,
-			}.Build(),
+			testBuilderView[model_analysis_pb.HttpArchiveContents_KeyView]((&model_analysis_pb.HttpArchiveContents_KeyBuilder{}).SetFetchOptions(testFetchOptions().Build()).SetFormat(model_analysis_pb.HttpArchiveContents_Key_TAR_GZ)),
 			e,
 		)
 		require.Equal(t, evaluation.ErrMissingDependency, err)
@@ -253,14 +247,11 @@ func TestHTTPArchiveContents(t *testing.T) {
 		e.EXPECT().GetDirectoryCreationParametersObject(gomock.Any()).Return(bct.newDirectoryCreationParameters(), true)
 		e.EXPECT().GetFileCreationParametersObject(gomock.Any()).Return(bct.newFileCreationParameters(), true)
 		e.EXPECT().GetHTTPFileContentsValue(gomock.Any()).
-			Return(model_core.NewSimpleMessage[model_core.CreatedObjectTree](&model_analysis_pb.HttpFileContents_Value{}))
+			Return(testMessageBuilderView[model_analysis_pb.HttpFileContents_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](&model_analysis_pb.HttpFileContents_ValueBuilder{})))
 
 		_, err := bct.computer.ComputeHTTPArchiveContentsValue(
 			ctx,
-			model_analysis_pb.HttpArchiveContents_Key_builder{
-				FetchOptions: testFetchOptions,
-				Format:       model_analysis_pb.HttpArchiveContents_Key_TAR_GZ,
-			}.Build(),
+			testBuilderView[model_analysis_pb.HttpArchiveContents_KeyView]((&model_analysis_pb.HttpArchiveContents_KeyBuilder{}).SetFetchOptions(testFetchOptions().Build()).SetFormat(model_analysis_pb.HttpArchiveContents_Key_TAR_GZ)),
 			e,
 		)
 		require.EqualError(t, err, "file does not exist")
@@ -387,7 +378,7 @@ func TestHTTPArchiveContents(t *testing.T) {
 	t.Run("Progress", func(t *testing.T) {
 		// requireProgress checks that progress messages report
 		// an increasing number of bytes, starting at zero.
-		requireProgress := func(t *testing.T, progress []*model_analysis_pb.HttpArchiveContents_Progress, totalBytes uint64) []uint64 {
+		requireProgress := func(t *testing.T, progress []model_analysis_pb.HttpArchiveContents_ProgressView, totalBytes uint64) []uint64 {
 			var current []uint64
 			for i, p := range progress {
 				require.Equal(t, totalBytes, p.GetExtracted().GetTotal())

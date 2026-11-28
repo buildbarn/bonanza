@@ -5,6 +5,7 @@ import (
 	"sort"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_analysis "bonanza.build/pkg/model/analysis"
 	model_core "bonanza.build/pkg/model/core"
 	model_format "bonanza.build/pkg/model/format"
@@ -12,10 +13,7 @@ import (
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
 
 	"go.uber.org/mock/gomock"
 )
@@ -24,7 +22,7 @@ import (
 // using testLeaves.
 type testFileNode struct {
 	Name       string
-	Properties *model_filesystem_pb.FileProperties
+	Properties *model_filesystem_pb.FilePropertiesBuilder
 }
 
 // testSymlinkNode is a symbolic link that can be added to a directory
@@ -47,23 +45,20 @@ var emptyLeaves = &testLeaves{}
 
 // newTestDirectory creates the entries of a directory containing files and
 // symbolic links. Subdirectories can be added using withDirectories().
-func newTestDirectory(leaves *testLeaves) []*model_filesystem_pb.DirectoryEntry {
-	var entries []*model_filesystem_pb.DirectoryEntry
+func newTestDirectory(leaves *testLeaves) []*model_filesystem_pb.DirectoryEntryBuilder {
+	var entries []*model_filesystem_pb.DirectoryEntryBuilder
 	for _, file := range leaves.Files {
-		entries = append(entries, model_filesystem_pb.DirectoryEntry_builder{
-			Node: model_filesystem_pb.DirectoryEntry_Node_builder{
-				Name: file.Name,
-				File: proto.ValueOrDefault(file.Properties),
-			}.Build(),
-		}.Build())
+		entries = append(entries, (&model_filesystem_pb.DirectoryEntryBuilder{}).
+			SetNode((&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+				SetName(file.Name).
+				SetFile(file.Properties.Build()).Build()))
 	}
 	for _, symlink := range leaves.Symlinks {
-		entries = append(entries, model_filesystem_pb.DirectoryEntry_builder{
-			Node: model_filesystem_pb.DirectoryEntry_Node_builder{
-				Name:    symlink.Name,
-				Symlink: model_filesystem_pb.SymlinkProperties_builder{Target: symlink.Target}.Build(),
-			}.Build(),
-		}.Build())
+		entries = append(entries, (&model_filesystem_pb.DirectoryEntryBuilder{}).
+			SetNode((&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+				SetName(symlink.Name).
+				SetSymlink((&model_filesystem_pb.SymlinkPropertiesBuilder{}).
+					SetTarget(symlink.Target).Build()).Build()))
 	}
 	return sortTestDirectory(entries, nil)
 }
@@ -72,29 +67,44 @@ func newTestDirectory(leaves *testLeaves) []*model_filesystem_pb.DirectoryEntry 
 // nodes and the contents of the subdirectories, keyed by name. Nodes
 // are sorted by name, and are preceded by the contents of the
 // subdirectories in the same order.
-func sortTestDirectory(nodes []*model_filesystem_pb.DirectoryEntry, contents map[string][]*model_filesystem_pb.DirectoryEntry) []*model_filesystem_pb.DirectoryEntry {
+func sortTestDirectory(nodes []*model_filesystem_pb.DirectoryEntryBuilder, contents map[string][]*model_filesystem_pb.DirectoryEntryBuilder) []*model_filesystem_pb.DirectoryEntryBuilder {
 	sort.Slice(nodes, func(i, j int) bool {
-		return nodes[i].GetNode().GetName() < nodes[j].GetNode().GetName()
+		return testDirectoryEntryNode(nodes[i]).GetName() < testDirectoryEntryNode(nodes[j]).GetName()
 	})
-	var entries []*model_filesystem_pb.DirectoryEntry
+	var entries []*model_filesystem_pb.DirectoryEntryBuilder
 	for _, node := range nodes {
-		if node.GetNode().GetDirectory() != nil {
-			entries = append(entries, model_filesystem_pb.DirectoryEntry_builder{
-				DirectoryContents: model_filesystem_pb.DirectoryEntry_DirectoryContents_builder{
-					Entries: contents[node.GetNode().GetName()],
-				}.Build(),
-			}.Build())
+		if nodeView := testDirectoryEntryNode(node); nodeView.GetDirectory().IsSet() {
+			children := contents[nodeView.GetName()]
+			entry := (&model_filesystem_pb.DirectoryEntryBuilder{}).
+				SetDirectoryContents((&model_filesystem_pb.DirectoryEntry_DirectoryContentsBuilder{}).
+					SetEntries(protorecord.BuildAll(children)).Build())
+			testDirectoryContentsChildren[entry] = children
+			entries = append(entries, entry)
 		}
 	}
 	return append(entries, nodes...)
 }
 
+// testDirectoryContentsChildren keeps track of the children of
+// DirectoryEntry messages created by sortTestDirectory() that hold the
+// contents of a subdirectory. These cannot be extracted from the
+// builders, as these don't provide access to message fields.
+var testDirectoryContentsChildren = map[*model_filesystem_pb.DirectoryEntryBuilder][]*model_filesystem_pb.DirectoryEntryBuilder{}
+
+// testDirectoryEntryNode returns the node contained in a DirectoryEntry
+// message constructed by a test. As the indices of references
+// contained in the message are not set yet, only the properties of the
+// node that are not references may be inspected.
+func testDirectoryEntryNode(entry *model_filesystem_pb.DirectoryEntryBuilder) model_filesystem_pb.DirectoryEntry_NodeView {
+	return model_core.MustBuildView[model_filesystem_pb.DirectoryEntryView](entry).GetNode()
+}
+
 // testDirectoryDirectoriesCount returns the number of subdirectories
 // of a directory constructed using newTestDirectory().
-func testDirectoryDirectoriesCount(directory []*model_filesystem_pb.DirectoryEntry) uint32 {
+func testDirectoryDirectoriesCount(directory []*model_filesystem_pb.DirectoryEntryBuilder) uint32 {
 	count := uint32(0)
 	for _, entry := range directory {
-		if entry.GetNode().GetDirectory() != nil {
+		if testDirectoryEntryNode(entry).GetDirectory().IsSet() {
 			count++
 		}
 	}
@@ -103,18 +113,18 @@ func testDirectoryDirectoriesCount(directory []*model_filesystem_pb.DirectoryEnt
 
 // testDirectoryMarshaler marshals a directory into an object that can
 // be referenced by a DirectoryReference.
-func testDirectoryMarshaler(directory []*model_filesystem_pb.DirectoryEntry) encoding.BinaryMarshaler {
-	return model_format.NewProtoList[model_filesystem_pb.DirectoryEntry]().NewMarshaler(directory)
+func testDirectoryMarshaler(directory []*model_filesystem_pb.DirectoryEntryBuilder) encoding.BinaryMarshaler {
+	return model_format.MessageListMarshaler[*model_filesystem_pb.DirectoryEntryBuilder]{}.NewMarshaler(directory)
 }
 
 // testDirectoryNode is a child directory that can be added to a
 // directory using withDirectories().
 type testDirectoryNode struct {
 	name      string
-	directory []*model_filesystem_pb.DirectoryEntry
+	directory []*model_filesystem_pb.DirectoryEntryBuilder
 }
 
-func directoryNode(name string, directory []*model_filesystem_pb.DirectoryEntry) testDirectoryNode {
+func directoryNode(name string, directory []*model_filesystem_pb.DirectoryEntryBuilder) testDirectoryNode {
 	return testDirectoryNode{
 		name:      name,
 		directory: directory,
@@ -123,33 +133,30 @@ func directoryNode(name string, directory []*model_filesystem_pb.DirectoryEntry)
 
 // withDirectories adds child directories to a directory. The
 // contents of all child directories are stored inline.
-func withDirectories(directory []*model_filesystem_pb.DirectoryEntry, children ...testDirectoryNode) []*model_filesystem_pb.DirectoryEntry {
-	var nodes []*model_filesystem_pb.DirectoryEntry
-	var existingContents [][]*model_filesystem_pb.DirectoryEntry
+func withDirectories(directory []*model_filesystem_pb.DirectoryEntryBuilder, children ...testDirectoryNode) []*model_filesystem_pb.DirectoryEntryBuilder {
+	var nodes []*model_filesystem_pb.DirectoryEntryBuilder
+	var existingContents [][]*model_filesystem_pb.DirectoryEntryBuilder
 	for _, entry := range directory {
-		if node := entry.GetNode(); node != nil {
+		if node := testDirectoryEntryNode(entry); node.IsSet() {
 			nodes = append(nodes, entry)
 		} else {
-			existingContents = append(existingContents, entry.GetDirectoryContents().GetEntries())
+			existingContents = append(existingContents, testDirectoryContentsChildren[entry])
 		}
 	}
-	contents := map[string][]*model_filesystem_pb.DirectoryEntry{}
+	contents := map[string][]*model_filesystem_pb.DirectoryEntryBuilder{}
 	directoryIndex := 0
 	for _, node := range nodes {
-		if node.GetNode().GetDirectory() != nil {
-			contents[node.GetNode().GetName()] = existingContents[directoryIndex]
+		if nodeView := testDirectoryEntryNode(node); nodeView.GetDirectory().IsSet() {
+			contents[nodeView.GetName()] = existingContents[directoryIndex]
 			directoryIndex++
 		}
 	}
 	for _, child := range children {
-		nodes = append(nodes, model_filesystem_pb.DirectoryEntry_builder{
-			Node: model_filesystem_pb.DirectoryEntry_Node_builder{
-				Name: child.name,
-				Directory: model_filesystem_pb.DirectoryProperties_builder{
-					DirectoriesCount: testDirectoryDirectoriesCount(child.directory),
-				}.Build(),
-			}.Build(),
-		}.Build())
+		nodes = append(nodes, (&model_filesystem_pb.DirectoryEntryBuilder{}).
+			SetNode((&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+				SetName(child.name).
+				SetDirectory((&model_filesystem_pb.DirectoryPropertiesBuilder{}).
+					SetDirectoriesCount(testDirectoryDirectoriesCount(child.directory)).Build()).Build()))
 		contents[child.name] = child.directory
 	}
 	return sortTestDirectory(nodes, contents)
@@ -157,7 +164,7 @@ func withDirectories(directory []*model_filesystem_pb.DirectoryEntry, children .
 
 // singleChildDirectoryContents can be used to construct a directory
 // that only contains a single child that is also a directory.
-func singleChildDirectoryContents(name string, childContents []*model_filesystem_pb.DirectoryEntry) []*model_filesystem_pb.DirectoryEntry {
+func singleChildDirectoryContents(name string, childContents []*model_filesystem_pb.DirectoryEntryBuilder) []*model_filesystem_pb.DirectoryEntryBuilder {
 	return withDirectories(newTestDirectory(emptyLeaves), directoryNode(name, childContents))
 }
 
@@ -166,20 +173,16 @@ func TestFileRoot(t *testing.T) {
 	bct := newBaseComputerTester(ctrl)
 
 	exampleConfiguration := newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-		return model_format.NewProtoList[model_analysis_pb.BuildSettingOverride]().NewMarshaler([]*model_analysis_pb.BuildSettingOverride{model_analysis_pb.BuildSettingOverride_builder{
-			Leaf: model_analysis_pb.BuildSettingOverride_Leaf_builder{
-				Label: "@@bazel_tools+//command_line_option:platforms",
-				Value: model_starlark_pb.Value_builder{
-					List: model_starlark_pb.List_builder{
-						Elements: []*model_starlark_pb.List_Element{model_starlark_pb.List_Element_builder{
-							Leaf: model_starlark_pb.Value_builder{
-								Label: proto.String("@@platforms+//host"),
-							}.Build(),
-						}.Build()},
-					}.Build(),
-				}.Build(),
-			}.Build(),
-		}.Build()})
+		return model_format.MessageListMarshaler[*model_analysis_pb.BuildSettingOverrideBuilder]{}.NewMarshaler([]*model_analysis_pb.BuildSettingOverrideBuilder{
+			(&model_analysis_pb.BuildSettingOverrideBuilder{}).
+				SetLeaf((&model_analysis_pb.BuildSettingOverride_LeafBuilder{}).
+					SetLabel("@@bazel_tools+//command_line_option:platforms").
+					SetValue((&model_starlark_pb.ValueBuilder{}).
+						SetList((&model_starlark_pb.ListBuilder{}).
+							AddElements((&model_starlark_pb.List_ElementBuilder{}).
+								SetLeaf((&model_starlark_pb.ValueBuilder{}).
+									SetLabel("@@platforms+//host").Build()).Build()).Build()).Build()).Build()),
+		})
 	})
 
 	t.Run("MissingFile", func(t *testing.T) {
@@ -188,11 +191,10 @@ func TestFileRoot(t *testing.T) {
 
 		_, err := bct.computer.ComputeFileRootValue(
 			ctx,
-			model_core.NewSimpleMessage[model_core.CreatedObjectTree](
-				model_analysis_pb.FileRoot_Key_builder{
-					DirectoryLayout: model_analysis_pb.DirectoryLayout_INPUT_ROOT,
-				}.Build(),
-			),
+			testMessageBuilderView[model_analysis_pb.FileRoot_KeyView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](
+				(&model_analysis_pb.FileRoot_KeyBuilder{}).
+					SetDirectoryLayout(model_analysis_pb.DirectoryLayout_INPUT_ROOT),
+			)),
 			e,
 		)
 		require.EqualError(t, err, "no file provided")
@@ -204,14 +206,12 @@ func TestFileRoot(t *testing.T) {
 
 		_, err := bct.computer.ComputeFileRootValue(
 			ctx,
-			model_core.NewSimpleMessage[model_core.CreatedObjectTree](
-				model_analysis_pb.FileRoot_Key_builder{
-					DirectoryLayout: model_analysis_pb.DirectoryLayout_INPUT_ROOT,
-					File: model_starlark_pb.File_builder{
-						Label: "this is not a valid label",
-					}.Build(),
-				}.Build(),
-			),
+			testMessageBuilderView[model_analysis_pb.FileRoot_KeyView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](
+				(&model_analysis_pb.FileRoot_KeyBuilder{}).
+					SetDirectoryLayout(model_analysis_pb.DirectoryLayout_INPUT_ROOT).
+					SetFile((&model_starlark_pb.FileBuilder{}).
+						SetLabel("this is not a valid label").Build()),
+			)),
 			e,
 		)
 		require.ErrorContains(t, err, "invalid file label: ")
@@ -226,36 +226,30 @@ func TestFileRoot(t *testing.T) {
 			bct.expectGetDirectoryCreationParametersObject(t, e)
 			bct.expectGetDirectoryAccessParametersObject(t, e)
 			e.EXPECT().GetRepoValue(
-				testutil.EqProto(t, model_analysis_pb.Repo_Key_builder{
-					CanonicalRepo: "myrepo+",
-				}.Build()),
-			).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_Value {
-				return model_analysis_pb.Repo_Value_builder{
-					RootDirectoryReference: model_filesystem_pb.DirectoryReference_builder{
-						Reference: attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+				eqKey((&model_analysis_pb.Repo_KeyBuilder{}).SetCanonicalRepo("myrepo+")),
+			).Return(testMessageBuilderView[model_analysis_pb.Repo_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_ValueBuilder {
+				return (&model_analysis_pb.Repo_ValueBuilder{}).
+					SetRootDirectoryReference((&model_filesystem_pb.DirectoryReferenceBuilder{}).
+						SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
 							return testDirectoryMarshaler(newTestDirectory(&testLeaves{
 								Files: []*testFileNode{{
 									Name:       "bar",
-									Properties: &model_filesystem_pb.FileProperties{},
+									Properties: &model_filesystem_pb.FilePropertiesBuilder{},
 								}},
 							}))
-						})),
-						DirectoriesCount:               0,
-						MaximumSymlinkEscapementLevels: proto.Uint32(0),
-					}.Build(),
-				}.Build()
-			}))
+						})).Build()).
+						SetDirectoriesCount(0).
+						SetMaximumSymlinkEscapementLevels(0).Build())
+			})))
 
 			_, err := bct.computer.ComputeFileRootValue(
 				ctx,
-				model_core.NewSimpleMessage[model_core.CreatedObjectTree](
-					model_analysis_pb.FileRoot_Key_builder{
-						DirectoryLayout: model_analysis_pb.DirectoryLayout_INPUT_ROOT,
-						File: model_starlark_pb.File_builder{
-							Label: "@@myrepo+//:foo",
-						}.Build(),
-					}.Build(),
-				),
+				testMessageBuilderView[model_analysis_pb.FileRoot_KeyView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](
+					(&model_analysis_pb.FileRoot_KeyBuilder{}).
+						SetDirectoryLayout(model_analysis_pb.DirectoryLayout_INPUT_ROOT).
+						SetFile((&model_starlark_pb.FileBuilder{}).
+							SetLabel("@@myrepo+//:foo").Build()),
+				)),
 				e,
 			)
 			require.ErrorContains(t, err, "Path does not exist")
@@ -271,42 +265,36 @@ func TestFileRoot(t *testing.T) {
 				bct.expectGetDirectoryCreationParametersObject(t, e)
 				bct.expectGetDirectoryAccessParametersObject(t, e)
 				e.EXPECT().GetRepoValue(
-					testutil.EqProto(t, model_analysis_pb.Repo_Key_builder{
-						CanonicalRepo: "myrepo+",
-					}.Build()),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_Value {
-					return model_analysis_pb.Repo_Value_builder{
-						RootDirectoryReference: model_filesystem_pb.DirectoryReference_builder{
-							Reference: attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+					eqKey((&model_analysis_pb.Repo_KeyBuilder{}).SetCanonicalRepo("myrepo+")),
+				).Return(testMessageBuilderView[model_analysis_pb.Repo_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_ValueBuilder {
+					return (&model_analysis_pb.Repo_ValueBuilder{}).
+						SetRootDirectoryReference((&model_filesystem_pb.DirectoryReferenceBuilder{}).
+							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
 								return testDirectoryMarshaler(newTestDirectory(&testLeaves{
 									Files: []*testFileNode{
 										{
 											Name:       "bar",
-											Properties: &model_filesystem_pb.FileProperties{},
+											Properties: &model_filesystem_pb.FilePropertiesBuilder{},
 										},
 										{
 											Name:       "foo",
-											Properties: &model_filesystem_pb.FileProperties{},
+											Properties: &model_filesystem_pb.FilePropertiesBuilder{},
 										},
 									},
 								}))
-							})),
-							DirectoriesCount:               0,
-							MaximumSymlinkEscapementLevels: proto.Uint32(0),
-						}.Build(),
-					}.Build()
-				}))
+							})).Build()).
+							SetDirectoriesCount(0).
+							SetMaximumSymlinkEscapementLevels(0).Build())
+				})))
 
 				fileRoot, err := bct.computer.ComputeFileRootValue(
 					ctx,
-					model_core.NewSimpleMessage[model_core.CreatedObjectTree](
-						model_analysis_pb.FileRoot_Key_builder{
-							DirectoryLayout: directoryLayout,
-							File: model_starlark_pb.File_builder{
-								Label: "@@myrepo+//:bar",
-							}.Build(),
-						}.Build(),
-					),
+					testMessageBuilderView[model_analysis_pb.FileRoot_KeyView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](
+						(&model_analysis_pb.FileRoot_KeyBuilder{}).
+							SetDirectoryLayout(directoryLayout).
+							SetFile((&model_starlark_pb.FileBuilder{}).
+								SetLabel("@@myrepo+//:bar").Build()),
+					)),
 					e,
 				)
 				require.NoError(t, err)
@@ -318,23 +306,21 @@ func TestFileRoot(t *testing.T) {
 				// roots, they should be named
 				// "external/${repo}/${file}".
 				fileRoot := run(t, model_analysis_pb.DirectoryLayout_INPUT_ROOT)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"external",
-							singleChildDirectoryContents(
-								"myrepo+",
-								newTestDirectory(&testLeaves{
-									Files: []*testFileNode{
-										{
-											Name:       "bar",
-											Properties: &model_filesystem_pb.FileProperties{},
-										},
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"external",
+						singleChildDirectoryContents(
+							"myrepo+",
+							newTestDirectory(&testLeaves{
+								Files: []*testFileNode{
+									{
+										Name:       "bar",
+										Properties: &model_filesystem_pb.FilePropertiesBuilder{},
 									},
-								}),
-							),
+								},
+							}),
 						),
-					}.Build()
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})
@@ -344,20 +330,18 @@ func TestFileRoot(t *testing.T) {
 				// runfiles directories, they should be
 				// named "${repo}/${file}".
 				fileRoot := run(t, model_analysis_pb.DirectoryLayout_RUNFILES)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"myrepo+",
-							newTestDirectory(&testLeaves{
-								Files: []*testFileNode{
-									{
-										Name:       "bar",
-										Properties: &model_filesystem_pb.FileProperties{},
-									},
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"myrepo+",
+						newTestDirectory(&testLeaves{
+							Files: []*testFileNode{
+								{
+									Name:       "bar",
+									Properties: &model_filesystem_pb.FilePropertiesBuilder{},
 								},
-							}),
-						),
-					}.Build()
+							},
+						}),
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})
@@ -379,19 +363,17 @@ func TestFileRoot(t *testing.T) {
 				bct.expectGetDirectoryCreationParametersObject(t, e)
 				bct.expectGetDirectoryAccessParametersObject(t, e)
 				e.EXPECT().GetRepoValue(
-					testutil.EqProto(t, model_analysis_pb.Repo_Key_builder{
-						CanonicalRepo: "myrepo+",
-					}.Build()),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_Value {
-					return model_analysis_pb.Repo_Value_builder{
-						RootDirectoryReference: model_filesystem_pb.DirectoryReference_builder{
-							Reference: attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+					eqKey((&model_analysis_pb.Repo_KeyBuilder{}).SetCanonicalRepo("myrepo+")),
+				).Return(testMessageBuilderView[model_analysis_pb.Repo_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_ValueBuilder {
+					return (&model_analysis_pb.Repo_ValueBuilder{}).
+						SetRootDirectoryReference((&model_filesystem_pb.DirectoryReferenceBuilder{}).
+							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
 								return testDirectoryMarshaler(withDirectories(newTestDirectory(&testLeaves{
 									Files: []*testFileNode{
-										{Name: "file1", Properties: &model_filesystem_pb.FileProperties{}},
-										{Name: "file2", Properties: &model_filesystem_pb.FileProperties{}},
-										{Name: "file3", Properties: &model_filesystem_pb.FileProperties{}},
-										{Name: "file4", Properties: &model_filesystem_pb.FileProperties{}},
+										{Name: "file1", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+										{Name: "file2", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+										{Name: "file3", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+										{Name: "file4", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
 									},
 								}), directoryNode("dir1", withDirectories(newTestDirectory(&testLeaves{
 									Symlinks: []*testSymlinkNode{
@@ -409,8 +391,8 @@ func TestFileRoot(t *testing.T) {
 								/*
 									directoryNode("other_package", newTestDirectory(&testLeaves{
 												Files: []*testFileNode{
-													{Name: "BUILD.bazel", Properties: &model_filesystem_pb.FileProperties{}},
-													{Name: "foo", Properties: &model_filesystem_pb.FileProperties{}},
+													{Name: "BUILD.bazel", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+													{Name: "foo", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
 												},
 											})),
 								*/)),
@@ -420,43 +402,35 @@ func TestFileRoot(t *testing.T) {
 											{Name: "self", Target: "."},
 										},
 									}))))
-							})),
-							DirectoriesCount:               0,
-							MaximumSymlinkEscapementLevels: proto.Uint32(0),
-						}.Build(),
-					}.Build()
-				}))
+							})).Build()).
+							SetDirectoriesCount(0).
+							SetMaximumSymlinkEscapementLevels(0).Build())
+				})))
 				e.EXPECT().GetRepoValue(
-					testutil.EqProto(t, model_analysis_pb.Repo_Key_builder{
-						CanonicalRepo: "otherrepo+",
-					}.Build()),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_Value {
-					return model_analysis_pb.Repo_Value_builder{
-						RootDirectoryReference: model_filesystem_pb.DirectoryReference_builder{
-							Reference: attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+					eqKey((&model_analysis_pb.Repo_KeyBuilder{}).SetCanonicalRepo("otherrepo+")),
+				).Return(testMessageBuilderView[model_analysis_pb.Repo_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_ValueBuilder {
+					return (&model_analysis_pb.Repo_ValueBuilder{}).
+						SetRootDirectoryReference((&model_filesystem_pb.DirectoryReferenceBuilder{}).
+							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
 								return testDirectoryMarshaler(newTestDirectory(&testLeaves{
 									Files: []*testFileNode{
-										{Name: "file5", Properties: &model_filesystem_pb.FileProperties{}},
-										{Name: "file6", Properties: &model_filesystem_pb.FileProperties{}},
+										{Name: "file5", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+										{Name: "file6", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
 									},
 								}))
-							})),
-							DirectoriesCount:               0,
-							MaximumSymlinkEscapementLevels: proto.Uint32(0),
-						}.Build(),
-					}.Build()
-				}))
+							})).Build()).
+							SetDirectoriesCount(0).
+							SetMaximumSymlinkEscapementLevels(0).Build())
+				})))
 
 				fileRoot, err := bct.computer.ComputeFileRootValue(
 					ctx,
-					model_core.NewSimpleMessage[model_core.CreatedObjectTree](
-						model_analysis_pb.FileRoot_Key_builder{
-							DirectoryLayout: directoryLayout,
-							File: model_starlark_pb.File_builder{
-								Label: "@@myrepo+//:dir1",
-							}.Build(),
-						}.Build(),
-					),
+					testMessageBuilderView[model_analysis_pb.FileRoot_KeyView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](
+						(&model_analysis_pb.FileRoot_KeyBuilder{}).
+							SetDirectoryLayout(directoryLayout).
+							SetFile((&model_starlark_pb.FileBuilder{}).
+								SetLabel("@@myrepo+//:dir1").Build()),
+					)),
 					e,
 				)
 				require.NoError(t, err)
@@ -465,53 +439,14 @@ func TestFileRoot(t *testing.T) {
 
 			t.Run("InputRoot", func(t *testing.T) {
 				fileRoot := run(t, model_analysis_pb.DirectoryLayout_INPUT_ROOT)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"external",
-							withDirectories(newTestDirectory(emptyLeaves), directoryNode("myrepo+", withDirectories(newTestDirectory(&testLeaves{
-								Files: []*testFileNode{
-									{Name: "file1", Properties: &model_filesystem_pb.FileProperties{}},
-									{Name: "file2", Properties: &model_filesystem_pb.FileProperties{}},
-									{Name: "file3", Properties: &model_filesystem_pb.FileProperties{}},
-								},
-							}), directoryNode("dir1", withDirectories(newTestDirectory(&testLeaves{
-								Symlinks: []*testSymlinkNode{
-									{Name: "dir2", Target: "../dir2"},
-									{Name: "file1", Target: "../file1"},
-									{Name: "file5", Target: "../../otherrepo+/file5"},
-								},
-							}), directoryNode("nested", newTestDirectory(&testLeaves{
-								Symlinks: []*testSymlinkNode{
-									{Name: "file3", Target: "../../file3"},
-								},
-							})))),
-								directoryNode("dir2", newTestDirectory(&testLeaves{
-									Symlinks: []*testSymlinkNode{
-										{Name: "file2", Target: "../file2"},
-										{Name: "self", Target: "."},
-									},
-								})))),
-								directoryNode("otherrepo+", newTestDirectory(&testLeaves{
-									Files: []*testFileNode{
-										{Name: "file5", Properties: &model_filesystem_pb.FileProperties{}},
-									},
-								}))),
-						),
-					}.Build()
-				}, fileRoot)
-				fileRoot.Discard()
-			})
-
-			t.Run("Runfiles", func(t *testing.T) {
-				fileRoot := run(t, model_analysis_pb.DirectoryLayout_RUNFILES)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: withDirectories(newTestDirectory(emptyLeaves), directoryNode("myrepo+", withDirectories(newTestDirectory(&testLeaves{
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"external",
+						withDirectories(newTestDirectory(emptyLeaves), directoryNode("myrepo+", withDirectories(newTestDirectory(&testLeaves{
 							Files: []*testFileNode{
-								{Name: "file1", Properties: &model_filesystem_pb.FileProperties{}},
-								{Name: "file2", Properties: &model_filesystem_pb.FileProperties{}},
-								{Name: "file3", Properties: &model_filesystem_pb.FileProperties{}},
+								{Name: "file1", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+								{Name: "file2", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+								{Name: "file3", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
 							},
 						}), directoryNode("dir1", withDirectories(newTestDirectory(&testLeaves{
 							Symlinks: []*testSymlinkNode{
@@ -532,10 +467,45 @@ func TestFileRoot(t *testing.T) {
 							})))),
 							directoryNode("otherrepo+", newTestDirectory(&testLeaves{
 								Files: []*testFileNode{
-									{Name: "file5", Properties: &model_filesystem_pb.FileProperties{}},
+									{Name: "file5", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
 								},
 							}))),
-					}.Build()
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
+				}, fileRoot)
+				fileRoot.Discard()
+			})
+
+			t.Run("Runfiles", func(t *testing.T) {
+				fileRoot := run(t, model_analysis_pb.DirectoryLayout_RUNFILES)
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, withDirectories(newTestDirectory(emptyLeaves), directoryNode("myrepo+", withDirectories(newTestDirectory(&testLeaves{
+						Files: []*testFileNode{
+							{Name: "file1", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+							{Name: "file2", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+							{Name: "file3", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+						},
+					}), directoryNode("dir1", withDirectories(newTestDirectory(&testLeaves{
+						Symlinks: []*testSymlinkNode{
+							{Name: "dir2", Target: "../dir2"},
+							{Name: "file1", Target: "../file1"},
+							{Name: "file5", Target: "../../otherrepo+/file5"},
+						},
+					}), directoryNode("nested", newTestDirectory(&testLeaves{
+						Symlinks: []*testSymlinkNode{
+							{Name: "file3", Target: "../../file3"},
+						},
+					})))),
+						directoryNode("dir2", newTestDirectory(&testLeaves{
+							Symlinks: []*testSymlinkNode{
+								{Name: "file2", Target: "../file2"},
+								{Name: "self", Target: "."},
+							},
+						})))),
+						directoryNode("otherrepo+", newTestDirectory(&testLeaves{
+							Files: []*testFileNode{
+								{Name: "file5", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+							},
+						}))), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})
@@ -556,90 +526,81 @@ func TestFileRoot(t *testing.T) {
 				bct.expectGetDirectoryCreationParametersObject(t, e)
 				bct.expectGetDirectoryAccessParametersObject(t, e)
 				e.EXPECT().GetTargetOutputValue(
-					eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Key {
-						return model_analysis_pb.TargetOutput_Key_builder{
-							Label:               "@@myrepo+//:foo",
-							Variant:             model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-							PackageRelativePath: "foo.o",
-						}.Build()
+					eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_KeyBuilder {
+						return (&model_analysis_pb.TargetOutput_KeyBuilder{}).
+							SetLabel("@@myrepo+//:foo").
+							SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+								SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+							SetPackageRelativePath("foo.o")
 					}),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Value {
-					return model_analysis_pb.TargetOutput_Value_builder{
-						Definition: model_analysis_pb.TargetOutputDefinition_builder{
-							ActionId: []byte{
+				).Return(testMessageBuilderView[model_analysis_pb.TargetOutput_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_ValueBuilder {
+					return (&model_analysis_pb.TargetOutput_ValueBuilder{}).
+						SetDefinition((&model_analysis_pb.TargetOutputDefinitionBuilder{}).
+							SetActionId([]byte{
 								0x7a, 0xb1, 0x08, 0xae, 0x94, 0x2d, 0x7d, 0xab,
 								0x16, 0x25, 0xd8, 0xbd, 0xc6, 0xd8, 0xdf, 0x27,
-							},
-						}.Build(),
-					}.Build()
-				}))
+							}).Build())
+				})))
 				e.EXPECT().GetTargetActionResultValue(
-					eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_Key {
-						return model_analysis_pb.TargetActionResult_Key_builder{
-							Id: model_analysis_pb.TargetActionId_builder{
-								Label:   "@@myrepo+//:foo",
-								Variant: model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-								ActionId: []byte{
+					eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_KeyBuilder {
+						return (&model_analysis_pb.TargetActionResult_KeyBuilder{}).
+							SetId((&model_analysis_pb.TargetActionIdBuilder{}).
+								SetLabel("@@myrepo+//:foo").
+								SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+									SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+								SetActionId([]byte{
 									0x7a, 0xb1, 0x08, 0xae, 0x94, 0x2d, 0x7d, 0xab,
 									0x16, 0x25, 0xd8, 0xbd, 0xc6, 0xd8, 0xdf, 0x27,
-								},
-							}.Build(),
-						}.Build()
+								}).Build())
 					}),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_Value {
-					return model_analysis_pb.TargetActionResult_Value_builder{
-						OutputRoot: singleChildDirectoryContents(
-							"bazel-out",
+				).Return(newBuilderView[model_analysis_pb.TargetActionResult_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.TargetActionResult_ValueBuilder{}, singleChildDirectoryContents(
+						"bazel-out",
+						singleChildDirectoryContents(
+							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
 							singleChildDirectoryContents(
-								"Cg6Kx80o8BPYmGdgWYfRZvbKyWojQ7snQzHOx70XAwRPAAAAAAAAAA.",
+								"bin",
 								singleChildDirectoryContents(
-									"bin",
-									singleChildDirectoryContents(
-										"external", singleChildDirectoryContents(
-											"myrepo+",
-											newTestDirectory(&testLeaves{
-												Files: []*testFileNode{
-													{
-														Name:       "foo.d",
-														Properties: &model_filesystem_pb.FileProperties{},
-													},
-													{
-														Name: "foo.o",
-														Properties: model_filesystem_pb.FileProperties_builder{
-															Contents: model_filesystem_pb.FileContents_builder{
-																ChunkReference: proto.ValueOrDefault(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-																	return model_format.Raw{}.NewMarshaler([]byte("File contents go here"))
-																}))),
-																TotalSizeBytes: 21,
-																Utf8Stat:       1,
-															}.Build(),
-														}.Build(),
-													},
+									"external", singleChildDirectoryContents(
+										"myrepo+",
+										newTestDirectory(&testLeaves{
+											Files: []*testFileNode{
+												{
+													Name:       "foo.d",
+													Properties: &model_filesystem_pb.FilePropertiesBuilder{},
 												},
-											}),
-										),
+												{
+													Name: "foo.o",
+													Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
+														SetContents((&model_filesystem_pb.FileContentsBuilder{}).
+															SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+																return model_format.Raw{}.NewMarshaler([]byte("File contents go here"))
+															})).Build()).
+															SetTotalSizeBytes(21).
+															SetUtf8Stat(1).Build()),
+												},
+											},
+										}),
 									),
 								),
 							),
 						),
-					}.Build()
+					), (*model_analysis_pb.TargetActionResult_ValueBuilder).AddOutputRoot)
 				}))
 
 				fileRoot, err := bct.computer.ComputeFileRootValue(
 					ctx,
-					newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Key {
-						return model_analysis_pb.FileRoot_Key_builder{
-							DirectoryLayout: directoryLayout,
-							File: model_starlark_pb.File_builder{
-								Label: "@@myrepo+//:foo.o",
-								Owner: model_starlark_pb.File_Owner_builder{
-									Variant:    model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-									TargetName: "foo",
-									Type:       model_starlark_pb.File_Owner_FILE,
-								}.Build(),
-							}.Build(),
-						}.Build()
-					}),
+					testMessageBuilderView[model_analysis_pb.FileRoot_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_KeyBuilder {
+						return (&model_analysis_pb.FileRoot_KeyBuilder{}).
+							SetDirectoryLayout(directoryLayout).
+							SetFile((&model_starlark_pb.FileBuilder{}).
+								SetLabel("@@myrepo+//:foo.o").
+								SetOwner((&model_starlark_pb.File_OwnerBuilder{}).
+									SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+										SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+									SetTargetName("foo").
+									SetType(model_starlark_pb.File_Owner_FILE).Build()).Build())
+					})),
 					e,
 				)
 				require.NoError(t, err)
@@ -648,66 +609,58 @@ func TestFileRoot(t *testing.T) {
 
 			t.Run("InputRoot", func(t *testing.T) {
 				fileRoot := run(t, model_analysis_pb.DirectoryLayout_INPUT_ROOT)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"bazel-out",
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"bazel-out",
+						singleChildDirectoryContents(
+							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
 							singleChildDirectoryContents(
-								"Cg6Kx80o8BPYmGdgWYfRZvbKyWojQ7snQzHOx70XAwRPAAAAAAAAAA.",
+								"bin",
 								singleChildDirectoryContents(
-									"bin",
+									"external",
 									singleChildDirectoryContents(
-										"external",
-										singleChildDirectoryContents(
-											"myrepo+",
-											newTestDirectory(&testLeaves{
-												Files: []*testFileNode{{
-													Name: "foo.o",
-													Properties: model_filesystem_pb.FileProperties_builder{
-														Contents: model_filesystem_pb.FileContents_builder{
-															ChunkReference: proto.ValueOrDefault(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-																return model_format.Raw{}.NewMarshaler([]byte("File contents go here"))
-															}))),
-															TotalSizeBytes: 21,
-															Utf8Stat:       1,
-														}.Build(),
-													}.Build(),
-												}},
-											}),
-										),
+										"myrepo+",
+										newTestDirectory(&testLeaves{
+											Files: []*testFileNode{{
+												Name: "foo.o",
+												Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
+													SetContents((&model_filesystem_pb.FileContentsBuilder{}).
+														SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+															return model_format.Raw{}.NewMarshaler([]byte("File contents go here"))
+														})).Build()).
+														SetTotalSizeBytes(21).
+														SetUtf8Stat(1).Build()),
+											}},
+										}),
 									),
 								),
 							),
 						),
-					}.Build()
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})
 
 			t.Run("Runfiles", func(t *testing.T) {
 				fileRoot := run(t, model_analysis_pb.DirectoryLayout_RUNFILES)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"myrepo+",
-							newTestDirectory(&testLeaves{
-								Files: []*testFileNode{
-									{
-										Name: "foo.o",
-										Properties: model_filesystem_pb.FileProperties_builder{
-											Contents: model_filesystem_pb.FileContents_builder{
-												ChunkReference: proto.ValueOrDefault(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-													return model_format.Raw{}.NewMarshaler([]byte("File contents go here"))
-												}))),
-												TotalSizeBytes: 21,
-												Utf8Stat:       1,
-											}.Build(),
-										}.Build(),
-									},
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"myrepo+",
+						newTestDirectory(&testLeaves{
+							Files: []*testFileNode{
+								{
+									Name: "foo.o",
+									Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
+										SetContents((&model_filesystem_pb.FileContentsBuilder{}).
+											SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+												return model_format.Raw{}.NewMarshaler([]byte("File contents go here"))
+											})).Build()).
+											SetTotalSizeBytes(21).
+											SetUtf8Stat(1).Build()),
 								},
-							}),
-						),
-					}.Build()
+							},
+						}),
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})
@@ -724,87 +677,80 @@ func TestFileRoot(t *testing.T) {
 				bct.expectGetDirectoryCreationParametersObject(t, e)
 				bct.expectGetDirectoryAccessParametersObject(t, e)
 				e.EXPECT().GetTargetOutputValue(
-					eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Key {
-						return model_analysis_pb.TargetOutput_Key_builder{
-							Label:               "@@myrepo+//:generate_dir",
-							Variant:             model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-							PackageRelativePath: "mydir",
-						}.Build()
+					eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_KeyBuilder {
+						return (&model_analysis_pb.TargetOutput_KeyBuilder{}).
+							SetLabel("@@myrepo+//:generate_dir").
+							SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+								SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+							SetPackageRelativePath("mydir")
 					}),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Value {
-					return model_analysis_pb.TargetOutput_Value_builder{
-						Definition: model_analysis_pb.TargetOutputDefinition_builder{
-							ActionId: []byte{
+				).Return(testMessageBuilderView[model_analysis_pb.TargetOutput_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_ValueBuilder {
+					return (&model_analysis_pb.TargetOutput_ValueBuilder{}).
+						SetDefinition((&model_analysis_pb.TargetOutputDefinitionBuilder{}).
+							SetActionId([]byte{
 								0x50, 0x6f, 0x44, 0xb5, 0x80, 0xf9, 0xc0, 0xcc,
 								0x53, 0xd4, 0x08, 0xe0, 0x6a, 0x32, 0xde, 0x87,
-							},
-						}.Build(),
-					}.Build()
-				}))
+							}).Build())
+				})))
 				e.EXPECT().GetTargetActionResultValue(
-					eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_Key {
-						return model_analysis_pb.TargetActionResult_Key_builder{
-							Id: model_analysis_pb.TargetActionId_builder{
-								Label:   "@@myrepo+//:generate_dir",
-								Variant: model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-								ActionId: []byte{
+					eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_KeyBuilder {
+						return (&model_analysis_pb.TargetActionResult_KeyBuilder{}).
+							SetId((&model_analysis_pb.TargetActionIdBuilder{}).
+								SetLabel("@@myrepo+//:generate_dir").
+								SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+									SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+								SetActionId([]byte{
 									0x50, 0x6f, 0x44, 0xb5, 0x80, 0xf9, 0xc0, 0xcc,
 									0x53, 0xd4, 0x08, 0xe0, 0x6a, 0x32, 0xde, 0x87,
-								},
-							}.Build(),
-						}.Build()
+								}).Build())
 					}),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_Value {
-					return model_analysis_pb.TargetActionResult_Value_builder{
-						OutputRoot: singleChildDirectoryContents(
-							"bazel-out",
+				).Return(newBuilderView[model_analysis_pb.TargetActionResult_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.TargetActionResult_ValueBuilder{}, singleChildDirectoryContents(
+						"bazel-out",
+						singleChildDirectoryContents(
+							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
 							singleChildDirectoryContents(
-								"Cg6Kx80o8BPYmGdgWYfRZvbKyWojQ7snQzHOx70XAwRPAAAAAAAAAA.",
+								"bin",
 								singleChildDirectoryContents(
-									"bin",
-									singleChildDirectoryContents(
-										"external", singleChildDirectoryContents(
-											"myrepo+",
-											withDirectories(newTestDirectory(&testLeaves{
+									"external", singleChildDirectoryContents(
+										"myrepo+",
+										withDirectories(newTestDirectory(&testLeaves{
+											Files: []*testFileNode{
+												{
+													Name:       "unrelated_file",
+													Properties: &model_filesystem_pb.FilePropertiesBuilder{},
+												},
+											},
+										}), directoryNode(
+											"mydir", newTestDirectory(&testLeaves{
 												Files: []*testFileNode{
 													{
-														Name:       "unrelated_file",
-														Properties: &model_filesystem_pb.FileProperties{},
+														Name:       "myfile",
+														Properties: &model_filesystem_pb.FilePropertiesBuilder{},
 													},
 												},
-											}), directoryNode(
-												"mydir", newTestDirectory(&testLeaves{
-													Files: []*testFileNode{
-														{
-															Name:       "myfile",
-															Properties: &model_filesystem_pb.FileProperties{},
-														},
-													},
-												}),
-											)),
-										),
+											}),
+										)),
 									),
 								),
 							),
 						),
-					}.Build()
+					), (*model_analysis_pb.TargetActionResult_ValueBuilder).AddOutputRoot)
 				}))
 
 				fileRoot, err := bct.computer.ComputeFileRootValue(
 					ctx,
-					newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Key {
-						return model_analysis_pb.FileRoot_Key_builder{
-							DirectoryLayout: directoryLayout,
-							File: model_starlark_pb.File_builder{
-								Label: "@@myrepo+//:mydir",
-								Owner: model_starlark_pb.File_Owner_builder{
-									Variant:    model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-									TargetName: "generate_dir",
-									Type:       model_starlark_pb.File_Owner_DIRECTORY,
-								}.Build(),
-							}.Build(),
-						}.Build()
-					}),
+					testMessageBuilderView[model_analysis_pb.FileRoot_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_KeyBuilder {
+						return (&model_analysis_pb.FileRoot_KeyBuilder{}).
+							SetDirectoryLayout(directoryLayout).
+							SetFile((&model_starlark_pb.FileBuilder{}).
+								SetLabel("@@myrepo+//:mydir").
+								SetOwner((&model_starlark_pb.File_OwnerBuilder{}).
+									SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+										SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+									SetTargetName("generate_dir").
+									SetType(model_starlark_pb.File_Owner_DIRECTORY).Build()).Build())
+					})),
 					e,
 				)
 				require.NoError(t, err)
@@ -813,56 +759,52 @@ func TestFileRoot(t *testing.T) {
 
 			t.Run("InputRoot", func(t *testing.T) {
 				fileRoot := run(t, model_analysis_pb.DirectoryLayout_INPUT_ROOT)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"bazel-out",
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"bazel-out",
+						singleChildDirectoryContents(
+							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
 							singleChildDirectoryContents(
-								"Cg6Kx80o8BPYmGdgWYfRZvbKyWojQ7snQzHOx70XAwRPAAAAAAAAAA.",
+								"bin",
 								singleChildDirectoryContents(
-									"bin",
+									"external",
 									singleChildDirectoryContents(
-										"external",
+										"myrepo+",
 										singleChildDirectoryContents(
-											"myrepo+",
-											singleChildDirectoryContents(
-												"mydir",
-												newTestDirectory(&testLeaves{
-													Files: []*testFileNode{{
-														Name:       "myfile",
-														Properties: &model_filesystem_pb.FileProperties{},
-													}},
-												}),
-											),
+											"mydir",
+											newTestDirectory(&testLeaves{
+												Files: []*testFileNode{{
+													Name:       "myfile",
+													Properties: &model_filesystem_pb.FilePropertiesBuilder{},
+												}},
+											}),
 										),
 									),
 								),
 							),
 						),
-					}.Build()
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})
 
 			t.Run("Runfiles", func(t *testing.T) {
 				fileRoot := run(t, model_analysis_pb.DirectoryLayout_RUNFILES)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"myrepo+",
-							singleChildDirectoryContents(
-								"mydir",
-								newTestDirectory(&testLeaves{
-									Files: []*testFileNode{
-										{
-											Name:       "myfile",
-											Properties: &model_filesystem_pb.FileProperties{},
-										},
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"myrepo+",
+						singleChildDirectoryContents(
+							"mydir",
+							newTestDirectory(&testLeaves{
+								Files: []*testFileNode{
+									{
+										Name:       "myfile",
+										Properties: &model_filesystem_pb.FilePropertiesBuilder{},
 									},
-								}),
-							),
+								},
+							}),
 						),
-					}.Build()
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})
@@ -879,81 +821,74 @@ func TestFileRoot(t *testing.T) {
 				bct.expectGetDirectoryCreationParametersObject(t, e)
 				bct.expectGetDirectoryAccessParametersObject(t, e)
 				e.EXPECT().GetTargetOutputValue(
-					eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Key {
-						return model_analysis_pb.TargetOutput_Key_builder{
-							Label:               "@@myrepo+//:foo",
-							Variant:             model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-							PackageRelativePath: "bar",
-						}.Build()
+					eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_KeyBuilder {
+						return (&model_analysis_pb.TargetOutput_KeyBuilder{}).
+							SetLabel("@@myrepo+//:foo").
+							SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+								SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+							SetPackageRelativePath("bar")
 					}),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Value {
-					return model_analysis_pb.TargetOutput_Value_builder{
-						Definition: model_analysis_pb.TargetOutputDefinition_builder{
-							ActionId: []byte{
+				).Return(testMessageBuilderView[model_analysis_pb.TargetOutput_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_ValueBuilder {
+					return (&model_analysis_pb.TargetOutput_ValueBuilder{}).
+						SetDefinition((&model_analysis_pb.TargetOutputDefinitionBuilder{}).
+							SetActionId([]byte{
 								0xbd, 0x2a, 0x68, 0x4f, 0x61, 0xf0, 0xa6, 0xd3,
 								0x86, 0xae, 0xf0, 0x7a, 0xb1, 0x05, 0x6c, 0x61,
-							},
-						}.Build(),
-					}.Build()
-				}))
+							}).Build())
+				})))
 				e.EXPECT().GetTargetActionResultValue(
-					eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_Key {
-						return model_analysis_pb.TargetActionResult_Key_builder{
-							Id: model_analysis_pb.TargetActionId_builder{
-								Label:   "@@myrepo+//:foo",
-								Variant: model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-								ActionId: []byte{
+					eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_KeyBuilder {
+						return (&model_analysis_pb.TargetActionResult_KeyBuilder{}).
+							SetId((&model_analysis_pb.TargetActionIdBuilder{}).
+								SetLabel("@@myrepo+//:foo").
+								SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+									SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+								SetActionId([]byte{
 									0xbd, 0x2a, 0x68, 0x4f, 0x61, 0xf0, 0xa6, 0xd3,
 									0x86, 0xae, 0xf0, 0x7a, 0xb1, 0x05, 0x6c, 0x61,
-								},
-							}.Build(),
-						}.Build()
+								}).Build())
 					}),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_Value {
-					return model_analysis_pb.TargetActionResult_Value_builder{
-						OutputRoot: singleChildDirectoryContents(
-							"bazel-out",
+				).Return(newBuilderView[model_analysis_pb.TargetActionResult_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.TargetActionResult_ValueBuilder{}, singleChildDirectoryContents(
+						"bazel-out",
+						singleChildDirectoryContents(
+							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
 							singleChildDirectoryContents(
-								"Cg6Kx80o8BPYmGdgWYfRZvbKyWojQ7snQzHOx70XAwRPAAAAAAAAAA.",
+								"bin",
 								singleChildDirectoryContents(
-									"bin",
-									singleChildDirectoryContents(
-										"external", singleChildDirectoryContents(
-											"myrepo+",
-											newTestDirectory(&testLeaves{
-												Files: []*testFileNode{{
-													Name:       "qux",
-													Properties: &model_filesystem_pb.FileProperties{},
-												}},
-												Symlinks: []*testSymlinkNode{
-													{Name: "bar", Target: "baz"},
-													{Name: "baz", Target: "qux"},
-													{Name: "unrelated", Target: "qux"},
-												},
-											}),
-										),
+									"external", singleChildDirectoryContents(
+										"myrepo+",
+										newTestDirectory(&testLeaves{
+											Files: []*testFileNode{{
+												Name:       "qux",
+												Properties: &model_filesystem_pb.FilePropertiesBuilder{},
+											}},
+											Symlinks: []*testSymlinkNode{
+												{Name: "bar", Target: "baz"},
+												{Name: "baz", Target: "qux"},
+												{Name: "unrelated", Target: "qux"},
+											},
+										}),
 									),
 								),
 							),
 						),
-					}.Build()
+					), (*model_analysis_pb.TargetActionResult_ValueBuilder).AddOutputRoot)
 				}))
 
 				fileRoot, err := bct.computer.ComputeFileRootValue(
 					ctx,
-					newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Key {
-						return model_analysis_pb.FileRoot_Key_builder{
-							DirectoryLayout: directoryLayout,
-							File: model_starlark_pb.File_builder{
-								Label: "@@myrepo+//:bar",
-								Owner: model_starlark_pb.File_Owner_builder{
-									Variant:    model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-									TargetName: "foo",
-									Type:       model_starlark_pb.File_Owner_FILE,
-								}.Build(),
-							}.Build(),
-						}.Build()
-					}),
+					testMessageBuilderView[model_analysis_pb.FileRoot_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_KeyBuilder {
+						return (&model_analysis_pb.FileRoot_KeyBuilder{}).
+							SetDirectoryLayout(directoryLayout).
+							SetFile((&model_starlark_pb.FileBuilder{}).
+								SetLabel("@@myrepo+//:bar").
+								SetOwner((&model_starlark_pb.File_OwnerBuilder{}).
+									SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+										SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+									SetTargetName("foo").
+									SetType(model_starlark_pb.File_Owner_FILE).Build()).Build())
+					})),
 					e,
 				)
 				require.NoError(t, err)
@@ -962,56 +897,52 @@ func TestFileRoot(t *testing.T) {
 
 			t.Run("InputRoot", func(t *testing.T) {
 				fileRoot := run(t, model_analysis_pb.DirectoryLayout_INPUT_ROOT)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"bazel-out",
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"bazel-out",
+						singleChildDirectoryContents(
+							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
 							singleChildDirectoryContents(
-								"Cg6Kx80o8BPYmGdgWYfRZvbKyWojQ7snQzHOx70XAwRPAAAAAAAAAA.",
+								"bin",
 								singleChildDirectoryContents(
-									"bin",
+									"external",
 									singleChildDirectoryContents(
-										"external",
-										singleChildDirectoryContents(
-											"myrepo+",
-											newTestDirectory(&testLeaves{
-												Files: []*testFileNode{{
-													Name:       "qux",
-													Properties: &model_filesystem_pb.FileProperties{},
-												}},
-												Symlinks: []*testSymlinkNode{
-													{Name: "bar", Target: "baz"},
-													{Name: "baz", Target: "qux"},
-												},
-											}),
-										),
+										"myrepo+",
+										newTestDirectory(&testLeaves{
+											Files: []*testFileNode{{
+												Name:       "qux",
+												Properties: &model_filesystem_pb.FilePropertiesBuilder{},
+											}},
+											Symlinks: []*testSymlinkNode{
+												{Name: "bar", Target: "baz"},
+												{Name: "baz", Target: "qux"},
+											},
+										}),
 									),
 								),
 							),
 						),
-					}.Build()
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})
 
 			t.Run("Runfiles", func(t *testing.T) {
 				fileRoot := run(t, model_analysis_pb.DirectoryLayout_RUNFILES)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"myrepo+",
-							newTestDirectory(&testLeaves{
-								Files: []*testFileNode{{
-									Name:       "qux",
-									Properties: &model_filesystem_pb.FileProperties{},
-								}},
-								Symlinks: []*testSymlinkNode{
-									{Name: "bar", Target: "baz"},
-									{Name: "baz", Target: "qux"},
-								},
-							}),
-						),
-					}.Build()
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"myrepo+",
+						newTestDirectory(&testLeaves{
+							Files: []*testFileNode{{
+								Name:       "qux",
+								Properties: &model_filesystem_pb.FilePropertiesBuilder{},
+							}},
+							Symlinks: []*testSymlinkNode{
+								{Name: "bar", Target: "baz"},
+								{Name: "baz", Target: "qux"},
+							},
+						}),
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})
@@ -1030,81 +961,75 @@ func TestFileRoot(t *testing.T) {
 				bct.expectGetDirectoryCreationParametersObject(t, e)
 				bct.expectGetDirectoryAccessParametersObject(t, e)
 				e.EXPECT().GetTargetOutputValue(
-					eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Key {
-						return model_analysis_pb.TargetOutput_Key_builder{
-							Label:               "@@myrepo+//:foo",
-							Variant:             model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-							PackageRelativePath: "bar",
-						}.Build()
+					eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_KeyBuilder {
+						return (&model_analysis_pb.TargetOutput_KeyBuilder{}).
+							SetLabel("@@myrepo+//:foo").
+							SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+								SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+							SetPackageRelativePath("bar")
 					}),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Value {
-					return model_analysis_pb.TargetOutput_Value_builder{
-						Definition: model_analysis_pb.TargetOutputDefinition_builder{
-							ActionId: []byte{
+				).Return(testMessageBuilderView[model_analysis_pb.TargetOutput_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_ValueBuilder {
+					return (&model_analysis_pb.TargetOutput_ValueBuilder{}).
+						SetDefinition((&model_analysis_pb.TargetOutputDefinitionBuilder{}).
+							SetActionId([]byte{
 								0xbd, 0x2a, 0x68, 0x4f, 0x61, 0xf0, 0xa6, 0xd3,
 								0x86, 0xae, 0xf0, 0x7a, 0xb1, 0x05, 0x6c, 0x61,
-							},
-						}.Build(),
-					}.Build()
-				}))
+							}).Build())
+				})))
 				e.EXPECT().GetTargetActionResultValue(
-					eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_Key {
-						return model_analysis_pb.TargetActionResult_Key_builder{
-							Id: model_analysis_pb.TargetActionId_builder{
-								Label:   "@@myrepo+//:foo",
-								Variant: model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-								ActionId: []byte{
+					eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_KeyBuilder {
+						return (&model_analysis_pb.TargetActionResult_KeyBuilder{}).
+							SetId((&model_analysis_pb.TargetActionIdBuilder{}).
+								SetLabel("@@myrepo+//:foo").
+								SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+									SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+								SetActionId([]byte{
 									0xbd, 0x2a, 0x68, 0x4f, 0x61, 0xf0, 0xa6, 0xd3,
 									0x86, 0xae, 0xf0, 0x7a, 0xb1, 0x05, 0x6c, 0x61,
-								},
-							}.Build(),
-						}.Build()
+								}).Build())
 					}),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_Value {
-					return model_analysis_pb.TargetActionResult_Value_builder{
-						OutputRoot: singleChildDirectoryContents(
-							"bazel-out",
+				).Return(newBuilderView[model_analysis_pb.TargetActionResult_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.TargetActionResult_ValueBuilder{}, singleChildDirectoryContents(
+						"bazel-out",
+						singleChildDirectoryContents(
+							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
 							singleChildDirectoryContents(
-								"Cg6Kx80o8BPYmGdgWYfRZvbKyWojQ7snQzHOx70XAwRPAAAAAAAAAA.",
+								"bin",
 								singleChildDirectoryContents(
-									"bin",
-									singleChildDirectoryContents(
-										"external", singleChildDirectoryContents(
-											"myrepo+",
-											newTestDirectory(&testLeaves{
-												Symlinks: []*testSymlinkNode{
-													{Name: "bar", Target: "baz"},
-													{Name: "baz", Target: "qux"},
-												},
-											}),
-										),
+									"external", singleChildDirectoryContents(
+										"myrepo+",
+										newTestDirectory(&testLeaves{
+											Symlinks: []*testSymlinkNode{
+												{Name: "bar", Target: "baz"},
+												{Name: "baz", Target: "qux"},
+											},
+										}),
 									),
 								),
 							),
 						),
-					}.Build()
+					), (*model_analysis_pb.TargetActionResult_ValueBuilder).AddOutputRoot)
 				}))
 				e.EXPECT().GetTargetActionInputRootValue(
-					eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionInputRoot_Key {
-						return model_analysis_pb.TargetActionInputRoot_Key_builder{
-							Id: model_analysis_pb.TargetActionId_builder{
-								Label:   "@@myrepo+//:foo",
-								Variant: model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-								ActionId: []byte{
+					eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionInputRoot_KeyBuilder {
+						return (&model_analysis_pb.TargetActionInputRoot_KeyBuilder{}).
+							SetId((&model_analysis_pb.TargetActionIdBuilder{}).
+								SetLabel("@@myrepo+//:foo").
+								SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+									SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+								SetActionId([]byte{
 									0xbd, 0x2a, 0x68, 0x4f, 0x61, 0xf0, 0xa6, 0xd3,
 									0x86, 0xae, 0xf0, 0x7a, 0xb1, 0x05, 0x6c, 0x61,
-								},
-							}.Build(),
-						}.Build()
+								}).Build())
 					}),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionInputRoot_Value {
-					return model_analysis_pb.TargetActionInputRoot_Value_builder{
-						InputRootReference: model_filesystem_pb.DirectoryReference_builder{
-							Reference: attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+				).Return(testMessageBuilderView[model_analysis_pb.TargetActionInputRoot_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionInputRoot_ValueBuilder {
+					return (&model_analysis_pb.TargetActionInputRoot_ValueBuilder{}).
+						SetInputRootReference((&model_filesystem_pb.DirectoryReferenceBuilder{}).
+							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
 								return testDirectoryMarshaler(singleChildDirectoryContents(
 									"bazel-out",
 									singleChildDirectoryContents(
-										"Cg6Kx80o8BPYmGdgWYfRZvbKyWojQ7snQzHOx70XAwRPAAAAAAAAAA.",
+										"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
 										singleChildDirectoryContents(
 											"bin",
 											singleChildDirectoryContents(
@@ -1113,7 +1038,7 @@ func TestFileRoot(t *testing.T) {
 													newTestDirectory(&testLeaves{
 														Files: []*testFileNode{{
 															Name:       "quux",
-															Properties: &model_filesystem_pb.FileProperties{},
+															Properties: &model_filesystem_pb.FilePropertiesBuilder{},
 														}},
 														Symlinks: []*testSymlinkNode{
 															{Name: "qux", Target: "quux"},
@@ -1124,28 +1049,24 @@ func TestFileRoot(t *testing.T) {
 										),
 									),
 								))
-							})),
-							DirectoriesCount:               1,
-							MaximumSymlinkEscapementLevels: proto.Uint32(0),
-						}.Build(),
-					}.Build()
-				}))
+							})).Build()).
+							SetDirectoriesCount(1).
+							SetMaximumSymlinkEscapementLevels(0).Build())
+				})))
 
 				fileRoot, err := bct.computer.ComputeFileRootValue(
 					ctx,
-					newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Key {
-						return model_analysis_pb.FileRoot_Key_builder{
-							DirectoryLayout: directoryLayout,
-							File: model_starlark_pb.File_builder{
-								Label: "@@myrepo+//:bar",
-								Owner: model_starlark_pb.File_Owner_builder{
-									Variant:    model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-									TargetName: "foo",
-									Type:       model_starlark_pb.File_Owner_FILE,
-								}.Build(),
-							}.Build(),
-						}.Build()
-					}),
+					testMessageBuilderView[model_analysis_pb.FileRoot_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_KeyBuilder {
+						return (&model_analysis_pb.FileRoot_KeyBuilder{}).
+							SetDirectoryLayout(directoryLayout).
+							SetFile((&model_starlark_pb.FileBuilder{}).
+								SetLabel("@@myrepo+//:bar").
+								SetOwner((&model_starlark_pb.File_OwnerBuilder{}).
+									SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+										SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+									SetTargetName("foo").
+									SetType(model_starlark_pb.File_Owner_FILE).Build()).Build())
+					})),
 					e,
 				)
 				require.NoError(t, err)
@@ -1154,58 +1075,54 @@ func TestFileRoot(t *testing.T) {
 
 			t.Run("InputRoot", func(t *testing.T) {
 				fileRoot := run(t, model_analysis_pb.DirectoryLayout_INPUT_ROOT)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"bazel-out",
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"bazel-out",
+						singleChildDirectoryContents(
+							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
 							singleChildDirectoryContents(
-								"Cg6Kx80o8BPYmGdgWYfRZvbKyWojQ7snQzHOx70XAwRPAAAAAAAAAA.",
+								"bin",
 								singleChildDirectoryContents(
-									"bin",
+									"external",
 									singleChildDirectoryContents(
-										"external",
-										singleChildDirectoryContents(
-											"myrepo+",
-											newTestDirectory(&testLeaves{
-												Files: []*testFileNode{{
-													Name:       "quux",
-													Properties: &model_filesystem_pb.FileProperties{},
-												}},
-												Symlinks: []*testSymlinkNode{
-													{Name: "bar", Target: "baz"},
-													{Name: "baz", Target: "qux"},
-													{Name: "qux", Target: "quux"},
-												},
-											}),
-										),
+										"myrepo+",
+										newTestDirectory(&testLeaves{
+											Files: []*testFileNode{{
+												Name:       "quux",
+												Properties: &model_filesystem_pb.FilePropertiesBuilder{},
+											}},
+											Symlinks: []*testSymlinkNode{
+												{Name: "bar", Target: "baz"},
+												{Name: "baz", Target: "qux"},
+												{Name: "qux", Target: "quux"},
+											},
+										}),
 									),
 								),
 							),
 						),
-					}.Build()
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})
 
 			t.Run("Runfiles", func(t *testing.T) {
 				fileRoot := run(t, model_analysis_pb.DirectoryLayout_RUNFILES)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"myrepo+",
-							newTestDirectory(&testLeaves{
-								Files: []*testFileNode{{
-									Name:       "quux",
-									Properties: &model_filesystem_pb.FileProperties{},
-								}},
-								Symlinks: []*testSymlinkNode{
-									{Name: "bar", Target: "baz"},
-									{Name: "baz", Target: "qux"},
-									{Name: "qux", Target: "quux"},
-								},
-							}),
-						),
-					}.Build()
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"myrepo+",
+						newTestDirectory(&testLeaves{
+							Files: []*testFileNode{{
+								Name:       "quux",
+								Properties: &model_filesystem_pb.FilePropertiesBuilder{},
+							}},
+							Symlinks: []*testSymlinkNode{
+								{Name: "bar", Target: "baz"},
+								{Name: "baz", Target: "qux"},
+								{Name: "qux", Target: "quux"},
+							},
+						}),
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})
@@ -1223,93 +1140,86 @@ func TestFileRoot(t *testing.T) {
 				bct.expectGetDirectoryCreationParametersObject(t, e)
 				bct.expectGetDirectoryAccessParametersObject(t, e)
 				e.EXPECT().GetTargetOutputValue(
-					eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Key {
-						return model_analysis_pb.TargetOutput_Key_builder{
-							Label:               "@@myrepo+//:foo",
-							Variant:             model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-							PackageRelativePath: "dir1",
-						}.Build()
+					eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_KeyBuilder {
+						return (&model_analysis_pb.TargetOutput_KeyBuilder{}).
+							SetLabel("@@myrepo+//:foo").
+							SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+								SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+							SetPackageRelativePath("dir1")
 					}),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Value {
-					return model_analysis_pb.TargetOutput_Value_builder{
-						Definition: model_analysis_pb.TargetOutputDefinition_builder{
-							ActionId: []byte{
+				).Return(testMessageBuilderView[model_analysis_pb.TargetOutput_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_ValueBuilder {
+					return (&model_analysis_pb.TargetOutput_ValueBuilder{}).
+						SetDefinition((&model_analysis_pb.TargetOutputDefinitionBuilder{}).
+							SetActionId([]byte{
 								0xe6, 0x95, 0x9c, 0xa9, 0xe5, 0x33, 0x68, 0xff,
 								0x95, 0xbd, 0x21, 0x56, 0xdb, 0xcc, 0xfd, 0x9a,
-							},
-						}.Build(),
-					}.Build()
-				}))
+							}).Build())
+				})))
 				e.EXPECT().GetTargetActionResultValue(
-					eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_Key {
-						return model_analysis_pb.TargetActionResult_Key_builder{
-							Id: model_analysis_pb.TargetActionId_builder{
-								Label:   "@@myrepo+//:foo",
-								Variant: model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-								ActionId: []byte{
+					eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_KeyBuilder {
+						return (&model_analysis_pb.TargetActionResult_KeyBuilder{}).
+							SetId((&model_analysis_pb.TargetActionIdBuilder{}).
+								SetLabel("@@myrepo+//:foo").
+								SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+									SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+								SetActionId([]byte{
 									0xe6, 0x95, 0x9c, 0xa9, 0xe5, 0x33, 0x68, 0xff,
 									0x95, 0xbd, 0x21, 0x56, 0xdb, 0xcc, 0xfd, 0x9a,
-								},
-							}.Build(),
-						}.Build()
+								}).Build())
 					}),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_Value {
-					return model_analysis_pb.TargetActionResult_Value_builder{
-						OutputRoot: singleChildDirectoryContents(
-							"bazel-out",
+				).Return(newBuilderView[model_analysis_pb.TargetActionResult_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionResult_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.TargetActionResult_ValueBuilder{}, singleChildDirectoryContents(
+						"bazel-out",
+						singleChildDirectoryContents(
+							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
 							singleChildDirectoryContents(
-								"Cg6Kx80o8BPYmGdgWYfRZvbKyWojQ7snQzHOx70XAwRPAAAAAAAAAA.",
+								"bin",
 								singleChildDirectoryContents(
-									"bin",
-									singleChildDirectoryContents(
-										"external", singleChildDirectoryContents(
-											"myrepo+",
-											withDirectories(newTestDirectory(&testLeaves{
-												Files: []*testFileNode{
-													{Name: "file1", Properties: &model_filesystem_pb.FileProperties{}},
-													{Name: "file2", Properties: &model_filesystem_pb.FileProperties{}},
-													{Name: "file3", Properties: &model_filesystem_pb.FileProperties{}},
-													{Name: "file4", Properties: &model_filesystem_pb.FileProperties{}},
-												},
-											}), directoryNode("dir1", withDirectories(newTestDirectory(&testLeaves{
+									"external", singleChildDirectoryContents(
+										"myrepo+",
+										withDirectories(newTestDirectory(&testLeaves{
+											Files: []*testFileNode{
+												{Name: "file1", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+												{Name: "file2", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+												{Name: "file3", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+												{Name: "file4", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+											},
+										}), directoryNode("dir1", withDirectories(newTestDirectory(&testLeaves{
+											Symlinks: []*testSymlinkNode{
+												{Name: "dir2", Target: "../dir2"},
+												{Name: "file1", Target: "../file1"},
+											},
+										}), directoryNode("nested", newTestDirectory(&testLeaves{
+											Symlinks: []*testSymlinkNode{
+												{Name: "file3", Target: "../../file3"},
+											},
+										})))),
+											directoryNode("dir2", newTestDirectory(&testLeaves{
 												Symlinks: []*testSymlinkNode{
-													{Name: "dir2", Target: "../dir2"},
-													{Name: "file1", Target: "../file1"},
+													{Name: "file2", Target: "../file2"},
+													{Name: "self", Target: "."},
 												},
-											}), directoryNode("nested", newTestDirectory(&testLeaves{
-												Symlinks: []*testSymlinkNode{
-													{Name: "file3", Target: "../../file3"},
-												},
-											})))),
-												directoryNode("dir2", newTestDirectory(&testLeaves{
-													Symlinks: []*testSymlinkNode{
-														{Name: "file2", Target: "../file2"},
-														{Name: "self", Target: "."},
-													},
-												}))),
-										),
+											}))),
 									),
 								),
 							),
 						),
-					}.Build()
+					), (*model_analysis_pb.TargetActionResult_ValueBuilder).AddOutputRoot)
 				}))
 
 				fileRoot, err := bct.computer.ComputeFileRootValue(
 					ctx,
-					newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Key {
-						return model_analysis_pb.FileRoot_Key_builder{
-							DirectoryLayout: directoryLayout,
-							File: model_starlark_pb.File_builder{
-								Label: "@@myrepo+//:dir1",
-								Owner: model_starlark_pb.File_Owner_builder{
-									Variant:    model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-									TargetName: "foo",
-									Type:       model_starlark_pb.File_Owner_DIRECTORY,
-								}.Build(),
-							}.Build(),
-						}.Build()
-					}),
+					testMessageBuilderView[model_analysis_pb.FileRoot_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_KeyBuilder {
+						return (&model_analysis_pb.FileRoot_KeyBuilder{}).
+							SetDirectoryLayout(directoryLayout).
+							SetFile((&model_starlark_pb.FileBuilder{}).
+								SetLabel("@@myrepo+//:dir1").
+								SetOwner((&model_starlark_pb.File_OwnerBuilder{}).
+									SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+										SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+									SetTargetName("foo").
+									SetType(model_starlark_pb.File_Owner_DIRECTORY).Build()).Build())
+					})),
 					e,
 				)
 				require.NoError(t, err)
@@ -1318,79 +1228,75 @@ func TestFileRoot(t *testing.T) {
 
 			t.Run("InputRoot", func(t *testing.T) {
 				fileRoot := run(t, model_analysis_pb.DirectoryLayout_INPUT_ROOT)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"bazel-out",
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"bazel-out",
+						singleChildDirectoryContents(
+							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
 							singleChildDirectoryContents(
-								"Cg6Kx80o8BPYmGdgWYfRZvbKyWojQ7snQzHOx70XAwRPAAAAAAAAAA.",
+								"bin",
 								singleChildDirectoryContents(
-									"bin",
-									singleChildDirectoryContents(
-										"external", singleChildDirectoryContents(
-											"myrepo+",
-											withDirectories(newTestDirectory(&testLeaves{
-												Files: []*testFileNode{
-													{Name: "file1", Properties: &model_filesystem_pb.FileProperties{}},
-													{Name: "file2", Properties: &model_filesystem_pb.FileProperties{}},
-													{Name: "file3", Properties: &model_filesystem_pb.FileProperties{}},
-												},
-											}), directoryNode("dir1", withDirectories(newTestDirectory(&testLeaves{
+									"external", singleChildDirectoryContents(
+										"myrepo+",
+										withDirectories(newTestDirectory(&testLeaves{
+											Files: []*testFileNode{
+												{Name: "file1", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+												{Name: "file2", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+												{Name: "file3", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+											},
+										}), directoryNode("dir1", withDirectories(newTestDirectory(&testLeaves{
+											Symlinks: []*testSymlinkNode{
+												{Name: "dir2", Target: "../dir2"},
+												{Name: "file1", Target: "../file1"},
+											},
+										}), directoryNode("nested", newTestDirectory(&testLeaves{
+											Symlinks: []*testSymlinkNode{
+												{Name: "file3", Target: "../../file3"},
+											},
+										})))),
+											directoryNode("dir2", newTestDirectory(&testLeaves{
 												Symlinks: []*testSymlinkNode{
-													{Name: "dir2", Target: "../dir2"},
-													{Name: "file1", Target: "../file1"},
+													{Name: "file2", Target: "../file2"},
+													{Name: "self", Target: "."},
 												},
-											}), directoryNode("nested", newTestDirectory(&testLeaves{
-												Symlinks: []*testSymlinkNode{
-													{Name: "file3", Target: "../../file3"},
-												},
-											})))),
-												directoryNode("dir2", newTestDirectory(&testLeaves{
-													Symlinks: []*testSymlinkNode{
-														{Name: "file2", Target: "../file2"},
-														{Name: "self", Target: "."},
-													},
-												}))),
-										),
+											}))),
 									),
 								),
 							),
 						),
-					}.Build()
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})
 
 			t.Run("Runfiles", func(t *testing.T) {
 				fileRoot := run(t, model_analysis_pb.DirectoryLayout_RUNFILES)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"myrepo+",
-							withDirectories(newTestDirectory(&testLeaves{
-								Files: []*testFileNode{
-									{Name: "file1", Properties: &model_filesystem_pb.FileProperties{}},
-									{Name: "file2", Properties: &model_filesystem_pb.FileProperties{}},
-									{Name: "file3", Properties: &model_filesystem_pb.FileProperties{}},
-								},
-							}), directoryNode("dir1", withDirectories(newTestDirectory(&testLeaves{
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"myrepo+",
+						withDirectories(newTestDirectory(&testLeaves{
+							Files: []*testFileNode{
+								{Name: "file1", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+								{Name: "file2", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+								{Name: "file3", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
+							},
+						}), directoryNode("dir1", withDirectories(newTestDirectory(&testLeaves{
+							Symlinks: []*testSymlinkNode{
+								{Name: "dir2", Target: "../dir2"},
+								{Name: "file1", Target: "../file1"},
+							},
+						}), directoryNode("nested", newTestDirectory(&testLeaves{
+							Symlinks: []*testSymlinkNode{
+								{Name: "file3", Target: "../../file3"},
+							},
+						})))),
+							directoryNode("dir2", newTestDirectory(&testLeaves{
 								Symlinks: []*testSymlinkNode{
-									{Name: "dir2", Target: "../dir2"},
-									{Name: "file1", Target: "../file1"},
+									{Name: "file2", Target: "../file2"},
+									{Name: "self", Target: "."},
 								},
-							}), directoryNode("nested", newTestDirectory(&testLeaves{
-								Symlinks: []*testSymlinkNode{
-									{Name: "file3", Target: "../../file3"},
-								},
-							})))),
-								directoryNode("dir2", newTestDirectory(&testLeaves{
-									Symlinks: []*testSymlinkNode{
-										{Name: "file2", Target: "../file2"},
-										{Name: "self", Target: "."},
-									},
-								}))),
-						),
-					}.Build()
+							}))),
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})
@@ -1421,81 +1327,71 @@ func TestFileRoot(t *testing.T) {
 				bct.expectGetFileCreationParametersObject(t, e)
 				bct.expectGetFileAccessParametersObject(t, e)
 				e.EXPECT().GetTargetOutputValue(
-					eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Key {
-						return model_analysis_pb.TargetOutput_Key_builder{
-							Label:               "@@myrepo+//:generate",
-							Variant:             model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-							PackageRelativePath: "output",
-						}.Build()
+					eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_KeyBuilder {
+						return (&model_analysis_pb.TargetOutput_KeyBuilder{}).
+							SetLabel("@@myrepo+//:generate").
+							SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+								SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+							SetPackageRelativePath("output")
 					}),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Value {
-					return model_analysis_pb.TargetOutput_Value_builder{
-						Definition: model_analysis_pb.TargetOutputDefinition_builder{
-							ExpandTemplate: model_analysis_pb.TargetOutputDefinition_ExpandTemplate_builder{
-								Template: model_starlark_pb.File_builder{
-									Label: "@@myrepo+//:template",
-								}.Build(),
-								IsExecutable: true,
-								Substitutions: []*model_analysis_pb.TargetOutputDefinition_ExpandTemplate_Substitution{
-									model_analysis_pb.TargetOutputDefinition_ExpandTemplate_Substitution_builder{Needle: []byte("{{first_name}}"), Replacement: []byte("Albert")}.Build(),
-									model_analysis_pb.TargetOutputDefinition_ExpandTemplate_Substitution_builder{Needle: []byte("{{last_name}}"), Replacement: []byte("Einstein")}.Build(),
-								},
-							}.Build(),
-						}.Build(),
-					}.Build()
-				}))
+				).Return(testMessageBuilderView[model_analysis_pb.TargetOutput_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_ValueBuilder {
+					return (&model_analysis_pb.TargetOutput_ValueBuilder{}).
+						SetDefinition((&model_analysis_pb.TargetOutputDefinitionBuilder{}).
+							SetExpandTemplate((&model_analysis_pb.TargetOutputDefinition_ExpandTemplateBuilder{}).
+								SetTemplate((&model_starlark_pb.FileBuilder{}).
+									SetLabel("@@myrepo+//:template").Build()).
+								SetIsExecutable(true).
+								AddSubstitutions((&model_analysis_pb.TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder{}).
+									SetNeedle([]byte("{{first_name}}")).
+									SetReplacement([]byte("Albert")).Build()).
+								AddSubstitutions((&model_analysis_pb.TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder{}).
+									SetNeedle([]byte("{{last_name}}")).
+									SetReplacement([]byte("Einstein")).Build()).Build()).Build())
+				})))
 				e.EXPECT().GetFileRootValue(
-					eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Key {
-						return model_analysis_pb.FileRoot_Key_builder{
-							DirectoryLayout: model_analysis_pb.DirectoryLayout_INPUT_ROOT,
-							File: model_starlark_pb.File_builder{
-								Label: "@@myrepo+//:template",
-							}.Build(),
-						}.Build()
+					eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_KeyBuilder {
+						return (&model_analysis_pb.FileRoot_KeyBuilder{}).
+							SetDirectoryLayout(model_analysis_pb.DirectoryLayout_INPUT_ROOT).
+							SetFile((&model_starlark_pb.FileBuilder{}).
+								SetLabel("@@myrepo+//:template").Build())
 					}),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"external",
-							singleChildDirectoryContents(
-								"myrepo+",
-								newTestDirectory(&testLeaves{
-									Files: []*testFileNode{
-										{
-											Name: "template",
-											Properties: model_filesystem_pb.FileProperties_builder{
-												Contents: model_filesystem_pb.FileContents_builder{
-													ChunkReference: proto.ValueOrDefault(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-														return model_format.Raw{}.NewMarshaler([]byte("{{first_name}} {{last_name}}"))
-													}))),
-													TotalSizeBytes: 28,
-													Utf8Stat:       1,
-												}.Build(),
-											}.Build(),
-										},
+				).Return(newBuilderView[model_analysis_pb.FileRoot_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"external",
+						singleChildDirectoryContents(
+							"myrepo+",
+							newTestDirectory(&testLeaves{
+								Files: []*testFileNode{
+									{
+										Name: "template",
+										Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
+											SetContents((&model_filesystem_pb.FileContentsBuilder{}).
+												SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+													return model_format.Raw{}.NewMarshaler([]byte("{{first_name}} {{last_name}}"))
+												})).Build()).
+												SetTotalSizeBytes(28).
+												SetUtf8Stat(1).Build()),
 									},
-								}),
-							),
+								},
+							}),
 						),
-					}.Build()
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}))
 				bct.expectCaptureCreatedObject(e)
 
 				fileRoot, err := bct.computer.ComputeFileRootValue(
 					ctx,
-					newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Key {
-						return model_analysis_pb.FileRoot_Key_builder{
-							DirectoryLayout: directoryLayout,
-							File: model_starlark_pb.File_builder{
-								Label: "@@myrepo+//:output",
-								Owner: model_starlark_pb.File_Owner_builder{
-									Variant:    model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-									TargetName: "generate",
-									Type:       model_starlark_pb.File_Owner_FILE,
-								}.Build(),
-							}.Build(),
-						}.Build()
-					}),
+					testMessageBuilderView[model_analysis_pb.FileRoot_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_KeyBuilder {
+						return (&model_analysis_pb.FileRoot_KeyBuilder{}).
+							SetDirectoryLayout(directoryLayout).
+							SetFile((&model_starlark_pb.FileBuilder{}).
+								SetLabel("@@myrepo+//:output").
+								SetOwner((&model_starlark_pb.File_OwnerBuilder{}).
+									SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+										SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+									SetTargetName("generate").
+									SetType(model_starlark_pb.File_Owner_FILE).Build()).Build())
+					})),
 					e,
 				)
 				require.NoError(t, err)
@@ -1504,70 +1400,62 @@ func TestFileRoot(t *testing.T) {
 
 			t.Run("InputRoot", func(t *testing.T) {
 				fileRoot := run(t, model_analysis_pb.DirectoryLayout_INPUT_ROOT)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"bazel-out",
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"bazel-out",
+						singleChildDirectoryContents(
+							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
 							singleChildDirectoryContents(
-								"Cg6Kx80o8BPYmGdgWYfRZvbKyWojQ7snQzHOx70XAwRPAAAAAAAAAA.",
+								"bin",
 								singleChildDirectoryContents(
-									"bin",
+									"external",
 									singleChildDirectoryContents(
-										"external",
-										singleChildDirectoryContents(
-											"myrepo+",
-											newTestDirectory(&testLeaves{
-												Files: []*testFileNode{
-													{
-														Name: "output",
-														Properties: model_filesystem_pb.FileProperties_builder{
-															Contents: model_filesystem_pb.FileContents_builder{
-																ChunkReference: proto.ValueOrDefault(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-																	return model_format.Raw{}.NewMarshaler([]byte("Albert Einstein"))
-																}))),
-																TotalSizeBytes: 15,
-																Utf8Stat:       1,
-															}.Build(),
-															IsExecutable: true,
-														}.Build(),
-													},
+										"myrepo+",
+										newTestDirectory(&testLeaves{
+											Files: []*testFileNode{
+												{
+													Name: "output",
+													Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
+														SetContents((&model_filesystem_pb.FileContentsBuilder{}).
+															SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+																return model_format.Raw{}.NewMarshaler([]byte("Albert Einstein"))
+															})).Build()).
+															SetTotalSizeBytes(15).
+															SetUtf8Stat(1).Build()).
+														SetIsExecutable(true),
 												},
-											}),
-										),
+											},
+										}),
 									),
 								),
 							),
 						),
-					}.Build()
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})
 
 			t.Run("Runfiles", func(t *testing.T) {
 				fileRoot := run(t, model_analysis_pb.DirectoryLayout_RUNFILES)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"myrepo+",
-							newTestDirectory(&testLeaves{
-								Files: []*testFileNode{
-									{
-										Name: "output",
-										Properties: model_filesystem_pb.FileProperties_builder{
-											Contents: model_filesystem_pb.FileContents_builder{
-												ChunkReference: proto.ValueOrDefault(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-													return model_format.Raw{}.NewMarshaler([]byte("Albert Einstein"))
-												}))),
-												TotalSizeBytes: 15,
-												Utf8Stat:       1,
-											}.Build(),
-											IsExecutable: true,
-										}.Build(),
-									},
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"myrepo+",
+						newTestDirectory(&testLeaves{
+							Files: []*testFileNode{
+								{
+									Name: "output",
+									Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
+										SetContents((&model_filesystem_pb.FileContentsBuilder{}).
+											SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+												return model_format.Raw{}.NewMarshaler([]byte("Albert Einstein"))
+											})).Build()).
+											SetTotalSizeBytes(15).
+											SetUtf8Stat(1).Build()).
+										SetIsExecutable(true),
 								},
-							}),
-						),
-					}.Build()
+							},
+						}),
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})
@@ -1590,45 +1478,39 @@ func TestFileRoot(t *testing.T) {
 				bct.expectCaptureExistingObject(e)
 				bct.expectGetDirectoryCreationParametersObject(t, e)
 				e.EXPECT().GetTargetOutputValue(
-					eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Key {
-						return model_analysis_pb.TargetOutput_Key_builder{
-							Label:               "@@myrepo+//:create_symlink",
-							Variant:             model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-							PackageRelativePath: "passwd",
-						}.Build()
+					eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_KeyBuilder {
+						return (&model_analysis_pb.TargetOutput_KeyBuilder{}).
+							SetLabel("@@myrepo+//:create_symlink").
+							SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+								SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+							SetPackageRelativePath("passwd")
 					}),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Value {
-					return model_analysis_pb.TargetOutput_Value_builder{
-						Definition: model_analysis_pb.TargetOutputDefinition_builder{
-							StaticPackageDirectory: model_analysis_pb.TargetOutputDefinition_StaticPackageDirectory_builder{
-								Entries: newTestDirectory(&testLeaves{
-									Symlinks: []*testSymlinkNode{
-										{
-											Name:   "passwd",
-											Target: "/etc/passwd",
-										},
+				).Return(testMessageBuilderView[model_analysis_pb.TargetOutput_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_ValueBuilder {
+					return (&model_analysis_pb.TargetOutput_ValueBuilder{}).
+						SetDefinition((&model_analysis_pb.TargetOutputDefinitionBuilder{}).
+							SetStaticPackageDirectory(addTestProtoMessages(&model_analysis_pb.TargetOutputDefinition_StaticPackageDirectoryBuilder{}, newTestDirectory(&testLeaves{
+								Symlinks: []*testSymlinkNode{
+									{
+										Name:   "passwd",
+										Target: "/etc/passwd",
 									},
-								}),
-							}.Build(),
-						}.Build(),
-					}.Build()
-				}))
+								},
+							}), (*model_analysis_pb.TargetOutputDefinition_StaticPackageDirectoryBuilder).AddEntries).Build()).Build())
+				})))
 
 				fileRoot, err := bct.computer.ComputeFileRootValue(
 					ctx,
-					newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Key {
-						return model_analysis_pb.FileRoot_Key_builder{
-							DirectoryLayout: directoryLayout,
-							File: model_starlark_pb.File_builder{
-								Label: "@@myrepo+//:passwd",
-								Owner: model_starlark_pb.File_Owner_builder{
-									Variant:    model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-									TargetName: "create_symlink",
-									Type:       model_starlark_pb.File_Owner_FILE,
-								}.Build(),
-							}.Build(),
-						}.Build()
-					}),
+					testMessageBuilderView[model_analysis_pb.FileRoot_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_KeyBuilder {
+						return (&model_analysis_pb.FileRoot_KeyBuilder{}).
+							SetDirectoryLayout(directoryLayout).
+							SetFile((&model_starlark_pb.FileBuilder{}).
+								SetLabel("@@myrepo+//:passwd").
+								SetOwner((&model_starlark_pb.File_OwnerBuilder{}).
+									SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+										SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+									SetTargetName("create_symlink").
+									SetType(model_starlark_pb.File_Owner_FILE).Build()).Build())
+					})),
 					e,
 				)
 				require.NoError(t, err)
@@ -1637,52 +1519,48 @@ func TestFileRoot(t *testing.T) {
 
 			t.Run("InputRoot", func(t *testing.T) {
 				fileRoot := run(t, model_analysis_pb.DirectoryLayout_INPUT_ROOT)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"bazel-out",
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"bazel-out",
+						singleChildDirectoryContents(
+							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
 							singleChildDirectoryContents(
-								"Cg6Kx80o8BPYmGdgWYfRZvbKyWojQ7snQzHOx70XAwRPAAAAAAAAAA.",
+								"bin",
 								singleChildDirectoryContents(
-									"bin",
+									"external",
 									singleChildDirectoryContents(
-										"external",
-										singleChildDirectoryContents(
-											"myrepo+",
-											newTestDirectory(&testLeaves{
-												Symlinks: []*testSymlinkNode{
-													{
-														Name:   "passwd",
-														Target: "/etc/passwd",
-													},
+										"myrepo+",
+										newTestDirectory(&testLeaves{
+											Symlinks: []*testSymlinkNode{
+												{
+													Name:   "passwd",
+													Target: "/etc/passwd",
 												},
-											}),
-										),
+											},
+										}),
 									),
 								),
 							),
 						),
-					}.Build()
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})
 
 			t.Run("Runfiles", func(t *testing.T) {
 				fileRoot := run(t, model_analysis_pb.DirectoryLayout_RUNFILES)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"myrepo+",
-							newTestDirectory(&testLeaves{
-								Symlinks: []*testSymlinkNode{
-									{
-										Name:   "passwd",
-										Target: "/etc/passwd",
-									},
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"myrepo+",
+						newTestDirectory(&testLeaves{
+							Symlinks: []*testSymlinkNode{
+								{
+									Name:   "passwd",
+									Target: "/etc/passwd",
 								},
-							}),
-						),
-					}.Build()
+							},
+						}),
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})
@@ -1701,67 +1579,57 @@ func TestFileRoot(t *testing.T) {
 			bct.expectGetDirectoryCreationParametersObject(t, e)
 			bct.expectGetDirectoryAccessParametersObject(t, e)
 			e.EXPECT().GetTargetOutputValue(
-				eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Key {
-					return model_analysis_pb.TargetOutput_Key_builder{
-						Label:               "@@myrepo+//:create_symlink",
-						Variant:             model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-						PackageRelativePath: "b",
-					}.Build()
+				eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_KeyBuilder {
+					return (&model_analysis_pb.TargetOutput_KeyBuilder{}).
+						SetLabel("@@myrepo+//:create_symlink").
+						SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+							SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+						SetPackageRelativePath("b")
 				}),
-			).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Value {
-				return model_analysis_pb.TargetOutput_Value_builder{
-					Definition: model_analysis_pb.TargetOutputDefinition_builder{
-						Symlink: model_analysis_pb.TargetOutputDefinition_Symlink_builder{
-							Target: model_starlark_pb.File_builder{
-								Label: "@@myrepo+//:a",
-							}.Build(),
-						}.Build(),
-					}.Build(),
-				}.Build()
-			}))
+			).Return(testMessageBuilderView[model_analysis_pb.TargetOutput_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_ValueBuilder {
+				return (&model_analysis_pb.TargetOutput_ValueBuilder{}).
+					SetDefinition((&model_analysis_pb.TargetOutputDefinitionBuilder{}).
+						SetSymlink((&model_analysis_pb.TargetOutputDefinition_SymlinkBuilder{}).
+							SetTarget((&model_starlark_pb.FileBuilder{}).
+								SetLabel("@@myrepo+//:a").Build()).Build()).Build())
+			})))
 			e.EXPECT().GetFileRootValue(
-				eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Key {
-					return model_analysis_pb.FileRoot_Key_builder{
-						DirectoryLayout: model_analysis_pb.DirectoryLayout_INPUT_ROOT,
-						File: model_starlark_pb.File_builder{
-							Label: "@@myrepo+//:a",
-						}.Build(),
-					}.Build()
+				eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_KeyBuilder {
+					return (&model_analysis_pb.FileRoot_KeyBuilder{}).
+						SetDirectoryLayout(model_analysis_pb.DirectoryLayout_INPUT_ROOT).
+						SetFile((&model_starlark_pb.FileBuilder{}).
+							SetLabel("@@myrepo+//:a").Build())
 				}),
-			).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-				return model_analysis_pb.FileRoot_Value_builder{
-					RootDirectory: singleChildDirectoryContents(
-						"external",
-						singleChildDirectoryContents(
-							"myrepo+",
-							newTestDirectory(&testLeaves{
-								Files: []*testFileNode{
-									{
-										Name:       "a",
-										Properties: &model_filesystem_pb.FileProperties{},
-									},
+			).Return(newBuilderView[model_analysis_pb.FileRoot_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+				return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+					"external",
+					singleChildDirectoryContents(
+						"myrepo+",
+						newTestDirectory(&testLeaves{
+							Files: []*testFileNode{
+								{
+									Name:       "a",
+									Properties: &model_filesystem_pb.FilePropertiesBuilder{},
 								},
-							}),
-						),
+							},
+						}),
 					),
-				}.Build()
+				), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 			}))
 
 			_, err := bct.computer.ComputeFileRootValue(
 				ctx,
-				newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Key {
-					return model_analysis_pb.FileRoot_Key_builder{
-						DirectoryLayout: model_analysis_pb.DirectoryLayout_INPUT_ROOT,
-						File: model_starlark_pb.File_builder{
-							Label: "@@myrepo+//:b",
-							Owner: model_starlark_pb.File_Owner_builder{
-								Variant:    model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-								TargetName: "create_symlink",
-								Type:       model_starlark_pb.File_Owner_DIRECTORY,
-							}.Build(),
-						}.Build(),
-					}.Build()
-				}),
+				testMessageBuilderView[model_analysis_pb.FileRoot_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_KeyBuilder {
+					return (&model_analysis_pb.FileRoot_KeyBuilder{}).
+						SetDirectoryLayout(model_analysis_pb.DirectoryLayout_INPUT_ROOT).
+						SetFile((&model_starlark_pb.FileBuilder{}).
+							SetLabel("@@myrepo+//:b").
+							SetOwner((&model_starlark_pb.File_OwnerBuilder{}).
+								SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+									SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+								SetTargetName("create_symlink").
+								SetType(model_starlark_pb.File_Owner_DIRECTORY).Build()).Build())
+				})),
 				e,
 			)
 			require.EqualError(t, err, "path \"external/myrepo+/a\" resolves to a file, while a directory was expected")
@@ -1776,63 +1644,53 @@ func TestFileRoot(t *testing.T) {
 			bct.expectGetDirectoryCreationParametersObject(t, e)
 			bct.expectGetDirectoryAccessParametersObject(t, e)
 			e.EXPECT().GetTargetOutputValue(
-				eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Key {
-					return model_analysis_pb.TargetOutput_Key_builder{
-						Label:               "@@myrepo+//:create_symlink",
-						Variant:             model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-						PackageRelativePath: "b",
-					}.Build()
+				eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_KeyBuilder {
+					return (&model_analysis_pb.TargetOutput_KeyBuilder{}).
+						SetLabel("@@myrepo+//:create_symlink").
+						SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+							SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+						SetPackageRelativePath("b")
 				}),
-			).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Value {
-				return model_analysis_pb.TargetOutput_Value_builder{
-					Definition: model_analysis_pb.TargetOutputDefinition_builder{
-						Symlink: model_analysis_pb.TargetOutputDefinition_Symlink_builder{
-							Target: model_starlark_pb.File_builder{
-								Label: "@@myrepo+//:a",
-							}.Build(),
-						}.Build(),
-					}.Build(),
-				}.Build()
-			}))
+			).Return(testMessageBuilderView[model_analysis_pb.TargetOutput_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_ValueBuilder {
+				return (&model_analysis_pb.TargetOutput_ValueBuilder{}).
+					SetDefinition((&model_analysis_pb.TargetOutputDefinitionBuilder{}).
+						SetSymlink((&model_analysis_pb.TargetOutputDefinition_SymlinkBuilder{}).
+							SetTarget((&model_starlark_pb.FileBuilder{}).
+								SetLabel("@@myrepo+//:a").Build()).Build()).Build())
+			})))
 			e.EXPECT().GetFileRootValue(
-				eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Key {
-					return model_analysis_pb.FileRoot_Key_builder{
-						DirectoryLayout: model_analysis_pb.DirectoryLayout_INPUT_ROOT,
-						File: model_starlark_pb.File_builder{
-							Label: "@@myrepo+//:a",
-						}.Build(),
-					}.Build()
+				eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_KeyBuilder {
+					return (&model_analysis_pb.FileRoot_KeyBuilder{}).
+						SetDirectoryLayout(model_analysis_pb.DirectoryLayout_INPUT_ROOT).
+						SetFile((&model_starlark_pb.FileBuilder{}).
+							SetLabel("@@myrepo+//:a").Build())
 				}),
-			).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-				return model_analysis_pb.FileRoot_Value_builder{
-					RootDirectory: singleChildDirectoryContents(
-						"external",
+			).Return(newBuilderView[model_analysis_pb.FileRoot_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+				return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+					"external",
+					singleChildDirectoryContents(
+						"myrepo+",
 						singleChildDirectoryContents(
-							"myrepo+",
-							singleChildDirectoryContents(
-								"a",
-								newTestDirectory(emptyLeaves),
-							),
+							"a",
+							newTestDirectory(emptyLeaves),
 						),
 					),
-				}.Build()
+				), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 			}))
 
 			_, err := bct.computer.ComputeFileRootValue(
 				ctx,
-				newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Key {
-					return model_analysis_pb.FileRoot_Key_builder{
-						DirectoryLayout: model_analysis_pb.DirectoryLayout_INPUT_ROOT,
-						File: model_starlark_pb.File_builder{
-							Label: "@@myrepo+//:b",
-							Owner: model_starlark_pb.File_Owner_builder{
-								Variant:    model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-								TargetName: "create_symlink",
-								Type:       model_starlark_pb.File_Owner_FILE,
-							}.Build(),
-						}.Build(),
-					}.Build()
-				}),
+				testMessageBuilderView[model_analysis_pb.FileRoot_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_KeyBuilder {
+					return (&model_analysis_pb.FileRoot_KeyBuilder{}).
+						SetDirectoryLayout(model_analysis_pb.DirectoryLayout_INPUT_ROOT).
+						SetFile((&model_starlark_pb.FileBuilder{}).
+							SetLabel("@@myrepo+//:b").
+							SetOwner((&model_starlark_pb.File_OwnerBuilder{}).
+								SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+									SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+								SetTargetName("create_symlink").
+								SetType(model_starlark_pb.File_Owner_FILE).Build()).Build())
+				})),
 				e,
 			)
 			require.EqualError(t, err, "path \"external/myrepo+/a\" resolves to a directory, while a file was expected")
@@ -1847,68 +1705,58 @@ func TestFileRoot(t *testing.T) {
 			bct.expectGetDirectoryCreationParametersObject(t, e)
 			bct.expectGetDirectoryAccessParametersObject(t, e)
 			e.EXPECT().GetTargetOutputValue(
-				eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Key {
-					return model_analysis_pb.TargetOutput_Key_builder{
-						Label:               "@@myrepo+//:create_symlink",
-						Variant:             model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-						PackageRelativePath: "b",
-					}.Build()
+				eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_KeyBuilder {
+					return (&model_analysis_pb.TargetOutput_KeyBuilder{}).
+						SetLabel("@@myrepo+//:create_symlink").
+						SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+							SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+						SetPackageRelativePath("b")
 				}),
-			).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Value {
-				return model_analysis_pb.TargetOutput_Value_builder{
-					Definition: model_analysis_pb.TargetOutputDefinition_builder{
-						Symlink: model_analysis_pb.TargetOutputDefinition_Symlink_builder{
-							Target: model_starlark_pb.File_builder{
-								Label: "@@myrepo+//:a",
-							}.Build(),
-							IsExecutable: true,
-						}.Build(),
-					}.Build(),
-				}.Build()
-			}))
+			).Return(testMessageBuilderView[model_analysis_pb.TargetOutput_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_ValueBuilder {
+				return (&model_analysis_pb.TargetOutput_ValueBuilder{}).
+					SetDefinition((&model_analysis_pb.TargetOutputDefinitionBuilder{}).
+						SetSymlink((&model_analysis_pb.TargetOutputDefinition_SymlinkBuilder{}).
+							SetTarget((&model_starlark_pb.FileBuilder{}).
+								SetLabel("@@myrepo+//:a").Build()).
+							SetIsExecutable(true).Build()).Build())
+			})))
 			e.EXPECT().GetFileRootValue(
-				eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Key {
-					return model_analysis_pb.FileRoot_Key_builder{
-						DirectoryLayout: model_analysis_pb.DirectoryLayout_INPUT_ROOT,
-						File: model_starlark_pb.File_builder{
-							Label: "@@myrepo+//:a",
-						}.Build(),
-					}.Build()
+				eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_KeyBuilder {
+					return (&model_analysis_pb.FileRoot_KeyBuilder{}).
+						SetDirectoryLayout(model_analysis_pb.DirectoryLayout_INPUT_ROOT).
+						SetFile((&model_starlark_pb.FileBuilder{}).
+							SetLabel("@@myrepo+//:a").Build())
 				}),
-			).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-				return model_analysis_pb.FileRoot_Value_builder{
-					RootDirectory: singleChildDirectoryContents(
-						"external",
-						singleChildDirectoryContents(
-							"myrepo+",
-							newTestDirectory(&testLeaves{
-								Files: []*testFileNode{
-									{
-										Name:       "a",
-										Properties: &model_filesystem_pb.FileProperties{},
-									},
+			).Return(newBuilderView[model_analysis_pb.FileRoot_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+				return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+					"external",
+					singleChildDirectoryContents(
+						"myrepo+",
+						newTestDirectory(&testLeaves{
+							Files: []*testFileNode{
+								{
+									Name:       "a",
+									Properties: &model_filesystem_pb.FilePropertiesBuilder{},
 								},
-							}),
-						),
+							},
+						}),
 					),
-				}.Build()
+				), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 			}))
 
 			_, err := bct.computer.ComputeFileRootValue(
 				ctx,
-				newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Key {
-					return model_analysis_pb.FileRoot_Key_builder{
-						DirectoryLayout: model_analysis_pb.DirectoryLayout_INPUT_ROOT,
-						File: model_starlark_pb.File_builder{
-							Label: "@@myrepo+//:b",
-							Owner: model_starlark_pb.File_Owner_builder{
-								Variant:    model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-								TargetName: "create_symlink",
-								Type:       model_starlark_pb.File_Owner_FILE,
-							}.Build(),
-						}.Build(),
-					}.Build()
-				}),
+				testMessageBuilderView[model_analysis_pb.FileRoot_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_KeyBuilder {
+					return (&model_analysis_pb.FileRoot_KeyBuilder{}).
+						SetDirectoryLayout(model_analysis_pb.DirectoryLayout_INPUT_ROOT).
+						SetFile((&model_starlark_pb.FileBuilder{}).
+							SetLabel("@@myrepo+//:b").
+							SetOwner((&model_starlark_pb.File_OwnerBuilder{}).
+								SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+									SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+								SetTargetName("create_symlink").
+								SetType(model_starlark_pb.File_Owner_FILE).Build()).Build())
+				})),
 				e,
 			)
 			require.EqualError(t, err, "file at path \"external/myrepo+/a\" is not executable, even though it should be")
@@ -1922,60 +1770,50 @@ func TestFileRoot(t *testing.T) {
 			//         output = output,
 			//         target_file = File("@@myrepo+//:a"),
 			//     )
-			run := func(t *testing.T, directoryLayout model_analysis_pb.DirectoryLayout, target []*model_filesystem_pb.DirectoryEntry) model_analysis.PatchedFileRootValue[model_core.CreatedObjectTree] {
+			run := func(t *testing.T, directoryLayout model_analysis_pb.DirectoryLayout, target []*model_filesystem_pb.DirectoryEntryBuilder) model_analysis.PatchedFileRootValue[model_core.CreatedObjectTree] {
 				e := NewMockFileRootEnvironmentForTesting(ctrl)
 				bct.expectCaptureExistingObject(e)
 				bct.expectGetDirectoryCreationParametersObject(t, e)
 				bct.expectGetDirectoryAccessParametersObject(t, e)
 				e.EXPECT().GetTargetOutputValue(
-					eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Key {
-						return model_analysis_pb.TargetOutput_Key_builder{
-							Label:               "@@myrepo+//:create_symlink",
-							Variant:             model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-							PackageRelativePath: "b",
-						}.Build()
+					eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_KeyBuilder {
+						return (&model_analysis_pb.TargetOutput_KeyBuilder{}).
+							SetLabel("@@myrepo+//:create_symlink").
+							SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+								SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+							SetPackageRelativePath("b")
 					}),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_Value {
-					return model_analysis_pb.TargetOutput_Value_builder{
-						Definition: model_analysis_pb.TargetOutputDefinition_builder{
-							Symlink: model_analysis_pb.TargetOutputDefinition_Symlink_builder{
-								Target: model_starlark_pb.File_builder{
-									Label: "@@myrepo+//:a",
-								}.Build(),
-							}.Build(),
-						}.Build(),
-					}.Build()
-				}))
+				).Return(testMessageBuilderView[model_analysis_pb.TargetOutput_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_ValueBuilder {
+					return (&model_analysis_pb.TargetOutput_ValueBuilder{}).
+						SetDefinition((&model_analysis_pb.TargetOutputDefinitionBuilder{}).
+							SetSymlink((&model_analysis_pb.TargetOutputDefinition_SymlinkBuilder{}).
+								SetTarget((&model_starlark_pb.FileBuilder{}).
+									SetLabel("@@myrepo+//:a").Build()).Build()).Build())
+				})))
 				e.EXPECT().GetFileRootValue(
-					eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Key {
-						return model_analysis_pb.FileRoot_Key_builder{
-							DirectoryLayout: directoryLayout,
-							File: model_starlark_pb.File_builder{
-								Label: "@@myrepo+//:a",
-							}.Build(),
-						}.Build()
+					eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_KeyBuilder {
+						return (&model_analysis_pb.FileRoot_KeyBuilder{}).
+							SetDirectoryLayout(directoryLayout).
+							SetFile((&model_starlark_pb.FileBuilder{}).
+								SetLabel("@@myrepo+//:a").Build())
 					}),
-				).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: target,
-					}.Build()
+				).Return(newBuilderView[model_analysis_pb.FileRoot_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, target, (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}))
 
 				fileRoot, err := bct.computer.ComputeFileRootValue(
 					ctx,
-					newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Key {
-						return model_analysis_pb.FileRoot_Key_builder{
-							DirectoryLayout: directoryLayout,
-							File: model_starlark_pb.File_builder{
-								Label: "@@myrepo+//:b",
-								Owner: model_starlark_pb.File_Owner_builder{
-									Variant:    model_starlark_pb.TargetVariant_builder{ConfigurationReference: attachObject(patcher, exampleConfiguration)}.Build(),
-									TargetName: "create_symlink",
-									Type:       model_starlark_pb.File_Owner_FILE,
-								}.Build(),
-							}.Build(),
-						}.Build()
-					}),
+					testMessageBuilderView[model_analysis_pb.FileRoot_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_KeyBuilder {
+						return (&model_analysis_pb.FileRoot_KeyBuilder{}).
+							SetDirectoryLayout(directoryLayout).
+							SetFile((&model_starlark_pb.FileBuilder{}).
+								SetLabel("@@myrepo+//:b").
+								SetOwner((&model_starlark_pb.File_OwnerBuilder{}).
+									SetVariant((&model_starlark_pb.TargetVariantBuilder{}).
+										SetConfigurationReference(attachObject(patcher, exampleConfiguration).Build()).Build()).
+									SetTargetName("create_symlink").
+									SetType(model_starlark_pb.File_Owner_FILE).Build()).Build())
+					})),
 					e,
 				)
 				require.NoError(t, err)
@@ -1994,47 +1832,45 @@ func TestFileRoot(t *testing.T) {
 								Files: []*testFileNode{
 									{
 										Name:       "a",
-										Properties: &model_filesystem_pb.FileProperties{},
+										Properties: &model_filesystem_pb.FilePropertiesBuilder{},
 									},
 								},
 							}),
 						),
 					),
 				)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: withDirectories(newTestDirectory(emptyLeaves), directoryNode("bazel-out", singleChildDirectoryContents(
-							"Cg6Kx80o8BPYmGdgWYfRZvbKyWojQ7snQzHOx70XAwRPAAAAAAAAAA.",
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, withDirectories(newTestDirectory(emptyLeaves), directoryNode("bazel-out", singleChildDirectoryContents(
+						"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
+						singleChildDirectoryContents(
+							"bin",
 							singleChildDirectoryContents(
-								"bin",
+								"external",
 								singleChildDirectoryContents(
-									"external",
-									singleChildDirectoryContents(
-										"myrepo+",
-										newTestDirectory(&testLeaves{
-											Symlinks: []*testSymlinkNode{
-												{
-													Name:   "b",
-													Target: "../../../../../external/myrepo+/a",
-												},
+									"myrepo+",
+									newTestDirectory(&testLeaves{
+										Symlinks: []*testSymlinkNode{
+											{
+												Name:   "b",
+												Target: "../../../../../external/myrepo+/a",
 											},
-										}),
-									),
+										},
+									}),
 								),
 							),
-						)),
-							directoryNode("external", singleChildDirectoryContents(
-								"myrepo+",
-								newTestDirectory(&testLeaves{
-									Files: []*testFileNode{
-										{
-											Name:       "a",
-											Properties: &model_filesystem_pb.FileProperties{},
-										},
+						),
+					)),
+						directoryNode("external", singleChildDirectoryContents(
+							"myrepo+",
+							newTestDirectory(&testLeaves{
+								Files: []*testFileNode{
+									{
+										Name:       "a",
+										Properties: &model_filesystem_pb.FilePropertiesBuilder{},
 									},
-								}),
-							))),
-					}.Build()
+								},
+							}),
+						))), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})
@@ -2049,32 +1885,30 @@ func TestFileRoot(t *testing.T) {
 							Files: []*testFileNode{
 								{
 									Name:       "a",
-									Properties: &model_filesystem_pb.FileProperties{},
+									Properties: &model_filesystem_pb.FilePropertiesBuilder{},
 								},
 							},
 						}),
 					),
 				)
-				requireEqualPatchedMessage(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_Value {
-					return model_analysis_pb.FileRoot_Value_builder{
-						RootDirectory: singleChildDirectoryContents(
-							"myrepo+",
-							newTestDirectory(&testLeaves{
-								Files: []*testFileNode{
-									{
-										Name:       "a",
-										Properties: &model_filesystem_pb.FileProperties{},
-									},
+				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
+					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
+						"myrepo+",
+						newTestDirectory(&testLeaves{
+							Files: []*testFileNode{
+								{
+									Name:       "a",
+									Properties: &model_filesystem_pb.FilePropertiesBuilder{},
 								},
-								Symlinks: []*testSymlinkNode{
-									{
-										Name:   "b",
-										Target: "a",
-									},
+							},
+							Symlinks: []*testSymlinkNode{
+								{
+									Name:   "b",
+									Target: "a",
 								},
-							}),
-						),
-					}.Build()
+							},
+						}),
+					), (*model_analysis_pb.FileRoot_ValueBuilder).AddRootDirectory)
 				}, fileRoot)
 				fileRoot.Discard()
 			})

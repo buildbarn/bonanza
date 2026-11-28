@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -14,8 +15,6 @@ import (
 	"bonanza.build/pkg/starlark/syntax"
 	"bonanza.build/pkg/starlark/unpack"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // SelectGroup contains all of the conditions provided to a single call
@@ -141,44 +140,40 @@ func (s *Select[TReference, TMetadata]) Binary(thread *eval.Thread, op syntax.To
 // groups. This is sufficient for cases where the value is known to be a
 // select() object, such as during the computation of targets in a
 // package.
-func (s *Select[TReference, TMetadata]) EncodeGroups(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[[]*model_starlark_pb.Select_Group, TMetadata], error) {
-	groups := make([]*model_starlark_pb.Select_Group, 0, len(s.groups))
+func (s *Select[TReference, TMetadata]) EncodeGroups(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[[]*model_starlark_pb.Select_GroupBuilder, TMetadata], error) {
+	groups := make([]*model_starlark_pb.Select_GroupBuilder, 0, len(s.groups))
 	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 
 	for _, group := range s.groups {
-		encodedGroup := model_starlark_pb.Select_Group_builder{
-			Conditions: make([]*model_starlark_pb.Select_Condition, 0, len(group.conditions)),
-		}
-
+		encodedGroup := &model_starlark_pb.Select_GroupBuilder{}
 		for _, condition := range slices.SortedFunc(
 			maps.Keys(group.conditions),
 			func(a, b pg_label.ResolvedLabel) int { return strings.Compare(a.String(), b.String()) },
 		) {
 			value, err := EncodeValue[TReference, TMetadata](thread, group.conditions[condition], path, nil, options)
 			if err != nil {
-				return model_core.PatchedMessage[[]*model_starlark_pb.Select_Group, TMetadata]{}, err
+				patcher.Discard()
+				return model_core.PatchedMessage[[]*model_starlark_pb.Select_GroupBuilder, TMetadata]{}, err
 			}
-
-			encodedGroup.Conditions = append(encodedGroup.Conditions, model_starlark_pb.Select_Condition_builder{
-				ConditionIdentifier: condition.String(),
-				Value:               value.Message,
-			}.Build())
-			patcher.Merge(value.Patcher)
+			encodedGroup.AddConditions(
+				(&model_starlark_pb.Select_ConditionBuilder{}).
+					SetConditionIdentifier(condition.String()).
+					SetValue(value.Merge(patcher)).Build(),
+			)
 		}
 
 		if group.defaultValue != nil {
 			value, err := EncodeValue[TReference, TMetadata](thread, group.defaultValue, path, nil, options)
 			if err != nil {
-				return model_core.PatchedMessage[[]*model_starlark_pb.Select_Group, TMetadata]{}, err
+				patcher.Discard()
+				return model_core.PatchedMessage[[]*model_starlark_pb.Select_GroupBuilder, TMetadata]{}, err
 			}
-
-			encodedGroup.NoMatchValue = value.Message
-			patcher.Merge(value.Patcher)
+			encodedGroup.SetNoMatchValue(value.Merge(patcher))
 		} else if group.noMatchError != "" {
-			encodedGroup.NoMatchError = proto.String(group.noMatchError)
+			encodedGroup.SetNoMatchError(group.noMatchError)
 		}
 
-		groups = append(groups, encodedGroup.Build())
+		groups = append(groups, encodedGroup)
 	}
 
 	return model_core.NewPatchedMessage(groups, patcher), nil
@@ -187,10 +182,10 @@ func (s *Select[TReference, TMetadata]) EncodeGroups(thread *eval.Thread, path [
 // EncodeValue encodes a Starlark select() object to a Starlark value
 // Protobuf message. This allows the object to be written to storage and
 // subsequently reloaded.
-func (s *Select[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
+func (s *Select[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
 	groups, err := s.EncodeGroups(thread, path, options)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]{}, err
+		return EncodedValue[TMetadata]{}, err
 	}
 
 	concatenationOperator := model_starlark_pb.Select_NONE
@@ -201,15 +196,11 @@ func (s *Select[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []
 		concatenationOperator = model_starlark_pb.Select_PLUS
 	}
 
-	return model_core.NewPatchedMessage(
-		model_starlark_pb.Value_builder{
-			Select: model_starlark_pb.Select_builder{
-				Groups:                groups.Message,
-				ConcatenationOperator: concatenationOperator,
-			}.Build(),
-		}.Build(),
-		groups.Patcher,
-	), nil
+	encodedSelect := (&model_starlark_pb.SelectBuilder{}).SetConcatenationOperator(concatenationOperator)
+	for _, group := range groups.Message {
+		encodedSelect.AddGroups(group.Build())
+	}
+	return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetSelect(encodedSelect.Build()), groups.Patcher), nil
 }
 
 // VisitLabels visits all labels contained within the Starlark select()
@@ -360,48 +351,45 @@ func (nonConfigurableSelectUnpackerInto[TReference, TMetadata]) GetConcatenation
 // be provided if multiple groups are present.
 func DecodeSelectGroups[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	thread *eval.Thread,
-	groups model_core.Message[[]*model_starlark_pb.Select_Group, TReference],
+	groups model_core.Message[protorecord.Repeated[model_starlark_pb.Select_GroupView], TReference],
 	concatenationOperator syntax.Token,
 ) (eval.Value, error) {
-	encodedSelect := model_starlark_pb.Select_builder{
-		Groups: groups.Message,
-	}.Build()
-	if len(groups.Message) > 1 {
+	encodedConcatenationOperator := model_starlark_pb.Select_NONE
+	if groups.Message.Len() > 1 {
 		switch concatenationOperator {
 		case syntax.PIPE:
-			encodedSelect.SetConcatenationOperator(model_starlark_pb.Select_PIPE)
+			encodedConcatenationOperator = model_starlark_pb.Select_PIPE
 		case syntax.PLUS:
-			encodedSelect.SetConcatenationOperator(model_starlark_pb.Select_PLUS)
+			encodedConcatenationOperator = model_starlark_pb.Select_PLUS
 		default:
 			return nil, errors.New("value consists of multiple parts, even though the attribute type cannot be concatenated")
 		}
 	}
-	return DecodeValue[TReference, TMetadata](
-		thread,
-		model_core.Nested(groups, model_starlark_pb.Value_builder{
-			Select: encodedSelect,
-		}.Build()),
-		/* currentIdentifier = */ nil,
-	)
+	return decodeSelectGroups[TReference, TMetadata](thread, groups, encodedConcatenationOperator)
 }
 
-func decodeSelect[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, encodedValue model_core.Message[*model_starlark_pb.Value, TReference], encodedSelect *model_starlark_pb.Select) (*Select[TReference, TMetadata], error) {
-	encodedGroups := encodedSelect.GetGroups()
-	if len(encodedGroups) < 1 {
+func decodeSelect[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, encodedValue model_core.Message[model_starlark_pb.ValueView, TReference], encodedSelect model_starlark_pb.SelectView) (*Select[TReference, TMetadata], error) {
+	return decodeSelectGroups[TReference, TMetadata](thread, model_core.Nested(encodedValue, encodedSelect.GetGroups()), encodedSelect.GetConcatenationOperator())
+}
+
+func decodeSelectGroups[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, encodedValue model_core.Message[protorecord.Repeated[model_starlark_pb.Select_GroupView], TReference], encodedConcatenationOperator model_starlark_pb.Select_ConcatenationOperator) (*Select[TReference, TMetadata], error) {
+	encodedGroups := encodedValue.Message
+	if encodedGroups.Len() < 1 {
 		return nil, errors.New("select does not contain any groups")
 	}
-	groups := make([]SelectGroup, 0, len(encodedGroups))
-	for groupIndex, group := range encodedGroups {
+	groups := make([]SelectGroup, 0, encodedGroups.Len())
+	for groupIndex, group := range encodedGroups.All() {
 		encodedConditions := group.GetConditions()
-		conditions := make(map[pg_label.ResolvedLabel]eval.Value, len(encodedConditions))
-		for _, condition := range encodedConditions {
-			conditionIdentifier, err := pg_label.NewResolvedLabel(condition.GetConditionIdentifier())
+		conditions := make(map[pg_label.ResolvedLabel]eval.Value, encodedConditions.Len())
+		for condition := range encodedConditions.Values() {
+			conditionIdentifierStr := condition.GetConditionIdentifier()
+			conditionIdentifier, err := pg_label.NewResolvedLabel(conditionIdentifierStr)
 			if err != nil {
-				return nil, fmt.Errorf("invalid condition identifier %#v in group %d: %w", condition.GetConditionIdentifier(), groupIndex, err)
+				return nil, fmt.Errorf("invalid condition identifier %#v in group %d: %w", conditionIdentifierStr, groupIndex, err)
 			}
 			conditionValue, err := DecodeValue[TReference, TMetadata](thread, model_core.Nested(encodedValue, condition.GetValue()), nil)
 			if err != nil {
-				return nil, fmt.Errorf("condition with identifier %#v in group %d: %w", condition.GetConditionIdentifier(), groupIndex, err)
+				return nil, fmt.Errorf("condition with identifier %#v in group %d: %w", conditionIdentifierStr, groupIndex, err)
 			}
 			conditions[conditionIdentifier] = conditionValue
 		}
@@ -423,8 +411,8 @@ func decodeSelect[TReference object.BasicReference, TMetadata model_core.Referen
 		groups = append(groups, NewSelectGroup(conditions, defaultValue, noMatchError))
 	}
 	var concatenationOperator syntax.Token
-	if len(encodedSelect.GetGroups()) > 1 {
-		switch encodedSelect.GetConcatenationOperator() {
+	if encodedGroups.Len() > 1 {
+		switch encodedConcatenationOperator {
 		case model_starlark_pb.Select_PIPE:
 			concatenationOperator = syntax.PIPE
 		case model_starlark_pb.Select_PLUS:

@@ -21,21 +21,19 @@ type DirectoryCreationParameters struct {
 	directoriesParameters chunking.Parameters
 }
 
-// NewDirectoryCreationParametersFromProto converts the directory
-// creation parameters that are stored in a Protobuf message to its
-// native counterpart. It also validates that the provided sizes are in
-// bounds.
-func NewDirectoryCreationParametersFromProto(m *model_filesystem_pb.DirectoryCreationParameters, referenceFormat object.ReferenceFormat, binaryEncoderFactory model_encoding.BinaryEncoderFactory) (*DirectoryCreationParameters, error) {
-	if m == nil {
+// NewDirectoryCreationParameters validates the directory creation parameters
+// and converts them to their native representation.
+func NewDirectoryCreationParameters(m model_filesystem_pb.DirectoryCreationParametersView, referenceFormat object.ReferenceFormat, binaryEncoderFactory model_encoding.BinaryEncoderFactory) (*DirectoryCreationParameters, error) {
+	if !m.IsSet() {
 		return nil, status.Error(codes.InvalidArgument, "No directory creation parameters provided")
 	}
 
-	accessParameters, err := NewDirectoryAccessParametersFromProto(m.GetAccess(), referenceFormat, binaryEncoderFactory)
+	accessParameters, err := NewDirectoryAccessParameters(m.GetAccess(), referenceFormat, binaryEncoderFactory)
 	if err != nil {
 		return nil, err
 	}
 
-	directoriesParameters, err := chunking.NewParametersFromProto(m.GetDirectoriesParameters(), referenceFormat)
+	directoriesParameters, err := chunking.NewParametersFromView(m.GetDirectoriesParameters(), referenceFormat)
 	if err != nil {
 		return nil, util.StatusWrap(err, "Invalid directories parameters")
 	}

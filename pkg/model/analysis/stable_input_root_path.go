@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_command "bonanza.build/pkg/model/command"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
@@ -17,18 +17,15 @@ import (
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 
 	"github.com/buildbarn/bb-storage/pkg/filesystem/path"
-
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/durationpb"
 )
 
-func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ctx context.Context, key *model_analysis_pb.StableInputRootPath_Key, e StableInputRootPathEnvironment[TReference, TMetadata]) (PatchedStableInputRootPathValue[TMetadata], error) {
-	actionEncoders, gotActionEncoders := e.GetActionEncodersObject(&model_analysis_pb.ActionEncoders_Key{})
-	directoryCreationParametersValue := e.GetDirectoryCreationParametersValue(&model_analysis_pb.DirectoryCreationParameters_Key{})
-	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_Key{})
-	fileCreationParametersValue := e.GetFileCreationParametersValue(&model_analysis_pb.FileCreationParameters_Key{})
-	fileReader, gotFileReader := e.GetFileAccessParametersObject(&model_analysis_pb.FileAccessParameters_Key{})
-	repoPlatform := e.GetRegisteredRepoPlatformValue(&model_analysis_pb.RegisteredRepoPlatform_Key{})
+func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ctx context.Context, key model_analysis_pb.StableInputRootPath_KeyView, e StableInputRootPathEnvironment[TReference, TMetadata]) (PatchedStableInputRootPathValue[TMetadata], error) {
+	actionEncoders, gotActionEncoders := e.GetActionEncodersObject(&model_analysis_pb.ActionEncoders_KeyBuilder{})
+	directoryCreationParametersValue := e.GetDirectoryCreationParametersValue(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{})
+	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_KeyBuilder{})
+	fileCreationParametersValue := e.GetFileCreationParametersValue(&model_analysis_pb.FileCreationParameters_KeyBuilder{})
+	fileReader, gotFileReader := e.GetFileAccessParametersObject(&model_analysis_pb.FileAccessParameters_KeyBuilder{})
+	repoPlatform := e.GetRegisteredRepoPlatformValue(&model_analysis_pb.RegisteredRepoPlatform_KeyBuilder{})
 	if !gotActionEncoders ||
 		!directoryCreationParametersValue.IsSet() ||
 		!gotDirectoryReaders ||
@@ -41,7 +38,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ct
 	// Construct a command that simply invokes "pwd" inside of the
 	// stable input root path.
 	environment := map[string]string{}
-	for _, environmentVariable := range repoPlatform.Message.GetRepositoryOsEnviron() {
+	for environmentVariable := range repoPlatform.Message.GetRepositoryOsEnviron().Values() {
 		environment[environmentVariable.GetName()] = environmentVariable.GetValue()
 	}
 	referenceFormat := c.referenceFormat
@@ -57,18 +54,18 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ct
 	}
 
 	// TODO: This should use inlinedtree.Build().
+	command := (&model_command_pb.CommandBuilder{}).
+		AddArguments((&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf("pwd").Build()).
+		SetDirectoryCreationParameters(model_core.EmbedViewWithoutReferences(directoryCreationParametersValue.Message.GetDirectoryCreationParameters())).
+		SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersValue.Message.GetFileCreationParameters())).
+		SetWorkingDirectory(path.EmptyBuilder.GetUNIXString()).
+		SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID)
+	for _, variable := range environmentVariableList.Message {
+		command.AddEnvironmentVariables(variable.Build())
+	}
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
 		model_core.NewPatchedMessage(
-			model_format.NewProto[model_command_pb.Command]().NewMarshaler(model_command_pb.Command_builder{
-				Arguments: []*model_command_pb.ArgumentList_Element{model_command_pb.ArgumentList_Element_builder{
-					Leaf: proto.String("pwd"),
-				}.Build()},
-				EnvironmentVariables:        environmentVariableList.Message,
-				DirectoryCreationParameters: directoryCreationParametersValue.Message.GetDirectoryCreationParameters(),
-				FileCreationParameters:      fileCreationParametersValue.Message.GetFileCreationParameters(),
-				WorkingDirectory:            path.EmptyBuilder.GetUNIXString(),
-				StableInputRootPathUuid:     repoRuleStableInputRootPathUUID,
-			}.Build()),
+			encoding.BinaryMarshaler(command),
 			environmentVariableList.Patcher,
 		),
 		referenceFormat,
@@ -79,18 +76,16 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ct
 	}
 
 	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (encoding.BinaryMarshaler, error) {
-		commandReference, err := patcher.CaptureAndAddDecodableReference(ctx, createdCommand, e)
+		capturedCommand, err := createdCommand.Value.Capture(ctx, e)
 		if err != nil {
 			return nil, err
 		}
-		return model_format.NewProto[model_command_pb.Action]().NewMarshaler(model_command_pb.Action_builder{
-			CommandReference: commandReference,
-			// The input root is empty, meaning it is not
-			// backed by an object.
-			InputRootReference: model_filesystem_pb.DirectoryReference_builder{
-				MaximumSymlinkEscapementLevels: proto.Uint32(0),
-			}.Build(),
-		}.Build()), nil
+		// The input root is empty, meaning it is not
+		// backed by an object.
+		return (&model_command_pb.ActionBuilder{}).
+			SetCommandReference(patcher.AddDecodableReference(model_core.CopyDecodable(createdCommand, capturedCommand)).Build()).
+			SetInputRootReference((&model_filesystem_pb.DirectoryReferenceBuilder{}).
+				SetMaximumSymlinkEscapementLevels(0).Build()), nil
 	})
 	if err != nil {
 		return PatchedStableInputRootPathValue[TMetadata]{}, fmt.Errorf("failed to create action: %w", err)
@@ -101,18 +96,16 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ct
 	}
 
 	// Invoke "pwd".
-	actionResultKey, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.SuccessfulActionResult_Key, error) {
+	actionResultKey, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.SuccessfulActionResult_KeyBuilder, error) {
 		actionReference, err := patcher.CaptureAndAddDecodableReference(ctx, createdAction, e)
 		if err != nil {
 			return nil, err
 		}
-		return model_analysis_pb.SuccessfulActionResult_Key_builder{
-			ExecuteRequest: model_analysis_pb.ExecuteRequest_builder{
-				PlatformPkixPublicKey: repoPlatform.Message.GetExecPkixPublicKey(),
-				ActionReference:       actionReference,
-				ExecutionTimeout:      &durationpb.Duration{Seconds: 60},
-			}.Build(),
-		}.Build(), nil
+		return (&model_analysis_pb.SuccessfulActionResult_KeyBuilder{}).
+			SetExecuteRequest((&model_analysis_pb.ExecuteRequestBuilder{}).
+				SetPlatformPkixPublicKey(repoPlatform.Message.GetExecPkixPublicKey()).
+				SetActionReference(actionReference.Build()).
+				SetExecutionTimeout((&wellknown.DurationBuilder{}).SetSeconds(60).Build()).Build()), nil
 	})
 	if err != nil {
 		return PatchedStableInputRootPathValue[TMetadata]{}, fmt.Errorf("failed to create action result key: %w", err)
@@ -134,12 +127,13 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ct
 		return PatchedStableInputRootPathValue[TMetadata]{}, fmt.Errorf("failed to read standard output: %w", err)
 	}
 
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.StableInputRootPath_Value_builder{
-		InputRootPath: strings.TrimSuffix(string(stdout), "\n"),
-	}.Build()), nil
+	return model_core.NewSimplePatchedMessage[TMetadata](
+		(&model_analysis_pb.StableInputRootPath_ValueBuilder{}).
+			SetInputRootPath(strings.TrimSuffix(string(stdout), "\n")),
+	), nil
 }
 
-func (baseComputer[TReference, TMetadata]) ComputeStableInputRootPathObject(stableInputRootPath model_core.Message[*model_analysis_pb.StableInputRootPath_Value, TReference]) (*model_starlark.BarePath, error) {
+func (baseComputer[TReference, TMetadata]) ComputeStableInputRootPathObject(stableInputRootPath model_core.Message[model_analysis_pb.StableInputRootPath_ValueView, TReference]) (*model_starlark.BarePath, error) {
 	// TODO: This currently assumes UNIX-based paths. We should
 	// likely add an option on the platform that controls the
 	// pathname format.

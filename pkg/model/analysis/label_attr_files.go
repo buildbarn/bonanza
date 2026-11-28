@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -20,7 +21,7 @@ type labelAttrFiles[TReference object.BasicReference, TMetadata model_core.Refer
 	valueReaders *model_starlark.ValueReaders[TReference]
 
 	executableValues           map[string]any
-	executableFileToFilesToRun map[*model_starlark.File[TReference, TMetadata]]model_core.Message[*model_starlark_pb.Struct, TReference]
+	executableFileToFilesToRun map[*model_starlark.File[TReference, TMetadata]]model_core.Message[model_starlark_pb.StructView, TReference]
 	fileValues                 map[string]any
 	filesValues                map[string]any
 }
@@ -36,19 +37,19 @@ func newLabelAttrFiles[TReference object.BasicReference, TMetadata model_core.Re
 		valueReaders: valueReaders,
 
 		executableValues:           map[string]any{},
-		executableFileToFilesToRun: map[*model_starlark.File[TReference, TMetadata]]model_core.Message[*model_starlark_pb.Struct, TReference]{},
+		executableFileToFilesToRun: map[*model_starlark.File[TReference, TMetadata]]model_core.Message[model_starlark_pb.StructView, TReference]{},
 		fileValues:                 map[string]any{},
 		filesValues:                map[string]any{},
 	}
 }
 
 // newAttr returns a collector for the files of a single label attr.
-func (f *labelAttrFiles[TReference, TMetadata]) newAttr(namedAttr *model_starlark_pb.NamedAttr) *labelAttrFilesCollector[TReference, TMetadata] {
+func (f *labelAttrFiles[TReference, TMetadata]) newAttr(namedAttr model_starlark_pb.NamedAttrView) *labelAttrFilesCollector[TReference, TMetadata] {
 	c := &labelAttrFilesCollector[TReference, TMetadata]{
 		files:    f,
 		attrName: namedAttr.GetName(),
 	}
-	if attrType := namedAttr.GetAttr().GetLabel(); attrType != nil {
+	if attrType := namedAttr.GetAttr().GetLabel(); attrType.IsSet() {
 		c.allowSingleFile = attrType.GetAllowSingleFile()
 		c.executable = attrType.GetExecutable()
 	}
@@ -79,7 +80,7 @@ func (c *labelAttrFilesCollector[TReference, TMetadata]) setConfigured() {
 // provider of a target that is referenced by the label attr.
 func (c *labelAttrFilesCollector[TReference, TMetadata]) addTarget(
 	resolvedLabel string,
-	providerInstances model_core.Message[[]*model_starlark_pb.Struct, TReference],
+	providerInstances model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference],
 ) error {
 	f := c.files
 	ctx := f.context
@@ -88,23 +89,23 @@ func (c *labelAttrFilesCollector[TReference, TMetadata]) addTarget(
 	if err != nil {
 		return err
 	}
-	for _, element := range filesDepset.Message.GetElements() {
+	for element := range filesDepset.Message.GetElements().Values() {
 		c.filesDepsetElements = append(c.filesDepsetElements, model_core.Nested(filesDepset, element))
 	}
 
 	if c.executable {
-		filesToRun, err := model_starlark.GetStructFieldValue(ctx, valueReaders.List, defaultInfoFields, "files_to_run")
+		filesToRun, err := model_starlark.GetStructFieldValue(ctx, valueReaders.ListView, defaultInfoFields, "files_to_run")
 		if err != nil {
 			return fmt.Errorf("failed to obtain field \"files_to_run\" of DefaultInfo provider of target with label %#v: %w", resolvedLabel, err)
 		}
 		filesToRunStructValue := filesToRun.Message.GetStruct()
-		if filesToRunStructValue == nil {
+		if !filesToRunStructValue.IsSet() {
 			return fmt.Errorf("field \"files_to_run\" of DefaultInfo provider of target with label %#v is not a struct", resolvedLabel)
 		}
-		filesToRunStruct := model_core.Nested(filesToRun, filesToRunStructValue)
+		filesToRunStruct := model_core.Nested(filesToRun, filesToRun.Message.GetStruct())
 		executableField, err := model_starlark.GetStructFieldValue(
 			ctx,
-			valueReaders.List,
+			valueReaders.ListView,
 			model_core.Nested(filesToRunStruct, filesToRunStruct.Message.GetFields()),
 			"executable",
 		)

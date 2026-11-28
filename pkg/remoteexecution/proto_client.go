@@ -5,81 +5,74 @@ import (
 	"crypto/ecdh"
 	"iter"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	model_format "bonanza.build/pkg/model/format"
 	encryptedaction_pb "bonanza.build/pkg/proto/encryptedaction"
+	model_core_pb "bonanza.build/pkg/proto/model/core"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
 
 	"google.golang.org/grpc/codes"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/anypb"
 )
 
 type protoClient[
-	TAction proto.Message,
+	TAction protorecord.MessageBuilder,
 	TEvent any,
 	TResult any,
-	TEventPtr interface {
-		*TEvent
-		proto.Message
-	},
-	TResultPtr interface {
-		*TResult
-		proto.Message
-	},
+	TEventPtr model_format.ViewParser[TEvent],
+	TResultPtr model_format.ViewParser[TResult],
 ] struct {
 	Client[[]byte, []byte, []byte]
+	actionMessageName string
 }
 
 // NewProtoClient creates a decorator for Client that assumes that all
-// payloads (action, execution events and result) are Protobuf messages.
+// payloads (action, execution events and result) are messages stored in
+// the record layout. Actions are provided in the form of builders,
+// while execution events and results are returned in the form of
+// views.
+//
+// Actions are wrapped in a bonanza.model.core.TopLevelAny, so that the
+// worker can reliably reject actions that are not the right type for
+// that kind of worker.
 func NewProtoClient[
-	TAction proto.Message,
+	TAction protorecord.MessageBuilder,
 	TEvent any,
 	TResult any,
-	TEventPtr interface {
-		*TEvent
-		proto.Message
-	},
-	TResultPtr interface {
-		*TResult
-		proto.Message
-	},
-](base Client[[]byte, []byte, []byte]) Client[TAction, TEventPtr, TResultPtr] {
+	TEventPtr model_format.ViewParser[TEvent],
+	TResultPtr model_format.ViewParser[TResult],
+](base Client[[]byte, []byte, []byte], actionMessageName string) Client[TAction, TEvent, TResult] {
 	return &protoClient[TAction, TEvent, TResult, TEventPtr, TResultPtr]{
-		Client: base,
+		Client:            base,
+		actionMessageName: actionMessageName,
 	}
 }
 
-func (c *protoClient[TAction, TEvent, TResult, TEventPtr, TResultPtr]) RunAction(ctx context.Context, platformECDHPublicKey *ecdh.PublicKey, action TAction, actionAdditionalData *encryptedaction_pb.Action_AdditionalData, resultOut *TResultPtr, errOut *error) iter.Seq[ExecutionUpdate[TEventPtr]] {
-	// Marshal the action. We wrap the action in a google.protobuf.Any,
-	// so that the worker can reliably reject the action if it's not
-	// the right type for that kind of worker.
-	actionAny, err := anypb.New(action)
-	if err != nil {
-		*errOut = util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to embed action into Any message")
-		return func(func(ExecutionUpdate[TEventPtr]) bool) {}
-	}
-	actionData, err := proto.Marshal(actionAny)
-	if err != nil {
-		*errOut = util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to marshal action")
-		return func(func(ExecutionUpdate[TEventPtr]) bool) {}
-	}
+func (c *protoClient[TAction, TEvent, TResult, TEventPtr, TResultPtr]) RunAction(ctx context.Context, platformECDHPublicKey *ecdh.PublicKey, action TAction, actionAdditionalData *encryptedaction_pb.Action_AdditionalData, resultOut *TResult, errOut *error) iter.Seq[ExecutionUpdate[TEvent]] {
+	actionData := protorecord.Marshal(
+		(&model_core_pb.TopLevelAnyBuilder{}).
+			SetFormat(model_format.NewProtoFormat(c.actionMessageName).ToBuilder().Build()).
+			SetValue(protorecord.Marshal(action)),
+	)
 
 	var resultData []byte
 	var baseErr error
 	ctxWithCancel, cancel := context.WithCancel(ctx)
 	baseEvents := c.Client.RunAction(ctxWithCancel, platformECDHPublicKey, actionData, actionAdditionalData, &resultData, &baseErr)
-	return func(yield func(ExecutionUpdate[TEventPtr]) bool) {
+	return func(yield func(ExecutionUpdate[TEvent]) bool) {
 		defer cancel()
 
-		// Unmarshal execution events.
+		// Parse execution events.
 		for baseUpdate := range baseEvents {
-			update, err := MapExecutionUpdateEvent(baseUpdate, func(eventData []byte) (TEventPtr, error) {
-				var event TEvent
-				if err := proto.Unmarshal(eventData, TEventPtr(&event)); err != nil {
-					return nil, util.StatusWrapWithCode(err, codes.Internal, "Failed to unmarshal event")
+			update, err := MapExecutionUpdateEvent(baseUpdate, func(eventData []byte) (TEvent, error) {
+				// Payloads exchanged through the remote
+				// execution protocol don't have any
+				// outgoing references.
+				event, err := model_format.NewProto[TEvent, TEventPtr]().Unmarshal(eventData, 0)
+				if err != nil {
+					return event, util.StatusWrapWithCode(err, codes.Internal, "Failed to parse event")
 				}
-				return &event, nil
+				return event, nil
 			})
 			if err != nil {
 				*errOut = err
@@ -94,13 +87,13 @@ func (c *protoClient[TAction, TEvent, TResult, TEventPtr, TResultPtr]) RunAction
 			return
 		}
 
-		// Unmarshal result.
-		var result TResult
-		if err := proto.Unmarshal(resultData, TResultPtr(&result)); err != nil {
-			*errOut = util.StatusWrapWithCode(err, codes.Internal, "Failed to unmarshal result")
+		// Parse result.
+		result, err := model_format.NewProto[TResult, TResultPtr]().Unmarshal(resultData, 0)
+		if err != nil {
+			*errOut = util.StatusWrapWithCode(err, codes.Internal, "Failed to parse result")
 			return
 		}
-		*resultOut = &result
+		*resultOut = result
 		*errOut = nil
 	}
 }

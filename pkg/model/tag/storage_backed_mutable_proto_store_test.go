@@ -3,9 +3,12 @@ package tag_test
 import (
 	"context"
 	"crypto/ed25519"
+	"encoding"
 	"testing"
 	"time"
 
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	model_tag "bonanza.build/pkg/model/tag"
 	model_initialsizeclass_pb "bonanza.build/pkg/proto/model/initialsizeclass"
@@ -19,7 +22,6 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"go.uber.org/mock/gomock"
 )
@@ -46,6 +48,11 @@ func TestStorageBackedMutableProtoStore(t *testing.T) {
 			0xa8, 0x97, 0x1d, 0x97, 0x1d, 0x60, 0x75, 0x39,
 		},
 		messageObjectReader,
+		func(b *model_initialsizeclass_pb.PreviousExecutionStatsBuilder) encoding.BinaryMarshaler { return b },
+		func(b *model_initialsizeclass_pb.PreviousExecutionStatsBuilder) *model_initialsizeclass_pb.PreviousExecutionStatsBuilder {
+			clone := *b
+			return &clone
+		},
 		objectEncoder,
 		dagUploader,
 		clock,
@@ -137,7 +144,7 @@ func TestStorageBackedMutableProtoStore(t *testing.T) {
 				),
 			)
 			require.NoError(t, err)
-			testutil.RequireEqualProto(t, &model_initialsizeclass_pb.PreviousExecutionStats{}, handle1.GetMutableProto())
+			protorecordtest.RequireEqual(t, &model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}, handle1.GetMutableProto())
 			handle1.Release(false)
 
 			tagResolver.EXPECT().ResolveTag(
@@ -178,7 +185,7 @@ func TestStorageBackedMutableProtoStore(t *testing.T) {
 				),
 			)
 			require.NoError(t, err)
-			testutil.RequireEqualProto(t, &model_initialsizeclass_pb.PreviousExecutionStats{}, handle2.GetMutableProto())
+			protorecordtest.RequireEqual(t, &model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}, handle2.GetMutableProto())
 			handle2.Release(false)
 
 			tagResolver.EXPECT().ResolveTag(
@@ -228,7 +235,7 @@ func TestStorageBackedMutableProtoStore(t *testing.T) {
 				),
 			)
 			require.NoError(t, err)
-			testutil.RequireEqualProto(t, &model_initialsizeclass_pb.PreviousExecutionStats{}, handle3.GetMutableProto())
+			protorecordtest.RequireEqual(t, &model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}, handle3.GetMutableProto())
 			handle3.Release(false)
 		})
 	}
@@ -270,10 +277,9 @@ func TestStorageBackedMutableProtoStore(t *testing.T) {
 				object.MustNewSHA256V1LocalReference("80f8626ce2a9cc67c144e593bb9ee7a1976a1907e221f1becbfe69d67fe3df92", 100, 0, 0, 0),
 				[]byte{0x3e, 0x35, 0x08, 0x78, 0x24, 0x44, 0x6c, 0x1a, 0x57, 0xe3, 0xd9, 0x06},
 			)),
-		).Return(model_core.NewSimpleMessage[object.LocalReference](model_initialsizeclass_pb.PreviousExecutionStats_builder{
-			SizeClasses:     map[uint32]*model_initialsizeclass_pb.PerSizeClassStats{},
-			LastSeenFailure: &timestamppb.Timestamp{Seconds: 1620818827},
-		}.Build()), nil)
+		).Return(model_core.NewSimpleMessage[object.LocalReference]((&model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}).
+			SetLastSeenFailure((&wellknown.TimestampBuilder{}).
+				SetSeconds(1620818827).Build())), nil)
 
 		handle1, err := store.Get(
 			ctx,
@@ -293,10 +299,9 @@ func TestStorageBackedMutableProtoStore(t *testing.T) {
 			),
 		)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_initialsizeclass_pb.PreviousExecutionStats_builder{
-			SizeClasses:     map[uint32]*model_initialsizeclass_pb.PerSizeClassStats{},
-			LastSeenFailure: &timestamppb.Timestamp{Seconds: 1620818827},
-		}.Build(), handle1.GetMutableProto())
+		protorecordtest.RequireEqual(t, (&model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}).
+			SetLastSeenFailure((&wellknown.TimestampBuilder{}).
+				SetSeconds(1620818827).Build()), handle1.GetMutableProto())
 
 		// Because the first handle hasn't been released, we can
 		// create other handles without causing the first handle
@@ -339,12 +344,13 @@ func TestStorageBackedMutableProtoStore(t *testing.T) {
 			),
 		)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, &model_initialsizeclass_pb.PreviousExecutionStats{}, handle2.GetMutableProto())
+		protorecordtest.RequireEqual(t, &model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}, handle2.GetMutableProto())
 		handle2.Release(false)
 
 		// Modify and release the original handle. This should
 		// normally cause the next call to Get() to write it...
-		handle1.GetMutableProto().SetLastSeenFailure(&timestamppb.Timestamp{Seconds: 1620819007})
+		handle1.GetMutableProto().SetLastSeenFailure((&wellknown.TimestampBuilder{}).
+			SetSeconds(1620819007).Build())
 		handle1.Release(true)
 
 		// ... except if the next call to Get() requests the
@@ -367,10 +373,9 @@ func TestStorageBackedMutableProtoStore(t *testing.T) {
 			),
 		)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_initialsizeclass_pb.PreviousExecutionStats_builder{
-			SizeClasses:     map[uint32]*model_initialsizeclass_pb.PerSizeClassStats{},
-			LastSeenFailure: &timestamppb.Timestamp{Seconds: 1620819007},
-		}.Build(), handle3.GetMutableProto())
+		protorecordtest.RequireEqual(t, (&model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}).
+			SetLastSeenFailure((&wellknown.TimestampBuilder{}).
+				SetSeconds(1620819007).Build()), handle3.GetMutableProto())
 
 		// Release it once again. Even though we did not make
 		// any changes to it, it's still dirty. This means the
@@ -401,7 +406,7 @@ func TestStorageBackedMutableProtoStore(t *testing.T) {
 			/* minimumTimestamp = */ nil,
 		).Return(tag.SignedValue{}, false, status.Error(codes.Internal, "Storage failure"))
 		objectEncoder.EXPECT().EncodeBinary(
-			/* input = */ []byte{0x12, 0x06, 0x08, 0xbf, 0xf8, 0xee, 0x84, 0x06},
+			/* input = */ []byte{0x08, 0x04, 0x3f, 0xbc, 0x9b, 0x60},
 			/* decodingParameters = */ []byte{0x3e, 0x35, 0x08, 0x78, 0x24, 0x44, 0x6c, 0x1a, 0x57, 0xe3, 0xd9, 0x06},
 		).Return([]byte{0xa6, 0xed, 0x16, 0xdd, 0x82, 0x27, 0xc5, 0x4d}, nil)
 		clock.EXPECT().Now().Return(time.Unix(1620819007, 0))
@@ -490,7 +495,7 @@ func TestStorageBackedMutableProtoStore(t *testing.T) {
 			return tag.SignedValue{}, false, status.Error(codes.Canceled, "Request canceled")
 		})
 		objectEncoder.EXPECT().EncodeBinary(
-			/* input = */ []byte{0x12, 0x06, 0x08, 0xbf, 0xf8, 0xee, 0x84, 0x06},
+			/* input = */ []byte{0x08, 0x04, 0x3f, 0xbc, 0x9b, 0x60},
 			/* decodingParameters = */ []byte{0x3e, 0x35, 0x08, 0x78, 0x24, 0x44, 0x6c, 0x1a, 0x57, 0xe3, 0xd9, 0x06},
 		).Return([]byte{0xa6, 0xed, 0x16, 0xdd, 0x82, 0x27, 0xc5, 0x4d}, nil)
 		clock.EXPECT().Now().Return(time.Unix(1620819007, 0))
@@ -573,7 +578,7 @@ func TestStorageBackedMutableProtoStore(t *testing.T) {
 			/* minimumTimestamp = */ nil,
 		).Return(tag.SignedValue{}, false, status.Error(codes.NotFound, "Tag does not exist"))
 		objectEncoder.EXPECT().EncodeBinary(
-			/* input = */ []byte{0x12, 0x06, 0x08, 0xbf, 0xf8, 0xee, 0x84, 0x06},
+			/* input = */ []byte{0x08, 0x04, 0x3f, 0xbc, 0x9b, 0x60},
 			/* decodingParameters = */ []byte{0x3e, 0x35, 0x08, 0x78, 0x24, 0x44, 0x6c, 0x1a, 0x57, 0xe3, 0xd9, 0x06},
 		).Return([]byte{0xa6, 0xed, 0x16, 0xdd, 0x82, 0x27, 0xc5, 0x4d}, nil)
 		clock.EXPECT().Now().Return(time.Unix(1620819007, 0))

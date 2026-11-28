@@ -20,7 +20,7 @@ func TestHeightAwareBuilder(t *testing.T) {
 	t.Run("EmptyTree", func(t *testing.T) {
 		chunkerFactory := NewMockChunkerFactoryForTesting(ctrl)
 		nodeMerger := NewMockNodeMergerForTesting(ctrl)
-		builder := btree.NewHeightAwareBuilder[*model_filesystem_pb.FileContents, model_core.ReferenceMetadata](chunkerFactory, nodeMerger.Call)
+		builder := btree.NewHeightAwareBuilder[*model_filesystem_pb.FileContentsBuilder, model_core.ReferenceMetadata](chunkerFactory, nodeMerger.Call)
 
 		rootNode, err := builder.FinalizeSingle()
 		require.NoError(t, err)
@@ -31,23 +31,21 @@ func TestHeightAwareBuilder(t *testing.T) {
 	t.Run("SingleNodeTree", func(t *testing.T) {
 		chunkerFactory := NewMockChunkerFactoryForTesting(ctrl)
 		nodeMerger := NewMockNodeMergerForTesting(ctrl)
-		builder := btree.NewHeightAwareBuilder[*model_filesystem_pb.FileContents, model_core.ReferenceMetadata](chunkerFactory, nodeMerger.Call)
+		builder := btree.NewHeightAwareBuilder[*model_filesystem_pb.FileContentsBuilder, model_core.ReferenceMetadata](chunkerFactory, nodeMerger.Call)
 
 		chunker0 := NewMockChunkerForTesting(ctrl)
 		chunkerFactory.EXPECT().NewChunker().Return(chunker0)
 		chunker1 := NewMockChunkerForTesting(ctrl)
 		chunkerFactory.EXPECT().NewChunker().Return(chunker1)
 		metadata := NewMockReferenceMetadata(ctrl)
-		node := model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.ReferenceMetadata]) *model_filesystem_pb.FileContents {
-			return model_filesystem_pb.FileContents_builder{
-				ChunkReference: model_core_pb.DecodableReference_builder{
-					Reference: patcher.AddReference(model_core.MetadataEntry[model_core.ReferenceMetadata]{
+		node := model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.ReferenceMetadata]) *model_filesystem_pb.FileContentsBuilder {
+			return (&model_filesystem_pb.FileContentsBuilder{}).
+				SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+					SetReference(patcher.AddReference(model_core.MetadataEntry[model_core.ReferenceMetadata]{
 						LocalReference: object.MustNewSHA256V1LocalReference("8e81422ce5470c6fde1f2455d2eb0eb0eec4d6352eada7c36f99c8182dd3a1df", 42, 0, 0, 0),
 						Metadata:       metadata,
-					}),
-				}.Build(),
-				TotalSizeBytes: 42,
-			}.Build()
+					}).Build()).Build()).
+				SetTotalSizeBytes(42)
 		})
 		chunker0.EXPECT().PopMultiple(btree.PopLargeEnough)
 		chunker0.EXPECT().PopMultiple(btree.PopAll)
@@ -60,23 +58,21 @@ func TestHeightAwareBuilder(t *testing.T) {
 		chunker0.EXPECT().PopMultiple(btree.PopAll)
 		chunker1.EXPECT().PopMultiple(btree.PopLargeEnough)
 		chunker1.EXPECT().PopMultiple(btree.PopAll).
-			Return(model_core.PatchedMessageList[*model_filesystem_pb.FileContents, model_core.ReferenceMetadata]{
+			Return(model_core.PatchedMessageList[*model_filesystem_pb.FileContentsBuilder, model_core.ReferenceMetadata]{
 				node,
 			})
 
 		rootNode, err := builder.FinalizeSingle()
 		require.NoError(t, err)
 		require.True(t, model_core.PatchedMessagesEqual(
-			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.ReferenceMetadata]) *model_filesystem_pb.FileContents {
-				return model_filesystem_pb.FileContents_builder{
-					ChunkReference: model_core_pb.DecodableReference_builder{
-						Reference: patcher.AddReference(model_core.MetadataEntry[model_core.ReferenceMetadata]{
+			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.ReferenceMetadata]) *model_filesystem_pb.FileContentsBuilder {
+				return (&model_filesystem_pb.FileContentsBuilder{}).
+					SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+						SetReference(patcher.AddReference(model_core.MetadataEntry[model_core.ReferenceMetadata]{
 							LocalReference: object.MustNewSHA256V1LocalReference("8e81422ce5470c6fde1f2455d2eb0eb0eec4d6352eada7c36f99c8182dd3a1df", 42, 0, 0, 0),
 							Metadata:       metadata,
-						}),
-					}.Build(),
-					TotalSizeBytes: 42,
-				}.Build()
+						}).Build()).Build()).
+					SetTotalSizeBytes(42)
 			}),
 			rootNode,
 		))
@@ -85,20 +81,18 @@ func TestHeightAwareBuilder(t *testing.T) {
 	t.Run("TwoNodeTree", func(t *testing.T) {
 		chunkerFactory := NewMockChunkerFactoryForTesting(ctrl)
 		nodeMerger := NewMockNodeMergerForTesting(ctrl)
-		builder := btree.NewHeightAwareBuilder[*model_filesystem_pb.FileContents, model_core.ReferenceMetadata](chunkerFactory, nodeMerger.Call)
+		builder := btree.NewHeightAwareBuilder[*model_filesystem_pb.FileContentsBuilder, model_core.ReferenceMetadata](chunkerFactory, nodeMerger.Call)
 
 		// Pushing the first node should only cause it to be stored.
 		metadata1 := NewMockReferenceMetadata(ctrl)
-		node1 := model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.ReferenceMetadata]) *model_filesystem_pb.FileContents {
-			return model_filesystem_pb.FileContents_builder{
-				ChunkReference: model_core_pb.DecodableReference_builder{
-					Reference: patcher.AddReference(model_core.MetadataEntry[model_core.ReferenceMetadata]{
+		node1 := model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.ReferenceMetadata]) *model_filesystem_pb.FileContentsBuilder {
+			return (&model_filesystem_pb.FileContentsBuilder{}).
+				SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+					SetReference(patcher.AddReference(model_core.MetadataEntry[model_core.ReferenceMetadata]{
 						LocalReference: object.MustNewSHA256V1LocalReference("8e81422ce5470c6fde1f2455d2eb0eb0eec4d6352eada7c36f99c8182dd3a1df", 42, 0, 0, 0),
 						Metadata:       metadata1,
-					}),
-				}.Build(),
-				TotalSizeBytes: 42,
-			}.Build()
+					}).Build()).Build()).
+				SetTotalSizeBytes(42)
 		})
 		chunker0 := NewMockChunkerForTesting(ctrl)
 		chunkerFactory.EXPECT().NewChunker().Return(chunker0)
@@ -114,16 +108,14 @@ func TestHeightAwareBuilder(t *testing.T) {
 		// Pushing the second node should cause a new level to
 		// be created.
 		metadata2 := NewMockReferenceMetadata(ctrl)
-		node2 := model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.ReferenceMetadata]) *model_filesystem_pb.FileContents {
-			return model_filesystem_pb.FileContents_builder{
-				ChunkReference: model_core_pb.DecodableReference_builder{
-					Reference: patcher.AddReference(model_core.MetadataEntry[model_core.ReferenceMetadata]{
+		node2 := model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.ReferenceMetadata]) *model_filesystem_pb.FileContentsBuilder {
+			return (&model_filesystem_pb.FileContentsBuilder{}).
+				SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+					SetReference(patcher.AddReference(model_core.MetadataEntry[model_core.ReferenceMetadata]{
 						LocalReference: object.MustNewSHA256V1LocalReference("8a5aae1152fcf85722d50b557e8462c92d0fe02e34f17aae9e70c389d4d0c140", 51, 0, 0, 0),
 						Metadata:       metadata2,
-					}),
-				}.Build(),
-				TotalSizeBytes: 51,
-			}.Build()
+					}).Build()).Build()).
+				SetTotalSizeBytes(51)
 		})
 		chunker0.EXPECT().PopMultiple(btree.PopLargeEnough)
 		chunker0.EXPECT().PopMultiple(btree.PopAll)
@@ -139,24 +131,22 @@ func TestHeightAwareBuilder(t *testing.T) {
 		chunker0.EXPECT().PopMultiple(btree.PopAll)
 		chunker1.EXPECT().PopMultiple(btree.PopLargeEnough)
 		chunker1.EXPECT().PopMultiple(btree.PopAll).
-			Return(model_core.PatchedMessageList[*model_filesystem_pb.FileContents, model_core.ReferenceMetadata]{
+			Return(model_core.PatchedMessageList[*model_filesystem_pb.FileContentsBuilder, model_core.ReferenceMetadata]{
 				node1,
 				node2,
 			})
 		metadata3 := NewMockReferenceMetadata(ctrl)
-		node3 := model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.ReferenceMetadata]) *model_filesystem_pb.FileContents {
-			return model_filesystem_pb.FileContents_builder{
-				ChunkReference: model_core_pb.DecodableReference_builder{
-					Reference: patcher.AddReference(model_core.MetadataEntry[model_core.ReferenceMetadata]{
+		node3 := model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.ReferenceMetadata]) *model_filesystem_pb.FileContentsBuilder {
+			return (&model_filesystem_pb.FileContentsBuilder{}).
+				SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+					SetReference(patcher.AddReference(model_core.MetadataEntry[model_core.ReferenceMetadata]{
 						LocalReference: object.MustNewSHA256V1LocalReference("4a552ba6f6bbd650497185ec68791ba2749364f493b17cbd318d6a53a2fd48eb", 100, 1, 2, 0),
 						Metadata:       metadata3,
-					}),
-				}.Build(),
-				TotalSizeBytes: 93,
-			}.Build()
+					}).Build()).Build()).
+				SetTotalSizeBytes(93)
 		})
 		nodeMerger.EXPECT().Call(gomock.Any()).
-			DoAndReturn(func(nodes model_core.PatchedMessage[[]*model_filesystem_pb.FileContents, model_core.ReferenceMetadata]) (model_core.PatchedMessage[*model_filesystem_pb.FileContents, model_core.ReferenceMetadata], error) {
+			DoAndReturn(func(nodes model_core.PatchedMessage[[]*model_filesystem_pb.FileContentsBuilder, model_core.ReferenceMetadata]) (model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, model_core.ReferenceMetadata], error) {
 				require.Len(t, nodes.Message, 2)
 				return node3, nil
 			})

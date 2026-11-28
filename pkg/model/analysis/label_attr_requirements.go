@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/glob"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
@@ -25,7 +26,7 @@ type labelAttrRequirements[TReference object.BasicReference, TMetadata model_cor
 	thread       *eval.Thread
 	valueReaders *model_starlark.ValueReaders[TReference]
 
-	requiredProviders []*model_starlark_pb.ProviderSet
+	requiredProviders protorecord.Repeated[model_starlark_pb.ProviderSetView]
 
 	allowFileTargets       bool
 	filenamePattern        *glob.NFA
@@ -39,7 +40,7 @@ func newLabelAttrRequirements[TReference object.BasicReference, TMetadata model_
 	ctx context.Context,
 	thread *eval.Thread,
 	valueReaders *model_starlark.ValueReaders[TReference],
-	attr *model_starlark_pb.Attr,
+	attr model_starlark_pb.AttrView,
 ) (*labelAttrRequirements[TReference, TMetadata], error) {
 	labelOptions, _, _ := getLabelAttrOptions(attr)
 	r := &labelAttrRequirements[TReference, TMetadata]{
@@ -49,17 +50,17 @@ func newLabelAttrRequirements[TReference object.BasicReference, TMetadata model_
 
 		requiredProviders: labelOptions.GetProviders(),
 	}
-	if allowFiles := labelOptions.GetAllowFiles(); allowFiles != nil {
+	if allowFiles := labelOptions.GetAllowFiles(); allowFiles.IsSet() {
 		r.allowFileTargets = true
-		if pattern := allowFiles.GetFilenamePattern(); len(pattern) > 0 {
-			filenamePattern, err := glob.NewNFAFromBytes(pattern)
+		if filenamePatternBytes := allowFiles.GetFilenamePattern(); len(filenamePatternBytes) > 0 {
+			filenamePattern, err := glob.NewNFAFromBytes(filenamePatternBytes)
 			if err != nil {
 				return nil, fmt.Errorf("invalid allow_files filename pattern: %w", err)
 			}
 			r.filenamePattern = filenamePattern
 		}
 	}
-	if attrType := attr.GetLabel(); attrType != nil {
+	if attrType := attr.GetLabel(); attrType.IsSet() {
 		r.allowSingleFile = attrType.GetAllowSingleFile()
 	}
 	return r, nil
@@ -82,7 +83,7 @@ func (r *labelAttrRequirements[TReference, TMetadata]) matchesFilenamePattern(pa
 // requirements of the attr.
 func (r *labelAttrRequirements[TReference, TMetadata]) check(
 	resolvedLabel string,
-	targetProviders model_core.Message[*model_analysis_pb.TargetProviders_Value, TReference],
+	targetProviders model_core.Message[model_analysis_pb.TargetProviders_ValueView, TReference],
 ) error {
 	providerInstances := model_core.Nested(targetProviders, targetProviders.Message.GetProviderInstances())
 	if targetProviders.Message.GetIsFileTarget() {
@@ -107,7 +108,7 @@ func (r *labelAttrRequirements[TReference, TMetadata]) check(
 // itself, this effectively matches the name of file targets.
 func (r *labelAttrRequirements[TReference, TMetadata]) checkFiles(
 	resolvedLabel string,
-	providerInstances model_core.Message[[]*model_starlark_pb.Struct, TReference],
+	providerInstances model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference],
 ) error {
 	if r.filenamePattern == nil && !r.allowSingleFile {
 		return nil
@@ -117,9 +118,9 @@ func (r *labelAttrRequirements[TReference, TMetadata]) checkFiles(
 	if err != nil {
 		return err
 	}
-	depsetElements := filesDepset.Message.GetElements()
-	filesElements := make([]any, 0, len(depsetElements))
-	for _, element := range depsetElements {
+	filesDepsetElements := filesDepset.Message.GetElements()
+	filesElements := make([]any, 0, filesDepsetElements.Len())
+	for element := range filesDepsetElements.Values() {
 		filesElements = append(filesElements, model_core.Nested(filesDepset, element))
 	}
 	files, err := model_starlark.NewDepsetContentsFromList[TReference, TMetadata](
@@ -164,26 +165,25 @@ func getDefaultInfoFilesDepset[TReference any](
 	ctx context.Context,
 	valueReaders *model_starlark.ValueReaders[TReference],
 	resolvedLabel string,
-	providerInstances model_core.Message[[]*model_starlark_pb.Struct, TReference],
-) (model_core.Message[*model_starlark_pb.Struct_Fields, TReference], model_core.Message[*model_starlark_pb.Depset, TReference], error) {
+	providerInstances model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference],
+) (model_core.Message[model_starlark_pb.Struct_FieldsView, TReference], model_core.Message[model_starlark_pb.DepsetView, TReference], error) {
 	defaultInfoProviderIdentifierStr := defaultInfoProviderIdentifier.String()
 	defaultInfoIndex, ok := sort.Find(
-		len(providerInstances.Message),
+		providerInstances.Message.Len(),
 		func(i int) int {
-			return strings.Compare(defaultInfoProviderIdentifierStr, providerInstances.Message[i].GetProviderInstanceProperties().GetProviderIdentifier())
+			return strings.Compare(defaultInfoProviderIdentifierStr, providerInstances.Message.At(i).GetProviderInstanceProperties().GetProviderIdentifier())
 		},
 	)
 	if !ok {
-		return model_core.Message[*model_starlark_pb.Struct_Fields, TReference]{}, model_core.Message[*model_starlark_pb.Depset, TReference]{}, fmt.Errorf("target with label %#v did not yield provider %#v", resolvedLabel, defaultInfoProviderIdentifierStr)
+		return model_core.Message[model_starlark_pb.Struct_FieldsView, TReference]{}, model_core.Message[model_starlark_pb.DepsetView, TReference]{}, fmt.Errorf("target with label %#v did not yield provider %#v", resolvedLabel, defaultInfoProviderIdentifierStr)
 	}
-	defaultInfoFields := model_core.Nested(providerInstances, providerInstances.Message[defaultInfoIndex].GetFields())
-	files, err := model_starlark.GetStructFieldValue(ctx, valueReaders.List, defaultInfoFields, "files")
+	defaultInfoFields := model_core.Nested(providerInstances, providerInstances.Message.At(defaultInfoIndex).GetFields())
+	files, err := model_starlark.GetStructFieldValue(ctx, valueReaders.ListView, defaultInfoFields, "files")
 	if err != nil {
-		return model_core.Message[*model_starlark_pb.Struct_Fields, TReference]{}, model_core.Message[*model_starlark_pb.Depset, TReference]{}, fmt.Errorf("failed to obtain field \"files\" of DefaultInfo provider of target with label %#v: %w", resolvedLabel, err)
+		return model_core.Message[model_starlark_pb.Struct_FieldsView, TReference]{}, model_core.Message[model_starlark_pb.DepsetView, TReference]{}, fmt.Errorf("failed to obtain field \"files\" of DefaultInfo provider of target with label %#v: %w", resolvedLabel, err)
 	}
-	valueDepset := files.Message.GetDepset()
-	if valueDepset == nil {
-		return model_core.Message[*model_starlark_pb.Struct_Fields, TReference]{}, model_core.Message[*model_starlark_pb.Depset, TReference]{}, fmt.Errorf("field \"files\" of DefaultInfo provider of target with label %#v is not a depset", resolvedLabel)
+	if files.Message.WhichKind() != model_starlark_pb.Value_Depset_case {
+		return model_core.Message[model_starlark_pb.Struct_FieldsView, TReference]{}, model_core.Message[model_starlark_pb.DepsetView, TReference]{}, fmt.Errorf("field \"files\" of DefaultInfo provider of target with label %#v is not a depset", resolvedLabel)
 	}
-	return defaultInfoFields, model_core.Nested(files, valueDepset), nil
+	return defaultInfoFields, model_core.Nested(files, files.Message.GetDepset()), nil
 }

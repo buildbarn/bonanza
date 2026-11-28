@@ -8,12 +8,11 @@ import (
 	"bonanza.build/pkg/model/evaluation"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
+	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
-
-	"google.golang.org/protobuf/proto"
 )
 
-func (c *baseComputer[TReference, TMetadata]) ComputeEmptyDefaultInfoValue(ctx context.Context, key *model_analysis_pb.EmptyDefaultInfo_Key, e EmptyDefaultInfoEnvironment[TReference, TMetadata]) (PatchedEmptyDefaultInfoValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) ComputeEmptyDefaultInfoValue(ctx context.Context, key model_analysis_pb.EmptyDefaultInfo_KeyView, e EmptyDefaultInfoEnvironment[TReference, TMetadata]) (PatchedEmptyDefaultInfoValue[TMetadata], error) {
 	starlarkValueEncoders, gotStarlarkValueEncoders := getStarlarkValueEncoders(e)
 
 	valueEncodingOptionsFactory, err := c.newValueEncodingOptionsFactory(e, starlarkValueEncoders)
@@ -21,21 +20,20 @@ func (c *baseComputer[TReference, TMetadata]) ComputeEmptyDefaultInfoValue(ctx c
 		return PatchedEmptyDefaultInfoValue[TMetadata]{}, err
 	}
 
-	allBuiltinsModulesNames := e.GetBuiltinsModuleNamesValue(&model_analysis_pb.BuiltinsModuleNames_Key{})
+	allBuiltinsModulesNames := e.GetBuiltinsModuleNamesValue(&model_analysis_pb.BuiltinsModuleNames_KeyBuilder{})
 	defaultInfoProviderIdentifierStr := defaultInfoProviderIdentifier.String()
-	defaultInfoProviderValue := e.GetCompiledBzlFileGlobalValue(model_analysis_pb.CompiledBzlFileGlobal_Key_builder{
-		Identifier: defaultInfoProviderIdentifierStr,
-	}.Build())
+	defaultInfoProviderValue := e.GetCompiledBzlFileGlobalValue((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).
+		SetIdentifier(defaultInfoProviderIdentifierStr))
 	if !allBuiltinsModulesNames.IsSet() || !defaultInfoProviderValue.IsSet() || !gotStarlarkValueEncoders {
 		return PatchedEmptyDefaultInfoValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
 	// Construct the provider object.
-	defaultInfoProviderValueKind := defaultInfoProviderValue.Message.GetGlobal().GetProvider()
-	if defaultInfoProviderValueKind == nil {
+	defaultInfoProviderGlobal := defaultInfoProviderValue.Message.GetGlobal()
+	if defaultInfoProviderGlobal.WhichKind() != model_starlark_pb.Value_Provider_case {
 		return PatchedEmptyDefaultInfoValue[TMetadata]{}, fmt.Errorf("%#v is not a provider", defaultInfoProviderIdentifierStr)
 	}
-	defaultInfoProvider, err := model_starlark.DecodeProvider[TReference, TMetadata](model_core.Nested(defaultInfoProviderValue, defaultInfoProviderValueKind))
+	defaultInfoProvider, err := model_starlark.DecodeProvider[TReference, TMetadata](model_core.Nested(defaultInfoProviderValue, defaultInfoProviderGlobal.GetProvider()))
 	if err != nil {
 		return PatchedEmptyDefaultInfoValue[TMetadata]{}, fmt.Errorf("failed to decode provider %#v: %w", defaultInfoProviderIdentifierStr, err)
 	}
@@ -45,7 +43,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeEmptyDefaultInfoValue(ctx c
 	if err != nil {
 		return PatchedEmptyDefaultInfoValue[TMetadata]{}, err
 	}
-	identifierGenerator, err := c.getReferenceEqualIdentifierGenerator(model_core.NewSimpleMessage[TReference](proto.Message(key)))
+	identifierGenerator, err := c.getReferenceEqualIdentifierGeneratorForKey(string(keyMessageNameEmptyDefaultInfo), key.Raw())
 	if err != nil {
 		return PatchedEmptyDefaultInfoValue[TMetadata]{}, fmt.Errorf("failed to obtain identifier generator for reference equal values: %w", err)
 	}
@@ -57,14 +55,12 @@ func (c *baseComputer[TReference, TMetadata]) ComputeEmptyDefaultInfoValue(ctx c
 	}
 
 	// Encode the DefaultInfo provider instance.
-	encodedDefaultInfo, err := defaultInfo.Encode(thread, nil, valueEncodingOptionsFactory.newValueEncodingOptions(ctx, nil))
+	encodedDefaultInfoBuilder, err := defaultInfo.Encode(thread, nil, valueEncodingOptionsFactory.newValueEncodingOptions(ctx, nil))
 	if err != nil {
 		return PatchedEmptyDefaultInfoValue[TMetadata]{}, fmt.Errorf("failed to encode DefaultInfo provider instance: %w", err)
 	}
 	return model_core.NewPatchedMessage(
-		model_analysis_pb.EmptyDefaultInfo_Value_builder{
-			DefaultInfo: encodedDefaultInfo.Message,
-		}.Build(),
-		encodedDefaultInfo.Patcher,
+		(&model_analysis_pb.EmptyDefaultInfo_ValueBuilder{}).SetDefaultInfo(encodedDefaultInfoBuilder.Message.Build()),
+		encodedDefaultInfoBuilder.Patcher,
 	), nil
 }

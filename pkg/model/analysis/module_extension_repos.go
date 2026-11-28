@@ -21,12 +21,10 @@ import (
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/filesystem/path"
-
-	"google.golang.org/protobuf/proto"
 )
 
 type bazelModuleTag struct {
-	tagClass        *model_starlark_pb.TagClass
+	tagClass        model_starlark_pb.TagClassView
 	isDevDependency bool
 	attrs           []eval.Value
 }
@@ -53,8 +51,8 @@ func (bazelModuleTag) Truth(*eval.Thread) (bool, error) {
 func (t bazelModuleTag) Attr(thread *eval.Thread, name string) (eval.Value, error) {
 	attrs := t.tagClass.GetAttrs()
 	if index, ok := sort.Find(
-		len(attrs),
-		func(i int) int { return strings.Compare(name, attrs[i].GetName()) },
+		attrs.Len(),
+		func(i int) int { return strings.Compare(name, attrs.At(i).GetName()) },
 	); ok {
 		return t.attrs[index], nil
 	}
@@ -63,8 +61,8 @@ func (t bazelModuleTag) Attr(thread *eval.Thread, name string) (eval.Value, erro
 
 func (t bazelModuleTag) AttrNames(*eval.Thread) ([]string, error) {
 	attrs := t.tagClass.GetAttrs()
-	attrNames := make([]string, 0, len(attrs))
-	for _, attr := range attrs {
+	attrNames := make([]string, 0, attrs.Len())
+	for attr := range attrs.Values() {
 		attrNames = append(attrNames, attr.GetName())
 	}
 	return attrNames, nil
@@ -76,7 +74,7 @@ type useRepoRuleCapturingModuleDotBazelHandler[TReference object.BasicReference,
 	ignoreDevDependencies bool
 	valueEncodingOptions  *model_starlark.ValueEncodingOptions[TReference, TMetadata]
 
-	repos map[string]model_core.PatchedMessage[*model_starlark_pb.Repo, TMetadata]
+	repos map[string]model_core.PatchedMessage[*model_starlark_pb.RepoBuilder, TMetadata]
 }
 
 func (useRepoRuleCapturingModuleDotBazelHandler[TReference, TMetadata]) BazelDep(name label.Module, version *label.ModuleVersion, repoName *label.ApparentRepo, devDependency bool) error {
@@ -114,29 +112,29 @@ func (h *useRepoRuleCapturingModuleDotBazelHandler[TReference, TMetadata]) UseRe
 			return err
 		}
 
-		attrValues, err := model_starlark.EncodeStructFields(thread, attrs, h.valueEncodingOptions)
+		attrValuesBuilder, err := model_starlark.EncodeStructFields(thread, attrs, h.valueEncodingOptions)
 		if err != nil {
 			return err
 		}
 
 		nameStr := name.String()
 		if _, ok := h.repos[nameStr]; ok {
+			attrValuesBuilder.Discard()
 			return fmt.Errorf("multiple repos declared with name %#v", nameStr)
 		}
-		h.repos[nameStr] = model_core.NewPatchedMessage(model_starlark_pb.Repo_builder{
-			Name: nameStr,
-			Definition: model_starlark_pb.Repo_Definition_builder{
-				RepositoryRuleIdentifier: canonicalRepoRuleBzlFile.AppendStarlarkIdentifier(repoRuleName).String(),
-				AttrValues:               attrValues.Message,
-			}.Build(),
-		}.Build(),
-			attrValues.Patcher,
+		h.repos[nameStr] = model_core.NewPatchedMessage(
+			(&model_starlark_pb.RepoBuilder{}).
+				SetName(nameStr).
+				SetDefinition((&model_starlark_pb.Repo_DefinitionBuilder{}).
+					SetRepositoryRuleIdentifier(canonicalRepoRuleBzlFile.AppendStarlarkIdentifier(repoRuleName).String()).
+					SetAttrValues(attrValuesBuilder.Message.Build()).Build()),
+			attrValuesBuilder.Patcher,
 		)
 		return nil
 	}, nil
 }
 
-func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(ctx context.Context, key *model_analysis_pb.ModuleExtensionRepos_Key, e ModuleExtensionReposEnvironment[TReference, TMetadata]) (PatchedModuleExtensionReposValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(ctx context.Context, key model_analysis_pb.ModuleExtensionRepos_KeyView, e ModuleExtensionReposEnvironment[TReference, TMetadata]) (PatchedModuleExtensionReposValue[TMetadata], error) {
 	analysisEncoders, gotAnalysisEncoders := getAnalysisEncoders(e)
 	starlarkValueEncoders, gotStarlarkValueEncoders := getStarlarkValueEncoders(e)
 
@@ -150,37 +148,34 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 	if !gotAnalysisEncoders {
 		return PatchedModuleExtensionReposValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
+	type repoNode struct {
+		*model_analysis_pb.ModuleExtensionRepos_Value_RepoBuilder
+		firstName string
+	}
 	treeBuilder := btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](
-			c.chunkingParameters,
-			/* isParent = */ func(repo *model_analysis_pb.ModuleExtensionRepos_Value_Repo) bool {
-				return repo.GetParent() != nil
-			},
-		),
+		btree.NewProllyChunkerFactory[TMetadata](c.chunkingParameters, func(repo repoNode) bool {
+			return repo.HasParent()
+		}),
 		btree.NewObjectCreatingNodeMerger(
 			analysisEncoders.Encoder,
 			c.referenceFormat,
-			/* parentNodeComputer = */ btree.Capturing(ctx, e, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_analysis_pb.ModuleExtensionRepos_Value_Repo, object.LocalReference]) model_core.PatchedMessage[*model_analysis_pb.ModuleExtensionRepos_Value_Repo, TMetadata] {
-				var firstName string
-				switch childNodes.Message[0].WhichLevel() {
-				case model_analysis_pb.ModuleExtensionRepos_Value_Repo_Leaf_case:
-					firstName = childNodes.Message[0].GetLeaf().GetName()
-				case model_analysis_pb.ModuleExtensionRepos_Value_Repo_Parent_case:
-					firstName = childNodes.Message[0].GetParent().GetFirstName()
-				}
-				return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ModuleExtensionRepos_Value_Repo {
-					return model_analysis_pb.ModuleExtensionRepos_Value_Repo_builder{
-						Parent: model_analysis_pb.ModuleExtensionRepos_Value_Repo_Parent_builder{
-							Reference: patcher.AddDecodableReference(createdObject),
-							FirstName: firstName,
-						}.Build(),
-					}.Build()
+			btree.Capturing(ctx, e, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]repoNode, object.LocalReference]) model_core.PatchedMessage[repoNode, TMetadata] {
+				firstName := childNodes.Message[0].firstName
+				return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) repoNode {
+					return repoNode{
+						ModuleExtensionRepos_Value_RepoBuilder: (&model_analysis_pb.ModuleExtensionRepos_Value_RepoBuilder{}).
+							SetParent((&model_analysis_pb.ModuleExtensionRepos_Value_Repo_ParentBuilder{}).
+								SetReference(patcher.AddDecodableReference(createdObject).Build()).
+								SetFirstName(firstName).Build()),
+						firstName: firstName,
+					}
 				})
 			}),
 		),
 	)
+	defer treeBuilder.Discard()
 
-	var repos map[string]model_core.PatchedMessage[*model_starlark_pb.Repo, TMetadata]
+	var repos map[string]model_core.PatchedMessage[*model_starlark_pb.RepoBuilder, TMetadata]
 	moduleExtension, err := label.NewModuleExtension(key.GetModuleExtension())
 	if err != nil {
 		return PatchedModuleExtensionReposValue[TMetadata]{}, fmt.Errorf("invalid module extension: %w", err)
@@ -195,7 +190,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 		// declared using use_repo_rule() in MODULE.bazel. Instead of attempting to invoke an
 		// actual module extension, gather repos from the
 		// MODULE.bazel file.
-		rootModuleValue := e.GetRootModuleValue(&model_analysis_pb.RootModule_Key{})
+		rootModuleValue := e.GetRootModuleValue(&model_analysis_pb.RootModule_KeyBuilder{})
 		if !rootModuleValue.IsSet() {
 			return PatchedModuleExtensionReposValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
@@ -208,7 +203,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 			ignoreDevDependencies: rootModuleValue.Message.GetIgnoreRootModuleDevDependencies() ||
 				moduleInstance.GetModule().String() != rootModuleValue.Message.GetRootModuleName(),
 			valueEncodingOptions: valueEncodingOptionsFactory.newValueEncodingOptions(ctx, nil),
-			repos:                map[string]model_core.PatchedMessage[*model_starlark_pb.Repo, TMetadata]{},
+			repos:                map[string]model_core.PatchedMessage[*model_starlark_pb.RepoBuilder, TMetadata]{},
 		}
 
 		if err := c.parseActiveModuleInstanceModuleDotBazel(
@@ -221,17 +216,16 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 		}
 		repos = handler.repos
 	} else {
-		allBuiltinsModulesNames := e.GetBuiltinsModuleNamesValue(&model_analysis_pb.BuiltinsModuleNames_Key{})
-		repoPlatform := e.GetRegisteredRepoPlatformValue(&model_analysis_pb.RegisteredRepoPlatform_Key{})
+		allBuiltinsModulesNames := e.GetBuiltinsModuleNamesValue(&model_analysis_pb.BuiltinsModuleNames_KeyBuilder{})
+		repoPlatform := e.GetRegisteredRepoPlatformValue(&model_analysis_pb.RegisteredRepoPlatform_KeyBuilder{})
 		if !allBuiltinsModulesNames.IsSet() || !repoPlatform.IsSet() {
 			return PatchedModuleExtensionReposValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
 
 		// Resolve the module extension object that was declared within
 		// Starlark code.
-		usedModuleExtensionValue := e.GetUsedModuleExtensionValue(model_analysis_pb.UsedModuleExtension_Key_builder{
-			ModuleExtension: moduleExtension.String(),
-		}.Build())
+		usedModuleExtensionValue := e.GetUsedModuleExtensionValue((&model_analysis_pb.UsedModuleExtension_KeyBuilder{}).
+			SetModuleExtension(moduleExtension.String()))
 		if !usedModuleExtensionValue.IsSet() {
 			return PatchedModuleExtensionReposValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
@@ -242,17 +236,16 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 		if err != nil {
 			return PatchedModuleExtensionReposValue[TMetadata]{}, fmt.Errorf("invalid module extension identifier %#v: %w", moduleExtensionIdentifierStr, err)
 		}
-		moduleExtensionDefinitionValue := e.GetCompiledBzlFileGlobalValue(model_analysis_pb.CompiledBzlFileGlobal_Key_builder{
-			Identifier: moduleExtensionIdentifier.String(),
-		}.Build())
+		moduleExtensionDefinitionValue := e.GetCompiledBzlFileGlobalValue((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).
+			SetIdentifier(moduleExtensionIdentifier.String()))
 		if !moduleExtensionDefinitionValue.IsSet() {
 			return PatchedModuleExtensionReposValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
-		v := moduleExtensionDefinitionValue.Message.GetGlobal().GetModuleExtension()
-		if v == nil {
+		global := moduleExtensionDefinitionValue.Message.GetGlobal()
+		if global.WhichKind() != model_starlark_pb.Value_ModuleExtension_case {
 			return PatchedModuleExtensionReposValue[TMetadata]{}, fmt.Errorf("%#v is not a module extension", moduleExtensionIdentifier.String())
 		}
-		moduleExtensionDefinition := v
+		moduleExtensionDefinition := global.GetModuleExtension()
 
 		thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames())
 		if err != nil {
@@ -262,12 +255,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 		// Decode tags declared in all MODULE.bazel files belonging to
 		// this module extension.
 		moduleExtensionUsers := usedModuleExtension.GetUsers()
-		modules := make([]eval.Value, 0, len(moduleExtensionUsers))
-		listReader := valueReaders.List
-		definedTagClasses := moduleExtensionDefinition.GetTagClasses()
-		tagClassAttrTypes := make([][]model_starlark.AttrType[TReference, TMetadata], len(definedTagClasses))
-		tagClassAttrDefaults := make([][]eval.Value, len(definedTagClasses))
-		for _, user := range moduleExtensionUsers {
+		modules := make([]eval.Value, 0, moduleExtensionUsers.Len())
+		tagClassAttrTypes := make([][]model_starlark.AttrType[TReference, TMetadata], moduleExtensionDefinition.GetTagClasses().Len())
+		tagClassAttrDefaults := make([][]eval.Value, moduleExtensionDefinition.GetTagClasses().Len())
+		for user := range moduleExtensionUsers.Values() {
 			moduleInstance, err := label.NewModuleInstance(user.GetModuleInstance())
 			if err != nil {
 				return PatchedModuleExtensionReposValue[TMetadata]{}, fmt.Errorf("invalid module instance %#v: %w", user.GetModuleInstance(), err)
@@ -278,21 +269,22 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 			}
 
 			usedTagClasses := user.GetTagClasses()
+			usedTagClassesIndex := 0
 			tagClasses := map[string]any{}
-			for tagClassIndex, tagClass := range definedTagClasses {
+			for tagClassIndex, tagClass := range moduleExtensionDefinition.GetTagClasses().All() {
 				tagClassDefinition := tagClass.GetTagClass()
 				tagClassAttrs := tagClassDefinition.GetAttrs()
 
 				var tags []eval.Value
-				if len(usedTagClasses) > 0 && usedTagClasses[0].GetName() == tagClass.GetName() {
-					declaredTags := usedTagClasses[0].GetTags()
-					tags = make([]eval.Value, 0, len(declaredTags))
-					for _, declaredTag := range declaredTags {
+				if usedTagClassesIndex < usedTagClasses.Len() && usedTagClasses.At(usedTagClassesIndex).GetName() == tagClass.GetName() {
+					declaredTags := usedTagClasses.At(usedTagClassesIndex).GetTags()
+					tags = make([]eval.Value, 0, declaredTags.Len())
+					for declaredTag := range declaredTags.Values() {
 						var errIter error
 						declaredAttrs := maps.Collect(
 							model_starlark.AllStructFields(
 								ctx,
-								listReader,
+								valueReaders.ListView,
 								model_core.Nested(usedModuleExtensionValue, declaredTag.GetAttrs()),
 								&errIter,
 							),
@@ -301,8 +293,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 							return PatchedModuleExtensionReposValue[TMetadata]{}, errIter
 						}
 
-						attrs := make([]eval.Value, 0, len(tagClassAttrs))
-						for attrIndex, attr := range tagClassAttrs {
+						attrs := make([]eval.Value, 0, tagClassAttrs.Len())
+						for attrIndex, attr := range tagClassAttrs.All() {
 							if declaredValue, ok := declaredAttrs[attr.GetName()]; ok {
 								value, err := model_starlark.DecodeValue[TReference, TMetadata](
 									thread, declaredValue,
@@ -312,8 +304,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 									return PatchedModuleExtensionReposValue[TMetadata]{}, fmt.Errorf("failed to decode value of attribute %#v of tag class %#v declared by module instance %#v", attr.GetName(), tagClass.GetName(), moduleInstance.String())
 								}
 
-								if len(tagClassAttrTypes[tagClassIndex]) != len(tagClassAttrs) {
-									tagClassAttrTypes[tagClassIndex] = make([]model_starlark.AttrType[TReference, TMetadata], len(tagClassAttrs))
+								if len(tagClassAttrTypes[tagClassIndex]) != tagClassAttrs.Len() {
+									tagClassAttrTypes[tagClassIndex] = make([]model_starlark.AttrType[TReference, TMetadata], tagClassAttrs.Len())
 								}
 								attrType := &tagClassAttrTypes[tagClassIndex][attrIndex]
 								if *attrType == nil {
@@ -337,11 +329,11 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 								attrs = append(attrs, canonicalValue)
 
 								delete(declaredAttrs, attr.GetName())
-							} else if encodedDefaultValue := attr.GetAttr().GetDefault(); encodedDefaultValue != nil {
+							} else if encodedDefaultValue := attr.GetAttr().GetDefault(); encodedDefaultValue.IsSet() {
 								// Tag didn't provide the attribute.
 								// Use the default value.
-								if len(tagClassAttrDefaults[tagClassIndex]) != len(tagClassAttrs) {
-									tagClassAttrDefaults[tagClassIndex] = make([]eval.Value, len(tagClassAttrs))
+								if len(tagClassAttrDefaults[tagClassIndex]) != tagClassAttrs.Len() {
+									tagClassAttrDefaults[tagClassIndex] = make([]eval.Value, tagClassAttrs.Len())
 								}
 								defaultValue := &tagClassAttrDefaults[tagClassIndex][attrIndex]
 								if *defaultValue == nil {
@@ -377,12 +369,12 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 						})
 					}
 
-					usedTagClasses = usedTagClasses[1:]
+					usedTagClassesIndex++
 				}
 				tagClasses[tagClass.GetName()] = eval.NewImmutableList(tags)
 			}
-			if len(usedTagClasses) > 0 {
-				return PatchedModuleExtensionReposValue[TMetadata]{}, fmt.Errorf("module instance %#v uses unknown tag class %#v", moduleInstance.String(), usedTagClasses[0].GetName())
+			if usedTagClassesIndex < usedTagClasses.Len() {
+				return PatchedModuleExtensionReposValue[TMetadata]{}, fmt.Errorf("module instance %#v uses unknown tag class %#v", moduleInstance.String(), usedTagClasses.At(usedTagClassesIndex).GetName())
 			}
 
 			modules = append(modules, model_starlark.NewStructFromDict[TReference, TMetadata](nil, map[string]any{
@@ -401,7 +393,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 		repoRegistrar := model_starlark.NewRepoRegistrar[TMetadata]()
 		thread.SetLocal(model_starlark.RepoRegistrarKey, repoRegistrar)
 
-		identifierGenerator, err := c.getReferenceEqualIdentifierGenerator(model_core.NewSimpleMessage[TReference](proto.Message(key)))
+		identifierGenerator, err := c.getReferenceEqualIdentifierGeneratorForKey(string(keyMessageNameModuleExtensionRepos), key.Raw())
 		if err != nil {
 			return PatchedModuleExtensionReposValue[TMetadata]{}, err
 		}
@@ -472,9 +464,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 	for _, name := range slices.Sorted(maps.Keys(repos)) {
 		repo := repos[name]
 		if err := treeBuilder.PushChild(model_core.NewPatchedMessage(
-			model_analysis_pb.ModuleExtensionRepos_Value_Repo_builder{
-				Leaf: proto.ValueOrDefault(repo.Message),
-			}.Build(),
+			repoNode{
+				ModuleExtensionRepos_Value_RepoBuilder: (&model_analysis_pb.ModuleExtensionRepos_Value_RepoBuilder{}).SetLeaf(repo.Message.Build()),
+				firstName:                              name,
+			},
 			repo.Patcher,
 		)); err != nil {
 			return PatchedModuleExtensionReposValue[TMetadata]{}, err
@@ -486,10 +479,12 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 		return PatchedModuleExtensionReposValue[TMetadata]{}, err
 	}
 
+	value := &model_analysis_pb.ModuleExtensionRepos_ValueBuilder{}
+	for _, repo := range reposList.Message {
+		value.AddRepos(repo.ModuleExtensionRepos_Value_RepoBuilder.Build())
+	}
 	return model_core.NewPatchedMessage(
-		model_analysis_pb.ModuleExtensionRepos_Value_builder{
-			Repos: reposList.Message,
-		}.Build(),
+		value,
 		reposList.Patcher,
 	), nil
 }

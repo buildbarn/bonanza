@@ -3,23 +3,21 @@ package starlark_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/label"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/inlinedtree"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_starlark "bonanza.build/pkg/model/starlark"
-	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/storage/object"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
 
 	"go.uber.org/mock/gomock"
 )
@@ -51,7 +49,7 @@ func TestTestSuite(t *testing.T) {
 				MaximumSizeBytes: 32 * 1024,
 			},
 			objectManager,
-			model_core.NewSimpleMessage[object.LocalReference](&model_starlark_pb.InheritableAttrs{}),
+			model_core.NewSimpleMessage[object.LocalReference](model_starlark_pb.InheritableAttrsView{}),
 		)
 		t.Cleanup(targetRegistrar.Discard)
 
@@ -60,14 +58,11 @@ func TestTestSuite(t *testing.T) {
 		thread.SetLocal(model_starlark.CanonicalPackageKey, util.Must(label.NewCanonicalPackage("@@main+//foo")))
 		thread.SetLocal(model_starlark.LabelResolverKey, labelResolver)
 		thread.SetLocal(model_starlark.ValueEncodingOptionsKey, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{
-			Context:               ctx,
-			ObjectEncoder:         encoder,
-			ObjectReferenceFormat: referenceFormat,
-			ObjectCapturer:        objectManager,
-			ObjectChunkingParameters: util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: 32 * 1024,
-				HorizonSizeBytes: 8 * 32 * 1024,
-			}.Build(), referenceFormat)),
+			Context:                  ctx,
+			ObjectEncoder:            encoder,
+			ObjectReferenceFormat:    referenceFormat,
+			ObjectCapturer:           objectManager,
+			ObjectChunkingParameters: util.Must(chunking.NewParameters(32*1024, 8*32*1024, referenceFormat)),
 		})
 		return thread, targetRegistrar
 	}
@@ -81,19 +76,19 @@ func TestTestSuite(t *testing.T) {
 	}
 	// getTestSuite extracts a test suite from a package after all
 	// targets have been declared.
-	getTestSuite := func(t *testing.T, targetRegistrar *model_starlark.TargetRegistrar[object.LocalReference, model_core.CreatedObjectTree], name string) *model_starlark_pb.TestSuite {
-		testSuite := targetRegistrar.GetAndRemoveTarget(name).Message.GetTestSuite()
-		require.NotNil(t, testSuite)
-		testSuite.ClearVisibility()
-		return testSuite
+	getTestSuite := func(t *testing.T, targetRegistrar *model_starlark.TargetRegistrar[object.LocalReference, model_core.CreatedObjectTree], name string) model_starlark_pb.TestSuiteView {
+		testSuite := targetDefinitionView(t, targetRegistrar.GetAndRemoveTarget(name)).GetTestSuite()
+		require.True(t, testSuite.IsSet())
+		// Field 5 holds the visibility of the test suite.
+		return util.Must(protorecord.Parse[model_starlark_pb.TestSuiteView](protorecordtest.WithoutFields(t, testSuite.Raw(), 5), protorecord.UnknownLinkTableSize))
 	}
 	// callTestSuite invokes test_suite() from within a BUILD file
 	// in package @@main+//foo, returning the test suite that is
 	// registered.
-	callTestSuite := func(t *testing.T, kwargs ...eval.NamedArg) (*model_starlark_pb.TestSuite, error) {
+	callTestSuite := func(t *testing.T, kwargs ...eval.NamedArg) (model_starlark_pb.TestSuiteView, error) {
 		thread, targetRegistrar := newPackage(t)
 		if _, err := eval.Call(thread, testSuiteBuiltin, eval.Args{Named: append([]eval.NamedArg{{Name: "name", Value: eval.String("suite")}}, kwargs...)}); err != nil {
-			return nil, err
+			return model_starlark_pb.TestSuiteView{}, err
 		}
 		require.NoError(t, finalize(thread, targetRegistrar))
 		return getTestSuite(t, targetRegistrar, "suite"), nil
@@ -110,9 +105,8 @@ func TestTestSuite(t *testing.T) {
 		// Without any tags, tests of all sizes are included.
 		testSuite, err := callTestSuite(t)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_starlark_pb.TestSuite_builder{
-			Sizes: allTestSizes,
-		}.Build(), testSuite)
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
+			SetSizes(allTestSizes), testSuite)
 		require.Empty(t, model_starlark.GetTestSuiteTags(testSuite))
 		require.Empty(t, model_starlark.GetTestSuiteQueryTags(testSuite))
 	})
@@ -122,14 +116,14 @@ func TestTestSuite(t *testing.T) {
 		// deduplicated.
 		testSuite, err := callTestSuite(t, eval.NamedArg{Name: "tests", Value: stringList("c", "//bar:b", ":a", "@@main+//foo:a")})
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_starlark_pb.TestSuite_builder{
-			Tests: []*model_starlark_pb.TestSuite_Test{
-				model_starlark_pb.TestSuite_Test_builder{Leaf: proto.String("@@main+//bar:b")}.Build(),
-				model_starlark_pb.TestSuite_Test_builder{Leaf: proto.String("@@main+//foo:a")}.Build(),
-				model_starlark_pb.TestSuite_Test_builder{Leaf: proto.String("@@main+//foo:c")}.Build(),
-			},
-			Sizes: allTestSizes,
-		}.Build(), testSuite)
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
+			AddTests((&model_starlark_pb.TestSuite_TestBuilder{}).
+				SetLeaf("@@main+//bar:b").Build()).
+			AddTests((&model_starlark_pb.TestSuite_TestBuilder{}).
+				SetLeaf("@@main+//foo:a").Build()).
+			AddTests((&model_starlark_pb.TestSuite_TestBuilder{}).
+				SetLeaf("@@main+//foo:c").Build()).
+			SetSizes(allTestSizes), testSuite)
 	})
 
 	t.Run("UnknownRepo", func(t *testing.T) {
@@ -141,12 +135,10 @@ func TestTestSuite(t *testing.T) {
 
 		testSuite, err := callTestSuite(t, eval.NamedArg{Name: "tests", Value: stringList("@dev//:t")})
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_starlark_pb.TestSuite_builder{
-			Tests: []*model_starlark_pb.TestSuite_Test{
-				model_starlark_pb.TestSuite_Test_builder{Leaf: proto.String("@@[unknown repo 'dev' requested from main+]//:t")}.Build(),
-			},
-			Sizes: allTestSizes,
-		}.Build(), testSuite)
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
+			AddTests((&model_starlark_pb.TestSuite_TestBuilder{}).
+				SetLeaf("@@[unknown repo 'dev' requested from main+]//:t").Build()).
+			SetSizes(allTestSizes), testSuite)
 	})
 
 	t.Run("ImplicitTests", func(t *testing.T) {
@@ -193,30 +185,26 @@ func TestTestSuite(t *testing.T) {
 		call(testSuiteBuiltin, name("explicit"), eval.NamedArg{Name: "tests", Value: stringList(":d_manual")})
 		require.NoError(t, finalize(thread, targetRegistrar))
 
-		testutil.RequireEqualProto(t, model_starlark_pb.TestSuite_builder{
-			Tests: []*model_starlark_pb.TestSuite_Test{
-				model_starlark_pb.TestSuite_Test_builder{Leaf: proto.String("@@main+//foo:a_small")}.Build(),
-				model_starlark_pb.TestSuite_Test_builder{Leaf: proto.String("@@main+//foo:b_large")}.Build(),
-				model_starlark_pb.TestSuite_Test_builder{Leaf: proto.String("@@main+//foo:c_flaky")}.Build(),
-			},
-			Sizes: allTestSizes,
-		}.Build(), getTestSuite(t, targetRegistrar, "all"))
-		testutil.RequireEqualProto(t, model_starlark_pb.TestSuite_builder{
-			Tests: []*model_starlark_pb.TestSuite_Test{
-				model_starlark_pb.TestSuite_Test_builder{Leaf: proto.String("@@main+//foo:a_small")}.Build(),
-			},
-			NegativeTags: []string{"flaky"},
-			Sizes:        []model_starlark_pb.TestSize{model_starlark_pb.TestSize_SMALL},
-		}.Build(), getTestSuite(t, targetRegistrar, "small_without_flaky"))
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
+			AddTests((&model_starlark_pb.TestSuite_TestBuilder{}).
+				SetLeaf("@@main+//foo:a_small").Build()).
+			AddTests((&model_starlark_pb.TestSuite_TestBuilder{}).
+				SetLeaf("@@main+//foo:b_large").Build()).
+			AddTests((&model_starlark_pb.TestSuite_TestBuilder{}).
+				SetLeaf("@@main+//foo:c_flaky").Build()).
+			SetSizes(allTestSizes), getTestSuite(t, targetRegistrar, "all"))
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
+			AddTests((&model_starlark_pb.TestSuite_TestBuilder{}).
+				SetLeaf("@@main+//foo:a_small").Build()).
+			AddNegativeTags("flaky").
+			AddSizes(model_starlark_pb.TestSize_SMALL), getTestSuite(t, targetRegistrar, "small_without_flaky"))
 
 		// Test suites listing tests explicitly should not be
 		// affected.
-		testutil.RequireEqualProto(t, model_starlark_pb.TestSuite_builder{
-			Tests: []*model_starlark_pb.TestSuite_Test{
-				model_starlark_pb.TestSuite_Test_builder{Leaf: proto.String("@@main+//foo:d_manual")}.Build(),
-			},
-			Sizes: allTestSizes,
-		}.Build(), getTestSuite(t, targetRegistrar, "explicit"))
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
+			AddTests((&model_starlark_pb.TestSuite_TestBuilder{}).
+				SetLeaf("@@main+//foo:d_manual").Build()).
+			SetSizes(allTestSizes), getTestSuite(t, targetRegistrar, "explicit"))
 	})
 
 	t.Run("Tags", func(t *testing.T) {
@@ -226,12 +214,13 @@ func TestTestSuite(t *testing.T) {
 		// would otherwise have a special meaning.
 		testSuite, err := callTestSuite(t, eval.NamedArg{Name: "tags", Value: stringList("small", "-flaky", "manual", "+manual", "+small", "requires-network", "-medium", "-nightly", "requires-network")})
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_starlark_pb.TestSuite_builder{
-			PositiveTags: []string{"manual", "requires-network"},
-			NegativeTags: []string{"flaky", "nightly"},
-			Sizes:        []model_starlark_pb.TestSize{model_starlark_pb.TestSize_SMALL},
-			Manual:       true,
-		}.Build(), testSuite)
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
+			AddPositiveTags("manual").
+			AddPositiveTags("requires-network").
+			AddNegativeTags("flaky").
+			AddNegativeTags("nightly").
+			AddSizes(model_starlark_pb.TestSize_SMALL).
+			SetManual(true), testSuite)
 
 		// The tags should be reconstructed in a form that
 		// yields the same test suite if provided to
@@ -240,7 +229,7 @@ func TestTestSuite(t *testing.T) {
 		require.Equal(t, []string{"+manual", "-flaky", "-nightly", "manual", "requires-network", "small"}, tags)
 		reconstructedTestSuite, err := callTestSuite(t, eval.NamedArg{Name: "tags", Value: stringList(tags...)})
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, testSuite, reconstructedTestSuite)
+		protorecordtest.RequireEqual(t, testSuite, reconstructedTestSuite)
 
 		// tag() and attr(tags, ...) only match the positive
 		// tags and "manual".
@@ -252,17 +241,14 @@ func TestTestSuite(t *testing.T) {
 		// be included.
 		testSuite, err := callTestSuite(t, eval.NamedArg{Name: "tags", Value: stringList("-enormous", "-small")})
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_starlark_pb.TestSuite_builder{
-			Sizes: []model_starlark_pb.TestSize{
-				model_starlark_pb.TestSize_MEDIUM,
-				model_starlark_pb.TestSize_LARGE,
-			},
-		}.Build(), testSuite)
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
+			AddSizes(model_starlark_pb.TestSize_MEDIUM).
+			AddSizes(model_starlark_pb.TestSize_LARGE), testSuite)
 		tags := model_starlark.GetTestSuiteTags(testSuite)
 		require.Equal(t, []string{"-enormous", "-small"}, tags)
 		reconstructedTestSuite, err := callTestSuite(t, eval.NamedArg{Name: "tags", Value: stringList(tags...)})
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, testSuite, reconstructedTestSuite)
+		protorecordtest.RequireEqual(t, testSuite, reconstructedTestSuite)
 	})
 
 	t.Run("SingleSizeRemaining", func(t *testing.T) {
@@ -270,19 +256,17 @@ func TestTestSuite(t *testing.T) {
 		// selecting that size.
 		testSuite, err := callTestSuite(t, eval.NamedArg{Name: "tags", Value: stringList("-enormous", "-large", "-small")})
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_starlark_pb.TestSuite_builder{
-			Sizes: []model_starlark_pb.TestSize{model_starlark_pb.TestSize_MEDIUM},
-		}.Build(), testSuite)
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
+			AddSizes(model_starlark_pb.TestSize_MEDIUM), testSuite)
 		require.Equal(t, []string{"medium"}, model_starlark.GetTestSuiteTags(testSuite))
 	})
 
 	t.Run("ManualOnly", func(t *testing.T) {
 		testSuite, err := callTestSuite(t, eval.NamedArg{Name: "tags", Value: stringList("manual")})
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_starlark_pb.TestSuite_builder{
-			Sizes:  allTestSizes,
-			Manual: true,
-		}.Build(), testSuite)
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
+			SetSizes(allTestSizes).
+			SetManual(true), testSuite)
 		require.Equal(t, []string{"manual"}, model_starlark.GetTestSuiteTags(testSuite))
 		require.Equal(t, []string{"manual"}, model_starlark.GetTestSuiteQueryTags(testSuite))
 	})
@@ -309,14 +293,12 @@ func TestTestSuite(t *testing.T) {
 }
 
 func TestTestSuiteMatchesTest(t *testing.T) {
-	testSuite := model_starlark_pb.TestSuite_builder{
-		PositiveTags: []string{"a", "b"},
-		NegativeTags: []string{"c"},
-		Sizes: []model_starlark_pb.TestSize{
-			model_starlark_pb.TestSize_SMALL,
-			model_starlark_pb.TestSize_LARGE,
-		},
-	}.Build()
+	testSuite := model_core.MustBuildView[model_starlark_pb.TestSuiteView]((&model_starlark_pb.TestSuiteBuilder{}).
+		AddPositiveTags("a").
+		AddPositiveTags("b").
+		AddNegativeTags("c").
+		AddSizes(model_starlark_pb.TestSize_SMALL).
+		AddSizes(model_starlark_pb.TestSize_LARGE))
 
 	t.Run("Match", func(t *testing.T) {
 		require.True(t, model_starlark.TestSuiteMatchesTest(testSuite, []string{"a", "b", "d"}, model_starlark_pb.TestSize_SMALL))

@@ -6,17 +6,19 @@ import (
 	"os"
 
 	"bonanza.build/pkg/crypto"
+	"bonanza.build/pkg/encoding/protorecord/reflection"
 	model_analysis "bonanza.build/pkg/model/analysis"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/buffered"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_evaluation "bonanza.build/pkg/model/evaluation"
 	model_executewithstorage "bonanza.build/pkg/model/executewithstorage"
+	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	"bonanza.build/pkg/proto/configuration/bonanza_builder"
+	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_executewithstorage_pb "bonanza.build/pkg/proto/model/executewithstorage"
-	model_format_pb "bonanza.build/pkg/proto/model/format"
 	remoteexecution_pb "bonanza.build/pkg/proto/remoteexecution"
 	remoteworker_pb "bonanza.build/pkg/proto/remoteworker"
 	dag_pb "bonanza.build/pkg/proto/storage/dag"
@@ -140,6 +142,10 @@ func main() {
 		}
 		binaryEncoderFactory := model_encoding.NewBinaryEncoderFactory(configuration.GetPermitUnencryptedBinaryEncoders())
 
+		// Registry of the types of evaluation keys, so that keys
+		// can be displayed when leaks of metadata are detected.
+		keyRegistry := util.Must(reflection.NewRegistry(model_analysis_pb.AnalysisFileDescriptor))
+
 		bzlFileBuiltins, buildFileBuiltins := model_starlark.GetBuiltins[buffered.Reference, *model_core.LeakCheckingReferenceMetadata[buffered.ReferenceMetadata]]()
 		client, err := remoteworker.NewClient(
 			remoteWorkerClient,
@@ -149,13 +155,14 @@ func main() {
 						objectDownloader,
 						model_analysis.NewBaseComputerFactory[buffered.Reference, *model_core.LeakCheckingReferenceMetadata[buffered.ReferenceMetadata]](
 							filePool,
-							model_executewithstorage.NewProtoClient(
-								remoteexecution.NewProtoClient[*model_executewithstorage_pb.Action, model_executewithstorage_pb.Event, model_executewithstorage_pb.Result](
+							model_executewithstorage.NewClient(
+								remoteexecution.NewProtoClient[*model_executewithstorage_pb.ActionBuilder, model_executewithstorage_pb.EventView, model_executewithstorage_pb.ResultView](
 									remoteexecution.NewRemoteClient(
 										remoteexecution_pb.NewExecutionClient(executionGRPCClient),
 										executionClientPrivateKey,
 										executionClientCertificateChain,
 									),
+									(model_executewithstorage_pb.ActionView{}).MessageName(),
 								),
 							),
 							bzlFileBuiltins,
@@ -180,6 +187,7 @@ func main() {
 						cacheLookupResultIndirectionMaximumAge.AsDuration(),
 						binaryEncoderFactory,
 						clock.SystemClock,
+						keyRegistry,
 					),
 				),
 			),
@@ -223,8 +231,8 @@ type queues[TReference object.BasicReference, TMetadata model_core.ReferenceMeta
 	remote model_evaluation.RecursiveComputerEvaluationQueues[TReference, TMetadata]
 }
 
-func (q *queues[TReference, TMetadata]) PickQueue(keyFormat *model_format_pb.Format) *model_evaluation.RecursiveComputerEvaluationQueue[TReference, TMetadata] {
-	switch keyFormat.GetProtoTypeName() {
+func (q *queues[TReference, TMetadata]) PickQueue(keyFormat model_format.Format) *model_evaluation.RecursiveComputerEvaluationQueue[TReference, TMetadata] {
+	switch keyFormat.ProtoTypeName() {
 	case "bonanza.model.analysis.HttpFileContents.Key":
 	case "bonanza.model.analysis.RawActionResult.Key":
 		// Run evaluation steps that call into the remote

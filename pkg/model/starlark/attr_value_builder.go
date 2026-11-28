@@ -39,7 +39,7 @@ type AttrValuePart struct {
 // dict, as attribute values do not contain labels at a greater depth.
 // Support for this needs to be added if attribute types are introduced
 // for which this is no longer the case.
-func DecodeAttrValuePart[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, value model_core.Message[*model_starlark_pb.Value, TReference], options *ValueDecodingOptions[TReference]) (AttrValuePart, error) {
+func DecodeAttrValuePart[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, value model_core.Message[model_starlark_pb.ValueView, TReference], options *ValueDecodingOptions[TReference]) (AttrValuePart, error) {
 	previousOptions := thread.Local(ValueDecodingOptionsKey)
 	thread.SetLocal(ValueDecodingOptionsKey, options)
 	defer thread.SetLocal(ValueDecodingOptionsKey, previousOptions)

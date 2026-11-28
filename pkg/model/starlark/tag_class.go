@@ -1,13 +1,12 @@
 package starlark
 
 import (
+	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // TagClass is a Starlark value type for module extension tag classes.
@@ -55,17 +54,12 @@ func (TagClass[TReference, TMetadata]) Truth(*eval.Thread) (bool, error) {
 // EncodeValue encodes a module extension tag class to a Starlark value
 // Protobuf message. This allows it to be written to storage, so that it
 // can be reloaded at a later point in time.
-func (tc *TagClass[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
+func (tc *TagClass[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
 	tagClass, err := tc.TagClassDefinition.Encode(thread, path, options)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]{}, err
+		return EncodedValue[TMetadata]{}, err
 	}
-	return model_core.NewPatchedMessage(
-		model_starlark_pb.Value_builder{
-			TagClass: proto.ValueOrDefault(tagClass.Message),
-		}.Build(),
-		tagClass.Patcher,
-	), nil
+	return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetTagClass(tagClass.Message), tagClass.Patcher), nil
 }
 
 // TagClassDefinition contains the definition of a module extension tag
@@ -73,7 +67,7 @@ func (tc *TagClass[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path
 // call to tag_class() from within a .bzl file, or be backed by a
 // previous encoded definition that has been written to storage.
 type TagClassDefinition[TReference any, TMetadata model_core.ReferenceMetadata] interface {
-	Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.TagClass, TMetadata], error)
+	Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.Built[model_starlark_pb.TagClassView], TMetadata], error)
 }
 
 type starlarkTagClassDefinition[TReference any, TMetadata model_core.ReferenceMetadata] struct {
@@ -91,21 +85,18 @@ func NewStarlarkTagClassDefinition[TReference any, TMetadata model_core.Referenc
 	}
 }
 
-func (tcd *starlarkTagClassDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.TagClass, TMetadata], error) {
+func (tcd *starlarkTagClassDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.Built[model_starlark_pb.TagClassView], TMetadata], error) {
 	encodedAttrs, err := encodeNamedAttrs(thread, tcd.attrs, path, options)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.TagClass, TMetadata]{}, nil
+		return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.TagClassView], TMetadata]{}, err
 	}
-	return model_core.NewPatchedMessage(
-		model_starlark_pb.TagClass_builder{
-			Attrs: encodedAttrs.Message,
-		}.Build(),
-		encodedAttrs.Patcher,
-	), nil
+	tagClass := &model_starlark_pb.TagClassBuilder{}
+	addNamedAttrs(encodedAttrs.Message, tagClass.AddAttrs)
+	return model_core.NewPatchedMessage(tagClass.Build(), encodedAttrs.Patcher), nil
 }
 
 type protoTagClassDefinition[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
-	message model_core.Message[*model_starlark_pb.TagClass, TReference]
+	message model_core.Message[model_starlark_pb.TagClassView, TReference]
 }
 
 // NewProtoTagClassDefinition creates a new module extension tag class
@@ -114,12 +105,16 @@ type protoTagClassDefinition[TReference object.BasicReference, TMetadata model_c
 // This function is invoked when a module extension tag class is stored
 // in a global variable, so that it can be reused by other .bzl files.
 // This is not very common, but does occur in practice.
-func NewProtoTagClassDefinition[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](message model_core.Message[*model_starlark_pb.TagClass, TReference]) TagClassDefinition[TReference, TMetadata] {
+func NewProtoTagClassDefinition[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](message model_core.Message[model_starlark_pb.TagClassView, TReference]) TagClassDefinition[TReference, TMetadata] {
 	return &protoTagClassDefinition[TReference, TMetadata]{
 		message: message,
 	}
 }
 
-func (tcd *protoTagClassDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.TagClass, TMetadata], error) {
-	return model_core.Patch(options.ObjectCapturer, tcd.message), nil
+func (tcd *protoTagClassDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.Built[model_starlark_pb.TagClassView], TMetadata], error) {
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	return model_core.NewPatchedMessage(
+		model_core.EmbedView(patcher, tcd.message, model_core.NewExistingObjectMetadataCreator(tcd.message.OutgoingReferences, options.ObjectCapturer)),
+		patcher,
+	), nil
 }

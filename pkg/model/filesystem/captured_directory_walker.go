@@ -6,6 +6,7 @@ import (
 	"math"
 	"sync/atomic"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -32,7 +33,7 @@ type CapturedDirectory interface {
 // all the transitively created instances of ObjectContentsWalker that
 // are returned by NewCapturedDirectoryWalker().
 type capturedDirectoryWalkerOptions struct {
-	entriesParser  model_parser.MessageObjectParser[object.LocalReference, []*model_filesystem_pb.DirectoryEntry]
+	entriesParser  model_parser.MessageObjectParser[object.LocalReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]]
 	fileParameters *FileCreationParameters
 	rootDirectory  CapturedDirectory
 }
@@ -65,14 +66,15 @@ func (o *capturedDirectoryWalkerOptions) openFile(pathTrace *path.Trace) (filesy
 
 // gatherWalkersForFile creates an ObjectContentsWalker for the contents
 // of a file, if the file is non-empty.
-func (o *capturedDirectoryWalkerOptions) gatherWalkersForFile(object *model_core.CreatedObjectTree, properties *model_filesystem_pb.FileProperties, pathTrace *path.Trace, walkers []dag.ObjectContentsWalker) error {
-	if properties == nil {
+func (o *capturedDirectoryWalkerOptions) gatherWalkersForFile(object *model_core.CreatedObjectTree, properties model_filesystem_pb.FilePropertiesView, pathTrace *path.Trace, walkers []dag.ObjectContentsWalker) error {
+	if !properties.IsSet() {
 		return status.Errorf(codes.InvalidArgument, "File %#v does not have any properties", pathTrace.GetUNIXString())
 	}
-	if contents := properties.GetContents(); contents != nil {
+	if contents := properties.GetContents(); contents.IsSet() {
 		switch contents.WhichLevel() {
 		case model_filesystem_pb.FileContents_List_case:
-			index, err := model_core.GetIndexFromReferenceMessage(contents.GetList().GetReference().GetReference(), len(walkers))
+			reference := contents.GetList().GetReference()
+			index, err := model_core.GetIndexFromReference(reference.GetReference())
 			if err != nil {
 				return util.StatusWrapf(err, "Invalid file contents list reference index for file %#v", pathTrace.GetUNIXString())
 			}
@@ -82,7 +84,8 @@ func (o *capturedDirectoryWalkerOptions) gatherWalkersForFile(object *model_core
 				pathTrace: pathTrace,
 			}
 		case model_filesystem_pb.FileContents_ChunkReference_case:
-			index, err := model_core.GetIndexFromReferenceMessage(contents.GetChunkReference().GetReference(), len(walkers))
+			reference := contents.GetChunkReference()
+			index, err := model_core.GetIndexFromReference(reference.GetReference())
 			if err != nil {
 				return util.StatusWrapf(err, "Invalid chunk reference index for file %#v", pathTrace.GetUNIXString())
 			}
@@ -129,7 +132,7 @@ func NewCapturedDirectoryWalker(directoryParameters *DirectoryAccessParameters, 
 				model_parser.NewEncodedObjectParser[object.LocalReference](
 					directoryParameters.GetEncoder(),
 				),
-				model_parser.NewProtoListObjectParser[object.LocalReference, model_filesystem_pb.DirectoryEntry](),
+				model_parser.NewProtoListObjectParser[object.LocalReference, model_filesystem_pb.DirectoryEntryView](),
 			),
 			fileParameters: fileParameters,
 			rootDirectory:  rootDirectory,
@@ -139,10 +142,10 @@ func NewCapturedDirectoryWalker(directoryParameters *DirectoryAccessParameters, 
 	}
 }
 
-func (o *capturedDirectoryWalkerOptions) parseEntries(object *model_core.CreatedObjectTree, decodingParameters []byte, pathTrace *path.Trace) ([]*model_filesystem_pb.DirectoryEntry, error) {
+func (o *capturedDirectoryWalkerOptions) parseEntries(object *model_core.CreatedObjectTree, decodingParameters []byte, pathTrace *path.Trace) (protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], error) {
 	entries, err := o.entriesParser.ParseObject(model_core.NewRawMessage(object.Contents), decodingParameters)
 	if err != nil {
-		return nil, util.StatusWrapf(err, "Failed to decode entries of directory %#v", pathTrace.GetUNIXString())
+		return protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]{}, util.StatusWrapf(err, "Failed to decode entries of directory %#v", pathTrace.GetUNIXString())
 	}
 	return entries.Message, nil
 }
@@ -166,19 +169,20 @@ func (capturedDirectoryWalker) Discard() {}
 // first section of the directory's B-tree. As all objects are
 // available in memory, parts of the B-tree stored in other objects can
 // be parsed directly.
-func (o *capturedDirectoryWalkerOptions) collectDirectoryNames(object *model_core.CreatedObjectTree, entries []*model_filesystem_pb.DirectoryEntry, pathTrace *path.Trace, names []string) ([]string, error) {
-	for _, entry := range entries {
+func (o *capturedDirectoryWalkerOptions) collectDirectoryNames(object *model_core.CreatedObjectTree, entries protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], pathTrace *path.Trace, names []string) ([]string, error) {
+	for entry := range entries.Values() {
 		switch entry.WhichLevel() {
 		case model_filesystem_pb.DirectoryEntry_Parent_case:
+			parent := entry.GetParent()
 			// Only traverse into parts of the B-tree that
 			// contain subdirectory nodes.
-			if entry.GetParent().GetDirectoryNodesCount() > 0 {
-				index, err := model_core.GetIndexFromReferenceMessage(entry.GetParent().GetReference().GetReference(), object.GetDegree())
+			if parent.GetDirectoryNodesCount() > 0 {
+				index, err := model_core.GetIndexFromReference(parent.GetReference().GetReference())
 				if err != nil {
 					return nil, util.StatusWrapf(err, "Invalid parent node reference index in directory %#v", pathTrace.GetUNIXString())
 				}
 				childObject := &object.Metadata[index]
-				childEntries, err := o.parseEntries(childObject, entry.GetParent().GetReference().GetDecodingParameters(), pathTrace)
+				childEntries, err := o.parseEntries(childObject, parent.GetReference().GetDecodingParameters(), pathTrace)
 				if err != nil {
 					return nil, err
 				}
@@ -188,7 +192,7 @@ func (o *capturedDirectoryWalkerOptions) collectDirectoryNames(object *model_cor
 				}
 			}
 		case model_filesystem_pb.DirectoryEntry_Node_case:
-			if entry.GetNode().GetDirectory() != nil {
+			if entry.GetNode().GetDirectory().IsSet() {
 				names = append(names, entry.GetNode().GetName())
 			}
 		case model_filesystem_pb.DirectoryEntry_DirectoryContents_case:
@@ -201,7 +205,7 @@ func (o *capturedDirectoryWalkerOptions) collectDirectoryNames(object *model_cor
 
 // gatherWalkersForDirectory creates ObjectContentsWalkers for all
 // objects referenced by the top level of a directory's B-tree.
-func (o *capturedDirectoryWalkerOptions) gatherWalkersForDirectory(object *model_core.CreatedObjectTree, entries []*model_filesystem_pb.DirectoryEntry, pathTrace *path.Trace, walkers []dag.ObjectContentsWalker) error {
+func (o *capturedDirectoryWalkerOptions) gatherWalkersForDirectory(object *model_core.CreatedObjectTree, entries protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], pathTrace *path.Trace, walkers []dag.ObjectContentsWalker) error {
 	names, err := o.collectDirectoryNames(object, entries, pathTrace, nil)
 	if err != nil {
 		return err
@@ -214,33 +218,35 @@ func (o *capturedDirectoryWalkerOptions) gatherWalkersForDirectory(object *model
 // B-tree. As directory_contents elements do not contain the names of
 // the subdirectories, these need to be provided separately. They are
 // needed to be able to reopen files.
-func (o *capturedDirectoryWalkerOptions) gatherWalkersForEntries(object *model_core.CreatedObjectTree, entries []*model_filesystem_pb.DirectoryEntry, pathTrace *path.Trace, names []string, walkers []dag.ObjectContentsWalker) error {
-	for _, entry := range entries {
+func (o *capturedDirectoryWalkerOptions) gatherWalkersForEntries(object *model_core.CreatedObjectTree, entries protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], pathTrace *path.Trace, names []string, walkers []dag.ObjectContentsWalker) error {
+	for entry := range entries.Values() {
 		switch entry.WhichLevel() {
 		case model_filesystem_pb.DirectoryEntry_Parent_case:
-			contentsCount := uint64(entry.GetParent().GetDirectoryContentsCount())
+			parent := entry.GetParent()
+			contentsCount := uint64(parent.GetDirectoryContentsCount())
 			if uint64(len(names)) < contentsCount {
 				return status.Errorf(codes.InvalidArgument, "Directory %#v contains more subdirectory contents than names", pathTrace.GetUNIXString())
 			}
-			index, err := model_core.GetIndexFromReferenceMessage(entry.GetParent().GetReference().GetReference(), len(walkers))
+			index, err := model_core.GetIndexFromReference(parent.GetReference().GetReference())
 			if err != nil {
 				return util.StatusWrapf(err, "Invalid parent node reference index in directory %#v", pathTrace.GetUNIXString())
 			}
 			walkers[index] = &capturedEntriesWalker{
 				options:            o,
 				object:             &object.Metadata[index],
-				decodingParameters: entry.GetParent().GetReference().GetDecodingParameters(),
+				decodingParameters: parent.GetReference().GetDecodingParameters(),
 				pathTrace:          pathTrace,
 				names:              names[:contentsCount],
 			}
 			names = names[contentsCount:]
 		case model_filesystem_pb.DirectoryEntry_Node_case:
-			if file := entry.GetNode().GetFile(); file != nil {
-				name, ok := path.NewComponent(entry.GetNode().GetName())
+			node := entry.GetNode()
+			if node.WhichKind() == model_filesystem_pb.DirectoryEntry_Node_File_case {
+				name, ok := path.NewComponent(node.GetName())
 				if !ok {
-					return status.Errorf(codes.InvalidArgument, "Directory %#v contains a file with invalid name %#v", pathTrace.GetUNIXString(), entry.GetNode().GetName())
+					return status.Errorf(codes.InvalidArgument, "Directory %#v contains a file with invalid name %#v", pathTrace.GetUNIXString(), node.GetName())
 				}
-				if err := o.gatherWalkersForFile(object, file, pathTrace.Append(name), walkers); err != nil {
+				if err := o.gatherWalkersForFile(object, node.GetFile(), pathTrace.Append(name), walkers); err != nil {
 					return err
 				}
 			}
@@ -350,9 +356,17 @@ func (w *recomputingConcatenatedFileWalker) GetContents(ctx context.Context) (*o
 	}
 
 	if fileContents.Message == nil {
+		r.Close()
 		return nil, nil, status.Errorf(codes.InvalidArgument, "File %#v no longer has any contents", w.pathTrace.GetUNIXString())
 	}
+	if !fileContents.Message.HasList() {
+		r.Close()
+		fileContents.Discard()
+		return nil, nil, status.Errorf(codes.InvalidArgument, "File %#v no longer has a contents list", w.pathTrace.GetUNIXString())
+	}
+
 	references, objects := fileContents.Patcher.SortAndSetReferences()
+	contents := fileContentsView(fileContents.Message)
 	if references[0] != w.reference {
 		r.Close()
 		return nil, nil, status.Errorf(codes.InvalidArgument, "File %#v has reference %s, while %s was expected", w.pathTrace.GetUNIXString(), references[0], w.reference)
@@ -363,7 +377,7 @@ func (w *recomputingConcatenatedFileWalker) GetContents(ctx context.Context) (*o
 	wComputed := &computedConcatenatedFileWalker{
 		options:            options,
 		object:             &objects[0],
-		decodingParameters: fileContents.Message.GetList().GetReference().GetDecodingParameters(),
+		decodingParameters: contents.GetList().GetReference().GetDecodingParameters(),
 	}
 	return wComputed.GetContents(ctx)
 }
@@ -404,7 +418,7 @@ func (recomputingConcatenatedFileWalker) Discard() {}
 // recomputed.
 type computedConcatenatedFileObjectOptions struct {
 	fileParameters         *FileCreationParameters
-	fileContentsListParser model_parser.MessageObjectParser[object.LocalReference, []*model_filesystem_pb.FileContents]
+	fileContentsListParser model_parser.MessageObjectParser[object.LocalReference, protorecord.Repeated[model_filesystem_pb.FileContentsView]]
 	pathTrace              *path.Trace
 	referenceCount         atomic.Uint64
 	file                   filesystem.FileReader
@@ -417,7 +431,7 @@ func newComputedConcatenatedFileObjectOptions(fileParameters *FileCreationParame
 			model_parser.NewEncodedObjectParser[object.LocalReference](
 				fileParameters.GetFileContentsListEncoder(),
 			),
-			model_parser.NewProtoListObjectParser[object.LocalReference, model_filesystem_pb.FileContents](),
+			model_parser.NewProtoListObjectParser[object.LocalReference, model_filesystem_pb.FileContentsView](),
 		),
 		pathTrace: pathTrace,
 		file:      file,
@@ -440,28 +454,30 @@ func (w *computedConcatenatedFileWalker) GetContents(ctx context.Context) (*obje
 	}
 	walkers := make([]dag.ObjectContentsWalker, w.object.GetDegree())
 	offsetBytes := w.offsetBytes
-	for _, part := range fileContentsList.Message {
+	for part := range fileContentsList.Message.Values() {
 		switch part.WhichLevel() {
 		case model_filesystem_pb.FileContents_List_case:
-			index, err := model_core.GetIndexFromReferenceMessage(part.GetList().GetReference().GetReference(), len(walkers))
+			reference := part.GetList().GetReference()
+			index, err := model_core.GetIndexFromReference(reference.GetReference())
 			if err != nil {
 				return nil, nil, util.StatusWrapf(err, "Invalid file contents list reference index for part of file %#v at offset %d", w.options.pathTrace.GetUNIXString(), offsetBytes)
 			}
 			walkers[index] = &computedConcatenatedFileWalker{
 				options:            w.options,
 				object:             &w.object.Metadata[index],
-				decodingParameters: part.GetList().GetReference().GetDecodingParameters(),
+				decodingParameters: reference.GetDecodingParameters(),
 				offsetBytes:        offsetBytes,
 			}
 		case model_filesystem_pb.FileContents_ChunkReference_case:
-			index, err := model_core.GetIndexFromReferenceMessage(part.GetChunkReference().GetReference(), len(walkers))
+			reference := part.GetChunkReference()
+			index, err := model_core.GetIndexFromReference(reference.GetReference())
 			if err != nil {
 				return nil, nil, util.StatusWrapf(err, "Invalid chunk reference index for part of file %#v at offset %d", w.options.pathTrace.GetUNIXString(), offsetBytes)
 			}
 			walkers[index] = &concatenatedFileChunkWalker{
 				options:            w.options,
 				reference:          w.object.GetOutgoingReference(index),
-				decodingParameters: part.GetChunkReference().GetDecodingParameters(),
+				decodingParameters: reference.GetDecodingParameters(),
 				offsetBytes:        offsetBytes,
 				sizeBytes:          uint32(part.GetTotalSizeBytes()),
 			}

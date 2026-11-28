@@ -3,21 +3,21 @@ package evaluation_test
 import (
 	"bytes"
 	"context"
-	"encoding"
 	"errors"
 	"testing"
 	"time"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_evaluation "bonanza.build/pkg/model/evaluation"
 	model_format "bonanza.build/pkg/model/format"
-	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	model_evaluation_cache_pb "bonanza.build/pkg/proto/model/evaluation/cache"
-	model_format_pb "bonanza.build/pkg/proto/model/format"
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/clock"
@@ -29,6 +29,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 
@@ -38,31 +40,25 @@ import (
 // Unmarshalers that are provided to Environment.GetValue() to
 // unmarshal values used by these tests.
 var (
-	uint32ValueUnmarshaler = model_format.EraseUnmarshaler(model_format.NewProto[wrapperspb.UInt32Value]())
-	uint64ValueUnmarshaler = model_format.EraseUnmarshaler(model_format.NewProto[wrapperspb.UInt64Value]())
+	uint32ValueUnmarshaler = model_format.EraseUnmarshaler(model_format.NewProto[wellknown.UInt32ValueView]())
+	uint64ValueUnmarshaler = model_format.EraseUnmarshaler(model_format.NewProto[wellknown.UInt64ValueView]())
 )
 
 // Format of keys of type google.protobuf.UInt32Value, as provided to
 // Computer.IsLookup() and Computer.ComputeObject().
-var uint32ValueKeyFormat = model_format.NewProto[wrapperspb.UInt32Value]().ToProto()
+var uint32ValueKeyFormat = model_format.NewProto[wellknown.UInt32ValueView]().Format()
 
 // protoValue converts a Protobuf message to a value that can be
 // returned by Computer.ComputeValue().
-func protoValue(m proto.Message) model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata] {
+func protoValue(m proto.Message) model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata] {
 	return model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](
-		model_format.ProtoMarshaler[proto.Message]{}.NewMarshaler(m),
+		protorecord.BuildPayload(toTestBuilder(m)),
 	)
 }
 
 // testChunkingParameters are the chunking parameters that are used by
 // RecursiveComputer in these tests.
-var testChunkingParameters = util.Must(chunking.NewParametersFromProto(
-	model_chunking_pb.Parameters_builder{
-		MinimumSizeBytes: 1 << 16,
-		HorizonSizeBytes: 8 << 16,
-	}.Build(),
-	object.SHA256V1ReferenceFormat,
-))
+var testChunkingParameters = util.Must(chunking.NewParameters(1<<16, 8<<16, object.SHA256V1ReferenceFormat))
 
 func TestRecursiveComputer(t *testing.T) {
 	ctrl, ctx := gomock.WithContext(context.Background(), t)
@@ -74,9 +70,9 @@ func TestRecursiveComputer(t *testing.T) {
 		// memoization, this should run in polynomial time.
 		computer := NewMockComputerForTesting(ctrl)
 		computer.EXPECT().ComputeValue(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(ctx context.Context, key model_core.Message[proto.Message, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata], error) {
+			DoAndReturn(func(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata], error) {
 				// Base case: fib(0) and fib(1).
-				k := key.Message.(*wrapperspb.UInt32Value)
+				k := decodeTestKey(key).(*wrapperspb.UInt32Value)
 				if k.Value <= 1 {
 					return protoValue(
 						&wrapperspb.UInt64Value{
@@ -86,23 +82,23 @@ func TestRecursiveComputer(t *testing.T) {
 				}
 
 				// Recursion: fib(n) = fib(n-2) + fib(n-1).
-				v0 := e.GetValue(model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata, proto.Message](&wrapperspb.UInt32Value{
+				v0 := e.GetValue(model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](newTestKey(&wrapperspb.UInt32Value{
 					Value: k.Value - 2,
-				}), uint64ValueUnmarshaler)
-				v1 := e.GetValue(model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata, proto.Message](&wrapperspb.UInt32Value{
+				})), uint64ValueUnmarshaler)
+				v1 := e.GetValue(model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](newTestKey(&wrapperspb.UInt32Value{
 					Value: k.Value - 1,
-				}), uint64ValueUnmarshaler)
+				})), uint64ValueUnmarshaler)
 				if !v0.IsSet() || !v1.IsSet() {
-					return model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
+					return model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
 				}
 				return protoValue(
 					&wrapperspb.UInt64Value{
-						Value: v0.Message.(*wrapperspb.UInt64Value).Value + v1.Message.(*wrapperspb.UInt64Value).Value,
+						Value: v0.Message.(wellknown.UInt64ValueView).GetValue() + v1.Message.(wellknown.UInt64ValueView).GetValue(),
 					},
 				), nil
 			}).
 			AnyTimes()
-		computer.EXPECT().IsLookup(testutil.EqProto(t, uint32ValueKeyFormat)).Return(false).AnyTimes()
+		computer.EXPECT().IsLookup(uint32ValueKeyFormat).Return(false).AnyTimes()
 		objectManager := NewMockObjectManagerForTesting(ctrl)
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		tagStore.EXPECT().ResolveTag(gomock.Any(), gomock.Any()).Return(object.LocalReference{}, status.Error(codes.NotFound, "Tag does not exist")).AnyTimes()
@@ -134,7 +130,7 @@ func TestRecursiveComputer(t *testing.T) {
 
 		keyState, err := recursiveComputer.GetOrCreateKeyState(
 			util.Must(
-				model_core.MarshalTopLevelAny(
+				marshalTestTopLevelAny(
 					model_core.NewSimpleTopLevelMessage[object.LocalReference, proto.Message](
 						&wrapperspb.UInt32Value{
 							Value: 93,
@@ -179,30 +175,26 @@ func TestRecursiveComputer(t *testing.T) {
 		// the caller needs to be able to obtain its value. The
 		// key itself is not embedded, as the caller already
 		// knows it.
-		evaluations, _ := patchedEvaluations.SortAndSetReferences()
+		patchedEvaluations.Patcher.SortAndSetReferences()
+		evaluations := patchedEvaluations
 		require.Len(t, evaluations.Message, 1)
-		testutil.RequireEqualProto(t, model_evaluation_pb.Evaluations_builder{
-			Leaf: model_evaluation_pb.Evaluations_Leaf_builder{
+		protorecordtest.RequireEqual(t, (&model_evaluation_pb.EvaluationsBuilder{}).
+			SetLeaf((&model_evaluation_pb.Evaluations_LeafBuilder{}).
 				// &wrapperspb.UInt32Value{Value: 93}
-				KeyReference: []byte{
-					0x78, 0x3b, 0xa1, 0x3b, 0x7f, 0xd7, 0x44, 0x82,
-					0xad, 0x7e, 0xc2, 0x48, 0xb3, 0xd0, 0x3f, 0xe7,
-					0x86, 0x6f, 0xb8, 0x2a, 0x71, 0xf5, 0xd2, 0x89,
-					0x93, 0xc0, 0x09, 0x88, 0x31, 0xb3, 0xe4, 0x6f,
-					0x23, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-				},
-				Graphlet: model_evaluation_pb.Graphlet_builder{
-					EvaluationInline: model_evaluation_pb.Evaluation_builder{
-						Value: model_core_pb.Opaque_builder{
-							Value: util.Must(proto.Marshal(&wrapperspb.UInt64Value{
+				SetKeyReference([]byte{
+					0x38, 0x1a, 0xd7, 0xb9, 0x28, 0x13, 0xba, 0x4b,
+					0x62, 0xb8, 0x4c, 0x35, 0x1f, 0x5c, 0xf7, 0x3b,
+					0x47, 0xe0, 0x5d, 0x18, 0xb1, 0x03, 0x40, 0x43,
+					0x84, 0x1f, 0x2f, 0xb0, 0x7f, 0x96, 0x69, 0xfe,
+					0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+				}).
+				SetGraphlet((&model_evaluation_pb.GraphletBuilder{}).
+					SetEvaluationInline((&model_evaluation_pb.EvaluationBuilder{}).
+						SetValue((&model_core_pb.OpaqueBuilder{}).
+							SetValue(marshalTestMessage(&wrapperspb.UInt64Value{
 								Value: 12200160415121876738,
-							})),
-							References: &model_core_pb.ReferenceSet{},
-						}.Build(),
-					}.Build(),
-				}.Build(),
-			}.Build(),
-		}.Build(), evaluations.Message[0])
+							})).
+							SetReferences((&model_core_pb.ReferenceSetBuilder{}).Build()).Build()).Build()).Build()).Build()), evaluations.Message[0])
 	})
 
 	t.Run("ReportProgress", func(t *testing.T) {
@@ -221,13 +213,13 @@ func TestRecursiveComputer(t *testing.T) {
 				finishEvaluation := make(chan struct{})
 				computer := NewMockComputerForTesting(ctrl)
 				computer.EXPECT().ComputeValue(gomock.Any(), gomock.Any(), gomock.Any()).
-					DoAndReturn(func(ctx context.Context, key model_core.Message[proto.Message, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata], error) {
-						e.ReportProgress(&wrapperspb.StringValue{Value: reportedValue})
+					DoAndReturn(func(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata], error) {
+						e.ReportProgress((&wellknown.StringValueBuilder{}).SetValue(reportedValue))
 						close(progressReported)
 						<-finishEvaluation
 						return protoValue(&wrapperspb.UInt64Value{Value: 42}), nil
 					})
-				computer.EXPECT().IsLookup(testutil.EqProto(t, uint32ValueKeyFormat)).Return(false).AnyTimes()
+				computer.EXPECT().IsLookup(uint32ValueKeyFormat).Return(false).AnyTimes()
 				objectManager := NewMockObjectManagerForTesting(ctrl)
 				tagStore := NewMockBoundStoreForTesting(ctrl)
 				tagStore.EXPECT().ResolveTag(gomock.Any(), gomock.Any()).Return(object.LocalReference{}, status.Error(codes.NotFound, "Tag does not exist")).AnyTimes()
@@ -255,7 +247,7 @@ func TestRecursiveComputer(t *testing.T) {
 
 				keyState, err := recursiveComputer.GetOrCreateKeyState(
 					util.Must(
-						model_core.MarshalTopLevelAny(
+						marshalTestTopLevelAny(
 							model_core.NewSimpleTopLevelMessage[object.LocalReference, proto.Message](
 								&wrapperspb.UInt32Value{Value: 7},
 							),
@@ -272,18 +264,17 @@ func TestRecursiveComputer(t *testing.T) {
 						<-progressReported
 						progress, err := recursiveComputer.GetProgress(ctx)
 						require.NoError(t, err)
-						require.Len(t, progress.Message.GetOldestEvaluatingKeys(), 1)
 						// Progress messages that marshal to an
 						// empty byte sequence should still be
 						// sent to the client.
-						marshaledProgress, err := proto.Marshal(progress.Message)
+						marshaledProgress, err := progress.Message.MarshalBinary()
 						require.NoError(t, err)
-						var receivedProgress model_evaluation_pb.Progress
-						require.NoError(t, proto.Unmarshal(marshaledProgress, &receivedProgress))
-						require.Len(t, receivedProgress.GetOldestEvaluatingKeys(), 1)
-						require.NotNil(t, receivedProgress.GetOldestEvaluatingKeys()[0].GetProgress())
+						receivedProgress, err := protorecord.Parse[model_evaluation_pb.ProgressView](marshaledProgress, protorecord.UnknownLinkTableSize)
+						require.NoError(t, err)
+						require.Equal(t, 1, receivedProgress.GetOldestEvaluatingKeys().Len())
+						require.NotNil(t, receivedProgress.GetOldestEvaluatingKeys().At(0).GetProgress())
 						var gotProgress wrapperspb.StringValue
-						require.NoError(t, proto.Unmarshal(receivedProgress.GetOldestEvaluatingKeys()[0].GetProgress(), &gotProgress))
+						require.NoError(t, unmarshalTestMessage(receivedProgress.GetOldestEvaluatingKeys().At(0).GetProgress(), &gotProgress))
 						testutil.RequireEqualProto(t, &wrapperspb.StringValue{Value: reportedValue}, &gotProgress)
 						progress.Discard()
 
@@ -294,7 +285,11 @@ func TestRecursiveComputer(t *testing.T) {
 
 						progress, err = recursiveComputer.GetProgress(ctx)
 						require.NoError(t, err)
-						require.Empty(t, progress.Message.GetOldestEvaluatingKeys())
+						marshaledProgress, err = progress.Message.MarshalBinary()
+						require.NoError(t, err)
+						progressView, err := protorecord.Parse[model_evaluation_pb.ProgressView](marshaledProgress, protorecord.UnknownLinkTableSize)
+						require.NoError(t, err)
+						require.True(t, progressView.GetOldestEvaluatingKeys().IsEmpty())
 						progress.Discard()
 						return nil
 					}),
@@ -309,12 +304,12 @@ func TestRecursiveComputer(t *testing.T) {
 		// immediately trigger cycle detection.
 		computer := NewMockComputerForTesting(ctrl)
 		computer.EXPECT().ComputeValue(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(ctx context.Context, key model_core.Message[proto.Message, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata], error) {
-				v := e.GetValue(model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](key.Message), uint64ValueUnmarshaler)
+			DoAndReturn(func(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata], error) {
+				v := e.GetValue(model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](newTestKey(decodeTestKey(key))), uint64ValueUnmarshaler)
 				require.False(t, v.IsSet())
-				return model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
+				return model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
 			})
-		computer.EXPECT().IsLookup(testutil.EqProto(t, uint32ValueKeyFormat)).Return(false).AnyTimes()
+		computer.EXPECT().IsLookup(uint32ValueKeyFormat).Return(false).AnyTimes()
 		objectManager := NewMockObjectManagerForTesting(ctrl)
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		tagStore.EXPECT().ResolveTag(gomock.Any(), gomock.Any()).Return(object.LocalReference{}, status.Error(codes.NotFound, "Tag does not exist")).AnyTimes()
@@ -346,7 +341,7 @@ func TestRecursiveComputer(t *testing.T) {
 
 		keyState, err := recursiveComputer.GetOrCreateKeyState(
 			util.Must(
-				model_core.MarshalTopLevelAny(
+				marshalTestTopLevelAny(
 					model_core.NewSimpleTopLevelMessage[object.LocalReference, proto.Message](
 						&wrapperspb.UInt32Value{
 							Value: 42,
@@ -373,20 +368,20 @@ func TestRecursiveComputer(t *testing.T) {
 		// picking the requested key and making no progress.
 		computer := NewMockComputerForTesting(ctrl)
 		computer.EXPECT().ComputeValue(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(ctx context.Context, key model_core.Message[proto.Message, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata], error) {
+			DoAndReturn(func(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata], error) {
 				// 100 -> 1 -> 2 -> 1.
 				dependency := uint32(1)
-				if key.Message.(*wrapperspb.UInt32Value).Value == 1 {
+				if decodeTestKey(key).(*wrapperspb.UInt32Value).Value == 1 {
 					dependency = 2
 				}
-				v := e.GetValue(model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata, proto.Message](&wrapperspb.UInt32Value{
+				v := e.GetValue(model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](newTestKey(&wrapperspb.UInt32Value{
 					Value: dependency,
-				}), uint64ValueUnmarshaler)
+				})), uint64ValueUnmarshaler)
 				require.False(t, v.IsSet())
-				return model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
+				return model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
 			}).
 			AnyTimes()
-		computer.EXPECT().IsLookup(testutil.EqProto(t, uint32ValueKeyFormat)).Return(false).AnyTimes()
+		computer.EXPECT().IsLookup(uint32ValueKeyFormat).Return(false).AnyTimes()
 		objectManager := NewMockObjectManagerForTesting(ctrl)
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		tagStore.EXPECT().ResolveTag(gomock.Any(), gomock.Any()).Return(object.LocalReference{}, status.Error(codes.NotFound, "Tag does not exist")).AnyTimes()
@@ -414,7 +409,7 @@ func TestRecursiveComputer(t *testing.T) {
 
 		keyState, err := recursiveComputer.GetOrCreateKeyState(
 			util.Must(
-				model_core.MarshalTopLevelAny(
+				marshalTestTopLevelAny(
 					model_core.NewSimpleTopLevelMessage[object.LocalReference, proto.Message](
 						&wrapperspb.UInt32Value{
 							Value: 100,
@@ -443,24 +438,24 @@ func TestRecursiveComputer(t *testing.T) {
 		// not interfere with unblocking key 3.
 		computer := NewMockComputerForTesting(ctrl)
 		computer.EXPECT().ComputeValue(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(ctx context.Context, key model_core.Message[proto.Message, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata], error) {
+			DoAndReturn(func(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata], error) {
 				// 100 -> 2, 2 -> 1, 1 -> {1, 3}, 3 -> {1, 2}.
 				dependencies := map[uint32][]uint32{
 					100: {2},
 					2:   {1},
 					1:   {1, 3},
 					3:   {1, 2},
-				}[key.Message.(*wrapperspb.UInt32Value).Value]
+				}[decodeTestKey(key).(*wrapperspb.UInt32Value).Value]
 				for _, dependency := range dependencies {
-					v := e.GetValue(model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata, proto.Message](&wrapperspb.UInt32Value{
+					v := e.GetValue(model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](newTestKey(&wrapperspb.UInt32Value{
 						Value: dependency,
-					}), uint64ValueUnmarshaler)
+					})), uint64ValueUnmarshaler)
 					require.False(t, v.IsSet())
 				}
-				return model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
+				return model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
 			}).
 			AnyTimes()
-		computer.EXPECT().IsLookup(testutil.EqProto(t, uint32ValueKeyFormat)).Return(false).AnyTimes()
+		computer.EXPECT().IsLookup(uint32ValueKeyFormat).Return(false).AnyTimes()
 		objectManager := NewMockObjectManagerForTesting(ctrl)
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		tagStore.EXPECT().ResolveTag(gomock.Any(), gomock.Any()).Return(object.LocalReference{}, status.Error(codes.NotFound, "Tag does not exist")).AnyTimes()
@@ -488,7 +483,7 @@ func TestRecursiveComputer(t *testing.T) {
 
 		keyState, err := recursiveComputer.GetOrCreateKeyState(
 			util.Must(
-				model_core.MarshalTopLevelAny(
+				marshalTestTopLevelAny(
 					model_core.NewSimpleTopLevelMessage[object.LocalReference, proto.Message](
 						&wrapperspb.UInt32Value{
 							Value: 100,
@@ -514,24 +509,24 @@ func TestRecursiveComputer(t *testing.T) {
 		// should be propagated all the way back up.
 		computer := NewMockComputerForTesting(ctrl)
 		computer.EXPECT().ComputeValue(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(ctx context.Context, key model_core.Message[proto.Message, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata], error) {
-				k := key.Message.(*wrapperspb.UInt32Value)
+			DoAndReturn(func(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata], error) {
+				k := decodeTestKey(key).(*wrapperspb.UInt32Value)
 				if k.Value == 0 {
-					return model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata]{}, errors.New("reached zero")
+					return model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata]{}, errors.New("reached zero")
 				}
 
-				v := e.GetValue(model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata, proto.Message](&wrapperspb.UInt32Value{
+				v := e.GetValue(model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](newTestKey(&wrapperspb.UInt32Value{
 					Value: k.Value - 1,
-				}), uint64ValueUnmarshaler)
+				})), uint64ValueUnmarshaler)
 				if !v.IsSet() {
-					return model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
+					return model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
 				}
 				return protoValue(
 					&emptypb.Empty{},
 				), nil
 			}).
 			Times(6)
-		computer.EXPECT().IsLookup(testutil.EqProto(t, uint32ValueKeyFormat)).Return(false).AnyTimes()
+		computer.EXPECT().IsLookup(uint32ValueKeyFormat).Return(false).AnyTimes()
 		objectManager := NewMockObjectManagerForTesting(ctrl)
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		tagStore.EXPECT().ResolveTag(gomock.Any(), gomock.Any()).Return(object.LocalReference{}, status.Error(codes.NotFound, "Tag does not exist")).AnyTimes()
@@ -563,7 +558,7 @@ func TestRecursiveComputer(t *testing.T) {
 
 		keyState2, err := recursiveComputer.GetOrCreateKeyState(
 			util.Must(
-				model_core.MarshalTopLevelAny(
+				marshalTestTopLevelAny(
 					model_core.NewSimpleTopLevelMessage[object.LocalReference, proto.Message](
 						&wrapperspb.UInt32Value{
 							Value: 2,
@@ -581,7 +576,7 @@ func TestRecursiveComputer(t *testing.T) {
 
 		keyState0, err := recursiveComputer.GetOrCreateKeyState(
 			util.Must(
-				model_core.MarshalTopLevelAny(
+				marshalTestTopLevelAny(
 					model_core.NewSimpleTopLevelMessage[object.LocalReference, proto.Message](
 						&wrapperspb.UInt32Value{
 							Value: 0,
@@ -594,7 +589,7 @@ func TestRecursiveComputer(t *testing.T) {
 
 		keyState1, err := recursiveComputer.GetOrCreateKeyState(
 			util.Must(
-				model_core.MarshalTopLevelAny(
+				marshalTestTopLevelAny(
 					model_core.NewSimpleTopLevelMessage[object.LocalReference, proto.Message](
 						&wrapperspb.UInt32Value{
 							Value: 1,
@@ -622,7 +617,7 @@ func TestRecursiveComputer(t *testing.T) {
 		// error state should also propagate the error.
 		keyState3, err := recursiveComputer.GetOrCreateKeyState(
 			util.Must(
-				model_core.MarshalTopLevelAny(
+				marshalTestTopLevelAny(
 					model_core.NewSimpleTopLevelMessage[object.LocalReference, proto.Message](
 						&wrapperspb.UInt32Value{
 							Value: 3,
@@ -657,7 +652,7 @@ func TestRecursiveComputer(t *testing.T) {
 		// set of expected dependencies. If this returns
 		// NOT_FOUND, evaluation should be performed.
 		computer := NewMockComputerForTesting(ctrl)
-		computer.EXPECT().IsLookup(testutil.EqProto(t, uint32ValueKeyFormat)).Return(false).AnyTimes()
+		computer.EXPECT().IsLookup(uint32ValueKeyFormat).Return(false).AnyTimes()
 		objectManager := NewMockObjectManagerForTesting(ctrl)
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		evaluationReader := NewMockProtoEvaluationReaderForTesting(ctrl)
@@ -688,7 +683,7 @@ func TestRecursiveComputer(t *testing.T) {
 
 		keyState, err := recursiveComputer.GetOrCreateKeyState(
 			util.Must(
-				model_core.MarshalTopLevelAny(
+				marshalTestTopLevelAny(
 					model_core.NewSimpleTopLevelMessage[object.LocalReference, proto.Message](
 						&wrapperspb.UInt32Value{
 							Value: 67,
@@ -702,14 +697,14 @@ func TestRecursiveComputer(t *testing.T) {
 		tagStore.EXPECT().ResolveTag(
 			gomock.Any(),
 			[...]byte{
-				0xaf, 0x0b, 0x67, 0x4e, 0x0b, 0xce, 0x80, 0x1e,
-				0x07, 0x1e, 0x11, 0xc9, 0x7b, 0xf1, 0xea, 0x25,
-				0x48, 0x1c, 0x66, 0x31, 0x0d, 0x1b, 0x1a, 0xdd,
-				0x14, 0x86, 0x8a, 0x07, 0x70, 0xa5, 0x86, 0x3b,
+				0xbe, 0xfa, 0xa0, 0x45, 0x5e, 0x64, 0xcf, 0x3a,
+				0xb9, 0x71, 0x48, 0xcf, 0x7d, 0xf6, 0x64, 0x3f,
+				0x55, 0x27, 0x12, 0x11, 0x7a, 0x9a, 0x18, 0x2e,
+				0x8c, 0xd2, 0x23, 0xf5, 0xe4, 0x54, 0x4c, 0xc4,
 			},
 		).Return(object.LocalReference{}, status.Error(codes.NotFound, "Tag does not exist"))
 		computer.EXPECT().ComputeValue(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(ctx context.Context, key model_core.Message[proto.Message, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata], error) {
+			DoAndReturn(func(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata], error) {
 				return protoValue(
 					&wrapperspb.UInt64Value{Value: 42},
 				), nil
@@ -735,7 +730,7 @@ func TestRecursiveComputer(t *testing.T) {
 		// cause subsequent reads to return NOT_FOUND. In such
 		// cases we simply assume there's a cache miss.
 		computer := NewMockComputerForTesting(ctrl)
-		computer.EXPECT().IsLookup(testutil.EqProto(t, uint32ValueKeyFormat)).Return(false).AnyTimes()
+		computer.EXPECT().IsLookup(uint32ValueKeyFormat).Return(false).AnyTimes()
 		objectManager := NewMockObjectManagerForTesting(ctrl)
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		evaluationReader := NewMockProtoEvaluationReaderForTesting(ctrl)
@@ -766,7 +761,7 @@ func TestRecursiveComputer(t *testing.T) {
 
 		keyState, err := recursiveComputer.GetOrCreateKeyState(
 			util.Must(
-				model_core.MarshalTopLevelAny(
+				marshalTestTopLevelAny(
 					model_core.NewSimpleTopLevelMessage[object.LocalReference, proto.Message](
 						&wrapperspb.UInt32Value{
 							Value: 67,
@@ -780,10 +775,10 @@ func TestRecursiveComputer(t *testing.T) {
 		tagStore.EXPECT().ResolveTag(
 			gomock.Any(),
 			[...]byte{
-				0x25, 0xab, 0xbe, 0x97, 0xf2, 0x3c, 0x8a, 0x2c,
-				0xde, 0xc8, 0x2a, 0x81, 0x32, 0xf4, 0x6f, 0xba,
-				0xab, 0x7e, 0x48, 0xfd, 0x9d, 0x83, 0x0c, 0x15,
-				0xf4, 0x38, 0x44, 0x79, 0x43, 0x99, 0xf5, 0xbb,
+				0x2f, 0x03, 0x05, 0x36, 0xc6, 0x16, 0xa3, 0xfc,
+				0xd6, 0x8d, 0x92, 0x24, 0x59, 0xb1, 0x35, 0xf3,
+				0x12, 0x84, 0x8a, 0x9a, 0xde, 0x0b, 0xee, 0x19,
+				0x3c, 0xd1, 0x7c, 0x19, 0xc3, 0xf4, 0xfd, 0x93,
 			},
 		).Return(object.MustNewSHA256V1LocalReference("12271f9d66852891725166bd460656b9a2b9a5c6697a51311963ac7d5acd2d0c", 48374, 0, 0, 0), nil)
 		lookupResultReader.EXPECT().ReadObject(
@@ -792,14 +787,14 @@ func TestRecursiveComputer(t *testing.T) {
 				model_core.NewDecodable(
 					object.MustNewSHA256V1LocalReference("12271f9d66852891725166bd460656b9a2b9a5c6697a51311963ac7d5acd2d0c", 48374, 0, 0, 0),
 					[]byte{
-						0x33, 0x38, 0x20, 0x18, 0x32, 0xc9, 0xc1, 0x6b,
-						0x4e, 0xa1, 0xb8, 0x99, 0x07, 0x9f, 0x5e, 0x30,
+						0x21, 0x01, 0xfa, 0xdc, 0x8c, 0x15, 0xe6, 0x7e,
+						0x86, 0x75, 0x2a, 0x52, 0x46, 0xec, 0xb8, 0x30,
 					},
 				),
 			),
-		).Return(model_core.Message[*model_evaluation_cache_pb.LookupResult, object.LocalReference]{}, status.Error(codes.NotFound, "Object does not exist"))
+		).Return(model_core.Message[model_evaluation_cache_pb.LookupResultView, object.LocalReference]{}, status.Error(codes.NotFound, "Object does not exist"))
 		computer.EXPECT().ComputeValue(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(ctx context.Context, key model_core.Message[proto.Message, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata], error) {
+			DoAndReturn(func(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata], error) {
 				return protoValue(
 					&wrapperspb.UInt64Value{Value: 42},
 				), nil
@@ -826,7 +821,7 @@ func TestRecursiveComputer(t *testing.T) {
 		// message is malformed and contains another type of
 		// message, we should just ignore it.
 		computer := NewMockComputerForTesting(ctrl)
-		computer.EXPECT().IsLookup(testutil.EqProto(t, uint32ValueKeyFormat)).Return(false).AnyTimes()
+		computer.EXPECT().IsLookup(uint32ValueKeyFormat).Return(false).AnyTimes()
 		objectManager := NewMockObjectManagerForTesting(ctrl)
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		evaluationReader := NewMockProtoEvaluationReaderForTesting(ctrl)
@@ -857,7 +852,7 @@ func TestRecursiveComputer(t *testing.T) {
 
 		keyState, err := recursiveComputer.GetOrCreateKeyState(
 			util.Must(
-				model_core.MarshalTopLevelAny(
+				marshalTestTopLevelAny(
 					model_core.NewSimpleTopLevelMessage[object.LocalReference, proto.Message](
 						&wrapperspb.UInt32Value{
 							Value: 12,
@@ -871,10 +866,10 @@ func TestRecursiveComputer(t *testing.T) {
 		tagStore.EXPECT().ResolveTag(
 			gomock.Any(),
 			[...]byte{
-				0x51, 0xd6, 0x5e, 0x83, 0x4d, 0x12, 0x5e, 0xd3,
-				0x82, 0x8d, 0x30, 0xfa, 0x00, 0x3b, 0x3c, 0x0e,
-				0x9f, 0x2d, 0xc3, 0xe1, 0x37, 0x2d, 0xd6, 0x97,
-				0xa2, 0xf7, 0xc4, 0xc3, 0x65, 0x13, 0xce, 0x3f,
+				0x9e, 0x8a, 0x1f, 0x84, 0x63, 0x71, 0x96, 0x41,
+				0x6a, 0x10, 0x5d, 0x98, 0xe9, 0xc6, 0xec, 0xda,
+				0x2b, 0xbc, 0x85, 0xc7, 0x35, 0x85, 0xd8, 0x42,
+				0xe3, 0x5b, 0x25, 0x06, 0x50, 0xe1, 0x43, 0xdd,
 			},
 		).Return(object.MustNewSHA256V1LocalReference("829d56c5c910ff51bb09192f5655cd51c02e54c3e16b00d2fde8a6b7e3d814fc", 95938, 0, 0, 0), nil)
 		lookupResultReader.EXPECT().ReadObject(
@@ -883,18 +878,17 @@ func TestRecursiveComputer(t *testing.T) {
 				model_core.NewDecodable(
 					object.MustNewSHA256V1LocalReference("829d56c5c910ff51bb09192f5655cd51c02e54c3e16b00d2fde8a6b7e3d814fc", 95938, 0, 0, 0),
 					[]byte{
-						0x62, 0x7a, 0x0f, 0x03, 0xbb, 0x0c, 0xc4, 0x6d,
-						0xf6, 0xb4, 0xfe, 0x72, 0x3a, 0xff, 0x14, 0x57,
+						0x84, 0x06, 0x6c, 0x66, 0x25, 0xbb, 0x40, 0x67,
+						0x1c, 0x2d, 0xa8, 0x61, 0x75, 0x3d, 0x94, 0x54,
 					},
 				),
 			),
-		).Return(model_core.NewSimpleMessage[object.LocalReference](
-			model_evaluation_cache_pb.LookupResult_builder{
-				MissingDependencies: &model_evaluation_cache_pb.LookupResult_MissingDependencies{},
-			}.Build(),
+		).Return(lookupResultView(
+			(&model_evaluation_cache_pb.LookupResultBuilder{}).
+				SetMissingDependencies((&model_evaluation_cache_pb.LookupResult_MissingDependenciesBuilder{}).Build()),
 		), nil)
 		computer.EXPECT().ComputeValue(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(ctx context.Context, key model_core.Message[proto.Message, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata], error) {
+			DoAndReturn(func(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata], error) {
 				return protoValue(
 					&wrapperspb.UInt64Value{Value: 13},
 				), nil
@@ -920,7 +914,7 @@ func TestRecursiveComputer(t *testing.T) {
 		// directly. There should be no need to call into the
 		// computer, as the cached value can be used.
 		computer := NewMockComputerForTesting(ctrl)
-		computer.EXPECT().IsLookup(testutil.EqProto(t, uint32ValueKeyFormat)).Return(false).AnyTimes()
+		computer.EXPECT().IsLookup(uint32ValueKeyFormat).Return(false).AnyTimes()
 		objectManager := NewMockObjectManagerForTesting(ctrl)
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		evaluationReader := NewMockProtoEvaluationReaderForTesting(ctrl)
@@ -951,7 +945,7 @@ func TestRecursiveComputer(t *testing.T) {
 
 		keyState, err := recursiveComputer.GetOrCreateKeyState(
 			util.Must(
-				model_core.MarshalTopLevelAny(
+				marshalTestTopLevelAny(
 					model_core.NewSimpleTopLevelMessage[object.LocalReference, proto.Message](
 						&wrapperspb.UInt32Value{
 							Value: 24,
@@ -965,10 +959,10 @@ func TestRecursiveComputer(t *testing.T) {
 		tagStore.EXPECT().ResolveTag(
 			gomock.Any(),
 			[...]byte{
-				0x87, 0xc9, 0x59, 0xeb, 0xcd, 0x56, 0x9f, 0x18,
-				0x57, 0x38, 0x7b, 0x9b, 0x59, 0xf4, 0xb2, 0x54,
-				0xb7, 0x5e, 0x5b, 0xd6, 0x5f, 0x5f, 0x32, 0x71,
-				0xad, 0xe2, 0x97, 0xf9, 0x33, 0x41, 0x5a, 0xe7,
+				0x2c, 0x50, 0x6a, 0x86, 0x23, 0x56, 0x88, 0x31,
+				0xe6, 0xcf, 0x5a, 0x88, 0xba, 0x51, 0x87, 0xe5,
+				0x67, 0x0b, 0x55, 0xaf, 0x44, 0xb5, 0xa3, 0x80,
+				0xc0, 0xc2, 0x63, 0x64, 0x1f, 0x9c, 0xde, 0x4d,
 			},
 		).Return(object.MustNewSHA256V1LocalReference("e1749fb7b82448ae6941d4f7e515818efbf781e6fe2738465bd9ce876b8d9866", 2345, 0, 0, 0), nil)
 		lookupResultReader.EXPECT().ReadObject(
@@ -977,20 +971,16 @@ func TestRecursiveComputer(t *testing.T) {
 				model_core.NewDecodable(
 					object.MustNewSHA256V1LocalReference("e1749fb7b82448ae6941d4f7e515818efbf781e6fe2738465bd9ce876b8d9866", 2345, 0, 0, 0),
 					[]byte{
-						0xd2, 0xff, 0x07, 0xc0, 0xe0, 0x18, 0xd2, 0x72,
-						0x8d, 0xd8, 0xa1, 0x9d, 0xdc, 0xd4, 0xef, 0xcd,
+						0xc7, 0x20, 0xa8, 0x9e, 0xfe, 0x65, 0xb6, 0x99,
+						0xc7, 0x21, 0xd2, 0x78, 0x31, 0x21, 0xf0, 0xe5,
 					},
 				),
 			),
-		).Return(model_core.NewSimpleMessage[object.LocalReference](
-			model_evaluation_cache_pb.LookupResult_builder{
-				HitValue: model_core_pb.Opaque_builder{
-					Value: util.Must(proto.Marshal(&wrapperspb.UInt64Value{
-						Value: 26,
-					})),
-					References: &model_core_pb.ReferenceSet{},
-				}.Build(),
-			}.Build(),
+		).Return(lookupResultView(
+			(&model_evaluation_cache_pb.LookupResultBuilder{}).
+				SetHitValue((&model_core_pb.OpaqueBuilder{}).
+					SetValue(marshalTestMessage(&wrapperspb.UInt64Value{Value: 26})).
+					SetReferences((&model_core_pb.ReferenceSetBuilder{}).Build()).Build()),
 		), nil)
 
 		require.NoError(
@@ -1014,7 +1004,7 @@ func TestRecursiveComputer(t *testing.T) {
 		// evaluated, without creating KeyStates for any of the
 		// keys contained in the list.
 		computer := NewMockComputerForTesting(ctrl)
-		computer.EXPECT().IsLookup(testutil.EqProto(t, uint32ValueKeyFormat)).Return(false).AnyTimes()
+		computer.EXPECT().IsLookup(uint32ValueKeyFormat).Return(false).AnyTimes()
 		objectManager := NewMockObjectManagerForTesting(ctrl)
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		evaluationReader := NewMockProtoEvaluationReaderForTesting(ctrl)
@@ -1048,12 +1038,10 @@ func TestRecursiveComputer(t *testing.T) {
 
 		// Initial lookup for &wrapperspb.UInt32Value{Value: 18},
 		// returning lists of keys in descending order.
-		newKeysLeaf := func(n uint32) *model_evaluation_pb.Keys {
-			return model_evaluation_pb.Keys_builder{
-				Leaf: model_core.WrapTopLevelAny(util.Must(model_core.MarshalTopLevelAny(
-					model_core.NewSimpleTopLevelMessage[object.LocalReference, proto.Message](&wrapperspb.UInt32Value{Value: n}),
-				))).Message,
-			}.Build()
+		newKeysLeaf := func(n uint32) *model_evaluation_pb.KeysBuilder {
+			return (&model_evaluation_pb.KeysBuilder{}).SetLeaf((&model_core_pb.AnyBuilder{}).
+				SetValue(protorecord.EmbedVerbatim(util.Must(marshalTestTopLevelAny(model_core.NewSimpleTopLevelMessage[object.LocalReference](proto.Message(&wrapperspb.UInt32Value{Value: n})))).Message)).
+				SetReferences((&model_core_pb.ReferenceSetBuilder{}).Build()).Build())
 		}
 		low, high := uint32(16), uint32(17)
 		if bytes.Compare(cacheTestKeyReference(low).GetRawReference(), cacheTestKeyReference(high).GetRawReference()) > 0 {
@@ -1062,26 +1050,26 @@ func TestRecursiveComputer(t *testing.T) {
 		tagStore.EXPECT().ResolveTag(
 			gomock.Any(),
 			[...]byte{
-				0xfc, 0x65, 0x2b, 0x80, 0xbc, 0x3e, 0x9f, 0x83,
-				0xf7, 0x0a, 0x81, 0x44, 0x0e, 0xbe, 0x64, 0x93,
-				0xda, 0xe8, 0x36, 0xca, 0x77, 0xf4, 0x1c, 0x3f,
-				0x76, 0xea, 0x30, 0xf0, 0x1f, 0x84, 0xb4, 0xd5,
+				0xfd, 0x93, 0xe6, 0xa3, 0x78, 0x76, 0x8c, 0x2d,
+				0xc5, 0xaf, 0xe0, 0xf6, 0x4a, 0x70, 0xfe, 0xd4,
+				0x7b, 0xd4, 0x08, 0xf1, 0x87, 0x41, 0xf3, 0x2c,
+				0xf8, 0x6c, 0x36, 0xb1, 0xfa, 0xb6, 0x82, 0xf1,
 			},
 		).Return(object.MustNewSHA256V1LocalReference("cd897b5bbc720746ba0740100714e8f98f36e3c3cda42b3d3e8c0c26884c0780", 43984, 0, 0, 0), nil)
-		lookupResultReader.EXPECT().ReadObject(gomock.Any(), gomock.Any()).Return(model_core.NewSimpleMessage[object.LocalReference](
-			model_evaluation_cache_pb.LookupResult_builder{
-				Initial: model_evaluation_cache_pb.LookupResult_Initial_builder{
-					GraphletVariableDependencyKeys: []*model_evaluation_pb.Keys{newKeysLeaf(high), newKeysLeaf(low)},
-					ValueVariableDependencyKeys:    []*model_evaluation_pb.Keys{newKeysLeaf(high), newKeysLeaf(low)},
-				}.Build(),
-			}.Build(),
+		lookupResultReader.EXPECT().ReadObject(gomock.Any(), gomock.Any()).Return(lookupResultView(
+			(&model_evaluation_cache_pb.LookupResultBuilder{}).
+				SetInitial((&model_evaluation_cache_pb.LookupResult_InitialBuilder{}).
+					AddGraphletVariableDependencyKeys(newKeysLeaf(high).Build()).
+					AddGraphletVariableDependencyKeys(newKeysLeaf(low).Build()).
+					AddValueVariableDependencyKeys(newKeysLeaf(high).Build()).
+					AddValueVariableDependencyKeys(newKeysLeaf(low).Build()).Build()),
 		), nil)
 
 		computer.EXPECT().ComputeValue(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(ctx context.Context, key model_core.Message[proto.Message, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata], error) {
+			DoAndReturn(func(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata], error) {
 				testutil.RequireEqualProto(t, &wrapperspb.UInt32Value{
 					Value: 18,
-				}, key.Message)
+				}, decodeTestKey(key))
 				return protoValue(
 					&wrapperspb.UInt32Value{
 						Value: 42,
@@ -1102,12 +1090,12 @@ func TestRecursiveComputer(t *testing.T) {
 func TestRecursiveComputerObject(t *testing.T) {
 	ctrl, ctx := gomock.WithContext(context.Background(), t)
 
-	sourceKey := func(value uint32) model_core.PatchedMessage[proto.Message, model_core.ReferenceMetadata] {
-		return model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata, proto.Message](&wrapperspb.UInt32Value{Value: value})
+	sourceKey := func(value uint32) model_core.PatchedMessage[protorecord.Built[model_core_pb.TopLevelAnyView], model_core.ReferenceMetadata] {
+		return model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](newTestKey(&wrapperspb.UInt32Value{Value: value}))
 	}
-	marshalKey := func(value uint32) model_core.TopLevelMessage[*model_core_pb.TopLevelAny, object.LocalReference] {
+	marshalKey := func(value uint32) model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference] {
 		return util.Must(
-			model_core.MarshalTopLevelAny(
+			marshalTestTopLevelAny(
 				model_core.NewSimpleTopLevelMessage[object.LocalReference, proto.Message](
 					&wrapperspb.UInt32Value{Value: value},
 				),
@@ -1115,7 +1103,7 @@ func TestRecursiveComputerObject(t *testing.T) {
 		)
 	}
 	newRecursiveComputer := func(computer *MockComputerForTesting) (*model_evaluation.RecursiveComputer[object.LocalReference, model_core.ReferenceMetadata], model_evaluation.RecursiveComputerEvaluationQueues[object.LocalReference, model_core.ReferenceMetadata]) {
-		computer.EXPECT().IsLookup(testutil.EqProto(t, uint32ValueKeyFormat)).Return(false).AnyTimes()
+		computer.EXPECT().IsLookup(uint32ValueKeyFormat).Return(false).AnyTimes()
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		tagStore.EXPECT().ResolveTag(gomock.Any(), gomock.Any()).Return(object.LocalReference{}, status.Error(codes.NotFound, "Tag does not exist")).AnyTimes()
 		lookupResultReader := NewMockLookupResultReaderForTesting(ctrl)
@@ -1138,25 +1126,25 @@ func TestRecursiveComputerObject(t *testing.T) {
 			/* cacheLookupResultIndirectionMaximumAge = */ 24*time.Hour,
 		), queues
 	}
-	computeValue := func(onObject func(any)) func(context.Context, model_core.Message[proto.Message, object.LocalReference], model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata], error) {
-		return func(ctx context.Context, key model_core.Message[proto.Message, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata], error) {
+	computeValue := func(onObject func(any)) func(context.Context, model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata], error) {
+		return func(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata], error) {
 			// Key 0 is the source of the object. Key
 			// 3 depends on keys 1 and 2, which both request
 			// the object.
-			switch k := key.Message.(*wrapperspb.UInt32Value).Value; k {
+			switch k := decodeTestKey(key).(*wrapperspb.UInt32Value).Value; k {
 			case 0:
 				return protoValue(&wrapperspb.UInt32Value{Value: 1000}), nil
 			case 3:
 				v1 := e.GetValue(sourceKey(1), uint32ValueUnmarshaler)
 				v2 := e.GetValue(sourceKey(2), uint32ValueUnmarshaler)
 				if !v1.IsSet() || !v2.IsSet() {
-					return model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
+					return model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
 				}
 				return protoValue(&wrapperspb.UInt32Value{Value: 3}), nil
 			default:
 				object, ok := e.GetObject(sourceKey(0))
 				if !ok {
-					return model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
+					return model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
 				}
 				onObject(object)
 				return protoValue(&wrapperspb.UInt32Value{Value: k}), nil
@@ -1176,11 +1164,11 @@ func TestRecursiveComputerObject(t *testing.T) {
 			})).
 			AnyTimes()
 		instance := new(int)
-		computer.EXPECT().ComputeObject(testutil.EqProto(t, uint32ValueKeyFormat), gomock.Any()).
-			DoAndReturn(func(keyFormat *model_format_pb.Format, value model_core.TopLevelMessage[[]byte, object.LocalReference]) (any, error) {
-				v, err := model_format.NewProto[wrapperspb.UInt32Value]().Unmarshal(value.Message)
+		computer.EXPECT().ComputeObject(uint32ValueKeyFormat, gomock.Any()).
+			DoAndReturn(func(keyFormat model_format.Format, value model_core.TopLevelMessage[[]byte, object.LocalReference]) (any, error) {
+				v, err := model_format.NewProto[wellknown.UInt32ValueView]().Unmarshal(value.Message, value.OutgoingReferences.GetDegree())
 				require.NoError(t, err)
-				require.Equal(t, uint32(1000), v.Value)
+				require.Equal(t, uint32(1000), v.GetValue())
 				return instance, nil
 			})
 		recursiveComputer, queues := newRecursiveComputer(computer)
@@ -1205,7 +1193,7 @@ func TestRecursiveComputerObject(t *testing.T) {
 				t.Error("Object should not have been provided")
 			})).
 			AnyTimes()
-		computer.EXPECT().ComputeObject(testutil.EqProto(t, uint32ValueKeyFormat), gomock.Any()).Return(nil, errors.New("invalid value"))
+		computer.EXPECT().ComputeObject(uint32ValueKeyFormat, gomock.Any()).Return(nil, errors.New("invalid value"))
 		recursiveComputer, queues := newRecursiveComputer(computer)
 
 		keyState, err := recursiveComputer.GetOrCreateKeyState(marshalKey(1))
@@ -1230,14 +1218,14 @@ func TestRecursiveComputerObject(t *testing.T) {
 		// should be reported against the dependency.
 		computer := NewMockComputerForTesting(ctrl)
 		computer.EXPECT().ComputeValue(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(ctx context.Context, key model_core.Message[proto.Message, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata], error) {
-				if key.Message.(*wrapperspb.UInt32Value).Value == 0 {
+			DoAndReturn(func(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata], error) {
+				if decodeTestKey(key).(*wrapperspb.UInt32Value).Value == 0 {
 					return protoValue(&wrapperspb.UInt32Value{Value: 1000}), nil
 				}
 				if v := e.GetValue(sourceKey(0), failingUnmarshaler{}); v.IsSet() {
 					t.Error("Value should not have been provided")
 				}
-				return model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
+				return model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
 			}).
 			AnyTimes()
 		recursiveComputer, queues := newRecursiveComputer(computer)
@@ -1264,7 +1252,7 @@ func TestRecursiveComputerObject(t *testing.T) {
 // that always fails.
 type failingUnmarshaler struct{}
 
-func (failingUnmarshaler) Unmarshal(data []byte) (any, error) {
+func (failingUnmarshaler) Unmarshal(data []byte, degree int) (any, error) {
 	return nil, errors.New("corrupt value")
 }
 
@@ -1280,11 +1268,23 @@ func getCycleTestStackTrace(t *testing.T, ctx context.Context, recursiveComputer
 		}
 		key, errKey := recursiveComputer.GetKeyStateKeyMessage(ctx, nestedErr.KeyState)
 		require.NoError(t, errKey)
-		value, errKey := model_core.UnmarshalTopLevelAnyNew(key)
-		require.NoError(t, errKey)
-		keys = append(keys, value.Message.(*wrapperspb.UInt32Value).Value)
+		keys = append(keys, decodeTestKey(key).(*wrapperspb.UInt32Value).Value)
 		err = nestedErr.Err
 	}
 	require.EqualError(t, err, "cyclic dependency detected")
 	return keys
+}
+
+func lookupResultView(result *model_evaluation_cache_pb.LookupResultBuilder) model_core.Message[model_evaluation_cache_pb.LookupResultView, object.LocalReference] {
+	return model_core.NewSimpleMessage[object.LocalReference](util.Must(protorecord.Parse[model_evaluation_cache_pb.LookupResultView](util.Must(result.MarshalBinary()), protorecord.UnknownLinkTableSize)))
+}
+
+// decodeTestKey converts a key used by the tests to a regular message.
+func decodeTestKey(key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference]) proto.Message {
+	messageType := util.Must(protoregistry.GlobalTypes.FindMessageByName(protoreflect.FullName(key.Message.GetFormat().GetProtoTypeName())))
+	message := messageType.New().Interface()
+	if err := unmarshalTestMessage(key.Message.GetValue(), message); err != nil {
+		panic(err)
+	}
+	return message
 }

@@ -9,62 +9,58 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 )
 
-func (baseComputer[TReference, TMetadata]) ComputeModulesWithOverridesValue(ctx context.Context, key *model_analysis_pb.ModulesWithOverrides_Key, e ModulesWithOverridesEnvironment[TReference, TMetadata]) (PatchedModulesWithOverridesValue[TMetadata], error) {
-	remoteOverrides := e.GetModulesWithRemoteOverridesValue(&model_analysis_pb.ModulesWithRemoteOverrides_Key{})
-	localOverrides := e.GetModulesWithLocalOverridesValue(&model_analysis_pb.ModulesWithLocalOverrides_Key{})
+func (baseComputer[TReference, TMetadata]) ComputeModulesWithOverridesValue(ctx context.Context, key model_analysis_pb.ModulesWithOverrides_KeyView, e ModulesWithOverridesEnvironment[TReference, TMetadata]) (PatchedModulesWithOverridesValue[TMetadata], error) {
+	remoteOverrides := e.GetModulesWithRemoteOverridesValue(&model_analysis_pb.ModulesWithRemoteOverrides_KeyBuilder{})
+	localOverrides := e.GetModulesWithLocalOverridesValue(&model_analysis_pb.ModulesWithLocalOverrides_KeyBuilder{})
 	if !remoteOverrides.IsSet() || !localOverrides.IsSet() {
 		return PatchedModulesWithOverridesValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
 	moduleOverrides := remoteOverrides.Message.GetModuleOverrides()
 	clientOverrides := localOverrides.Message.GetModuleNames()
-	overrideList := make([]*model_analysis_pb.OverridesListModule, 0, len(moduleOverrides)+len(clientOverrides))
+	overrideList := make([]*model_analysis_pb.OverridesListModuleBuilder, 0, moduleOverrides.Len()+len(clientOverrides))
 
 	// Merge sort - both lists are already sorted for caching.
-	for len(moduleOverrides) > 0 && len(clientOverrides) > 0 {
-		cmp := strings.Compare(moduleOverrides[0].GetName(), clientOverrides[0])
+	moduleOverrideIndex := 0
+	for moduleOverrideIndex < moduleOverrides.Len() && len(clientOverrides) > 0 {
+		moduleOverride := moduleOverrides.At(moduleOverrideIndex)
+		cmp := strings.Compare(moduleOverride.GetName(), clientOverrides[0])
 		switch {
 		case cmp < 0:
-			overrideList = append(overrideList, moduleOverrideToOverrideModule(moduleOverrides[0])...)
-			moduleOverrides = moduleOverrides[1:]
+			overrideList = append(overrideList, moduleOverrideToOverrideModule(moduleOverride)...)
+			moduleOverrideIndex++
 		case cmp > 0:
-			overrideList = append(overrideList, model_analysis_pb.OverridesListModule_builder{
-				Name: clientOverrides[0],
-			}.Build())
+			overrideList = append(overrideList, (&model_analysis_pb.OverridesListModuleBuilder{}).SetName(clientOverrides[0]))
 			clientOverrides = clientOverrides[1:]
 		default: // Same values - use client override instead of module as its explicate to this run.
-			overrideList = append(overrideList, model_analysis_pb.OverridesListModule_builder{
-				Name: clientOverrides[0],
-			}.Build())
+			overrideList = append(overrideList, (&model_analysis_pb.OverridesListModuleBuilder{}).SetName(clientOverrides[0]))
 			clientOverrides = clientOverrides[1:]
-			moduleOverrides = moduleOverrides[1:]
+			moduleOverrideIndex++
 		}
 	}
 
 	// Add the remaining entries, only one of the two could have leftovers.
-	for _, o := range moduleOverrides {
-		overrideList = append(overrideList, moduleOverrideToOverrideModule(o)...)
+	for ; moduleOverrideIndex < moduleOverrides.Len(); moduleOverrideIndex++ {
+		overrideList = append(overrideList, moduleOverrideToOverrideModule(moduleOverrides.At(moduleOverrideIndex))...)
 	}
 	for _, o := range clientOverrides {
-		overrideList = append(overrideList, model_analysis_pb.OverridesListModule_builder{
-			Name: o,
-		}.Build())
+		overrideList = append(overrideList, (&model_analysis_pb.OverridesListModuleBuilder{}).SetName(o))
 	}
 
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.ModulesWithOverrides_Value_builder{
-		OverridesList: overrideList,
-	}.Build()), nil
+	value := &model_analysis_pb.ModulesWithOverrides_ValueBuilder{}
+	for _, module := range overrideList {
+		value.AddOverridesList(module.Build())
+	}
+	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
 }
 
-func moduleOverrideToOverrideModule(mo *model_analysis_pb.ModuleOverride) []*model_analysis_pb.OverridesListModule {
-	olm := model_analysis_pb.OverridesListModule_builder{
-		Name: mo.GetName(),
-	}.Build()
-	switch mo.GetDefinition().WhichKind() {
+func moduleOverrideToOverrideModule(mo model_analysis_pb.ModuleOverrideView) []*model_analysis_pb.OverridesListModuleBuilder {
+	olm := (&model_analysis_pb.OverridesListModuleBuilder{}).SetName(mo.GetName())
+	switch definition := mo.GetDefinition(); definition.WhichKind() {
 	case model_analysis_pb.ModuleOverride_Definition_MultipleVersions_case:
-		olm.SetVersions(mo.GetDefinition().GetMultipleVersions().GetVersions())
+		olm.SetVersions(definition.GetMultipleVersions().GetVersions())
 	case model_analysis_pb.ModuleOverride_Definition_SingleVersion_case:
-		if mo.GetDefinition().GetSingleVersion().GetVersion() == "" {
+		if definition.GetSingleVersion().GetVersion() == "" {
 			// If no version number is specified, we must
 			// still go through minimal version selection to
 			// determine the version to use. We should
@@ -73,5 +69,5 @@ func moduleOverrideToOverrideModule(mo *model_analysis_pb.ModuleOverride) []*mod
 			return nil
 		}
 	}
-	return []*model_analysis_pb.OverridesListModule{olm}
+	return []*model_analysis_pb.OverridesListModuleBuilder{olm}
 }

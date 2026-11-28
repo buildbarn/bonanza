@@ -7,10 +7,11 @@ import (
 	"strings"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -19,14 +20,12 @@ import (
 
 	"github.com/buildbarn/bb-storage/pkg/filesystem"
 	"github.com/buildbarn/bb-storage/pkg/filesystem/path"
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 
-	"google.golang.org/protobuf/proto"
-
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/semaphore"
+	"google.golang.org/protobuf/proto"
 )
 
 // inMemoryCapturableDirectory is a simple implementation of
@@ -144,14 +143,15 @@ func TestCreateDirectoryMerkleTreeLargeDirectory(t *testing.T) {
 		},
 	}
 
-	directoryParameters, err := model_filesystem.NewDirectoryCreationParametersFromProto(
-		model_filesystem_pb.DirectoryCreationParameters_builder{
-			Access: &model_filesystem_pb.DirectoryAccessParameters{},
-			DirectoriesParameters: model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: 1024,
-				HorizonSizeBytes: 8 * 1024,
-			}.Build(),
-		}.Build(),
+	directoryParameters, err := model_filesystem.NewDirectoryCreationParameters(
+		protorecord.ToView(
+			(&model_filesystem_pb.DirectoryCreationParametersBuilder{}).
+				SetAccess((&model_filesystem_pb.DirectoryAccessParametersBuilder{}).Build()).
+				SetDirectoriesParameters((&model_chunking_pb.ParametersBuilder{}).
+					SetMinimumSizeBytes(1024).
+					SetHorizonSizeBytes(8*1024).Build()).
+				Build(),
+		),
 		object.SHA256V1ReferenceFormat,
 		model_encoding.NewBinaryEncoderFactory(true),
 	)
@@ -179,35 +179,39 @@ func TestCreateDirectoryMerkleTreeLargeDirectory(t *testing.T) {
 	// Store the top level of the B-tree in an object, so that the
 	// directory can be accessed through a DirectoryReference.
 	rootObject, err := model_core.MarshalAndEncodeDeterministic(
-		createdRootDirectory.Message.ToMarshaler(model_format.NewProtoList[model_filesystem_pb.DirectoryEntry]()),
+		createdRootDirectory.NewInlineCandidateMarshaler(),
 		object.SHA256V1ReferenceFormat,
 		directoryParameters.GetEncoder(),
 	)
 	require.NoError(t, err)
 	rootTree := model_core.CreatedObjectTree(rootObject.Value)
-	rootMessage, metadata := createdRootDirectory.Message.SortAndSetReferences()
-	rootDirectory := model_core.NewMessage(
-		rootMessage.Message,
-		object.OutgoingReferencesList[model_core.CreatedObjectTree](metadata),
+
+	// Access the directory through views, which is how directories
+	// that are read from storage are accessed.
+	rootData, err := directoryParameters.GetEncoder().DecodeBinary(rootObject.Value.Contents.GetPayload(), rootObject.GetDecodingParameters())
+	require.NoError(t, err)
+	rootDirectoryView := model_core.NewMessage(
+		directoryEntriesFromData(t, rootData),
+		object.OutgoingReferencesList[model_core.CreatedObjectTree](rootObject.Value.Metadata),
 	)
 
 	// The directory does not fit in a single object, so at least
 	// part of it must be stored in separate objects. The counts
 	// stored in the parent nodes must add up.
 	sawParent := false
-	for _, entry := range rootDirectory.Message {
-		if entry.GetParent() != nil {
+	for entry := range rootDirectoryView.Message.Values() {
+		if entry.GetParent().IsSet() {
 			sawParent = true
 		}
 	}
 	require.True(t, sawParent)
-	directoriesCount, err := model_filesystem.GetDirectoryDirectoriesCount(rootDirectory.Message)
+	directoriesCount, err := model_filesystem.GetDirectoryDirectoriesCount(rootDirectoryView.Message)
 	require.NoError(t, err)
 	require.Equal(t, uint32(childrenCount), directoriesCount)
 
 	// The maximum symlink escapement levels should be derivable
 	// from the root directory, without loading any objects.
-	maximumSymlinkEscapementLevels, err := model_filesystem.GetDirectoryMaximumSymlinkEscapementLevels(rootDirectory.Message)
+	maximumSymlinkEscapementLevels, err := model_filesystem.GetDirectoryMaximumSymlinkEscapementLevels(rootDirectoryView.Message)
 	require.NoError(t, err)
 	require.Equal(t, proto.Uint32(2), maximumSymlinkEscapementLevels)
 
@@ -216,13 +220,13 @@ func TestCreateDirectoryMerkleTreeLargeDirectory(t *testing.T) {
 			/* pool = */ nil,
 			createdObjectReader{},
 		),
-		model_parser.NewProtoListObjectParser[model_core.CreatedObjectTree, model_filesystem_pb.DirectoryEntry](),
+		model_parser.NewProtoListObjectParser[model_core.CreatedObjectTree, model_filesystem_pb.DirectoryEntryView](),
 	)
 
 	t.Run("AllNodes", func(t *testing.T) {
 		var errIter error
 		var names []string
-		for node := range model_filesystem.DirectoryAllNodes(ctx, entriesReader, rootDirectory, &errIter) {
+		for node := range model_filesystem.DirectoryAllNodes(ctx, entriesReader, rootDirectoryView, &errIter) {
 			names = append(names, node.Message.GetName())
 		}
 		require.NoError(t, errIter)
@@ -232,7 +236,7 @@ func TestCreateDirectoryMerkleTreeLargeDirectory(t *testing.T) {
 	t.Run("AllChildren", func(t *testing.T) {
 		var errIter error
 		i := 0
-		for node, child := range model_filesystem.DirectoryAllChildren(ctx, entriesReader, rootDirectory, &errIter) {
+		for node, child := range model_filesystem.DirectoryAllChildren(ctx, entriesReader, rootDirectoryView, &errIter) {
 			require.Equal(t, fmt.Sprintf("dir%04d", i), node.Message.GetName())
 			childDirectoriesCount, err := model_filesystem.GetDirectoryDirectoriesCount(child.Message)
 			require.NoError(t, err)
@@ -248,26 +252,24 @@ func TestCreateDirectoryMerkleTreeLargeDirectory(t *testing.T) {
 			child, err := model_filesystem.DirectoryLookupChild(
 				ctx,
 				entriesReader,
-				rootDirectory,
+				rootDirectoryView,
 				path.MustNewComponent(fmt.Sprintf("dir%04d", index)),
 			)
 			require.NoError(t, err)
 			require.True(t, child.IsSet())
 
 			var errIter error
-			var nodes []*model_filesystem_pb.DirectoryEntry_Node
+			var nodes []model_filesystem_pb.DirectoryEntry_NodeView
 			for node := range model_filesystem.DirectoryAllNodes(ctx, entriesReader, child, &errIter) {
 				nodes = append(nodes, node.Message)
 			}
 			require.NoError(t, errIter)
 			if index == specialIndex {
 				require.Len(t, nodes, 2)
-				testutil.RequireEqualProto(t, model_filesystem_pb.DirectoryEntry_Node_builder{
-					Name: "link",
-					Symlink: model_filesystem_pb.SymlinkProperties_builder{
-						Target: "../../../target",
-					}.Build(),
-				}.Build(), nodes[0])
+				protorecordtest.RequireEqualView(t, (&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+					SetName("link").
+					SetSymlink((&model_filesystem_pb.SymlinkPropertiesBuilder{}).
+						SetTarget("../../../target").Build()), nodes[0])
 				require.Equal(t, "nested", nodes[1].GetName())
 			} else {
 				require.Empty(t, nodes)
@@ -276,16 +278,14 @@ func TestCreateDirectoryMerkleTreeLargeDirectory(t *testing.T) {
 	})
 
 	t.Run("LookupNode", func(t *testing.T) {
-		node, _, err := model_filesystem.DirectoryLookupNode(ctx, entriesReader, rootDirectory, path.MustNewComponent("dir0550.lnk"))
+		node, _, err := model_filesystem.DirectoryLookupNode(ctx, entriesReader, rootDirectoryView, path.MustNewComponent("dir0550.lnk"))
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_filesystem_pb.DirectoryEntry_Node_builder{
-			Name: "dir0550.lnk",
-			Symlink: model_filesystem_pb.SymlinkProperties_builder{
-				Target: "dir0550",
-			}.Build(),
-		}.Build(), node.Message)
+		protorecordtest.RequireEqualView(t, (&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+			SetName("dir0550.lnk").
+			SetSymlink((&model_filesystem_pb.SymlinkPropertiesBuilder{}).
+				SetTarget("dir0550").Build()), node.Message)
 
-		node, directoryIndex, err := model_filesystem.DirectoryLookupNode(ctx, entriesReader, rootDirectory, path.MustNewComponent("dir0789"))
+		node, directoryIndex, err := model_filesystem.DirectoryLookupNode(ctx, entriesReader, rootDirectoryView, path.MustNewComponent("dir0789"))
 		require.NoError(t, err)
 		require.Equal(t, "dir0789", node.Message.GetName())
 		require.Equal(t, uint64(789), directoryIndex)
@@ -293,14 +293,80 @@ func TestCreateDirectoryMerkleTreeLargeDirectory(t *testing.T) {
 		// Names that sort before, between and after the
 		// existing entries.
 		for _, name := range []string{"a", "dir0550.a", "dir0550.lnk2", "zzz"} {
-			node, _, err := model_filesystem.DirectoryLookupNode(ctx, entriesReader, rootDirectory, path.MustNewComponent(name))
+			node, _, err := model_filesystem.DirectoryLookupNode(ctx, entriesReader, rootDirectoryView, path.MustNewComponent(name))
 			require.NoError(t, err)
 			require.False(t, node.IsSet(), name)
 		}
 	})
 
+	t.Run("ParentNodes", func(t *testing.T) {
+		// The properties stored in parent nodes must be
+		// consistent with the entries stored in the objects
+		// they reference.
+		parentsSeen := 0
+		var checkPage func(page model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree])
+		checkPage = func(page model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree]) {
+			for entry := range page.Message.Values() {
+				switch entry.WhichLevel() {
+				case model_filesystem_pb.DirectoryEntry_Parent_case:
+					parentsSeen++
+					parent := entry.GetParent()
+					child, err := model_parser.Dereference(ctx, entriesReader, model_core.Nested(page, parent.GetReference()))
+					require.NoError(t, err)
+					require.NotEmpty(t, child.Message)
+
+					var leafNodes, directoryNodes, directoryContents uint32
+					var firstName string
+					for i, childEntry := range child.Message.All() {
+						switch childEntry.WhichLevel() {
+						case model_filesystem_pb.DirectoryEntry_Parent_case:
+							childParent := childEntry.GetParent()
+							leafNodes += childParent.GetLeafNodesCount()
+							directoryNodes += childParent.GetDirectoryNodesCount()
+							directoryContents += childParent.GetDirectoryContentsCount()
+							if i == 0 {
+								firstName = childParent.GetFirstName()
+							}
+						case model_filesystem_pb.DirectoryEntry_Node_case:
+							node := childEntry.GetNode()
+							if node.WhichKind() == model_filesystem_pb.DirectoryEntry_Node_Directory_case {
+								directoryNodes++
+							} else {
+								leafNodes++
+							}
+							if i == 0 {
+								firstName = node.GetName()
+							}
+						case model_filesystem_pb.DirectoryEntry_DirectoryContents_case:
+							directoryContents++
+						}
+					}
+					require.Equal(t, leafNodes, parent.GetLeafNodesCount())
+					require.Equal(t, directoryNodes, parent.GetDirectoryNodesCount())
+					require.Equal(t, directoryContents, parent.GetDirectoryContentsCount())
+					require.Equal(t, firstName, parent.GetFirstName())
+
+					escapementLevels, err := model_filesystem.GetDirectoryMaximumSymlinkEscapementLevels(child.Message)
+					require.NoError(t, err)
+					if parent.HasMaximumSymlinkEscapementLevels() {
+						require.NotNil(t, escapementLevels)
+						require.Equal(t, *escapementLevels, parent.GetMaximumSymlinkEscapementLevels())
+					} else {
+						require.Nil(t, escapementLevels)
+					}
+
+					checkPage(child)
+				case model_filesystem_pb.DirectoryEntry_DirectoryContents_case:
+					checkPage(model_core.Nested(page, entry.GetDirectoryContents().GetEntries()))
+				}
+			}
+		}
+		checkPage(rootDirectoryView)
+		require.Greater(t, parentsSeen, 1)
+	})
+
 	t.Run("OutOfRange", func(t *testing.T) {
-		_, err := model_filesystem.DirectoryGetChild(ctx, entriesReader, rootDirectory, childrenCount)
+		_, err := model_filesystem.DirectoryGetChild(ctx, entriesReader, rootDirectoryView, childrenCount)
 		require.Error(t, err)
 	})
 

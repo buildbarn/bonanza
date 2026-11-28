@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -56,7 +57,7 @@ var (
 // NewStructFromDict creates a Starlark struct value that has the fields
 // that are specified in a map. Values may either be decoded or encoded,
 // having types eval.Value and
-// model_core.Message[*model_starlark_pb.Value, TReference],
+// model_core.Message[model_starlark_pb.ValueView, TReference],
 // respectively.
 func NewStructFromDict[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](providerInstanceProperties *ProviderInstanceProperties[TReference, TMetadata], entries map[string]any) *Struct[TReference, TMetadata] {
 	keys := slices.Sorted(maps.Keys(entries))
@@ -186,7 +187,7 @@ func (s *Struct[TReference, TMetadata]) fieldAtIndex(thread *eval.Thread, index 
 	switch typedValue := s.values[index].(type) {
 	case eval.Value:
 		return typedValue, nil
-	case model_core.Message[*model_starlark_pb.Value, TReference]:
+	case model_core.Message[model_starlark_pb.ValueView, TReference]:
 		if decodedValue := s.decodedValues[index]; decodedValue != nil {
 			return decodedValue, nil
 		}
@@ -317,7 +318,7 @@ func (s *Struct[TReference, TMetadata]) CompareSameType(thread *eval.Thread, op 
 // ToDict returns the fields contained in a Starlark struct value in the
 // form of a dictionary. The resulting values may either be decoded or
 // encoded, having types eval.Value and
-// model_core.Message[*model_starlark_pb.Value, TReference],
+// model_core.Message[model_starlark_pb.ValueView, TReference],
 // respectively.
 func (s *Struct[TReference, TMetadata]) ToDict() map[string]any {
 	dict := make(map[string]any, len(s.keys))
@@ -335,48 +336,42 @@ func (s *Struct[TReference, TMetadata]) ToDict() map[string]any {
 // returns a bare list of fields. This should be used in cases where a
 // value is expected to only be a struct, and any provider identifier
 // may be discarded.
-func (s *Struct[TReference, TMetadata]) EncodeStructFields(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Struct_Fields, TMetadata], error) {
+func (s *Struct[TReference, TMetadata]) EncodeStructFields(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Struct_FieldsBuilder, TMetadata], error) {
 	listBuilder := NewListBuilder[TReference, TMetadata](options)
 	defer listBuilder.Discard()
 
 	for i, value := range s.values {
-		var encodedValue model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]
+		var encodedValue EncodedValue[TMetadata]
 		switch typedValue := value.(type) {
 		case eval.Value:
 			var err error
 			encodedValue, err = EncodeValue[TReference, TMetadata](thread, typedValue, path, nil, options)
 			if err != nil {
-				return model_core.PatchedMessage[*model_starlark_pb.Struct_Fields, TMetadata]{}, fmt.Errorf("field %#v: %w", s.keys[i], err)
+				return model_core.PatchedMessage[*model_starlark_pb.Struct_FieldsBuilder, TMetadata]{}, fmt.Errorf("field %#v: %w", s.keys[i], err)
 			}
-		case model_core.Message[*model_starlark_pb.Value, TReference]:
-			encodedValue = model_core.Patch(options.ObjectCapturer, typedValue)
+		case model_core.Message[model_starlark_pb.ValueView, TReference]:
+			encodedValue = encodeStoredValue(typedValue, options)
 		default:
 			panic("unknown value type")
 		}
 		if err := listBuilder.PushChild(model_core.NewPatchedMessage(
-			model_starlark_pb.List_Element_builder{
-				Leaf: encodedValue.Message,
-			}.Build(),
+			NewListElementLeaf(encodedValue.Message),
 			encodedValue.Patcher,
 		)); err != nil {
-			return model_core.PatchedMessage[*model_starlark_pb.Struct_Fields, TMetadata]{}, err
+			return model_core.PatchedMessage[*model_starlark_pb.Struct_FieldsBuilder, TMetadata]{}, err
 		}
 	}
 
 	values, err := listBuilder.FinalizeList()
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Struct_Fields, TMetadata]{}, err
+		return model_core.PatchedMessage[*model_starlark_pb.Struct_FieldsBuilder, TMetadata]{}, err
 	}
 
 	// TODO: Should we use inlinedtree here to values in a separate
 	// object if it turns out the keys push us over the limit?
-	return model_core.NewPatchedMessage(
-		model_starlark_pb.Struct_Fields_builder{
-			Keys:   s.keys,
-			Values: values.Message,
-		}.Build(),
-		values.Patcher,
-	), nil
+	structFields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(s.keys)
+	AddListElements(values.Message, structFields.AddValues)
+	return model_core.NewPatchedMessage(structFields, values.Patcher), nil
 }
 
 // Encode a Starlark struct value and all of its fields to a Struct
@@ -387,44 +382,33 @@ func (s *Struct[TReference, TMetadata]) EncodeStructFields(thread *eval.Thread, 
 // Struct message. This should be used in cases where a value is
 // expected to only be a struct or provider instance, such as the return
 // value of a rule implementation function.
-func (s *Struct[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Struct, TMetadata], error) {
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_starlark_pb.Struct, error) {
-		fields, err := s.EncodeStructFields(thread, path, options)
+func (s *Struct[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.StructBuilder, TMetadata], error) {
+	fields, err := s.EncodeStructFields(thread, path, options)
+	if err != nil {
+		return model_core.PatchedMessage[*model_starlark_pb.StructBuilder, TMetadata]{}, err
+	}
+	encodedStruct := (&model_starlark_pb.StructBuilder{}).SetFields(fields.Message.Build())
+	patcher := fields.Patcher
+	if pip := s.providerInstanceProperties; pip != nil {
+		m, err := pip.Encode(thread, path, options)
 		if err != nil {
-			return nil, err
+			patcher.Discard()
+			return model_core.PatchedMessage[*model_starlark_pb.StructBuilder, TMetadata]{}, err
 		}
-		patcher.Merge(fields.Patcher)
-
-		var providerInstanceProperties *model_starlark_pb.Provider_InstanceProperties
-		if pip := s.providerInstanceProperties; pip != nil {
-			m, err := pip.Encode(thread, path, options)
-			if err != nil {
-				return nil, err
-			}
-			providerInstanceProperties = m.Merge(patcher)
-		}
-
-		return model_starlark_pb.Struct_builder{
-			Fields:                     fields.Message,
-			ProviderInstanceProperties: providerInstanceProperties,
-		}.Build(), nil
-	})
+		encodedStruct.SetProviderInstanceProperties(m.Merge(patcher).Build())
+	}
+	return model_core.NewPatchedMessage(encodedStruct, patcher), nil
 }
 
 // EncodeValue encodes a Starlark struct value and all of its fields to
 // a Starlark value Protobuf message. This allows it to be written to
 // storage and reloaded later.
-func (s *Struct[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
+func (s *Struct[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
 	encodedStruct, err := s.Encode(thread, path, options)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]{}, err
+		return EncodedValue[TMetadata]{}, err
 	}
-	return model_core.NewPatchedMessage(
-		model_starlark_pb.Value_builder{
-			Struct: encodedStruct.Message,
-		}.Build(),
-		encodedStruct.Patcher,
-	), nil
+	return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetStruct(encodedStruct.Message.Build()), encodedStruct.Patcher), nil
 }
 
 // GetProviderIdentifier returns the identifier of the provider that was
@@ -443,29 +427,162 @@ func (s *Struct[TReference, TMetadata]) GetProviderIdentifier() (pg_label.Canoni
 	return *pip.Identifier, nil
 }
 
-// DecodeStruct converts a Protobuf message of a struct to a Starlark
-// struct value. The values of fields are only decoded when accessed.
-func DecodeStruct[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, m model_core.Message[*model_starlark_pb.Struct, TReference]) (*Struct[TReference, TMetadata], error) {
-	options, err := getValueDecodingOptions[TReference](thread)
-	if err != nil {
-		return nil, err
+// GetStructFieldValue returns the value that is associated with a field
+// of a struct. This function assumes that the struct was created
+// previously and is backed by storage.
+func GetStructFieldValue[TReference any](
+	ctx context.Context,
+	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.List_ElementView]],
+	structFields model_core.Message[model_starlark_pb.Struct_FieldsView, TReference],
+	key string,
+) (model_core.Message[model_starlark_pb.ValueView, TReference], error) {
+	if !structFields.Message.IsSet() {
+		return model_core.Message[model_starlark_pb.ValueView, TReference]{}, errors.New("no struct fields provided")
 	}
 
+	// Look up the index of the provided key.
+	keys := structFields.Message.GetKeys()
+	keyIndex, ok := sort.Find(
+		len(keys),
+		func(i int) int { return strings.Compare(key, keys[i]) },
+	)
+	if !ok {
+		return model_core.Message[model_starlark_pb.ValueView, TReference]{}, errors.New("struct field not found")
+	}
+
+	// Look up the value with the given index. Values are stored in
+	// a list, having the same length as the list of keys.
+	return getStructFieldValueViewAtIndex(
+		ctx,
+		reader,
+		model_core.Nested(structFields, structFields.Message.GetValues()),
+		uint64(keyIndex),
+		uint64(len(keys)),
+	)
+}
+
+// getStructFieldValueViewAtIndex is identical to
+// getStructFieldValueAtIndex(), except that it operates on views.
+func getStructFieldValueViewAtIndex[TReference any](
+	ctx context.Context,
+	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.List_ElementView]],
+	list model_core.Message[protorecord.Repeated[model_starlark_pb.List_ElementView], TReference],
+	valueIndex uint64,
+	leafCount uint64,
+) (model_core.Message[model_starlark_pb.ValueView, TReference], error) {
+GetValueAtIndex:
+	for {
+		// List elements may never refer to empty nested lists,
+		// meaning that if the length of a list is equal to the
+		// expected total number of elements, each list element
+		// contains exactly one value. This allows us to jump
+		// directly to the right spot.
+		firstElement := 0
+		if uint64(list.Message.Len()) == leafCount {
+			firstElement = int(valueIndex)
+			valueIndex = 0
+		}
+
+		for i := firstElement; i < list.Message.Len(); i++ {
+			element := list.Message.At(i)
+			switch element.WhichLevel() {
+			case model_starlark_pb.List_Element_Parent_case:
+				parent := element.GetParent()
+				if count := parent.GetCount(); valueIndex < count {
+					var err error
+					list, err = model_parser.Dereference(ctx, reader, model_core.Nested(list, parent.GetReference()))
+					if err != nil {
+						return model_core.Message[model_starlark_pb.ValueView, TReference]{}, err
+					}
+					leafCount = count
+					continue GetValueAtIndex
+				} else {
+					valueIndex -= count
+				}
+			case model_starlark_pb.List_Element_Leaf_case:
+				if valueIndex == 0 {
+					return model_core.Nested(list, element.GetLeaf()), nil
+				}
+				valueIndex--
+			}
+		}
+		return model_core.Message[model_starlark_pb.ValueView, TReference]{}, errors.New("number of keys does not match number of values")
+	}
+}
+
+// AllStructFields iterates over all fields contained in a Starlark
+// struct that has been encoded and is backed by storage.
+func AllStructFields[TReference any](
+	ctx context.Context,
+	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.List_ElementView]],
+	structFields model_core.Message[model_starlark_pb.Struct_FieldsView, TReference],
+	errOut *error,
+) iter.Seq2[string, model_core.Message[model_starlark_pb.ValueView, TReference]] {
+	if !structFields.Message.IsSet() {
+		*errOut = errors.New("no struct fields provided")
+		return func(yield func(string, model_core.Message[model_starlark_pb.ValueView, TReference]) bool) {}
+	}
+
+	allLeaves := btree.AllLeaves(
+		ctx,
+		reader,
+		model_core.Nested(structFields, structFields.Message.GetValues()),
+		func(element model_core.Message[model_starlark_pb.List_ElementView, TReference]) (model_core_pb.DecodableReferenceView, error) {
+			return element.Message.GetParent().GetReference(), nil
+		},
+		errOut,
+	)
+
+	keys := structFields.Message.GetKeys()
+	return func(yield func(string, model_core.Message[model_starlark_pb.ValueView, TReference]) bool) {
+		allLeaves(func(entry model_core.Message[model_starlark_pb.List_ElementView, TReference]) bool {
+			if entry.Message.WhichLevel() != model_starlark_pb.List_Element_Leaf_case {
+				*errOut = errors.New("not a valid leaf entry")
+				return false
+			}
+			if len(keys) == 0 {
+				*errOut = errors.New("struct has fewer keys than values")
+				return false
+			}
+			key := keys[0]
+			keys = keys[1:]
+			return yield(key, model_core.Nested(entry, entry.Message.GetLeaf()))
+		})
+	}
+}
+
+// DecodeStruct constructs a Starlark struct from a stored view.
+func DecodeStruct[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, m model_core.Message[model_starlark_pb.StructView, TReference]) (*Struct[TReference, TMetadata], error) {
 	var providerInstanceProperties *ProviderInstanceProperties[TReference, TMetadata]
-	if pip := m.Message.GetProviderInstanceProperties(); pip != nil {
+	if pip := m.Message.GetProviderInstanceProperties(); pip.IsSet() {
+		var err error
 		providerInstanceProperties, err = decodeProviderInstanceProperties[TReference, TMetadata](model_core.Nested(m, pip))
 		if err != nil {
 			return nil, err
 		}
 	}
 
+	return DecodeStructFields[TReference, TMetadata](thread, model_core.Nested(m, m.Message.GetFields()), providerInstanceProperties)
+}
+
+// DecodeStructFields constructs a Starlark struct from stored fields and
+// separately supplied provider properties.
+func DecodeStructFields[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
+	thread *eval.Thread,
+	fields model_core.Message[model_starlark_pb.Struct_FieldsView, TReference],
+	providerInstanceProperties *ProviderInstanceProperties[TReference, TMetadata],
+) (*Struct[TReference, TMetadata], error) {
+	options, err := getValueDecodingOptions[TReference](thread)
+	if err != nil {
+		return nil, err
+	}
 	var keys []string
 	var values []any
 	var errIter error
 	for key, value := range AllStructFields(
 		thread.Context(),
-		options.Readers.List,
-		model_core.Nested(m, m.Message.GetFields()),
+		options.Readers.ListView,
+		fields,
 		&errIter,
 	) {
 		keys = append(keys, key)
@@ -476,114 +593,4 @@ func DecodeStruct[TReference object.BasicReference, TMetadata model_core.Referen
 	}
 
 	return newStructFromLists[TReference, TMetadata](providerInstanceProperties, keys, values), nil
-}
-
-// AllStructFields iterates over all fields contained in a Starlark
-// struct that has been encoded and is backed by storage.
-func AllStructFields[TReference any](
-	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, []*model_starlark_pb.List_Element],
-	structFields model_core.Message[*model_starlark_pb.Struct_Fields, TReference],
-	errOut *error,
-) iter.Seq2[string, model_core.Message[*model_starlark_pb.Value, TReference]] {
-	if structFields.Message == nil {
-		*errOut = errors.New("no struct fields provided")
-		return func(yield func(string, model_core.Message[*model_starlark_pb.Value, TReference]) bool) {
-		}
-	}
-
-	allLeaves := btree.AllLeaves(
-		ctx,
-		reader,
-		model_core.Nested(structFields, structFields.Message.GetValues()),
-		func(element model_core.Message[*model_starlark_pb.List_Element, TReference]) (*model_core_pb.DecodableReference, error) {
-			return element.Message.GetParent().GetReference(), nil
-		},
-		errOut,
-	)
-
-	keys := structFields.Message.GetKeys()
-	return func(yield func(string, model_core.Message[*model_starlark_pb.Value, TReference]) bool) {
-		allLeaves(func(entry model_core.Message[*model_starlark_pb.List_Element, TReference]) bool {
-			leaf := entry.Message.GetLeaf()
-			if leaf == nil {
-				*errOut = errors.New("not a valid leaf entry")
-				return false
-			}
-
-			if len(keys) == 0 {
-				*errOut = errors.New("struct has fewer keys than values")
-				return false
-			}
-			key := keys[0]
-			keys = keys[1:]
-
-			return yield(key, model_core.Nested(entry, leaf))
-		})
-	}
-}
-
-// GetStructFieldValue returns the value that is associated with a field
-// of a struct. This function assumes that the struct was created
-// previous and is backed by storage.
-func GetStructFieldValue[TReference any](
-	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, []*model_starlark_pb.List_Element],
-	structFields model_core.Message[*model_starlark_pb.Struct_Fields, TReference],
-	key string,
-) (model_core.Message[*model_starlark_pb.Value, TReference], error) {
-	if structFields.Message == nil {
-		return model_core.Message[*model_starlark_pb.Value, TReference]{}, errors.New("no struct fields provided")
-	}
-
-	// Look up the index of the provided key.
-	keys := structFields.Message.GetKeys()
-	keyIndex, ok := sort.Find(
-		len(keys),
-		func(i int) int { return strings.Compare(key, keys[i]) },
-	)
-	if !ok {
-		return model_core.Message[*model_starlark_pb.Value, TReference]{}, errors.New("struct field not found")
-	}
-
-	// Look up the value with the given index. Values are stored in
-	// a list, having the same length as the list of keys.
-	list := model_core.Nested(structFields, structFields.Message.GetValues())
-	valueIndex := uint64(keyIndex)
-	leafCount := uint64(len(keys))
-GetValueAtIndex:
-	for {
-		// List elements may never refer to empty nested lists,
-		// meaning that if the length of a list is equal to the
-		// expected total number of elements, each list element
-		// contains exactly one value. This allows us to jump
-		// directly to the right spot.
-		if uint64(len(list.Message)) == leafCount {
-			list.Message = list.Message[valueIndex:]
-			valueIndex = 0
-		}
-
-		for _, element := range list.Message {
-			switch element.WhichLevel() {
-			case model_starlark_pb.List_Element_Parent_case:
-				if valueIndex < element.GetParent().GetCount() {
-					var err error
-					list, err = model_parser.Dereference(ctx, reader, model_core.Nested(list, element.GetParent().GetReference()))
-					if err != nil {
-						return model_core.Message[*model_starlark_pb.Value, TReference]{}, err
-					}
-					leafCount = element.GetParent().GetCount()
-					continue GetValueAtIndex
-				} else {
-					valueIndex -= element.GetParent().GetCount()
-				}
-			case model_starlark_pb.List_Element_Leaf_case:
-				if valueIndex == 0 {
-					return model_core.Nested(list, element.GetLeaf()), nil
-				}
-				valueIndex--
-			}
-		}
-		return model_core.Message[*model_starlark_pb.Value, TReference]{}, errors.New("number of keys does not match number of values")
-	}
 }

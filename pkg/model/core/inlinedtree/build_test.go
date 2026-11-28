@@ -4,19 +4,16 @@ import (
 	"encoding"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/inlinedtree"
-	model_format "bonanza.build/pkg/model/format"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/storage/object"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
 
 	"go.uber.org/mock/gomock"
 )
@@ -28,7 +25,7 @@ func TestBuild(t *testing.T) {
 		// If no candidates are provided, there is no data,
 		// meaning an empty message needs to be emitted.
 		output, err := inlinedtree.Build(
-			inlinedtree.CandidateList[*model_command_pb.PathPattern, model_core.ReferenceMetadata]{},
+			inlinedtree.CandidateList[*model_command_pb.PathPatternBuilder, model_core.ReferenceMetadata]{},
 			inlinedtree.Options{
 				ReferenceFormat:  util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
 				MaximumSizeBytes: 16 * 1024,
@@ -37,7 +34,7 @@ func TestBuild(t *testing.T) {
 		require.NoError(t, err)
 
 		references, metadata := output.Patcher.SortAndSetReferences()
-		testutil.RequireEqualProto(t, &model_command_pb.PathPattern{}, output.Message)
+		protorecordtest.RequireEqual(t, &model_command_pb.PathPatternBuilder{}, output.Message)
 		require.Empty(t, references)
 		require.Empty(t, metadata)
 	})
@@ -50,35 +47,32 @@ func TestBuild(t *testing.T) {
 		encoder := NewMockDeterministicBinaryEncoder(ctrl)
 		encoder.EXPECT().GetDecodingParametersSizeBytes().Return(4)
 
-		leaves := model_command_pb.PathPattern_Children_builder{
-			Children: []*model_command_pb.PathPattern_Child{model_command_pb.PathPattern_Child_builder{
-				Name:    "a",
-				Pattern: &model_command_pb.PathPattern{},
-			}.Build()},
-		}.Build()
+		leaves := (&model_command_pb.PathPattern_ChildrenBuilder{}).
+			AddChildren((&model_command_pb.PathPattern_ChildBuilder{}).
+				SetName("a").
+				SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build())
 		parentAppender := NewMockParentAppenderForTesting(ctrl)
 		metadata1 := NewMockReferenceMetadata(ctrl)
 		parentAppender.EXPECT().Call(gomock.Any(), nil).
-			Do(func(output model_core.PatchedMessage[*model_command_pb.PathPattern, model_core.ReferenceMetadata], externalObject *model_core.Decodable[model_core.CreatedObject[model_core.ReferenceMetadata]]) {
-				output.Message.SetChildrenInline(leaves)
+			Do(func(output model_core.PatchedMessage[*model_command_pb.PathPatternBuilder, model_core.ReferenceMetadata], externalObject *model_core.Decodable[model_core.CreatedObject[model_core.ReferenceMetadata]]) {
+				output.Message.SetChildrenInline(leaves.Build())
 			}).
 			Times(2)
 		parentAppender.EXPECT().Call(gomock.Any(), gomock.Not(nil)).
-			Do(func(output model_core.PatchedMessage[*model_command_pb.PathPattern, model_core.ReferenceMetadata], externalObject *model_core.Decodable[model_core.CreatedObject[model_core.ReferenceMetadata]]) {
-				output.Message.SetChildrenExternal(model_core_pb.DecodableReference_builder{
-					Reference: output.Patcher.AddReference(model_core.MetadataEntry[model_core.ReferenceMetadata]{
+			Do(func(output model_core.PatchedMessage[*model_command_pb.PathPatternBuilder, model_core.ReferenceMetadata], externalObject *model_core.Decodable[model_core.CreatedObject[model_core.ReferenceMetadata]]) {
+				output.Message.SetChildrenExternal((&model_core_pb.DecodableReferenceBuilder{}).
+					SetReference(output.Patcher.AddReference(model_core.MetadataEntry[model_core.ReferenceMetadata]{
 						LocalReference: externalObject.Value.GetLocalReference(),
 						Metadata:       metadata1,
-					}),
-					DecodingParameters: externalObject.GetDecodingParameters(),
-				}.Build())
+					}).Build()).
+					SetDecodingParameters(externalObject.GetDecodingParameters()).Build())
 			}).
 			Times(1)
 		metadata1.EXPECT().Discard()
 
 		output, err := inlinedtree.Build(
-			inlinedtree.CandidateList[*model_command_pb.PathPattern, model_core.ReferenceMetadata]{{
-				ExternalMessage: model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](model_format.NewProto[model_command_pb.PathPattern_Children]().NewMarshaler(leaves)),
+			inlinedtree.CandidateList[*model_command_pb.PathPatternBuilder, model_core.ReferenceMetadata]{{
+				ExternalMessage: model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](encoding.BinaryMarshaler(leaves)),
 				Encoder:         encoder,
 				ParentAppender:  parentAppender.Call,
 			}},
@@ -90,9 +84,8 @@ func TestBuild(t *testing.T) {
 		require.NoError(t, err)
 
 		references, metadata := output.Patcher.SortAndSetReferences()
-		testutil.RequireEqualProto(t, model_command_pb.PathPattern_builder{
-			ChildrenInline: leaves,
-		}.Build(), output.Message)
+		protorecordtest.RequireEqual(t, (&model_command_pb.PathPatternBuilder{}).
+			SetChildrenInline(leaves.Build()), output.Message)
 		require.Empty(t, references)
 		require.Empty(t, metadata)
 	})
@@ -108,35 +101,35 @@ func TestBuild(t *testing.T) {
 				return in, []byte{1, 2, 3, 4}, nil
 			})
 
-		leaves := model_command_pb.PathPattern_Children_builder{
-			Children: []*model_command_pb.PathPattern_Child{
-				model_command_pb.PathPattern_Child_builder{Name: "This is a very long path pattern child name", Pattern: &model_command_pb.PathPattern{}}.Build(),
-				model_command_pb.PathPattern_Child_builder{Name: "This is another long path pattern child name", Pattern: &model_command_pb.PathPattern{}}.Build(),
-			},
-		}.Build()
+		leaves := (&model_command_pb.PathPattern_ChildrenBuilder{}).
+			AddChildren((&model_command_pb.PathPattern_ChildBuilder{}).
+				SetName("This is a very long path pattern child name").
+				SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build()).
+			AddChildren((&model_command_pb.PathPattern_ChildBuilder{}).
+				SetName("This is another long path pattern child name").
+				SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build())
 		parentAppender := NewMockParentAppenderForTesting(ctrl)
 		parentAppender.EXPECT().Call(gomock.Any(), nil).
-			Do(func(output model_core.PatchedMessage[*model_command_pb.PathPattern, model_core.ReferenceMetadata], externalObject *model_core.Decodable[model_core.CreatedObject[model_core.ReferenceMetadata]]) {
-				output.Message.SetChildrenInline(proto.ValueOrDefault(leaves))
+			Do(func(output model_core.PatchedMessage[*model_command_pb.PathPatternBuilder, model_core.ReferenceMetadata], externalObject *model_core.Decodable[model_core.CreatedObject[model_core.ReferenceMetadata]]) {
+				output.Message.SetChildrenInline(leaves.Build())
 			}).
 			Times(1)
 		metadata1 := NewMockReferenceMetadata(ctrl)
 		parentAppender.EXPECT().Call(gomock.Any(), gomock.Not(nil)).
-			Do(func(output model_core.PatchedMessage[*model_command_pb.PathPattern, model_core.ReferenceMetadata], externalObject *model_core.Decodable[model_core.CreatedObject[model_core.ReferenceMetadata]]) {
-				output.Message.SetChildrenExternal(model_core_pb.DecodableReference_builder{
-					Reference: output.Patcher.AddReference(model_core.MetadataEntry[model_core.ReferenceMetadata]{
+			Do(func(output model_core.PatchedMessage[*model_command_pb.PathPatternBuilder, model_core.ReferenceMetadata], externalObject *model_core.Decodable[model_core.CreatedObject[model_core.ReferenceMetadata]]) {
+				output.Message.SetChildrenExternal((&model_core_pb.DecodableReferenceBuilder{}).
+					SetReference(output.Patcher.AddReference(model_core.MetadataEntry[model_core.ReferenceMetadata]{
 						LocalReference: externalObject.Value.GetLocalReference(),
 						Metadata:       metadata1,
-					}),
-					DecodingParameters: externalObject.GetDecodingParameters(),
-				}.Build())
+					}).Build()).
+					SetDecodingParameters(externalObject.GetDecodingParameters()).Build())
 			}).
 			Times(2)
 		metadata1.EXPECT().Discard().Times(1)
 
 		output, err := inlinedtree.Build(
-			inlinedtree.CandidateList[*model_command_pb.PathPattern, model_core.ReferenceMetadata]{{
-				ExternalMessage: model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](model_format.NewProto[model_command_pb.PathPattern_Children]().NewMarshaler(leaves)),
+			inlinedtree.CandidateList[*model_command_pb.PathPatternBuilder, model_core.ReferenceMetadata]{{
+				ExternalMessage: model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](encoding.BinaryMarshaler(leaves)),
 				Encoder:         encoder,
 				ParentAppender:  parentAppender.Call,
 			}},
@@ -148,16 +141,13 @@ func TestBuild(t *testing.T) {
 		require.NoError(t, err)
 
 		references, metadata := output.Patcher.SortAndSetReferences()
-		testutil.RequireEqualProto(t, model_command_pb.PathPattern_builder{
-			ChildrenExternal: model_core_pb.DecodableReference_builder{
-				Reference: model_core_pb.Reference_builder{
-					Index: 1,
-				}.Build(),
-				DecodingParameters: []byte{1, 2, 3, 4},
-			}.Build(),
-		}.Build(), output.Message)
+		protorecordtest.RequireEqual(t, (&model_command_pb.PathPatternBuilder{}).
+			SetChildrenExternal((&model_core_pb.DecodableReferenceBuilder{}).
+				SetReference((&model_core_pb.ReferenceBuilder{}).
+					SetIndex(0).Build()).
+				SetDecodingParameters([]byte{1, 2, 3, 4}).Build()), output.Message)
 		require.Equal(t, object.OutgoingReferencesList[object.LocalReference]{
-			object.MustNewSHA256V1LocalReference("a7293026e8db38c82bc46e2a6c033b5bbaafc3c17e9bbc9737bcf313997dfc8a", 99, 0, 0, 0),
+			object.MustNewSHA256V1LocalReference("784ec8afd126271cdfcfacb0efb9f66bfc0d6ac6d27f6db919bbd3c25e8b73c2", 94, 0, 0, 0),
 		}, references)
 		require.Equal(t, []model_core.ReferenceMetadata{
 			metadata1,
@@ -170,22 +160,23 @@ func TestBuild(t *testing.T) {
 		// the data externally.
 		encoder := NewMockDeterministicBinaryEncoder(ctrl)
 
-		leaves := model_command_pb.PathPattern_Children_builder{
-			Children: []*model_command_pb.PathPattern_Child{
-				model_command_pb.PathPattern_Child_builder{Name: "This is a very long path pattern child name", Pattern: &model_command_pb.PathPattern{}}.Build(),
-				model_command_pb.PathPattern_Child_builder{Name: "This is another long path pattern child name", Pattern: &model_command_pb.PathPattern{}}.Build(),
-			},
-		}.Build()
+		leaves := (&model_command_pb.PathPattern_ChildrenBuilder{}).
+			AddChildren((&model_command_pb.PathPattern_ChildBuilder{}).
+				SetName("This is a very long path pattern child name").
+				SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build()).
+			AddChildren((&model_command_pb.PathPattern_ChildBuilder{}).
+				SetName("This is another long path pattern child name").
+				SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build())
 		parentAppender := NewMockParentAppenderForTesting(ctrl)
 		parentAppender.EXPECT().Call(gomock.Any(), nil).
-			Do(func(output model_core.PatchedMessage[*model_command_pb.PathPattern, model_core.ReferenceMetadata], externalObject *model_core.Decodable[model_core.CreatedObject[model_core.ReferenceMetadata]]) {
-				output.Message.SetChildrenInline(leaves)
+			Do(func(output model_core.PatchedMessage[*model_command_pb.PathPatternBuilder, model_core.ReferenceMetadata], externalObject *model_core.Decodable[model_core.CreatedObject[model_core.ReferenceMetadata]]) {
+				output.Message.SetChildrenInline(leaves.Build())
 			}).
 			Times(2)
 
 		output, err := inlinedtree.Build(
-			inlinedtree.CandidateList[*model_command_pb.PathPattern, model_core.ReferenceMetadata]{{
-				ExternalMessage: model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](model_format.NewProto[model_command_pb.PathPattern_Children]().NewMarshaler(leaves)),
+			inlinedtree.CandidateList[*model_command_pb.PathPatternBuilder, model_core.ReferenceMetadata]{{
+				ExternalMessage: model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](encoding.BinaryMarshaler(leaves)),
 				Encoder:         encoder,
 				ParentAppender:  parentAppender.Call,
 			}},
@@ -197,9 +188,8 @@ func TestBuild(t *testing.T) {
 		require.NoError(t, err)
 
 		references, metadata := output.Patcher.SortAndSetReferences()
-		testutil.RequireEqualProto(t, model_command_pb.PathPattern_builder{
-			ChildrenInline: leaves,
-		}.Build(), output.Message)
+		protorecordtest.RequireEqual(t, (&model_command_pb.PathPatternBuilder{}).
+			SetChildrenInline(leaves.Build()), output.Message)
 		require.Empty(t, references)
 		require.Empty(t, metadata)
 	})
@@ -209,21 +199,22 @@ func TestBuild(t *testing.T) {
 		// forces inlining to be performed. In this case there
 		// should be no need to invoke the ParentAppender to
 		// compute the size of the externally stored instance.
-		leaves := model_command_pb.PathPattern_Children_builder{
-			Children: []*model_command_pb.PathPattern_Child{
-				model_command_pb.PathPattern_Child_builder{Name: "This is a very long path pattern child name", Pattern: &model_command_pb.PathPattern{}}.Build(),
-				model_command_pb.PathPattern_Child_builder{Name: "This is another long path pattern child name", Pattern: &model_command_pb.PathPattern{}}.Build(),
-			},
-		}.Build()
+		leaves := (&model_command_pb.PathPattern_ChildrenBuilder{}).
+			AddChildren((&model_command_pb.PathPattern_ChildBuilder{}).
+				SetName("This is a very long path pattern child name").
+				SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build()).
+			AddChildren((&model_command_pb.PathPattern_ChildBuilder{}).
+				SetName("This is another long path pattern child name").
+				SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build())
 		parentAppender := NewMockParentAppenderForTesting(ctrl)
 		parentAppender.EXPECT().Call(gomock.Any(), nil).
-			Do(func(output model_core.PatchedMessage[*model_command_pb.PathPattern, model_core.ReferenceMetadata], externalObject *model_core.Decodable[model_core.CreatedObject[model_core.ReferenceMetadata]]) {
-				output.Message.SetChildrenInline(leaves)
+			Do(func(output model_core.PatchedMessage[*model_command_pb.PathPatternBuilder, model_core.ReferenceMetadata], externalObject *model_core.Decodable[model_core.CreatedObject[model_core.ReferenceMetadata]]) {
+				output.Message.SetChildrenInline(leaves.Build())
 			}).
 			Times(2)
 
 		output, err := inlinedtree.Build(
-			inlinedtree.CandidateList[*model_command_pb.PathPattern, model_core.ReferenceMetadata]{{
+			inlinedtree.CandidateList[*model_command_pb.PathPatternBuilder, model_core.ReferenceMetadata]{{
 				ExternalMessage: model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](encoding.BinaryMarshaler(nil)),
 				ParentAppender:  parentAppender.Call,
 			}},
@@ -235,9 +226,8 @@ func TestBuild(t *testing.T) {
 		require.NoError(t, err)
 
 		references, metadata := output.Patcher.SortAndSetReferences()
-		testutil.RequireEqualProto(t, model_command_pb.PathPattern_builder{
-			ChildrenInline: leaves,
-		}.Build(), output.Message)
+		protorecordtest.RequireEqual(t, (&model_command_pb.PathPatternBuilder{}).
+			SetChildrenInline(leaves.Build()), output.Message)
 		require.Empty(t, references)
 		require.Empty(t, metadata)
 	})

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"bonanza.build/pkg/dotbazel"
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/glob"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
@@ -24,11 +25,9 @@ import (
 	"bonanza.build/pkg/starlark/resolve"
 	"bonanza.build/pkg/starlark/syntax"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/proto"
 )
 
-func (c *baseComputer[TReference, TMetadata]) ComputePackageValue(ctx context.Context, key *model_analysis_pb.Package_Key, e PackageEnvironment[TReference, TMetadata]) (PatchedPackageValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) ComputePackageValue(ctx context.Context, key model_analysis_pb.Package_KeyView, e PackageEnvironment[TReference, TMetadata]) (PatchedPackageValue[TMetadata], error) {
 	analysisEncoders, gotAnalysisEncoders := getAnalysisEncoders(e)
 	starlarkValueEncoders, gotStarlarkValueEncoders := getStarlarkValueEncoders(e)
 
@@ -40,10 +39,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputePackageValue(ctx context.Co
 	if !gotAnalysisEncoders || !gotStarlarkValueEncoders {
 		return PatchedPackageValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	if macroInstanceName := key.GetMacroInstanceName(); len(macroInstanceName) > 0 {
-		value, err := c.computeMacroInstancePackageValue(ctx, canonicalPackage, macroInstanceName, e, analysisEncoders, starlarkValueEncoders)
+	if len(key.GetMacroInstanceName()) > 0 {
+		value, err := c.computeMacroInstancePackageValue(ctx, canonicalPackage, key.GetMacroInstanceName(), e, analysisEncoders, starlarkValueEncoders)
 		if err != nil && !errors.Is(err, evaluation.ErrMissingDependency) {
-			return PatchedPackageValue[TMetadata]{}, fmt.Errorf("macro instance %#v: %w", strings.Join(macroInstanceName, ""), err)
+			return PatchedPackageValue[TMetadata]{}, fmt.Errorf("macro instance %#v: %w", strings.Join(key.GetMacroInstanceName(), ""), err)
 		}
 		return value, err
 	}
@@ -62,11 +61,10 @@ func (c *baseComputer[TReference, TMetadata]) computeTopLevelPackageValue(ctx co
 
 	canonicalRepo := canonicalPackage.GetCanonicalRepo()
 
-	allBuiltinsModulesNames := e.GetBuiltinsModuleNamesValue(&model_analysis_pb.BuiltinsModuleNames_Key{})
-	repoDefaultAttrsValue := e.GetRepoDefaultAttrsValue(model_analysis_pb.RepoDefaultAttrs_Key_builder{
-		CanonicalRepo: canonicalRepo.String(),
-	}.Build())
-	fileReader, gotFileReader := e.GetFileAccessParametersObject(&model_analysis_pb.FileAccessParameters_Key{})
+	allBuiltinsModulesNames := e.GetBuiltinsModuleNamesValue(&model_analysis_pb.BuiltinsModuleNames_KeyBuilder{})
+	repoDefaultAttrsValue := e.GetRepoDefaultAttrsValue((&model_analysis_pb.RepoDefaultAttrs_KeyBuilder{}).
+		SetCanonicalRepo(canonicalRepo.String()))
+	fileReader, gotFileReader := e.GetFileAccessParametersObject(&model_analysis_pb.FileAccessParameters_KeyBuilder{})
 	if !allBuiltinsModulesNames.IsSet() || !repoDefaultAttrsValue.IsSet() || !gotFileReader {
 		return PatchedPackageValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -83,21 +81,20 @@ func (c *baseComputer[TReference, TMetadata]) computeTopLevelPackageValue(ctx co
 	}
 
 	for _, buildFileName := range dotbazel.BuildTargetNames {
-		buildFileProperties := e.GetFilePropertiesValue(model_analysis_pb.FileProperties_Key_builder{
-			CanonicalRepo: canonicalRepo.String(),
-			Path:          canonicalPackage.AppendTargetName(buildFileName).GetRepoRelativePath(),
-		}.Build())
+		buildFileProperties := e.GetFilePropertiesValue((&model_analysis_pb.FileProperties_KeyBuilder{}).
+			SetCanonicalRepo(canonicalRepo.String()).
+			SetPath(canonicalPackage.AppendTargetName(buildFileName).GetRepoRelativePath()))
 		if !buildFileProperties.IsSet() {
 			return PatchedPackageValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
 		exists := buildFileProperties.Message.GetExists()
-		if exists == nil {
+		if !exists.IsSet() {
 			continue
 		}
 
 		buildFileLabel := canonicalPackage.AppendTargetName(buildFileName)
-		buildFileContentsEntry, err := model_filesystem.NewFileContentsEntryFromProto(
-			model_core.Nested(buildFileProperties, exists.GetContents()),
+		buildFileContentsEntry, err := model_filesystem.NewFileContentsEntry(
+			model_core.Nested(buildFileProperties, buildFileProperties.Message.GetExists().GetContents()),
 		)
 		if err != nil {
 			return PatchedPackageValue[TMetadata]{}, fmt.Errorf("invalid contents for file %#v: %w", buildFileLabel.String(), err)
@@ -123,11 +120,10 @@ func (c *baseComputer[TReference, TMetadata]) computeTopLevelPackageValue(ctx co
 			if err != nil {
 				return nil, err
 			}
-			globValue := e.GetGlobValue(model_analysis_pb.Glob_Key_builder{
-				Package:            canonicalPackage.String(),
-				Pattern:            nfa.Bytes(),
-				IncludeDirectories: includeDirectories,
-			}.Build())
+			globValue := e.GetGlobValue((&model_analysis_pb.Glob_KeyBuilder{}).
+				SetPackage(canonicalPackage.String()).
+				SetPattern(nfa.Bytes()).
+				SetIncludeDirectories(includeDirectories))
 			if !globValue.IsSet() {
 				return nil, evaluation.ErrMissingDependency
 			}
@@ -138,10 +134,9 @@ func (c *baseComputer[TReference, TMetadata]) computeTopLevelPackageValue(ctx co
 			if err != nil {
 				return nil, err
 			}
-			packagesAtAndBelowValue := e.GetPackagesAtAndBelowValue(model_analysis_pb.PackagesAtAndBelow_Key_builder{
-				BasePackage: canonicalPackage.String(),
-				Pattern:     nfa.Bytes(),
-			}.Build())
+			packagesAtAndBelowValue := e.GetPackagesAtAndBelowValue((&model_analysis_pb.PackagesAtAndBelow_KeyBuilder{}).
+				SetBasePackage(canonicalPackage.String()).
+				SetPattern(nfa.Bytes()))
 			if !packagesAtAndBelowValue.IsSet() {
 				return nil, evaluation.ErrMissingDependency
 			}
@@ -181,43 +176,78 @@ func (c *baseComputer[TReference, TMetadata]) computeTopLevelPackageValue(ctx co
 	return PatchedPackageValue[TMetadata]{}, errors.New("BUILD.bazel does not exist")
 }
 
+// packageTargetNode is a node of a B-tree of targets in a package
+// under construction, as stored in the values of Package and
+// PackageTargets. In addition to the Package.Value.Target message, it
+// holds the range of names of the targets contained in it, which is
+// needed to compute parent nodes.
+type packageTargetNode struct {
+	protorecord.Built[model_analysis_pb.Package_Value_TargetView]
+
+	firstName string
+	lastName  string
+	isParent  bool
+}
+
+// newPackageTargetNodeFromView creates a node of a B-tree of targets
+// from an existing Package.Value.Target message that is backed by a
+// view.
+func newPackageTargetNodeFromView[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](capturer model_core.ExistingObjectCapturer[TReference, TMetadata], target model_core.Message[model_analysis_pb.Package_Value_TargetView, TReference]) model_core.PatchedMessage[packageTargetNode, TMetadata] {
+	patchedTarget := model_core.Patch(capturer, target)
+	node := packageTargetNode{Built: patchedTarget.Message}
+	switch target.Message.WhichLevel() {
+	case model_analysis_pb.Package_Value_Target_Leaf_case:
+		node.firstName = target.Message.GetLeaf().GetName()
+		node.lastName = node.firstName
+	case model_analysis_pb.Package_Value_Target_Parent_case:
+		parent := target.Message.GetParent()
+		node.firstName = parent.GetFirstName()
+		node.lastName = parent.GetLastName()
+		node.isParent = true
+	}
+	return model_core.NewPatchedMessage(node, patchedTarget.Patcher)
+}
+
+// addPackageTargetNodes adds the nodes of a B-tree of targets to a
+// repeated field of type Package.Value.Target.
+func addPackageTargetNodes[TBuilder any](nodes []packageTargetNode, addTarget func(protorecord.Built[model_analysis_pb.Package_Value_TargetView]) TBuilder) {
+	for _, node := range nodes {
+		addTarget(node.Built)
+	}
+}
+
 // newPackageTargetsTreeBuilder creates a B-tree builder for lists of
 // targets, as stored in the values of Package and PackageTargets.
-func (c *baseComputer[TReference, TMetadata]) newPackageTargetsTreeBuilder(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata]) btree.Builder[*model_analysis_pb.Package_Value_Target, TMetadata] {
+func (c *baseComputer[TReference, TMetadata]) newPackageTargetsTreeBuilder(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata]) btree.Builder[packageTargetNode, TMetadata] {
 	// TODO: Use a proper encoder!
 	return btree.NewHeightAwareBuilder(
 		btree.NewProllyChunkerFactory[TMetadata](
 			c.chunkingParameters,
-			/* isParent = */ func(target *model_analysis_pb.Package_Value_Target) bool {
-				return target.GetParent() != nil
+			/* isParent = */ func(target packageTargetNode) bool {
+				return target.isParent
 			},
 		),
 		btree.NewObjectCreatingNodeMerger(
 			analysisEncoders.Encoder,
 			c.referenceFormat,
-			/* parentNodeComputer = */ btree.Capturing(ctx, capturer, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_analysis_pb.Package_Value_Target, object.LocalReference]) model_core.PatchedMessage[*model_analysis_pb.Package_Value_Target, TMetadata] {
-				var firstName, lastName string
-				switch childNodes.Message[0].WhichLevel() {
-				case model_analysis_pb.Package_Value_Target_Leaf_case:
-					firstName = childNodes.Message[0].GetLeaf().GetName()
-				case model_analysis_pb.Package_Value_Target_Parent_case:
-					firstName = childNodes.Message[0].GetParent().GetFirstName()
-				}
-				switch xmsg := childNodes.Message[len(childNodes.Message)-1]; xmsg.WhichLevel() {
-				case model_analysis_pb.Package_Value_Target_Leaf_case:
-					lastName = xmsg.GetLeaf().GetName()
-				case model_analysis_pb.Package_Value_Target_Parent_case:
-					lastName = xmsg.GetParent().GetLastName()
-				}
-				return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.Package_Value_Target {
-					return model_analysis_pb.Package_Value_Target_builder{
-						Parent: model_analysis_pb.Package_Value_Target_Parent_builder{
-							Reference: patcher.AddDecodableReference(createdObject),
-							FirstName: firstName,
-							LastName:  lastName,
-						}.Build(),
-					}.Build()
-				})
+			/* parentNodeComputer = */ btree.Capturing(ctx, capturer, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]packageTargetNode, object.LocalReference]) model_core.PatchedMessage[packageTargetNode, TMetadata] {
+				firstName := childNodes.Message[0].firstName
+				lastName := childNodes.Message[len(childNodes.Message)-1].lastName
+				patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+				return model_core.NewPatchedMessage(
+					packageTargetNode{
+						Built: (&model_analysis_pb.Package_Value_TargetBuilder{}).SetParent(
+							(&model_analysis_pb.Package_Value_Target_ParentBuilder{}).
+								SetReference(patcher.AddDecodableReference(createdObject).Build()).
+								SetFirstName(firstName).
+								SetLastName(lastName).Build(),
+						).Build(),
+						firstName: firstName,
+						lastName:  lastName,
+						isParent:  true,
+					},
+					patcher,
+				)
 			}),
 		),
 	)
@@ -226,26 +256,29 @@ func (c *baseComputer[TReference, TMetadata]) newPackageTargetsTreeBuilder(ctx c
 // buildPackageDeclarations extracts all targets and macro instances
 // from a TargetRegistrar, and stores them in B-trees that are sorted by
 // name.
-func (c *baseComputer[TReference, TMetadata]) buildPackageDeclarations(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata], targetRegistrar *model_starlark.TargetRegistrar[TReference, TMetadata], valueEncodingOptions *model_starlark.ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_analysis_pb.Package_Value, TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) buildPackageDeclarations(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata], targetRegistrar *model_starlark.TargetRegistrar[TReference, TMetadata], valueEncodingOptions *model_starlark.ValueEncodingOptions[TReference, TMetadata]) (PatchedPackageValue[TMetadata], error) {
 	targetsBuilder := c.newPackageTargetsTreeBuilder(ctx, analysisEncoders, capturer)
 	defer targetsBuilder.Discard()
 	for _, name := range targetRegistrar.GetTargetNames() {
 		target := targetRegistrar.GetAndRemoveTarget(name)
 		if err := targetsBuilder.PushChild(model_core.NewPatchedMessage(
-			model_analysis_pb.Package_Value_Target_builder{
-				Leaf: model_starlark_pb.Target_builder{
-					Name:       name,
-					Definition: target.Message,
-				}.Build(),
-			}.Build(),
+			packageTargetNode{
+				Built: (&model_analysis_pb.Package_Value_TargetBuilder{}).SetLeaf(
+					(&model_starlark_pb.TargetBuilder{}).
+						SetName(name).
+						SetDefinition(target.Message.Build()).Build(),
+				).Build(),
+				firstName: name,
+				lastName:  name,
+			},
 			target.Patcher,
 		)); err != nil {
-			return model_core.PatchedMessage[*model_analysis_pb.Package_Value, TMetadata]{}, err
+			return PatchedPackageValue[TMetadata]{}, err
 		}
 	}
 	targets, err := targetsBuilder.FinalizeList()
 	if err != nil {
-		return model_core.PatchedMessage[*model_analysis_pb.Package_Value, TMetadata]{}, err
+		return PatchedPackageValue[TMetadata]{}, err
 	}
 
 	macroExpansionContextsBuilder := model_starlark.NewMacroExpansionContextListBuilder(valueEncodingOptions)
@@ -253,47 +286,46 @@ func (c *baseComputer[TReference, TMetadata]) buildPackageDeclarations(ctx conte
 	for _, name := range targetRegistrar.GetMacroExpansionContextNames() {
 		macroExpansionContext := targetRegistrar.GetAndRemoveMacroExpansionContext(name)
 		if err := macroExpansionContextsBuilder.PushChild(model_core.NewPatchedMessage(
-			model_starlark_pb.MacroExpansionContext_Entry_builder{
-				Leaf: proto.ValueOrDefault(macroExpansionContext.Message),
-			}.Build(),
+			model_starlark.MacroExpansionContextEntry{
+				MacroExpansionContext_EntryBuilder: (&model_starlark_pb.MacroExpansionContext_EntryBuilder{}).SetLeaf(macroExpansionContext.Message.Build()),
+				FirstNameSuffix:                    macroExpansionContext.Message.GetNameSuffix(),
+			},
 			macroExpansionContext.Patcher,
 		)); err != nil {
 			targets.Discard()
-			return model_core.PatchedMessage[*model_analysis_pb.Package_Value, TMetadata]{}, err
+			return PatchedPackageValue[TMetadata]{}, err
 		}
 	}
 	macroExpansionContexts, err := macroExpansionContextsBuilder.FinalizeList()
 	if err != nil {
 		targets.Discard()
-		return model_core.PatchedMessage[*model_analysis_pb.Package_Value, TMetadata]{}, err
+		return PatchedPackageValue[TMetadata]{}, err
 	}
 
 	targets.Patcher.Merge(macroExpansionContexts.Patcher)
-	return model_core.NewPatchedMessage(
-		model_analysis_pb.Package_Value_builder{
-			Targets:                targets.Message,
-			MacroExpansionContexts: macroExpansionContexts.Message,
-		}.Build(),
-		targets.Patcher,
-	), nil
+	value := &model_analysis_pb.Package_ValueBuilder{}
+	addPackageTargetNodes(targets.Message, value.AddTargets)
+	for _, macroExpansionContext := range macroExpansionContexts.Message {
+		value.AddMacroExpansionContexts(macroExpansionContext.MacroExpansionContext_EntryBuilder.Build())
+	}
+	return model_core.NewPatchedMessage(value, targets.Patcher), nil
 }
 
 // newGlobalResolver creates a function that can be used to look up the
 // values of globals declared in .bzl files. It is used to obtain the
 // definitions of rules and macros that are referenced by identifier.
 func newGlobalResolver[TReference object.BasicReference](ctx context.Context, e CompiledBzlFileValueGetter[TReference], valueReaders *model_starlark.ValueReaders[TReference], builtinsModuleNames []string) model_starlark.GlobalResolver[TReference] {
-	return func(identifier label.CanonicalStarlarkIdentifier) (model_core.Message[*model_starlark_pb.Value, TReference], error) {
+	return func(identifier label.CanonicalStarlarkIdentifier) (model_core.Message[model_starlark_pb.ValueView, TReference], error) {
 		canonicalLabel := identifier.GetCanonicalLabel()
-		compiledBzlFile := e.GetCompiledBzlFileValue(model_analysis_pb.CompiledBzlFile_Key_builder{
-			Label:               canonicalLabel.String(),
-			BuiltinsModuleNames: trimBuiltinModuleNames(builtinsModuleNames, canonicalLabel.GetCanonicalRepo().GetModuleInstance().GetModule()),
-		}.Build())
+		compiledBzlFile := e.GetCompiledBzlFileValue((&model_analysis_pb.CompiledBzlFile_KeyBuilder{}).
+			SetLabel(canonicalLabel.String()).
+			SetBuiltinsModuleNames(trimBuiltinModuleNames(builtinsModuleNames, canonicalLabel.GetCanonicalRepo().GetModuleInstance().GetModule())))
 		if !compiledBzlFile.IsSet() {
-			return model_core.Message[*model_starlark_pb.Value, TReference]{}, evaluation.ErrMissingDependency
+			return model_core.Message[model_starlark_pb.ValueView, TReference]{}, evaluation.ErrMissingDependency
 		}
 		return model_starlark.GetStructFieldValue(
 			ctx,
-			valueReaders.List,
+			valueReaders.ListView,
 			model_core.Nested(compiledBzlFile, compiledBzlFile.Message.GetCompiledProgram().GetGlobals()),
 			identifier.GetStarlarkIdentifier().String(),
 		)
@@ -304,13 +336,12 @@ func newGlobalResolver[TReference object.BasicReference](ctx context.Context, e 
 // obtain the compiled programs of .bzl files, which contain the code of
 // the functions declared in them.
 func newCompiledProgramResolver[TReference object.BasicReference](e CompiledBzlFileValueGetter[TReference], builtinsModuleNames []string) model_starlark.CompiledProgramResolver[TReference] {
-	return func(filename label.CanonicalLabel) (model_core.Message[*model_starlark_pb.CompiledProgram, TReference], error) {
-		compiledBzlFile := e.GetCompiledBzlFileValue(model_analysis_pb.CompiledBzlFile_Key_builder{
-			Label:               filename.String(),
-			BuiltinsModuleNames: trimBuiltinModuleNames(builtinsModuleNames, filename.GetCanonicalPackage().GetCanonicalRepo().GetModuleInstance().GetModule()),
-		}.Build())
+	return func(filename label.CanonicalLabel) (model_core.Message[model_starlark_pb.CompiledProgramView, TReference], error) {
+		compiledBzlFile := e.GetCompiledBzlFileValue((&model_analysis_pb.CompiledBzlFile_KeyBuilder{}).
+			SetLabel(filename.String()).
+			SetBuiltinsModuleNames(trimBuiltinModuleNames(builtinsModuleNames, filename.GetCanonicalPackage().GetCanonicalRepo().GetModuleInstance().GetModule())))
 		if !compiledBzlFile.IsSet() {
-			return model_core.Message[*model_starlark_pb.CompiledProgram, TReference]{}, evaluation.ErrMissingDependency
+			return model_core.Message[model_starlark_pb.CompiledProgramView, TReference]{}, evaluation.ErrMissingDependency
 		}
 		return model_core.Nested(compiledBzlFile, compiledBzlFile.Message.GetCompiledProgram()), nil
 	}
@@ -323,32 +354,42 @@ func newCompiledProgramResolver[TReference object.BasicReference](e CompiledBzlF
 // used to construct the value. Values of non-configurable attributes
 // and None values are not wrapped.
 func decodeMacroAttrValue[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
-	valueParts model_core.Message[[]*model_starlark_pb.Select_Group, TReference],
+	valueParts model_core.Message[protorecord.Repeated[model_starlark_pb.Select_GroupView], TReference],
 	configurable bool,
 	concatenationOperator syntax.Token,
-	defaultValue model_core.Message[*model_starlark_pb.Value, TReference],
+	defaultValue model_core.Message[model_starlark_pb.ValueView, TReference],
 	thread *eval.Thread,
 ) (eval.Value, error) {
-	if groups := valueParts.Message; len(groups) == 1 && len(groups[0].GetConditions()) == 0 {
-		if groups[0].GetNoMatchValue().GetNone() != nil {
-			// No value provided. Use the default value of
-			// the attribute.
-			if defaultValue.Message.GetNone() != nil || !defaultValue.IsSet() {
-				return eval.None, nil
-			}
-			valueParts = model_core.Nested(defaultValue, []*model_starlark_pb.Select_Group{model_starlark_pb.Select_Group_builder{
-				NoMatchValue: proto.ValueOrDefault(defaultValue.Message),
-			}.Build()})
+	if groups := valueParts.Message; groups.Len() == 1 && groups.At(0).GetConditions().IsEmpty() &&
+		groups.At(0).WhichNoMatch() == model_starlark_pb.Select_Group_NoMatchValue_case &&
+		groups.At(0).GetNoMatchValue().WhichKind() == model_starlark_pb.Value_None_case {
+		// No value provided. Use the default value of
+		// the attribute.
+		if !defaultValue.Message.IsSet() || defaultValue.Message.WhichKind() == model_starlark_pb.Value_None_case {
+			return eval.None, nil
 		}
+		decodedDefaultValue, err := model_starlark.DecodeValue[TReference, TMetadata](thread, defaultValue, nil)
+		if err != nil {
+			return nil, err
+		}
+		if !configurable {
+			return decodedDefaultValue, nil
+		}
+		return model_starlark.NewSelect[TReference, TMetadata](
+			[]model_starlark.SelectGroup{
+				model_starlark.NewSelectGroup(map[label.ResolvedLabel]eval.Value{}, decodedDefaultValue, ""),
+			},
+			/* concatenationOperator = */ 0,
+		), nil
 	}
 
 	if !configurable {
 		groups := valueParts.Message
-		if len(groups) != 1 || len(groups[0].GetConditions()) != 0 || groups[0].GetNoMatchValue() == nil {
+		if groups.Len() != 1 || !groups.At(0).GetConditions().IsEmpty() || groups.At(0).WhichNoMatch() != model_starlark_pb.Select_Group_NoMatchValue_case {
 			return nil, errors.New("value of attribute that is not configurable depends on select()")
 		}
 		return model_starlark.DecodeValue[TReference, TMetadata](
-			thread, model_core.Nested(valueParts, groups[0].GetNoMatchValue()), nil,
+			thread, model_core.Nested(valueParts, groups.At(0).GetNoMatchValue()), nil,
 		)
 	}
 	return model_starlark.DecodeSelectGroups[TReference, TMetadata](thread, valueParts, concatenationOperator)
@@ -367,29 +408,27 @@ type existingRulesResolver[TReference object.BasicReference, TMetadata model_cor
 
 var _ model_starlark.ExistingRulesResolver[object.LocalReference] = (*existingRulesResolver[object.LocalReference, model_core.ReferenceMetadata])(nil)
 
-func (r *existingRulesResolver[TReference, TMetadata]) GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, []*model_starlark_pb.TestSuite_Test] {
+func (r *existingRulesResolver[TReference, TMetadata]) GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestView]] {
 	return r.analysisReaders.TestSuiteTest
 }
 
-func (r *existingRulesResolver[TReference, TMetadata]) LookupExistingRule(targetName label.TargetName) (model_core.Message[*model_starlark_pb.Target_Definition, TReference], error) {
-	targetValue := r.environment.GetTargetValue(model_analysis_pb.Target_Key_builder{
-		Label: r.canonicalPackage.AppendTargetName(targetName).String(),
-	}.Build())
+func (r *existingRulesResolver[TReference, TMetadata]) LookupExistingRule(targetName label.TargetName) (model_core.Message[model_starlark_pb.Target_DefinitionView, TReference], error) {
+	targetValue := r.environment.GetTargetValue((&model_analysis_pb.Target_KeyBuilder{}).
+		SetLabel(r.canonicalPackage.AppendTargetName(targetName).String()))
 	if !targetValue.IsSet() {
-		return model_core.Message[*model_starlark_pb.Target_Definition, TReference]{}, evaluation.ErrMissingDependency
+		return model_core.Message[model_starlark_pb.Target_DefinitionView, TReference]{}, evaluation.ErrMissingDependency
 	}
-	targetValueDefinition := targetValue.Message.GetDefinition()
-	if targetValueDefinition == nil {
-		return model_core.Message[*model_starlark_pb.Target_Definition, TReference]{}, nil
+	definition := targetValue.Message.GetDefinition()
+	if !definition.IsSet() {
+		return model_core.Message[model_starlark_pb.Target_DefinitionView, TReference]{}, nil
 	}
-	return model_core.Nested(targetValue, targetValueDefinition), nil
+	return model_core.Nested(targetValue, definition), nil
 }
 
-func (r *existingRulesResolver[TReference, TMetadata]) ForEachExistingRule(yield func(targetName label.TargetName, definition model_core.Message[*model_starlark_pb.Target_Definition, TReference]) error) error {
-	packageTargets := r.environment.GetPackageTargetsValue(model_analysis_pb.PackageTargets_Key_builder{
-		Package:           r.canonicalPackage.String(),
-		ExcludeFinalizers: true,
-	}.Build())
+func (r *existingRulesResolver[TReference, TMetadata]) ForEachExistingRule(yield func(targetName label.TargetName, definition model_core.Message[model_starlark_pb.Target_DefinitionView, TReference]) error) error {
+	packageTargets := r.environment.GetPackageTargetsValue((&model_analysis_pb.PackageTargets_KeyBuilder{}).
+		SetPackage(r.canonicalPackage.String()).
+		SetExcludeFinalizers(true))
 	if !packageTargets.IsSet() {
 		return evaluation.ErrMissingDependency
 	}
@@ -398,23 +437,22 @@ func (r *existingRulesResolver[TReference, TMetadata]) ForEachExistingRule(yield
 		r.context,
 		r.analysisReaders.PackageValueTarget,
 		model_core.Nested(packageTargets, packageTargets.Message.GetTargets()),
-		func(entry model_core.Message[*model_analysis_pb.Package_Value_Target, TReference]) (*model_core_pb.DecodableReference, error) {
-			if level := entry.Message.GetParent(); level != nil {
-				return level.GetReference(), nil
-			}
-			return nil, nil
+		func(entry model_core.Message[model_analysis_pb.Package_Value_TargetView, TReference]) (model_core_pb.DecodableReferenceView, error) {
+			return entry.Message.GetParent().GetReference(), nil
 		},
 		&errIter,
 	) {
 		level := entry.Message.GetLeaf()
-		if level == nil {
+		if !level.IsSet() {
 			return errors.New("not a valid leaf entry")
 		}
-		targetName, err := label.NewTargetName(level.GetName())
+		leaf := entry.Message.GetLeaf()
+		name := leaf.GetName()
+		targetName, err := label.NewTargetName(name)
 		if err != nil {
-			return fmt.Errorf("invalid target name %#v: %w", level.GetName(), err)
+			return fmt.Errorf("invalid target name %#v: %w", name, err)
 		}
-		if err := yield(targetName, model_core.Nested(entry, level.GetDefinition())); err != nil {
+		if err := yield(targetName, model_core.Nested(entry, leaf.GetDefinition())); err != nil {
 			return err
 		}
 	}
@@ -438,16 +476,15 @@ func (c *baseComputer[TReference, TMetadata]) computeMacroInstancePackageValue(c
 	// depending on this, as opposed to the declarations of the
 	// macro instance's parent, ensures that changes to the parent
 	// don't cause the macro instance to be expanded again.
-	macroExpansionContextValue := e.GetMacroExpansionContextValue(model_analysis_pb.MacroExpansionContext_Key_builder{
-		Package:           canonicalPackage.String(),
-		MacroInstanceName: macroInstanceNameSuffixes,
-	}.Build())
+	macroExpansionContextValue := e.GetMacroExpansionContextValue((&model_analysis_pb.MacroExpansionContext_KeyBuilder{}).
+		SetPackage(canonicalPackage.String()).
+		SetMacroInstanceName(macroInstanceNameSuffixes))
 	if !macroExpansionContextValue.IsSet() {
 		return PatchedPackageValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 	macroExpansionContextDefinition := model_core.Nested(macroExpansionContextValue, macroExpansionContextValue.Message.GetDefinition())
 	rootMacroInstanceDefinition := model_core.Nested(macroExpansionContextDefinition, macroExpansionContextDefinition.Message.GetRootMacroInstanceDefinition())
-	if rootMacroInstanceDefinition.Message.GetInheritableAttrs().GetVisibility() == nil {
+	if !rootMacroInstanceDefinition.Message.GetInheritableAttrs().GetVisibility().IsSet() {
 		return PatchedPackageValue[TMetadata]{}, errors.New("does not have a visibility")
 	}
 	for _, suffix := range macroExpansionContextDefinition.Message.GetReferencedTargetNameSuffixes() {
@@ -460,10 +497,9 @@ func (c *baseComputer[TReference, TMetadata]) computeMacroInstancePackageValue(c
 	if err != nil {
 		return PatchedPackageValue[TMetadata]{}, fmt.Errorf("invalid macro identifier %#v: %w", rootMacroInstanceDefinition.Message.GetMacroIdentifier(), err)
 	}
-	allBuiltinsModulesNames := e.GetBuiltinsModuleNamesValue(&model_analysis_pb.BuiltinsModuleNames_Key{})
-	macroValue := e.GetCompiledBzlFileGlobalValue(model_analysis_pb.CompiledBzlFileGlobal_Key_builder{
-		Identifier: macroIdentifier.String(),
-	}.Build())
+	allBuiltinsModulesNames := e.GetBuiltinsModuleNamesValue(&model_analysis_pb.BuiltinsModuleNames_KeyBuilder{})
+	macroValue := e.GetCompiledBzlFileGlobalValue((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).
+		SetIdentifier(macroIdentifier.String()))
 	if !allBuiltinsModulesNames.IsSet() || !macroValue.IsSet() {
 		return PatchedPackageValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -519,19 +555,16 @@ func (c *baseComputer[TReference, TMetadata]) computeMacroInstancePackageValue(c
 		ctx,
 		analysisReaders.MacroInstanceEntry,
 		model_core.Nested(macroExpansionContextDefinition, macroExpansionContextDefinition.Message.GetNestedMacroInstances()),
-		func(entry model_core.Message[*model_starlark_pb.MacroInstance_Entry, TReference]) (*model_core_pb.DecodableReference, error) {
-			if level := entry.Message.GetParent(); level != nil {
-				return level.GetReference(), nil
-			}
-			return nil, nil
+		func(entry model_core.Message[model_starlark_pb.MacroInstance_EntryView, TReference]) (model_core_pb.DecodableReferenceView, error) {
+			return entry.Message.GetParent().GetReference(), nil
 		},
 		&errIter,
 	) {
 		level := entry.Message.GetLeaf()
-		if level == nil {
+		if !level.IsSet() {
 			return PatchedPackageValue[TMetadata]{}, errors.New("not a valid leaf entry")
 		}
-		if err := targetRegistrar.RegisterNestedMacroInstance(model_core.Patch(e, model_core.Nested(entry, level))); err != nil {
+		if err := targetRegistrar.RegisterNestedMacroInstance(model_core.Nested(entry, level)); err != nil {
 			return PatchedPackageValue[TMetadata]{}, err
 		}
 	}
@@ -545,53 +578,52 @@ func (c *baseComputer[TReference, TMetadata]) computeMacroInstancePackageValue(c
 		{Name: "visibility", Value: model_starlark.MacroVisibility{}},
 	}
 	publicAttrValues := rootMacroInstanceDefinition.Message.GetPublicAttrValues()
-	for _, namedAttr := range macroDefinition.Message.GetAttrs() {
+	publicAttrValuesIndex := 0
+	for namedAttr := range macroDefinition.Message.GetAttrs().Values() {
+		name := namedAttr.GetName()
 		attr := namedAttr.GetAttr()
-		if attr == nil {
+		if !attr.IsSet() {
 			return PatchedPackageValue[TMetadata]{}, fmt.Errorf("attr %#v: missing message", namedAttr.GetName())
 		}
-		var defaultValue model_core.Message[*model_starlark_pb.Value, TReference]
-		if attrDefault := attr.GetDefault(); attrDefault != nil {
-			defaultValue = model_core.Nested(macroDefinition, attrDefault)
-		}
+		defaultValueView := attr.GetDefault()
 		var value eval.Value
-		if strings.HasPrefix(namedAttr.GetName(), "_") {
+		if strings.HasPrefix(name, "_") {
 			// Private attributes cannot be set by the
 			// caller. Provide the default value.
 			value = eval.None
-			if defaultValue.IsSet() {
+			if defaultValueView.IsSet() {
 				value, err = model_starlark.DecodeValue[TReference, TMetadata](
-					thread, defaultValue, nil,
+					thread, model_core.Nested(macroDefinition, defaultValueView), nil,
 				)
 				if err != nil {
-					return PatchedPackageValue[TMetadata]{}, fmt.Errorf("attr %#v: %w", namedAttr.GetName(), err)
+					return PatchedPackageValue[TMetadata]{}, fmt.Errorf("attr %#v: %w", name, err)
 				}
 			}
 		} else {
-			if len(publicAttrValues) == 0 {
+			if publicAttrValuesIndex >= publicAttrValues.Len() {
 				return PatchedPackageValue[TMetadata]{}, errors.New("has fewer public attr values than the macro definition has public attrs")
 			}
-			publicAttrValue := publicAttrValues[0]
-			publicAttrValues = publicAttrValues[1:]
+			publicAttrValue := publicAttrValues.At(publicAttrValuesIndex)
+			publicAttrValuesIndex++
 
 			attrType, err := model_starlark.DecodeAttrType[TReference, TMetadata](model_core.Nested(macroDefinition, attr))
 			if err != nil {
-				return PatchedPackageValue[TMetadata]{}, fmt.Errorf("attr %#v: %w", namedAttr.GetName(), err)
+				return PatchedPackageValue[TMetadata]{}, fmt.Errorf("attr %#v: %w", name, err)
 			}
 			value, err = decodeMacroAttrValue[TReference, TMetadata](
 				model_core.Nested(rootMacroInstanceDefinition, publicAttrValue.GetValueParts()),
 				attr.GetConfigurable(),
 				attrType.GetCanonicalizer(canonicalPackage).GetConcatenationOperator(),
-				defaultValue,
+				model_core.Nested(macroDefinition, defaultValueView),
 				thread,
 			)
 			if err != nil {
-				return PatchedPackageValue[TMetadata]{}, fmt.Errorf("attr %#v: %w", namedAttr.GetName(), err)
+				return PatchedPackageValue[TMetadata]{}, fmt.Errorf("attr %#v: %w", name, err)
 			}
 		}
-		kwargs = append(kwargs, eval.NamedArg{Name: namedAttr.GetName(), Value: value})
+		kwargs = append(kwargs, eval.NamedArg{Name: name, Value: value})
 	}
-	if len(publicAttrValues) != 0 {
+	if publicAttrValuesIndex < publicAttrValues.Len() {
 		return PatchedPackageValue[TMetadata]{}, errors.New("has more public attr values than the macro definition has public attrs")
 	}
 

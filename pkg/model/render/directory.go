@@ -2,6 +2,7 @@ package render
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -22,7 +23,7 @@ import (
 // that case subdirectory nodes are only matched with their contents if
 // the number of nodes and contents are equal. Otherwise, contents are
 // displayed separately, using their index as a name.
-func renderDirectory(directory model_core.Message[[]*model_filesystem_pb.DirectoryEntry, object.LocalReference], partial bool) Doc {
+func renderDirectory(directory model_core.Message[[]model_filesystem_pb.DirectoryEntryView, object.LocalReference], partial bool) Doc {
 	return Table(
 		[]TableColumn{
 			{Name: "Type"},
@@ -38,15 +39,17 @@ func renderDirectory(directory model_core.Message[[]*model_filesystem_pb.Directo
 // subdirectory whose contents are stored in another object. Multiple
 // subdirectories may be stored in the same object.
 type externalDirectory struct {
-	parent *model_filesystem_pb.DirectoryEntry_Parent
+	parent model_filesystem_pb.DirectoryEntry_ParentView
 	index  uint32
 }
+
+var directoryEntryParentFullName = (model_filesystem_pb.DirectoryEntry_ParentView{}).MessageName()
 
 func directoryErrorf(format string, args ...any) []Doc {
 	return []Doc{Styled(RoleError, fmt.Sprintf(format, args...))}
 }
 
-func renderDirectoryRows(dirMessage model_core.Message[[]*model_filesystem_pb.DirectoryEntry, object.LocalReference], path string, partial bool) [][]Doc {
+func renderDirectoryRows(dirMessage model_core.Message[[]model_filesystem_pb.DirectoryEntryView, object.LocalReference], path string, partial bool) [][]Doc {
 	var rows [][]Doc
 	entries := dirMessage.Message
 	if len(entries) == 0 {
@@ -58,7 +61,7 @@ func renderDirectoryRows(dirMessage model_core.Message[[]*model_filesystem_pb.Di
 	// stored. Subdirectories are identified by their index in the
 	// first section of the B-tree.
 	knownDirectoryNames := map[int]bool{}
-	inlineDirectories := map[int][]*model_filesystem_pb.DirectoryEntry{}
+	inlineDirectories := map[int][]model_filesystem_pb.DirectoryEntryView{}
 	externalDirectories := map[int]externalDirectory{}
 	directoryNodesSeen, directoryContentsSeen := 0, 0
 	for _, entry := range entries {
@@ -73,12 +76,12 @@ func renderDirectoryRows(dirMessage model_core.Message[[]*model_filesystem_pb.Di
 				directoryContentsSeen++
 			}
 		case model_filesystem_pb.DirectoryEntry_Node_case:
-			if entry.GetNode().GetDirectory() != nil {
+			if entry.GetNode().GetDirectory().IsSet() {
 				knownDirectoryNames[directoryNodesSeen] = true
 				directoryNodesSeen++
 			}
 		case model_filesystem_pb.DirectoryEntry_DirectoryContents_case:
-			inlineDirectories[directoryContentsSeen] = entry.GetDirectoryContents().GetEntries()
+			inlineDirectories[directoryContentsSeen] = slices.Collect(entry.GetDirectoryContents().GetEntries().Values())
 			directoryContentsSeen++
 		}
 	}
@@ -123,7 +126,7 @@ func renderDirectoryRows(dirMessage model_core.Message[[]*model_filesystem_pb.Di
 					getPathPrefix(path),
 					fieldReferenceLink(
 						model_core.Nested(dirMessage, external.parent.GetReference()),
-						external.parent, "reference",
+						directoryEntryParentFullName, "reference",
 						Text(name+"/"),
 					),
 					// The index of the subdirectory's
@@ -152,7 +155,7 @@ func renderDirectoryRows(dirMessage model_core.Message[[]*model_filesystem_pb.Di
 						getPathPrefix(path),
 						fieldReferenceLink(
 							model_core.Nested(dirMessage, entry.GetParent().GetReference()),
-							entry.GetParent(), "reference",
+							directoryEntryParentFullName, "reference",
 							Text(fmt.Sprintf("%s… (%d entries)", entry.GetParent().GetFirstName(), nodesCount)),
 						),
 					),
@@ -189,18 +192,18 @@ func renderDirectoryRows(dirMessage model_core.Message[[]*model_filesystem_pb.Di
 				// Empty files are valid text files without
 				// any lines.
 				linesDoc := Text("0")
-				if contents := node.GetFile().GetContents(); contents != nil {
+				if contents := node.GetFile().GetContents(); contents.IsSet() {
 					switch contents.WhichLevel() {
 					case model_filesystem_pb.FileContents_ChunkReference_case:
 						pathDoc = fieldReferenceLink(
 							model_core.Nested(dirMessage, contents.GetChunkReference()),
-							contents, "chunk_reference",
+							(model_filesystem_pb.FileContentsView{}).MessageName(), "chunkReference",
 							pathDoc,
 						)
 					case model_filesystem_pb.FileContents_List_case:
 						pathDoc = fieldReferenceLink(
 							model_core.Nested(dirMessage, contents.GetList().GetReference()),
-							contents.GetList(), "reference",
+							(model_filesystem_pb.FileContents_ListView{}).MessageName(), "reference",
 							pathDoc,
 						)
 					}

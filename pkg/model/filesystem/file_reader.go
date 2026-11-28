@@ -43,18 +43,18 @@ func NewFileReader[TReference object.BasicReference](
 	}
 }
 
-// NewFileReaderFromProto creates a FileReader that is capable of
+// NewFileReaderFromView creates a FileReader that is capable of
 // reading files whose objects are encoded according to the file access
 // parameters stored in a Protobuf message. Objects are parsed through
 // the provided ParsedObjectPoolIngester, so that they may be cached.
-func NewFileReaderFromProto[TReference object.BasicReference](
-	m *model_filesystem_pb.FileAccessParameters,
+func NewFileReaderFromView[TReference object.BasicReference](
+	m model_filesystem_pb.FileAccessParametersView,
 	referenceFormat object.ReferenceFormat,
 	binaryEncoderFactory model_encoding.BinaryEncoderFactory,
 	parsedObjectPoolIngester *model_parser.ParsedObjectPoolIngester[TReference],
 	fileChunkReaderConcurrency *semaphore.Weighted,
 ) (*FileReader[TReference], error) {
-	fileAccessParameters, err := NewFileAccessParametersFromProto(m, referenceFormat, binaryEncoderFactory)
+	fileAccessParameters, err := NewFileAccessParameters(m, referenceFormat, binaryEncoderFactory)
 	if err != nil {
 		return nil, err
 	}

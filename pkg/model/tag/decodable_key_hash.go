@@ -5,10 +5,9 @@ import (
 	"crypto/sha512"
 	"encoding/base64"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // DecodableKeyHash contains a key hash that can be used to look up a
@@ -16,10 +15,8 @@ import (
 // needed to decode any objects referenced by it.
 type DecodableKeyHash = model_core.Decodable[[sha256.Size]byte]
 
-var marshalOptions = proto.MarshalOptions{Deterministic: true}
-
-// NewDecodableKeyHashFromMessage computes a key hash of a tag, using a
-// Protobuf message as an input. The message is first wrapped in a
+// NewDecodableKeyHash computes a key hash of a tag, using a Protobuf
+// message as an input. The message is first wrapped in a
 // google.protobuf.Any to ensure there are no collisions in case different
 // message types are used.
 //
@@ -46,20 +43,18 @@ var marshalOptions = proto.MarshalOptions{Deterministic: true}
 // storage level. The other half is used as the decoding parameters.
 // This means that tags can only be resolved and the referenced object
 // decoded if the original tag key hash is known.
-func NewDecodableKeyHashFromMessage[TMessage proto.Message, TReference object.BasicReference](
-	m model_core.TopLevelMessage[TMessage, TReference],
+func NewDecodableKeyHash[
+	TView interface {
+		protorecord.VerbatimEmbeddable
+		MessageName() string
+	},
+	TReference object.BasicReference,
+](
+	m model_core.TopLevelMessage[TView, TReference],
 	decodingParametersSizeBytes int,
 ) (DecodableKeyHash, error) {
-	anyMessage, err := model_core.MarshalTopLevelAny(m)
-	if err != nil {
-		var badKeyHash DecodableKeyHash
-		return badKeyHash, err
-	}
-	marshaledMessage, err := model_core.MarshalTopLevelMessage(anyMessage)
-	if err != nil {
-		var badKeyHash DecodableKeyHash
-		return badKeyHash, err
-	}
+	anyMessage := model_core.NewTopLevelMessage(model_core.PackAny(m.Message.MessageName(), protorecord.EmbedVerbatim(m.Message)), m.OutgoingReferences)
+	marshaledMessage := model_core.MarshalTopLevelMessage(anyMessage)
 	messageHash := sha512.Sum512(marshaledMessage)
 	return model_core.NewDecodable(
 		*(*[sha256.Size]byte)(messageHash[:]),

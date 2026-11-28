@@ -3,6 +3,7 @@ package filesystem
 import (
 	"context"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -19,13 +20,13 @@ import (
 type DirectoryComponentWalker[TReference object.BasicReference] struct {
 	// Constant fields.
 	context       context.Context
-	entriesReader model_parser.MessageObjectReader[TReference, []*model_filesystem_pb.DirectoryEntry]
+	entriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]]
 	onUpHandler   func() (path.ComponentWalker, error)
 
 	// Variable fields.
-	rootDirectoryReference model_core.Message[*model_filesystem_pb.DirectoryReference, TReference]
-	directoriesStack       []model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]
-	fileProperties         model_core.Message[*model_filesystem_pb.FileProperties, TReference]
+	rootDirectoryReference model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference]
+	directoriesStack       []model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]
+	fileProperties         model_core.Message[model_filesystem_pb.FilePropertiesView, TReference]
 }
 
 var _ path.ComponentWalker = (*DirectoryComponentWalker[object.BasicReference])(nil)
@@ -39,10 +40,10 @@ var _ path.ComponentWalker = (*DirectoryComponentWalker[object.BasicReference])(
 // directoriesStack.
 func NewDirectoryComponentWalker[TReference object.BasicReference](
 	ctx context.Context,
-	entriesReader model_parser.MessageObjectReader[TReference, []*model_filesystem_pb.DirectoryEntry],
+	entriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]],
 	onUpHandler func() (path.ComponentWalker, error),
-	rootDirectoryReference model_core.Message[*model_filesystem_pb.DirectoryReference, TReference],
-	directoriesStack []model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference],
+	rootDirectoryReference model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference],
+	directoriesStack []model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference],
 ) *DirectoryComponentWalker[TReference] {
 	return &DirectoryComponentWalker[TReference]{
 		context:       ctx,
@@ -69,23 +70,23 @@ func (cw *DirectoryComponentWalker[TReference]) dereferenceRootDirectory() error
 // lookupNode looks up a file, symbolic link or subdirectory with a
 // given name in the current directory. If the node is a subdirectory,
 // its contents are pushed onto the directories stack.
-func (cw *DirectoryComponentWalker[TReference]) lookupNode(name path.Component) (model_core.Message[*model_filesystem_pb.DirectoryEntry_Node, TReference], error) {
+func (cw *DirectoryComponentWalker[TReference]) lookupNode(name path.Component) (model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference], error) {
 	if err := cw.dereferenceRootDirectory(); err != nil {
-		return model_core.Message[*model_filesystem_pb.DirectoryEntry_Node, TReference]{}, err
+		return model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference]{}, err
 	}
 
 	d := cw.directoriesStack[len(cw.directoriesStack)-1]
 	node, directoryIndex, err := DirectoryLookupNode(cw.context, cw.entriesReader, d, name)
 	if err != nil {
-		return model_core.Message[*model_filesystem_pb.DirectoryEntry_Node, TReference]{}, err
+		return model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference]{}, err
 	}
 	if !node.IsSet() {
-		return model_core.Message[*model_filesystem_pb.DirectoryEntry_Node, TReference]{}, status.Error(codes.NotFound, "Path does not exist")
+		return model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference]{}, status.Error(codes.NotFound, "Path does not exist")
 	}
-	if node.Message.GetDirectory() != nil {
+	if node.Message.GetDirectory().IsSet() {
 		child, err := DirectoryGetChild(cw.context, cw.entriesReader, d, directoryIndex)
 		if err != nil {
-			return model_core.Message[*model_filesystem_pb.DirectoryEntry_Node, TReference]{}, err
+			return model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference]{}, err
 		}
 		cw.directoriesStack = append(cw.directoriesStack, child)
 	}
@@ -128,9 +129,6 @@ func (cw *DirectoryComponentWalker[TReference]) OnTerminal(name path.Component) 
 	case model_filesystem_pb.DirectoryEntry_Node_Directory_case:
 		return nil, nil
 	case model_filesystem_pb.DirectoryEntry_Node_File_case:
-		if node.Message.GetFile() == nil {
-			return nil, status.Error(codes.InvalidArgument, "Path resolves to file that does not have any properties")
-		}
 		cw.fileProperties = model_core.Nested(node, node.Message.GetFile())
 		return nil, nil
 	case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
@@ -159,7 +157,7 @@ func (cw *DirectoryComponentWalker[TReference]) OnUp() (path.ComponentWalker, er
 // GetCurrentDirectoriesStack returns the stack of directories that the
 // component walker currently uses to perform resolution. This list can,
 // for example, be copied if the directory walker needs to be cloned.
-func (cw *DirectoryComponentWalker[TReference]) GetCurrentDirectoriesStack() ([]model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference], error) {
+func (cw *DirectoryComponentWalker[TReference]) GetCurrentDirectoriesStack() ([]model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], error) {
 	if err := cw.dereferenceRootDirectory(); err != nil {
 		return nil, err
 	}
@@ -168,9 +166,9 @@ func (cw *DirectoryComponentWalker[TReference]) GetCurrentDirectoriesStack() ([]
 
 // GetCurrentDirectory returns the lowest directory that the component
 // walker currently uses to perform resolution.
-func (cw *DirectoryComponentWalker[TReference]) GetCurrentDirectory() (model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference], error) {
+func (cw *DirectoryComponentWalker[TReference]) GetCurrentDirectory() (model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], error) {
 	if err := cw.dereferenceRootDirectory(); err != nil {
-		return model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]{}, err
+		return model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{}, err
 	}
 	return cw.directoriesStack[len(cw.directoriesStack)-1], nil
 }
@@ -178,6 +176,6 @@ func (cw *DirectoryComponentWalker[TReference]) GetCurrentDirectory() (model_cor
 // GetCurrentFileProperties returns the properties of the file
 // corresponding to the path that was performed. If the path resolved to
 // a directory, the file properties will not be set.
-func (cw *DirectoryComponentWalker[TReference]) GetCurrentFileProperties() model_core.Message[*model_filesystem_pb.FileProperties, TReference] {
+func (cw *DirectoryComponentWalker[TReference]) GetCurrentFileProperties() model_core.Message[model_filesystem_pb.FilePropertiesView, TReference] {
 	return cw.fileProperties
 }

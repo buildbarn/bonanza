@@ -54,11 +54,11 @@ func NewPageRankStrategyCalculator(minimumExecutionTimeout time.Duration, accept
 // getOutcomesFromPreviousExecutions returns an Outcomes object that
 // stores all execution times observed on a given size class. The
 // results are not normalized with respect to other size classes.
-func getOutcomesFromPreviousExecutions(previousExecutionsOnLargest []*model_initialsizeclass_pb.PreviousExecution) Outcomes {
+func getOutcomesFromPreviousExecutions(previousExecutionsOnLargest []model_initialsizeclass_pb.PreviousExecutionView) Outcomes {
 	executionTimesOnLargest := make([]time.Duration, 0, len(previousExecutionsOnLargest))
 	for _, previousExecution := range previousExecutionsOnLargest {
-		if outcome := previousExecution.GetSucceeded(); outcome != nil {
-			executionTimesOnLargest = append(executionTimesOnLargest, outcome.AsDuration())
+		if previousExecution.WhichOutcome() == model_initialsizeclass_pb.PreviousExecution_Succeeded_case {
+			executionTimesOnLargest = append(executionTimesOnLargest, executionDuration(previousExecution.GetSucceeded()))
 		}
 	}
 	return NewOutcomes(executionTimesOnLargest, 0)
@@ -94,7 +94,7 @@ func (sc *pageRankStrategyCalculator) getSmallerSizeClassExecutionParameters(sma
 	return p
 }
 
-func (sc *pageRankStrategyCalculator) GetStrategies(perSizeClassStatsMap map[uint32]*model_initialsizeclass_pb.PerSizeClassStats, sizeClasses []uint32, originalTimeout time.Duration) []Strategy {
+func (sc *pageRankStrategyCalculator) GetStrategies(perSizeClassStatsMap map[uint32]*PerSizeClassStats, sizeClasses []uint32, originalTimeout time.Duration) []Strategy {
 	// No need to compute strategies in case there is only one size
 	// class available.
 	if len(sizeClasses) <= 1 {
@@ -104,11 +104,11 @@ func (sc *pageRankStrategyCalculator) GetStrategies(perSizeClassStatsMap map[uin
 	// Extract statistics for each of the size classes from the
 	// existing stats message. Create a new map entry for each of
 	// the size classes not seen before.
-	perSizeClassStatsList := make([]*model_initialsizeclass_pb.PerSizeClassStats, 0, len(perSizeClassStatsMap))
+	perSizeClassStatsList := make([]*PerSizeClassStats, 0, len(perSizeClassStatsMap))
 	for _, sizeClass := range sizeClasses {
 		perSizeClassStats, ok := perSizeClassStatsMap[sizeClass]
 		if !ok {
-			perSizeClassStats = &model_initialsizeclass_pb.PerSizeClassStats{}
+			perSizeClassStats = &PerSizeClassStats{}
 			perSizeClassStatsMap[sizeClass] = perSizeClassStats
 		}
 		perSizeClassStatsList = append(perSizeClassStatsList, perSizeClassStats)
@@ -119,7 +119,7 @@ func (sc *pageRankStrategyCalculator) GetStrategies(perSizeClassStatsMap map[uin
 	// determining what the execution timeout should be on smaller
 	// size classes.
 	n := len(sizeClasses)
-	outcomesOnLargest := getOutcomesFromPreviousExecutions(perSizeClassStatsList[n-1].GetPreviousExecutions())
+	outcomesOnLargest := getOutcomesFromPreviousExecutions(perSizeClassStatsList[n-1].PreviousExecutions)
 	medianExecutionTimeOnLargest := outcomesOnLargest.GetMedianExecutionTime()
 	if medianExecutionTimeOnLargest == nil {
 		// This action never succeeded on the largest size
@@ -147,7 +147,7 @@ func (sc *pageRankStrategyCalculator) GetStrategies(perSizeClassStatsMap map[uin
 		// acceptable as failures, so that the probability of
 		// picking this size class is reduced.
 		p := sc.getSmallerSizeClassExecutionParameters(sizeClass, largestSizeClass, *medianExecutionTimeOnLargest, originalTimeout)
-		previousExecutionsOnSmaller := perSizeClassStatsList[i].GetPreviousExecutions()
+		previousExecutionsOnSmaller := perSizeClassStatsList[i].PreviousExecutions
 		normalizedExecutionTimes := make(durationsList, 0, len(previousExecutionsOnSmaller))
 		failuresOrTimeouts := 0
 		for _, previousExecution := range previousExecutionsOnSmaller {
@@ -155,11 +155,11 @@ func (sc *pageRankStrategyCalculator) GetStrategies(perSizeClassStatsMap map[uin
 			case model_initialsizeclass_pb.PreviousExecution_Failed_case:
 				failuresOrTimeouts++
 			case model_initialsizeclass_pb.PreviousExecution_TimedOut_case:
-				if duration := previousExecution.GetTimedOut().AsDuration(); duration >= p.maximumAcceptableExecutionTime {
+				if duration := executionDuration(previousExecution.GetTimedOut()); duration >= p.maximumAcceptableExecutionTime {
 					failuresOrTimeouts++
 				}
 			case model_initialsizeclass_pb.PreviousExecution_Succeeded_case:
-				if duration := previousExecution.GetSucceeded().AsDuration(); duration < p.maximumAcceptableExecutionTime {
+				if duration := executionDuration(previousExecution.GetSucceeded()); duration < p.maximumAcceptableExecutionTime {
 					normalizedExecutionTimes = append(normalizedExecutionTimes, time.Duration(float64(duration)/p.acceptableExecutionTimeIncreaseFactor))
 				} else {
 					failuresOrTimeouts++
@@ -248,7 +248,7 @@ func (sc *pageRankStrategyCalculator) GetStrategies(perSizeClassStatsMap map[uin
 	var probabilitiesSum float64
 	for i := 1; i < n; i++ {
 		probability := 0.5
-		if restoredProbability := perSizeClassStatsList[i].GetInitialPageRankProbability(); restoredProbability > 0 && restoredProbability < 1 {
+		if restoredProbability := perSizeClassStatsList[i].InitialPageRankProbability; restoredProbability > 0 && restoredProbability < 1 {
 			probability = restoredProbability
 		}
 		strategies[i].Probability = probability
@@ -285,15 +285,15 @@ func (sc *pageRankStrategyCalculator) GetStrategies(perSizeClassStatsMap map[uin
 
 	// Save the probabilities that have been computed.
 	for _, perSizeClassStats := range perSizeClassStatsMap {
-		perSizeClassStats.SetInitialPageRankProbability(0)
+		perSizeClassStats.InitialPageRankProbability = 0
 	}
 	for i, perSizeClassStats := range perSizeClassStatsList {
-		perSizeClassStats.SetInitialPageRankProbability(strategies[i].Probability)
+		perSizeClassStats.InitialPageRankProbability = strategies[i].Probability
 	}
 	return strategies[:n-1]
 }
 
-func (sc *pageRankStrategyCalculator) GetBackgroundExecutionTimeout(perSizeClassStatsMap map[uint32]*model_initialsizeclass_pb.PerSizeClassStats, sizeClasses []uint32, sizeClassIndex int, originalTimeout time.Duration) time.Duration {
+func (sc *pageRankStrategyCalculator) GetBackgroundExecutionTimeout(perSizeClassStatsMap map[uint32]*PerSizeClassStats, sizeClasses []uint32, sizeClassIndex int, originalTimeout time.Duration) time.Duration {
 	// Trimmed down version of the algorithm above that is only
 	// capable of returning the execution timeout for a given size
 	// class. This is used to obtain the most up-to-date value of
@@ -303,7 +303,7 @@ func (sc *pageRankStrategyCalculator) GetBackgroundExecutionTimeout(perSizeClass
 		sizeClasses[sizeClassIndex],
 		largestSizeClass,
 		*getOutcomesFromPreviousExecutions(
-			perSizeClassStatsMap[largestSizeClass].GetPreviousExecutions(),
+			perSizeClassStatsMap[largestSizeClass].PreviousExecutions,
 		).GetMedianExecutionTime(),
 		originalTimeout,
 	).executionTimeout

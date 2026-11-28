@@ -7,11 +7,11 @@
 package core
 
 import (
+	_ "bonanza.build/pkg/proto/encoding/protorecord"
 	format "bonanza.build/pkg/proto/model/format"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	descriptorpb "google.golang.org/protobuf/types/descriptorpb"
-	_ "google.golang.org/protobuf/types/gofeaturespb"
 	reflect "reflect"
 	unsafe "unsafe"
 )
@@ -24,8 +24,7 @@ const (
 )
 
 type Reference struct {
-	state         protoimpl.MessageState `protogen:"hybrid.v1"`
-	Index         uint32                 `protobuf:"fixed32,1,opt,name=index" json:"index,omitempty"`
+	state         protoimpl.MessageState `protogen:"opaque.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -55,28 +54,15 @@ func (x *Reference) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *Reference) GetIndex() uint32 {
-	if x != nil {
-		return x.Index
-	}
-	return 0
-}
-
-func (x *Reference) SetIndex(v uint32) {
-	x.Index = v
-}
-
 type Reference_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	Index uint32
 }
 
 func (b0 Reference_builder) Build() *Reference {
 	m0 := &Reference{}
 	b, x := &b0, m0
 	_, _ = b, x
-	x.Index = b.Index
 	return m0
 }
 
@@ -243,8 +229,7 @@ func (b0 WeakDecodableReference_builder) Build() *WeakDecodableReference {
 }
 
 type ReferenceSet struct {
-	state         protoimpl.MessageState `protogen:"hybrid.v1"`
-	Indices       []uint32               `protobuf:"fixed32,1,rep,packed,name=indices" json:"indices,omitempty"`
+	state         protoimpl.MessageState `protogen:"opaque.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -274,28 +259,15 @@ func (x *ReferenceSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *ReferenceSet) GetIndices() []uint32 {
-	if x != nil {
-		return x.Indices
-	}
-	return nil
-}
-
-func (x *ReferenceSet) SetIndices(v []uint32) {
-	x.Indices = v
-}
-
 type ReferenceSet_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	Indices []uint32
 }
 
 func (b0 ReferenceSet_builder) Build() *ReferenceSet {
 	m0 := &ReferenceSet{}
 	b, x := &b0, m0
 	_, _ = b, x
-	x.Indices = b.Indices
 	return m0
 }
 
@@ -583,20 +555,18 @@ var File_bonanza_build_pkg_proto_model_core_core_proto protoreflect.FileDescript
 
 const file_bonanza_build_pkg_proto_model_core_core_proto_rawDesc = "" +
 	"\n" +
-	"-bonanza.build/pkg/proto/model/core/core.proto\x12\x12bonanza.model.core\x1a1bonanza.build/pkg/proto/model/format/format.proto\x1a google/protobuf/descriptor.proto\x1a!google/protobuf/go_features.proto\"*\n" +
-	"\tReference\x12\x14\n" +
-	"\x05index\x18\x01 \x01(\aR\x05index:\ab\x05\xd2>\x02\x10\x02\"\x82\x01\n" +
+	"-bonanza.build/pkg/proto/model/core/core.proto\x12\x12bonanza.model.core\x1a1bonanza.build/pkg/proto/model/format/format.proto\x1a>bonanza.build/pkg/proto/encoding/protorecord/protorecord.proto\x1a google/protobuf/descriptor.proto\"\x11\n" +
+	"\tReference:\x04\x82\xd8 \x00\"\x82\x01\n" +
 	"\x12DecodableReference\x12;\n" +
 	"\treference\x18\x01 \x01(\v2\x1d.bonanza.model.core.ReferenceR\treference\x12/\n" +
 	"\x13decoding_parameters\x18\x02 \x01(\fR\x12decodingParameters\"g\n" +
 	"\x16WeakDecodableReference\x12\x1c\n" +
 	"\treference\x18\x01 \x01(\fR\treference\x12/\n" +
-	"\x13decoding_parameters\x18\x02 \x01(\fR\x12decodingParameters\"1\n" +
-	"\fReferenceSet\x12\x18\n" +
-	"\aindices\x18\x01 \x03(\aR\aindices:\ab\x05\xd2>\x02\x10\x02\"Y\n" +
+	"\x13decoding_parameters\x18\x02 \x01(\fR\x12decodingParameters\"\x14\n" +
+	"\fReferenceSet:\x04\x8a\xd8 \x00\"_\n" +
 	"\vTopLevelAny\x124\n" +
-	"\x06format\x18\x01 \x01(\v2\x1c.bonanza.model.format.FormatR\x06format\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\fR\x05value\"~\n" +
+	"\x06format\x18\x01 \x01(\v2\x1c.bonanza.model.format.FormatR\x06format\x12\x1a\n" +
+	"\x05value\x18\x02 \x01(\fB\x04\x92\xd8 \x00R\x05value\"~\n" +
 	"\x03Any\x125\n" +
 	"\x05value\x18\x01 \x01(\v2\x1f.bonanza.model.core.TopLevelAnyR\x05value\x12@\n" +
 	"\n" +

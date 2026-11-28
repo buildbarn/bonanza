@@ -3,9 +3,9 @@ package filesystem_test
 import (
 	"testing"
 
-	"bonanza.build/pkg/encoding/varint"
 	model_core "bonanza.build/pkg/model/core"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
+	model_format "bonanza.build/pkg/model/format"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
@@ -16,18 +16,12 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 )
 
-func marshalFileContentsList(entries []*model_filesystem_pb.FileContents) []byte {
-	var out []byte
-	for _, entry := range entries {
-		entryData, err := proto.Marshal(entry)
-		if err != nil {
-			panic(err)
-		}
-		out = varint.AppendForward(out, len(entryData))
-		out = append(out, entryData...)
+func marshalFileContentsList(entries []*model_filesystem_pb.FileContentsBuilder) []byte {
+	out, err := model_format.MessageListMarshaler[*model_filesystem_pb.FileContentsBuilder]{}.NewMarshaler(entries).MarshalBinary()
+	if err != nil {
+		panic(err)
 	}
 	return out
 }
@@ -42,22 +36,19 @@ func TestFileContentsListObjectParser(t *testing.T) {
 			),
 			/* decodingParameters = */ nil,
 		)
-		testutil.RequireEqualStatus(t, status.Error(codes.InvalidArgument, "Length of element at offset 0 is 3695 bytes, which exceeds maximum permitted size of 26 bytes"), err)
+		testutil.RequireEqualStatus(t, status.Error(codes.InvalidArgument, "list header contains 39 sizes, which exceeds the size of the list"), err)
 	})
 
 	t.Run("TooFewParts", func(t *testing.T) {
 		// A file contents list should contain at least two
 		// parts. If only a single part were present, the tree
 		// could have been collapsed.
-		data := marshalFileContentsList([]*model_filesystem_pb.FileContents{model_filesystem_pb.FileContents_builder{
-			TotalSizeBytes: 42,
-			ChunkReference: model_core_pb.DecodableReference_builder{
-				Reference: model_core_pb.Reference_builder{
-					Index: 1,
-				}.Build(),
-				DecodingParameters: []byte{1, 2, 3, 4},
-			}.Build(),
-		}.Build()})
+		data := marshalFileContentsList([]*model_filesystem_pb.FileContentsBuilder{(&model_filesystem_pb.FileContentsBuilder{}).
+			SetTotalSizeBytes(42).
+			SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+				SetReference((&model_core_pb.ReferenceBuilder{}).
+					SetIndex(0).Build()).
+				SetDecodingParameters([]byte{1, 2, 3, 4}).Build())})
 		_, err := objectParser.ParseObject(
 			model_core.NewMessage(
 				data,
@@ -74,34 +65,25 @@ func TestFileContentsListObjectParser(t *testing.T) {
 		// Any part of the file should have a non-zero size.
 		// Otherwise it could have safely been omitted from the
 		// file contents list.
-		data := marshalFileContentsList([]*model_filesystem_pb.FileContents{
-			model_filesystem_pb.FileContents_builder{
-				TotalSizeBytes: 12,
-				ChunkReference: model_core_pb.DecodableReference_builder{
-					Reference: model_core_pb.Reference_builder{
-						Index: 1,
-					}.Build(),
-					DecodingParameters: []byte{1, 2, 3, 4},
-				}.Build(),
-			}.Build(),
-			model_filesystem_pb.FileContents_builder{
-				TotalSizeBytes: 0,
-				ChunkReference: model_core_pb.DecodableReference_builder{
-					Reference: model_core_pb.Reference_builder{
-						Index: 2,
-					}.Build(),
-					DecodingParameters: []byte{1, 2, 3, 4},
-				}.Build(),
-			}.Build(),
-			model_filesystem_pb.FileContents_builder{
-				TotalSizeBytes: 70,
-				ChunkReference: model_core_pb.DecodableReference_builder{
-					Reference: model_core_pb.Reference_builder{
-						Index: 3,
-					}.Build(),
-					DecodingParameters: []byte{1, 2, 3, 4},
-				}.Build(),
-			}.Build(),
+		data := marshalFileContentsList([]*model_filesystem_pb.FileContentsBuilder{
+			(&model_filesystem_pb.FileContentsBuilder{}).
+				SetTotalSizeBytes(12).
+				SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+					SetReference((&model_core_pb.ReferenceBuilder{}).
+						SetIndex(0).Build()).
+					SetDecodingParameters([]byte{1, 2, 3, 4}).Build()),
+			(&model_filesystem_pb.FileContentsBuilder{}).
+				SetTotalSizeBytes(0).
+				SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+					SetReference((&model_core_pb.ReferenceBuilder{}).
+						SetIndex(1).Build()).
+					SetDecodingParameters([]byte{1, 2, 3, 4}).Build()),
+			(&model_filesystem_pb.FileContentsBuilder{}).
+				SetTotalSizeBytes(70).
+				SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+					SetReference((&model_core_pb.ReferenceBuilder{}).
+						SetIndex(2).Build()).
+					SetDecodingParameters([]byte{1, 2, 3, 4}).Build()),
 		})
 		_, err := objectParser.ParseObject(
 			model_core.NewMessage(
@@ -122,29 +104,21 @@ func TestFileContentsListObjectParser(t *testing.T) {
 		// maximum value of uint64, as it wouldn't be possible
 		// to refer to these parts through a single FileContents
 		// message in the parent.
-		data := marshalFileContentsList([]*model_filesystem_pb.FileContents{
-			model_filesystem_pb.FileContents_builder{
-				TotalSizeBytes: 0x8000000000000000,
-				List: model_filesystem_pb.FileContents_List_builder{
-					Reference: model_core_pb.DecodableReference_builder{
-						Reference: model_core_pb.Reference_builder{
-							Index: 1,
-						}.Build(),
-						DecodingParameters: []byte{1, 2, 3, 4},
-					}.Build(),
-				}.Build(),
-			}.Build(),
-			model_filesystem_pb.FileContents_builder{
-				TotalSizeBytes: 0x8000000000000000,
-				List: model_filesystem_pb.FileContents_List_builder{
-					Reference: model_core_pb.DecodableReference_builder{
-						Reference: model_core_pb.Reference_builder{
-							Index: 2,
-						}.Build(),
-						DecodingParameters: []byte{1, 2, 3, 4},
-					}.Build(),
-				}.Build(),
-			}.Build(),
+		data := marshalFileContentsList([]*model_filesystem_pb.FileContentsBuilder{
+			(&model_filesystem_pb.FileContentsBuilder{}).
+				SetTotalSizeBytes(0x8000000000000000).
+				SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
+					SetReference((&model_core_pb.DecodableReferenceBuilder{}).
+						SetReference((&model_core_pb.ReferenceBuilder{}).
+							SetIndex(0).Build()).
+						SetDecodingParameters([]byte{1, 2, 3, 4}).Build()).Build()),
+			(&model_filesystem_pb.FileContentsBuilder{}).
+				SetTotalSizeBytes(0x8000000000000000).
+				SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
+					SetReference((&model_core_pb.DecodableReferenceBuilder{}).
+						SetReference((&model_core_pb.ReferenceBuilder{}).
+							SetIndex(1).Build()).
+						SetDecodingParameters([]byte{1, 2, 3, 4}).Build()).Build()),
 		})
 		_, err := objectParser.ParseObject(
 			model_core.NewMessage(
@@ -160,25 +134,19 @@ func TestFileContentsListObjectParser(t *testing.T) {
 	})
 
 	t.Run("InvalidReferenceIndex", func(t *testing.T) {
-		data := marshalFileContentsList([]*model_filesystem_pb.FileContents{
-			model_filesystem_pb.FileContents_builder{
-				TotalSizeBytes: 200,
-				ChunkReference: model_core_pb.DecodableReference_builder{
-					Reference: model_core_pb.Reference_builder{
-						Index: 7,
-					}.Build(),
-					DecodingParameters: []byte{1, 2, 3, 4},
-				}.Build(),
-			}.Build(),
-			model_filesystem_pb.FileContents_builder{
-				TotalSizeBytes: 300,
-				ChunkReference: model_core_pb.DecodableReference_builder{
-					Reference: model_core_pb.Reference_builder{
-						Index: 2,
-					}.Build(),
-					DecodingParameters: []byte{1, 2, 3, 4},
-				}.Build(),
-			}.Build(),
+		data := marshalFileContentsList([]*model_filesystem_pb.FileContentsBuilder{
+			(&model_filesystem_pb.FileContentsBuilder{}).
+				SetTotalSizeBytes(200).
+				SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+					SetReference((&model_core_pb.ReferenceBuilder{}).
+						SetIndex(6).Build()).
+					SetDecodingParameters([]byte{1, 2, 3, 4}).Build()),
+			(&model_filesystem_pb.FileContentsBuilder{}).
+				SetTotalSizeBytes(300).
+				SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+					SetReference((&model_core_pb.ReferenceBuilder{}).
+						SetIndex(1).Build()).
+					SetDecodingParameters([]byte{1, 2, 3, 4}).Build()),
 		})
 		_, err := objectParser.ParseObject(
 			model_core.NewMessage(
@@ -190,29 +158,23 @@ func TestFileContentsListObjectParser(t *testing.T) {
 			),
 			/* decodingParameters = */ nil,
 		)
-		testutil.RequireEqualStatus(t, status.Error(codes.InvalidArgument, "Part at index 0: Reference message contains index 7, which is outside expected range [1, 2]"), err)
+		testutil.RequireEqualStatus(t, status.Error(codes.InvalidArgument, "Failed to parse element 0: bonanza.model.filesystem.FileContents.chunk_reference: bonanza.model.core.DecodableReference.reference: link index 6 is out of range, as the link table only has 2 entries"), err)
 	})
 
 	t.Run("Success", func(t *testing.T) {
-		data := marshalFileContentsList([]*model_filesystem_pb.FileContents{
-			model_filesystem_pb.FileContents_builder{
-				TotalSizeBytes: 200,
-				ChunkReference: model_core_pb.DecodableReference_builder{
-					Reference: model_core_pb.Reference_builder{
-						Index: 1,
-					}.Build(),
-					DecodingParameters: []byte{1, 2, 3, 4},
-				}.Build(),
-			}.Build(),
-			model_filesystem_pb.FileContents_builder{
-				TotalSizeBytes: 300,
-				ChunkReference: model_core_pb.DecodableReference_builder{
-					Reference: model_core_pb.Reference_builder{
-						Index: 2,
-					}.Build(),
-					DecodingParameters: []byte{1, 2, 3, 4},
-				}.Build(),
-			}.Build(),
+		data := marshalFileContentsList([]*model_filesystem_pb.FileContentsBuilder{
+			(&model_filesystem_pb.FileContentsBuilder{}).
+				SetTotalSizeBytes(200).
+				SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+					SetReference((&model_core_pb.ReferenceBuilder{}).
+						SetIndex(0).Build()).
+					SetDecodingParameters([]byte{1, 2, 3, 4}).Build()),
+			(&model_filesystem_pb.FileContentsBuilder{}).
+				SetTotalSizeBytes(300).
+				SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+					SetReference((&model_core_pb.ReferenceBuilder{}).
+						SetIndex(1).Build()).
+					SetDecodingParameters([]byte{1, 2, 3, 4}).Build()),
 		})
 		fileContentsList, err := objectParser.ParseObject(
 			model_core.NewMessage(

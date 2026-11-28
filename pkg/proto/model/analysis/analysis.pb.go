@@ -24795,12 +24795,12 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x16\xf2\xd7 \x12\n" +
 	"\x10Building {query}\x1a\a\n" +
-	"\x05Value\"\xf9\x01\n" +
-	"\x11CanonicalRepoName\x1a\xae\x01\n" +
+	"\x05Value\"\xf5\x01\n" +
+	"\x11CanonicalRepoName\x1a\xaa\x01\n" +
 	"\x03Key\x12.\n" +
 	"\x13from_canonical_repo\x18\x01 \x01(\tR\x11fromCanonicalRepo\x12(\n" +
-	"\x10to_apparent_repo\x18\x02 \x01(\tR\x0etoApparentRepo:M\xf2\xd7 I\n" +
-	"GResolving repo @{to_apparent_repo} as seen from @@{from_canonical_repo}\x1a3\n" +
+	"\x10to_apparent_repo\x18\x02 \x01(\tR\x0etoApparentRepo:I\xf2\xd7 E\n" +
+	"CResolving repo @{toApparentRepo} as seen from @@{fromCanonicalRepo}\x1a3\n" +
 	"\x05Value\x12*\n" +
 	"\x11to_canonical_repo\x18\x01 \x01(\tR\x0ftoCanonicalRepo\"\x80\x02\n" +
 	"\x1cCompatibleExecutionPlatforms\x1a{\n" +
@@ -24808,12 +24808,12 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"\vconstraints\x18\x01 \x03(\v2\".bonanza.model.analysis.ConstraintR\vconstraints:.\xf2\xd7 *\n" +
 	"(Selecting compatible execution platforms\x1ac\n" +
 	"\x05Value\x12Z\n" +
-	"\x13execution_platforms\x18\x01 \x03(\v2).bonanza.model.analysis.ExecutionPlatformR\x12executionPlatforms\"\xf7\x02\n" +
-	"\x1bCompatibleToolchainsForType\x1a\x81\x02\n" +
+	"\x13execution_platforms\x18\x01 \x03(\v2).bonanza.model.analysis.ExecutionPlatformR\x12executionPlatforms\"\xf6\x02\n" +
+	"\x1bCompatibleToolchainsForType\x1a\x80\x02\n" +
 	"\x03Key\x12%\n" +
 	"\x0etoolchain_type\x18\x01 \x01(\tR\rtoolchainType\x12\x92\x01\n" +
-	"\x17configuration_reference\x18\x02 \x01(\v2&.bonanza.model.core.DecodableReferenceB1\xea\xd7 -\x1a+bonanza.model.analysis.BuildSettingOverrideR\x16configurationReference:>\xf2\xd7 :\n" +
-	"8Selecting compatible toolchains of type {toolchain_type}\x1aT\n" +
+	"\x17configuration_reference\x18\x02 \x01(\v2&.bonanza.model.core.DecodableReferenceB1\xea\xd7 -\x1a+bonanza.model.analysis.BuildSettingOverrideR\x16configurationReference:=\xf2\xd7 9\n" +
+	"7Selecting compatible toolchains of type {toolchainType}\x1aT\n" +
 	"\x05Value\x12K\n" +
 	"\n" +
 	"toolchains\x18\x02 \x03(\v2+.bonanza.model.analysis.RegisteredToolchainR\n" +
@@ -24932,22 +24932,22 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"\x05Write\x12;\n" +
 	"\acontent\x18\x01 \x01(\v2!.bonanza.model.analysis.Args.LeafR\acontent\x12#\n" +
 	"\ris_executable\x18\x02 \x01(\bR\fisExecutableB\b\n" +
-	"\x06source\"\xd4\x02\n" +
-	"\x10LabelAttrAspects\x1au\n" +
+	"\x06source\"\xd3\x02\n" +
+	"\x10LabelAttrAspects\x1at\n" +
 	"\x03Key\x12-\n" +
-	"\x12aspect_identifiers\x18\x01 \x03(\tR\x11aspectIdentifiers:?\xf2\xd7 ;\n" +
-	"9Expanding aspects {aspect_identifiers} of label attribute\x1a\xc8\x01\n" +
+	"\x12aspect_identifiers\x18\x01 \x03(\tR\x11aspectIdentifiers:>\xf2\xd7 :\n" +
+	"8Expanding aspects {aspectIdentifiers} of label attribute\x1a\xc8\x01\n" +
 	"\x05Value\x12O\n" +
 	"\aaspects\x18\x01 \x03(\v25.bonanza.model.analysis.LabelAttrAspects.Value.AspectR\aaspects\x1an\n" +
 	"\x06Aspect\x12\x1e\n" +
 	"\n" +
 	"identifier\x18\x01 \x01(\tR\n" +
 	"identifier\x12D\n" +
-	"\fpublic_attrs\x18\x02 \x03(\v2!.bonanza.model.starlark.NamedAttrR\vpublicAttrs\"\x9b\x05\n" +
-	"\vAspectChain\x1ap\n" +
+	"\fpublic_attrs\x18\x02 \x03(\v2!.bonanza.model.starlark.NamedAttrR\vpublicAttrs\"\x9a\x05\n" +
+	"\vAspectChain\x1ao\n" +
 	"\x03Key\x12-\n" +
-	"\x12aspect_identifiers\x18\x01 \x03(\tR\x11aspectIdentifiers::\xf2\xd7 6\n" +
-	"4Computing properties of aspects {aspect_identifiers}\x1a\x99\x04\n" +
+	"\x12aspect_identifiers\x18\x01 \x03(\tR\x11aspectIdentifiers:9\xf2\xd7 5\n" +
+	"3Computing properties of aspects {aspectIdentifiers}\x1a\x99\x04\n" +
 	"\x05Value\x124\n" +
 	"\x16visible_aspect_indices\x18\x01 \x03(\rR\x14visibleAspectIndices\x12v\n" +
 	"\x18attr_propagating_aspects\x18\x02 \x01(\v2<.bonanza.model.analysis.AspectChain.Value.PropagatingAspectsR\x16attrPropagatingAspects\x12\x80\x01\n" +
@@ -24957,11 +24957,11 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"\x05edges\x18\x02 \x03(\v2A.bonanza.model.analysis.AspectChain.Value.PropagatingAspects.EdgeR\x05edges\x1aA\n" +
 	"\x04Edge\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12%\n" +
-	"\x0easpect_indices\x18\x02 \x03(\rR\raspectIndices\"\xcf\x01\n" +
-	"\x15GeneratingRuleAspects\x1a\x85\x01\n" +
+	"\x0easpect_indices\x18\x02 \x03(\rR\raspectIndices\"\xce\x01\n" +
+	"\x15GeneratingRuleAspects\x1a\x84\x01\n" +
 	"\x03Key\x12-\n" +
-	"\x12aspect_identifiers\x18\x01 \x03(\tR\x11aspectIdentifiers:O\xf2\xd7 K\n" +
-	"ISelecting aspects to apply to generating rules among {aspect_identifiers}\x1a.\n" +
+	"\x12aspect_identifiers\x18\x01 \x03(\tR\x11aspectIdentifiers:N\xf2\xd7 J\n" +
+	"HSelecting aspects to apply to generating rules among {aspectIdentifiers}\x1a.\n" +
 	"\x05Value\x12%\n" +
 	"\x0easpect_indices\x18\x01 \x03(\rR\raspectIndices\"\x91\v\n" +
 	"\x10ConfiguredTarget\x1au\n" +
@@ -25076,13 +25076,13 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"\x17configuration_reference\x18\x02 \x01(\v2&.bonanza.model.core.DecodableReferenceB1\xea\xd7 -\x1a+bonanza.model.analysis.BuildSettingOverrideR\x16configurationReference:2\xf2\xd7 .\n" +
 	",Applying incoming edge transition of {label}\x1a\xa9\x01\n" +
 	"\x05Value\x12\x9f\x01\n" +
-	"\x1eoutput_configuration_reference\x18\x01 \x01(\v2&.bonanza.model.core.DecodableReferenceB1\xea\xd7 -\x1a+bonanza.model.analysis.BuildSettingOverrideR\x1coutputConfigurationReference\"\xb5\x02\n" +
-	"\fTargetOutput\x1a\xcb\x01\n" +
+	"\x1eoutput_configuration_reference\x18\x01 \x01(\v2&.bonanza.model.core.DecodableReferenceB1\xea\xd7 -\x1a+bonanza.model.analysis.BuildSettingOverrideR\x1coutputConfigurationReference\"\xb3\x02\n" +
+	"\fTargetOutput\x1a\xc9\x01\n" +
 	"\x03Key\x12\x14\n" +
 	"\x05label\x18\x01 \x01(\tR\x05label\x12?\n" +
 	"\avariant\x18\x02 \x01(\v2%.bonanza.model.starlark.TargetVariantR\avariant\x122\n" +
-	"\x15package_relative_path\x18\x03 \x01(\tR\x13packageRelativePath:9\xf2\xd7 5\n" +
-	"3Obtaining output {package_relative_path} of {label}\x1aW\n" +
+	"\x15package_relative_path\x18\x03 \x01(\tR\x13packageRelativePath:7\xf2\xd7 3\n" +
+	"1Obtaining output {packageRelativePath} of {label}\x1aW\n" +
 	"\x05Value\x12N\n" +
 	"\n" +
 	"definition\x18\x01 \x01(\v2..bonanza.model.analysis.TargetOutputDefinitionR\n" +
@@ -25101,12 +25101,12 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"\x03Key: \xf2\xd7 \x1c\n" +
 	"\x1aCreating empty DefaultInfo\x1aJ\n" +
 	"\x05Value\x12A\n" +
-	"\fdefault_info\x18\x01 \x01(\v2\x1e.bonanza.model.starlark.StructR\vdefaultInfo\"\xc8\x03\n" +
-	"\x0eExecTransition\x1a\x89\x02\n" +
+	"\fdefault_info\x18\x01 \x01(\v2\x1e.bonanza.model.starlark.StructR\vdefaultInfo\"\xc7\x03\n" +
+	"\x0eExecTransition\x1a\x88\x02\n" +
 	"\x03Key\x12%\n" +
 	"\x0eplatform_label\x18\x01 \x01(\tR\rplatformLabel\x12\x9d\x01\n" +
-	"\x1dinput_configuration_reference\x18\x02 \x01(\v2&.bonanza.model.core.DecodableReferenceB1\xea\xd7 -\x1a+bonanza.model.analysis.BuildSettingOverrideR\x1binputConfigurationReference:;\xf2\xd7 7\n" +
-	"5Applying exec transition to platform {platform_label}\x1a\xa9\x01\n" +
+	"\x1dinput_configuration_reference\x18\x02 \x01(\v2&.bonanza.model.core.DecodableReferenceB1\xea\xd7 -\x1a+bonanza.model.analysis.BuildSettingOverrideR\x1binputConfigurationReference::\xf2\xd7 6\n" +
+	"4Applying exec transition to platform {platformLabel}\x1a\xa9\x01\n" +
 	"\x05Value\x12\x9f\x01\n" +
 	"\x1eoutput_configuration_reference\x18\x02 \x01(\v2&.bonanza.model.core.DecodableReferenceB1\xea\xd7 -\x1a+bonanza.model.analysis.BuildSettingOverrideR\x1coutputConfigurationReference\"\xb4\x01\n" +
 	"\x14FileAccessParameters\x1a-\n" +
@@ -25118,12 +25118,12 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"\x03Key:(\xf2\xd7 $\n" +
 	"\"Obtaining file creation parameters\x1as\n" +
 	"\x05Value\x12j\n" +
-	"\x18file_creation_parameters\x18\x01 \x01(\v20.bonanza.model.filesystem.FileCreationParametersR\x16fileCreationParameters\"\xd9\x01\n" +
-	"\x0eFileProperties\x1a|\n" +
+	"\x18file_creation_parameters\x18\x01 \x01(\v20.bonanza.model.filesystem.FileCreationParametersR\x16fileCreationParameters\"\xd8\x01\n" +
+	"\x0eFileProperties\x1a{\n" +
 	"\x03Key\x12%\n" +
 	"\x0ecanonical_repo\x18\x01 \x01(\tR\rcanonicalRepo\x12\x12\n" +
-	"\x04path\x18\x02 \x01(\tR\x04path::\xf2\xd7 6\n" +
-	"4Obtaining properties of {path} in @@{canonical_repo}\x1aI\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path:9\xf2\xd7 5\n" +
+	"3Obtaining properties of {path} in @@{canonicalRepo}\x1aI\n" +
 	"\x05Value\x12@\n" +
 	"\x06exists\x18\x01 \x01(\v2(.bonanza.model.filesystem.FilePropertiesR\x06exists\"\x98\x02\n" +
 	"\bFileRoot\x1a\xb1\x01\n" +
@@ -25157,8 +25157,8 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"\x10HttpFetchOptions\x123\n" +
 	"\x06target\x18\x01 \x01(\v2\x1b.bonanza.model.fetch.TargetR\x06target\x12\x1d\n" +
 	"\n" +
-	"allow_fail\x18\x02 \x01(\bR\tallowFail\"\xe2\x04\n" +
-	"\x13HttpArchiveContents\x1a\x9a\x02\n" +
+	"allow_fail\x18\x02 \x01(\bR\tallowFail\"\xe1\x04\n" +
+	"\x13HttpArchiveContents\x1a\x99\x02\n" +
 	"\x03Key\x12M\n" +
 	"\rfetch_options\x18\x01 \x01(\v2(.bonanza.model.analysis.HttpFetchOptionsR\ffetchOptions\x12N\n" +
 	"\x06format\x18\x02 \x01(\x0e26.bonanza.model.analysis.HttpArchiveContents.Key.FormatR\x06format\"6\n" +
@@ -25168,8 +25168,8 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"\x06TAR_GZ\x10\x01\x12\n" +
 	"\n" +
 	"\x06TAR_XZ\x10\x02\x12\a\n" +
-	"\x03ZIP\x10\x03:<\xf2\xd7 8\n" +
-	"6Downloading and extracting {fetch_options.target.urls}\x1af\n" +
+	"\x03ZIP\x10\x03:;\xf2\xd7 7\n" +
+	"5Downloading and extracting {fetchOptions.target.urls}\x1af\n" +
 	"\bProgress\x12G\n" +
 	"\textracted\x18\x01 \x01(\v2).bonanza.model.evaluation.ProgressCounterR\textracted:\x11\xfa\xd7 \r\n" +
 	"\v{extracted}\x1a\xc5\x01\n" +
@@ -25177,56 +25177,56 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"\x06exists\x18\x01 \x01(\v28.bonanza.model.analysis.HttpArchiveContents.Value.ExistsR\x06exists\x1aj\n" +
 	"\x06Exists\x12H\n" +
 	"\bcontents\x18\x01 \x01(\v2,.bonanza.model.filesystem.DirectoryReferenceR\bcontents\x12\x16\n" +
-	"\x06sha256\x18\x02 \x01(\fR\x06sha256\"\xc9\x02\n" +
-	"\x10HttpFileContents\x1a\x83\x01\n" +
+	"\x06sha256\x18\x02 \x01(\fR\x06sha256\"\xc8\x02\n" +
+	"\x10HttpFileContents\x1a\x82\x01\n" +
 	"\x03Key\x12M\n" +
-	"\rfetch_options\x18\x01 \x01(\v2(.bonanza.model.analysis.HttpFetchOptionsR\ffetchOptions:-\xf2\xd7 )\n" +
-	"'Downloading {fetch_options.target.urls}\x1ai\n" +
+	"\rfetch_options\x18\x01 \x01(\v2(.bonanza.model.analysis.HttpFetchOptionsR\ffetchOptions:,\xf2\xd7 (\n" +
+	"&Downloading {fetchOptions.target.urls}\x1ai\n" +
 	"\bProgress\x12I\n" +
 	"\n" +
 	"downloaded\x18\x01 \x01(\v2).bonanza.model.evaluation.ProgressCounterR\n" +
 	"downloaded:\x12\xfa\xd7 \x0e\n" +
 	"\f{downloaded}\x1aD\n" +
 	"\x05Value\x12;\n" +
-	"\x06exists\x18\x01 \x01(\v2#.bonanza.model.fetch.Result.SuccessR\x06exists\"\x9b\x02\n" +
-	"\x15MacroExpansionContext\x1a\x9e\x01\n" +
+	"\x06exists\x18\x01 \x01(\v2#.bonanza.model.fetch.Result.SuccessR\x06exists\"\x99\x02\n" +
+	"\x15MacroExpansionContext\x1a\x9c\x01\n" +
 	"\x03Key\x12\x18\n" +
 	"\apackage\x18\x01 \x01(\tR\apackage\x12.\n" +
-	"\x13macro_instance_name\x18\x02 \x03(\tR\x11macroInstanceName:M\xf2\xd7 I\n" +
-	"GObtaining expansion context of macro {macro_instance_name} in {package}\x1aa\n" +
+	"\x13macro_instance_name\x18\x02 \x03(\tR\x11macroInstanceName:K\xf2\xd7 G\n" +
+	"EObtaining expansion context of macro {macroInstanceName} in {package}\x1aa\n" +
 	"\x05Value\x12X\n" +
 	"\n" +
 	"definition\x18\x01 \x01(\v28.bonanza.model.starlark.MacroExpansionContext.DefinitionR\n" +
-	"definition\"\xc6\x01\n" +
-	"\x16ModuleDotBazelContents\x1a_\n" +
+	"definition\"\xc5\x01\n" +
+	"\x16ModuleDotBazelContents\x1a^\n" +
 	"\x03Key\x12'\n" +
-	"\x0fmodule_instance\x18\x01 \x01(\tR\x0emoduleInstance:/\xf2\xd7 +\n" +
-	")Loading MODULE.bazel of {module_instance}\x1aK\n" +
+	"\x0fmodule_instance\x18\x01 \x01(\tR\x0emoduleInstance:.\xf2\xd7 *\n" +
+	"(Loading MODULE.bazel of {moduleInstance}\x1aK\n" +
 	"\x05Value\x12B\n" +
 	"\bcontents\x18\x01 \x01(\v2&.bonanza.model.filesystem.FileContentsR\bcontents\"o\n" +
 	"\x12ModuleRegistryUrls\x1a+\n" +
 	"\x03Key:$\xf2\xd7  \n" +
 	"\x1eObtaining module registry URLs\x1a,\n" +
 	"\x05Value\x12#\n" +
-	"\rregistry_urls\x18\x01 \x03(\tR\fregistryUrls\"\xc0\x01\n" +
-	"\x11ModuleRepoMapping\x1aa\n" +
+	"\rregistry_urls\x18\x01 \x03(\tR\fregistryUrls\"\xbf\x01\n" +
+	"\x11ModuleRepoMapping\x1a`\n" +
 	"\x03Key\x12'\n" +
-	"\x0fmodule_instance\x18\x01 \x01(\tR\x0emoduleInstance:1\xf2\xd7 -\n" +
-	"+Computing repo mapping of {module_instance}\x1aH\n" +
+	"\x0fmodule_instance\x18\x01 \x01(\tR\x0emoduleInstance:0\xf2\xd7 ,\n" +
+	"*Computing repo mapping of {moduleInstance}\x1aH\n" +
 	"\x05Value\x12?\n" +
-	"\bmappings\x18\x01 \x03(\v2#.bonanza.model.analysis.RepoMappingR\bmappings\"\xd4\x01\n" +
-	"\x13ModuleExtensionRepo\x1ak\n" +
+	"\bmappings\x18\x01 \x03(\v2#.bonanza.model.analysis.RepoMappingR\bmappings\"\xd3\x01\n" +
+	"\x13ModuleExtensionRepo\x1aj\n" +
 	"\x03Key\x12%\n" +
-	"\x0ecanonical_repo\x18\x01 \x01(\tR\rcanonicalRepo:=\xf2\xd7 9\n" +
-	"7Obtaining repo @@{canonical_repo} from module extension\x1aP\n" +
+	"\x0ecanonical_repo\x18\x01 \x01(\tR\rcanonicalRepo:<\xf2\xd7 8\n" +
+	"6Obtaining repo @@{canonicalRepo} from module extension\x1aP\n" +
 	"\x05Value\x12G\n" +
 	"\n" +
 	"definition\x18\x01 \x01(\v2'.bonanza.model.starlark.Repo.DefinitionR\n" +
-	"definition\"\x80\x05\n" +
-	"\x1aModuleExtensionRepoMapping\x1au\n" +
+	"definition\"\xff\x04\n" +
+	"\x1aModuleExtensionRepoMapping\x1at\n" +
 	"\x03Key\x12)\n" +
-	"\x10module_extension\x18\x01 \x01(\tR\x0fmoduleExtension:C\xf2\xd7 ?\n" +
-	"=Computing repo mapping of module extension {module_extension}\x1a\xea\x03\n" +
+	"\x10module_extension\x18\x01 \x01(\tR\x0fmoduleExtension:B\xf2\xd7 >\n" +
+	"<Computing repo mapping of module extension {moduleExtension}\x1a\xea\x03\n" +
 	"\x05Value\x12\\\n" +
 	"\bmappings\x18\x01 \x03(\v2@.bonanza.model.analysis.ModuleExtensionRepoMapping.Value.MappingR\bmappings\x1a\x82\x03\n" +
 	"\aMapping\x129\n" +
@@ -25235,22 +25235,22 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"\x06Parent\x12\x8b\x01\n" +
 	"\treference\x18\x01 \x01(\v2&.bonanza.model.core.DecodableReferenceBE\xea\xd7 A\x1a?bonanza.model.analysis.ModuleExtensionRepoMapping.Value.MappingR\treference\x127\n" +
 	"\x18first_from_apparent_repo\x18\x02 \x01(\tR\x15firstFromApparentRepoB\a\n" +
-	"\x05level\"\x8a\x03\n" +
-	"\x1cModuleExtensionRepoOverrides\x1aw\n" +
+	"\x05level\"\x89\x03\n" +
+	"\x1cModuleExtensionRepoOverrides\x1av\n" +
 	"\x03Key\x12)\n" +
-	"\x10module_extension\x18\x01 \x01(\tR\x0fmoduleExtension:E\xf2\xd7 A\n" +
-	"?Obtaining repo overrides of module extension {module_extension}\x1a\xf0\x01\n" +
+	"\x10module_extension\x18\x01 \x01(\tR\x0fmoduleExtension:D\xf2\xd7 @\n" +
+	">Obtaining repo overrides of module extension {moduleExtension}\x1a\xf0\x01\n" +
 	"\x05Value\x12a\n" +
 	"\toverrides\x18\x01 \x03(\v2C.bonanza.model.analysis.ModuleExtensionRepoOverrides.Value.OverrideR\toverrides\x1a\x83\x01\n" +
 	"\bOverride\x12,\n" +
 	"\x12from_apparent_repo\x18\x01 \x01(\tR\x10fromApparentRepo\x12*\n" +
 	"\x11to_canonical_repo\x18\x02 \x01(\tR\x0ftoCanonicalRepo\x12\x1d\n" +
 	"\n" +
-	"must_exist\x18\x03 \x01(\bR\tmustExist\"\xa6\x04\n" +
-	"\x14ModuleExtensionRepos\x1af\n" +
+	"must_exist\x18\x03 \x01(\bR\tmustExist\"\xa5\x04\n" +
+	"\x14ModuleExtensionRepos\x1ae\n" +
 	"\x03Key\x12)\n" +
-	"\x10module_extension\x18\x01 \x01(\tR\x0fmoduleExtension:4\xf2\xd7 0\n" +
-	".Evaluating module extension {module_extension}\x1a\xa5\x03\n" +
+	"\x10module_extension\x18\x01 \x01(\tR\x0fmoduleExtension:3\xf2\xd7 /\n" +
+	"-Evaluating module extension {moduleExtension}\x1a\xa5\x03\n" +
 	"\x05Value\x12M\n" +
 	"\x05repos\x18\x01 \x03(\v27.bonanza.model.analysis.ModuleExtensionRepos.Value.RepoR\x05repos\x1a\xcc\x02\n" +
 	"\x04Repo\x122\n" +
@@ -25275,12 +25275,12 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"!Computing final module build list\x1aO\n" +
 	"\x05Value\x12F\n" +
 	"\n" +
-	"build_list\x18\x01 \x03(\v2'.bonanza.model.analysis.BuildListModuleR\tbuildList\"\xd9\x01\n" +
-	"\x1eFinalBuildListModuleDefinition\x1aZ\n" +
+	"build_list\x18\x01 \x03(\v2'.bonanza.model.analysis.BuildListModuleR\tbuildList\"\xd8\x01\n" +
+	"\x1eFinalBuildListModuleDefinition\x1aY\n" +
 	"\x03Key\x12\x1f\n" +
 	"\vmodule_name\x18\x01 \x01(\tR\n" +
-	"moduleName:2\xf2\xd7 .\n" +
-	",Obtaining definition of module {module_name}\x1a[\n" +
+	"moduleName:1\xf2\xd7 -\n" +
+	"+Obtaining definition of module {moduleName}\x1a[\n" +
 	"\x05Value\x12R\n" +
 	"\n" +
 	"definition\x18\x01 \x01(\v22.bonanza.model.analysis.BuildListModule.DefinitionR\n" +
@@ -25293,12 +25293,12 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"build_list\x18\x01 \x03(\v2'.bonanza.model.analysis.BuildListModuleR\tbuildList\"E\n" +
 	"\x13OverridesListModule\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
-	"\bversions\x18\x02 \x03(\tR\bversions\"\x8a\x02\n" +
-	"$ModuleWithLocalOverrideRootDirectory\x1aq\n" +
+	"\bversions\x18\x02 \x03(\tR\bversions\"\x89\x02\n" +
+	"$ModuleWithLocalOverrideRootDirectory\x1ap\n" +
 	"\x03Key\x12\x1f\n" +
 	"\vmodule_name\x18\x01 \x01(\tR\n" +
-	"moduleName:I\xf2\xd7 E\n" +
-	"CObtaining root directory of locally overridden module {module_name}\x1ao\n" +
+	"moduleName:H\xf2\xd7 D\n" +
+	"BObtaining root directory of locally overridden module {moduleName}\x1ao\n" +
 	"\x05Value\x12f\n" +
 	"\x18root_directory_reference\x18\x01 \x01(\v2,.bonanza.model.filesystem.DirectoryReferenceR\x16rootDirectoryReference\"z\n" +
 	"\x19ModulesWithLocalOverrides\x1a1\n" +
@@ -25341,12 +25341,12 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"\x03Key:+\xf2\xd7 '\n" +
 	"%Listing modules with remote overrides\x1aZ\n" +
 	"\x05Value\x12Q\n" +
-	"\x10module_overrides\x18\x01 \x03(\v2&.bonanza.model.analysis.ModuleOverrideR\x0fmoduleOverrides\"\xd0\x01\n" +
-	"\x18ModuleOverrideDefinition\x1aX\n" +
+	"\x10module_overrides\x18\x01 \x03(\v2&.bonanza.model.analysis.ModuleOverrideR\x0fmoduleOverrides\"\xcf\x01\n" +
+	"\x18ModuleOverrideDefinition\x1aW\n" +
 	"\x03Key\x12\x1f\n" +
 	"\vmodule_name\x18\x01 \x01(\tR\n" +
-	"moduleName:0\xf2\xd7 ,\n" +
-	"*Obtaining override of module {module_name}\x1aZ\n" +
+	"moduleName:/\xf2\xd7 +\n" +
+	")Obtaining override of module {moduleName}\x1aZ\n" +
 	"\x05Value\x12Q\n" +
 	"\n" +
 	"definition\x18\x01 \x01(\v21.bonanza.model.analysis.ModuleOverride.DefinitionR\n" +
@@ -25367,12 +25367,12 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"\n" +
 	"first_name\x18\x02 \x01(\tR\tfirstName\x12\x1b\n" +
 	"\tlast_name\x18\x03 \x01(\tR\blastNameB\a\n" +
-	"\x05level\"\xce\x01\n" +
-	"\x14PackageGroupContains\x1a\x90\x01\n" +
+	"\x05level\"\xcc\x01\n" +
+	"\x14PackageGroupContains\x1a\x8e\x01\n" +
 	"\x03Key\x12.\n" +
 	"\x13package_group_label\x18\x01 \x01(\tR\x11packageGroupLabel\x12\x18\n" +
-	"\apackage\x18\x02 \x01(\tR\apackage:?\xf2\xd7 ;\n" +
-	"9Checking whether {package_group_label} contains {package}\x1a#\n" +
+	"\apackage\x18\x02 \x01(\tR\apackage:=\xf2\xd7 9\n" +
+	"7Checking whether {packageGroupLabel} contains {package}\x1a#\n" +
 	"\x05Value\x12\x1a\n" +
 	"\bcontains\x18\x01 \x01(\bR\bcontains\"\x86\x02\n" +
 	"\x0ePackageTargets\x1a\xa2\x01\n" +
@@ -25382,12 +25382,12 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"\x12exclude_finalizers\x18\x03 \x01(\bR\x11excludeFinalizers:\"\xf2\xd7 \x1e\n" +
 	"\x1cListing targets in {package}\x1aO\n" +
 	"\x05Value\x12F\n" +
-	"\atargets\x18\x01 \x03(\v2,.bonanza.model.analysis.Package.Value.TargetR\atargets\"\x8b\x02\n" +
-	"\x12PackagesAtAndBelow\x1av\n" +
+	"\atargets\x18\x01 \x03(\v2,.bonanza.model.analysis.Package.Value.TargetR\atargets\"\x8a\x02\n" +
+	"\x12PackagesAtAndBelow\x1au\n" +
 	"\x03Key\x12!\n" +
 	"\fbase_package\x18\x01 \x01(\tR\vbasePackage\x12\x18\n" +
-	"\apattern\x18\x02 \x01(\fR\apattern:2\xf2\xd7 .\n" +
-	",Listing packages at and below {base_package}\x1a}\n" +
+	"\apattern\x18\x02 \x01(\fR\apattern:1\xf2\xd7 -\n" +
+	"+Listing packages at and below {basePackage}\x1a}\n" +
 	"\x05Value\x125\n" +
 	"\x17package_at_base_package\x18\x01 \x01(\bR\x14packageAtBasePackage\x12=\n" +
 	"\x1bpackages_below_base_package\x18\x02 \x03(\tR\x18packagesBelowBasePackage\"\xd3\x01\n" +
@@ -25487,34 +25487,34 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"\x0etoolchain_type\x18\x01 \x01(\tR\rtoolchainType\x12K\n" +
 	"\n" +
 	"toolchains\x18\x02 \x03(\v2+.bonanza.model.analysis.RegisteredToolchainR\n" +
-	"toolchains\"\xe1\x01\n" +
-	"\x1bRegisteredToolchainsForType\x1al\n" +
+	"toolchains\"\xe0\x01\n" +
+	"\x1bRegisteredToolchainsForType\x1ak\n" +
 	"\x03Key\x12%\n" +
-	"\x0etoolchain_type\x18\x01 \x01(\tR\rtoolchainType:>\xf2\xd7 :\n" +
-	"8Obtaining registered toolchains of type {toolchain_type}\x1aT\n" +
+	"\x0etoolchain_type\x18\x01 \x01(\tR\rtoolchainType:=\xf2\xd7 9\n" +
+	"7Obtaining registered toolchains of type {toolchainType}\x1aT\n" +
 	"\x05Value\x12K\n" +
 	"\n" +
 	"toolchains\x18\x02 \x03(\v2+.bonanza.model.analysis.RegisteredToolchainR\n" +
-	"toolchains\"\xc8\x01\n" +
-	"\x04Repo\x1aO\n" +
+	"toolchains\"\xc7\x01\n" +
+	"\x04Repo\x1aN\n" +
 	"\x03Key\x12%\n" +
-	"\x0ecanonical_repo\x18\x01 \x01(\tR\rcanonicalRepo:!\xf2\xd7 \x1d\n" +
-	"\x1bFetching @@{canonical_repo}\x1ao\n" +
+	"\x0ecanonical_repo\x18\x01 \x01(\tR\rcanonicalRepo: \xf2\xd7 \x1c\n" +
+	"\x1aFetching @@{canonicalRepo}\x1ao\n" +
 	"\x05Value\x12f\n" +
 	"\x18root_directory_reference\x18\x01 \x01(\v2,.bonanza.model.filesystem.DirectoryReferenceR\x16rootDirectoryReference\"g\n" +
 	"\vRepoMapping\x12,\n" +
 	"\x12from_apparent_repo\x18\x01 \x01(\tR\x10fromApparentRepo\x12*\n" +
-	"\x11to_canonical_repo\x18\x02 \x01(\tR\x0ftoCanonicalRepo\"\xd5\x01\n" +
-	"\x10RepoDefaultAttrs\x1aa\n" +
+	"\x11to_canonical_repo\x18\x02 \x01(\tR\x0ftoCanonicalRepo\"\xd4\x01\n" +
+	"\x10RepoDefaultAttrs\x1a`\n" +
 	"\x03Key\x12%\n" +
-	"\x0ecanonical_repo\x18\x01 \x01(\tR\rcanonicalRepo:3\xf2\xd7 /\n" +
-	"-Obtaining default attrs of @@{canonical_repo}\x1a^\n" +
+	"\x0ecanonical_repo\x18\x01 \x01(\tR\rcanonicalRepo:2\xf2\xd7 .\n" +
+	",Obtaining default attrs of @@{canonicalRepo}\x1a^\n" +
 	"\x05Value\x12U\n" +
-	"\x11inheritable_attrs\x18\x01 \x01(\v2(.bonanza.model.starlark.InheritableAttrsR\x10inheritableAttrs\"\xf7\x02\n" +
-	"\x14RepoPlatformHostPath\x1aU\n" +
+	"\x11inheritable_attrs\x18\x01 \x01(\v2(.bonanza.model.starlark.InheritableAttrsR\x10inheritableAttrs\"\xf6\x02\n" +
+	"\x14RepoPlatformHostPath\x1aT\n" +
 	"\x03Key\x12#\n" +
-	"\rabsolute_path\x18\x01 \x01(\tR\fabsolutePath:)\xf2\xd7 %\n" +
-	"#Resolving host path {absolute_path}\x1a\x87\x02\n" +
+	"\rabsolute_path\x18\x01 \x01(\tR\fabsolutePath:(\xf2\xd7 $\n" +
+	"\"Resolving host path {absolutePath}\x1a\x87\x02\n" +
 	"\x05Value\x12>\n" +
 	"\x04file\x18\x01 \x01(\v2(.bonanza.model.filesystem.FilePropertiesH\x00R\x04file\x12\\\n" +
 	"\tdirectory\x18\x02 \x01(\v2<.bonanza.model.analysis.RepoPlatformHostPath.Value.DirectoryH\x00R\tdirectory\x1aO\n" +
@@ -25558,13 +25558,13 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"\x05Value\x12'\n" +
 	"\x0frule_identifier\x18\x01 \x01(\tR\x0eruleIdentifier\x12-\n" +
 	"\x12subrule_identifier\x18\x02 \x01(\tR\x11subruleIdentifier\x12+\n" +
-	"\x11aspect_identifier\x18\x03 \x01(\tR\x10aspectIdentifier\"\xe9\x02\n" +
-	"\x06Select\x1a\xa8\x02\n" +
+	"\x11aspect_identifier\x18\x03 \x01(\tR\x10aspectIdentifier\"\xe8\x02\n" +
+	"\x06Select\x1a\xa7\x02\n" +
 	"\x03Key\x123\n" +
 	"\x15condition_identifiers\x18\x01 \x03(\tR\x14conditionIdentifiers\x12\x92\x01\n" +
 	"\x17configuration_reference\x18\x02 \x01(\v2&.bonanza.model.core.DecodableReferenceB1\xea\xd7 -\x1a+bonanza.model.analysis.BuildSettingOverrideR\x16configurationReference\x12!\n" +
-	"\ffrom_package\x18\x03 \x01(\tR\vfromPackage:4\xf2\xd7 0\n" +
-	".Evaluating select() on {condition_identifiers}\x1a4\n" +
+	"\ffrom_package\x18\x03 \x01(\tR\vfromPackage:3\xf2\xd7 /\n" +
+	"-Evaluating select() on {conditionIdentifiers}\x1a4\n" +
 	"\x05Value\x12+\n" +
 	"\x11condition_indices\x18\x01 \x03(\rR\x10conditionIndices\"u\n" +
 	"\x13StableInputRootPath\x1a-\n" +
@@ -25647,13 +25647,13 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"firstLabel\x12\x1d\n" +
 	"\n" +
 	"last_label\x18\x03 \x01(\tR\tlastLabelB\a\n" +
-	"\x05level\"\xa3\x02\n" +
-	"\x0eTargetProvider\x1a\xc8\x01\n" +
+	"\x05level\"\xa2\x02\n" +
+	"\x0eTargetProvider\x1a\xc7\x01\n" +
 	"\x03Key\x12\x14\n" +
 	"\x05label\x18\x01 \x01(\tR\x05label\x12?\n" +
 	"\avariant\x18\x02 \x01(\v2%.bonanza.model.starlark.TargetVariantR\avariant\x12/\n" +
-	"\x13provider_identifier\x18\x03 \x01(\tR\x12providerIdentifier:9\xf2\xd7 5\n" +
-	"3Obtaining provider {provider_identifier} of {label}\x1aF\n" +
+	"\x13provider_identifier\x18\x03 \x01(\tR\x12providerIdentifier:8\xf2\xd7 4\n" +
+	"2Obtaining provider {providerIdentifier} of {label}\x1aF\n" +
 	"\x05Value\x12=\n" +
 	"\x06fields\x18\x01 \x01(\v2%.bonanza.model.starlark.Struct.FieldsR\x06fields\"\x94\x02\n" +
 	"\x0fTargetProviders\x1a\x82\x01\n" +
@@ -25686,23 +25686,23 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"\x04tags\x18\x02 \x03(\v2+.bonanza.model.analysis.ModuleExtension.TagR\x04tags\x1an\n" +
 	"\x03Tag\x12;\n" +
 	"\x05attrs\x18\x01 \x01(\v2%.bonanza.model.starlark.Struct.FieldsR\x05attrs\x12*\n" +
-	"\x11is_dev_dependency\x18\x02 \x01(\bR\x0fisDevDependency\"\xe2\x01\n" +
-	"\x13UsedModuleExtension\x1an\n" +
+	"\x11is_dev_dependency\x18\x02 \x01(\bR\x0fisDevDependency\"\xe1\x01\n" +
+	"\x13UsedModuleExtension\x1am\n" +
 	"\x03Key\x12)\n" +
-	"\x10module_extension\x18\x01 \x01(\tR\x0fmoduleExtension:<\xf2\xd7 8\n" +
-	"6Obtaining usage of module extension {module_extension}\x1a[\n" +
+	"\x10module_extension\x18\x01 \x01(\tR\x0fmoduleExtension:;\xf2\xd7 7\n" +
+	"5Obtaining usage of module extension {moduleExtension}\x1a[\n" +
 	"\x05Value\x12R\n" +
 	"\x10module_extension\x18\x01 \x01(\v2'.bonanza.model.analysis.ModuleExtensionR\x0fmoduleExtension\"\xa2\x01\n" +
 	"\x14UsedModuleExtensions\x1a+\n" +
 	"\x03Key:$\xf2\xd7  \n" +
 	"\x1eListing used module extensions\x1a]\n" +
 	"\x05Value\x12T\n" +
-	"\x11module_extensions\x18\x01 \x03(\v2'.bonanza.model.analysis.ModuleExtensionR\x10moduleExtensions\"\x94\x06\n" +
-	"\x15UserDefinedTransition\x1a\x8d\x02\n" +
+	"\x11module_extensions\x18\x01 \x03(\v2'.bonanza.model.analysis.ModuleExtensionR\x10moduleExtensions\"\x93\x06\n" +
+	"\x15UserDefinedTransition\x1a\x8c\x02\n" +
 	"\x03Key\x123\n" +
 	"\x15transition_identifier\x18\x01 \x01(\tR\x14transitionIdentifier\x12\x9d\x01\n" +
-	"\x1dinput_configuration_reference\x18\x02 \x01(\v2&.bonanza.model.core.DecodableReferenceB1\xea\xd7 -\x1a+bonanza.model.analysis.BuildSettingOverrideR\x1binputConfigurationReference:1\xf2\xd7 -\n" +
-	"+Applying transition {transition_identifier}\x1a\xea\x03\n" +
+	"\x1dinput_configuration_reference\x18\x02 \x01(\v2&.bonanza.model.core.DecodableReferenceB1\xea\xd7 -\x1a+bonanza.model.analysis.BuildSettingOverrideR\x1binputConfigurationReference:0\xf2\xd7 ,\n" +
+	"*Applying transition {transitionIdentifier}\x1a\xea\x03\n" +
 	"\x05Value\x12W\n" +
 	"\x1btransition_depends_on_attrs\x18\x01 \x01(\v2\x16.google.protobuf.EmptyH\x00R\x18transitionDependsOnAttrs\x12W\n" +
 	"\asuccess\x18\x02 \x01(\v2;.bonanza.model.analysis.UserDefinedTransition.Value.SuccessH\x00R\asuccess\x1a\xa4\x02\n" +
@@ -25711,15 +25711,15 @@ const file_bonanza_build_pkg_proto_model_analysis_analysis_proto_rawDesc = "" +
 	"\x05Entry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x9f\x01\n" +
 	"\x1eoutput_configuration_reference\x18\x02 \x01(\v2&.bonanza.model.core.DecodableReferenceB1\xea\xd7 -\x1a+bonanza.model.analysis.BuildSettingOverrideR\x1coutputConfigurationReferenceB\b\n" +
-	"\x06result\"\xa7\x03\n" +
-	"\rVisibleTarget\x1a\xf6\x02\n" +
+	"\x06result\"\xa5\x03\n" +
+	"\rVisibleTarget\x1a\xf4\x02\n" +
 	"\x03Key\x12!\n" +
 	"\ffrom_package\x18\x01 \x01(\tR\vfromPackage\x12\x19\n" +
 	"\bto_label\x18\x02 \x01(\tR\atoLabel\x121\n" +
 	"\x15permit_alias_no_match\x18\x03 \x01(\bR\x12permitAliasNoMatch\x12\x92\x01\n" +
 	"\x17configuration_reference\x18\x04 \x01(\v2&.bonanza.model.core.DecodableReferenceB1\xea\xd7 -\x1a+bonanza.model.analysis.BuildSettingOverrideR\x16configurationReference\x121\n" +
-	"\x15stop_at_label_setting\x18\x05 \x01(\bR\x12stopAtLabelSetting:6\xf2\xd7 2\n" +
-	"0Resolving {to_label} as seen from {from_package}\x1a\x1d\n" +
+	"\x15stop_at_label_setting\x18\x05 \x01(\bR\x12stopAtLabelSetting:4\xf2\xd7 0\n" +
+	".Resolving {toLabel} as seen from {fromPackage}\x1a\x1d\n" +
 	"\x05Value\x12\x14\n" +
 	"\x05label\x18\x01 \x01(\tR\x05label*<\n" +
 	"\x0fDirectoryLayout\x12\v\n" +

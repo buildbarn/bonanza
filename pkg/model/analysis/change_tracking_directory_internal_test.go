@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_format "bonanza.build/pkg/model/format"
@@ -15,15 +16,13 @@ import (
 	"github.com/buildbarn/bb-storage/pkg/filesystem/path"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
 )
 
 type testChangeTrackingDirectory = changeTrackingDirectory[model_core.CreatedObjectTree, model_core.CreatedObjectTree]
 
 // newTestChunkReference creates a reference to a chunk containing the
 // provided data, which can be used as the contents of a small file.
-func newTestChunkReference(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], data string) *model_core_pb.DecodableReference {
+func newTestChunkReference(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], data string) *model_core_pb.DecodableReferenceBuilder {
 	createdObject := util.Must(
 		model_core.MarshalAndEncodeDeterministic(
 			model_core.NewSimplePatchedMessage[model_core.CreatedObjectTree](model_format.Raw{}.NewMarshaler([]byte(data))),
@@ -31,44 +30,44 @@ func newTestChunkReference(patcher *model_core.ReferenceMessagePatcher[model_cor
 			model_encoding.NewChainedDeterministicBinaryEncoder(nil),
 		),
 	)
-	return model_core_pb.DecodableReference_builder{
-		Reference: patcher.AddReference(model_core.MetadataEntry[model_core.CreatedObjectTree]{
+	return (&model_core_pb.DecodableReferenceBuilder{}).
+		SetReference(patcher.AddReference(model_core.MetadataEntry[model_core.CreatedObjectTree]{
 			LocalReference: createdObject.Value.GetLocalReference(),
 			Metadata:       model_core.CreatedObjectTree(createdObject.Value),
-		}),
-		DecodingParameters: createdObject.GetDecodingParameters(),
-	}.Build()
+		}).Build()).
+		SetDecodingParameters(createdObject.GetDecodingParameters())
 }
 
 // newTestMessage creates a message that may contain references to
 // objects, as part of tests.
 func newTestMessage[TMessage any](builder func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) TMessage) model_core.Message[TMessage, model_core.CreatedObjectTree] {
-	m, metadata := model_core.MustBuildPatchedMessage(builder).SortAndSetReferences()
+	// Builders are retained, so that tests can embed them in
+	// other messages.
+	m := model_core.MustBuildPatchedMessage(builder)
+	_, metadata := m.Patcher.SortAndSetReferences()
 	return model_core.NewMessage(m.Message, object.OutgoingReferencesList[model_core.CreatedObjectTree](metadata))
 }
 
 // newTestFileProperties creates the properties of a file containing
 // the provided data. Empty files have no contents.
-func newTestFileProperties(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], data string, isExecutable bool) *model_filesystem_pb.FileProperties {
-	properties := model_filesystem_pb.FileProperties_builder{
-		IsExecutable: isExecutable,
-	}.Build()
+func newTestFileProperties(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], data string, isExecutable bool) *model_filesystem_pb.FilePropertiesBuilder {
+	properties := (&model_filesystem_pb.FilePropertiesBuilder{}).
+		SetIsExecutable(isExecutable)
 	if data != "" {
-		properties.SetContents(model_filesystem_pb.FileContents_builder{
-			ChunkReference: proto.ValueOrDefault(newTestChunkReference(patcher, data)),
-			TotalSizeBytes: uint64(len(data)),
-		}.Build())
+		properties.SetContents((&model_filesystem_pb.FileContentsBuilder{}).
+			SetChunkReference(newTestChunkReference(patcher, data).Build()).
+			SetTotalSizeBytes(uint64(len(data))).Build())
 	}
 	return properties
 }
 
 // newTestFile creates a file that is backed by contents in storage.
 func newTestFile(t *testing.T, data string, isExecutable bool) *changeTrackingFile[model_core.CreatedObjectTree, model_core.CreatedObjectTree] {
-	f, err := newChangeTrackingFileFromFileProperties[model_core.CreatedObjectTree, model_core.CreatedObjectTree](
-		newTestMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_filesystem_pb.FileProperties {
-			return newTestFileProperties(patcher, data, isExecutable)
-		}),
-	)
+	m := newTestMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_filesystem_pb.FilePropertiesBuilder {
+		return newTestFileProperties(patcher, data, isExecutable)
+	})
+	view := model_core.MustBuildView[model_filesystem_pb.FilePropertiesView](m.Message)
+	f, err := newChangeTrackingFileFromFileProperties[model_core.CreatedObjectTree, model_core.CreatedObjectTree](model_core.Nested(m, view))
 	require.NoError(t, err)
 	return f
 }
@@ -230,23 +229,20 @@ func TestChangeTrackingDirectoryMergeDirectory(t *testing.T) {
 
 // testDirectoryNodeEntry creates a DirectoryEntry for a subdirectory
 // node.
-func testDirectoryNodeEntry(name string, directoriesCount uint32) *model_filesystem_pb.DirectoryEntry {
-	return model_filesystem_pb.DirectoryEntry_builder{
-		Node: model_filesystem_pb.DirectoryEntry_Node_builder{
-			Name: name,
-			Directory: model_filesystem_pb.DirectoryProperties_builder{
-				DirectoriesCount: directoriesCount,
-			}.Build(),
-		}.Build(),
-	}.Build()
+func testDirectoryNodeEntry(name string, directoriesCount uint32) *model_filesystem_pb.DirectoryEntryBuilder {
+	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
+		SetNode((&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+			SetName(name).
+			SetDirectory((&model_filesystem_pb.DirectoryPropertiesBuilder{}).
+				SetDirectoriesCount(directoriesCount).Build()).Build())
 }
 
 // testDirectoryContentsEntry creates a DirectoryEntry containing the
 // contents of a subdirectory.
-func testDirectoryContentsEntry(entries ...*model_filesystem_pb.DirectoryEntry) *model_filesystem_pb.DirectoryEntry {
-	return model_filesystem_pb.DirectoryEntry_builder{
-		DirectoryContents: model_filesystem_pb.DirectoryEntry_DirectoryContents_builder{Entries: entries}.Build(),
-	}.Build()
+func testDirectoryContentsEntry(entries ...protorecord.Built[model_filesystem_pb.DirectoryEntryView]) *model_filesystem_pb.DirectoryEntryBuilder {
+	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
+		SetDirectoryContents((&model_filesystem_pb.DirectoryEntry_DirectoryContentsBuilder{}).
+			SetEntries(entries).Build())
 }
 
 func TestChangeTrackingDirectoryMergeContents(t *testing.T) {
@@ -256,21 +252,20 @@ func TestChangeTrackingDirectoryMergeContents(t *testing.T) {
 
 	// newContents creates directory contents containing a single
 	// file at path "dir/sub/a", stored in inline messages.
-	newContents := func(data string, isExecutable bool) model_core.Message[[]*model_filesystem_pb.DirectoryEntry, model_core.CreatedObjectTree] {
-		return newTestMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_filesystem_pb.DirectoryEntry {
-			return []*model_filesystem_pb.DirectoryEntry{
+	newContents := func(data string, isExecutable bool) model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree] {
+		m := newTestMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_filesystem_pb.DirectoryEntryBuilder {
+			return []*model_filesystem_pb.DirectoryEntryBuilder{
 				testDirectoryContentsEntry(
-					testDirectoryContentsEntry(model_filesystem_pb.DirectoryEntry_builder{
-						Node: model_filesystem_pb.DirectoryEntry_Node_builder{
-							Name: "a",
-							File: proto.ValueOrDefault(newTestFileProperties(patcher, data, isExecutable)),
-						}.Build(),
-					}.Build()),
-					testDirectoryNodeEntry("sub", 0),
+					testDirectoryContentsEntry((&model_filesystem_pb.DirectoryEntryBuilder{}).
+						SetNode((&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+							SetName("a").
+							SetFile(newTestFileProperties(patcher, data, isExecutable).Build()).Build()).Build()).Build(),
+					testDirectoryNodeEntry("sub", 0).Build(),
 				),
 				testDirectoryNodeEntry("dir", 1),
 			}
 		})
+		return model_core.Nested(m, model_core.MustBuildRepeated[model_filesystem_pb.DirectoryEntryView](m.Message...))
 	}
 
 	t.Run("IdenticalFile", func(t *testing.T) {

@@ -7,14 +7,13 @@ import (
 	"sort"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/starlark/syntax"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // Provider is a factory for structs having a distinct type. Providers
@@ -156,40 +155,33 @@ func (p *Provider[TReference, TMetadata]) CallInternal(thread *eval.Thread, args
 // which allows it to be written to storage. This is necessary when a
 // provider is declared in a file in order to create provider instances
 // from within another file.
-func (p *Provider[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
+func (p *Provider[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
 	instanceProperties, err := p.ProviderInstanceProperties.Encode(thread, path, options)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]{}, err
+		return EncodedValue[TMetadata]{}, err
 	}
-
-	provider := model_starlark_pb.Provider_builder{
-		InstanceProperties: instanceProperties.Message,
-	}.Build()
 	patcher := instanceProperties.Patcher
+	provider := (&model_starlark_pb.ProviderBuilder{}).
+		SetInstanceProperties(instanceProperties.Message.Build()).
+		SetFields(p.fields)
 
 	if p.initFunction != nil {
 		initFunction, err := EncodeFunction(thread, p.initFunction, path, options)
 		if err != nil {
 			patcher.Discard()
-			return model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]{}, err
+			return EncodedValue[TMetadata]{}, err
 		}
-		provider.SetInitFunction(initFunction.Message)
-		patcher.Merge(initFunction.Patcher)
+		provider.SetInitFunction(initFunction.Merge(patcher))
 	}
 
-	return model_core.NewPatchedMessage(
-		model_starlark_pb.Value_builder{
-			Provider: proto.ValueOrDefault(provider),
-		}.Build(),
-		patcher,
-	), nil
+	return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetProvider(provider.Build()), patcher), nil
 }
 
 // DecodeProvider converts a Protobuf message of a provider to a native
 // Starlark provider object.
-func DecodeProvider[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](m model_core.Message[*model_starlark_pb.Provider, TReference]) (*Provider[TReference, TMetadata], error) {
+func DecodeProvider[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](m model_core.Message[model_starlark_pb.ProviderView, TReference]) (*Provider[TReference, TMetadata], error) {
 	instanceProperties := m.Message.GetInstanceProperties()
-	if instanceProperties == nil {
+	if !instanceProperties.IsSet() {
 		return nil, errors.New("provider instance properties are missing")
 	}
 	providerInstanceProperties, err := decodeProviderInstanceProperties[TReference, TMetadata](model_core.Nested(m, instanceProperties))
@@ -197,7 +189,7 @@ func DecodeProvider[TReference object.BasicReference, TMetadata model_core.Refer
 		return nil, err
 	}
 	var initFunction eval.Function
-	if mInitFunction := m.Message.GetInitFunction(); mInitFunction != nil {
+	if mInitFunction := m.Message.GetInitFunction(); mInitFunction.IsSet() {
 		initFunction = DecodeFunction[TReference, TMetadata](model_core.Nested(m, mInitFunction))
 	}
 	return NewProvider[TReference](
@@ -208,15 +200,15 @@ func DecodeProvider[TReference object.BasicReference, TMetadata model_core.Refer
 }
 
 // EncodeProviderSets converts a list of sets of providers, as provided
-// to the "providers" parameter of attr.label() and friends, to its
-// Protobuf representation.
+// to the "providers" parameter of attr.label() and friends, to lists of
+// provider identifiers.
 //
 // Providers within each set are sorted and deduplicated. As a target
 // that satisfies a set also satisfies all of its subsets, sets that
 // are a superset of another set are redundant, and are removed. The
 // remaining sets are sorted.
-func EncodeProviderSets[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](providerSets [][]*Provider[TReference, TMetadata]) ([]*model_starlark_pb.ProviderSet, error) {
-	encodedProviderSets := make([]*model_starlark_pb.ProviderSet, 0, len(providerSets))
+func EncodeProviderSets[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](providerSets [][]*Provider[TReference, TMetadata]) ([][]string, error) {
+	encodedProviderSets := make([][]string, 0, len(providerSets))
 	for _, providerSet := range providerSets {
 		providerIdentifiers := make([]string, 0, len(providerSet))
 		for _, provider := range providerSet {
@@ -226,25 +218,18 @@ func EncodeProviderSets[TReference object.BasicReference, TMetadata model_core.R
 			providerIdentifiers = append(providerIdentifiers, provider.Identifier.String())
 		}
 		slices.Sort(providerIdentifiers)
-		encodedProviderSets = append(encodedProviderSets, model_starlark_pb.ProviderSet_builder{
-			ProviderIdentifiers: slices.Compact(providerIdentifiers),
-		}.Build())
+		encodedProviderSets = append(encodedProviderSets, slices.Compact(providerIdentifiers))
 	}
 
-	compareProviderSets := func(a, b *model_starlark_pb.ProviderSet) int {
-		return slices.Compare(a.GetProviderIdentifiers(), b.GetProviderIdentifiers())
-	}
-	slices.SortFunc(encodedProviderSets, compareProviderSets)
-	encodedProviderSets = slices.CompactFunc(encodedProviderSets, func(a, b *model_starlark_pb.ProviderSet) bool {
-		return compareProviderSets(a, b) == 0
-	})
+	slices.SortFunc(encodedProviderSets, slices.Compare)
+	encodedProviderSets = slices.CompactFunc(encodedProviderSets, slices.Equal)
 
 	// Remove sets that are a proper superset of another set. As
 	// sets are unique at this point, this is the case if any other
 	// set is a subset of it.
-	return slices.DeleteFunc(slices.Clone(encodedProviderSets), func(superset *model_starlark_pb.ProviderSet) bool {
+	return slices.DeleteFunc(slices.Clone(encodedProviderSets), func(superset []string) bool {
 		for _, subset := range encodedProviderSets {
-			if subset != superset && isSortedSubset(subset.GetProviderIdentifiers(), superset.GetProviderIdentifiers()) {
+			if len(subset) < len(superset) && isSortedSubset(subset, superset) {
 				return true
 			}
 		}
@@ -252,12 +237,20 @@ func EncodeProviderSets[TReference object.BasicReference, TMetadata model_core.R
 	}), nil
 }
 
+// addProviderSets adds sets of providers that were returned by
+// EncodeProviderSets() to a message under construction.
+func addProviderSets[TBuilder any](providerSets [][]string, addProviderSet func(protorecord.Built[model_starlark_pb.ProviderSetView]) TBuilder) {
+	for _, providerSet := range providerSets {
+		addProviderSet((&model_starlark_pb.ProviderSetBuilder{}).SetProviderIdentifiers(providerSet).Build())
+	}
+}
+
 // ProviderSetsSatisfiedBy returns whether a sorted list of provider
 // identifiers contains all providers of at least one of the provider
 // sets. Provider sets are expected to be encoded in the form returned
 // by EncodeProviderSets().
-func ProviderSetsSatisfiedBy(providerSets []*model_starlark_pb.ProviderSet, providerIdentifiers []string) bool {
-	for _, providerSet := range providerSets {
+func ProviderSetsSatisfiedBy(providerSets protorecord.Repeated[model_starlark_pb.ProviderSetView], providerIdentifiers []string) bool {
+	for providerSet := range providerSets.Values() {
 		if isSortedSubset(providerSet.GetProviderIdentifiers(), providerIdentifiers) {
 			return true
 		}

@@ -2,32 +2,40 @@ package evaluation
 
 import (
 	"context"
-	"encoding"
 	"fmt"
 	"log"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/reflection"
 	model_core "bonanza.build/pkg/model/core"
 	model_format "bonanza.build/pkg/model/format"
-
-	"google.golang.org/protobuf/encoding/prototext"
-	"google.golang.org/protobuf/proto"
+	"bonanza.build/pkg/model/render"
+	model_core_pb "bonanza.build/pkg/proto/model/core"
+	"bonanza.build/pkg/storage/object"
 )
 
-type leakCheckingComputer[TReference any, TMetadata model_core.ReferenceMetadata] struct {
+type leakCheckingComputer[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
 	Computer[TReference, *model_core.LeakCheckingReferenceMetadata[TMetadata]]
+	keyRenderer render.Renderer
 }
 
 // NewLeakCheckingComputer creates a decorator for Computer that keeps
 // track of all ReferenceMetadata objects that a call to Compute*Value()
 // creates. When any computation causes ReferenceMetadata objects to
-// leak, an error is reported.
-func NewLeakCheckingComputer[TReference any, TMetadata model_core.ReferenceMetadata](base Computer[TReference, *model_core.LeakCheckingReferenceMetadata[TMetadata]]) Computer[TReference, TMetadata] {
+// leak, an error is reported. The registry and reference format are
+// used to display the key being computed.
+func NewLeakCheckingComputer[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](base Computer[TReference, *model_core.LeakCheckingReferenceMetadata[TMetadata]], registry *reflection.Registry, referenceFormat object.ReferenceFormat) Computer[TReference, TMetadata] {
 	return &leakCheckingComputer[TReference, TMetadata]{
 		Computer: base,
+		keyRenderer: render.Renderer{
+			Pretty:          true,
+			ReferenceFormat: &referenceFormat,
+			Registry:        registry,
+		},
 	}
 }
 
-func (c *leakCheckingComputer[TReference, TMetadata]) ComputeValue(ctx context.Context, key model_core.Message[proto.Message, TReference], e Environment[TReference, TMetadata]) (model_core.PatchedMessage[encoding.BinaryMarshaler, TMetadata], error) {
+func (c *leakCheckingComputer[TReference, TMetadata]) ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference], e Environment[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, TMetadata], error) {
 	objectManager := model_core.NewLeakCheckingObjectManager(e)
 	value, err := c.Computer.ComputeValue(
 		ctx,
@@ -38,11 +46,11 @@ func (c *leakCheckingComputer[TReference, TMetadata]) ComputeValue(ctx context.C
 		},
 	)
 	if err != nil {
-		if c := objectManager.GetCurrentValidMetadataCount(); c != 0 {
-			reportLeaks(objectManager, key, c, err)
-			return model_core.PatchedMessage[encoding.BinaryMarshaler, TMetadata]{}, fmt.Errorf("leaked %d metadata values after failing with error: %v", c, err)
+		if leaks := objectManager.GetCurrentValidMetadataCount(); leaks != 0 {
+			c.reportLeaks(objectManager, key, leaks, err)
+			return model_core.PatchedMessage[protorecord.BuiltPayload, TMetadata]{}, fmt.Errorf("leaked %d metadata values after failing with error: %v", leaks, err)
 		}
-		return model_core.PatchedMessage[encoding.BinaryMarshaler, TMetadata]{}, err
+		return model_core.PatchedMessage[protorecord.BuiltPayload, TMetadata]{}, err
 	}
 
 	// Unwrap ReferenceMetadata objects created by the base implementation.
@@ -55,10 +63,10 @@ func (c *leakCheckingComputer[TReference, TMetadata]) ComputeValue(ctx context.C
 			},
 		),
 	)
-	if c := objectManager.GetCurrentValidMetadataCount(); c != 0 {
-		reportLeaks(objectManager, key, c, nil)
+	if leaks := objectManager.GetCurrentValidMetadataCount(); leaks != 0 {
+		c.reportLeaks(objectManager, key, leaks, nil)
 		mappedValue.Discard()
-		return model_core.PatchedMessage[encoding.BinaryMarshaler, TMetadata]{}, fmt.Errorf("leaked %d metadata values", c)
+		return model_core.PatchedMessage[protorecord.BuiltPayload, TMetadata]{}, fmt.Errorf("leaked %d metadata values", leaks)
 	}
 	return mappedValue, nil
 }
@@ -66,13 +74,35 @@ func (c *leakCheckingComputer[TReference, TMetadata]) ComputeValue(ctx context.C
 // reportLeaks writes the stack traces at which leaked ReferenceMetadata
 // objects were created to the log, together with the key that was
 // being computed.
-func reportLeaks[TReference any, TMetadata model_core.ReferenceMetadata](objectManager *model_core.LeakCheckingObjectManager[TReference, TMetadata], key model_core.Message[proto.Message, TReference], count int, err error) {
+func (c *leakCheckingComputer[TReference, TMetadata]) reportLeaks(objectManager *model_core.LeakCheckingObjectManager[TReference, TMetadata], key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference], count int, err error) {
+	var formattedKey string
+	if decodedKey, decodeErr := model_core.UnmarshalTopLevelAny(c.keyRenderer.Registry, key); decodeErr == nil {
+		// The renderer requires local references, so that it
+		// can display them.
+		degree := key.OutgoingReferences.GetDegree()
+		outgoingReferences := make(object.OutgoingReferencesList[object.LocalReference], 0, degree)
+		for i := 0; i < degree; i++ {
+			outgoingReferences = append(outgoingReferences, key.OutgoingReferences.GetOutgoingReference(i).GetLocalReference())
+		}
+		formattedKey = render.PlainText(
+			render.Layout(
+				c.keyRenderer.TopLevelMessage(model_core.NewTopLevelMessage(decodedKey.Message, object.OutgoingReferences[object.LocalReference](outgoingReferences))),
+				render.LayoutOptions{
+					Width:       100,
+					IndentWidth: 2,
+				},
+			),
+			"  ",
+		)
+	} else {
+		formattedKey = fmt.Sprintf("Failed to decode key: %s", decodeErr)
+	}
 	log.Printf(
 		"---- START OF LEAKS ---\nLeaked %d metadata values while computing %s (error: %v):\n%s\n%s---- END OF LEAKS ---",
 		count,
-		proto.MessageName(key.Message),
+		key.Message.GetFormat().GetProtoTypeName(),
 		err,
-		prototext.MarshalOptions{Multiline: true, Indent: "\t"}.Format(key.Message),
+		formattedKey,
 		objectManager.FormatLeaks(),
 	)
 }
@@ -86,7 +116,7 @@ type leakCheckingEnvironment[TReference any, TMetadata model_core.ReferenceMetad
 	environment Environment[TReference, TMetadata]
 }
 
-func (e *leakCheckingEnvironment[TReference, TMetadata]) GetValue(key model_core.PatchedMessage[proto.Message, *model_core.LeakCheckingReferenceMetadata[TMetadata]], valueUnmarshaler model_format.Unmarshaler[any]) model_core.TopLevelMessage[any, TReference] {
+func (e *leakCheckingEnvironment[TReference, TMetadata]) GetValue(key model_core.PatchedMessage[protorecord.Built[model_core_pb.TopLevelAnyView], *model_core.LeakCheckingReferenceMetadata[TMetadata]], valueUnmarshaler model_format.Unmarshaler[any]) model_core.TopLevelMessage[any, TReference] {
 	return e.environment.GetValue(
 		model_core.NewPatchedMessage(
 			key.Message,
@@ -101,7 +131,7 @@ func (e *leakCheckingEnvironment[TReference, TMetadata]) GetValue(key model_core
 	)
 }
 
-func (e *leakCheckingEnvironment[TReference, TMetadata]) GetObject(key model_core.PatchedMessage[proto.Message, *model_core.LeakCheckingReferenceMetadata[TMetadata]]) (any, bool) {
+func (e *leakCheckingEnvironment[TReference, TMetadata]) GetObject(key model_core.PatchedMessage[protorecord.Built[model_core_pb.TopLevelAnyView], *model_core.LeakCheckingReferenceMetadata[TMetadata]]) (any, bool) {
 	return e.environment.GetObject(
 		model_core.NewPatchedMessage(
 			key.Message,
@@ -115,6 +145,6 @@ func (e *leakCheckingEnvironment[TReference, TMetadata]) GetObject(key model_cor
 	)
 }
 
-func (e *leakCheckingEnvironment[TReference, TMetadata]) ReportProgress(progress proto.Message) {
+func (e *leakCheckingEnvironment[TReference, TMetadata]) ReportProgress(progress protorecord.MessageBuilder) {
 	e.environment.ReportProgress(progress)
 }

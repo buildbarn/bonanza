@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/inlinedtree"
@@ -14,7 +15,6 @@ import (
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/storage/object"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 
@@ -42,9 +42,8 @@ func TestNewPackageGroupFromVisibility(t *testing.T) {
 				NewMockObjectManagerForTesting(ctrl),
 			)
 			require.NoError(t, err)
-			testutil.RequireEqualProto(t, model_starlark_pb.PackageGroup_builder{
-				Tree: &model_starlark_pb.PackageGroup_Subpackages{},
-			}.Build(), packageGroup.Message)
+			protorecordtest.RequireEqual(t, (&model_starlark_pb.PackageGroupBuilder{}).
+				SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).Build()), packageGroup.Message)
 		})
 
 		t.Run("Duplicate", func(t *testing.T) {
@@ -80,11 +79,9 @@ func TestNewPackageGroupFromVisibility(t *testing.T) {
 				NewMockObjectManagerForTesting(ctrl),
 			)
 			require.NoError(t, err)
-			testutil.RequireEqualProto(t, model_starlark_pb.PackageGroup_builder{
-				Tree: model_starlark_pb.PackageGroup_Subpackages_builder{
-					IncludeSubpackages: true,
-				}.Build(),
-			}.Build(), packageGroup.Message)
+			protorecordtest.RequireEqual(t, (&model_starlark_pb.PackageGroupBuilder{}).
+				SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
+					SetIncludeSubpackages(true).Build()), packageGroup.Message)
 		})
 
 		t.Run("Duplicate", func(t *testing.T) {
@@ -149,124 +146,78 @@ func TestNewPackageGroupFromVisibility(t *testing.T) {
 			objectManager,
 		)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_starlark_pb.PackageGroup_builder{
-			Tree: model_starlark_pb.PackageGroup_Subpackages_builder{
-				OverridesInline: model_starlark_pb.PackageGroup_Subpackages_Overrides_builder{
-					Packages: []*model_starlark_pb.PackageGroup_Package{
-						model_starlark_pb.PackageGroup_Package_builder{
-							Component: "collapse1+",
-							Subpackages: model_starlark_pb.PackageGroup_Subpackages_builder{
-								OverridesInline: model_starlark_pb.PackageGroup_Subpackages_Overrides_builder{
-									Packages: []*model_starlark_pb.PackageGroup_Package{
-										model_starlark_pb.PackageGroup_Package_builder{
-											Component:      "foo",
-											IncludePackage: true,
-											Subpackages: model_starlark_pb.PackageGroup_Subpackages_builder{
-												IncludeSubpackages: true,
-											}.Build(),
-										}.Build(),
-									},
-								}.Build(),
-							}.Build(),
-						}.Build(),
-						model_starlark_pb.PackageGroup_Package_builder{
-							Component: "collapse2+",
-							Subpackages: model_starlark_pb.PackageGroup_Subpackages_builder{
-								OverridesInline: model_starlark_pb.PackageGroup_Subpackages_Overrides_builder{
-									Packages: []*model_starlark_pb.PackageGroup_Package{
-										model_starlark_pb.PackageGroup_Package_builder{
-											Component:      "foo",
-											IncludePackage: true,
-											Subpackages: model_starlark_pb.PackageGroup_Subpackages_builder{
-												IncludeSubpackages: true,
-											}.Build(),
-										}.Build(),
-									},
-								}.Build(),
-							}.Build(),
-						}.Build(),
-						model_starlark_pb.PackageGroup_Package_builder{
-							Component: "nested+",
-							Subpackages: model_starlark_pb.PackageGroup_Subpackages_builder{
-								OverridesInline: model_starlark_pb.PackageGroup_Subpackages_Overrides_builder{
-									Packages: []*model_starlark_pb.PackageGroup_Package{
-										model_starlark_pb.PackageGroup_Package_builder{
-											Component:      "foo",
-											IncludePackage: true,
-											Subpackages: model_starlark_pb.PackageGroup_Subpackages_builder{
-												OverridesInline: model_starlark_pb.PackageGroup_Subpackages_Overrides_builder{
-													Packages: []*model_starlark_pb.PackageGroup_Package{
-														model_starlark_pb.PackageGroup_Package_builder{
-															Component:      "bar",
-															IncludePackage: true,
-															Subpackages:    &model_starlark_pb.PackageGroup_Subpackages{},
-														}.Build(),
-													},
-												}.Build(),
-											}.Build(),
-										}.Build(),
-									},
-								}.Build(),
-							}.Build(),
-						}.Build(),
-						model_starlark_pb.PackageGroup_Package_builder{
-							Component: "skip+",
-							Subpackages: model_starlark_pb.PackageGroup_Subpackages_builder{
-								OverridesInline: model_starlark_pb.PackageGroup_Subpackages_Overrides_builder{
-									Packages: []*model_starlark_pb.PackageGroup_Package{
-										model_starlark_pb.PackageGroup_Package_builder{
-											Component: "foo",
-											Subpackages: model_starlark_pb.PackageGroup_Subpackages_builder{
-												OverridesInline: model_starlark_pb.PackageGroup_Subpackages_Overrides_builder{
-													Packages: []*model_starlark_pb.PackageGroup_Package{
-														model_starlark_pb.PackageGroup_Package_builder{
-															Component:      "bar",
-															IncludePackage: true,
-															Subpackages:    &model_starlark_pb.PackageGroup_Subpackages{},
-														}.Build(),
-													},
-												}.Build(),
-											}.Build(),
-										}.Build(),
-									},
-								}.Build(),
-							}.Build(),
-						}.Build(),
-						model_starlark_pb.PackageGroup_Package_builder{
-							Component:      "toplevel1+",
-							IncludePackage: true,
-							Subpackages:    &model_starlark_pb.PackageGroup_Subpackages{},
-						}.Build(),
-						model_starlark_pb.PackageGroup_Package_builder{
-							Component:      "toplevel2+",
-							IncludePackage: true,
-							Subpackages: model_starlark_pb.PackageGroup_Subpackages_builder{
-								IncludeSubpackages: true,
-							}.Build(),
-						}.Build(),
-					},
-				}.Build(),
-			}.Build(),
-			IncludePackageGroups: []string{
-				"@@packagegroups+//:group1",
-				"@@packagegroups+//:group2",
-				"@@packagegroups+//:group3",
-				"@@packagegroups+//:group4",
-			},
-		}.Build(), packageGroup.Message)
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.PackageGroupBuilder{}).
+			SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
+				SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
+					AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+						SetComponent("collapse1+").
+						SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
+							SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
+								AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+									SetComponent("foo").
+									SetIncludePackage(true).
+									SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
+										SetIncludeSubpackages(true).Build()).Build()).Build()).Build()).Build()).
+					AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+						SetComponent("collapse2+").
+						SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
+							SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
+								AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+									SetComponent("foo").
+									SetIncludePackage(true).
+									SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
+										SetIncludeSubpackages(true).Build()).Build()).Build()).Build()).Build()).
+					AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+						SetComponent("nested+").
+						SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
+							SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
+								AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+									SetComponent("foo").
+									SetIncludePackage(true).
+									SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
+										SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
+											AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+												SetComponent("bar").
+												SetIncludePackage(true).
+												SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).Build()).Build()).Build()).Build()).Build()).Build()).Build()).Build()).
+					AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+						SetComponent("skip+").
+						SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
+							SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
+								AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+									SetComponent("foo").
+									SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
+										SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
+											AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+												SetComponent("bar").
+												SetIncludePackage(true).
+												SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).Build()).Build()).Build()).Build()).Build()).Build()).Build()).Build()).
+					AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+						SetComponent("toplevel1+").
+						SetIncludePackage(true).
+						SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).Build()).Build()).
+					AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+						SetComponent("toplevel2+").
+						SetIncludePackage(true).
+						SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
+							SetIncludeSubpackages(true).Build()).Build()).Build()).Build()).
+			AddIncludePackageGroups("@@packagegroups+//:group1").
+			AddIncludePackageGroups("@@packagegroups+//:group2").
+			AddIncludePackageGroups("@@packagegroups+//:group3").
+			AddIncludePackageGroups("@@packagegroups+//:group4"), packageGroup.Message)
 	})
 }
 
 // fakeOverridesReader is a reader of PackageGroup.Subpackages.Overrides
 // objects that always returns the same object.
 type fakeOverridesReader struct {
-	overrides *model_starlark_pb.PackageGroup_Subpackages_Overrides
+	overrides model_starlark_pb.PackageGroup_Subpackages_OverridesView
 	err       error
 }
 
-func (r *fakeOverridesReader) ReadObject(ctx context.Context, reference model_core.Decodable[object.LocalReference]) (model_core.Message[*model_starlark_pb.PackageGroup_Subpackages_Overrides, object.LocalReference], error) {
+func (r *fakeOverridesReader) ReadObject(ctx context.Context, reference model_core.Decodable[object.LocalReference]) (model_core.Message[model_starlark_pb.PackageGroup_Subpackages_OverridesView, object.LocalReference], error) {
 	if r.err != nil {
-		return model_core.Message[*model_starlark_pb.PackageGroup_Subpackages_Overrides, object.LocalReference]{}, r.err
+		return model_core.Message[model_starlark_pb.PackageGroup_Subpackages_OverridesView, object.LocalReference]{}, r.err
 	}
 	return model_core.NewSimpleMessage[object.LocalReference](r.overrides), nil
 }
@@ -284,7 +235,7 @@ func TestAddPackageToPackageGroup(t *testing.T) {
 		ReferenceFormat:  util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
 		MaximumSizeBytes: 1 << 20,
 	}
-	newPackageGroup := func(labels ...string) *model_starlark_pb.PackageGroup {
+	newPackageGroup := func(labels ...string) *model_starlark_pb.PackageGroupBuilder {
 		resolvedLabels := make([]label.ResolvedLabel, 0, len(labels))
 		for _, l := range labels {
 			resolvedLabels = append(resolvedLabels, util.Must(label.NewResolvedLabel(l)))
@@ -335,14 +286,14 @@ func TestAddPackageToPackageGroup(t *testing.T) {
 				packageGroup, err := model_starlark.AddPackageToPackageGroup(
 					ctx,
 					/* overridesReader = */ nil,
-					model_core.NewSimpleMessage[object.LocalReference](newPackageGroup(testCase.labels...)),
+					model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.PackageGroupView](newPackageGroup(testCase.labels...))),
 					util.Must(label.NewCanonicalPackage(testCase.canonicalPackage)),
 					encoder,
 					inlinedTreeOptions,
 					NewMockObjectManagerForTesting(ctrl),
 				)
 				require.NoError(t, err)
-				testutil.RequireEqualProto(t, newPackageGroup(testCase.expectedLabels...), packageGroup.Message)
+				protorecordtest.RequireEqual(t, newPackageGroup(testCase.expectedLabels...), packageGroup.Message)
 			})
 		}
 	})
@@ -351,20 +302,18 @@ func TestAddPackageToPackageGroup(t *testing.T) {
 		// Overrides that are stored in separate objects should
 		// be loaded, so that the package can be added to them.
 		packageGroup := model_core.NewMessage(
-			model_starlark_pb.PackageGroup_builder{
-				Tree: model_starlark_pb.PackageGroup_Subpackages_builder{
-					OverridesExternal: model_core_pb.DecodableReference_builder{
-						Reference: model_core_pb.Reference_builder{Index: 1}.Build(),
-					}.Build(),
-				}.Build(),
-				IncludePackageGroups: []string{"@@a+//:group"},
-			}.Build(),
+			model_core.MustBuildView[model_starlark_pb.PackageGroupView]((&model_starlark_pb.PackageGroupBuilder{}).
+				SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
+					SetOverridesExternal((&model_core_pb.DecodableReferenceBuilder{}).
+						SetReference((&model_core_pb.ReferenceBuilder{}).
+							SetIndex(0).Build()).Build()).Build()).
+				AddIncludePackageGroups("@@a+//:group")),
 			object.OutgoingReferencesList[object.LocalReference]{
 				object.MustNewSHA256V1LocalReference("629db2c2c2a8ae9445ffed22cbf2f3b5a89d7062a7eb4cbdf369217b10e99838", 1337, 0, 0, 0),
 			},
 		)
-		overrides := newPackageGroup("@@a+//x:__pkg__").GetTree().GetOverridesInline()
-		require.NotNil(t, overrides)
+		overrides := model_core.MustBuildView[model_starlark_pb.PackageGroupView](newPackageGroup("@@a+//x:__pkg__")).GetTree().GetOverridesInline()
+		require.True(t, overrides.IsSet())
 
 		t.Run("Success", func(t *testing.T) {
 			result, err := model_starlark.AddPackageToPackageGroup(
@@ -377,7 +326,7 @@ func TestAddPackageToPackageGroup(t *testing.T) {
 				NewMockObjectManagerForTesting(ctrl),
 			)
 			require.NoError(t, err)
-			testutil.RequireEqualProto(t, newPackageGroup("@@a+//x:__pkg__", "@@a+//y:__pkg__", "@@a+//:group"), result.Message)
+			protorecordtest.RequireEqual(t, newPackageGroup("@@a+//x:__pkg__", "@@a+//y:__pkg__", "@@a+//:group"), result.Message)
 		})
 
 		t.Run("ReadFailure", func(t *testing.T) {

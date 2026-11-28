@@ -1,0 +1,134 @@
+package protorecord_test
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	"bonanza.build/pkg/encoding/protorecord"
+	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
+	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
+
+	"github.com/stretchr/testify/require"
+)
+
+// Tests that use messages declared by Bonanza, as opposed to the ones
+// in testmessages.proto.
+
+func TestValidation(t *testing.T) {
+	record := func(fields map[protorecord.Number]testField) []byte {
+		return appendTestRecord(nil, fields)
+	}
+
+	t.Run("Valid", func(t *testing.T) {
+		// Field 4 is stored in bit 5 of the presence mask.
+		data := record(map[protorecord.Number]testField{4: {payload: []byte("print")}})
+		require.Equal(t, []byte("\x20print"), data)
+		v, err := protorecord.Parse[model_starlark_pb.ValueView](data, protorecord.UnknownLinkTableSize)
+		require.NoError(t, err)
+		require.Equal(t, model_starlark_pb.Value_Builtin_case, v.WhichKind())
+		require.Equal(t, "print", v.GetBuiltin())
+	})
+
+	t.Run("SingularFieldHoldingList", func(t *testing.T) {
+		// Singular fields may hold multiple values, as they
+		// may have been written by a schema in which the field
+		// is repeated. The last value is used.
+		data := record(map[protorecord.Number]testField{
+			4: {payload: appendTestList(nil, []byte("len"), []byte("print")), kind: protorecord.LinkKindList},
+		})
+		v, err := protorecord.Parse[model_starlark_pb.ValueView](data, protorecord.UnknownLinkTableSize)
+		require.NoError(t, err)
+		require.Equal(t, "print", v.GetBuiltin())
+	})
+
+	t.Run("MultipleOneofMembers", func(t *testing.T) {
+		// Value.builtin and Value.label are both members of
+		// oneof "kind".
+		_, err := protorecord.Parse[model_starlark_pb.ValueView](record(map[protorecord.Number]testField{
+			4:  {payload: []byte("print")},
+			12: {payload: []byte("//foo")},
+		}), protorecord.UnknownLinkTableSize)
+		require.ErrorContains(t, err, "multiple members")
+	})
+
+	t.Run("InvalidUTF8", func(t *testing.T) {
+		_, err := protorecord.Parse[model_starlark_pb.ValueView](record(map[protorecord.Number]testField{4: {payload: []byte("\xff")}}), protorecord.UnknownLinkTableSize)
+		require.ErrorContains(t, err, "UTF-8")
+	})
+
+	t.Run("WrongLinkKind", func(t *testing.T) {
+		// Strings cannot contain links.
+		_, err := protorecord.Parse[model_starlark_pb.ValueView](record(map[protorecord.Number]testField{
+			4: {payload: []byte("print"), kind: protorecord.LinkKindSingle},
+		}), protorecord.UnknownLinkTableSize)
+		require.ErrorIs(t, err, protorecord.ErrLinkFlagMismatch)
+	})
+
+	t.Run("Truncated", func(t *testing.T) {
+		b := record(map[protorecord.Number]testField{
+			1: {payload: []byte("a")},
+			2: {payload: []byte("b")},
+		})
+		_, err := protorecord.Parse[model_starlark_pb.StructView](b[:1], protorecord.UnknownLinkTableSize)
+		require.Error(t, err)
+	})
+}
+
+// newBenchmarkCompiledProgram creates a compiled .bzl file containing
+// a given number of globals with random values.
+func newBenchmarkCompiledProgram(globalsCount int) ([]byte, []string) {
+	globals := &model_starlark_pb.Struct_FieldsBuilder{}
+	var keys []string
+	for i := 0; i < globalsCount; i++ {
+		key := fmt.Sprintf("global_%04d", i)
+		keys = append(keys, key)
+		globals.AddKeys(key)
+		globals.AddValues((&model_starlark_pb.List_ElementBuilder{}).
+			SetLeaf((&model_starlark_pb.ValueBuilder{}).SetStr(
+				(&model_filesystem_pb.MaybeInlineFileContentsBuilder{}).SetContentsInline([]byte(strings.Repeat("x", i%100))).Build(),
+			).Build()).Build())
+	}
+	return protorecord.Marshal((&model_starlark_pb.CompiledProgramBuilder{}).SetGlobals(globals.Build())), keys
+}
+
+func BenchmarkCompiledProgramGlobalLookup(b *testing.B) {
+	data, keys := newBenchmarkCompiledProgram(300)
+	b.Logf("compiled program size: %d bytes", len(data))
+
+	lookup := func(b *testing.B, compiledProgram model_starlark_pb.CompiledProgramView, key string) {
+		globals := compiledProgram.GetGlobals()
+		index, ok := slices.BinarySearch(globals.GetKeys(), key)
+		if !ok {
+			b.Fatal("global not found")
+		}
+		_ = globals.GetValues().At(index).GetLeaf().WhichKind()
+	}
+
+	b.Run("Parse", func(b *testing.B) {
+		b.ReportAllocs()
+		i := 0
+		for b.Loop() {
+			compiledProgram, err := protorecord.Parse[model_starlark_pb.CompiledProgramView](data, protorecord.UnknownLinkTableSize)
+			if err != nil {
+				b.Fatal(err)
+			}
+			lookup(b, compiledProgram, keys[i%len(keys)])
+			i++
+		}
+	})
+
+	b.Run("ValidatedView", func(b *testing.B) {
+		compiledProgram, err := protorecord.Parse[model_starlark_pb.CompiledProgramView](data, protorecord.UnknownLinkTableSize)
+		if err != nil {
+			b.Fatal(err)
+		}
+		b.ReportAllocs()
+		i := 0
+		for b.Loop() {
+			lookup(b, compiledProgram, keys[i%len(keys)])
+			i++
+		}
+	})
+}

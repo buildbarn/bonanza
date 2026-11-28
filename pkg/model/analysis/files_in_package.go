@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"iter"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
@@ -31,7 +32,7 @@ type currentPackageLimitingDirectoryOptions[TReference any] struct {
 // features like glob() work.
 type currentPackageLimitingDirectory[TReference any, TMetadata model_core.ReferenceMetadata] struct {
 	options   *currentPackageLimitingDirectoryOptions[TReference]
-	directory model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]
+	directory model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]
 }
 
 func (d *currentPackageLimitingDirectory[TReference, TMetadata]) Close() error {
@@ -96,10 +97,10 @@ func (d *currentPackageLimitingDirectory[TReference, TMetadata]) Readlink(name p
 		return nil, err
 	}
 	symlink := node.Message.GetSymlink()
-	if symlink == nil {
+	if !symlink.IsSet() {
 		panic("attempted to read a symbolic link that was not reported by ReadDir()")
 	}
-	return path.UNIXFormat.NewParser(symlink.GetTarget()), nil
+	return path.UNIXFormat.NewParser(node.Message.GetSymlink().GetTarget()), nil
 }
 
 func (d *currentPackageLimitingDirectory[TReference, TMetadata]) EnterCapturableDirectory(name path.Component) (*model_filesystem.CreatedDirectory[TMetadata], model_filesystem.CapturableDirectory[TMetadata, TMetadata], error) {
@@ -122,14 +123,14 @@ func (currentPackageLimitingDirectory[TReference, TMetadata]) OpenForFileMerkleT
 
 type emptyCapturableFile[TMetadata model_core.ReferenceMetadata] struct{}
 
-func (emptyCapturableFile[TMetadata]) CreateFileMerkleTree(ctx context.Context) (model_core.PatchedMessage[*model_filesystem_pb.FileContents, TMetadata], error) {
-	return model_core.NewSimplePatchedMessage[TMetadata]((*model_filesystem_pb.FileContents)(nil)), nil
+func (emptyCapturableFile[TMetadata]) CreateFileMerkleTree(ctx context.Context) (model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], TMetadata], error) {
+	return model_core.NewSimplePatchedMessage[TMetadata](protorecord.Built[model_filesystem_pb.FileContentsView]{}), nil
 }
 func (emptyCapturableFile[TMetadata]) Discard() {}
 
-func (*baseComputer[TReference, TMetadata]) ComputeFilesInPackageValue(ctx context.Context, key *model_analysis_pb.FilesInPackage_Key, e FilesInPackageEnvironment[TReference, TMetadata]) (PatchedFilesInPackageValue[TMetadata], error) {
-	directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_Key{})
-	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_Key{})
+func (*baseComputer[TReference, TMetadata]) ComputeFilesInPackageValue(ctx context.Context, key model_analysis_pb.FilesInPackage_KeyView, e FilesInPackageEnvironment[TReference, TMetadata]) (PatchedFilesInPackageValue[TMetadata], error) {
+	directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{})
+	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_KeyBuilder{})
 	if !gotDirectoryCreationParameters || !gotDirectoryReaders {
 		return PatchedFilesInPackageValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -165,10 +166,8 @@ func (*baseComputer[TReference, TMetadata]) ComputeFilesInPackageValue(ctx conte
 		return PatchedFilesInPackageValue[TMetadata]{}, err
 	}
 
-	return model_core.NewPatchedMessage(
-		model_analysis_pb.FilesInPackage_Value_builder{
-			Directory: trimmedPackageDirectory.Message.Message,
-		}.Build(),
-		trimmedPackageDirectory.Message.Patcher,
-	), nil
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	value := &model_analysis_pb.FilesInPackage_ValueBuilder{}
+	model_filesystem.AddCreatedDirectoryEntries(&trimmedPackageDirectory, patcher, value.AddDirectory)
+	return model_core.NewPatchedMessage(value, patcher), nil
 }

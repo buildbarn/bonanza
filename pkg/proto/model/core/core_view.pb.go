@@ -40,53 +40,31 @@ func (v *ReferenceView) Parse(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
+	if err := protorecord.ValidateLinkIndex(b, linkTableSize); err != nil {
 		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.core.Reference", "index", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, 4, func(value []byte) error {
-				return protorecord.ValidateFixed(value, 4)
-			}, func(value []byte) error {
-				return nil
-			}); err != nil {
-				return protorecord.FieldError("bonanza.model.core.Reference", "index", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
 }
 
-// GetIndex returns the value of field index.
+// GetIndex returns the index of the link.
 func (v ReferenceView) GetIndex() uint32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
-	return uint32(protorecord.DecodeFixed(payload))
+	return uint32(protorecord.DecodeFixed(v.Raw()))
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ReferenceView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	if len(v.Raw()) == 4 {
+		dst = append(dst, protorecord.LinkSlot{Offset: offset, Index: uint32(protorecord.DecodeFixed(v.Raw()))})
+	}
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v ReferenceView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return v.IsSet()
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -96,7 +74,6 @@ func (v ReferenceView) ToProto() *Reference {
 		return nil
 	}
 	m := &Reference{}
-	m.SetIndex(v.GetIndex())
 	return m
 }
 
@@ -349,51 +326,29 @@ func (v *ReferenceSetView) Parse(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
+	if err := protorecord.ValidateLinkSet(b, linkTableSize); err != nil {
 		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, 4, func(value []byte) error {
-				return protorecord.ValidateFixed(value, 4)
-			}, func(value []byte) error {
-				return nil
-			}); err != nil {
-				return protorecord.FieldError("bonanza.model.core.ReferenceSet", "indices", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
 }
 
-// GetIndices returns the value of field indices.
+// GetIndices returns the indices of the links contained in the set.
 func (v ReferenceSetView) GetIndices() []uint32 {
-	return protorecord.DecodePackedField(v.Raw(), 1, func(value []byte) uint32 {
-		return uint32(protorecord.DecodeFixed(value))
-	})
+	return protorecord.GetLinkSetIndices(v.Raw())
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ReferenceSetView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendLinkSetSlots(dst, v.Raw(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v ReferenceSetView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return len(v.Raw()) > 0
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -403,9 +358,6 @@ func (v ReferenceSetView) ToProto() *ReferenceSet {
 		return nil
 	}
 	m := &ReferenceSet{}
-	if elements := v.GetIndices(); len(elements) > 0 {
-		m.SetIndices(elements)
-	}
 	return m
 }
 
@@ -558,8 +510,12 @@ func (v *AnyView) Parse(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.core.Any", "value", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[ReferenceSetView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			var linkSet ReferenceSetView
+			if err := linkSet.Parse(payload, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.Any", "references", err)
+			}
+			if expectedKind := protorecord.LinkSetKind(len(payload)); field.LinkKind != expectedKind {
+				return protorecord.FieldError("bonanza.model.core.Any", "references", protorecord.LinkKindError(field.LinkKind, expectedKind))
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
@@ -580,7 +536,11 @@ func (v AnyView) GetValue() TopLevelAnyView {
 
 // GetReferences returns the value of field references.
 func (v AnyView) GetReferences() ReferenceSetView {
-	return ReferenceSetView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+	payload, ok := protorecord.GetRecordField(v.Raw(), 2)
+	if !ok {
+		return ReferenceSetView{}
+	}
+	return ReferenceSetView{Message: protorecord.NewValidatedMessage(payload)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -664,8 +624,12 @@ func (v *OpaqueView) Parse(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.core.Opaque", "value", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[ReferenceSetView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			var linkSet ReferenceSetView
+			if err := linkSet.Parse(payload, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.Opaque", "references", err)
+			}
+			if expectedKind := protorecord.LinkSetKind(len(payload)); field.LinkKind != expectedKind {
+				return protorecord.FieldError("bonanza.model.core.Opaque", "references", protorecord.LinkKindError(field.LinkKind, expectedKind))
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
@@ -687,7 +651,11 @@ func (v OpaqueView) GetValue() []byte {
 
 // GetReferences returns the value of field references.
 func (v OpaqueView) GetReferences() ReferenceSetView {
-	return ReferenceSetView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+	payload, ok := protorecord.GetRecordField(v.Raw(), 2)
+	if !ok {
+		return ReferenceSetView{}
+	}
+	return ReferenceSetView{Message: protorecord.NewValidatedMessage(payload)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links

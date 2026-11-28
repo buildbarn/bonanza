@@ -6,10 +6,9 @@ import (
 	"strings"
 	"sync"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/reflection"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
-
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 // MessageDescriptionSegment is a part of a human readable description
@@ -30,7 +29,7 @@ type MessageDescription struct {
 	// If the message contains a field of type ProgressCounter, the
 	// value of that field. This can be used by tools to display a
 	// progress bar. This field is only set for progress messages.
-	Counter *model_evaluation_pb.ProgressCounter
+	Counter model_evaluation_pb.ProgressCounterView
 }
 
 // String returns the description of the message as plain text.
@@ -47,7 +46,7 @@ func (d MessageDescription) String() string {
 // path of fields whose value needs to be substituted.
 type messageDescriptionTemplatePart struct {
 	literal   string
-	fieldPath []protoreflect.FieldDescriptor
+	fieldPath []reflection.FieldDescriptor
 }
 
 // compiledMessageDescription is a message description whose template
@@ -56,12 +55,12 @@ type compiledMessageDescription struct {
 	parts []messageDescriptionTemplatePart
 	// Path of fields leading to the ProgressCounter contained in the
 	// message, if any.
-	counterPath []protoreflect.FieldDescriptor
+	counterPath []reflection.FieldDescriptor
 }
 
 type compiledMessageDescriptionKey struct {
-	messageDescriptor protoreflect.MessageDescriptor
-	extensionType     protoreflect.ExtensionType
+	messageDescriptor reflection.MessageDescriptor
+	optionName        string
 }
 
 type compiledMessageDescriptionResult struct {
@@ -74,26 +73,26 @@ type compiledMessageDescriptionResult struct {
 // the template was obtained.
 var compiledMessageDescriptions sync.Map
 
-var progressCounterFullName = (*model_evaluation_pb.ProgressCounter)(nil).ProtoReflect().Descriptor().FullName()
+var progressCounterFullName = (model_evaluation_pb.ProgressCounterView{}).MessageName()
 
 // isProgressCounterField returns true if a field is a singular field of
 // type ProgressCounter.
-func isProgressCounterField(fieldDescriptor protoreflect.FieldDescriptor) bool {
-	return fieldDescriptor.Kind() == protoreflect.MessageKind &&
-		fieldDescriptor.Cardinality() != protoreflect.Repeated &&
+func isProgressCounterField(fieldDescriptor reflection.FieldDescriptor) bool {
+	return fieldDescriptor.Kind() == reflection.MessageKind &&
+		!fieldDescriptor.IsList() &&
 		fieldDescriptor.Message().FullName() == progressCounterFullName
 }
 
 // isDescribableField returns true if the value of a field can be
 // emitted as part of a message description.
-func isDescribableField(fieldDescriptor protoreflect.FieldDescriptor) bool {
+func isDescribableField(fieldDescriptor reflection.FieldDescriptor) bool {
 	if fieldDescriptor.IsMap() {
 		return false
 	}
 	switch fieldDescriptor.Kind() {
-	case protoreflect.BytesKind, protoreflect.GroupKind:
+	case reflection.BytesKind:
 		return false
-	case protoreflect.MessageKind:
+	case reflection.MessageKind:
 		return isProgressCounterField(fieldDescriptor)
 	default:
 		return true
@@ -103,7 +102,7 @@ func isDescribableField(fieldDescriptor protoreflect.FieldDescriptor) bool {
 // compileMessageDescriptionTemplate parses a message description
 // template and resolves all placeholders to fields of the provided
 // message.
-func compileMessageDescriptionTemplate(messageDescriptor protoreflect.MessageDescriptor, template string) ([]messageDescriptionTemplatePart, error) {
+func compileMessageDescriptionTemplate(messageDescriptor reflection.MessageDescriptor, template string) ([]messageDescriptionTemplatePart, error) {
 	var parts []messageDescriptionTemplatePart
 	var literal strings.Builder
 	for len(template) > 0 {
@@ -125,22 +124,22 @@ func compileMessageDescriptionTemplate(messageDescriptor protoreflect.MessageDes
 			template = template[end+1:]
 
 			// Resolve the placeholder to a path of fields.
-			var fieldPath []protoreflect.FieldDescriptor
+			var fieldPath []reflection.FieldDescriptor
 			currentMessageDescriptor := messageDescriptor
 			fieldNames := strings.Split(placeholder, ".")
 			for i, fieldName := range fieldNames {
-				if currentMessageDescriptor == nil {
+				if !currentMessageDescriptor.IsValid() {
 					return nil, fmt.Errorf("placeholder %#v refers to a field contained in a field that is not a singular message", placeholder)
 				}
-				fieldDescriptor := currentMessageDescriptor.Fields().ByName(protoreflect.Name(fieldName))
-				if fieldDescriptor == nil {
+				fieldDescriptor, ok := currentMessageDescriptor.FieldByJSONName(fieldName)
+				if !ok {
 					return nil, fmt.Errorf("placeholder %#v refers to field %#v, which does not exist in message %s", placeholder, fieldName, currentMessageDescriptor.FullName())
 				}
 				fieldPath = append(fieldPath, fieldDescriptor)
-				if fieldDescriptor.Kind() == protoreflect.MessageKind && fieldDescriptor.Cardinality() != protoreflect.Repeated {
+				if fieldDescriptor.Kind() == reflection.MessageKind && !fieldDescriptor.IsList() {
 					currentMessageDescriptor = fieldDescriptor.Message()
 				} else {
-					currentMessageDescriptor = nil
+					currentMessageDescriptor = reflection.MessageDescriptor{}
 				}
 				if i == len(fieldNames)-1 && !isDescribableField(fieldDescriptor) {
 					return nil, fmt.Errorf("placeholder %#v refers to field %#v, which is not of a scalar type", placeholder, fieldName)
@@ -167,49 +166,53 @@ func compileMessageDescriptionTemplate(messageDescriptor protoreflect.MessageDes
 	return parts, nil
 }
 
+// describeField returns the name of a field that is used in error
+// messages, consisting of the name of the message and the field.
+func describeField(fieldDescriptor reflection.FieldDescriptor) string {
+	return fieldDescriptor.ContainingMessage().FullName() + "." + fieldDescriptor.JSONName()
+}
+
 // findProgressCounter traverses a progress message type and returns the
 // path of fields leading to the ProgressCounter contained in it, if
 // any. As progress messages may not contain any references to objects,
-// this function also rejects message types defined in package
-// bonanza.model.core, as those are used to store references.
-func findProgressCounter(messageDescriptor protoreflect.MessageDescriptor, path []protoreflect.FieldDescriptor, visited map[protoreflect.FullName]struct{}, counterPath *[]protoreflect.FieldDescriptor) error {
-	if _, ok := visited[messageDescriptor.FullName()]; ok {
+// this function also rejects message types that may contain them.
+func findProgressCounter(messageDescriptor reflection.MessageDescriptor, path []reflection.FieldDescriptor, visited map[reflection.MessageDescriptor]struct{}, counterPath *[]reflection.FieldDescriptor) error {
+	if _, ok := visited[messageDescriptor]; ok {
 		return nil
 	}
-	visited[messageDescriptor.FullName()] = struct{}{}
-	defer delete(visited, messageDescriptor.FullName())
+	visited[messageDescriptor] = struct{}{}
+	defer delete(visited, messageDescriptor)
 
-	fields := messageDescriptor.Fields()
-	for i := range fields.Len() {
-		fieldDescriptor := fields.Get(i)
-		if fieldDescriptor.Kind() != protoreflect.MessageKind && fieldDescriptor.Kind() != protoreflect.GroupKind {
+	for fieldDescriptor := range messageDescriptor.Fields() {
+		if fieldDescriptor.Kind() != reflection.MessageKind {
 			continue
 		}
-		fieldPath := append(append([]protoreflect.FieldDescriptor(nil), path...), fieldDescriptor)
+		fieldPath := append(append([]reflection.FieldDescriptor(nil), path...), fieldDescriptor)
 		fieldMessageDescriptor := fieldDescriptor.Message()
 		if fieldMessageDescriptor.FullName() == progressCounterFullName {
-			if fieldDescriptor.Cardinality() == protoreflect.Repeated {
-				return fmt.Errorf("field %s is a repeated field of type %s", fieldDescriptor.FullName(), progressCounterFullName)
+			if fieldDescriptor.IsList() {
+				return fmt.Errorf("field %s is a repeated field of type %s", describeField(fieldDescriptor), progressCounterFullName)
 			}
 			if *counterPath != nil {
-				return fmt.Errorf("fields %s and %s are both of type %s", (*counterPath)[len(*counterPath)-1].FullName(), fieldDescriptor.FullName(), progressCounterFullName)
+				return fmt.Errorf("fields %s and %s are both of type %s", describeField((*counterPath)[len(*counterPath)-1]), describeField(fieldDescriptor), progressCounterFullName)
 			}
 			*counterPath = fieldPath
 			continue
 		}
-		if fieldMessageDescriptor.ParentFile().Package() == "bonanza.model.core" {
-			return fmt.Errorf("field %s is of type %s, which may contain references to objects", fieldDescriptor.FullName(), fieldMessageDescriptor.FullName())
+		// Message types embedded in this one are checked
+		// recursively below.
+		if fieldMessageDescriptor.IsLink() || fieldMessageDescriptor.IsLinkSet() {
+			return fmt.Errorf("field %s is of type %s, which refers to objects", describeField(fieldDescriptor), fieldMessageDescriptor.FullName())
 		}
-		if fieldDescriptor.Cardinality() == protoreflect.Repeated {
+		if fieldDescriptor.IsList() {
 			// Counters contained in repeated fields cannot
-			// be traversed, but references still need to
-			// be rejected.
-			var nestedCounterPath []protoreflect.FieldDescriptor
+			// be traversed.
+			var nestedCounterPath []reflection.FieldDescriptor
 			if err := findProgressCounter(fieldMessageDescriptor, nil, visited, &nestedCounterPath); err != nil {
 				return err
 			}
 			if nestedCounterPath != nil {
-				return fmt.Errorf("field %s is a repeated field containing a field of type %s", fieldDescriptor.FullName(), progressCounterFullName)
+				return fmt.Errorf("field %s is a repeated field containing a field of type %s", describeField(fieldDescriptor), progressCounterFullName)
 			}
 			continue
 		}
@@ -224,10 +227,10 @@ func findProgressCounter(messageDescriptor protoreflect.MessageDescriptor, path 
 // description of a given message type, obtained from a given message
 // option. If the message type does not have the option set, nil is
 // returned.
-func getCompiledMessageDescription(messageDescriptor protoreflect.MessageDescriptor, extensionType protoreflect.ExtensionType) (*compiledMessageDescription, error) {
+func getCompiledMessageDescription(messageDescriptor reflection.MessageDescriptor, option reflection.Option[model_evaluation_pb.MessageDescriptionView]) (*compiledMessageDescription, error) {
 	cacheKey := compiledMessageDescriptionKey{
 		messageDescriptor: messageDescriptor,
-		extensionType:     extensionType,
+		optionName:        option.Name(),
 	}
 	if result, ok := compiledMessageDescriptions.Load(cacheKey); ok {
 		r := result.(compiledMessageDescriptionResult)
@@ -235,15 +238,13 @@ func getCompiledMessageDescription(messageDescriptor protoreflect.MessageDescrip
 	}
 
 	var result compiledMessageDescriptionResult
-	if options := messageDescriptor.Options(); options != nil && proto.HasExtension(options, extensionType) {
-		messageDescription := proto.GetExtension(options, extensionType).(*model_evaluation_pb.MessageDescription)
-		optionName := extensionType.TypeDescriptor().FullName()
+	if messageDescription, ok := option.GetFromMessage(messageDescriptor); ok {
 		if parts, err := compileMessageDescriptionTemplate(messageDescriptor, messageDescription.GetTemplate()); err != nil {
-			result.err = fmt.Errorf("invalid %s of message %s: %w", optionName, messageDescriptor.FullName(), err)
+			result.err = fmt.Errorf("invalid %s of message %s: %w", option.Name(), messageDescriptor.FullName(), err)
 		} else {
 			compiled := &compiledMessageDescription{parts: parts}
-			if extensionType == model_evaluation_pb.E_ProgressDescription {
-				if err := findProgressCounter(messageDescriptor, nil, map[protoreflect.FullName]struct{}{}, &compiled.counterPath); err != nil {
+			if option.Name() == model_evaluation_pb.ProgressDescriptionOption.Name() {
+				if err := findProgressCounter(messageDescriptor, nil, map[reflection.MessageDescriptor]struct{}{}, &compiled.counterPath); err != nil {
 					result.err = fmt.Errorf("invalid progress message %s: %w", messageDescriptor.FullName(), err)
 				}
 			}
@@ -259,8 +260,8 @@ func getCompiledMessageDescription(messageDescriptor protoreflect.MessageDescrip
 // ValidateKeyDescription checks whether a message type has a key
 // description, and whether its template is valid. This can be used by
 // tests to ensure that all keys have valid descriptions.
-func ValidateKeyDescription(messageDescriptor protoreflect.MessageDescriptor) (bool, error) {
-	compiledMessageDescription, err := getCompiledMessageDescription(messageDescriptor, model_evaluation_pb.E_KeyDescription)
+func ValidateKeyDescription(messageDescriptor reflection.MessageDescriptor) (bool, error) {
+	compiledMessageDescription, err := getCompiledMessageDescription(messageDescriptor, model_evaluation_pb.KeyDescriptionOption)
 	return compiledMessageDescription != nil, err
 }
 
@@ -269,8 +270,8 @@ func ValidateKeyDescription(messageDescriptor protoreflect.MessageDescriptor) (b
 // message type is suitable for reporting progress. Messages used to
 // report progress may not contain references to objects, and may
 // contain at most one ProgressCounter.
-func ValidateProgressDescription(messageDescriptor protoreflect.MessageDescriptor) (bool, error) {
-	compiledMessageDescription, err := getCompiledMessageDescription(messageDescriptor, model_evaluation_pb.E_ProgressDescription)
+func ValidateProgressDescription(messageDescriptor reflection.MessageDescriptor) (bool, error) {
+	compiledMessageDescription, err := getCompiledMessageDescription(messageDescriptor, model_evaluation_pb.ProgressDescriptionOption)
 	return compiledMessageDescription != nil, err
 }
 
@@ -292,7 +293,7 @@ func formatSize(sizeBytes uint64) string {
 
 // formatProgressCounter converts a ProgressCounter to text (e.g.,
 // "12.3 MiB of 40.1 MiB").
-func formatProgressCounter(counter *model_evaluation_pb.ProgressCounter) string {
+func formatProgressCounter(counter model_evaluation_pb.ProgressCounterView) string {
 	format := func(v uint64) string { return strconv.FormatUint(v, 10) }
 	if counter.GetUnit() == model_evaluation_pb.ProgressCounter_BYTES {
 		format = formatSize
@@ -303,54 +304,57 @@ func formatProgressCounter(counter *model_evaluation_pb.ProgressCounter) string 
 	return format(counter.GetCurrent()) + " of " + format(counter.GetTotal())
 }
 
-// getProgressCounter converts a ProgressCounter message that may be
-// backed by a dynamic message to its native type. If the message is
-// not set, nil is returned.
-func getProgressCounter(message protoreflect.Message) *model_evaluation_pb.ProgressCounter {
-	if !message.IsValid() {
-		return nil
+// getProgressCounter provides access to a ProgressCounter that is
+// contained in a dynamic message. If the message is not set, a view
+// that is not set is returned.
+func getProgressCounter(message reflection.DynamicMessage) model_evaluation_pb.ProgressCounterView {
+	if !message.IsSet() {
+		return model_evaluation_pb.ProgressCounterView{}
 	}
-	if counter, ok := message.Interface().(*model_evaluation_pb.ProgressCounter); ok {
-		return counter
+	// Progress counters don't contain any links.
+	counter, err := protorecord.Parse[model_evaluation_pb.ProgressCounterView](message.Raw(), 0)
+	if err != nil {
+		return model_evaluation_pb.ProgressCounterView{}
 	}
-	fields := message.Descriptor().Fields()
-	return model_evaluation_pb.ProgressCounter_builder{
-		Current: message.Get(fields.ByNumber(1)).Uint(),
-		Total:   message.Get(fields.ByNumber(2)).Uint(),
-		Unit:    model_evaluation_pb.ProgressCounter_Unit(message.Get(fields.ByNumber(3)).Enum()),
-	}.Build()
+	return counter
 }
 
 // formatMessageDescriptionScalar converts a single scalar value
 // contained in a field of a message to text.
-func formatMessageDescriptionScalar(fieldDescriptor protoreflect.FieldDescriptor, value protoreflect.Value) string {
+func formatMessageDescriptionScalar(fieldDescriptor reflection.FieldDescriptor, value reflection.DynamicValue) string {
 	switch fieldDescriptor.Kind() {
-	case protoreflect.EnumKind:
-		if enumValue := fieldDescriptor.Enum().Values().ByNumber(value.Enum()); enumValue != nil {
-			return string(enumValue.Name())
+	case reflection.BoolKind:
+		return strconv.FormatBool(value.Bool())
+	case reflection.Int32Kind, reflection.Sint32Kind, reflection.Int64Kind, reflection.Sint64Kind, reflection.Sfixed32Kind, reflection.Sfixed64Kind:
+		return strconv.FormatInt(value.Int(), 10)
+	case reflection.Uint32Kind, reflection.Uint64Kind, reflection.Fixed32Kind, reflection.Fixed64Kind:
+		return strconv.FormatUint(value.Uint(), 10)
+	case reflection.EnumKind:
+		if enumValue, ok := fieldDescriptor.Enum().ValueByNumber(value.Enum()); ok {
+			return enumValue.Name()
 		}
 		return strconv.FormatInt(int64(value.Enum()), 10)
-	case protoreflect.FloatKind, protoreflect.DoubleKind:
+	case reflection.FloatKind, reflection.DoubleKind:
 		return strconv.FormatFloat(value.Float(), 'g', -1, 64)
-	case protoreflect.MessageKind:
+	case reflection.MessageKind:
 		return formatProgressCounter(getProgressCounter(value.Message()))
 	default:
 		return value.String()
 	}
 }
 
-// getFieldPathValue traverses into nested messages to obtain the value
-// of a field. Unset messages yield default values for all of their
-// fields.
-func getFieldPathValue(message protoreflect.Message, fieldPath []protoreflect.FieldDescriptor) protoreflect.Value {
+// getFieldPathParent traverses into nested messages to obtain the
+// message containing the last field of a path. Unset messages yield
+// default values for all of their fields.
+func getFieldPathParent(message reflection.DynamicMessage, fieldPath []reflection.FieldDescriptor) reflection.DynamicMessage {
 	for _, fieldDescriptor := range fieldPath[:len(fieldPath)-1] {
 		message = message.Get(fieldDescriptor).Message()
 	}
-	return message.Get(fieldPath[len(fieldPath)-1])
+	return message
 }
 
-func describeMessage(message protoreflect.Message, extensionType protoreflect.ExtensionType) (MessageDescription, bool, error) {
-	compiledMessageDescription, err := getCompiledMessageDescription(message.Descriptor(), extensionType)
+func describeMessage(message reflection.DynamicMessage, option reflection.Option[model_evaluation_pb.MessageDescriptionView]) (MessageDescription, bool, error) {
+	compiledMessageDescription, err := getCompiledMessageDescription(message.Descriptor(), option)
 	if err != nil {
 		return MessageDescription{}, false, err
 	}
@@ -366,17 +370,17 @@ func describeMessage(message protoreflect.Message, extensionType protoreflect.Ex
 		}
 
 		fieldDescriptor := part.fieldPath[len(part.fieldPath)-1]
-		value := getFieldPathValue(message, part.fieldPath)
+		parent := getFieldPathParent(message, part.fieldPath)
 		var text string
 		if fieldDescriptor.IsList() {
-			list := value.List()
+			list := parent.GetList(fieldDescriptor)
 			elements := make([]string, 0, list.Len())
-			for i := range list.Len() {
-				elements = append(elements, formatMessageDescriptionScalar(fieldDescriptor, list.Get(i)))
+			for value := range list.All() {
+				elements = append(elements, formatMessageDescriptionScalar(fieldDescriptor, value))
 			}
 			text = strings.Join(elements, ", ")
 		} else {
-			text = formatMessageDescriptionScalar(fieldDescriptor, value)
+			text = formatMessageDescriptionScalar(fieldDescriptor, parent.Get(fieldDescriptor))
 		}
 		segments = append(segments, MessageDescriptionSegment{
 			Text:    text,
@@ -386,7 +390,8 @@ func describeMessage(message protoreflect.Message, extensionType protoreflect.Ex
 
 	description := MessageDescription{Segments: segments}
 	if counterPath := compiledMessageDescription.counterPath; counterPath != nil {
-		description.Counter = getProgressCounter(getFieldPathValue(message, counterPath).Message())
+		counterField := counterPath[len(counterPath)-1]
+		description.Counter = getProgressCounter(getFieldPathParent(message, counterPath).Get(counterField).Message())
 	}
 	return description, true, nil
 }
@@ -394,14 +399,14 @@ func describeMessage(message protoreflect.Message, extensionType protoreflect.Ex
 // DescribeKey returns a human readable description of an evaluation
 // key. If the message type of the key has no key description, false
 // is returned.
-func DescribeKey(key protoreflect.Message) (MessageDescription, bool, error) {
-	return describeMessage(key, model_evaluation_pb.E_KeyDescription)
+func DescribeKey(key reflection.DynamicMessage) (MessageDescription, bool, error) {
+	return describeMessage(key, model_evaluation_pb.KeyDescriptionOption)
 }
 
 // DescribeProgress returns a human readable description of a message
 // that was reported by an evaluation function to indicate the progress
 // of evaluating a key. If the message type has no progress
 // description, false is returned.
-func DescribeProgress(progress protoreflect.Message) (MessageDescription, bool, error) {
-	return describeMessage(progress, model_evaluation_pb.E_ProgressDescription)
+func DescribeProgress(progress reflection.DynamicMessage) (MessageDescription, bool, error) {
+	return describeMessage(progress, model_evaluation_pb.ProgressDescriptionOption)
 }

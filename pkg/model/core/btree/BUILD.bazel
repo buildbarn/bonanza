@@ -17,7 +17,7 @@ go_library(
     importpath = "bonanza.build/pkg/model/core/btree",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/encoding/varint",
+        "//pkg/encoding/protorecord",
         "//pkg/model/chunking",
         "//pkg/model/core",
         "//pkg/model/encoding",
@@ -27,7 +27,6 @@ go_library(
         "//pkg/proto/model/filesystem",
         "//pkg/storage/object",
         "@com_github_buildbarn_bb_storage//pkg/util",
-        "@org_golang_google_protobuf//proto",
     ],
 )
 
@@ -46,20 +45,18 @@ go_test(
     ],
     embed = [":btree"],
     deps = [
-        "//pkg/encoding/varint",
+        "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/wellknown",
         "//pkg/model/chunking",
         "//pkg/model/core",
         "//pkg/model/encoding",
         "//pkg/model/format",
-        "//pkg/proto/model/chunking",
         "//pkg/proto/model/core",
         "//pkg/proto/model/filesystem",
         "//pkg/proto/storage/object",
         "//pkg/storage/object",
         "@com_github_buildbarn_bb_storage//pkg/util",
         "@com_github_stretchr_testify//require",
-        "@org_golang_google_protobuf//proto",
-        "@org_golang_google_protobuf//types/known/emptypb",
         "@org_uber_go_mock//gomock",
     ],
 )

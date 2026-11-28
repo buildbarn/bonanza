@@ -3,6 +3,7 @@ package format
 import (
 	"encoding"
 
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_format_pb "bonanza.build/pkg/proto/model/format"
 )
 
@@ -18,34 +19,117 @@ type Marshaler[T any] interface {
 
 // Unmarshaler converts payloads back to values of a given type.
 type Unmarshaler[T any] interface {
-	// Unmarshal a payload to its native representation.
-	Unmarshal(data []byte) (T, error)
+	// Unmarshal a payload to its native representation. The
+	// degree is the number of outgoing references that are
+	// associated with the payload (e.g., the degree of the object
+	// containing it). Payloads containing links whose indices
+	// don't refer to any of the outgoing references are rejected,
+	// so that resolving references contained in the resulting
+	// value can't fail.
+	Unmarshal(data []byte, degree int) (T, error)
 }
 
-// Format is capable of both marshaling and unmarshaling values of a
-// given type. In addition to that, it can describe the format of the
-// payload in the form of a Protobuf message.
-type Format[T any] interface {
-	Marshaler[T]
-	Unmarshaler[T]
+type formatKind uint8
 
-	// ToProto returns the Protobuf message describing the format,
-	// which can be attached to references to make objects
-	// browsable.
-	ToProto() *model_format_pb.Format
+const (
+	formatKindNone formatKind = iota
+	formatKindRaw
+	formatKindProto
+	formatKindProtoList
+)
+
+// Format describes the format of a payload, such as the contents of an
+// object. It is the native counterpart of message
+// bonanza.model.format.Format. Values of this type can be compared
+// using ==. The zero value does not describe any format.
+type Format struct {
+	kind        formatKind
+	messageName string
 }
 
-// ToPath converts a format to a set of pathname
-// components. This corresponds to the paths accepted by tools like
-// bonanza_browser.
-func ToPath(objectFormat *model_format_pb.Format) ([]string, bool) {
-	switch objectFormat.WhichFormat() {
+// RawFormat is the Format of payloads containing arbitrary binary data.
+var RawFormat = Format{kind: formatKindRaw}
+
+// NewProtoFormat returns a Format for payloads containing a single message
+// of a given type.
+func NewProtoFormat(messageName string) Format {
+	return Format{kind: formatKindProto, messageName: messageName}
+}
+
+// NewProtoListFormat returns a Format for payloads containing a list of
+// messages of a given type.
+func NewProtoListFormat(messageName string) Format {
+	return Format{kind: formatKindProtoList, messageName: messageName}
+}
+
+// NewFormatFromView converts a bonanza.model.format.Format message to a
+// Format. If the message does not describe a known format, the zero
+// value is returned.
+func NewFormatFromView(m model_format_pb.FormatView) Format {
+	switch m.WhichFormat() {
 	case model_format_pb.Format_Raw_case:
-		return []string{"raw"}, true
+		return RawFormat
 	case model_format_pb.Format_ProtoTypeName_case:
-		return []string{"proto", objectFormat.GetProtoTypeName()}, true
+		return NewProtoFormat(m.GetProtoTypeName())
 	case model_format_pb.Format_ProtoListTypeName_case:
-		return []string{"proto_list", objectFormat.GetProtoListTypeName()}, true
+		return NewProtoListFormat(m.GetProtoListTypeName())
+	default:
+		return Format{}
+	}
+}
+
+// IsSet returns whether the Format describes a format.
+func (f Format) IsSet() bool { return f.kind != formatKindNone }
+
+// IsRaw returns whether the Format describes payloads containing
+// arbitrary binary data.
+func (f Format) IsRaw() bool { return f.kind == formatKindRaw }
+
+// ProtoTypeName returns the full name of the message type, if the Format
+// describes payloads containing a single message. Otherwise, the empty
+// string is returned.
+func (f Format) ProtoTypeName() string {
+	if f.kind == formatKindProto {
+		return f.messageName
+	}
+	return ""
+}
+
+// ProtoListTypeName returns the full name of the message type, if the
+// Format describes payloads containing a list of messages. Otherwise, the
+// empty string is returned.
+func (f Format) ProtoListTypeName() string {
+	if f.kind == formatKindProtoList {
+		return f.messageName
+	}
+	return ""
+}
+
+// ToBuilder converts the Format to a bonanza.model.format.Format message
+// under construction.
+func (f Format) ToBuilder() *model_format_pb.FormatBuilder {
+	b := &model_format_pb.FormatBuilder{}
+	switch f.kind {
+	case formatKindRaw:
+		b.SetRaw((&wellknown.EmptyBuilder{}).Build())
+	case formatKindProto:
+		b.SetProtoTypeName(f.messageName)
+	case formatKindProtoList:
+		b.SetProtoListTypeName(f.messageName)
+	}
+	return b
+}
+
+// ToPath converts the Format to a set of pathname components. This
+// corresponds to the paths accepted by tools like bonanza_browser.
+func (f Format) ToPath() ([]string, bool) {
+	switch f.kind {
+	case formatKindRaw:
+		return []string{"raw"}, true
+	case formatKindProto:
+		return []string{"proto", f.messageName}, true
+	case formatKindProtoList:
+		return []string{"proto_list", f.messageName}, true
 	default:
 		return nil, false
 	}

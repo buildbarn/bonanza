@@ -4,21 +4,22 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"encoding"
 	"fmt"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_evaluation "bonanza.build/pkg/model/evaluation"
+	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	model_evaluation_cache_pb "bonanza.build/pkg/proto/model/evaluation/cache"
-	model_format_pb "bonanza.build/pkg/proto/model/format"
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/clock"
@@ -125,22 +126,22 @@ type cacheTestComputer struct {
 
 func (*cacheTestComputer) getValue(e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata], key uint32) (uint32, bool) {
 	value := e.GetValue(
-		model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata, proto.Message](
+		model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](newTestKey(
 			&wrapperspb.UInt32Value{Value: key},
-		),
+		)),
 		uint32ValueUnmarshaler,
 	)
 	if !value.IsSet() {
 		return 0, false
 	}
-	return value.Message.(*wrapperspb.UInt32Value).Value, true
+	return value.Message.(wellknown.UInt32ValueView).GetValue(), true
 }
 
-func (c *cacheTestComputer) ComputeValue(ctx context.Context, key model_core.Message[proto.Message, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata], error) {
-	if _, ok := key.Message.(*wrapperspb.StringValue); ok {
+func (c *cacheTestComputer) ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata], error) {
+	if _, ok := decodeTestKey(key).(*wrapperspb.StringValue); ok {
 		v, ok := c.getValue(e, c.root)
 		if !ok {
-			return model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
+			return model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
 		}
 		c.lock.Lock()
 		c.rootValue = v
@@ -150,7 +151,7 @@ func (c *cacheTestComputer) ComputeValue(ctx context.Context, key model_core.Mes
 		), nil
 	}
 
-	n := key.Message.(*wrapperspb.UInt32Value).Value
+	n := decodeTestKey(key).(*wrapperspb.UInt32Value).Value
 	c.lock.Lock()
 	c.evaluations[n]++
 	c.lock.Unlock()
@@ -159,18 +160,18 @@ func (c *cacheTestComputer) ComputeValue(ctx context.Context, key model_core.Mes
 		return c.getValue(e, dependency)
 	})
 	if !ok {
-		return model_core.PatchedMessage[encoding.BinaryMarshaler, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
+		return model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
 	}
 	return protoValue(
 		&wrapperspb.UInt32Value{Value: v},
 	), nil
 }
 
-func (*cacheTestComputer) ComputeObject(keyFormat *model_format_pb.Format, value model_core.TopLevelMessage[[]byte, object.LocalReference]) (any, error) {
+func (*cacheTestComputer) ComputeObject(keyFormat model_format.Format, value model_core.TopLevelMessage[[]byte, object.LocalReference]) (any, error) {
 	panic("values do not have objects")
 }
 
-func (*cacheTestComputer) IsLookup(keyFormat *model_format_pb.Format) bool {
+func (*cacheTestComputer) IsLookup(keyFormat model_format.Format) bool {
 	return false
 }
 
@@ -179,9 +180,9 @@ func (*cacheTestComputer) IsLookup(keyFormat *model_format_pb.Format) bool {
 type cacheTestHarness struct {
 	storage                   *cacheTestStorage
 	clock                     *cacheTestClock
-	evaluationReader          model_parser.MessageObjectReader[object.LocalReference, *model_evaluation_pb.Evaluation]
-	lookupResultReader        model_parser.MessageObjectReader[object.LocalReference, *model_evaluation_cache_pb.LookupResult]
-	keysReader                model_parser.MessageObjectReader[object.LocalReference, []*model_evaluation_pb.Keys]
+	evaluationReader          model_parser.MessageObjectReader[object.LocalReference, model_evaluation_pb.EvaluationView]
+	lookupResultReader        model_parser.MessageObjectReader[object.LocalReference, model_evaluation_cache_pb.LookupResultView]
+	keysReader                model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_evaluation_pb.KeysView]]
 	cacheDeterministicEncoder model_encoding.DeterministicBinaryEncoder
 	cacheKeyedEncoder         model_encoding.KeyedBinaryEncoder
 	builds                    int
@@ -209,21 +210,21 @@ func newCacheTestHarness(t *testing.T) *cacheTestHarness {
 			storage,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](cacheDeterministicEncoder),
-				model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_pb.Evaluation](),
+				model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_pb.EvaluationView](),
 			),
 		),
 		lookupResultReader: model_parser.NewParsedObjectReader(
 			storage,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](cacheKeyedEncoder),
-				model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_cache_pb.LookupResult](),
+				model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_cache_pb.LookupResultView](),
 			),
 		),
 		keysReader: model_parser.NewParsedObjectReader(
 			storage,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](cacheDeterministicEncoder),
-				model_parser.NewProtoListObjectParser[object.LocalReference, model_evaluation_pb.Keys](),
+				model_parser.NewProtoListObjectParser[object.LocalReference, model_evaluation_pb.KeysView](),
 			),
 		),
 		cacheDeterministicEncoder: cacheDeterministicEncoder,
@@ -231,9 +232,9 @@ func newCacheTestHarness(t *testing.T) *cacheTestHarness {
 	}
 }
 
-func cacheTestKey(n uint32) model_core.TopLevelMessage[*model_core_pb.TopLevelAny, object.LocalReference] {
+func cacheTestKey(n uint32) model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference] {
 	return util.Must(
-		model_core.MarshalTopLevelAny(
+		marshalTestTopLevelAny(
 			model_core.NewSimpleTopLevelMessage[object.LocalReference, proto.Message](
 				&wrapperspb.UInt32Value{Value: n},
 			),
@@ -243,7 +244,7 @@ func cacheTestKey(n uint32) model_core.TopLevelMessage[*model_core_pb.TopLevelAn
 
 func cacheTestValue(n uint32) model_core.TopLevelMessage[[]byte, object.LocalReference] {
 	return model_core.NewSimpleTopLevelMessage[object.LocalReference](
-		util.Must(proto.Marshal(&wrapperspb.UInt32Value{Value: n})),
+		marshalTestMessage(&wrapperspb.UInt32Value{Value: n}),
 	)
 }
 
@@ -291,7 +292,7 @@ func (h *cacheTestHarness) build(
 	h.builds++
 	probeKeyState, err := recursiveComputer.GetOrCreateKeyState(
 		util.Must(
-			model_core.MarshalTopLevelAny(
+			marshalTestTopLevelAny(
 				model_core.NewSimpleTopLevelMessage[object.LocalReference, proto.Message](
 					&wrapperspb.StringValue{Value: fmt.Sprintf("probe-%d", h.builds)},
 				),
@@ -616,7 +617,7 @@ func TestRecursiveComputerConcurrentUploadAndGetEvaluations(t *testing.T) {
 
 	probeKeyState, err := recursiveComputer.GetOrCreateKeyState(
 		util.Must(
-			model_core.MarshalTopLevelAny(
+			marshalTestTopLevelAny(
 				model_core.NewSimpleTopLevelMessage[object.LocalReference, proto.Message](
 					&wrapperspb.StringValue{Value: "probe"},
 				),

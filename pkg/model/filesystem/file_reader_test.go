@@ -3,6 +3,7 @@ package filesystem_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
@@ -17,7 +18,6 @@ import (
 	"golang.org/x/sync/semaphore"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/types/known/emptypb"
 
 	"go.uber.org/mock/gomock"
 )
@@ -47,15 +47,14 @@ func TestFileReader(t *testing.T) {
 		_, err := fileReader.FileReadAll(
 			ctx,
 			util.Must(
-				model_filesystem.NewFileContentsEntryFromProto(
+				model_filesystem.NewFileContentsEntry(
 					model_core.NewMessage(
-						model_filesystem_pb.FileContents_builder{
-							ChunkReference: model_core_pb.DecodableReference_builder{
-								Reference:          model_core_pb.Reference_builder{Index: 1}.Build(),
-								DecodingParameters: []byte{0x15, 0x0d, 0x94, 0xec, 0x02, 0xee, 0x19, 0xbd},
-							}.Build(),
-							TotalSizeBytes: 1337,
-						}.Build(),
+						model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).
+							SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+								SetReference((&model_core_pb.ReferenceBuilder{}).
+									SetIndex(0).Build()).
+								SetDecodingParameters([]byte{0x15, 0x0d, 0x94, 0xec, 0x02, 0xee, 0x19, 0xbd}).Build()).
+							SetTotalSizeBytes(1337)),
 						object.OutgoingReferencesList[object.LocalReference]{
 							object.MustNewSHA256V1LocalReference("629db2c2c2a8ae9445ffed22cbf2f3b5a89d7062a7eb4cbdf369217b10e99838", 1337, 0, 0, 0),
 						},
@@ -86,15 +85,14 @@ func TestFileReader(t *testing.T) {
 		_, err := fileReader.FileReadAll(
 			ctx,
 			util.Must(
-				model_filesystem.NewFileContentsEntryFromProto(
+				model_filesystem.NewFileContentsEntry(
 					model_core.NewMessage(
-						model_filesystem_pb.FileContents_builder{
-							ChunkReference: model_core_pb.DecodableReference_builder{
-								Reference:          model_core_pb.Reference_builder{Index: 1}.Build(),
-								DecodingParameters: []byte{0x8e, 0x4f, 0xe8, 0x3a, 0x40, 0xc3, 0xd6, 0x14},
-							}.Build(),
-							TotalSizeBytes: 100,
-						}.Build(),
+						model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).
+							SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+								SetReference((&model_core_pb.ReferenceBuilder{}).
+									SetIndex(0).Build()).
+								SetDecodingParameters([]byte{0x8e, 0x4f, 0xe8, 0x3a, 0x40, 0xc3, 0xd6, 0x14}).Build()).
+							SetTotalSizeBytes(100)),
 						object.OutgoingReferencesList[object.LocalReference]{
 							object.MustNewSHA256V1LocalReference("2b6082b00a6f0bfc5f766b1a94dcb7f1597d0e101ac45ad4500f1e7afa8c2b2c", 100, 0, 0, 0),
 						},
@@ -120,15 +118,14 @@ func TestFileReader(t *testing.T) {
 		data, err := fileReader.FileReadAll(
 			ctx,
 			util.Must(
-				model_filesystem.NewFileContentsEntryFromProto(
+				model_filesystem.NewFileContentsEntry(
 					model_core.NewMessage(
-						model_filesystem_pb.FileContents_builder{
-							ChunkReference: model_core_pb.DecodableReference_builder{
-								Reference:          model_core_pb.Reference_builder{Index: 1}.Build(),
-								DecodingParameters: []byte{0xd3, 0x87, 0xbe, 0x10, 0x4d, 0x70, 0x1d, 0x76},
-							}.Build(),
-							TotalSizeBytes: 11,
-						}.Build(),
+						model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).
+							SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+								SetReference((&model_core_pb.ReferenceBuilder{}).
+									SetIndex(0).Build()).
+								SetDecodingParameters([]byte{0xd3, 0x87, 0xbe, 0x10, 0x4d, 0x70, 0x1d, 0x76}).Build()).
+							SetTotalSizeBytes(11)),
 						object.OutgoingReferencesList[object.LocalReference]{
 							object.MustNewSHA256V1LocalReference("820a668d28c9d9180aee73b05cdc29241aa7693da205826186fd9c6f01de9c4c", 20, 0, 0, 0),
 						},
@@ -155,17 +152,15 @@ func TestFileReader(t *testing.T) {
 		_, err := fileReader.FileReadAll(
 			ctx,
 			util.Must(
-				model_filesystem.NewFileContentsEntryFromProto(
+				model_filesystem.NewFileContentsEntry(
 					model_core.NewMessage(
-						model_filesystem_pb.FileContents_builder{
-							List: model_filesystem_pb.FileContents_List_builder{
-								Reference: model_core_pb.DecodableReference_builder{
-									Reference:          model_core_pb.Reference_builder{Index: 1}.Build(),
-									DecodingParameters: []byte{0x8c, 0xf5, 0x2b, 0x6e, 0x9b, 0xaf, 0xa7, 0x86},
-								}.Build(),
-							}.Build(),
-							TotalSizeBytes: 2000,
-						}.Build(),
+						model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).
+							SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
+								SetReference((&model_core_pb.DecodableReferenceBuilder{}).
+									SetReference((&model_core_pb.ReferenceBuilder{}).
+										SetIndex(0).Build()).
+									SetDecodingParameters([]byte{0x8c, 0xf5, 0x2b, 0x6e, 0x9b, 0xaf, 0xa7, 0x86}).Build()).Build()).
+							SetTotalSizeBytes(2000)),
 						object.OutgoingReferencesList[object.LocalReference]{
 							object.MustNewSHA256V1LocalReference("c7b9eaba808f3583711c385e0cf959b11e78a6e076bbe3b292e4e118aca4c2e0", 2000, 1, 2, 0),
 						},
@@ -192,38 +187,37 @@ func TestFileReaderFileSeek(t *testing.T) {
 	)
 
 	// Helpers for constructing FileContents messages.
-	newChunk := func(sizeBytes uint64) *model_filesystem_pb.FileContents {
-		return model_filesystem_pb.FileContents_builder{
-			ChunkReference: model_core_pb.DecodableReference_builder{
-				Reference: model_core_pb.Reference_builder{Index: 1}.Build(),
-			}.Build(),
-			TotalSizeBytes: sizeBytes,
-		}.Build()
+	newChunk := func(sizeBytes uint64) *model_filesystem_pb.FileContentsBuilder {
+		return (&model_filesystem_pb.FileContentsBuilder{}).
+			SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+				SetReference((&model_core_pb.ReferenceBuilder{}).
+					SetIndex(0).Build()).Build()).
+			SetTotalSizeBytes(sizeBytes)
 	}
-	newHole := func(sizeBytes uint64) *model_filesystem_pb.FileContents {
-		return model_filesystem_pb.FileContents_builder{
-			Hole:           &emptypb.Empty{},
-			TotalSizeBytes: sizeBytes,
-		}.Build()
+	newHole := func(sizeBytes uint64) *model_filesystem_pb.FileContentsBuilder {
+		return (&model_filesystem_pb.FileContentsBuilder{}).
+			SetHole((&wellknown.EmptyBuilder{}).Build()).
+			SetTotalSizeBytes(sizeBytes)
 	}
-	newList := func(sizeBytes uint64, index uint32, sparse bool) *model_filesystem_pb.FileContents {
-		return model_filesystem_pb.FileContents_builder{
-			List: model_filesystem_pb.FileContents_List_builder{
-				Reference: model_core_pb.DecodableReference_builder{
-					Reference: model_core_pb.Reference_builder{Index: index}.Build(),
-				}.Build(),
-				Sparse: sparse,
-			}.Build(),
-			TotalSizeBytes: sizeBytes,
-		}.Build()
+	newList := func(sizeBytes uint64, index uint32, sparse bool) *model_filesystem_pb.FileContentsBuilder {
+		return (&model_filesystem_pb.FileContentsBuilder{}).
+			SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
+				SetReference((&model_core_pb.DecodableReferenceBuilder{}).
+					SetReference((&model_core_pb.ReferenceBuilder{}).
+						SetIndex(index).Build()).Build()).
+				SetSparse(sparse).Build()).
+			SetTotalSizeBytes(sizeBytes)
 	}
 	chunkReference := object.MustNewSHA256V1LocalReference("8e2c2ef4fd0f1d5e1bd7ad5d65c4f6e2a6c3a3e9b4f4e9d2b5f0e1f7a3c2d1b0", 10, 0, 0, 0)
 	sparseListReference := object.MustNewSHA256V1LocalReference("1b5d7c8a3e2f4d6b9a0c1e3f5d7b9a2c4e6f8a0b2d4f6a8c0e2a4c6e8a0c2e4f", 200, 1, 3, 0)
 	nonSparseListReference := object.MustNewSHA256V1LocalReference("7f3e1d9b5c2a8e4f6d0b3a9c7e5f1d2b8a4c6e0f9d3b7a5c1e8f2d6b4a0c9e3f", 200, 1, 2, 0)
 	nestedSparseListReference := object.MustNewSHA256V1LocalReference("c4a2e8f6d1b3a9c5e7f0d2b4a6c8e1f3d5b7a9c0e2f4d6b8a1c3e5f7d9b0a2c4", 200, 1, 1, 0)
-	newEntry := func(fileContents *model_filesystem_pb.FileContents, reference object.LocalReference) model_filesystem.FileContentsEntry[object.LocalReference] {
-		return util.Must(model_filesystem.NewFileContentsEntryFromProto(
-			model_core.NewMessage(fileContents, object.OutgoingReferencesList[object.LocalReference]{reference}),
+	newEntry := func(fileContents *model_filesystem_pb.FileContentsBuilder, reference object.LocalReference) model_filesystem.FileContentsEntry[object.LocalReference] {
+		return util.Must(model_filesystem.NewFileContentsEntry(
+			model_core.NewMessage(
+				model_core.MustBuildView[model_filesystem_pb.FileContentsView](fileContents),
+				object.OutgoingReferencesList[object.LocalReference]{reference},
+			),
 		))
 	}
 	newDecodable := func(reference object.LocalReference) model_core.Decodable[object.LocalReference] {
@@ -239,16 +233,15 @@ func TestFileReaderFileSeek(t *testing.T) {
 	//     [70, 100)  File contents list containing:
 	//                [70, 75)   Chunk
 	//                [75, 100)  Hole
-	sparseFile := newEntry(newList(100, 1, true), sparseListReference)
-	sparseList := util.Must(model_filesystem.NewFileContentsListFromProto(
+	sparseFile := newEntry(newList(100, 0, true), sparseListReference)
+	sparseList := util.Must(model_filesystem.NewFileContentsList(
 		model_core.NewMessage(
-			[]*model_filesystem_pb.FileContents{
-				newChunk(10),
+			model_core.MustBuildRepeated[model_filesystem_pb.FileContentsView](newChunk(10),
 				newHole(20),
 				newChunk(10),
-				newList(30, 2, false),
-				newList(30, 3, true),
-			},
+				newList(30, 1, false),
+				newList(30, 2, true),
+			),
 			object.OutgoingReferencesList[object.LocalReference]{
 				chunkReference,
 				nonSparseListReference,
@@ -256,12 +249,11 @@ func TestFileReaderFileSeek(t *testing.T) {
 			},
 		),
 	))
-	nestedSparseList := util.Must(model_filesystem.NewFileContentsListFromProto(
+	nestedSparseList := util.Must(model_filesystem.NewFileContentsList(
 		model_core.NewMessage(
-			[]*model_filesystem_pb.FileContents{
-				newChunk(5),
+			model_core.MustBuildRepeated[model_filesystem_pb.FileContentsView](newChunk(5),
 				newHole(25),
-			},
+			),
 			object.OutgoingReferencesList[object.LocalReference]{
 				chunkReference,
 			},
@@ -321,8 +313,10 @@ func TestFileReaderFileSeek(t *testing.T) {
 	t.Run("Hole", func(t *testing.T) {
 		// Files consisting entirely of a hole don't have any
 		// data.
-		file := util.Must(model_filesystem.NewFileContentsEntryFromProto(
-			model_core.NewSimpleMessage[object.LocalReference](newHole(10)),
+		file := util.Must(model_filesystem.NewFileContentsEntry(
+			model_core.NewSimpleMessage[object.LocalReference](
+				model_core.MustBuildView[model_filesystem_pb.FileContentsView](newHole(10)),
+			),
 		))
 
 		offsetBytes, err := fileReader.FileSeek(ctx, file, 3, filesystem.Data)
@@ -337,7 +331,7 @@ func TestFileReaderFileSeek(t *testing.T) {
 	t.Run("NonSparseList", func(t *testing.T) {
 		// Lists that are not sparse don't need to be read, as
 		// they consist entirely of data.
-		file := newEntry(newList(30, 1, false), nonSparseListReference)
+		file := newEntry(newList(30, 0, false), nonSparseListReference)
 
 		offsetBytes, err := fileReader.FileSeek(ctx, file, 12, filesystem.Data)
 		require.NoError(t, err)

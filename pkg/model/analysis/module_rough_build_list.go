@@ -9,6 +9,7 @@ import (
 
 	"bonanza.build/pkg/dotbazel"
 	"bonanza.build/pkg/ds"
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -162,13 +163,21 @@ func (q *moduleDiscoveryQueue) pop() (moduleToCheck, bool) {
 	return module, true
 }
 
+// roughBuildListEntry is an entry in the rough build list, containing
+// a module whose MODULE.bazel file was obtained from a registry.
+type roughBuildListEntry struct {
+	name        string
+	version     string
+	registryURL string
+}
+
 type roughBuildList struct {
-	ds.Slice[*model_analysis_pb.BuildListModule]
+	ds.Slice[roughBuildListEntry]
 }
 
 func (l roughBuildList) Less(i, j int) bool {
 	ei, ej := l.Slice[i], l.Slice[j]
-	if ni, nj := ei.GetName(), ej.GetName(); ni < nj {
+	if ni, nj := ei.name, ej.name; ni < nj {
 		return true
 	} else if ni > nj {
 		return false
@@ -176,12 +185,12 @@ func (l roughBuildList) Less(i, j int) bool {
 
 	// Compare by version, falling back to string comparison if
 	// their canonical values are the same.
-	if cmp := util.Must(label.NewModuleVersion(ei.GetDefinition().GetVersion())).Compare(util.Must(label.NewModuleVersion(ej.GetDefinition().GetVersion()))); cmp < 0 {
+	if cmp := util.Must(label.NewModuleVersion(ei.version)).Compare(util.Must(label.NewModuleVersion(ej.version))); cmp < 0 {
 		return true
 	} else if cmp > 0 {
 		return false
 	}
-	return ei.GetDefinition().GetVersion() < ej.GetDefinition().GetVersion()
+	return ei.version < ej.version
 }
 
 // OverrideVersions is a list of module versions that was provided to
@@ -205,9 +214,9 @@ func (ov OverrideVersions) LookupNearestVersion(version *label.ModuleVersion) (l
 	return ov[index], nil
 }
 
-func parseOverridesList(overridesList []*model_analysis_pb.OverridesListModule) (map[label.Module]OverrideVersions, error) {
-	modules := make(map[label.Module]OverrideVersions, len(overridesList))
-	for _, module := range overridesList {
+func parseOverridesList(overridesList protorecord.Repeated[model_analysis_pb.OverridesListModuleView]) (map[label.Module]OverrideVersions, error) {
+	modules := make(map[label.Module]OverrideVersions, overridesList.Len())
+	for module := range overridesList.Values() {
 		moduleNameStr := module.GetName()
 		moduleName, err := label.NewModule(moduleNameStr)
 		if err != nil {
@@ -257,11 +266,11 @@ func resolveModuleToCheck(modulesWithOverrides map[label.Module]OverrideVersions
 	return dependency, nil
 }
 
-func (baseComputer[TReference, TMetadata]) ComputeModuleRoughBuildListValue(ctx context.Context, key *model_analysis_pb.ModuleRoughBuildList_Key, e ModuleRoughBuildListEnvironment[TReference, TMetadata]) (PatchedModuleRoughBuildListValue[TMetadata], error) {
-	rootModuleValue := e.GetRootModuleValue(&model_analysis_pb.RootModule_Key{})
-	modulesWithOverridesValue := e.GetModulesWithOverridesValue(&model_analysis_pb.ModulesWithOverrides_Key{})
-	registryURLsValue := e.GetModuleRegistryUrlsValue(&model_analysis_pb.ModuleRegistryUrls_Key{})
-	fileReader, gotFileReader := e.GetFileAccessParametersObject(&model_analysis_pb.FileAccessParameters_Key{})
+func (baseComputer[TReference, TMetadata]) ComputeModuleRoughBuildListValue(ctx context.Context, key model_analysis_pb.ModuleRoughBuildList_KeyView, e ModuleRoughBuildListEnvironment[TReference, TMetadata]) (PatchedModuleRoughBuildListValue[TMetadata], error) {
+	rootModuleValue := e.GetRootModuleValue(&model_analysis_pb.RootModule_KeyBuilder{})
+	modulesWithOverridesValue := e.GetModulesWithOverridesValue(&model_analysis_pb.ModulesWithOverrides_KeyBuilder{})
+	registryURLsValue := e.GetModuleRegistryUrlsValue(&model_analysis_pb.ModuleRegistryUrls_KeyBuilder{})
+	fileReader, gotFileReader := e.GetFileAccessParametersObject(&model_analysis_pb.FileAccessParameters_KeyBuilder{})
 	if !rootModuleValue.IsSet() || !modulesWithOverridesValue.IsSet() || !registryURLsValue.IsSet() || !gotFileReader {
 		return PatchedModuleRoughBuildListValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -297,8 +306,8 @@ ProcessModule:
 		if !ok {
 			break
 		}
-		var moduleFileContents model_core.Message[*model_filesystem_pb.FileContents, TReference]
-		var buildListEntry *model_analysis_pb.BuildListModule
+		var moduleFileContents model_core.Message[model_filesystem_pb.FileContentsView, TReference]
+		var buildListEntry *roughBuildListEntry
 		if versions, ok := modulesWithOverrides[module.name]; ok {
 			// An override for the module exists. This means
 			// that we can access its sources directly and
@@ -309,9 +318,8 @@ ProcessModule:
 			} else {
 				moduleInstance = module.name.ToModuleInstance(nil)
 			}
-			moduleFileContentsValue := e.GetModuleDotBazelContentsValue(model_analysis_pb.ModuleDotBazelContents_Key_builder{
-				ModuleInstance: moduleInstance.String(),
-			}.Build())
+			moduleFileContentsValue := e.GetModuleDotBazelContentsValue((&model_analysis_pb.ModuleDotBazelContents_KeyBuilder{}).
+				SetModuleInstance(moduleInstance.String()))
 			if !moduleFileContentsValue.IsSet() {
 				missingDependencies = true
 				continue ProcessModule
@@ -329,27 +337,22 @@ ProcessModule:
 					return PatchedModuleRoughBuildListValue[TMetadata]{}, fmt.Errorf("failed to construct URL for module %s with version %s in registry %#v: %w", module.name, module.version, registryURL, err)
 				}
 				httpFileContents := e.GetHTTPFileContentsValue(
-					model_analysis_pb.HttpFileContents_Key_builder{
-						FetchOptions: model_analysis_pb.HttpFetchOptions_builder{
-							Target: model_fetch_pb.Target_builder{
-								Urls: []string{moduleFileURL},
-							}.Build(),
-						}.Build(),
-					}.Build(),
+					(&model_analysis_pb.HttpFileContents_KeyBuilder{}).
+						SetFetchOptions((&model_analysis_pb.HttpFetchOptionsBuilder{}).
+							SetTarget((&model_fetch_pb.TargetBuilder{}).
+								AddUrls(moduleFileURL).Build()).Build()),
 				)
 				if !httpFileContents.IsSet() {
 					missingDependencies = true
 					continue ProcessModule
 				}
-				if exists := httpFileContents.Message.GetExists(); exists != nil {
-					moduleFileContents = model_core.Nested(httpFileContents, exists.GetContents())
-					bd := model_analysis_pb.BuildListModule_Definition_builder{
-						Version:     module.version.String(),
-						RegistryUrl: registryURL,
-					}.Build()
-					buildListEntry = &model_analysis_pb.BuildListModule{}
-					buildListEntry.SetName(module.name.String())
-					buildListEntry.SetDefinition(bd)
+				if httpFileContents.Message.GetExists().IsSet() {
+					moduleFileContents = model_core.Nested(httpFileContents, httpFileContents.Message.GetExists().GetContents())
+					buildListEntry = &roughBuildListEntry{
+						name:        module.name.String(),
+						version:     module.version.String(),
+						registryURL: registryURL,
+					}
 					goto GotModuleFileContents
 				}
 			}
@@ -359,7 +362,7 @@ ProcessModule:
 	GotModuleFileContents:
 		// Load the contents of MODULE.bazel and extract all
 		// calls to bazel_dep().
-		moduleFileContentsEntry, err := model_filesystem.NewFileContentsEntryFromProto(
+		moduleFileContentsEntry, err := model_filesystem.NewFileContentsEntry(
 			moduleFileContents,
 		)
 		if err != nil {
@@ -389,7 +392,7 @@ ProcessModule:
 		}
 
 		if buildListEntry != nil {
-			buildList.Slice = append(buildList.Slice, buildListEntry)
+			buildList.Slice = append(buildList.Slice, *buildListEntry)
 		}
 
 		for _, dep := range handler.dependencies {
@@ -410,7 +413,17 @@ ProcessModule:
 	}
 
 	sort.Sort(buildList)
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.ModuleRoughBuildList_Value_builder{
-		BuildList: buildList.Slice,
-	}.Build()), nil
+	value := &model_analysis_pb.ModuleRoughBuildList_ValueBuilder{}
+	for _, entry := range buildList.Slice {
+		value.AddBuildList(
+			(&model_analysis_pb.BuildListModuleBuilder{}).
+				SetName(entry.name).
+				SetDefinition(
+					(&model_analysis_pb.BuildListModule_DefinitionBuilder{}).
+						SetVersion(entry.version).
+						SetRegistryUrl(entry.registryURL).Build(),
+				).Build(),
+		)
+	}
+	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
 }

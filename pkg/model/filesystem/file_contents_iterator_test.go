@@ -24,14 +24,13 @@ func TestFileContentsIterator(t *testing.T) {
 		// any FileContentsLists.
 		iterator := model_filesystem.NewFileContentsIterator(
 			util.Must(
-				model_filesystem.NewFileContentsEntryFromProto(
+				model_filesystem.NewFileContentsEntry(
 					model_core.NewMessage(
-						model_filesystem_pb.FileContents_builder{
-							ChunkReference: model_core_pb.DecodableReference_builder{
-								Reference: model_core_pb.Reference_builder{Index: 1}.Build(),
-							}.Build(),
-							TotalSizeBytes: 21,
-						}.Build(),
+						model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).
+							SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+								SetReference((&model_core_pb.ReferenceBuilder{}).
+									SetIndex(0).Build()).Build()).
+							SetTotalSizeBytes(21)),
 						object.OutgoingReferencesList[object.LocalReference]{
 							object.MustNewSHA256V1LocalReference("d10d524d6144f4b0b0ffed862d43c19181b133bb149a560b2f86e3dc10f155b0", 21, 0, 0, 0),
 						},
@@ -55,16 +54,14 @@ func TestFileContentsIterator(t *testing.T) {
 		// the first chunk contained in the file.
 		iterator := model_filesystem.NewFileContentsIterator(
 			util.Must(
-				model_filesystem.NewFileContentsEntryFromProto(
+				model_filesystem.NewFileContentsEntry(
 					model_core.NewMessage(
-						model_filesystem_pb.FileContents_builder{
-							List: model_filesystem_pb.FileContents_List_builder{
-								Reference: model_core_pb.DecodableReference_builder{
-									Reference: model_core_pb.Reference_builder{Index: 1}.Build(),
-								}.Build(),
-							}.Build(),
-							TotalSizeBytes: 593838,
-						}.Build(),
+						model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).
+							SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
+								SetReference((&model_core_pb.DecodableReferenceBuilder{}).
+									SetReference((&model_core_pb.ReferenceBuilder{}).
+										SetIndex(0).Build()).Build()).Build()).
+							SetTotalSizeBytes(593838)),
 						object.OutgoingReferencesList[object.LocalReference]{
 							object.MustNewSHA256V1LocalReference("d10d524d6144f4b0b0ffed862d43c19181b133bb149a560b2f86e3dc10f155b0", 200, 2, 4, 250),
 						},
@@ -81,42 +78,33 @@ func TestFileContentsIterator(t *testing.T) {
 
 		require.NoError(t, iterator.PushFileContentsList(
 			util.Must(
-				model_filesystem.NewFileContentsListFromProto(
+				model_filesystem.NewFileContentsList(
 					model_core.NewMessage(
-						[]*model_filesystem_pb.FileContents{
-							model_filesystem_pb.FileContents_builder{
-								List: model_filesystem_pb.FileContents_List_builder{
-									Reference: model_core_pb.DecodableReference_builder{
-										Reference: model_core_pb.Reference_builder{Index: 1}.Build(),
-									}.Build(),
-								}.Build(),
-								TotalSizeBytes: 200322,
-							}.Build(),
-							model_filesystem_pb.FileContents_builder{
-								List: model_filesystem_pb.FileContents_List_builder{
-									Reference: model_core_pb.DecodableReference_builder{
-										Reference: model_core_pb.Reference_builder{Index: 4}.Build(),
-									}.Build(),
-								}.Build(),
-								TotalSizeBytes: 129020,
-							}.Build(),
-							model_filesystem_pb.FileContents_builder{
-								List: model_filesystem_pb.FileContents_List_builder{
-									Reference: model_core_pb.DecodableReference_builder{
-										Reference: model_core_pb.Reference_builder{Index: 3}.Build(),
-									}.Build(),
-								}.Build(),
-								TotalSizeBytes: 128107,
-							}.Build(),
-							model_filesystem_pb.FileContents_builder{
-								List: model_filesystem_pb.FileContents_List_builder{
-									Reference: model_core_pb.DecodableReference_builder{
-										Reference: model_core_pb.Reference_builder{Index: 2}.Build(),
-									}.Build(),
-								}.Build(),
-								TotalSizeBytes: 136389,
-							}.Build(),
-						},
+						model_core.MustBuildRepeated[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).
+							SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
+								SetReference((&model_core_pb.DecodableReferenceBuilder{}).
+									SetReference((&model_core_pb.ReferenceBuilder{}).
+										SetIndex(0).Build()).Build()).Build()).
+							SetTotalSizeBytes(200322),
+							(&model_filesystem_pb.FileContentsBuilder{}).
+								SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
+									SetReference((&model_core_pb.DecodableReferenceBuilder{}).
+										SetReference((&model_core_pb.ReferenceBuilder{}).
+											SetIndex(3).Build()).Build()).Build()).
+								SetTotalSizeBytes(129020),
+							(&model_filesystem_pb.FileContentsBuilder{}).
+								SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
+									SetReference((&model_core_pb.DecodableReferenceBuilder{}).
+										SetReference((&model_core_pb.ReferenceBuilder{}).
+											SetIndex(2).Build()).Build()).Build()).
+								SetTotalSizeBytes(128107),
+							(&model_filesystem_pb.FileContentsBuilder{}).
+								SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
+									SetReference((&model_core_pb.DecodableReferenceBuilder{}).
+										SetReference((&model_core_pb.ReferenceBuilder{}).
+											SetIndex(1).Build()).Build()).Build()).
+								SetTotalSizeBytes(136389),
+						),
 						object.OutgoingReferencesList[object.LocalReference]{
 							object.MustNewSHA256V1LocalReference("519306c1f517f34986b2ec1e74fd425bc39ac3742f68904d849079ae39b64bac", 200, 1, 4, 0),
 							object.MustNewSHA256V1LocalReference("c3288468acfaa31cc7da1ba8bdc25977e556f671a75cc73a54e855188ca18f2b", 200, 1, 4, 0),
@@ -135,34 +123,29 @@ func TestFileContentsIterator(t *testing.T) {
 
 		require.NoError(t, iterator.PushFileContentsList(
 			util.Must(
-				model_filesystem.NewFileContentsListFromProto(
+				model_filesystem.NewFileContentsList(
 					model_core.NewMessage(
-						[]*model_filesystem_pb.FileContents{
-							model_filesystem_pb.FileContents_builder{
-								ChunkReference: model_core_pb.DecodableReference_builder{
-									Reference: model_core_pb.Reference_builder{Index: 2}.Build(),
-								}.Build(),
-								TotalSizeBytes: 31037,
-							}.Build(),
-							model_filesystem_pb.FileContents_builder{
-								ChunkReference: model_core_pb.DecodableReference_builder{
-									Reference: model_core_pb.Reference_builder{Index: 3}.Build(),
-								}.Build(),
-								TotalSizeBytes: 33244,
-							}.Build(),
-							model_filesystem_pb.FileContents_builder{
-								ChunkReference: model_core_pb.DecodableReference_builder{
-									Reference: model_core_pb.Reference_builder{Index: 1}.Build(),
-								}.Build(),
-								TotalSizeBytes: 30762,
-							}.Build(),
-							model_filesystem_pb.FileContents_builder{
-								ChunkReference: model_core_pb.DecodableReference_builder{
-									Reference: model_core_pb.Reference_builder{Index: 4}.Build(),
-								}.Build(),
-								TotalSizeBytes: 33977,
-							}.Build(),
-						},
+						model_core.MustBuildRepeated[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).
+							SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+								SetReference((&model_core_pb.ReferenceBuilder{}).
+									SetIndex(1).Build()).Build()).
+							SetTotalSizeBytes(31037),
+							(&model_filesystem_pb.FileContentsBuilder{}).
+								SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+									SetReference((&model_core_pb.ReferenceBuilder{}).
+										SetIndex(2).Build()).Build()).
+								SetTotalSizeBytes(33244),
+							(&model_filesystem_pb.FileContentsBuilder{}).
+								SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+									SetReference((&model_core_pb.ReferenceBuilder{}).
+										SetIndex(0).Build()).Build()).
+								SetTotalSizeBytes(30762),
+							(&model_filesystem_pb.FileContentsBuilder{}).
+								SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+									SetReference((&model_core_pb.ReferenceBuilder{}).
+										SetIndex(3).Build()).Build()).
+								SetTotalSizeBytes(33977),
+						),
 						object.OutgoingReferencesList[object.LocalReference]{
 							object.MustNewSHA256V1LocalReference("05ad148274f34ec28b730098f55dce0edccdec8b03afa9b0e3c45a7f894290b1", 30762, 0, 0, 0),
 							object.MustNewSHA256V1LocalReference("970438fd5db3b492cecf04d2f34a78a6f0ddd6b144632f3965c522c2e46e2574", 31037, 0, 0, 0),
@@ -196,34 +179,29 @@ func TestFileContentsIterator(t *testing.T) {
 			status.Error(codes.InvalidArgument, "Parts in the file contents list have a total size of 119583 bytes, while 128107 bytes were expected"),
 			iterator.PushFileContentsList(
 				util.Must(
-					model_filesystem.NewFileContentsListFromProto(
+					model_filesystem.NewFileContentsList(
 						model_core.NewMessage(
-							[]*model_filesystem_pb.FileContents{
-								model_filesystem_pb.FileContents_builder{
-									ChunkReference: model_core_pb.DecodableReference_builder{
-										Reference: model_core_pb.Reference_builder{Index: 4}.Build(),
-									}.Build(),
-									TotalSizeBytes: 31841,
-								}.Build(),
-								model_filesystem_pb.FileContents_builder{
-									ChunkReference: model_core_pb.DecodableReference_builder{
-										Reference: model_core_pb.Reference_builder{Index: 3}.Build(),
-									}.Build(),
-									TotalSizeBytes: 28542,
-								}.Build(),
-								model_filesystem_pb.FileContents_builder{
-									ChunkReference: model_core_pb.DecodableReference_builder{
-										Reference: model_core_pb.Reference_builder{Index: 2}.Build(),
-									}.Build(),
-									TotalSizeBytes: 22708,
-								}.Build(),
-								model_filesystem_pb.FileContents_builder{
-									ChunkReference: model_core_pb.DecodableReference_builder{
-										Reference: model_core_pb.Reference_builder{Index: 1}.Build(),
-									}.Build(),
-									TotalSizeBytes: 36492,
-								}.Build(),
-							},
+							model_core.MustBuildRepeated[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).
+								SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+									SetReference((&model_core_pb.ReferenceBuilder{}).
+										SetIndex(3).Build()).Build()).
+								SetTotalSizeBytes(31841),
+								(&model_filesystem_pb.FileContentsBuilder{}).
+									SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+										SetReference((&model_core_pb.ReferenceBuilder{}).
+											SetIndex(2).Build()).Build()).
+									SetTotalSizeBytes(28542),
+								(&model_filesystem_pb.FileContentsBuilder{}).
+									SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+										SetReference((&model_core_pb.ReferenceBuilder{}).
+											SetIndex(1).Build()).Build()).
+									SetTotalSizeBytes(22708),
+								(&model_filesystem_pb.FileContentsBuilder{}).
+									SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+										SetReference((&model_core_pb.ReferenceBuilder{}).
+											SetIndex(0).Build()).Build()).
+									SetTotalSizeBytes(36492),
+							),
 							object.OutgoingReferencesList[object.LocalReference]{
 								object.MustNewSHA256V1LocalReference("2bb05077513a3162196a872c334fd6d0ae1ce25b21ae17a57cb2be7a7bbab012", 31841, 0, 0, 0),
 								object.MustNewSHA256V1LocalReference("3fbef86ae4f2aac0aeea2f384a2429213fc4e015a8c21e5ae849487bc0ef0f66", 28542, 0, 0, 0),

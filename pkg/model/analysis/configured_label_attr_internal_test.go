@@ -3,8 +3,10 @@ package analysis
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 )
 
@@ -15,24 +17,25 @@ func TestCheckRequiredProviders(t *testing.T) {
 		pyInfo     = "@@rules_python+//python:defs.bzl%PyInfo"
 		ruleTarget = "@@main+//:rule"
 	)
-	newProviderInstances := func(providerIdentifiers ...string) []*model_starlark_pb.Struct {
-		providerInstances := make([]*model_starlark_pb.Struct, 0, len(providerIdentifiers))
+	newProviderInstances := func(providerIdentifiers ...string) protorecord.Repeated[model_starlark_pb.StructView] {
+		providerInstances := make([]model_starlark_pb.StructView, 0, len(providerIdentifiers))
 		for _, providerIdentifier := range providerIdentifiers {
-			providerInstances = append(providerInstances, model_starlark_pb.Struct_builder{
-				ProviderInstanceProperties: model_starlark_pb.Provider_InstanceProperties_builder{
-					ProviderIdentifier: providerIdentifier,
-				}.Build(),
-			}.Build())
+			providerInstances = append(providerInstances, util.Must(protorecord.Parse[model_starlark_pb.StructView](protorecord.Marshal(
+				(&model_starlark_pb.StructBuilder{}).SetProviderInstanceProperties(
+					(&model_starlark_pb.Provider_InstancePropertiesBuilder{}).SetProviderIdentifier(providerIdentifier).Build(),
+				),
+			), protorecord.UnknownLinkTableSize)))
 		}
-		return providerInstances
+		return protorecord.NewRepeatedFromSlice(providerInstances)
 	}
-	newProviderSet := func(providerIdentifiers ...string) *model_starlark_pb.ProviderSet {
-		return model_starlark_pb.ProviderSet_builder{ProviderIdentifiers: providerIdentifiers}.Build()
+	newProviderSet := func(providerIdentifiers ...string) *model_starlark_pb.ProviderSetBuilder {
+		return (&model_starlark_pb.ProviderSetBuilder{}).
+			SetProviderIdentifiers(providerIdentifiers)
 	}
 
 	t.Run("EmptySet", func(t *testing.T) {
 		// An empty set is satisfied by any target.
-		require.NoError(t, checkRequiredProviders(ruleTarget, nil, []*model_starlark_pb.ProviderSet{newProviderSet()}))
+		require.NoError(t, checkRequiredProviders(ruleTarget, protorecord.Repeated[model_starlark_pb.StructView]{}, protosToViews[model_starlark_pb.ProviderSetView]([]*model_starlark_pb.ProviderSetBuilder{newProviderSet()})))
 	})
 
 	t.Run("NoSets", func(t *testing.T) {
@@ -40,7 +43,7 @@ func TestCheckRequiredProviders(t *testing.T) {
 		// accepted.
 		require.EqualError(
 			t,
-			checkRequiredProviders(ruleTarget, newProviderInstances(ccInfo), nil),
+			checkRequiredProviders(ruleTarget, newProviderInstances(ccInfo), protorecord.Repeated[model_starlark_pb.ProviderSetView]{}),
 			"target \"@@main+//:rule\" does not have all mandatory providers of any of the sets ",
 		)
 	})
@@ -49,7 +52,7 @@ func TestCheckRequiredProviders(t *testing.T) {
 		require.NoError(t, checkRequiredProviders(
 			ruleTarget,
 			newProviderInstances(ccInfo, javaInfo, pyInfo),
-			[]*model_starlark_pb.ProviderSet{newProviderSet(ccInfo, pyInfo)},
+			protosToViews[model_starlark_pb.ProviderSetView]([]*model_starlark_pb.ProviderSetBuilder{newProviderSet(ccInfo, pyInfo)}),
 		))
 	})
 
@@ -59,7 +62,7 @@ func TestCheckRequiredProviders(t *testing.T) {
 			checkRequiredProviders(
 				ruleTarget,
 				newProviderInstances(ccInfo),
-				[]*model_starlark_pb.ProviderSet{newProviderSet(ccInfo, javaInfo, pyInfo)},
+				protosToViews[model_starlark_pb.ProviderSetView]([]*model_starlark_pb.ProviderSetBuilder{newProviderSet(ccInfo, javaInfo, pyInfo)}),
 			),
 			"target \"@@main+//:rule\" does not have all mandatory providers of any of the sets [@@rules_cc+//cc:defs.bzl%CcInfo, @@rules_java+//java:defs.bzl%JavaInfo, @@rules_python+//python:defs.bzl%PyInfo]",
 		)
@@ -70,12 +73,12 @@ func TestCheckRequiredProviders(t *testing.T) {
 		require.NoError(t, checkRequiredProviders(
 			ruleTarget,
 			newProviderInstances(javaInfo),
-			[]*model_starlark_pb.ProviderSet{newProviderSet(ccInfo), newProviderSet(javaInfo)},
+			protosToViews[model_starlark_pb.ProviderSetView]([]*model_starlark_pb.ProviderSetBuilder{newProviderSet(ccInfo), newProviderSet(javaInfo)}),
 		))
 		require.NoError(t, checkRequiredProviders(
 			ruleTarget,
 			newProviderInstances(ccInfo, javaInfo, pyInfo),
-			[]*model_starlark_pb.ProviderSet{newProviderSet(ccInfo, javaInfo), newProviderSet(ccInfo, pyInfo)},
+			protosToViews[model_starlark_pb.ProviderSetView]([]*model_starlark_pb.ProviderSetBuilder{newProviderSet(ccInfo, javaInfo), newProviderSet(ccInfo, pyInfo)}),
 		))
 	})
 
@@ -85,7 +88,7 @@ func TestCheckRequiredProviders(t *testing.T) {
 		require.NoError(t, checkRequiredProviders(
 			ruleTarget,
 			newProviderInstances(ccInfo, pyInfo),
-			[]*model_starlark_pb.ProviderSet{newProviderSet(ccInfo, javaInfo), newProviderSet(pyInfo)},
+			protosToViews[model_starlark_pb.ProviderSetView]([]*model_starlark_pb.ProviderSetBuilder{newProviderSet(ccInfo, javaInfo), newProviderSet(pyInfo)}),
 		))
 	})
 
@@ -97,7 +100,7 @@ func TestCheckRequiredProviders(t *testing.T) {
 			checkRequiredProviders(
 				ruleTarget,
 				newProviderInstances(ccInfo),
-				[]*model_starlark_pb.ProviderSet{newProviderSet(ccInfo, pyInfo)},
+				protosToViews[model_starlark_pb.ProviderSetView]([]*model_starlark_pb.ProviderSetBuilder{newProviderSet(ccInfo, pyInfo)}),
 			),
 			"target \"@@main+//:rule\" does not have all mandatory providers of any of the sets [@@rules_cc+//cc:defs.bzl%CcInfo, @@rules_python+//python:defs.bzl%PyInfo]",
 		)
@@ -109,7 +112,7 @@ func TestCheckRequiredProviders(t *testing.T) {
 			checkRequiredProviders(
 				ruleTarget,
 				newProviderInstances(pyInfo),
-				[]*model_starlark_pb.ProviderSet{newProviderSet(ccInfo), newProviderSet(javaInfo)},
+				protosToViews[model_starlark_pb.ProviderSetView]([]*model_starlark_pb.ProviderSetBuilder{newProviderSet(ccInfo), newProviderSet(javaInfo)}),
 			),
 			"target \"@@main+//:rule\" does not have all mandatory providers of any of the sets [@@rules_cc+//cc:defs.bzl%CcInfo], [@@rules_java+//java:defs.bzl%JavaInfo]",
 		)

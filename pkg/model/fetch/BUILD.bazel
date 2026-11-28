@@ -11,6 +11,8 @@ go_library(
     importpath = "bonanza.build/pkg/model/fetch",
     visibility = ["//visibility:public"],
     deps = [
+        "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/wellknown",
         "//pkg/model/core",
         "//pkg/model/encoding",
         "//pkg/model/executewithstorage",
@@ -28,6 +30,5 @@ go_library(
         "@com_github_buildbarn_bb_storage//pkg/util",
         "@org_golang_google_grpc//codes",
         "@org_golang_google_grpc//status",
-        "@org_golang_google_protobuf//proto",
     ],
 )

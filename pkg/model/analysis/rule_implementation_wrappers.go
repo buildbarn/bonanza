@@ -22,28 +22,27 @@ import (
 func getImplementationWrapper[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	e RuleImplementationWrappersEnvironment[TReference, TMetadata],
 	identifier string,
-) (model_core.Message[*model_starlark_pb.Function, TReference], error) {
+) (model_core.Message[model_starlark_pb.FunctionView, TReference], error) {
 	if identifier == "" {
 		// No wrapper function configured.
-		return model_core.Message[*model_starlark_pb.Function, TReference]{}, nil
+		return model_core.Message[model_starlark_pb.FunctionView, TReference]{}, nil
 	}
 
-	wrapperValue := e.GetCompiledBzlFileGlobalValue(model_analysis_pb.CompiledBzlFileGlobal_Key_builder{
-		Identifier: identifier,
-	}.Build())
+	wrapperValue := e.GetCompiledBzlFileGlobalValue((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).
+		SetIdentifier(identifier))
 	if !wrapperValue.IsSet() {
-		return model_core.Message[*model_starlark_pb.Function, TReference]{}, evaluation.ErrMissingDependency
+		return model_core.Message[model_starlark_pb.FunctionView, TReference]{}, evaluation.ErrMissingDependency
 	}
 
 	wrapperFunction := wrapperValue.Message.GetGlobal().GetFunction()
-	if wrapperFunction == nil {
-		return model_core.Message[*model_starlark_pb.Function, TReference]{}, errors.New("global value is not a function")
+	if !wrapperFunction.IsSet() {
+		return model_core.Message[model_starlark_pb.FunctionView, TReference]{}, errors.New("global value is not a function")
 	}
 	return model_core.Nested(wrapperValue, wrapperFunction), nil
 }
 
-func (baseComputer[TReference, TMetadata]) ComputeRuleImplementationWrappersValue(ctx context.Context, key *model_analysis_pb.RuleImplementationWrappers_Key, e RuleImplementationWrappersEnvironment[TReference, TMetadata]) (PatchedRuleImplementationWrappersValue[TMetadata], error) {
-	identifiersValue := e.GetRuleImplementationWrappersIdentifiersValue(&model_analysis_pb.RuleImplementationWrappersIdentifiers_Key{})
+func (baseComputer[TReference, TMetadata]) ComputeRuleImplementationWrappersValue(ctx context.Context, key model_analysis_pb.RuleImplementationWrappers_KeyView, e RuleImplementationWrappersEnvironment[TReference, TMetadata]) (PatchedRuleImplementationWrappersValue[TMetadata], error) {
+	identifiersValue := e.GetRuleImplementationWrappersIdentifiersValue(&model_analysis_pb.RuleImplementationWrappersIdentifiers_KeyBuilder{})
 	if !identifiersValue.IsSet() {
 		return PatchedRuleImplementationWrappersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -64,8 +63,8 @@ func (baseComputer[TReference, TMetadata]) ComputeRuleImplementationWrappersValu
 		return PatchedRuleImplementationWrappersValue[TMetadata]{}, fmt.Errorf("failed to get aspect implementation wrapper: %w", aspectErr)
 	}
 
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.RuleImplementationWrappers_Value {
-		value := &model_analysis_pb.RuleImplementationWrappers_Value{}
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.RuleImplementationWrappers_ValueBuilder {
+		value := &model_analysis_pb.RuleImplementationWrappers_ValueBuilder{}
 		if ruleImplementationWrapper.IsSet() {
 			value.SetRule(model_core.Patch(e, ruleImplementationWrapper).Merge(patcher))
 		}
@@ -79,16 +78,15 @@ func (baseComputer[TReference, TMetadata]) ComputeRuleImplementationWrappersValu
 	}), nil
 }
 
-func (baseComputer[TReference, TMetadata]) ComputeRuleImplementationWrappersIdentifiersValue(ctx context.Context, key *model_analysis_pb.RuleImplementationWrappersIdentifiers_Key, e RuleImplementationWrappersIdentifiersEnvironment[TReference, TMetadata]) (PatchedRuleImplementationWrappersIdentifiersValue[TMetadata], error) {
-	buildSpecification := e.GetBuildSpecificationValue(&model_analysis_pb.BuildSpecification_Key{})
+func (baseComputer[TReference, TMetadata]) ComputeRuleImplementationWrappersIdentifiersValue(ctx context.Context, key model_analysis_pb.RuleImplementationWrappersIdentifiers_KeyView, e RuleImplementationWrappersIdentifiersEnvironment[TReference, TMetadata]) (PatchedRuleImplementationWrappersIdentifiersValue[TMetadata], error) {
+	buildSpecification := e.GetBuildSpecificationValue(&model_analysis_pb.BuildSpecification_KeyBuilder{})
 	if !buildSpecification.IsSet() {
 		return PatchedRuleImplementationWrappersIdentifiersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.RuleImplementationWrappersIdentifiers_Value_builder{
-		RuleIdentifier:    buildSpecification.Message.GetRuleImplementationWrapperIdentifier(),
-		SubruleIdentifier: buildSpecification.Message.GetSubruleImplementationWrapperIdentifier(),
-		AspectIdentifier:  buildSpecification.Message.GetAspectImplementationWrapperIdentifier(),
-	}.Build()), nil
+	return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.RuleImplementationWrappersIdentifiers_ValueBuilder{}).
+		SetRuleIdentifier(buildSpecification.Message.GetRuleImplementationWrapperIdentifier()).
+		SetSubruleIdentifier(buildSpecification.Message.GetSubruleImplementationWrapperIdentifier()).
+		SetAspectIdentifier(buildSpecification.Message.GetAspectImplementationWrapperIdentifier())), nil
 }
 
 // defaultImplementationWrapper is used if no implementation wrapper is
@@ -103,8 +101,8 @@ var defaultImplementationWrapper = eval.NewBuiltin("default_rule_implementation_
 // decodeImplementationWrapper converts an implementation wrapper that
 // is stored in a RuleImplementationWrappers value to a Starlark value
 // that can be called.
-func decodeImplementationWrapper[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](wrapper model_core.Message[*model_starlark_pb.Function, TReference]) eval.Value {
-	if wrapper.Message == nil {
+func decodeImplementationWrapper[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](wrapper model_core.Message[model_starlark_pb.FunctionView, TReference]) eval.Value {
+	if !wrapper.Message.IsSet() {
 		return defaultImplementationWrapper
 	}
 	return model_starlark.DecodeFunction[TReference, TMetadata](wrapper)

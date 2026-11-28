@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -34,16 +35,16 @@ type ExistingRulesResolver[TReference any] interface {
 	// Unlike Bazel, targets declared by other finalizers may be
 	// returned. Looking up names in the namespace of the finalizer
 	// that is being expanded fails due to cyclic dependencies.
-	LookupExistingRule(targetName pg_label.TargetName) (model_core.Message[*model_starlark_pb.Target_Definition, TReference], error)
+	LookupExistingRule(targetName pg_label.TargetName) (model_core.Message[model_starlark_pb.Target_DefinitionView, TReference], error)
 
 	// ForEachExistingRule calls a function for each target that
 	// finalizers may observe, in alphabetical order.
-	ForEachExistingRule(yield func(targetName pg_label.TargetName, definition model_core.Message[*model_starlark_pb.Target_Definition, TReference]) error) error
+	ForEachExistingRule(yield func(targetName pg_label.TargetName, definition model_core.Message[model_starlark_pb.Target_DefinitionView, TReference]) error) error
 
 	// GetTestSuiteTestReader returns a reader for objects containing
 	// the tests of test_suite() targets, which are needed to report
 	// the value of their "tests" attribute.
-	GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, []*model_starlark_pb.TestSuite_Test]
+	GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestView]]
 }
 
 func getExistingRulesResolver[TReference any](thread *eval.Thread) (ExistingRulesResolver[TReference], error) {
@@ -101,7 +102,7 @@ func nativeExistingRules[TReference object.BasicReference, TMetadata model_core.
 	}
 
 	var existingRules [][2]eval.Value
-	if err := existingRulesResolver.ForEachExistingRule(func(targetName pg_label.TargetName, definition model_core.Message[*model_starlark_pb.Target_Definition, TReference]) error {
+	if err := existingRulesResolver.ForEachExistingRule(func(targetName pg_label.TargetName, definition model_core.Message[model_starlark_pb.Target_DefinitionView, TReference]) error {
 		existingRule, err := newExistingRule[TReference, TMetadata](thread, existingRulesResolver, targetName, definition)
 		if err != nil {
 			return fmt.Errorf("target %#v: %w", targetName.String(), err)
@@ -122,7 +123,7 @@ type existingRuleBuilder[TReference object.BasicReference, TMetadata model_core.
 	thread              *eval.Thread
 	currentPackage      pg_label.CanonicalPackage
 	options             *ValueDecodingOptions[TReference]
-	testSuiteTestReader model_parser.MessageObjectReader[TReference, []*model_starlark_pb.TestSuite_Test]
+	testSuiteTestReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestView]]
 	attrs               [][2]eval.Value
 }
 
@@ -142,7 +143,7 @@ func (b *existingRuleBuilder[TReference, TMetadata]) setValue(name string, value
 	return b.set(name, convertedValue)
 }
 
-func (b *existingRuleBuilder[TReference, TMetadata]) setValueParts(name string, valueParts model_core.Message[[]*model_starlark_pb.Select_Group, TReference], concatenationOperator syntax.Token) error {
+func (b *existingRuleBuilder[TReference, TMetadata]) setValueParts(name string, valueParts model_core.Message[protorecord.Repeated[model_starlark_pb.Select_GroupView], TReference], concatenationOperator syntax.Token) error {
 	value, err := b.decodeValueParts(valueParts, concatenationOperator)
 	if err != nil {
 		return fmt.Errorf("attr %#v: %w", name, err)
@@ -153,10 +154,10 @@ func (b *existingRuleBuilder[TReference, TMetadata]) setValueParts(name string, 
 // decodeValueParts decodes the value of an attribute that may be
 // configurable. Values that don't depend on any conditions are
 // returned as is. All other values are returned as select() objects.
-func (b *existingRuleBuilder[TReference, TMetadata]) decodeValueParts(valueParts model_core.Message[[]*model_starlark_pb.Select_Group, TReference], concatenationOperator syntax.Token) (eval.Value, error) {
-	if groups := valueParts.Message; len(groups) == 1 && len(groups[0].GetConditions()) == 0 {
-		if noMatchValue := groups[0].GetNoMatchValue(); noMatchValue != nil {
-			return DecodeValue[TReference, TMetadata](b.thread, model_core.Nested(valueParts, noMatchValue), nil)
+func (b *existingRuleBuilder[TReference, TMetadata]) decodeValueParts(valueParts model_core.Message[protorecord.Repeated[model_starlark_pb.Select_GroupView], TReference], concatenationOperator syntax.Token) (eval.Value, error) {
+	if groups := valueParts.Message; groups.Len() == 1 && groups.At(0).GetConditions().IsEmpty() {
+		if groups.At(0).WhichNoMatch() == model_starlark_pb.Select_Group_NoMatchValue_case {
+			return DecodeValue[TReference, TMetadata](b.thread, model_core.Nested(valueParts, groups.At(0).GetNoMatchValue()), nil)
 		}
 	}
 	return DecodeSelectGroups[TReference, TMetadata](b.thread, valueParts, concatenationOperator)
@@ -274,7 +275,7 @@ var (
 // contains the name and the kind of the target, and the values of its
 // public attributes. Unset attributes having computed defaults are
 // omitted. If the target is not a rule target, nil is returned.
-func newExistingRule[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, existingRulesResolver ExistingRulesResolver[TReference], targetName pg_label.TargetName, definition model_core.Message[*model_starlark_pb.Target_Definition, TReference]) (eval.Value, error) {
+func newExistingRule[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, existingRulesResolver ExistingRulesResolver[TReference], targetName pg_label.TargetName, definition model_core.Message[model_starlark_pb.Target_DefinitionView, TReference]) (eval.Value, error) {
 	options, err := getValueDecodingOptions[TReference](thread)
 	if err != nil {
 		return nil, err
@@ -296,7 +297,7 @@ func newExistingRule[TReference object.BasicReference, TMetadata model_core.Refe
 		}
 		if err := b.setValueParts(
 			"actual",
-			model_core.Nested(definition, []*model_starlark_pb.Select_Group{definition.Message.GetAlias().GetActual()}),
+			model_core.Nested(definition, protorecord.NewRepeatedFromSlice([]model_starlark_pb.Select_GroupView{definition.Message.GetAlias().GetActual()})),
 			0,
 		); err != nil {
 			return nil, err
@@ -311,8 +312,8 @@ func newExistingRule[TReference object.BasicReference, TMetadata model_core.Refe
 			return nil, err
 		}
 		var buildSettingDefault eval.Value = eval.None
-		if labelSetting.GetBuildSettingDefault() != "" {
-			buildSettingDefaults, err := b.labelStringsToTuple([]string{labelSetting.GetBuildSettingDefault()})
+		if d := labelSetting.GetBuildSettingDefault(); d != "" {
+			buildSettingDefaults, err := b.labelStringsToTuple([]string{d})
 			if err != nil {
 				return nil, err
 			}
@@ -353,10 +354,11 @@ func newExistingRule[TReference object.BasicReference, TMetadata model_core.Refe
 	return eval.NewImmutableDict(thread, b.attrs)
 }
 
-func (b *existingRuleBuilder[TReference, TMetadata]) addRuleTargetAttrs(ruleTarget model_core.Message[*model_starlark_pb.RuleTarget, TReference]) error {
-	ruleIdentifier, err := pg_label.NewCanonicalStarlarkIdentifier(ruleTarget.Message.GetRuleIdentifier())
+func (b *existingRuleBuilder[TReference, TMetadata]) addRuleTargetAttrs(ruleTarget model_core.Message[model_starlark_pb.RuleTargetView, TReference]) error {
+	ruleIdentifierStr := ruleTarget.Message.GetRuleIdentifier()
+	ruleIdentifier, err := pg_label.NewCanonicalStarlarkIdentifier(ruleIdentifierStr)
 	if err != nil {
-		return fmt.Errorf("invalid rule identifier %#v: %w", ruleTarget.Message.GetRuleIdentifier(), err)
+		return fmt.Errorf("invalid rule identifier %#v: %w", ruleIdentifierStr, err)
 	}
 	if err := b.set("kind", eval.String(ruleIdentifier.GetStarlarkIdentifier().String())); err != nil {
 		return err
@@ -369,61 +371,57 @@ func (b *existingRuleBuilder[TReference, TMetadata]) addRuleTargetAttrs(ruleTarg
 	if err != nil {
 		return err
 	}
-	ruleValueKind := ruleValue.Message.GetRule()
-	if ruleValueKind == nil {
-		return fmt.Errorf("identifier %#v is not a rule", ruleIdentifier.String())
+	ruleDefinition, err := getRuleDefinitionFromProto(ruleValue)
+	if err != nil {
+		return fmt.Errorf("identifier %#v: %w", ruleIdentifier.String(), err)
 	}
-	ruleDefinitionKind := ruleValueKind.GetDefinition()
-	if ruleDefinitionKind == nil {
-		return fmt.Errorf("rule %#v does not have a definition", ruleIdentifier.String())
-	}
-	ruleDefinition := model_core.Nested(ruleValue, ruleDefinitionKind)
 
 	publicAttrValues := ruleTarget.Message.GetPublicAttrValues()
-	for _, namedAttr := range ruleDefinition.Message.GetAttrs() {
-		if strings.HasPrefix(namedAttr.GetName(), "_") {
+	publicAttrValuesIndex := 0
+	for namedAttr := range ruleDefinition.Message.GetAttrs().Values() {
+		name := namedAttr.GetName()
+		if strings.HasPrefix(name, "_") {
 			continue
 		}
-		if len(publicAttrValues) == 0 {
+		attr := namedAttr.GetAttr()
+		if publicAttrValuesIndex >= publicAttrValues.Len() {
 			return errors.New("rule target has fewer public attr values than the rule definition has public attrs")
 		}
-		valueParts := model_core.Nested(ruleTarget, publicAttrValues[0].GetValueParts())
-		publicAttrValues = publicAttrValues[1:]
+		valueParts := model_core.Nested(ruleTarget, publicAttrValues.At(publicAttrValuesIndex).GetValueParts())
+		publicAttrValuesIndex++
 
-		if groups := valueParts.Message; len(groups) == 1 && len(groups[0].GetConditions()) == 0 {
-			if noMatchValue := groups[0].GetNoMatchValue(); noMatchValue != nil {
-				if noMatchValue.GetNone() != nil {
-					// No value provided. Use the
-					// default value of the attribute,
-					// unless it is computed.
-					defaultValue := namedAttr.GetAttr().GetDefault()
-					if defaultValue.GetFunction() != nil {
-						continue
-					}
-					var value eval.Value = eval.None
-					if defaultValue != nil {
-						value, err = DecodeValue[TReference, TMetadata](b.thread, model_core.Nested(ruleDefinition, defaultValue), nil)
-						if err != nil {
-							return fmt.Errorf("attr %#v: %w", namedAttr.GetName(), err)
-						}
-					}
-					if err := b.setValue(namedAttr.GetName(), value); err != nil {
-						return err
-					}
-					continue
+		if groups := valueParts.Message; groups.Len() == 1 && groups.At(0).GetConditions().IsEmpty() &&
+			groups.At(0).WhichNoMatch() == model_starlark_pb.Select_Group_NoMatchValue_case &&
+			groups.At(0).GetNoMatchValue().WhichKind() == model_starlark_pb.Value_None_case {
+			// No value provided. Use the
+			// default value of the attribute,
+			// unless it is computed.
+			defaultValue := attr.GetDefault()
+			if defaultValue.WhichKind() == model_starlark_pb.Value_Function_case {
+				continue
+			}
+			var value eval.Value = eval.None
+			if defaultValue.IsSet() {
+				value, err = DecodeValue[TReference, TMetadata](b.thread, model_core.Nested(ruleDefinition, defaultValue), nil)
+				if err != nil {
+					return fmt.Errorf("attr %#v: %w", name, err)
 				}
 			}
+			if err := b.setValue(name, value); err != nil {
+				return err
+			}
+			continue
 		}
 
-		attrType, err := DecodeAttrType[TReference, TMetadata](model_core.Nested(ruleDefinition, namedAttr.GetAttr()))
+		attrType, err := DecodeAttrType[TReference, TMetadata](model_core.Nested(ruleDefinition, attr))
 		if err != nil {
-			return fmt.Errorf("attr %#v: %w", namedAttr.GetName(), err)
+			return fmt.Errorf("attr %#v: %w", name, err)
 		}
-		if err := b.setValueParts(namedAttr.GetName(), valueParts, attrType.GetCanonicalizer(b.currentPackage).GetConcatenationOperator()); err != nil {
+		if err := b.setValueParts(name, valueParts, attrType.GetCanonicalizer(b.currentPackage).GetConcatenationOperator()); err != nil {
 			return err
 		}
 	}
-	if len(publicAttrValues) != 0 {
+	if publicAttrValuesIndex < publicAttrValues.Len() {
 		return errors.New("rule target has more public attr values than the rule definition has public attrs")
 	}
 
@@ -443,15 +441,15 @@ func (b *existingRuleBuilder[TReference, TMetadata]) addRuleTargetAttrs(ruleTarg
 	if err := b.set("exec_compatible_with", eval.NewTuple(execCompatibleWith)); err != nil {
 		return err
 	}
-	ruleTargetTags := ruleTarget.Message.GetTags()
-	tags := make([]eval.Value, 0, len(ruleTargetTags))
-	for _, tag := range ruleTargetTags {
+	ruleTags := ruleTarget.Message.GetTags()
+	tags := make([]eval.Value, 0, len(ruleTags))
+	for _, tag := range ruleTags {
 		tags = append(tags, eval.String(tag))
 	}
 	if err := b.set("tags", eval.NewTuple(tags)); err != nil {
 		return err
 	}
-	if targetCompatibleWith := ruleTarget.Message.GetTargetCompatibleWith(); len(targetCompatibleWith) > 0 {
+	if targetCompatibleWith := ruleTarget.Message.GetTargetCompatibleWith(); !targetCompatibleWith.IsEmpty() {
 		if err := b.setValueParts("target_compatible_with", model_core.Nested(ruleTarget, targetCompatibleWith), syntax.PLUS); err != nil {
 			return err
 		}
@@ -462,25 +460,25 @@ func (b *existingRuleBuilder[TReference, TMetadata]) addRuleTargetAttrs(ruleTarg
 		return err
 	}
 
-	if buildSettingDefault := ruleTarget.Message.GetBuildSetting().GetDefault(); buildSettingDefault != nil {
-		value, err := DecodeValue[TReference, TMetadata](b.thread, model_core.Nested(ruleTarget, buildSettingDefault), nil)
-		if err != nil {
-			return fmt.Errorf("attr \"build_setting_default\": %w", err)
+	if buildSetting := ruleTarget.Message.GetBuildSetting(); buildSetting.IsSet() {
+		if buildSettingDefault := buildSetting.GetDefault(); buildSettingDefault.IsSet() {
+			value, err := DecodeValue[TReference, TMetadata](b.thread, model_core.Nested(ruleTarget, buildSettingDefault), nil)
+			if err != nil {
+				return fmt.Errorf("attr \"build_setting_default\": %w", err)
+			}
+			if err := b.setValue("build_setting_default", value); err != nil {
+				return err
+			}
 		}
-		if err := b.setValue("build_setting_default", value); err != nil {
-			return err
+		if onLeaveScope := buildSetting.GetOnLeaveScope(); onLeaveScope.IsSet() {
+			value, err := DecodeValue[TReference, TMetadata](b.thread, model_core.Nested(ruleTarget, onLeaveScope), nil)
+			if err != nil {
+				return fmt.Errorf("attr \"on_leave_scope\": %w", err)
+			}
+			if err := b.setValue("on_leave_scope", value); err != nil {
+				return err
+			}
 		}
-	}
-	if onLeaveScope := ruleTarget.Message.GetBuildSetting().GetOnLeaveScope(); onLeaveScope != nil {
-		value, err := DecodeValue[TReference, TMetadata](b.thread, model_core.Nested(ruleTarget, onLeaveScope), nil)
-		if err != nil {
-			return fmt.Errorf("attr \"on_leave_scope\": %w", err)
-		}
-		if err := b.setValue("on_leave_scope", value); err != nil {
-			return err
-		}
-	}
-	if buildSetting := ruleTarget.Message.GetBuildSetting(); buildSetting != nil {
 		scopeStr, err := FormatBuildSettingScope(buildSetting.GetScope())
 		if err != nil {
 			return fmt.Errorf("attr \"scope\": %w", err)
@@ -490,8 +488,8 @@ func (b *existingRuleBuilder[TReference, TMetadata]) addRuleTargetAttrs(ruleTarg
 		}
 	}
 
-	if test := ruleTarget.Message.GetTest(); test != nil {
-		if args := test.GetArgs(); len(args) > 0 {
+	if test := ruleTarget.Message.GetTest(); test.IsSet() {
+		if args := test.GetArgs(); !args.IsEmpty() {
 			if err := b.setValueParts("args", model_core.Nested(ruleTarget, args), syntax.PLUS); err != nil {
 				return err
 			}
@@ -504,7 +502,7 @@ func (b *existingRuleBuilder[TReference, TMetadata]) addRuleTargetAttrs(ruleTarg
 		if err := b.set("local", eval.Bool(test.GetLocal())); err != nil {
 			return err
 		}
-		if shardCount := test.GetShardCount(); len(shardCount) > 0 {
+		if shardCount := test.GetShardCount(); !shardCount.IsEmpty() {
 			if err := b.setValueParts("shard_count", model_core.Nested(ruleTarget, shardCount), 0); err != nil {
 				return err
 			}
@@ -521,7 +519,7 @@ func (b *existingRuleBuilder[TReference, TMetadata]) addRuleTargetAttrs(ruleTarg
 	return nil
 }
 
-func (b *existingRuleBuilder[TReference, TMetadata]) addTestSuiteAttrs(testSuite model_core.Message[*model_starlark_pb.TestSuite, TReference]) error {
+func (b *existingRuleBuilder[TReference, TMetadata]) addTestSuiteAttrs(testSuite model_core.Message[model_starlark_pb.TestSuiteView, TReference]) error {
 	if err := b.set("kind", eval.String("test_suite")); err != nil {
 		return err
 	}
@@ -553,16 +551,15 @@ func (b *existingRuleBuilder[TReference, TMetadata]) addTestSuiteAttrs(testSuite
 		b.thread.Context(),
 		b.testSuiteTestReader,
 		model_core.Nested(testSuite, testSuite.Message.GetTests()),
-		func(entry model_core.Message[*model_starlark_pb.TestSuite_Test, TReference]) (*model_core_pb.DecodableReference, error) {
+		func(entry model_core.Message[model_starlark_pb.TestSuite_TestView, TReference]) (model_core_pb.DecodableReferenceView, error) {
 			return entry.Message.GetParent().GetReference(), nil
 		},
 		&errIter,
 	) {
-		leaf := entry.Message.GetLeaf()
-		if leaf == "" {
+		if entry.Message.WhichLevel() != model_starlark_pb.TestSuite_Test_Leaf_case {
 			return errors.New("not a valid leaf entry")
 		}
-		tests = append(tests, leaf)
+		tests = append(tests, entry.Message.GetLeaf())
 	}
 	if errIter != nil {
 		return errIter

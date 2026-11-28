@@ -3,6 +3,7 @@ package starlark_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark "bonanza.build/pkg/model/starlark"
@@ -11,29 +12,31 @@ import (
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 func TestAttrValueBuilder(t *testing.T) {
-	str := func(s string) *model_starlark_pb.Value { return newStringValue(s) }
-	labelValue := func(s string) *model_starlark_pb.Value {
-		return model_starlark_pb.Value_builder{Label: proto.String(s)}.Build()
+	str := func(s string) *model_starlark_pb.ValueBuilder { return newStringValue(s) }
+	labelValue := func(s string) *model_starlark_pb.ValueBuilder {
+		return (&model_starlark_pb.ValueBuilder{}).
+			SetLabel(s)
 	}
-	list := func(values ...*model_starlark_pb.Value) *model_starlark_pb.Value {
-		elements := make([]*model_starlark_pb.List_Element, 0, len(values))
+	list := func(values ...*model_starlark_pb.ValueBuilder) *model_starlark_pb.ValueBuilder {
+		l := &model_starlark_pb.ListBuilder{}
 		for _, value := range values {
-			elements = append(elements, model_starlark_pb.List_Element_builder{Leaf: proto.ValueOrDefault(value)}.Build())
+			l.AddElements((&model_starlark_pb.List_ElementBuilder{}).
+				SetLeaf(value.Build()).Build())
 		}
-		return model_starlark_pb.Value_builder{List: model_starlark_pb.List_builder{Elements: elements}.Build()}.Build()
+		return (&model_starlark_pb.ValueBuilder{}).SetList(l.Build())
 	}
-	dict := func(keysAndValues ...*model_starlark_pb.Value) *model_starlark_pb.Value {
-		var entries []*model_starlark_pb.Dict_Entry
+	dict := func(keysAndValues ...*model_starlark_pb.ValueBuilder) *model_starlark_pb.ValueBuilder {
+		d := &model_starlark_pb.DictBuilder{}
 		for i := 0; i < len(keysAndValues); i += 2 {
-			entries = append(entries, model_starlark_pb.Dict_Entry_builder{Leaf: model_starlark_pb.Dict_Entry_Leaf_builder{Key: keysAndValues[i], Value: keysAndValues[i+1]}.Build()}.Build())
+			d.AddEntries((&model_starlark_pb.Dict_EntryBuilder{}).
+				SetLeaf((&model_starlark_pb.Dict_Entry_LeafBuilder{}).
+					SetKey(keysAndValues[i].Build()).
+					SetValue(keysAndValues[i+1].Build()).Build()).Build())
 		}
-		return model_starlark_pb.Value_builder{Dict: model_starlark_pb.Dict_builder{Entries: entries}.Build()}.Build()
+		return (&model_starlark_pb.ValueBuilder{}).SetDict(d.Build())
 	}
 
 	threadOptions := &model_starlark.ValueDecodingOptions[object.LocalReference]{
@@ -53,16 +56,16 @@ func TestAttrValueBuilder(t *testing.T) {
 			return eval.String("target " + resolvedLabel.String()), nil
 		},
 	}
-	decode := func(t *testing.T, thread *eval.Thread, value *model_starlark_pb.Value) model_starlark.AttrValuePart {
+	decode := func(t *testing.T, thread *eval.Thread, value *model_starlark_pb.ValueBuilder) model_starlark.AttrValuePart {
 		part, err := model_starlark.DecodeAttrValuePart[object.LocalReference, model_core.NoopReferenceMetadata](
 			thread,
-			model_core.NewSimpleMessage[object.LocalReference](value),
+			model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.ValueView](value)),
 			partOptions,
 		)
 		require.NoError(t, err)
 		return part
 	}
-	build := func(t *testing.T, thread *eval.Thread, values ...*model_starlark_pb.Value) (eval.Value, error) {
+	build := func(t *testing.T, thread *eval.Thread, values ...*model_starlark_pb.ValueBuilder) (eval.Value, error) {
 		var b model_starlark.AttrValueBuilder
 		for _, value := range values {
 			if err := b.Add(thread, decode(t, thread, value)); err != nil {
@@ -124,7 +127,7 @@ func TestAttrValueBuilder(t *testing.T) {
 		// they are contained in a list or dict. The options of
 		// the thread should be left untouched.
 		thread := newThread()
-		for value, expected := range map[*model_starlark_pb.Value]string{
+		for value, expected := range map[*model_starlark_pb.ValueBuilder]string{
 			labelValue("@@a+//:b"):                 `"target @@a+//:b"`,
 			list(labelValue("@@a+//:b")):           `["target @@a+//:b"]`,
 			dict(labelValue("@@a+//:b"), str("c")): `{"target @@a+//:b": "c"}`,
@@ -148,10 +151,11 @@ func TestAttrValueBuilder(t *testing.T) {
 
 	t.Run("AsList", func(t *testing.T) {
 		thread := newThread()
-		none := model_starlark_pb.Value_builder{None: &emptypb.Empty{}}.Build()
+		none := (&model_starlark_pb.ValueBuilder{}).
+			SetNone((&wellknown.EmptyBuilder{}).Build())
 
 		for _, tc := range []struct {
-			value    *model_starlark_pb.Value
+			value    *model_starlark_pb.ValueBuilder
 			omitNone bool
 			expected string
 		}{

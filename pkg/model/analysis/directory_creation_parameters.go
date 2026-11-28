@@ -9,18 +9,20 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 )
 
-func (baseComputer[TReference, TMetadata]) ComputeDirectoryCreationParametersValue(ctx context.Context, key *model_analysis_pb.DirectoryCreationParameters_Key, e DirectoryCreationParametersEnvironment[TReference, TMetadata]) (PatchedDirectoryCreationParametersValue[TMetadata], error) {
-	buildSpecification := e.GetBuildSpecificationValue(&model_analysis_pb.BuildSpecification_Key{})
+func (baseComputer[TReference, TMetadata]) ComputeDirectoryCreationParametersValue(ctx context.Context, key model_analysis_pb.DirectoryCreationParameters_KeyView, e DirectoryCreationParametersEnvironment[TReference, TMetadata]) (PatchedDirectoryCreationParametersValue[TMetadata], error) {
+	buildSpecification := e.GetBuildSpecificationValue(&model_analysis_pb.BuildSpecification_KeyBuilder{})
 	if !buildSpecification.IsSet() {
 		return PatchedDirectoryCreationParametersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.DirectoryCreationParameters_Value_builder{
-		DirectoryCreationParameters: buildSpecification.Message.GetDirectoryCreationParameters(),
-	}.Build()), nil
+	return model_core.NewSimplePatchedMessage[TMetadata](
+		(&model_analysis_pb.DirectoryCreationParameters_ValueBuilder{}).SetDirectoryCreationParameters(
+			model_core.EmbedViewWithoutReferences(buildSpecification.Message.GetDirectoryCreationParameters()),
+		),
+	), nil
 }
 
-func (c *baseComputer[TReference, TMetadata]) ComputeDirectoryCreationParametersObject(directoryCreationParameters model_core.Message[*model_analysis_pb.DirectoryCreationParameters_Value, TReference]) (*model_filesystem.DirectoryCreationParameters, error) {
-	return model_filesystem.NewDirectoryCreationParametersFromProto(
+func (c *baseComputer[TReference, TMetadata]) ComputeDirectoryCreationParametersObject(directoryCreationParameters model_core.Message[model_analysis_pb.DirectoryCreationParameters_ValueView, TReference]) (*model_filesystem.DirectoryCreationParameters, error) {
+	return model_filesystem.NewDirectoryCreationParameters(
 		directoryCreationParameters.Message.GetDirectoryCreationParameters(),
 		c.referenceFormat,
 		c.binaryEncoderFactory,

@@ -11,7 +11,6 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 )
 
 // CreateMaybeInlineFileContents creates a MaybeInlineFileContents
@@ -29,31 +28,26 @@ func CreateMaybeInlineFileContents[T model_core.ReferenceMetadata](
 	data []byte,
 	maximumInlineSizeBytes int,
 	capturer FileMerkleTreeCapturer[T],
-) (model_core.PatchedMessage[*model_filesystem_pb.MaybeInlineFileContents, T], error) {
+) (model_core.PatchedMessage[*model_filesystem_pb.MaybeInlineFileContentsBuilder, T], error) {
+	builder := &model_filesystem_pb.MaybeInlineFileContentsBuilder{}
 	if len(data) == 0 {
-		return model_core.NewSimplePatchedMessage[T](&model_filesystem_pb.MaybeInlineFileContents{}), nil
+		return model_core.NewSimplePatchedMessage[T](builder), nil
 	}
 	if len(data) <= maximumInlineSizeBytes {
-		return model_core.NewSimplePatchedMessage[T](model_filesystem_pb.MaybeInlineFileContents_builder{
-			ContentsInline: proto.ValueOrDefaultBytes(data),
-		}.Build()), nil
+		return model_core.NewSimplePatchedMessage[T](builder.SetContentsInline(data)), nil
 	}
 
 	fileContents, err := CreateFileMerkleTree(ctx, parameters, cdc.NewBytesPeeker(data), capturer)
 	if err != nil {
-		return model_core.PatchedMessage[*model_filesystem_pb.MaybeInlineFileContents, T]{}, err
+		return model_core.PatchedMessage[*model_filesystem_pb.MaybeInlineFileContentsBuilder, T]{}, err
 	}
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[T]) (*model_filesystem_pb.MaybeInlineFileContents, error) {
-		return model_filesystem_pb.MaybeInlineFileContents_builder{
-			ContentsExternal: proto.ValueOrDefault(fileContents.Merge(patcher)),
-		}.Build(), nil
-	})
+	return model_core.NewPatchedMessage(builder.SetContentsExternal(fileContents.Message.Build()), fileContents.Patcher), nil
 }
 
 // GetMaybeInlineFileContentsSizeBytes returns the size of the data
 // that is stored in a MaybeInlineFileContents message, without reading
 // any objects.
-func GetMaybeInlineFileContentsSizeBytes(m *model_filesystem_pb.MaybeInlineFileContents) uint64 {
+func GetMaybeInlineFileContentsSizeBytes(m model_filesystem_pb.MaybeInlineFileContentsView) uint64 {
 	switch m.WhichLevel() {
 	case model_filesystem_pb.MaybeInlineFileContents_ContentsInline_case:
 		return uint64(len(m.GetContentsInline()))
@@ -64,27 +58,24 @@ func GetMaybeInlineFileContentsSizeBytes(m *model_filesystem_pb.MaybeInlineFileC
 	}
 }
 
-func getExternalFileContentsEntry[TReference object.BasicReference](m model_core.Message[*model_filesystem_pb.MaybeInlineFileContents, TReference]) (FileContentsEntry[TReference], error) {
+func getExternalFileContentsEntry[TReference object.BasicReference](m model_core.Message[model_filesystem_pb.MaybeInlineFileContentsView, TReference]) (FileContentsEntry[TReference], error) {
 	external := m.Message.GetContentsExternal()
-	if external == nil {
-		panic("data is not stored externally")
-	}
-	if external == nil {
+	if !external.IsSet() {
 		return FileContentsEntry[TReference]{}, status.Error(codes.InvalidArgument, "External file contents not set")
 	}
-	return NewFileContentsEntryFromProto(model_core.Nested(m, external))
+	return NewFileContentsEntry(model_core.Nested(m, external))
 }
 
 // MaybeInlineFileContentsReadAll returns all data that is stored in a
 // MaybeInlineFileContents message.
-func (fr *FileReader[TReference]) MaybeInlineFileContentsReadAll(ctx context.Context, m model_core.Message[*model_filesystem_pb.MaybeInlineFileContents, TReference], maximumSizeBytes uint64) ([]byte, error) {
+func (fr *FileReader[TReference]) MaybeInlineFileContentsReadAll(ctx context.Context, m model_core.Message[model_filesystem_pb.MaybeInlineFileContentsView, TReference], maximumSizeBytes uint64) ([]byte, error) {
 	switch m.Message.WhichLevel() {
 	case model_filesystem_pb.MaybeInlineFileContents_ContentsInline_case:
-		contentsInline := m.Message.GetContentsInline()
-		if sizeBytes := uint64(len(contentsInline)); sizeBytes > maximumSizeBytes {
+		contents := m.Message.GetContentsInline()
+		if sizeBytes := uint64(len(contents)); sizeBytes > maximumSizeBytes {
 			return nil, status.Errorf(codes.InvalidArgument, "Data is %d bytes in size, which exceeds the permitted maximum of %d bytes", sizeBytes, maximumSizeBytes)
 		}
-		return contentsInline, nil
+		return contents, nil
 	case model_filesystem_pb.MaybeInlineFileContents_ContentsExternal_case:
 		fileContents, err := getExternalFileContentsEntry(m)
 		if err != nil {
@@ -99,17 +90,17 @@ func (fr *FileReader[TReference]) MaybeInlineFileContentsReadAll(ctx context.Con
 // MaybeInlineFileContentsReadAt reads a portion of the data that is
 // stored in a MaybeInlineFileContents message. The provided offset and
 // output array MUST reside within the boundaries of the data.
-func (fr *FileReader[TReference]) MaybeInlineFileContentsReadAt(ctx context.Context, m model_core.Message[*model_filesystem_pb.MaybeInlineFileContents, TReference], p []byte, offsetBytes uint64) (int, error) {
+func (fr *FileReader[TReference]) MaybeInlineFileContentsReadAt(ctx context.Context, m model_core.Message[model_filesystem_pb.MaybeInlineFileContentsView, TReference], p []byte, offsetBytes uint64) (int, error) {
 	if len(p) == 0 {
 		return 0, nil
 	}
 	switch m.Message.WhichLevel() {
 	case model_filesystem_pb.MaybeInlineFileContents_ContentsInline_case:
-		contentsInline := m.Message.GetContentsInline()
-		if offsetBytes > uint64(len(contentsInline)) {
+		contents := m.Message.GetContentsInline()
+		if offsetBytes > uint64(len(contents)) {
 			return 0, status.Error(codes.InvalidArgument, "Offset exceeds size of data")
 		}
-		n := copy(p, contentsInline[offsetBytes:])
+		n := copy(p, contents[offsetBytes:])
 		if n != len(p) {
 			return n, status.Error(codes.InvalidArgument, "Read exceeds size of data")
 		}
@@ -119,7 +110,7 @@ func (fr *FileReader[TReference]) MaybeInlineFileContentsReadAt(ctx context.Cont
 		if err != nil {
 			return 0, err
 		}
-		if offsetBytes+uint64(len(p)) > fileContents.GetEndBytes() {
+		if offsetBytes > fileContents.GetEndBytes() || uint64(len(p)) > fileContents.GetEndBytes()-offsetBytes {
 			return 0, status.Error(codes.InvalidArgument, "Read exceeds size of data")
 		}
 		return fr.FileReadAt(ctx, fileContents, p, offsetBytes)

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_command "bonanza.build/pkg/model/command"
 	model_core "bonanza.build/pkg/model/core"
@@ -27,8 +28,6 @@ import (
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/filesystem/path"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // splitArgsTemplate preprocesses format strings that are provided to
@@ -92,7 +91,7 @@ type filesUnderDirectoryReporter[TReference object.BasicReference, TMetadata mod
 	directoryFile    *model_starlark.File[TReference, TMetadata]
 
 	// Mutable fields.
-	directoriesStack []model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]
+	directoriesStack []model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]
 }
 
 func (r *filesUnderDirectoryReporter[TReference, TMetadata]) yieldFilesUnderCurrentDirectory(trace *path.Trace) (bool, error) {
@@ -149,8 +148,8 @@ func (r *filesUnderDirectoryReporter[TReference, TMetadata]) yieldFilesUnderCurr
 				func() (path.ComponentWalker, error) {
 					return nil, errors.New("path escapes the input root")
 				},
-				model_core.Message[*model_filesystem_pb.DirectoryReference, TReference]{},
-				append([]model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference](nil), r.directoriesStack...),
+				model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference]{},
+				append([]model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference](nil), r.directoriesStack...),
 			)
 			if err := path.Resolve(
 				path.UNIXFormat.NewParser(node.Message.GetSymlink().GetTarget()),
@@ -188,7 +187,7 @@ func expandFileIfDirectory[TReference object.BasicReference, TMetadata model_cor
 	errOut *error,
 ) iter.Seq[*model_starlark.File[TReference, TMetadata]] {
 	fileDefinition := file.GetDefinition()
-	if o := fileDefinition.Message.GetOwner(); o == nil || o.GetType() != model_starlark_pb.File_Owner_DIRECTORY {
+	if o := fileDefinition.Message.GetOwner(); !o.IsSet() || o.GetType() != model_starlark_pb.File_Owner_DIRECTORY {
 		return func(yield func(*model_starlark.File[TReference, TMetadata]) bool) {
 			yield(file)
 		}
@@ -198,10 +197,9 @@ func expandFileIfDirectory[TReference object.BasicReference, TMetadata model_cor
 	patchedFile := model_core.Patch(e, fileDefinition)
 	fileRoot := e.GetFileRootValue(
 		model_core.NewPatchedMessage(
-			model_analysis_pb.FileRoot_Key_builder{
-				File:            patchedFile.Message,
-				DirectoryLayout: model_analysis_pb.DirectoryLayout_INPUT_ROOT,
-			}.Build(),
+			(&model_analysis_pb.FileRoot_KeyBuilder{}).
+				SetFile(patchedFile.Message).
+				SetDirectoryLayout(model_analysis_pb.DirectoryLayout_INPUT_ROOT),
 			patchedFile.Patcher,
 		),
 	)
@@ -223,8 +221,8 @@ func expandFileIfDirectory[TReference object.BasicReference, TMetadata model_cor
 		func() (path.ComponentWalker, error) {
 			return nil, errors.New("path escapes the input root")
 		},
-		model_core.Message[*model_filesystem_pb.DirectoryReference, TReference]{},
-		[]model_core.Message[[]*model_filesystem_pb.DirectoryEntry, TReference]{
+		model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference]{},
+		[]model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{
 			model_core.Nested(fileRoot, fileRoot.Message.GetRootDirectory()),
 		},
 	)
@@ -261,12 +259,12 @@ func expandFileIfDirectory[TReference object.BasicReference, TMetadata model_cor
 	}
 }
 
-func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ctx context.Context, key model_core.Message[*model_analysis_pb.TargetActionCommand_Key, TReference], e TargetActionCommandEnvironment[TReference, TMetadata]) (PatchedTargetActionCommandValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ctx context.Context, key model_core.Message[model_analysis_pb.TargetActionCommand_KeyView, TReference], e TargetActionCommandEnvironment[TReference, TMetadata]) (PatchedTargetActionCommandValue[TMetadata], error) {
 	analysisReaders, gotAnalysisReaders := getAnalysisReaders(e)
 	starlarkValueEncoders, gotStarlarkValueEncoders := getStarlarkValueEncoders(e)
 
 	id := model_core.Nested(key, key.Message.GetId())
-	if id.Message == nil {
+	if !id.Message.IsSet() {
 		return PatchedTargetActionCommandValue[TMetadata]{}, errors.New("no target action identifier specified")
 	}
 	targetLabel, err := label.NewCanonicalLabel(id.Message.GetLabel())
@@ -277,17 +275,16 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 	patchedID := model_core.Patch(e, id)
 	action := e.GetTargetActionValue(
 		model_core.NewPatchedMessage(
-			model_analysis_pb.TargetAction_Key_builder{
-				Id: patchedID.Message,
-			}.Build(),
+			(&model_analysis_pb.TargetAction_KeyBuilder{}).
+				SetId(patchedID.Message),
 			patchedID.Patcher,
 		),
 	)
-	actionEncoders, gotActionEncoders := e.GetActionEncodersObject(&model_analysis_pb.ActionEncoders_Key{})
-	allBuiltinsModulesNames := e.GetBuiltinsModuleNamesValue(&model_analysis_pb.BuiltinsModuleNames_Key{})
-	directoryCreationParametersMessage := e.GetDirectoryCreationParametersValue(&model_analysis_pb.DirectoryCreationParameters_Key{})
-	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_Key{})
-	fileCreationParametersMessage := e.GetFileCreationParametersValue(&model_analysis_pb.FileCreationParameters_Key{})
+	actionEncoders, gotActionEncoders := e.GetActionEncodersObject(&model_analysis_pb.ActionEncoders_KeyBuilder{})
+	allBuiltinsModulesNames := e.GetBuiltinsModuleNamesValue(&model_analysis_pb.BuiltinsModuleNames_KeyBuilder{})
+	directoryCreationParametersMessage := e.GetDirectoryCreationParametersValue(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{})
+	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_KeyBuilder{})
+	fileCreationParametersMessage := e.GetFileCreationParametersValue(&model_analysis_pb.FileCreationParameters_KeyBuilder{})
 	if !action.IsSet() ||
 		!allBuiltinsModulesNames.IsSet() ||
 		!gotActionEncoders ||
@@ -298,7 +295,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 	}
 
 	actionDefinition := action.Message.GetDefinition()
-	if actionDefinition == nil {
+	if !actionDefinition.IsSet() {
 		return PatchedTargetActionCommandValue[TMetadata]{}, errors.New("action definition missing")
 	}
 
@@ -315,36 +312,35 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 		return PatchedTargetActionCommandValue[TMetadata]{}, err
 	}
 	var errIterArgs error
-	for args := range btree.AllLeaves(
+	for argsView := range btree.AllLeaves(
 		ctx,
 		analysisReaders.Args,
 		model_core.Nested(action, actionDefinition.GetArguments()),
-		/* traverser = */ func(element model_core.Message[*model_analysis_pb.Args, TReference]) (*model_core_pb.DecodableReference, error) {
+		/* traverser = */ func(element model_core.Message[model_analysis_pb.ArgsView, TReference]) (model_core_pb.DecodableReferenceView, error) {
 			return element.Message.GetParent().GetReference(), nil
 		},
 		&errIterArgs,
 	) {
-		argsLeaf := args.Message.GetLeaf()
-		if argsLeaf == nil {
+		if argsView.Message.WhichLevel() != model_analysis_pb.Args_Leaf_case {
 			return PatchedTargetActionCommandValue[TMetadata]{}, errors.New("args entry is not a leaf")
 		}
 		var errIterAdd error
-		for add := range btree.AllLeaves(
+		for addView := range btree.AllLeaves(
 			ctx,
 			analysisReaders.ArgsAdd,
-			model_core.Nested(args, argsLeaf.GetAdds()),
-			/* traverser = */ func(element model_core.Message[*model_analysis_pb.Args_Leaf_Add, TReference]) (*model_core_pb.DecodableReference, error) {
+			model_core.Nested(argsView, argsView.Message.GetLeaf().GetAdds()),
+			/* traverser = */ func(element model_core.Message[model_analysis_pb.Args_Leaf_AddView, TReference]) (model_core_pb.DecodableReferenceView, error) {
 				return element.Message.GetParent().GetReference(), nil
 			},
 			&errIterAdd,
 		) {
-			addLeaf := add.Message.GetLeaf()
-			if addLeaf == nil {
+			if addView.Message.WhichLevel() != model_analysis_pb.Args_Leaf_Add_Leaf_case {
 				return PatchedTargetActionCommandValue[TMetadata]{}, errors.New("args.add*() entry is not a leaf")
 			}
+			addLeaf := addView.Message.GetLeaf()
 
 			values, err := model_starlark.DecodeValue[TReference, TMetadata](
-				thread, model_core.Nested(add, addLeaf.GetValues()),
+				thread, model_core.Nested(addView, addLeaf.GetValues()),
 				/* currentIdentifier = */ nil,
 			)
 			if err != nil {
@@ -398,8 +394,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 			// argument list is the result of applying the
 			// standard conversion to each item.
 			var stringValues []string
-			if mapEach := addLeaf.GetMapEach(); mapEach != nil {
-				mapEachFunc := model_starlark.DecodeFunction[TReference, TMetadata](model_core.Nested(add, mapEach))
+			if mapEach := addLeaf.GetMapEach(); mapEach.IsSet() {
+				mapEachFunc := model_starlark.DecodeFunction[TReference, TMetadata](model_core.Nested(addView, mapEach))
 
 				// The map_each function is allowed to have
 				// multiple shapes. If it has a single
@@ -475,18 +471,20 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 			// start_with is inserted as the first argument,
 			// if it is given.
 			if addLeaf.HasStartWith() {
+				startWith := addLeaf.GetStartWith()
 				if err := argumentsBuilder.PushChild(
-					model_core.NewSimplePatchedMessage[TMetadata](model_command_pb.ArgumentList_Element_builder{
-						Leaf: proto.String(addLeaf.GetStartWith()),
-					}.Build()),
+					model_core.NewSimplePatchedMessage[TMetadata](
+						(&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf(startWith),
+					),
 				); err != nil {
 					return PatchedTargetActionCommandValue[TMetadata]{}, err
 				}
 			}
 
-			formatEachPrefix, formatEachSuffix, err := splitArgsTemplate(addLeaf.GetFormatEach())
+			formatEach := addLeaf.GetFormatEach()
+			formatEachPrefix, formatEachSuffix, err := splitArgsTemplate(formatEach)
 			if err != nil {
-				return PatchedTargetActionCommandValue[TMetadata]{}, fmt.Errorf("invalid value for args.add_*(format_each=%#v): %w", addLeaf.GetFormatEach(), err)
+				return PatchedTargetActionCommandValue[TMetadata]{}, fmt.Errorf("invalid value for args.add_*(format_each=%#v): %w", formatEach, err)
 			}
 			var seen map[string]struct{}
 			if addLeaf.GetUniquify() {
@@ -495,6 +493,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 
 			switch addLeaf.WhichStyle() {
 			case model_analysis_pb.Args_Leaf_Add_Leaf_Separate_case:
+				separate := addLeaf.GetSeparate()
 				for _, v := range stringValues {
 					// Step 4: If uniquify is true,
 					// duplicate arguments are removed.
@@ -511,11 +510,12 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 					// is given, it is inserted as a new
 					// argument before each existing
 					// argument in the list.
-					if separate := addLeaf.GetSeparate(); separate.HasBeforeEach() {
+					if separate.HasBeforeEach() {
+						beforeEach := separate.GetBeforeEach()
 						if err := argumentsBuilder.PushChild(
-							model_core.NewSimplePatchedMessage[TMetadata](model_command_pb.ArgumentList_Element_builder{
-								Leaf: proto.String(separate.GetBeforeEach()),
-							}.Build()),
+							model_core.NewSimplePatchedMessage[TMetadata](
+								(&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf(beforeEach),
+							),
 						); err != nil {
 							return PatchedTargetActionCommandValue[TMetadata]{}, err
 						}
@@ -524,9 +524,9 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 					// Step 3: Each argument in the list
 					// is formatted with format_each.
 					if err := argumentsBuilder.PushChild(
-						model_core.NewSimplePatchedMessage[TMetadata](model_command_pb.ArgumentList_Element_builder{
-							Leaf: proto.String(formatEachPrefix + v + formatEachSuffix),
-						}.Build()),
+						model_core.NewSimplePatchedMessage[TMetadata](
+							(&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf(formatEachPrefix + v + formatEachSuffix),
+						),
 					); err != nil {
 						return PatchedTargetActionCommandValue[TMetadata]{}, err
 					}
@@ -536,20 +536,24 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 				// list is empty and omit_if_empty is
 				// true, terminate_with is inserted as
 				// the last argument, if it is given.
-				if separate := addLeaf.GetSeparate(); separate.HasTerminateWith() {
+				if separate.HasTerminateWith() {
+					terminateWith := separate.GetTerminateWith()
 					if err := argumentsBuilder.PushChild(
-						model_core.NewSimplePatchedMessage[TMetadata](model_command_pb.ArgumentList_Element_builder{
-							Leaf: proto.String(separate.GetTerminateWith()),
-						}.Build()),
+						model_core.NewSimplePatchedMessage[TMetadata](
+							(&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf(terminateWith),
+						),
 					); err != nil {
 						return PatchedTargetActionCommandValue[TMetadata]{}, err
 					}
 				}
 			case model_analysis_pb.Args_Leaf_Add_Leaf_Joined_case:
-				formatJoinedPrefix, formatJoinedSuffix, err := splitArgsTemplate(addLeaf.GetJoined().GetFormatJoined())
+				joined := addLeaf.GetJoined()
+				formatJoined := joined.GetFormatJoined()
+				formatJoinedPrefix, formatJoinedSuffix, err := splitArgsTemplate(formatJoined)
 				if err != nil {
-					return PatchedTargetActionCommandValue[TMetadata]{}, fmt.Errorf("invalid value for args.add_*(format_joined=%#v): %w", addLeaf.GetJoined().GetFormatJoined(), err)
+					return PatchedTargetActionCommandValue[TMetadata]{}, fmt.Errorf("invalid value for args.add_*(format_joined=%#v): %w", formatJoined, err)
 				}
+				joinWith := joined.GetJoinWith()
 				var joinedValues strings.Builder
 				joinedValues.WriteString(formatJoinedPrefix)
 
@@ -566,7 +570,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 					}
 
 					if i > 0 {
-						joinedValues.WriteString(addLeaf.GetJoined().GetJoinWith())
+						joinedValues.WriteString(joinWith)
 					}
 
 					// Step 3: Each argument in the list
@@ -578,9 +582,9 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 
 				joinedValues.WriteString(formatJoinedSuffix)
 				if err := argumentsBuilder.PushChild(
-					model_core.NewSimplePatchedMessage[TMetadata](model_command_pb.ArgumentList_Element_builder{
-						Leaf: proto.String(joinedValues.String()),
-					}.Build()),
+					model_core.NewSimplePatchedMessage[TMetadata](
+						(&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf(joinedValues.String()),
+					),
 				); err != nil {
 					return PatchedTargetActionCommandValue[TMetadata]{}, err
 				}
@@ -603,7 +607,12 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 	// TODO: This might need to reload the list if it's just a
 	// single parent element constructed through MaybeMergeNodes().
 	// TODO: Also respect use_default_shell_env.
-	environmentVariablesList := model_core.PatchList(e, model_core.Nested(action, actionDefinition.GetEnv()))
+	environmentVariablesPatcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	var environmentVariables []protorecord.Built[model_command_pb.EnvironmentVariableList_ElementView]
+	createEnvironmentMetadata := model_core.NewExistingObjectMetadataCreator(action.OutgoingReferences, e)
+	for variable := range actionDefinition.GetEnv().Values() {
+		environmentVariables = append(environmentVariables, model_core.EmbedView(environmentVariablesPatcher, model_core.Nested(action, variable), createEnvironmentMetadata))
+	}
 
 	// The provided output path pattern is relative to the output
 	// directory of the current configuration and package. Prepend
@@ -616,7 +625,14 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 	if err != nil {
 		return PatchedTargetActionCommandValue[TMetadata]{}, err
 	}
-	outputPathPatternChildren := model_core.Patch(e, packageRelativeOutputPathPatternChildren)
+	outputPathPatternChildren := model_core.NewSimplePatchedMessage[TMetadata]((*model_command_pb.PathPattern_ChildrenBuilder)(nil))
+	if packageRelativeOutputPathPatternChildren.IsSet() {
+		children := &model_command_pb.PathPattern_ChildrenBuilder{}
+		for child := range packageRelativeOutputPathPatternChildren.Message.GetChildren().Values() {
+			children.AddChildren(model_core.Patch(e, model_core.Nested(packageRelativeOutputPathPatternChildren, child)).Merge(outputPathPatternChildren.Patcher))
+		}
+		outputPathPatternChildren.Message = children
+	}
 	// TODO: These objects are part of actions that are sent to
 	// workers. Their size should be configured in the same way as
 	// other objects belonging to actions.
@@ -665,23 +681,23 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 
 	// Construct the command of the action.
 	command, err := inlinedtree.Build(
-		inlinedtree.CandidateList[*model_command_pb.Command, TMetadata]{
+		inlinedtree.CandidateList[*model_command_pb.CommandBuilder, TMetadata]{
 			// Fields that should always be inlined into the
 			// Command message.
 			inlinedtree.AlwaysInline(
 				model_core.NewReferenceMessagePatcher[TMetadata](),
-				func(command model_core.PatchedMessage[*model_command_pb.Command, TMetadata]) {
-					command.Message.SetDirectoryCreationParameters(directoryCreationParametersMessage.Message.GetDirectoryCreationParameters())
-					command.Message.SetFileCreationParameters(fileCreationParametersMessage.Message.GetFileCreationParameters())
+				func(command model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata]) {
+					command.Message.SetDirectoryCreationParameters(model_core.EmbedViewWithoutReferences(directoryCreationParametersMessage.Message.GetDirectoryCreationParameters()))
+					command.Message.SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersMessage.Message.GetFileCreationParameters()))
 					command.Message.SetWorkingDirectory((*path.Trace)(nil).GetUNIXString())
 				},
 			),
 			// Fields that can be stored externally if needed.
 			{
-				ExternalMessage: argumentsList.ToMarshaler(model_format.NewProtoList[model_command_pb.ArgumentList_Element]()),
+				ExternalMessage: argumentsList.ToMarshaler(model_format.MessageListMarshaler[*model_command_pb.ArgumentList_ElementBuilder]{}),
 				Encoder:         actionEncoders.Encoder,
 				ParentAppender: func(
-					command model_core.PatchedMessage[*model_command_pb.Command, TMetadata],
+					command model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata],
 					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
 				) error {
 					arguments, err := btree.MaybeMergeNodes(
@@ -693,31 +709,35 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 					if err != nil {
 						return err
 					}
-					command.Message.SetArguments(arguments)
+					for _, argument := range arguments {
+						command.Message.AddArguments(argument.Build())
+					}
 					return nil
 				},
 			},
 			inlinedtree.AlwaysInline(
-				environmentVariablesList.Patcher,
-				func(command model_core.PatchedMessage[*model_command_pb.Command, TMetadata]) {
+				environmentVariablesPatcher,
+				func(command model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata]) {
 					// TODO: This should push out
 					// the environment variables if
 					// they get too big.
-					command.Message.SetEnvironmentVariables(environmentVariablesList.Message)
+					for _, variable := range environmentVariables {
+						command.Message.AddEnvironmentVariables(variable)
+					}
 				},
 			),
 			{
-				ExternalMessage: outputPathPatternChildren.ToMarshaler(model_format.NewProto[model_command_pb.PathPattern_Children]()),
+				ExternalMessage: model_command.PathPatternChildrenMarshaler(outputPathPatternChildren),
 				Encoder:         actionEncoders.Encoder,
 				ParentAppender: inlinedtree.Capturing(ctx, e, func(
-					command model_core.PatchedMessage[*model_command_pb.Command, TMetadata],
+					command model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata],
 					externalObject *model_core.Decodable[model_core.MetadataEntry[TMetadata]],
 				) {
 					command.Message.SetOutputPathPattern(model_command.GetPathPatternWithChildren(
 						outputPathPatternChildren,
 						externalObject,
 						command.Patcher,
-					))
+					).Build())
 				}),
 			},
 		},
@@ -727,19 +747,18 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 		return PatchedTargetActionCommandValue[TMetadata]{}, err
 	}
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
-		command.ToMarshaler(model_format.NewProto[model_command_pb.Command]()),
+		command.ToMarshaler(model_format.Builder[*model_command_pb.CommandBuilder]{}),
 		referenceFormat,
 		actionEncoders.Encoder,
 	)
 
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.TargetActionCommand_Value, error) {
-		commandReference, err := patcher.CaptureAndAddDecodableReference(ctx, createdCommand, e)
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.TargetActionCommand_ValueBuilder, error) {
+		capturedCommand, err := createdCommand.Value.Capture(ctx, e)
 		if err != nil {
 			return nil, err
 		}
-		return model_analysis_pb.TargetActionCommand_Value_builder{
-			CommandReference: commandReference,
-		}.Build(), nil
+		return (&model_analysis_pb.TargetActionCommand_ValueBuilder{}).
+			SetCommandReference(patcher.AddDecodableReference(model_core.CopyDecodable(createdCommand, capturedCommand)).Build()), nil
 	})
 }
 

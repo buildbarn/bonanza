@@ -9,7 +9,6 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_starlark "bonanza.build/pkg/model/starlark"
-	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	"bonanza.build/pkg/starlark/compile"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/starlark/resolve"
@@ -97,21 +96,18 @@ my_transition = transition(implementation = _transition_impl, inputs = [], outpu
 	globals := module.Globals()
 
 	objectManager := model_core.NewLeakCheckingObjectManager[object.LocalReference, model_core.NoopReferenceMetadata](discardingObjectManager{})
-	encodedProgram, err := model_starlark.EncodeCompiledProgram(thread, program, globals, &model_starlark.ValueEncodingOptions[object.LocalReference, metadata]{
-		CurrentFilename:       &filename,
-		Context:               t.Context(),
-		ObjectEncoder:         model_encoding.NewChainedDeterministicBinaryEncoder(nil),
-		ObjectReferenceFormat: object.SHA256V1ReferenceFormat,
-		ObjectCapturer:        objectManager,
-		ObjectChunkingParameters: util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-			MinimumSizeBytes: 1024,
-			HorizonSizeBytes: 8 * 1024,
-		}.Build(), object.SHA256V1ReferenceFormat)),
-	})
+	encodedProgram, err := compiledProgramView(model_starlark.EncodeCompiledProgram(thread, program, globals, &model_starlark.ValueEncodingOptions[object.LocalReference, metadata]{
+		CurrentFilename:          &filename,
+		Context:                  t.Context(),
+		ObjectEncoder:            model_encoding.NewChainedDeterministicBinaryEncoder(nil),
+		ObjectReferenceFormat:    object.SHA256V1ReferenceFormat,
+		ObjectCapturer:           objectManager,
+		ObjectChunkingParameters: util.Must(chunking.NewParameters(1024, 8*1024, object.SHA256V1ReferenceFormat)),
+	}))
 	require.NoError(t, err)
 	require.Len(t, encodedProgram.Message.GetGlobals().GetKeys(), 9)
 
 	// All metadata should be owned by the resulting message.
-	encodedProgram.Discard()
+
 	require.Equal(t, 0, objectManager.GetCurrentValidMetadataCount())
 }

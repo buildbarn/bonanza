@@ -8,7 +8,6 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/stretchr/testify/require"
 
 	"go.uber.org/mock/gomock"
@@ -27,43 +26,44 @@ func TestConfiguredTargetWithAspects(t *testing.T) {
 			AnyTimes()
 		return e
 	}
-	expectTarget := func(e *MockConfiguredTargetEnvironmentForTesting, label string, definition *model_starlark_pb.Target_Definition) {
+	expectTarget := func(e *MockConfiguredTargetEnvironmentForTesting, label string, definition *model_starlark_pb.Target_DefinitionBuilder) {
 		e.EXPECT().GetTargetValue(
-			testutil.EqProto(t, model_analysis_pb.Target_Key_builder{Label: label}.Build()),
-		).Return(model_core.NewSimpleMessage[model_core.CreatedObjectTree](model_analysis_pb.Target_Value_builder{
-			Definition: definition,
-		}.Build()))
+			eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel(label)),
+		).Return(testMessageBuilderView[model_analysis_pb.Target_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.Target_ValueBuilder{}).
+			SetDefinition(definition.Build()))))
 	}
 	expectGeneratingRuleAspects := func(e *MockConfiguredTargetEnvironmentForTesting, aspectIdentifiers []string, aspectIndices []uint32) {
 		e.EXPECT().GetGeneratingRuleAspectsValue(
-			testutil.EqProto(t, model_analysis_pb.GeneratingRuleAspects_Key_builder{AspectIdentifiers: aspectIdentifiers}.Build()),
-		).Return(model_core.NewSimpleMessage[model_core.CreatedObjectTree](model_analysis_pb.GeneratingRuleAspects_Value_builder{
-			AspectIndices: aspectIndices,
-		}.Build()))
+			eqKey((&model_analysis_pb.GeneratingRuleAspects_KeyBuilder{}).SetAspectIdentifiers(aspectIdentifiers)),
+		).Return(testMessageBuilderView[model_analysis_pb.GeneratingRuleAspects_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestFields(&model_analysis_pb.GeneratingRuleAspects_ValueBuilder{}, aspectIndices, (*model_analysis_pb.GeneratingRuleAspects_ValueBuilder).AddAspectIndices))))
 	}
-	compute := func(e *MockConfiguredTargetEnvironmentForTesting, label string, aspects ...*model_starlark_pb.AppliedAspect) (model_core.PatchedMessage[*model_analysis_pb.ConfiguredTarget_Value, model_core.CreatedObjectTree], error) {
-		return bct.computer.ComputeConfiguredTargetValue(
+	compute := func(e *MockConfiguredTargetEnvironmentForTesting, label string, aspects ...*model_starlark_pb.AppliedAspectBuilder) (model_core.PatchedMessage[*model_analysis_pb.ConfiguredTarget_ValueBuilder, model_core.CreatedObjectTree], error) {
+		value, err := bct.computer.ComputeConfiguredTargetValue(
 			ctx,
-			model_core.NewSimpleMessage[model_core.CreatedObjectTree](model_analysis_pb.ConfiguredTarget_Key_builder{
-				Label:   label,
-				Variant: newTestTargetVariant(aspects),
-			}.Build()),
+			testMessageBuilderView[model_analysis_pb.ConfiguredTarget_KeyView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
+				SetLabel(label).
+				SetVariant(newTestTargetVariant(aspects).Build()))),
 			e,
 		)
+		if err != nil {
+			return model_core.PatchedMessage[*model_analysis_pb.ConfiguredTarget_ValueBuilder, model_core.CreatedObjectTree]{}, err
+		}
+		return value, nil
 	}
-	aspect1 := model_starlark_pb.AppliedAspect_builder{Identifier: "@@rules+//:defs.bzl%aspect1"}.Build()
-	aspect2 := model_starlark_pb.AppliedAspect_builder{Identifier: "@@rules+//:defs.bzl%aspect2"}.Build()
-	aspect3 := model_starlark_pb.AppliedAspect_builder{Identifier: "@@rules+//:defs.bzl%aspect3"}.Build()
-	predeclaredOutputFileTarget := model_starlark_pb.Target_Definition_builder{
-		PredeclaredOutputFileTarget: model_starlark_pb.PredeclaredOutputFileTarget_builder{
-			OwnerTargetName: "foo",
-		}.Build(),
-	}.Build()
+	aspect1 := (&model_starlark_pb.AppliedAspectBuilder{}).
+		SetIdentifier("@@rules+//:defs.bzl%aspect1")
+	aspect2 := (&model_starlark_pb.AppliedAspectBuilder{}).
+		SetIdentifier("@@rules+//:defs.bzl%aspect2")
+	aspect3 := (&model_starlark_pb.AppliedAspectBuilder{}).
+		SetIdentifier("@@rules+//:defs.bzl%aspect3")
+	predeclaredOutputFileTarget := (&model_starlark_pb.Target_DefinitionBuilder{}).
+		SetPredeclaredOutputFileTarget((&model_starlark_pb.PredeclaredOutputFileTargetBuilder{}).
+			SetOwnerTargetName("foo").Build())
 
 	t.Run("MissingTarget", func(t *testing.T) {
 		e := newEnvironment()
 		e.EXPECT().GetTargetValue(gomock.Any()).
-			Return(model_core.Message[*model_analysis_pb.Target_Value, model_core.CreatedObjectTree]{})
+			Return(model_core.Message[model_analysis_pb.Target_ValueView, model_core.CreatedObjectTree]{})
 
 		_, err := compute(e, "@@main+//:foo", aspect1)
 		require.Equal(t, evaluation.ErrMissingDependency, err)
@@ -72,24 +72,22 @@ func TestConfiguredTargetWithAspects(t *testing.T) {
 	t.Run("SourceFile", func(t *testing.T) {
 		// Aspects never apply to source files.
 		e := newEnvironment()
-		expectTarget(e, "@@main+//:foo.txt", model_starlark_pb.Target_Definition_builder{
-			SourceFileTarget: &model_starlark_pb.SourceFileTarget{},
-		}.Build())
+		expectTarget(e, "@@main+//:foo.txt", (&model_starlark_pb.Target_DefinitionBuilder{}).
+			SetSourceFileTarget((&model_starlark_pb.SourceFileTargetBuilder{}).Build()))
 
 		value, err := compute(e, "@@main+//:foo.txt", aspect1)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, &model_analysis_pb.ConfiguredTarget_Value{}, value.Message)
+		requireEqualBuilders(t, &model_analysis_pb.ConfiguredTarget_ValueBuilder{}, value.Message)
 	})
 
 	t.Run("PackageGroup", func(t *testing.T) {
 		e := newEnvironment()
-		expectTarget(e, "@@main+//:group", model_starlark_pb.Target_Definition_builder{
-			PackageGroup: &model_starlark_pb.PackageGroup{},
-		}.Build())
+		expectTarget(e, "@@main+//:group", (&model_starlark_pb.Target_DefinitionBuilder{}).
+			SetPackageGroup((&model_starlark_pb.PackageGroupBuilder{}).Build()))
 
 		value, err := compute(e, "@@main+//:group", aspect1)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, &model_analysis_pb.ConfiguredTarget_Value{}, value.Message)
+		requireEqualBuilders(t, &model_analysis_pb.ConfiguredTarget_ValueBuilder{}, value.Message)
 	})
 
 	t.Run("PredeclaredOutputFileNotApplyingToGeneratingRules", func(t *testing.T) {
@@ -101,7 +99,7 @@ func TestConfiguredTargetWithAspects(t *testing.T) {
 
 		value, err := compute(e, "@@main+//:foo.out", aspect1, aspect2)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, &model_analysis_pb.ConfiguredTarget_Value{}, value.Message)
+		requireEqualBuilders(t, &model_analysis_pb.ConfiguredTarget_ValueBuilder{}, value.Message)
 	})
 
 	t.Run("PredeclaredOutputFileApplyingToGeneratingRules", func(t *testing.T) {
@@ -112,27 +110,22 @@ func TestConfiguredTargetWithAspects(t *testing.T) {
 		e := newEnvironment()
 		expectTarget(e, "@@main+//:foo.out", predeclaredOutputFileTarget)
 		expectGeneratingRuleAspects(e, []string{aspect1.GetIdentifier(), aspect2.GetIdentifier(), aspect3.GetIdentifier()}, []uint32{1, 2})
-		ownerProviderInstances := []*model_starlark_pb.Struct{model_starlark_pb.Struct_builder{
-			Fields: &model_starlark_pb.Struct_Fields{},
-			ProviderInstanceProperties: model_starlark_pb.Provider_InstanceProperties_builder{
-				ProviderIdentifier: "@@rules+//:defs.bzl%AInfo",
-			}.Build(),
-		}.Build()}
+		ownerProviderInstances := []*model_starlark_pb.StructBuilder{(&model_starlark_pb.StructBuilder{}).
+			SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).Build()).
+			SetProviderInstanceProperties((&model_starlark_pb.Provider_InstancePropertiesBuilder{}).
+				SetProviderIdentifier("@@rules+//:defs.bzl%AInfo").Build())}
 		e.EXPECT().GetConfiguredTargetValue(
-			eqPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.ConfiguredTarget_Key {
-				return model_analysis_pb.ConfiguredTarget_Key_builder{
-					Label:   "@@main+//:foo",
-					Variant: newTestTargetVariant([]*model_starlark_pb.AppliedAspect{aspect2, aspect3}),
-				}.Build()
+			eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
+				return (&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
+					SetLabel("@@main+//:foo").
+					SetVariant(newTestTargetVariant([]*model_starlark_pb.AppliedAspectBuilder{aspect2, aspect3}).Build())
 			}),
-		).Return(model_core.NewSimpleMessage[model_core.CreatedObjectTree](model_analysis_pb.ConfiguredTarget_Value_builder{
-			ProviderInstances: ownerProviderInstances,
-		}.Build()))
+		).Return(newBuilderView[model_analysis_pb.ConfiguredTarget_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.ConfiguredTarget_ValueBuilder {
+			return addTestProtoMessages(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}, ownerProviderInstances, (*model_analysis_pb.ConfiguredTarget_ValueBuilder).AddProviderInstances)
+		}))
 
 		value, err := compute(e, "@@main+//:foo.out", aspect1, aspect2, aspect3)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_analysis_pb.ConfiguredTarget_Value_builder{
-			ProviderInstances: ownerProviderInstances,
-		}.Build(), value.Message)
+		requireEqualBuilders(t, addTestProtoMessages(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}, ownerProviderInstances, (*model_analysis_pb.ConfiguredTarget_ValueBuilder).AddProviderInstances), value.Message)
 	})
 }

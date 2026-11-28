@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
@@ -13,7 +15,6 @@ import (
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/storage/object"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 
@@ -25,18 +26,18 @@ import (
 func TestMaybeInlineFileContents(t *testing.T) {
 	ctrl, ctx := gomock.WithContext(context.Background(), t)
 
-	fileCreationParameters, err := model_filesystem.NewFileCreationParametersFromProto(
-		model_filesystem_pb.FileCreationParameters_builder{
-			Access: &model_filesystem_pb.FileAccessParameters{},
-			ChunkParameters: model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: 1 << 16,
-				HorizonSizeBytes: 1 << 19,
-			}.Build(),
-			FileContentsListParameters: model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: 1 << 12,
-				HorizonSizeBytes: 8 << 12,
-			}.Build(),
-		}.Build(),
+	fileCreationParameters, err := model_filesystem.NewFileCreationParameters(
+		protorecord.ToView(
+			(&model_filesystem_pb.FileCreationParametersBuilder{}).
+				SetAccess((&model_filesystem_pb.FileAccessParametersBuilder{}).Build()).
+				SetChunkParameters((&model_chunking_pb.ParametersBuilder{}).
+					SetMinimumSizeBytes(1<<16).
+					SetHorizonSizeBytes(1<<19).Build()).
+				SetFileContentsListParameters((&model_chunking_pb.ParametersBuilder{}).
+					SetMinimumSizeBytes(1<<12).
+					SetHorizonSizeBytes(8<<12).Build()).
+				Build(),
+		),
 		util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
 		model_encoding.NewBinaryEncoderFactory(true),
 	)
@@ -54,13 +55,14 @@ func TestMaybeInlineFileContents(t *testing.T) {
 		// Empty data should be represented by leaving the
 		// oneof unset.
 		capturer := NewMockFileMerkleTreeCapturerForTesting(ctrl)
-		contents, err := model_filesystem.CreateMaybeInlineFileContents(ctx, fileCreationParameters, nil, 10, capturer)
+		builder, err := model_filesystem.CreateMaybeInlineFileContents(ctx, fileCreationParameters, nil, 10, capturer)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, &model_filesystem_pb.MaybeInlineFileContents{}, contents.Message)
-		require.Equal(t, uint64(0), model_filesystem.GetMaybeInlineFileContentsSizeBytes(contents.Message))
+		protorecordtest.RequireEqualBuilders(t, &model_filesystem_pb.MaybeInlineFileContentsBuilder{}, builder.Message)
+		require.Equal(t, uint64(0), model_filesystem.GetMaybeInlineFileContentsSizeBytes(model_core.MustBuildView[model_filesystem_pb.MaybeInlineFileContentsView](builder.Message)))
 
-		references, _ := contents.Patcher.SortAndSetReferences()
-		data, err := fileReader.MaybeInlineFileContentsReadAll(ctx, model_core.NewMessage(contents.Message, references), 100)
+		references, _ := builder.Patcher.SortAndSetReferences()
+		m := model_core.NewMessage(model_core.MustBuildView[model_filesystem_pb.MaybeInlineFileContentsView](builder.Message), references)
+		data, err := fileReader.MaybeInlineFileContentsReadAll(ctx, m, 100)
 		require.NoError(t, err)
 		require.Empty(t, data)
 	})
@@ -69,15 +71,14 @@ func TestMaybeInlineFileContents(t *testing.T) {
 		// Data that does not exceed the limit should be stored
 		// inline, without creating any objects.
 		capturer := NewMockFileMerkleTreeCapturerForTesting(ctrl)
-		contents, err := model_filesystem.CreateMaybeInlineFileContents(ctx, fileCreationParameters, []byte("Hello"), 5, capturer)
+		builder, err := model_filesystem.CreateMaybeInlineFileContents(ctx, fileCreationParameters, []byte("Hello"), 5, capturer)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_filesystem_pb.MaybeInlineFileContents_builder{
-			ContentsInline: []byte("Hello"),
-		}.Build(), contents.Message)
-		require.Equal(t, uint64(5), model_filesystem.GetMaybeInlineFileContentsSizeBytes(contents.Message))
+		protorecordtest.RequireEqualBuilders(t, (&model_filesystem_pb.MaybeInlineFileContentsBuilder{}).
+			SetContentsInline([]byte("Hello")), builder.Message)
+		require.Equal(t, uint64(5), model_filesystem.GetMaybeInlineFileContentsSizeBytes(model_core.MustBuildView[model_filesystem_pb.MaybeInlineFileContentsView](builder.Message)))
 
-		references, _ := contents.Patcher.SortAndSetReferences()
-		m := model_core.NewMessage(contents.Message, references)
+		references, _ := builder.Patcher.SortAndSetReferences()
+		m := model_core.NewMessage(model_core.MustBuildView[model_filesystem_pb.MaybeInlineFileContentsView](builder.Message), references)
 		data, err := fileReader.MaybeInlineFileContentsReadAll(ctx, m, 100)
 		require.NoError(t, err)
 		require.Equal(t, []byte("Hello"), data)
@@ -107,25 +108,21 @@ func TestMaybeInlineFileContents(t *testing.T) {
 				return metadata1, nil
 			})
 
-		contents, err := model_filesystem.CreateMaybeInlineFileContents(ctx, fileCreationParameters, []byte("Hello"), 4, capturer)
+		builder, err := model_filesystem.CreateMaybeInlineFileContents(ctx, fileCreationParameters, []byte("Hello"), 4, capturer)
 		require.NoError(t, err)
-		references, metadata := contents.Patcher.SortAndSetReferences()
-		testutil.RequireEqualProto(t, model_filesystem_pb.MaybeInlineFileContents_builder{
-			ContentsExternal: model_filesystem_pb.FileContents_builder{
-				ChunkReference: model_core_pb.DecodableReference_builder{
-					Reference: model_core_pb.Reference_builder{
-						Index: 1,
-					}.Build(),
-				}.Build(),
-				TotalSizeBytes: 5,
-				Utf8Stat:       1,
-			}.Build(),
-		}.Build(), contents.Message)
+		references, metadata := builder.Patcher.SortAndSetReferences()
+		protorecordtest.RequireEqualBuilders(t, (&model_filesystem_pb.MaybeInlineFileContentsBuilder{}).
+			SetContentsExternal((&model_filesystem_pb.FileContentsBuilder{}).
+				SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+					SetReference((&model_core_pb.ReferenceBuilder{}).
+						SetIndex(0).Build()).Build()).
+				SetTotalSizeBytes(5).
+				SetUtf8Stat(1).Build()), builder.Message)
 		require.Equal(t, object.OutgoingReferencesList[object.LocalReference]{chunkReference}, references)
 		require.Equal(t, []model_core.ReferenceMetadata{metadata1}, metadata)
-		require.Equal(t, uint64(5), model_filesystem.GetMaybeInlineFileContentsSizeBytes(contents.Message))
+		require.Equal(t, uint64(5), model_filesystem.GetMaybeInlineFileContentsSizeBytes(model_core.MustBuildView[model_filesystem_pb.MaybeInlineFileContentsView](builder.Message)))
 
-		m := model_core.NewMessage(contents.Message, references)
+		m := model_core.NewMessage(model_core.MustBuildView[model_filesystem_pb.MaybeInlineFileContentsView](builder.Message), references)
 		decodableChunkReference := util.Must(model_core.NewDecodable(chunkReference, []byte(nil)))
 		chunkReader.EXPECT().ReadObject(gomock.Any(), decodableChunkReference).Return([]byte("Hello"), nil).Times(2)
 

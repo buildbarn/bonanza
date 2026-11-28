@@ -6,6 +6,7 @@ import (
 	"math"
 	"math/big"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -15,14 +16,12 @@ import (
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/starlark/syntax"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // encodableFunction is implemented by functions that are backed by
 // storage, which can be encoded by returning their original message.
 type encodableFunction[TReference any, TMetadata model_core.ReferenceMetadata] interface {
-	encodeFunction(options *ValueEncodingOptions[TReference, TMetadata]) model_core.PatchedMessage[*model_starlark_pb.Function, TMetadata]
+	encodeFunction(options *ValueEncodingOptions[TReference, TMetadata]) model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata]
 }
 
 // EncodeFunction encodes a Starlark function to a Function message, so
@@ -31,105 +30,105 @@ type encodableFunction[TReference any, TMetadata model_core.ReferenceMetadata] i
 // declares it. This ensures that the resulting message only changes if
 // the name or closure of the function changes. Values of default
 // parameters and free variables are stored in the message itself.
-func EncodeFunction[TReference any, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, function eval.Function, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Function, TMetadata], error) {
+//
+// The resulting message is provided in the form of a
+// protorecord.Built[model_starlark_pb.FunctionView], so that it can be stored in messages under
+// construction using builders.
+func EncodeFunction[TReference any, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, function eval.Function, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata], error) {
 	if encodable, ok := function.(encodableFunction[TReference, TMetadata]); ok {
 		return encodable.encodeFunction(options), nil
 	}
 
 	for _, v := range path {
 		if v == eval.Value(function) {
-			return model_core.PatchedMessage[*model_starlark_pb.Function, TMetadata]{}, errors.New("value is defined recursively")
+			return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata]{}, errors.New("value is defined recursively")
 		}
 	}
 	path = append(path, function)
 
 	module, err := function.Module(thread)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Function, TMetadata]{}, err
+		return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata]{}, err
 	}
 	namePath := function.NamePath()
 	if len(namePath) == 0 {
-		return model_core.PatchedMessage[*model_starlark_pb.Function, TMetadata]{}, errors.New("function has no name path")
+		return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata]{}, errors.New("function has no name path")
 	}
-	encodedNamePath := make([]*model_starlark_pb.Function_Name, 0, len(namePath))
+	encodedFunction := (&model_starlark_pb.FunctionBuilder{}).SetFilename(module.Filename())
 	for _, name := range namePath {
-		encodedNamePath = append(encodedNamePath, encodeFunctionName(name))
+		encodedFunction.AddNamePath(
+			(&model_starlark_pb.Function_NameBuilder{}).
+				SetName(name.Name).
+				SetDisambiguationIndex(int32(name.DisambiguationIndex)).Build(),
+		)
 	}
 	defaults, err := function.Defaults(thread)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Function, TMetadata]{}, err
+		return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata]{}, err
 	}
 	freeVars, err := function.FreeVars(thread)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Function, TMetadata]{}, err
+		return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata]{}, err
 	}
 
 	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-	var closure *model_starlark_pb.Function_Closure
 	if len(defaults) > 0 || len(freeVars) > 0 {
-		defaultParameters := make([]*model_starlark_pb.Function_Closure_DefaultParameter, 0, len(defaults))
+		closure := &model_starlark_pb.Function_ClosureBuilder{}
 		for index, defaultValue := range defaults {
-			defaultParameter := &model_starlark_pb.Function_Closure_DefaultParameter{}
+			defaultParameter := &model_starlark_pb.Function_Closure_DefaultParameterBuilder{}
 			if defaultValue != eval.Mandatory {
 				encodedDefaultValue, err := EncodeValue(thread, defaultValue, path, nil, options)
 				if err != nil {
 					patcher.Discard()
-					return model_core.PatchedMessage[*model_starlark_pb.Function, TMetadata]{}, fmt.Errorf("default parameter %d: %w", index, err)
+					return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata]{}, fmt.Errorf("default parameter %d: %w", index, err)
 				}
 				defaultParameter.SetValue(encodedDefaultValue.Merge(patcher))
 			}
-			defaultParameters = append(defaultParameters, defaultParameter)
+			closure.AddDefaultParameters(defaultParameter.Build())
 		}
-		freeVariables := make([]*model_starlark_pb.Value, 0, len(freeVars))
 		for index, freeVar := range freeVars {
 			encodedFreeVar, err := EncodeValue(thread, freeVar.Value(), path, nil, options)
 			if err != nil {
 				patcher.Discard()
-				return model_core.PatchedMessage[*model_starlark_pb.Function, TMetadata]{}, fmt.Errorf("free variable %d: %w", index, err)
+				return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata]{}, fmt.Errorf("free variable %d: %w", index, err)
 			}
-			freeVariables = append(freeVariables, encodedFreeVar.Merge(patcher))
+			closure.AddFreeVariables(encodedFreeVar.Merge(patcher))
 		}
-		closure = model_starlark_pb.Function_Closure_builder{
-			DefaultParameters: defaultParameters,
-			FreeVariables:     freeVariables,
-		}.Build()
+		encodedFunction.SetClosure(closure.Build())
 	}
-
-	return model_core.NewPatchedMessage(
-		model_starlark_pb.Function_builder{
-			Filename: module.Filename(),
-			NamePath: encodedNamePath,
-			Closure:  closure,
-		}.Build(),
-		patcher,
-	), nil
+	return model_core.NewPatchedMessage(encodedFunction.Build(), patcher), nil
 }
 
-func encodeFunctionValue[TReference any, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, function eval.Function, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
+func encodeFunctionValue[TReference any, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, function eval.Function, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
 	encodedFunction, err := EncodeFunction(thread, function, path, options)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata]{}, err
+		return EncodedValue[TMetadata]{}, err
 	}
-	return model_core.NewPatchedMessage(
-		model_starlark_pb.Value_builder{
-			Function: proto.ValueOrDefault(encodedFunction.Message),
-		}.Build(),
-		encodedFunction.Patcher,
-	), nil
+	return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetFunction(encodedFunction.Message), encodedFunction.Patcher), nil
 }
 
 // encodeFuncode converts the code of a function to a Funcode message.
 // The code of nested functions is stored inside the message.
-func encodeFuncode(funcode *compile.Funcode) (*model_starlark_pb.Funcode, error) {
-	stringConstants := make([][]byte, 0, len(funcode.StringConstants))
+func encodeFuncode(funcode *compile.Funcode) (*model_starlark_pb.FuncodeBuilder, error) {
+	b := (&model_starlark_pb.FuncodeBuilder{}).
+		SetColumn(uint32(funcode.Pos.Column)).
+		SetCode(funcode.Code).
+		SetLineTable(funcode.LineTable).
+		SetFloatConstants(funcode.FloatConstants).
+		SetNames(funcode.Names).
+		SetLocals(funcode.Locals).
+		SetFreeVariables(funcode.FreeVars).
+		SetNumParams(uint32(funcode.NumParams)).
+		SetNumKeywordOnlyParams(uint32(funcode.NumKeywordOnlyParams)).
+		SetHasArgs(funcode.HasArgs).
+		SetHasKwargs(funcode.HasKwargs).
+		SetMaxStack(uint32(funcode.MaxStack))
 	for _, constant := range funcode.StringConstants {
-		stringConstants = append(stringConstants, []byte(constant))
+		b.AddStringConstants([]byte(constant))
 	}
-	intConstants := make([][]byte, 0, len(funcode.IntConstants))
 	for _, constant := range funcode.IntConstants {
-		intConstants = append(intConstants, EncodeInt(constant))
+		b.AddIntConstants(EncodeInt(constant))
 	}
-	imports := make([]string, 0, len(funcode.Imports))
 	for _, imp := range funcode.Imports {
 		filename, err := pg_label.NewCanonicalLabel(imp.Module)
 		if err != nil {
@@ -139,54 +138,31 @@ func encodeFuncode(funcode *compile.Funcode) (*model_starlark_pb.Funcode, error)
 		if err != nil {
 			return nil, fmt.Errorf("loaded symbol %#v of module %#v is not a valid identifier: %w", imp.Name, imp.Module, err)
 		}
-		imports = append(imports, filename.AppendStarlarkIdentifier(identifier).String())
+		b.AddImports(filename.AppendStarlarkIdentifier(identifier).String())
 	}
-	cells := make([]uint32, 0, len(funcode.Cells))
 	for _, cell := range funcode.Cells {
-		cells = append(cells, uint32(cell))
+		b.AddCells(uint32(cell))
 	}
-
-	functions := make([]*model_starlark_pb.Funcode_NestedFunction, 0, len(funcode.Functions))
 	for i, nestedFuncode := range funcode.Functions {
 		encodedNestedFuncode, err := encodeFuncode(nestedFuncode)
 		if err != nil {
 			return nil, err
 		}
-		functions = append(functions, model_starlark_pb.Funcode_NestedFunction_builder{
-			Name:         funcode.GetNestedFunctionName(i).Name,
-			Funcode:      encodedNestedFuncode,
-			RelativeLine: uint32(nestedFuncode.Pos.Line - funcode.Pos.Line),
-		}.Build())
+		b.AddFunctions((&model_starlark_pb.Funcode_NestedFunctionBuilder{}).
+			SetName(funcode.GetNestedFunctionName(i).Name).
+			SetFuncode(encodedNestedFuncode.Build()).
+			SetRelativeLine(uint32(nestedFuncode.Pos.Line - funcode.Pos.Line)).Build())
 	}
-	return model_starlark_pb.Funcode_builder{
-		Column:               uint32(funcode.Pos.Column),
-		Code:                 funcode.Code,
-		LineTable:            funcode.LineTable,
-		StringConstants:      stringConstants,
-		IntConstants:         intConstants,
-		FloatConstants:       funcode.FloatConstants,
-		Names:                funcode.Names,
-		Imports:              imports,
-		Functions:            functions,
-		Locals:               funcode.Locals,
-		Cells:                cells,
-		FreeVariables:        funcode.FreeVars,
-		NumParams:            uint32(funcode.NumParams),
-		NumKeywordOnlyParams: uint32(funcode.NumKeywordOnlyParams),
-		HasArgs:              funcode.HasArgs,
-		HasKwargs:            funcode.HasKwargs,
-		MaxStack:             uint32(funcode.MaxStack),
-	}.Build(), nil
+	return b, nil
 }
 
-func encodeFunctionName(name compile.FunctionName) *model_starlark_pb.Function_Name {
-	return model_starlark_pb.Function_Name_builder{
-		Name:                name.Name,
-		DisambiguationIndex: int32(name.DisambiguationIndex),
-	}.Build()
+func encodeFunctionName(name compile.FunctionName) *model_starlark_pb.Function_NameBuilder {
+	return (&model_starlark_pb.Function_NameBuilder{}).
+		SetName(name.Name).
+		SetDisambiguationIndex(int32(name.DisambiguationIndex))
 }
 
-func decodeFunctionName(name *model_starlark_pb.Function_Name) compile.FunctionName {
+func decodeFunctionName(name model_starlark_pb.Function_NameView) compile.FunctionName {
 	return compile.FunctionName{
 		Name:                name.GetName(),
 		DisambiguationIndex: int(name.GetDisambiguationIndex()),
@@ -197,7 +173,7 @@ func decodeFunctionName(name *model_starlark_pb.Function_Name) compile.FunctionN
 // .bzl file, which contains the code of the functions declared in it.
 // In the context of an evaluation, this is typically implemented by
 // requesting the CompiledBzlFile key.
-type CompiledProgramResolver[TReference any] = func(filename pg_label.CanonicalLabel) (model_core.Message[*model_starlark_pb.CompiledProgram, TReference], error)
+type CompiledProgramResolver[TReference any] = func(filename pg_label.CanonicalLabel) (model_core.Message[model_starlark_pb.CompiledProgramView, TReference], error)
 
 // CompiledProgramResolverKey is the key under which an instance of
 // CompiledProgramResolver is stored in the thread local variables of a
@@ -245,19 +221,24 @@ func getTopLevelFuncode[TReference object.BasicReference](thread *eval.Thread, f
 		thread.Context(),
 		options.Readers.CompiledProgramFunctions,
 		model_core.Nested(compiledProgram, compiledProgram.Message.GetFunctions()),
-		func(entry model_core.Message[*model_starlark_pb.CompiledProgram_FunctionEntry, TReference]) (int, *model_core_pb.DecodableReference) {
+		func(entry model_core.Message[model_starlark_pb.CompiledProgram_FunctionEntryView, TReference]) (int, model_core_pb.DecodableReferenceView) {
 			switch entry.Message.WhichLevel() {
 			case model_starlark_pb.CompiledProgram_FunctionEntry_Leaf_case:
-				return name.Compare(decodeFunctionName(entry.Message.GetLeaf().GetName())), nil
+				return name.Compare(decodeFunctionName(entry.Message.GetLeaf().GetName())), model_core_pb.DecodableReferenceView{}
 			case model_starlark_pb.CompiledProgram_FunctionEntry_Parent_case:
-				return name.Compare(decodeFunctionName(entry.Message.GetParent().GetFirstName())), entry.Message.GetParent().GetReference()
+				parent := entry.Message.GetParent()
+				return name.Compare(decodeFunctionName(parent.GetFirstName())), parent.GetReference()
 			default:
-				return 0, nil
+				return 0, model_core_pb.DecodableReferenceView{}
 			}
 		},
-		func(predecessors model_core.Message[[]*model_starlark_pb.CompiledProgram_FunctionEntry, TReference]) {
-			for _, predecessor := range predecessors.Message {
-				index += getFunctionEntryCount(predecessor)
+		func(entries model_core.Message[protorecord.Repeated[model_starlark_pb.CompiledProgram_FunctionEntryView], TReference], predecessorsCount int) {
+			for i := range predecessorsCount {
+				if parent := entries.Message.At(i).GetParent(); parent.IsSet() {
+					index += uint64(parent.GetFunctionCount())
+				} else {
+					index++
+				}
 			}
 		},
 	)
@@ -265,7 +246,7 @@ func getTopLevelFuncode[TReference object.BasicReference](thread *eval.Thread, f
 		return nil, err
 	}
 	code := entry.Message.GetLeaf().GetCode()
-	if code == nil {
+	if !code.IsSet() {
 		return nil, fmt.Errorf("code of function does not exist in file %#v", filename.String())
 	}
 	lines := compiledProgram.Message.GetTopLevelFunctionLines()
@@ -280,20 +261,11 @@ func getTopLevelFuncode[TReference object.BasicReference](thread *eval.Thread, f
 	return funcode, nil
 }
 
-// getFunctionEntryCount returns the number of functions that are
-// contained in an entry of the B-tree of functions.
-func getFunctionEntryCount(entry *model_starlark_pb.CompiledProgram_FunctionEntry) uint64 {
-	if parent := entry.GetParent(); parent != nil {
-		return uint64(parent.GetFunctionCount())
-	}
-	return 1
-}
-
 // DecodeFuncode converts a Funcode message to a compile.Funcode. As the
 // message does not contain the name of the function and the line at
 // which it is declared, these need to be provided by the caller. The
 // name is empty for lambdas.
-func DecodeFuncode(m *model_starlark_pb.Funcode, name string, line int32) (*compile.Funcode, error) {
+func DecodeFuncode(m model_starlark_pb.FuncodeView, name string, line int32) (*compile.Funcode, error) {
 	if name == "" {
 		name = compile.LambdaName
 	}
@@ -302,6 +274,7 @@ func DecodeFuncode(m *model_starlark_pb.Funcode, name string, line int32) (*comp
 	imports := m.GetImports()
 	functions := m.GetFunctions()
 	cells := m.GetCells()
+	locals := m.GetLocals()
 	funcode := &compile.Funcode{
 		Name:                 name,
 		Pos:                  syntax.Position{Line: line, Column: int32(m.GetColumn())},
@@ -312,8 +285,8 @@ func DecodeFuncode(m *model_starlark_pb.Funcode, name string, line int32) (*comp
 		FloatConstants:       m.GetFloatConstants(),
 		Names:                m.GetNames(),
 		Imports:              make([]compile.Import, 0, len(imports)),
-		Functions:            make([]*compile.Funcode, 0, len(functions)),
-		Locals:               m.GetLocals(),
+		Functions:            make([]*compile.Funcode, 0, functions.Len()),
+		Locals:               locals,
 		Cells:                make([]int, 0, len(cells)),
 		FreeVars:             m.GetFreeVariables(),
 		NumParams:            int(m.GetNumParams()),
@@ -339,20 +312,20 @@ func DecodeFuncode(m *model_starlark_pb.Funcode, name string, line int32) (*comp
 		})
 	}
 	for _, cell := range cells {
-		if cell >= uint32(len(funcode.Locals)) {
+		if cell >= uint32(len(locals)) {
 			return nil, fmt.Errorf("cell %d refers to a local variable that does not exist", cell)
 		}
 		funcode.Cells = append(funcode.Cells, int(cell))
 	}
-	if m.GetNumParams() > uint32(len(funcode.Locals)) || m.GetMaxStack() > math.MaxInt32 {
+	if m.GetNumParams() > uint32(len(locals)) || m.GetMaxStack() > math.MaxInt32 {
 		return nil, errors.New("function has invalid properties")
 	}
-	for i, nestedFunction := range functions {
+	for i, nestedFunction := range functions.All() {
 		nestedFunctionFuncode := nestedFunction.GetFuncode()
-		if nestedFunctionFuncode == nil {
+		if !nestedFunctionFuncode.IsSet() {
 			return nil, fmt.Errorf("nested function %d has no code", i)
 		}
-		nestedFuncode, err := DecodeFuncode(nestedFunctionFuncode, nestedFunction.GetName(), line+int32(nestedFunction.GetRelativeLine()))
+		nestedFuncode, err := DecodeFuncode(nestedFunction.GetFuncode(), nestedFunction.GetName(), line+int32(nestedFunction.GetRelativeLine()))
 		if err != nil {
 			return nil, fmt.Errorf("nested function %d: %w", i, err)
 		}
@@ -365,7 +338,7 @@ func DecodeFuncode(m *model_starlark_pb.Funcode, name string, line int32) (*comp
 // code, and the values of its default parameters and free variables
 // are loaded when the function is called.
 type storedFunction[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
-	message model_core.Message[*model_starlark_pb.Function, TReference]
+	message model_core.Message[model_starlark_pb.FunctionView, TReference]
 
 	funcode  *compile.Funcode
 	defaults []eval.Value
@@ -376,7 +349,7 @@ var _ eval.Function = (*storedFunction[object.LocalReference, model_core.NoopRef
 
 // DecodeFunction decodes a Function message to a Starlark function.
 // The function's code is only loaded from storage when it is called.
-func DecodeFunction[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](message model_core.Message[*model_starlark_pb.Function, TReference]) eval.Function {
+func DecodeFunction[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](message model_core.Message[model_starlark_pb.FunctionView, TReference]) eval.Function {
 	return &storedFunction[TReference, TMetadata]{
 		message: message,
 	}
@@ -388,9 +361,9 @@ func (*storedFunction[TReference, TMetadata]) Truth(*eval.Thread) (bool, error) 
 
 // GetFunctionDisplayName returns the name of a function that should be
 // displayed to users.
-func GetFunctionDisplayName(function *model_starlark_pb.Function) string {
-	if namePath := function.GetNamePath(); len(namePath) > 0 {
-		if name := namePath[len(namePath)-1].GetName(); name != "" {
+func GetFunctionDisplayName(function model_starlark_pb.FunctionView) string {
+	if namePath := function.GetNamePath(); !namePath.IsEmpty() {
+		if name := namePath.At(namePath.Len() - 1).GetName(); name != "" {
 			return name
 		}
 	}
@@ -404,9 +377,12 @@ func (f *storedFunction[TReference, TMetadata]) Name() string {
 // NamePath returns the path of the function within its file.
 func (f *storedFunction[TReference, TMetadata]) NamePath() []compile.FunctionName {
 	encodedNamePath := f.message.Message.GetNamePath()
-	namePath := make([]compile.FunctionName, 0, len(encodedNamePath))
-	for _, name := range encodedNamePath {
-		namePath = append(namePath, decodeFunctionName(name))
+	namePath := make([]compile.FunctionName, 0, encodedNamePath.Len())
+	for name := range encodedNamePath.Values() {
+		namePath = append(namePath, compile.FunctionName{
+			Name:                name.GetName(),
+			DisambiguationIndex: int(name.GetDisambiguationIndex()),
+		})
 	}
 	return namePath
 }
@@ -455,13 +431,12 @@ func (f *storedFunction[TReference, TMetadata]) Module(*eval.Thread) (eval.Modul
 func (f *storedFunction[TReference, TMetadata]) Defaults(thread *eval.Thread) ([]eval.Value, error) {
 	if f.defaults == nil {
 		encodedDefaults := f.message.Message.GetClosure().GetDefaultParameters()
-		defaults := make([]eval.Value, 0, len(encodedDefaults))
-		for index, defaultParameter := range encodedDefaults {
-			encodedValue := defaultParameter.GetValue()
-			if encodedValue == nil {
+		defaults := make([]eval.Value, 0, encodedDefaults.Len())
+		for index, defaultParameter := range encodedDefaults.All() {
+			if defaultValue := defaultParameter.GetValue(); !defaultValue.IsSet() {
 				defaults = append(defaults, eval.Mandatory)
 			} else {
-				value, err := DecodeValue[TReference, TMetadata](thread, model_core.Nested(f.message, encodedValue), nil)
+				value, err := DecodeValue[TReference, TMetadata](thread, model_core.Nested(f.message, defaultValue), nil)
 				if err != nil {
 					return nil, fmt.Errorf("default parameter %d: %w", index, err)
 				}
@@ -476,8 +451,8 @@ func (f *storedFunction[TReference, TMetadata]) Defaults(thread *eval.Thread) ([
 func (f *storedFunction[TReference, TMetadata]) FreeVars(thread *eval.Thread) ([]*eval.Cell, error) {
 	if f.freeVars == nil {
 		encodedFreeVars := f.message.Message.GetClosure().GetFreeVariables()
-		freeVars := make([]*eval.Cell, 0, len(encodedFreeVars))
-		for index, freeVar := range encodedFreeVars {
+		freeVars := make([]*eval.Cell, 0, encodedFreeVars.Len())
+		for index, freeVar := range encodedFreeVars.All() {
 			value, err := DecodeValue[TReference, TMetadata](thread, model_core.Nested(f.message, freeVar), nil)
 			if err != nil {
 				return nil, fmt.Errorf("free variable %d: %w", index, err)
@@ -489,15 +464,19 @@ func (f *storedFunction[TReference, TMetadata]) FreeVars(thread *eval.Thread) ([
 	return f.freeVars, nil
 }
 
-func (f *storedFunction[TReference, TMetadata]) encodeFunction(options *ValueEncodingOptions[TReference, TMetadata]) model_core.PatchedMessage[*model_starlark_pb.Function, TMetadata] {
-	return model_core.Patch(options.ObjectCapturer, f.message)
+func (f *storedFunction[TReference, TMetadata]) encodeFunction(options *ValueEncodingOptions[TReference, TMetadata]) model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata] {
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	return model_core.NewPatchedMessage(
+		model_core.EmbedView(patcher, f.message, model_core.NewExistingObjectMetadataCreator(f.message.OutgoingReferences, options.ObjectCapturer)),
+		patcher,
+	)
 }
 
 // GlobalResolver is called to obtain the value of a global variable
 // that is declared in a .bzl file. In the context of an evaluation,
 // this is typically implemented by requesting the CompiledBzlFileGlobal
 // key.
-type GlobalResolver[TReference any] = func(identifier pg_label.CanonicalStarlarkIdentifier) (model_core.Message[*model_starlark_pb.Value, TReference], error)
+type GlobalResolver[TReference any] = func(identifier pg_label.CanonicalStarlarkIdentifier) (model_core.Message[model_starlark_pb.ValueView, TReference], error)
 
 // GlobalResolverKey is the key under which an instance of
 // GlobalResolver is stored in the thread local variables of a Starlark

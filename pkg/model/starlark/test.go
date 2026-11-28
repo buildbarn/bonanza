@@ -10,8 +10,6 @@ import (
 	"bonanza.build/pkg/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // ParseTestSize converts the value of the "size" attribute of a test
@@ -65,26 +63,30 @@ func GetDefaultTestTimeout(size model_starlark_pb.TestSize) model_starlark_pb.Te
 // attributes that are specific to tests, validating them in the
 // process. If no timeout is provided, the timeout corresponding to the
 // size of the test is used.
-func newRuleTargetTest(size, timeout string, flaky, local bool, shardCount, args []*model_starlark_pb.Select_Group) (*model_starlark_pb.RuleTarget_Test, error) {
+func newRuleTargetTest(size, timeout string, flaky, local bool, shardCount, args []*model_starlark_pb.Select_GroupBuilder) (*model_starlark_pb.RuleTarget_TestBuilder, model_starlark_pb.TestSize, error) {
 	parsedSize, err := ParseTestSize(size)
 	if err != nil {
-		return nil, fmt.Errorf("attribute \"size\": %w", err)
+		return nil, 0, fmt.Errorf("attribute \"size\": %w", err)
 	}
 	parsedTimeout := GetDefaultTestTimeout(parsedSize)
 	if timeout != "" {
 		parsedTimeout, err = ParseTestTimeout(timeout)
 		if err != nil {
-			return nil, fmt.Errorf("attribute \"timeout\": %w", err)
+			return nil, 0, fmt.Errorf("attribute \"timeout\": %w", err)
 		}
 	}
-	return model_starlark_pb.RuleTarget_Test_builder{
-		Size:       parsedSize,
-		Timeout:    parsedTimeout,
-		Flaky:      flaky,
-		Local:      local,
-		ShardCount: shardCount,
-		Args:       args,
-	}.Build(), nil
+	test := (&model_starlark_pb.RuleTarget_TestBuilder{}).
+		SetSize(parsedSize).
+		SetTimeout(parsedTimeout).
+		SetFlaky(flaky).
+		SetLocal(local)
+	for _, group := range shardCount {
+		test.AddShardCount(group.Build())
+	}
+	for _, group := range args {
+		test.AddArgs(group.Build())
+	}
+	return test, parsedSize, nil
 }
 
 // allTestSizes contains all test sizes, in sorted order.
@@ -95,6 +97,16 @@ var allTestSizes = []model_starlark_pb.TestSize{
 	model_starlark_pb.TestSize_ENORMOUS,
 }
 
+type testSuiteFilter struct {
+	positiveTags []string
+	negativeTags []string
+	sizes        []model_starlark_pb.TestSize
+}
+
+func (f testSuiteFilter) GetPositiveTags() []string              { return f.positiveTags }
+func (f testSuiteFilter) GetNegativeTags() []string              { return f.negativeTags }
+func (f testSuiteFilter) GetSizes() []model_starlark_pb.TestSize { return f.sizes }
+
 // newTestSuite constructs the message containing the definition of a
 // test suite, without its list of tests. Tags of the test suite are
 // split up into positive and negative tags, test sizes, and the
@@ -103,9 +115,9 @@ var allTestSizes = []model_starlark_pb.TestSize{
 // Like Bazel, tags prefixed with "-" are negative, while tags prefixed
 // with "+" are positive. The latter allows tests to be filtered by
 // tags that would otherwise have a special meaning (e.g., "+manual").
-func newTestSuite(tags []string) (*model_starlark_pb.TestSuite, error) {
-	var positiveTags, negativeTags []string
-	manual := false
+func newTestSuite(tags []string) (*model_starlark_pb.TestSuiteBuilder, testSuiteFilter, error) {
+	filter := testSuiteFilter{}
+	var manual bool
 
 	// Like Bazel, the size of a test is treated as one of its tags.
 	// Start with all sizes, and remove the ones that don't match
@@ -127,44 +139,41 @@ func newTestSuite(tags []string) (*model_starlark_pb.TestSuite, error) {
 			if size, err := ParseTestSize(negativeTag); err == nil {
 				filterSizes(size, false)
 			} else {
-				negativeTags = append(negativeTags, negativeTag)
+				filter.negativeTags = append(filter.negativeTags, negativeTag)
 			}
 		} else if positiveTag, ok := strings.CutPrefix(tag, "+"); ok {
 			if size, err := ParseTestSize(positiveTag); err == nil {
 				filterSizes(size, true)
 			} else {
-				positiveTags = append(positiveTags, positiveTag)
+				filter.positiveTags = append(filter.positiveTags, positiveTag)
 			}
 		} else if tag == "manual" {
 			manual = true
 		} else if size, err := ParseTestSize(tag); err == nil {
 			filterSizes(size, true)
 		} else {
-			positiveTags = append(positiveTags, tag)
+			filter.positiveTags = append(filter.positiveTags, tag)
 		}
 	}
 
-	slices.Sort(positiveTags)
-	positiveTags = slices.Compact(positiveTags)
-	slices.Sort(negativeTags)
-	negativeTags = slices.Compact(negativeTags)
-	for _, tag := range negativeTags {
-		if _, found := slices.BinarySearch(positiveTags, tag); found {
-			return nil, fmt.Errorf("attribute \"tags\": tag %#v is both positive and negative", tag)
+	slices.Sort(filter.positiveTags)
+	filter.positiveTags = slices.Compact(filter.positiveTags)
+	slices.Sort(filter.negativeTags)
+	filter.negativeTags = slices.Compact(filter.negativeTags)
+	for _, tag := range filter.negativeTags {
+		if _, found := slices.BinarySearch(filter.positiveTags, tag); found {
+			return nil, testSuiteFilter{}, fmt.Errorf("attribute \"tags\": tag %#v is both positive and negative", tag)
 		}
 	}
 
 	// Reject test suites for which no sizes are eligible, as these
 	// are most likely the result of a mistake.
 	if len(sizes) == 0 {
-		return nil, errors.New("attribute \"tags\": no eligible test sizes")
+		return nil, testSuiteFilter{}, errors.New("attribute \"tags\": no eligible test sizes")
 	}
-	return model_starlark_pb.TestSuite_builder{
-		PositiveTags: positiveTags,
-		NegativeTags: negativeTags,
-		Sizes:        sizes,
-		Manual:       manual,
-	}.Build(), nil
+	filter.sizes = sizes
+
+	return (&model_starlark_pb.TestSuiteBuilder{}).SetManual(manual).SetPositiveTags(filter.positiveTags).SetNegativeTags(filter.negativeTags).SetSizes(sizes), filter, nil
 }
 
 // isSpecialTestSuiteTag returns true if a tag of a test suite would not
@@ -180,9 +189,14 @@ func isSpecialTestSuiteTag(tag string) bool {
 // GetTestSuiteTags returns the tags of a test suite in a form that can
 // be provided to test_suite(), which is equivalent to the tags that
 // were originally provided. Tags are sorted alphabetically.
-func GetTestSuiteTags(testSuite *model_starlark_pb.TestSuite) []string {
-	positiveTags := testSuite.GetPositiveTags()
-	negativeTags := testSuite.GetNegativeTags()
+func GetTestSuiteTags(testSuite interface {
+	GetPositiveTags() []string
+	GetNegativeTags() []string
+	GetSizes() []model_starlark_pb.TestSize
+	GetManual() bool
+},
+) []string {
+	positiveTags, negativeTags, sizes := testSuite.GetPositiveTags(), testSuite.GetNegativeTags(), testSuite.GetSizes()
 	tags := make([]string, 0, len(positiveTags)+len(negativeTags)+len(allTestSizes)+1)
 	for _, tag := range positiveTags {
 		if isSpecialTestSuiteTag(tag) {
@@ -193,7 +207,7 @@ func GetTestSuiteTags(testSuite *model_starlark_pb.TestSuite) []string {
 	for _, tag := range negativeTags {
 		tags = append(tags, "-"+tag)
 	}
-	if sizes := testSuite.GetSizes(); len(sizes) == 1 {
+	if len(sizes) == 1 {
 		// Only tests of a single size are eligible.
 		tags = append(tags, FormatTestSize(sizes[0]))
 	} else {
@@ -216,7 +230,11 @@ func GetTestSuiteTags(testSuite *model_starlark_pb.TestSuite) []string {
 // matched by the tag() query function, and are reported by attr(),
 // which are its positive tags and the "manual" tag. Tags are sorted
 // alphabetically and deduplicated.
-func GetTestSuiteQueryTags(testSuite *model_starlark_pb.TestSuite) []string {
+func GetTestSuiteQueryTags(testSuite interface {
+	GetPositiveTags() []string
+	GetManual() bool
+},
+) []string {
 	tags := testSuite.GetPositiveTags()
 	if testSuite.GetManual() {
 		if index, found := slices.BinarySearch(tags, "manual"); !found {
@@ -229,7 +247,11 @@ func GetTestSuiteQueryTags(testSuite *model_starlark_pb.TestSuite) []string {
 // TestSuiteMatchesTest returns true if a test, having a given set of
 // tags and size, passes the filters on tags and sizes of a test suite.
 // The tags of the test must be sorted alphabetically.
-func TestSuiteMatchesTest(testSuite *model_starlark_pb.TestSuite, testTags []string, testSize model_starlark_pb.TestSize) bool {
+func TestSuiteMatchesTest[TTestSuite interface {
+	GetSizes() []model_starlark_pb.TestSize
+	GetPositiveTags() []string
+	GetNegativeTags() []string
+}](testSuite TTestSuite, testTags []string, testSize model_starlark_pb.TestSize) bool {
 	if !slices.Contains(testSuite.GetSizes(), testSize) {
 		return false
 	}
@@ -248,13 +270,11 @@ func TestSuiteMatchesTest(testSuite *model_starlark_pb.TestSuite, testTags []str
 
 // computeTestSuiteTestParentNode generates a parent node of a B-tree
 // containing the labels of the tests that are part of a test suite.
-func computeTestSuiteTestParentNode[TMetadata model_core.ReferenceMetadata](createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_starlark_pb.TestSuite_Test, object.LocalReference]) model_core.PatchedMessage[*model_starlark_pb.TestSuite_Test, TMetadata] {
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_starlark_pb.TestSuite_Test {
-		return model_starlark_pb.TestSuite_Test_builder{
-			Parent: model_starlark_pb.TestSuite_Test_Parent_builder{
-				Reference: patcher.AddDecodableReference(createdObject),
-			}.Build(),
-		}.Build()
+func computeTestSuiteTestParentNode[TMetadata model_core.ReferenceMetadata](createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], _ model_core.Message[[]*model_starlark_pb.TestSuite_TestBuilder, object.LocalReference]) model_core.PatchedMessage[*model_starlark_pb.TestSuite_TestBuilder, TMetadata] {
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_starlark_pb.TestSuite_TestBuilder {
+		return (&model_starlark_pb.TestSuite_TestBuilder{}).
+			SetParent((&model_starlark_pb.TestSuite_Test_ParentBuilder{}).
+				SetReference(patcher.AddDecodableReference(createdObject).Build()).Build())
 	})
 }
 
@@ -262,24 +282,20 @@ func computeTestSuiteTestParentNode[TMetadata model_core.ReferenceMetadata](crea
 // tests that are part of a test suite. As the list of tests may be
 // large, it is spread out across multiple objects if needed. Labels
 // are sorted alphabetically and deduplicated.
-func buildTestSuiteTests[TReference any, TMetadata model_core.ReferenceMetadata](tests []string, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[[]*model_starlark_pb.TestSuite_Test, TMetadata], error) {
+func buildTestSuiteTests[TReference any, TMetadata model_core.ReferenceMetadata](tests []string, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[[]*model_starlark_pb.TestSuite_TestBuilder, TMetadata], error) {
 	sortedTests := slices.Clone(tests)
 	slices.Sort(sortedTests)
 	sortedTests = slices.Compact(sortedTests)
 
 	treeBuilder := newBTreeBuilder(
 		options,
-		/* isParent = */ func(test *model_starlark_pb.TestSuite_Test) bool {
-			return test.GetParent() != nil
-		},
+		(*model_starlark_pb.TestSuite_TestBuilder).HasParent,
 		btree.Capturing(options.Context, options.ObjectCapturer, computeTestSuiteTestParentNode),
 	)
 	defer treeBuilder.Discard()
 	for _, test := range sortedTests {
-		if err := treeBuilder.PushChild(model_core.NewSimplePatchedMessage[TMetadata](model_starlark_pb.TestSuite_Test_builder{
-			Leaf: proto.String(test),
-		}.Build())); err != nil {
-			return model_core.PatchedMessage[[]*model_starlark_pb.TestSuite_Test, TMetadata]{}, err
+		if err := treeBuilder.PushChild(model_core.NewSimplePatchedMessage[TMetadata]((&model_starlark_pb.TestSuite_TestBuilder{}).SetLeaf(test))); err != nil {
+			return model_core.PatchedMessage[[]*model_starlark_pb.TestSuite_TestBuilder, TMetadata]{}, err
 		}
 	}
 	return treeBuilder.FinalizeList()

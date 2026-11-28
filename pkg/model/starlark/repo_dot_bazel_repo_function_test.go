@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/dotbazel"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/inlinedtree"
@@ -15,7 +16,6 @@ import (
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/storage/object"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 
@@ -30,11 +30,11 @@ func parseRepoDotBazel[TMetadata model_core.ReferenceMetadata](
 	contents string,
 	objectCapturer model_core.ObjectCapturer[object.LocalReference, TMetadata],
 	labelResolver label.Resolver,
-) (model_core.PatchedMessage[*model_starlark_pb.InheritableAttrs, TMetadata], error) {
+) (model_core.PatchedMessage[*model_starlark_pb.InheritableAttrsBuilder, TMetadata], error) {
 	thread := eval.NewThread(ctx, eval.Universe())
 	thread.SetLocal(model_starlark.LabelResolverKey, labelResolver)
 
-	var defaultAttrs model_core.PatchedMessage[*model_starlark_pb.InheritableAttrs, TMetadata]
+	var defaultAttrs model_core.PatchedMessage[*model_starlark_pb.InheritableAttrsBuilder, TMetadata]
 	if err := dotbazel.ParseRepo(
 		thread,
 		contents,
@@ -50,10 +50,10 @@ func parseRepoDotBazel[TMetadata model_core.ReferenceMetadata](
 			&defaultAttrs,
 		),
 	); err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.InheritableAttrs, TMetadata]{}, err
+		return model_core.PatchedMessage[*model_starlark_pb.InheritableAttrsBuilder, TMetadata]{}, err
 	}
 	if !defaultAttrs.IsSet() {
-		defaultAttrs = model_core.NewSimplePatchedMessage[TMetadata](model_starlark.DefaultInheritableAttrs)
+		defaultAttrs = model_core.NewSimplePatchedMessage[TMetadata](model_starlark.NewDefaultInheritableAttrsBuilder())
 	}
 	return defaultAttrs, nil
 }
@@ -78,7 +78,9 @@ func TestNewRepoDotBazelRepoFunction(t *testing.T) {
 			labelResolver,
 		)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_starlark.DefaultInheritableAttrs, defaultAttrs.Message)
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.InheritableAttrsBuilder{}).
+			SetVisibility((&model_starlark_pb.PackageGroupBuilder{}).
+				SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).Build()).Build()), defaultAttrs.Message)
 	})
 
 	t.Run("NoArguments", func(t *testing.T) {
@@ -95,7 +97,9 @@ func TestNewRepoDotBazelRepoFunction(t *testing.T) {
 			labelResolver,
 		)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_starlark.DefaultInheritableAttrs, defaultAttrs.Message)
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.InheritableAttrsBuilder{}).
+			SetVisibility((&model_starlark_pb.PackageGroupBuilder{}).
+				SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).Build()).Build()), defaultAttrs.Message)
 	})
 
 	t.Run("IgnoreDirectories", func(t *testing.T) {
@@ -111,7 +115,9 @@ func TestNewRepoDotBazelRepoFunction(t *testing.T) {
 			labelResolver,
 		)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_starlark.DefaultInheritableAttrs, defaultAttrs.Message)
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.InheritableAttrsBuilder{}).
+			SetVisibility((&model_starlark_pb.PackageGroupBuilder{}).
+				SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).Build()).Build()), defaultAttrs.Message)
 	})
 
 	t.Run("RedundantCalls", func(t *testing.T) {
@@ -169,32 +175,20 @@ func TestNewRepoDotBazelRepoFunction(t *testing.T) {
 			labelResolver,
 		)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_starlark_pb.InheritableAttrs_builder{
-			Deprecation: "All code in this repository is deprecated.",
-			PackageMetadata: []string{
-				"@@foo+//:metadata",
-			},
-			Testonly: true,
-			Visibility: model_starlark_pb.PackageGroup_builder{
-				Tree: model_starlark_pb.PackageGroup_Subpackages_builder{
-					OverridesInline: model_starlark_pb.PackageGroup_Subpackages_Overrides_builder{
-						Packages: []*model_starlark_pb.PackageGroup_Package{model_starlark_pb.PackageGroup_Package_builder{
-							Component: "foo+",
-							Subpackages: model_starlark_pb.PackageGroup_Subpackages_builder{
-								OverridesInline: model_starlark_pb.PackageGroup_Subpackages_Overrides_builder{
-									Packages: []*model_starlark_pb.PackageGroup_Package{
-										model_starlark_pb.PackageGroup_Package_builder{
-											Component:      "somepackage",
-											IncludePackage: true,
-											Subpackages:    &model_starlark_pb.PackageGroup_Subpackages{},
-										}.Build(),
-									},
-								}.Build(),
-							}.Build(),
-						}.Build()},
-					}.Build(),
-				}.Build(),
-			}.Build(),
-		}.Build(), defaultAttrs.Message)
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.InheritableAttrsBuilder{}).
+			SetDeprecation("All code in this repository is deprecated.").
+			AddPackageMetadata("@@foo+//:metadata").
+			SetTestonly(true).
+			SetVisibility((&model_starlark_pb.PackageGroupBuilder{}).
+				SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
+					SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
+						AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+							SetComponent("foo+").
+							SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
+								SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
+									AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+										SetComponent("somepackage").
+										SetIncludePackage(true).
+										SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).Build()).Build()).Build()).Build()).Build()).Build()).Build()).Build()), defaultAttrs.Message)
 	})
 }

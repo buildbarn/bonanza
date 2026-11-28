@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -20,7 +22,7 @@ import (
 
 var configSettingInfoProviderIdentifier = util.Must(label.NewCanonicalStarlarkIdentifier("@@builtins_core+//:exports.bzl%ConfigSettingInfo"))
 
-func (c *baseComputer[TReference, TMetadata]) ComputeSelectValue(ctx context.Context, key model_core.Message[*model_analysis_pb.Select_Key, TReference], e SelectEnvironment[TReference, TMetadata]) (PatchedSelectValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) ComputeSelectValue(ctx context.Context, key model_core.Message[model_analysis_pb.Select_KeyView, TReference], e SelectEnvironment[TReference, TMetadata]) (PatchedSelectValue[TMetadata], error) {
 	analysisReaders, gotAnalysisReaders := getAnalysisReaders(e)
 	valueReaders, gotValueReaders := getStarlarkValueReaders(e)
 
@@ -32,7 +34,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeSelectValue(ctx context.Con
 	fileReader, gotFileReader := getFileReader(e)
 	configurationReference := model_core.Nested(key, key.Message.GetConfigurationReference())
 	missingDependencies := false
-	var platformConstraints []*model_analysis_pb.Constraint
+	var platformConstraints []*model_analysis_pb.ConstraintBuilder
 	var matchingIndices []uint32
 	if !gotAnalysisReaders || !gotValueReaders || !gotFileReader {
 		return PatchedSelectValue[TMetadata]{}, evaluation.ErrMissingDependency
@@ -55,7 +57,7 @@ CheckConditions:
 		}
 
 		// Check target platform constraints.
-		configSettingConstraintsField, err := model_starlark.GetStructFieldValue(ctx, valueReaders.List, configSettingInfo, "constraints")
+		configSettingConstraintsField, err := model_starlark.GetStructFieldValue(ctx, valueReaders.ListView, configSettingInfo, "constraints")
 		if err != nil {
 			return PatchedSelectValue[TMetadata]{}, fmt.Errorf("failed to obtain \"constraints\" field of ConfigSettingInfo provider of config setting %#v: %w", conditionIdentifier, err)
 		}
@@ -74,7 +76,7 @@ CheckConditions:
 					return PatchedSelectValue[TMetadata]{}, fmt.Errorf("failed to obtain PlatformInfo provider of target platform: %w", err)
 				}
 
-				platformConstraintsField, err := model_starlark.GetStructFieldValue(ctx, valueReaders.List, platformInfo, "constraints")
+				platformConstraintsField, err := model_starlark.GetStructFieldValue(ctx, valueReaders.ListView, platformInfo, "constraints")
 				if err != nil {
 					return PatchedSelectValue[TMetadata]{}, fmt.Errorf("failed to obtain constraints field of PlatformInfo provider of target platform: %w", err)
 				}
@@ -83,7 +85,7 @@ CheckConditions:
 					return PatchedSelectValue[TMetadata]{}, fmt.Errorf("failed to extract constraints from ConfigSettingInfo provider of target platform: %w", err)
 				}
 			}
-			if !constraintsAreCompatible(platformConstraints, configSettingConstraints) {
+			if !constraintsAreCompatible(slices.Values(platformConstraints), slices.Values(configSettingConstraints)) {
 				// Condition contains constraints that
 				// are incompatible with the target
 				// platform. Skip this condition.
@@ -92,12 +94,12 @@ CheckConditions:
 		}
 
 		// Check flag values.
-		flagValuesField, err := model_starlark.GetStructFieldValue(ctx, valueReaders.List, configSettingInfo, "flag_values")
+		flagValuesField, err := model_starlark.GetStructFieldValue(ctx, valueReaders.ListView, configSettingInfo, "flag_values")
 		if err != nil {
 			return PatchedSelectValue[TMetadata]{}, fmt.Errorf("failed to obtain \"flag_values\" field of ConfigSettingInfo provider of config setting %#v: %w", conditionIdentifier, err)
 		}
 		flagValuesDict := flagValuesField.Message.GetDict()
-		if flagValuesDict == nil {
+		if !flagValuesDict.IsSet() {
 			return PatchedSelectValue[TMetadata]{}, fmt.Errorf("\"flag_values\" field of ConfigSettingInfo provider of config setting %#v is not a dict", conditionIdentifier)
 		}
 		configSettingLabel, err := label.NewCanonicalLabel(configSettingLabelStr)
@@ -107,20 +109,20 @@ CheckConditions:
 		var errIter error
 		for key, value := range model_starlark.AllDictLeafEntries(
 			ctx,
-			valueReaders.Dict,
-			model_core.Nested(flagValuesField, flagValuesDict),
+			valueReaders.DictView,
+			model_core.Nested(flagValuesField, flagValuesField.Message.GetDict()),
 			&errIter,
 		) {
-			buildSettingLabel := key.Message.GetLabel()
-			if buildSettingLabel == "" {
+			if key.Message.WhichKind() != model_starlark_pb.Value_Label_case {
 				return PatchedSelectValue[TMetadata]{}, fmt.Errorf("\"flag_values\" field of ConfigSettingInfo provider of config setting %#v contains a key that is not a label", conditionIdentifier)
 			}
+			buildSettingLabelStr := key.Message.GetLabel()
 			expectedValue, ok, err := getStringValue(ctx, fileReader, value)
 			if err != nil {
-				return PatchedSelectValue[TMetadata]{}, fmt.Errorf("key %#v of \"flag_values\" field of ConfigSettingInfo provider of config setting %#v: %w", buildSettingLabel, conditionIdentifier, err)
+				return PatchedSelectValue[TMetadata]{}, fmt.Errorf("key %#v of \"flag_values\" field of ConfigSettingInfo provider of config setting %#v: %w", buildSettingLabelStr, conditionIdentifier, err)
 			}
 			if !ok {
-				return PatchedSelectValue[TMetadata]{}, fmt.Errorf("key %#v of \"flag_values\" field of ConfigSettingInfo provider of config setting %#v is not a string", buildSettingLabel, conditionIdentifier)
+				return PatchedSelectValue[TMetadata]{}, fmt.Errorf("key %#v of \"flag_values\" field of ConfigSettingInfo provider of config setting %#v is not a string", buildSettingLabelStr, conditionIdentifier)
 			}
 
 			actualValue, err := c.getBuildSettingValue(
@@ -129,7 +131,7 @@ CheckConditions:
 				analysisReaders,
 				valueReaders,
 				configSettingLabel.GetCanonicalPackage(),
-				buildSettingLabel,
+				buildSettingLabelStr,
 				configurationReference,
 			)
 			if err != nil {
@@ -142,7 +144,7 @@ CheckConditions:
 
 			comparer := buildSettingValueComparer[TReference]{
 				context:       ctx,
-				listReader:    valueReaders.List,
+				listReader:    valueReaders.ListView,
 				fileReader:    fileReader,
 				labelResolver: labelResolver,
 				expectedValue: expectedValue,
@@ -150,7 +152,7 @@ CheckConditions:
 			}
 			equal, err := comparer.compareBuildSettingValue(actualValue)
 			if err != nil {
-				return PatchedSelectValue[TMetadata]{}, fmt.Errorf("failed to compare key %#v of \"flag_values\" field of ConfigSettingInfo provider of config setting %#v: %w", buildSettingLabel, conditionIdentifier, err)
+				return PatchedSelectValue[TMetadata]{}, fmt.Errorf("failed to compare key %#v of \"flag_values\" field of ConfigSettingInfo provider of config setting %#v: %w", buildSettingLabelStr, conditionIdentifier, err)
 			}
 			if !equal {
 				continue CheckConditions
@@ -167,21 +169,22 @@ CheckConditions:
 		return PatchedSelectValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.Select_Value_builder{
-		ConditionIndices: matchingIndices,
-	}.Build()), nil
+	return model_core.NewSimplePatchedMessage[TMetadata](
+		(&model_analysis_pb.Select_ValueBuilder{}).
+			SetConditionIndices(matchingIndices),
+	), nil
 }
 
 type buildSettingValueComparer[TReference object.BasicReference] struct {
 	context       context.Context
-	listReader    model_parser.MessageObjectReader[TReference, []*model_starlark_pb.List_Element]
+	listReader    model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.List_ElementView]]
 	fileReader    *model_filesystem.FileReader[TReference]
 	labelResolver label.Resolver
 	expectedValue string
 	fromPackage   label.CanonicalPackage
 }
 
-func (vc *buildSettingValueComparer[TReference]) compareBuildSettingValue(actualValue model_core.Message[*model_starlark_pb.Value, TReference]) (bool, error) {
+func (vc *buildSettingValueComparer[TReference]) compareBuildSettingValue(actualValue model_core.Message[model_starlark_pb.ValueView, TReference]) (bool, error) {
 	switch actualValue.Message.WhichKind() {
 	case model_starlark_pb.Value_Bool_case:
 		expectedBooleanValue, err := model_starlark.ParseBoolBuildSettingString(vc.expectedValue)

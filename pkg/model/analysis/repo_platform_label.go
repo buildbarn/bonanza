@@ -8,12 +8,11 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 )
 
-func (baseComputer[TReference, TMetadata]) ComputeRepoPlatformLabelValue(ctx context.Context, key *model_analysis_pb.RepoPlatformLabel_Key, e RepoPlatformLabelEnvironment[TReference, TMetadata]) (PatchedRepoPlatformLabelValue[TMetadata], error) {
-	buildSpecification := e.GetBuildSpecificationValue(&model_analysis_pb.BuildSpecification_Key{})
+func (baseComputer[TReference, TMetadata]) ComputeRepoPlatformLabelValue(ctx context.Context, key model_analysis_pb.RepoPlatformLabel_KeyView, e RepoPlatformLabelEnvironment[TReference, TMetadata]) (PatchedRepoPlatformLabelValue[TMetadata], error) {
+	buildSpecification := e.GetBuildSpecificationValue(&model_analysis_pb.BuildSpecification_KeyBuilder{})
 	if !buildSpecification.IsSet() {
 		return PatchedRepoPlatformLabelValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.RepoPlatformLabel_Value_builder{
-		ApparentLabel: buildSpecification.Message.GetRepoPlatformLabel(),
-	}.Build()), nil
+	return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.RepoPlatformLabel_ValueBuilder{}).
+		SetApparentLabel(buildSpecification.Message.GetRepoPlatformLabel())), nil
 }

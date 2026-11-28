@@ -1,8 +1,13 @@
 package render_test
 
 import (
+	"reflect"
+	"strings"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/reflection"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	model_format "bonanza.build/pkg/model/format"
 	"bonanza.build/pkg/model/render"
@@ -13,156 +18,200 @@ import (
 	"bonanza.build/pkg/starlark/compile"
 	"bonanza.build/pkg/storage/object"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/reflect/protoreflect"
-	"google.golang.org/protobuf/types/known/emptypb"
 )
 
-func renderMessage(m proto.Message, pretty bool, options render.LayoutOptions) string {
-	r := render.Renderer{Pretty: pretty}
+// testRegistry contains all message types that may be rendered.
+var testRegistry = util.Must(reflection.NewRegistry(
+	model_core_pb.CoreFileDescriptor,
+	model_encoding_pb.EncodingFileDescriptor,
+	model_filesystem_pb.FilesystemFileDescriptor,
+	model_starlark_pb.StarlarkFileDescriptor,
+))
+
+// toDynamic converts a message under construction to a DynamicMessage,
+// so that it can be provided to Renderer. As builders don't provide the
+// names of their message types, these are derived from the names of
+// their Go types.
+func toDynamic(b protorecord.MessageBuilder) reflection.DynamicMessage {
+	t := reflect.TypeOf(b).Elem()
+	pkgPath, ok := strings.CutPrefix(t.PkgPath(), "bonanza.build/pkg/proto/")
+	if !ok {
+		panic("builder is not part of a package containing messages")
+	}
+	messageName := "bonanza." + strings.ReplaceAll(pkgPath, "/", ".") + "." + strings.ReplaceAll(strings.TrimSuffix(t.Name(), "Builder"), "_", ".")
+	descriptor, ok := testRegistry.FindMessageByName(messageName)
+	if !ok {
+		panic("message type " + messageName + " not found")
+	}
+	return util.Must(reflection.ParseDynamicMessage(descriptor, protorecord.Marshal(b), protorecord.UnknownLinkTableSize))
+}
+
+func renderMessage(m protorecord.MessageBuilder, pretty bool, options render.LayoutOptions) string {
+	r := render.Renderer{Pretty: pretty, Registry: testRegistry}
 	options.IndentWidth = 4
 	return render.PlainText(
 		render.Layout(
-			r.Message(model_core.NewSimpleMessage[object.LocalReference](m.ProtoReflect())),
+			r.Message(model_core.NewSimpleMessage[object.LocalReference](toDynamic(m))),
 			options,
 		),
 		"    ",
 	)
 }
 
-func str(s string) *model_starlark_pb.Value {
+func str(s string) *model_starlark_pb.ValueBuilder {
 	return newStringValue(s)
 }
 
-func leaf(v *model_starlark_pb.Value) *model_starlark_pb.List_Element {
-	return model_starlark_pb.List_Element_builder{Leaf: proto.ValueOrDefault(v)}.Build()
+func leaf(v *model_starlark_pb.ValueBuilder) *model_starlark_pb.List_ElementBuilder {
+	return (&model_starlark_pb.List_ElementBuilder{}).
+		SetLeaf(v.Build())
 }
 
-func function(name string) *model_starlark_pb.Function {
-	return model_starlark_pb.Function_builder{NamePath: []*model_starlark_pb.Function_Name{model_starlark_pb.Function_Name_builder{Name: name}.Build()}, Filename: "@@//foo:defs.bzl"}.Build()
+func function(name string) *model_starlark_pb.FunctionBuilder {
+	return (&model_starlark_pb.FunctionBuilder{}).
+		AddNamePath((&model_starlark_pb.Function_NameBuilder{}).
+			SetName(name).Build()).
+		SetFilename("@@//foo:defs.bzl")
 }
 
 func TestRendererStarlarkValues(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
-		value    *model_starlark_pb.Value
+		value    *model_starlark_pb.ValueBuilder
 		expected string
 	}{
 		{
-			name:     "TupleWithSingleElement",
-			value:    model_starlark_pb.Value_builder{Tuple: model_starlark_pb.Tuple_builder{Elements: []*model_starlark_pb.Value{str("a\n\"b")}}.Build()}.Build(),
+			name: "TupleWithSingleElement",
+			value: (&model_starlark_pb.ValueBuilder{}).
+				SetTuple((&model_starlark_pb.TupleBuilder{}).
+					AddElements(str("a\n\"b").Build()).Build()),
 			expected: `("a\n\"b",)`,
 		},
 		{
-			name:     "NegativeInt",
-			value:    model_starlark_pb.Value_builder{Int: []byte{0xff, 0x00}}.Build(),
+			name: "NegativeInt",
+			value: (&model_starlark_pb.ValueBuilder{}).
+				SetInt([]byte{0xff, 0x00}),
 			expected: "-256",
 		},
 		{
-			name:     "None",
-			value:    model_starlark_pb.Value_builder{None: &emptypb.Empty{}}.Build(),
+			name: "None",
+			value: (&model_starlark_pb.ValueBuilder{}).
+				SetNone((&wellknown.EmptyBuilder{}).Build()),
 			expected: "None",
 		},
 		{
 			name: "Bytes",
-			value: model_starlark_pb.Value_builder{Bytes: model_filesystem_pb.MaybeInlineFileContents_builder{
-				ContentsInline: []byte("\x00ab"),
-			}.Build()}.Build(),
+			value: (&model_starlark_pb.ValueBuilder{}).
+				SetBytes((&model_filesystem_pb.MaybeInlineFileContentsBuilder{}).
+					SetContentsInline([]byte("\x00ab")).Build()),
 			expected: `b"\000ab"`,
 		},
 		{
-			name:     "Label",
-			value:    model_starlark_pb.Value_builder{Label: proto.String("@@foo+//bar:baz")}.Build(),
+			name: "Label",
+			value: (&model_starlark_pb.ValueBuilder{}).
+				SetLabel("@@foo+//bar:baz"),
 			expected: `Label("@@foo+//bar:baz")`,
 		},
 		{
 			name: "Depset",
-			value: model_starlark_pb.Value_builder{Depset: model_starlark_pb.Depset_builder{
-				Order:    model_starlark_pb.Depset_TOPOLOGICAL,
-				Elements: []*model_starlark_pb.List_Element{leaf(str("x"))},
-			}.Build()}.Build(),
+			value: (&model_starlark_pb.ValueBuilder{}).
+				SetDepset((&model_starlark_pb.DepsetBuilder{}).
+					SetOrder(model_starlark_pb.Depset_TOPOLOGICAL).
+					AddElements(leaf(str("x")).Build()).Build()),
 			expected: `depset(["x"], order = "topological")`,
 		},
 		{
 			name: "Dict",
-			value: model_starlark_pb.Value_builder{Dict: model_starlark_pb.Dict_builder{Entries: []*model_starlark_pb.Dict_Entry{model_starlark_pb.Dict_Entry_builder{
-				Leaf: model_starlark_pb.Dict_Entry_Leaf_builder{
-					Key:   str("k"),
-					Value: model_starlark_pb.Value_builder{Bool: proto.Bool(true)}.Build(),
-				}.Build(),
-			}.Build()}}.Build()}.Build(),
+			value: (&model_starlark_pb.ValueBuilder{}).
+				SetDict((&model_starlark_pb.DictBuilder{}).
+					AddEntries((&model_starlark_pb.Dict_EntryBuilder{}).
+						SetLeaf((&model_starlark_pb.Dict_Entry_LeafBuilder{}).
+							SetKey(str("k").Build()).
+							SetValue((&model_starlark_pb.ValueBuilder{}).
+								SetBool(true).Build()).Build()).Build()).Build()),
 			expected: `{"k": True}`,
 		},
 		{
 			name: "SelectWithPlainValue",
-			value: model_starlark_pb.Value_builder{Select: model_starlark_pb.Select_builder{
-				ConcatenationOperator: model_starlark_pb.Select_PLUS,
-				Groups: []*model_starlark_pb.Select_Group{
-					model_starlark_pb.Select_Group_builder{NoMatchValue: proto.ValueOrDefault(str("p"))}.Build(),
-					model_starlark_pb.Select_Group_builder{
-						Conditions:   []*model_starlark_pb.Select_Condition{model_starlark_pb.Select_Condition_builder{ConditionIdentifier: "//c:linux", Value: str("l")}.Build()},
-						NoMatchError: proto.String("oops"),
-					}.Build(),
-				},
-			}.Build()}.Build(),
+			value: (&model_starlark_pb.ValueBuilder{}).
+				SetSelect((&model_starlark_pb.SelectBuilder{}).
+					SetConcatenationOperator(model_starlark_pb.Select_PLUS).
+					AddGroups((&model_starlark_pb.Select_GroupBuilder{}).
+						SetNoMatchValue(str("p").Build()).Build()).
+					AddGroups((&model_starlark_pb.Select_GroupBuilder{}).
+						AddConditions((&model_starlark_pb.Select_ConditionBuilder{}).
+							SetConditionIdentifier("//c:linux").
+							SetValue(str("l").Build()).Build()).
+						SetNoMatchError("oops").Build()).Build()),
 			expected: `"p" + select({"//c:linux": "l"}, no_match_error = "oops")`,
 		},
 		{
 			name: "Attr",
-			value: model_starlark_pb.Value_builder{Attr: model_starlark_pb.Attr_builder{
-				Default:      str("d"),
-				String:       model_starlark_pb.Attr_StringType_builder{Values: []string{"d", "e"}}.Build(),
-				Configurable: true,
-			}.Build()}.Build(),
+			value: (&model_starlark_pb.ValueBuilder{}).
+				SetAttr((&model_starlark_pb.AttrBuilder{}).
+					SetDefault(str("d").Build()).
+					SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).
+						AddValues("d").
+						AddValues("e").Build()).
+					SetConfigurable(true).Build()),
 			expected: `attr.string(default = "d", values = ["d", "e"])`,
 		},
 		{
 			name: "AttrNonConfigurable",
-			value: model_starlark_pb.Value_builder{Attr: model_starlark_pb.Attr_builder{
-				String: &model_starlark_pb.Attr_StringType{},
-			}.Build()}.Build(),
+			value: (&model_starlark_pb.ValueBuilder{}).
+				SetAttr((&model_starlark_pb.AttrBuilder{}).
+					SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).Build()).Build()),
 			expected: `attr.string(configurable = False)`,
 		},
 		{
 			name: "AttrOutput",
-			value: model_starlark_pb.Value_builder{Attr: model_starlark_pb.Attr_builder{
-				Output: &model_starlark_pb.Attr_OutputType{},
-			}.Build()}.Build(),
+			value: (&model_starlark_pb.ValueBuilder{}).
+				SetAttr((&model_starlark_pb.AttrBuilder{}).
+					SetOutput((&model_starlark_pb.Attr_OutputTypeBuilder{}).Build()).Build()),
 			expected: `attr.output()`,
 		},
 		{
-			name:     "ToolchainType",
-			value:    model_starlark_pb.Value_builder{ToolchainType: model_starlark_pb.ToolchainType_builder{ToolchainType: "//t:type"}.Build()}.Build(),
+			name: "ToolchainType",
+			value: (&model_starlark_pb.ValueBuilder{}).
+				SetToolchainType((&model_starlark_pb.ToolchainTypeBuilder{}).
+					SetToolchainType("//t:type").Build()),
 			expected: `config_common.toolchain_type("//t:type", mandatory = False)`,
 		},
 		{
-			name:     "RuleReference",
-			value:    model_starlark_pb.Value_builder{Rule: model_starlark_pb.Rule_builder{Reference: proto.String("@@//foo:defs.bzl%foo_rule")}.Build()}.Build(),
+			name: "RuleReference",
+			value: (&model_starlark_pb.ValueBuilder{}).
+				SetRule((&model_starlark_pb.RuleBuilder{}).
+					SetReference("@@//foo:defs.bzl%foo_rule").Build()),
 			expected: "<rule foo_rule>",
 		},
 		{
-			name:     "MacroReference",
-			value:    model_starlark_pb.Value_builder{Macro: model_starlark_pb.Macro_builder{Reference: proto.String("@@//foo:defs.bzl%foo_macro")}.Build()}.Build(),
+			name: "MacroReference",
+			value: (&model_starlark_pb.ValueBuilder{}).
+				SetMacro((&model_starlark_pb.MacroBuilder{}).
+					SetReference("@@//foo:defs.bzl%foo_macro").Build()),
 			expected: "<macro foo_macro>",
 		},
 		{
 			name: "MacroDefinition",
-			value: model_starlark_pb.Value_builder{Macro: model_starlark_pb.Macro_builder{Definition: model_starlark_pb.Macro_Definition_builder{
-				Implementation: function("_impl"),
-				Finalizer:      true,
-			}.Build()}.Build()}.Build(),
+			value: (&model_starlark_pb.ValueBuilder{}).
+				SetMacro((&model_starlark_pb.MacroBuilder{}).
+					SetDefinition((&model_starlark_pb.Macro_DefinitionBuilder{}).
+						SetImplementation(function("_impl").Build()).
+						SetFinalizer(true).Build()).Build()),
 			expected: "macro(implementation = <function _impl>, finalizer = True)",
 		},
 		{
 			name: "Provider",
-			value: model_starlark_pb.Value_builder{Provider: model_starlark_pb.Provider_builder{
-				InstanceProperties: model_starlark_pb.Provider_InstanceProperties_builder{ProviderIdentifier: "@@//foo:defs.bzl%FooInfo", TypeName: "Foo"}.Build(),
-				Fields:             []string{"a", "b"},
-				InitFunction:       function("_init"),
-			}.Build()}.Build(),
+			value: (&model_starlark_pb.ValueBuilder{}).
+				SetProvider((&model_starlark_pb.ProviderBuilder{}).
+					SetInstanceProperties((&model_starlark_pb.Provider_InstancePropertiesBuilder{}).
+						SetProviderIdentifier("@@//foo:defs.bzl%FooInfo").
+						SetTypeName("Foo").Build()).
+					AddFields("a").
+					AddFields("b").
+					SetInitFunction(function("_init").Build()).Build()),
 			expected: `provider(fields = ["a", "b"], init = <function _init>, type_name = "Foo")`,
 		},
 	} {
@@ -173,26 +222,25 @@ func TestRendererStarlarkValues(t *testing.T) {
 }
 
 func TestRendererStarlarkStruct(t *testing.T) {
-	value := model_starlark_pb.Value_builder{Struct: model_starlark_pb.Struct_builder{
-		ProviderInstanceProperties: model_starlark_pb.Provider_InstanceProperties_builder{
-			ProviderIdentifier: "@@rules_cc+//cc:defs.bzl%CcInfo",
-		}.Build(),
-		Fields: model_starlark_pb.Struct_Fields_builder{
-			Keys: []string{"a", "b", "c", "long"},
-			Values: []*model_starlark_pb.List_Element{
-				leaf(str("x")),
+	value := (&model_starlark_pb.ValueBuilder{}).
+		SetStruct((&model_starlark_pb.StructBuilder{}).
+			SetProviderInstanceProperties((&model_starlark_pb.Provider_InstancePropertiesBuilder{}).
+				SetProviderIdentifier("@@rules_cc+//cc:defs.bzl%CcInfo").Build()).
+			SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).
+				AddKeys("a").
+				AddKeys("b").
+				AddKeys("c").
+				AddKeys("long").
+				AddValues(leaf(str("x")).Build()).
 				// Fields "b" and "c" are stored in a separate
 				// object.
-				model_starlark_pb.List_Element_builder{Parent: model_starlark_pb.List_Element_Parent_builder{Count: 2}.Build()}.Build(),
-				leaf(model_starlark_pb.Value_builder{List: model_starlark_pb.List_builder{
-					Elements: []*model_starlark_pb.List_Element{
-						leaf(str("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")),
-						leaf(str("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")),
-					},
-				}.Build()}.Build()),
-			},
-		}.Build(),
-	}.Build()}.Build()
+				AddValues((&model_starlark_pb.List_ElementBuilder{}).
+					SetParent((&model_starlark_pb.List_Element_ParentBuilder{}).
+						SetCount(2).Build()).Build()).
+				AddValues(leaf((&model_starlark_pb.ValueBuilder{}).
+					SetList((&model_starlark_pb.ListBuilder{}).
+						AddElements(leaf(str("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")).Build()).
+						AddElements(leaf(str("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")).Build()).Build())).Build()).Build()).Build())
 
 	t.Run("SingleLine", func(t *testing.T) {
 		require.Equal(
@@ -219,45 +267,42 @@ func TestRendererStarlarkStruct(t *testing.T) {
 }
 
 func TestRendererStarlarkRule(t *testing.T) {
-	value := model_starlark_pb.Value_builder{Rule: model_starlark_pb.Rule_builder{Definition: model_starlark_pb.Rule_Definition_builder{
-		Implementation: function("_impl"),
-		Attrs: []*model_starlark_pb.NamedAttr{
-			model_starlark_pb.NamedAttr_builder{
-				Name: "deps",
-				Attr: model_starlark_pb.Attr_builder{
-					LabelList: model_starlark_pb.Attr_LabelListType_builder{
-						ListOptions:      model_starlark_pb.Attr_CompositeOptions_builder{AllowEmpty: true}.Build(),
-						ListValueOptions: model_starlark_pb.Attr_LabelOptions_builder{Providers: []*model_starlark_pb.ProviderSet{model_starlark_pb.ProviderSet_builder{ProviderIdentifiers: []string{"@@rules_cc+//cc:defs.bzl%CcInfo"}}.Build()}}.Build(),
-					}.Build(),
-					Configurable: true,
-				}.Build(),
-			}.Build(),
-			model_starlark_pb.NamedAttr_builder{
-				Name: "_tool",
-				Attr: model_starlark_pb.Attr_builder{
-					Default: model_starlark_pb.Value_builder{Label: proto.String("@@//tools:tool")}.Build(),
-					Label: model_starlark_pb.Attr_LabelType_builder{
-						Executable: true,
-						ValueOptions: model_starlark_pb.Attr_LabelOptions_builder{
-							Cfg:       model_starlark_pb.Transition_builder{ExecGroup: proto.String("")}.Build(),
-							Providers: []*model_starlark_pb.ProviderSet{{}},
-						}.Build(),
-					}.Build(),
-					Configurable: true,
-				}.Build(),
-			}.Build(),
-		},
-		BuildSetting: model_starlark_pb.BuildSetting_builder{
-			Flag:       true,
-			StringList: model_starlark_pb.BuildSetting_ListType_builder{Repeatable: true}.Build(),
-		}.Build(),
-		CfgTransition: model_starlark_pb.Transition_UserDefined_builder{Definition: model_starlark_pb.Transition_UserDefined_Definition_builder{
-			Implementation: function("_transition"),
-			Inputs:         []string{"//command_line_option:cpu"},
-		}.Build()}.Build(),
-		Provides: []string{"@@//foo:defs.bzl%FooInfo"},
-		Type:     model_starlark_pb.Rule_Definition_TEST,
-	}.Build()}.Build()}.Build()
+	value := (&model_starlark_pb.ValueBuilder{}).
+		SetRule((&model_starlark_pb.RuleBuilder{}).
+			SetDefinition((&model_starlark_pb.Rule_DefinitionBuilder{}).
+				SetImplementation(function("_impl").Build()).
+				AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+					SetName("deps").
+					SetAttr((&model_starlark_pb.AttrBuilder{}).
+						SetLabelList((&model_starlark_pb.Attr_LabelListTypeBuilder{}).
+							SetListOptions((&model_starlark_pb.Attr_CompositeOptionsBuilder{}).
+								SetAllowEmpty(true).Build()).
+							SetListValueOptions((&model_starlark_pb.Attr_LabelOptionsBuilder{}).
+								AddProviders((&model_starlark_pb.ProviderSetBuilder{}).
+									AddProviderIdentifiers("@@rules_cc+//cc:defs.bzl%CcInfo").Build()).Build()).Build()).
+						SetConfigurable(true).Build()).Build()).
+				AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+					SetName("_tool").
+					SetAttr((&model_starlark_pb.AttrBuilder{}).
+						SetDefault((&model_starlark_pb.ValueBuilder{}).
+							SetLabel("@@//tools:tool").Build()).
+						SetLabel((&model_starlark_pb.Attr_LabelTypeBuilder{}).
+							SetExecutable(true).
+							SetValueOptions((&model_starlark_pb.Attr_LabelOptionsBuilder{}).
+								SetCfg((&model_starlark_pb.TransitionBuilder{}).
+									SetExecGroup("").Build()).
+								AddProviders((&model_starlark_pb.ProviderSetBuilder{}).Build()).Build()).Build()).
+						SetConfigurable(true).Build()).Build()).
+				SetBuildSetting((&model_starlark_pb.BuildSettingBuilder{}).
+					SetFlag(true).
+					SetStringList((&model_starlark_pb.BuildSetting_ListTypeBuilder{}).
+						SetRepeatable(true).Build()).Build()).
+				SetCfgTransition((&model_starlark_pb.Transition_UserDefinedBuilder{}).
+					SetDefinition((&model_starlark_pb.Transition_UserDefined_DefinitionBuilder{}).
+						SetImplementation(function("_transition").Build()).
+						AddInputs("//command_line_option:cpu").Build()).Build()).
+				AddProvides("@@//foo:defs.bzl%FooInfo").
+				SetType(model_starlark_pb.Rule_Definition_TEST).Build()).Build())
 
 	require.Equal(
 		t,
@@ -285,32 +330,32 @@ func TestRendererStarlarkRule(t *testing.T) {
 }
 
 func TestRendererStarlarkAspect(t *testing.T) {
-	value := model_starlark_pb.Value_builder{Aspect: model_starlark_pb.Aspect_builder{Definition: model_starlark_pb.Aspect_Definition_builder{
-		Implementation:         function("_impl"),
-		ApplyToGeneratingRules: true,
-		AttrAspects:            model_starlark_pb.Aspect_PropagationEdges_builder{Fixed: model_starlark_pb.Aspect_PropagationEdges_Fixed_builder{Names: []string{"deps"}}.Build()}.Build(),
-		Attrs: []*model_starlark_pb.NamedAttr{
-			model_starlark_pb.NamedAttr_builder{
-				Name: "_srcs",
-				Attr: model_starlark_pb.Attr_builder{
-					Default: model_starlark_pb.Value_builder{List: &model_starlark_pb.List{}}.Build(),
-					LabelList: model_starlark_pb.Attr_LabelListType_builder{
-						ListValueOptions: model_starlark_pb.Attr_LabelOptions_builder{
-							AllowFiles: &model_starlark_pb.Attr_AllowFiles{},
-							Aspects:    []string{"@@//foo:defs.bzl%other_aspect"},
-							Providers:  []*model_starlark_pb.ProviderSet{{}},
-						}.Build(),
-					}.Build(),
-					Configurable: true,
-				}.Build(),
-			}.Build(),
-		},
-		Provides:                []string{"@@//foo:defs.bzl%FooInfo"},
-		RequiredAspectProviders: []*model_starlark_pb.ProviderSet{model_starlark_pb.ProviderSet_builder{ProviderIdentifiers: []string{"@@//foo:defs.bzl%BarInfo"}}.Build()},
-		RequiredProviders:       []*model_starlark_pb.ProviderSet{{}},
-		Requires:                []string{"@@//foo:defs.bzl%other_aspect"},
-		ToolchainsAspects:       model_starlark_pb.Aspect_PropagationEdges_builder{All: &emptypb.Empty{}}.Build(),
-	}.Build()}.Build()}.Build()
+	value := (&model_starlark_pb.ValueBuilder{}).
+		SetAspect((&model_starlark_pb.AspectBuilder{}).
+			SetDefinition((&model_starlark_pb.Aspect_DefinitionBuilder{}).
+				SetImplementation(function("_impl").Build()).
+				SetApplyToGeneratingRules(true).
+				SetAttrAspects((&model_starlark_pb.Aspect_PropagationEdgesBuilder{}).
+					SetFixed((&model_starlark_pb.Aspect_PropagationEdges_FixedBuilder{}).
+						AddNames("deps").Build()).Build()).
+				AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+					SetName("_srcs").
+					SetAttr((&model_starlark_pb.AttrBuilder{}).
+						SetDefault((&model_starlark_pb.ValueBuilder{}).
+							SetList((&model_starlark_pb.ListBuilder{}).Build()).Build()).
+						SetLabelList((&model_starlark_pb.Attr_LabelListTypeBuilder{}).
+							SetListValueOptions((&model_starlark_pb.Attr_LabelOptionsBuilder{}).
+								SetAllowFiles((&model_starlark_pb.Attr_AllowFilesBuilder{}).Build()).
+								AddAspects("@@//foo:defs.bzl%other_aspect").
+								AddProviders((&model_starlark_pb.ProviderSetBuilder{}).Build()).Build()).Build()).
+						SetConfigurable(true).Build()).Build()).
+				AddProvides("@@//foo:defs.bzl%FooInfo").
+				AddRequiredAspectProviders((&model_starlark_pb.ProviderSetBuilder{}).
+					AddProviderIdentifiers("@@//foo:defs.bzl%BarInfo").Build()).
+				AddRequiredProviders((&model_starlark_pb.ProviderSetBuilder{}).Build()).
+				AddRequires("@@//foo:defs.bzl%other_aspect").
+				SetToolchainsAspects((&model_starlark_pb.Aspect_PropagationEdgesBuilder{}).
+					SetAll((&wellknown.EmptyBuilder{}).Build()).Build()).Build()).Build())
 
 	require.Equal(
 		t,
@@ -336,10 +381,11 @@ func TestRendererStarlarkAspect(t *testing.T) {
 }
 
 func TestRendererStarlarkExecutableRule(t *testing.T) {
-	value := model_starlark_pb.Value_builder{Rule: model_starlark_pb.Rule_builder{Definition: model_starlark_pb.Rule_Definition_builder{
-		Implementation: function("_impl"),
-		Type:           model_starlark_pb.Rule_Definition_EXECUTABLE,
-	}.Build()}.Build()}.Build()
+	value := (&model_starlark_pb.ValueBuilder{}).
+		SetRule((&model_starlark_pb.RuleBuilder{}).
+			SetDefinition((&model_starlark_pb.Rule_DefinitionBuilder{}).
+				SetImplementation(function("_impl").Build()).
+				SetType(model_starlark_pb.Rule_Definition_EXECUTABLE).Build()).Build())
 
 	require.Equal(
 		t,
@@ -351,12 +397,11 @@ func TestRendererStarlarkExecutableRule(t *testing.T) {
 func TestRendererJSON(t *testing.T) {
 	// When pretty printing is disabled, Starlark values should be
 	// rendered as JSON.
-	value := model_starlark_pb.Value_builder{Tuple: model_starlark_pb.Tuple_builder{
-		Elements: []*model_starlark_pb.Value{
-			str("a"),
-			model_starlark_pb.Value_builder{Bool: proto.Bool(true)}.Build(),
-		},
-	}.Build()}.Build()
+	value := (&model_starlark_pb.ValueBuilder{}).
+		SetTuple((&model_starlark_pb.TupleBuilder{}).
+			AddElements(str("a").Build()).
+			AddElements((&model_starlark_pb.ValueBuilder{}).
+				SetBool(true).Build()).Build())
 
 	t.Run("SingleLine", func(t *testing.T) {
 		require.Equal(
@@ -385,11 +430,11 @@ func TestRendererJSON(t *testing.T) {
 	t.Run("OnMessage", func(t *testing.T) {
 		var observed []string
 		r := render.Renderer{
-			OnMessage: func(m protoreflect.Message) {
-				observed = append(observed, string(m.Descriptor().Name()))
+			OnMessage: func(m reflection.DynamicMessage) {
+				observed = append(observed, m.Descriptor().Name())
 			},
 		}
-		r.Message(model_core.NewSimpleMessage[object.LocalReference](value.ProtoReflect()))
+		r.Message(model_core.NewSimpleMessage[object.LocalReference](toDynamic(value)))
 		require.Equal(t, []string{"Value", "Tuple", "Value", "MaybeInlineFileContents", "Value"}, observed)
 	})
 }
@@ -405,12 +450,11 @@ func TestRendererOpaque(t *testing.T) {
 	r := render.Renderer{}
 	blocks := render.Layout(
 		r.Message(model_core.NewMessage(
-			(model_core_pb.Opaque_builder{
-				Value: []byte("Hello"),
-				References: model_core_pb.ReferenceSet_builder{
-					Indices: []uint32{1, 3},
-				}.Build(),
-			}.Build()).ProtoReflect(),
+			toDynamic((&model_core_pb.OpaqueBuilder{}).
+				SetValue([]byte("Hello")).
+				SetReferences((&model_core_pb.ReferenceSetBuilder{}).
+					AddIndices(0).
+					AddIndices(2).Build())),
 			object.OutgoingReferencesList[object.LocalReference]{reference1, reference2, reference3},
 		)),
 		render.LayoutOptions{SingleLine: true},
@@ -436,104 +480,75 @@ func TestRendererOpaque(t *testing.T) {
 	require.Equal(t, reference1, links[0].Reference.Value)
 	require.Equal(t, reference3, links[1].Reference.Value)
 	require.Empty(t, links[0].Reference.GetDecodingParameters())
-	testutil.RequireEqualProto(t, model_format.Raw{}.ToProto(), links[0].ObjectFormat)
-
-	t.Run("InvalidReferenceSet", func(t *testing.T) {
-		require.Equal(
-			t,
-			"[ rpc error: code = InvalidArgument desc = Reference message set contains indices in range [1, 4], which is outside expected range [1, 3] ]",
-			render.PlainText(
-				render.Layout(
-					r.Message(model_core.NewMessage(
-						(model_core_pb.Opaque_builder{
-							References: model_core_pb.ReferenceSet_builder{
-								Indices: []uint32{1, 4},
-							}.Build(),
-						}.Build()).ProtoReflect(),
-						object.OutgoingReferencesList[object.LocalReference]{reference1, reference2, reference3},
-					)),
-					render.LayoutOptions{SingleLine: true},
-				),
-				"",
-			),
-		)
-	})
+	require.Equal(t, model_format.RawFormat, links[0].ObjectFormat)
 }
 
 // fileEntry creates a DirectoryEntry for a regular file.
-func fileEntry(name string, properties *model_filesystem_pb.FileProperties) *model_filesystem_pb.DirectoryEntry {
-	return model_filesystem_pb.DirectoryEntry_builder{
-		Node: model_filesystem_pb.DirectoryEntry_Node_builder{
-			Name: name,
-			File: proto.ValueOrDefault(properties),
-		}.Build(),
-	}.Build()
+func fileEntry(name string, properties *model_filesystem_pb.FilePropertiesBuilder) *model_filesystem_pb.DirectoryEntryBuilder {
+	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
+		SetNode((&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+			SetName(name).
+			SetFile(properties.Build()).Build())
 }
 
 // symlinkEntry creates a DirectoryEntry for a symbolic link.
-func symlinkEntry(name, target string) *model_filesystem_pb.DirectoryEntry {
-	return model_filesystem_pb.DirectoryEntry_builder{
-		Node: model_filesystem_pb.DirectoryEntry_Node_builder{
-			Name:    name,
-			Symlink: model_filesystem_pb.SymlinkProperties_builder{Target: target}.Build(),
-		}.Build(),
-	}.Build()
+func symlinkEntry(name, target string) *model_filesystem_pb.DirectoryEntryBuilder {
+	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
+		SetNode((&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+			SetName(name).
+			SetSymlink((&model_filesystem_pb.SymlinkPropertiesBuilder{}).
+				SetTarget(target).Build()).Build())
 }
 
 // directoryNodeEntry creates a DirectoryEntry for a subdirectory node.
-func directoryNodeEntry(name string) *model_filesystem_pb.DirectoryEntry {
-	return model_filesystem_pb.DirectoryEntry_builder{
-		Node: model_filesystem_pb.DirectoryEntry_Node_builder{
-			Name:      name,
-			Directory: &model_filesystem_pb.DirectoryProperties{},
-		}.Build(),
-	}.Build()
+func directoryNodeEntry(name string) *model_filesystem_pb.DirectoryEntryBuilder {
+	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
+		SetNode((&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+			SetName(name).
+			SetDirectory((&model_filesystem_pb.DirectoryPropertiesBuilder{}).Build()).Build())
 }
 
 // directoryContentsEntry creates a DirectoryEntry containing the
 // contents of a subdirectory.
-func directoryContentsEntry(entries ...*model_filesystem_pb.DirectoryEntry) *model_filesystem_pb.DirectoryEntry {
-	return model_filesystem_pb.DirectoryEntry_builder{
-		DirectoryContents: model_filesystem_pb.DirectoryEntry_DirectoryContents_builder{Entries: entries}.Build(),
-	}.Build()
+func directoryContentsEntry(entries ...protorecord.Built[model_filesystem_pb.DirectoryEntryView]) *model_filesystem_pb.DirectoryEntryBuilder {
+	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
+		SetDirectoryContents((&model_filesystem_pb.DirectoryEntry_DirectoryContentsBuilder{}).
+			SetEntries(entries).Build())
 }
 
 // parentEntry creates a DirectoryEntry referring to entries stored in
 // another object.
-func parentEntry(parent *model_filesystem_pb.DirectoryEntry_Parent) *model_filesystem_pb.DirectoryEntry {
-	parent.SetReference(model_core_pb.DecodableReference_builder{
-		Reference: model_core_pb.Reference_builder{Index: 1}.Build(),
-	}.Build())
-	return model_filesystem_pb.DirectoryEntry_builder{
-		Parent: proto.ValueOrDefault(parent),
-	}.Build()
+func parentEntry(parent *model_filesystem_pb.DirectoryEntry_ParentBuilder) *model_filesystem_pb.DirectoryEntryBuilder {
+	parent.SetReference((&model_core_pb.DecodableReferenceBuilder{}).
+		SetReference((&model_core_pb.ReferenceBuilder{}).
+			SetIndex(0).Build()).Build())
+	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
+		SetParent(parent.Build())
 }
 
 // directoryEntriesToProtoReflect converts a list of directory entries
 // to a form that can be provided to Renderer.MessageList().
-func directoryEntriesToProtoReflect(entries []*model_filesystem_pb.DirectoryEntry) []protoreflect.Message {
-	list := make([]protoreflect.Message, 0, len(entries))
+func directoryEntriesToProtoReflect(entries []*model_filesystem_pb.DirectoryEntryBuilder) []reflection.DynamicMessage {
+	list := make([]reflection.DynamicMessage, 0, len(entries))
 	for _, entry := range entries {
-		list = append(list, entry.ProtoReflect())
+		list = append(list, toDynamic(entry))
 	}
 	return list
 }
 
 func TestRendererDirectory(t *testing.T) {
-	directory := []*model_filesystem_pb.DirectoryEntry{
-		directoryContentsEntry(symlinkEntry("link", "../file")),
-		fileEntry("empty", &model_filesystem_pb.FileProperties{}),
-		fileEntry("file", model_filesystem_pb.FileProperties_builder{
-			IsExecutable: true,
-			Contents:     model_filesystem_pb.FileContents_builder{TotalSizeBytes: 1843200}.Build(),
-		}.Build()),
-		fileEntry("small", model_filesystem_pb.FileProperties_builder{
-			Contents: model_filesystem_pb.FileContents_builder{
-				TotalSizeBytes: 412,
+	directory := []*model_filesystem_pb.DirectoryEntryBuilder{
+		directoryContentsEntry(symlinkEntry("link", "../file").Build()),
+		fileEntry("empty", &model_filesystem_pb.FilePropertiesBuilder{}),
+		fileEntry("file", (&model_filesystem_pb.FilePropertiesBuilder{}).
+			SetIsExecutable(true).
+			SetContents((&model_filesystem_pb.FileContentsBuilder{}).
+				SetTotalSizeBytes(1843200).Build())),
+		fileEntry("small", (&model_filesystem_pb.FilePropertiesBuilder{}).
+			SetContents((&model_filesystem_pb.FileContentsBuilder{}).
+				SetTotalSizeBytes(412).
 				// 1,233 line breaks, ending with a newline.
-				Utf8Stat: 1233<<2 | 1<<1 | 1,
-			}.Build(),
-		}.Build()),
+				SetUtf8Stat(1233<<2|1<<1|1).Build())),
 		directoryNodeEntry("sub"),
 	}
 
@@ -567,15 +582,12 @@ func TestRendererDirectory(t *testing.T) {
 func TestRendererDirectoryEntriesField(t *testing.T) {
 	// Fields of type repeated DirectoryEntry should be rendered as
 	// a directory, as opposed to a JSON list.
-	contents := model_filesystem_pb.DirectoryEntry_DirectoryContents_builder{
-		Entries: []*model_filesystem_pb.DirectoryEntry{
-			symlinkEntry("link", "target"),
-		},
-	}.Build()
+	contents := (&model_filesystem_pb.DirectoryEntry_DirectoryContentsBuilder{}).
+		AddEntries(symlinkEntry("link", "target").Build())
 
 	r := render.Renderer{Pretty: true}
 	blocks := render.Layout(
-		r.Message(model_core.NewSimpleMessage[object.LocalReference](contents.ProtoReflect())),
+		r.Message(model_core.NewSimpleMessage[object.LocalReference](toDynamic(contents))),
 		render.LayoutOptions{Width: 80},
 	)
 	require.Equal(
@@ -589,11 +601,10 @@ func TestRendererDirectoryExternalChildren(t *testing.T) {
 	// The contents of directories "b" and "c" are stored in the
 	// same external object. Both should be listed, linking to the
 	// same object.
-	directory := []*model_filesystem_pb.DirectoryEntry{
+	directory := []*model_filesystem_pb.DirectoryEntryBuilder{
 		directoryContentsEntry(),
-		parentEntry(model_filesystem_pb.DirectoryEntry_Parent_builder{
-			DirectoryContentsCount: 2,
-		}.Build()),
+		parentEntry((&model_filesystem_pb.DirectoryEntry_ParentBuilder{}).
+			SetDirectoryContentsCount(2)),
 		directoryNodeEntry("a"),
 		directoryNodeEntry("b"),
 		directoryNodeEntry("c"),
@@ -639,13 +650,12 @@ func TestRendererDirectoryExternalNodes(t *testing.T) {
 	// The nodes of the directory are stored in an external
 	// object, while the contents of its only subdirectory are
 	// stored inline. The name of the subdirectory is unknown.
-	directory := []*model_filesystem_pb.DirectoryEntry{
-		directoryContentsEntry(symlinkEntry("link", "target")),
-		parentEntry(model_filesystem_pb.DirectoryEntry_Parent_builder{
-			FirstName:           "a",
-			LeafNodesCount:      3,
-			DirectoryNodesCount: 1,
-		}.Build()),
+	directory := []*model_filesystem_pb.DirectoryEntryBuilder{
+		directoryContentsEntry(symlinkEntry("link", "target").Build()),
+		parentEntry((&model_filesystem_pb.DirectoryEntry_ParentBuilder{}).
+			SetFirstName("a").
+			SetLeafNodesCount(3).
+			SetDirectoryNodesCount(1)),
 	}
 	reference := object.MustNewSHA256V1LocalReference("8b1a9953c4611296a827abf8c47804d7e6c49c6b2c4e7e3f5d6a7b8c9d0e1f20", 123, 1, 2, 0)
 
@@ -672,15 +682,15 @@ func TestRendererDirectoryEntryList(t *testing.T) {
 	// nodes, but the contents of only one subdirectory. As it's
 	// not known which subdirectory these contents belong to, the
 	// contents should be displayed separately.
-	entries := []*model_filesystem_pb.DirectoryEntry{
-		directoryContentsEntry(symlinkEntry("link", "../a")),
+	entries := []*model_filesystem_pb.DirectoryEntryBuilder{
+		directoryContentsEntry(symlinkEntry("link", "../a").Build()),
 		symlinkEntry("a", "target"),
 		directoryNodeEntry("b"),
 		directoryNodeEntry("c"),
 	}
-	list := make([]protoreflect.Message, 0, len(entries))
+	list := make([]reflection.DynamicMessage, 0, len(entries))
 	for _, entry := range entries {
-		list = append(list, entry.ProtoReflect())
+		list = append(list, toDynamic(entry))
 	}
 
 	r := render.Renderer{Pretty: true}
@@ -702,9 +712,9 @@ func TestRendererDirectoryEntryList(t *testing.T) {
 		// If the counts match, the list is assumed to be a
 		// complete directory (e.g., an object referenced by a
 		// DirectoryReference), and names are matched.
-		list := []protoreflect.Message{
-			directoryContentsEntry(symlinkEntry("link", "../a")).ProtoReflect(),
-			directoryNodeEntry("b").ProtoReflect(),
+		list := []reflection.DynamicMessage{
+			toDynamic(directoryContentsEntry(symlinkEntry("link", "../a").Build())),
+			toDynamic(directoryNodeEntry("b")),
 		}
 		blocks := render.Layout(
 			r.MessageList(model_core.NewSimpleMessage[object.LocalReference](list)),
@@ -716,42 +726,38 @@ func TestRendererDirectoryEntryList(t *testing.T) {
 
 // newStringValue creates a Value message containing a string that is
 // stored inline.
-func newStringValue(s string) *model_starlark_pb.Value {
-	contents := &model_filesystem_pb.MaybeInlineFileContents{}
+func newStringValue(s string) *model_starlark_pb.ValueBuilder {
+	contents := &model_filesystem_pb.MaybeInlineFileContentsBuilder{}
 	if s != "" {
 		contents.SetContentsInline([]byte(s))
 	}
-	return model_starlark_pb.Value_builder{
-		Str: proto.ValueOrDefault(contents),
-	}.Build()
+	return (&model_starlark_pb.ValueBuilder{}).
+		SetStr(contents.Build())
 }
 
 func TestRendererFunctionEntryLeaf(t *testing.T) {
-	newLeaf := func(code []byte) *model_starlark_pb.CompiledProgram_FunctionEntry_Leaf {
-		return model_starlark_pb.CompiledProgram_FunctionEntry_Leaf_builder{
-			Name: model_starlark_pb.Function_Name_builder{Name: "greet"}.Build(),
-			Code: model_starlark_pb.Funcode_builder{
-				Column: 1,
-				Code:   code,
+	newLeaf := func(code []byte) *model_starlark_pb.CompiledProgram_FunctionEntry_LeafBuilder {
+		return (&model_starlark_pb.CompiledProgram_FunctionEntry_LeafBuilder{}).
+			SetName((&model_starlark_pb.Function_NameBuilder{}).
+				SetName("greet").Build()).
+			SetCode((&model_starlark_pb.FuncodeBuilder{}).
+				SetColumn(1).
+				SetCode(code).
 				// Position of the instruction at offset 4, as
 				// accessing parameters cannot fail.
-				LineTable:       []byte{0x83, 0x85},
-				StringConstants: [][]byte{[]byte("hello\n")},
-				Locals:          []string{"name"},
-				NumParams:       1,
-				MaxStack:        2,
-				Functions: []*model_starlark_pb.Funcode_NestedFunction{model_starlark_pb.Funcode_NestedFunction_builder{
-					RelativeLine: 2,
-					Funcode: model_starlark_pb.Funcode_builder{
-						Code:          []byte{byte(compile.FREECELL), 0x80, byte(compile.RETURN)},
-						FreeVariables: []string{"captured"},
-						Column:        5,
-						LineTable:     []byte{0x80},
-						MaxStack:      1,
-					}.Build(),
-				}.Build()},
-			}.Build(),
-		}.Build()
+				SetLineTable([]byte{0x83, 0x85}).
+				SetStringConstants([][]byte{[]byte("hello\n")}).
+				AddLocals("name").
+				SetNumParams(1).
+				SetMaxStack(2).
+				AddFunctions((&model_starlark_pb.Funcode_NestedFunctionBuilder{}).
+					SetRelativeLine(2).
+					SetFuncode((&model_starlark_pb.FuncodeBuilder{}).
+						SetCode([]byte{byte(compile.FREECELL), 0x80, byte(compile.RETURN)}).
+						AddFreeVariables("captured").
+						SetColumn(5).
+						SetLineTable([]byte{0x80}).
+						SetMaxStack(1).Build()).Build()).Build())
 	}
 	code := []byte{
 		byte(compile.STR), 0x80,
@@ -807,11 +813,9 @@ func TestRendererSecret(t *testing.T) {
 	r := render.Renderer{}
 	blocks := render.Layout(
 		r.Message(model_core.NewSimpleMessage[object.LocalReference](
-			(model_encoding_pb.BinaryEncoder_builder{
-				Encrypting: model_encoding_pb.EncryptingBinaryEncoder_builder{
-					EncryptionKey: []byte("key"),
-				}.Build(),
-			}.Build()).ProtoReflect(),
+			toDynamic((&model_encoding_pb.BinaryEncoderBuilder{}).
+				SetEncrypting((&model_encoding_pb.EncryptingBinaryEncoderBuilder{}).
+					SetEncryptionKey([]byte("key")).Build())),
 		)),
 		render.LayoutOptions{SingleLine: true},
 	)

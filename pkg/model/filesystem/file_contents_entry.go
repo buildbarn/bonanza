@@ -3,6 +3,7 @@ package filesystem
 import (
 	"io"
 
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/encoding/utf8stat"
 	"bonanza.build/pkg/encoding/varint"
 	model_core "bonanza.build/pkg/model/core"
@@ -14,7 +15,6 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 // FileContentsEntry contains the properties of a part of a concatenated
@@ -48,11 +48,11 @@ type FileContentsEntry[TReference object.BasicReference] struct {
 	utf8Stat utf8stat.Stat
 }
 
-// NewFileContentsEntryFromProto constructs a FileContentsEntry based on
-// the contents of a single FileContents Protobuf message, refering to
-// the file as a whole.
-func NewFileContentsEntryFromProto[TReference object.BasicReference](fileContents model_core.Message[*model_filesystem_pb.FileContents, TReference]) (FileContentsEntry[TReference], error) {
-	if fileContents.Message == nil {
+// NewFileContentsEntry constructs a FileContentsEntry based on
+// the contents of a single FileContents message, referring to the file
+// as a whole.
+func NewFileContentsEntry[TReference object.BasicReference](fileContents model_core.Message[model_filesystem_pb.FileContentsView, TReference]) (FileContentsEntry[TReference], error) {
+	if !fileContents.Message.IsSet() {
 		// File is empty, meaning that it is not backed by any
 		// object. Leave the reference unset.
 		return FileContentsEntry[TReference]{
@@ -61,22 +61,24 @@ func NewFileContentsEntryFromProto[TReference object.BasicReference](fileContent
 		}, nil
 	}
 
-	if fileContents.Message.GetTotalSizeBytes() < 1 {
+	totalSizeBytes := fileContents.Message.GetTotalSizeBytes()
+	if totalSizeBytes < 1 {
 		return FileContentsEntry[TReference]{}, status.Error(codes.InvalidArgument, "File contents does not have any data")
 	}
 	var reference model_core.Decodable[TReference]
 	var contiguousCount int
 	switch fileContents.Message.WhichLevel() {
 	case model_filesystem_pb.FileContents_List_case:
+		list := fileContents.Message.GetList()
 		var err error
-		reference, err = model_core.FlattenDecodableReference(model_core.Nested(fileContents, fileContents.Message.GetList().GetReference()))
+		reference, err = model_core.FlattenDecodableReference(model_core.Nested(fileContents, list.GetReference()))
 		if err != nil {
 			return FileContentsEntry[TReference]{}, err
 		}
 		if reference.Value.GetHeight() == 0 {
 			return FileContentsEntry[TReference]{}, status.Error(codes.InvalidArgument, "File contents list reference cannot have height 0")
 		}
-		if fileContents.Message.GetList().GetSparse() {
+		if list.GetSparse() {
 			contiguousCount = 0
 		} else {
 			contiguousCount = 1
@@ -97,7 +99,7 @@ func NewFileContentsEntryFromProto[TReference object.BasicReference](fileContent
 		return FileContentsEntry[TReference]{}, status.Error(codes.InvalidArgument, "Unknown file contents level")
 	}
 	return FileContentsEntry[TReference]{
-		endBytes:        fileContents.Message.GetTotalSizeBytes(),
+		endBytes:        totalSizeBytes,
 		contiguousCount: contiguousCount,
 		reference:       reference,
 		utf8Stat:        utf8stat.Stat(fileContents.Message.GetUtf8Stat()),
@@ -235,58 +237,32 @@ func (fce *FileContentsEntry[TReference]) AppendBinary(b []byte) []byte {
 	return b
 }
 
-// FileContentsEntryToProto converts a FileContentsEntry back to a
-// Protobuf message.
-//
-// TODO: Should this function take a model_core.ExistingObjectCapturer?
-func FileContentsEntryToProto[TReference object.BasicReference](
+// FileContentsEntryToBuilder reconstructs file contents for inclusion in an output tree.
+func FileContentsEntryToBuilder[TReference object.BasicReference](
 	entry *FileContentsEntry[TReference],
-) model_core.PatchedMessage[*model_filesystem_pb.FileContents, dag.ObjectContentsWalker] {
+) model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, dag.ObjectContentsWalker] {
 	if entry.endBytes == 0 {
-		// Empty file is encoded as a nil message.
-		return model_core.NewSimplePatchedMessage[dag.ObjectContentsWalker]((*model_filesystem_pb.FileContents)(nil))
+		return model_core.NewSimplePatchedMessage[dag.ObjectContentsWalker]((*model_filesystem_pb.FileContentsBuilder)(nil))
 	}
 
+	builder := (&model_filesystem_pb.FileContentsBuilder{}).SetTotalSizeBytes(entry.endBytes)
 	if entry.contiguousCount < 0 {
-		// Hole.
-		return model_core.NewSimplePatchedMessage[dag.ObjectContentsWalker](model_filesystem_pb.FileContents_builder{
-			Hole:           &emptypb.Empty{},
-			TotalSizeBytes: entry.endBytes,
-		}.Build())
+		return model_core.NewSimplePatchedMessage[dag.ObjectContentsWalker](builder.SetHole((&wellknown.EmptyBuilder{}).Build()))
 	}
 
-	if entry.reference.Value.GetHeight() > 0 {
-		// Large file.
-		return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) *model_filesystem_pb.FileContents {
-			return model_filesystem_pb.FileContents_builder{
-				List: model_filesystem_pb.FileContents_List_builder{
-					Reference: model_core_pb.DecodableReference_builder{
-						Reference: patcher.AddReference(model_core.MetadataEntry[dag.ObjectContentsWalker]{
-							LocalReference: entry.reference.Value.GetLocalReference(),
-							Metadata:       dag.ExistingObjectContentsWalker,
-						}),
-						DecodingParameters: entry.reference.GetDecodingParameters(),
-					}.Build(),
-					Sparse: entry.contiguousCount == 0,
-				}.Build(),
-				TotalSizeBytes: entry.endBytes,
-				Utf8Stat:       uint64(entry.utf8Stat),
-			}.Build()
-		})
-	}
-
-	// Small file.
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) *model_filesystem_pb.FileContents {
-		return model_filesystem_pb.FileContents_builder{
-			ChunkReference: model_core_pb.DecodableReference_builder{
-				Reference: patcher.AddReference(model_core.MetadataEntry[dag.ObjectContentsWalker]{
-					LocalReference: entry.reference.Value.GetLocalReference(),
-					Metadata:       dag.ExistingObjectContentsWalker,
-				}),
-				DecodingParameters: entry.reference.GetDecodingParameters(),
-			}.Build(),
-			TotalSizeBytes: entry.endBytes,
-			Utf8Stat:       uint64(entry.utf8Stat),
-		}.Build()
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) *model_filesystem_pb.FileContentsBuilder {
+		reference := (&model_core_pb.DecodableReferenceBuilder{}).
+			SetReference(patcher.AddReference(model_core.MetadataEntry[dag.ObjectContentsWalker]{
+				LocalReference: entry.reference.Value.GetLocalReference(),
+				Metadata:       dag.ExistingObjectContentsWalker,
+			}).Build()).
+			SetDecodingParameters(entry.reference.GetDecodingParameters())
+		builder.SetUtf8Stat(uint64(entry.utf8Stat))
+		if entry.reference.Value.GetHeight() > 0 {
+			return builder.SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
+				SetReference(reference.Build()).
+				SetSparse(entry.contiguousCount == 0).Build())
+		}
+		return builder.SetChunkReference(reference.Build())
 	})
 }

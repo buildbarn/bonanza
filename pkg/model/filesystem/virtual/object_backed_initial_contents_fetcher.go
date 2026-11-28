@@ -4,6 +4,7 @@ import (
 	"context"
 	"iter"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
@@ -125,10 +126,7 @@ func (icf *objectBackedInitialContentsFetcher) FetchContents(fileReadMonitorFact
 		case model_filesystem_pb.DirectoryEntry_Node_File_case:
 			// Create storage backed read-only files.
 			properties := nodeMessage.Message.GetFile()
-			if properties == nil {
-				return nil, status.Errorf(codes.InvalidArgument, "File %#v does not have any properties", name)
-			}
-			fileContents, err := model_filesystem.NewFileContentsEntryFromProto(
+			fileContents, err := model_filesystem.NewFileContentsEntry(
 				model_core.Nested(nodeMessage, properties.GetContents()),
 			)
 			if err != nil {
@@ -177,7 +175,7 @@ func (icf *objectBackedInitialContentsFetcher) FetchContents(fileReadMonitorFact
 // hierarchy, skipping parts of the hierarchy that have not been
 // modified.
 type ApplyGetRawDirectory struct {
-	RawDirectory model_core.Message[[]*model_filesystem_pb.DirectoryEntry, object.LocalReference]
+	RawDirectory model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], object.LocalReference]
 	Err          error
 }
 

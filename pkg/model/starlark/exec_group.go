@@ -10,8 +10,6 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // ExecGroup represents a Starlark execution group object. Rules may
@@ -78,31 +76,42 @@ func (ExecGroup[TReference, TMetadata]) Truth(*eval.Thread) (bool, error) {
 	return true, nil
 }
 
-// Encode the definition of a Starlark execution group in the form of a
-// Protobuf message, so that it can be written to storage.
-func (eg *ExecGroup[TReference, TMetadata]) Encode() *model_starlark_pb.ExecGroup {
-	toolchains := make([]*model_starlark_pb.ToolchainType, 0, len(eg.toolchains))
+// Encode builds the stored definition of an execution group.
+func (eg *ExecGroup[TReference, TMetadata]) Encode() *model_starlark_pb.ExecGroupBuilder {
+	execGroup := (&model_starlark_pb.ExecGroupBuilder{}).SetExecCompatibleWith(eg.execCompatibleWith)
 	for _, toolchain := range eg.toolchains {
-		toolchains = append(toolchains, toolchain.Encode())
+		execGroup.AddToolchains(toolchain.Encode().Build())
 	}
-	return model_starlark_pb.ExecGroup_builder{
-		ExecCompatibleWith: eg.execCompatibleWith,
-		Toolchains:         toolchains,
-	}.Build()
+	return execGroup
+}
+
+// encodeNamedExecGroups converts a set of named execution groups to
+// messages under construction, sorted by name.
+func encodeNamedExecGroups[TReference any, TMetadata model_core.ReferenceMetadata](execGroups map[string]*ExecGroup[TReference, TMetadata]) []*model_starlark_pb.NamedExecGroupBuilder {
+	encodedExecGroups := make([]*model_starlark_pb.NamedExecGroupBuilder, 0, len(execGroups))
+	for _, name := range slices.Sorted(maps.Keys(execGroups)) {
+		encodedExecGroups = append(
+			encodedExecGroups,
+			(&model_starlark_pb.NamedExecGroupBuilder{}).
+				SetName(name).
+				SetExecGroup(execGroups[name].Encode().Build()),
+		)
+	}
+	return encodedExecGroups
 }
 
 // EncodeValue returns the definition of a Starlark execution group in
 // the form of a Protobuf message of a generic Starlark value.
-func (eg *ExecGroup[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Value, TMetadata], error) {
-	return model_core.NewSimplePatchedMessage[TMetadata](model_starlark_pb.Value_builder{
-		ExecGroup: proto.ValueOrDefault(eg.Encode()),
-	}.Build()), nil
+func (eg *ExecGroup[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
+	return newSimpleEncodedValue[TMetadata](
+		(&model_starlark_pb.ValueBuilder{}).SetExecGroup(eg.Encode().Build()),
+	), nil
 }
 
-func decodeExecGroup[TReference any, TMetadata model_core.ReferenceMetadata](execGroup *model_starlark_pb.ExecGroup) (*ExecGroup[TReference, TMetadata], error) {
-	execCompatibleWithStrs := execGroup.GetExecCompatibleWith()
-	execCompatibleWith := make([]pg_label.ResolvedLabel, 0, len(execCompatibleWithStrs))
-	for _, labelStr := range execCompatibleWithStrs {
+func decodeExecGroup[TReference any, TMetadata model_core.ReferenceMetadata](execGroup model_starlark_pb.ExecGroupView) (*ExecGroup[TReference, TMetadata], error) {
+	execCompatibleWithLabels := execGroup.GetExecCompatibleWith()
+	execCompatibleWith := make([]pg_label.ResolvedLabel, 0, len(execCompatibleWithLabels))
+	for _, labelStr := range execCompatibleWithLabels {
 		label, err := pg_label.NewResolvedLabel(labelStr)
 		if err != nil {
 			return nil, fmt.Errorf("invalid label %#v: %w", labelStr, err)
@@ -110,9 +119,9 @@ func decodeExecGroup[TReference any, TMetadata model_core.ReferenceMetadata](exe
 		execCompatibleWith = append(execCompatibleWith, label)
 	}
 
-	encodedToolchains := execGroup.GetToolchains()
-	toolchains := make([]*ToolchainType[TReference, TMetadata], 0, len(encodedToolchains))
-	for i, toolchain := range encodedToolchains {
+	toolchainViews := execGroup.GetToolchains()
+	toolchains := make([]*ToolchainType[TReference, TMetadata], 0, toolchainViews.Len())
+	for i, toolchain := range toolchainViews.All() {
 		toolchainType, err := decodeToolchainType[TReference, TMetadata](toolchain)
 		if err != nil {
 			return nil, fmt.Errorf("toolchain %d: %w", i, err)

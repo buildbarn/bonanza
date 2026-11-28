@@ -100,25 +100,23 @@ func TestProllyChunkerFactoryTiny(t *testing.T) {
 		// When the minimum and horizon sizes are set far too
 		// low, we should still store at least one leaf node in
 		// every object.
-		chunkerFactory := &prollyChunkerFactory[*model_filesystem_pb.FileContents, model_core.NoopReferenceMetadata]{
-			isParent: func(contents *model_filesystem_pb.FileContents) bool {
-				return contents.GetList() != nil
+		chunkerFactory := &prollyChunkerFactory[*model_filesystem_pb.FileContentsBuilder, model_core.NoopReferenceMetadata]{
+			isParent: func(contents *model_filesystem_pb.FileContentsBuilder) bool {
+				return contents.HasList()
 			},
 		}
 		chunker := chunkerFactory.NewChunker()
 
-		expectedNodes := make(model_core.PatchedMessageList[*model_filesystem_pb.FileContents, model_core.NoopReferenceMetadata], 0, 10)
+		expectedNodes := make(model_core.PatchedMessageList[*model_filesystem_pb.FileContentsBuilder, model_core.NoopReferenceMetadata], 0, 10)
 		for i := 1000; i < 1010; i++ {
-			node := model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.NoopReferenceMetadata]) *model_filesystem_pb.FileContents {
-				return model_filesystem_pb.FileContents_builder{
-					TotalSizeBytes: uint64(i),
-					ChunkReference: model_core_pb.DecodableReference_builder{
-						Reference: patcher.AddReference(model_core.MetadataEntry[model_core.NoopReferenceMetadata]{
+			node := model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.NoopReferenceMetadata]) *model_filesystem_pb.FileContentsBuilder {
+				return (&model_filesystem_pb.FileContentsBuilder{}).
+					SetTotalSizeBytes(uint64(i)).
+					SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+						SetReference(patcher.AddReference(model_core.MetadataEntry[model_core.NoopReferenceMetadata]{
 							LocalReference: object.MustNewSHA256V1LocalReference("5b2484693d5051be0fae63f4f862ce606cdc30ffbcd8a8a44b5b1b226b459262", uint32(i), 0, 0, 0),
 							Metadata:       model_core.NoopReferenceMetadata{},
-						}),
-					}.Build(),
-				}.Build()
+						}).Build()).Build())
 			})
 			require.NoError(t, chunker.PushSingle(node))
 			expectedNodes = append(expectedNodes, node)
@@ -134,28 +132,25 @@ func TestProllyChunkerFactoryTiny(t *testing.T) {
 		// We should never store single parent nodes in
 		// their own object, as that would just be
 		// unnecessary indirection.
-		chunkerFactory := &prollyChunkerFactory[*model_filesystem_pb.FileContents, model_core.NoopReferenceMetadata]{
-			isParent: func(contents *model_filesystem_pb.FileContents) bool {
-				return contents.GetList() != nil
+		chunkerFactory := &prollyChunkerFactory[*model_filesystem_pb.FileContentsBuilder, model_core.NoopReferenceMetadata]{
+			isParent: func(contents *model_filesystem_pb.FileContentsBuilder) bool {
+				return contents.HasList()
 			},
 		}
 		chunker := chunkerFactory.NewChunker()
 
-		expectedNodes := make(model_core.PatchedMessageList[*model_filesystem_pb.FileContents, model_core.NoopReferenceMetadata], 0, 10)
+		expectedNodes := make(model_core.PatchedMessageList[*model_filesystem_pb.FileContentsBuilder, model_core.NoopReferenceMetadata], 0, 10)
 		for i := 1000; i < 1010; i++ {
-			node := model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.NoopReferenceMetadata]) *model_filesystem_pb.FileContents {
-				return model_filesystem_pb.FileContents_builder{
-					TotalSizeBytes: uint64(i),
-					List: model_filesystem_pb.FileContents_List_builder{
-						Reference: model_core_pb.DecodableReference_builder{
-							Reference: patcher.AddReference(model_core.MetadataEntry[model_core.NoopReferenceMetadata]{
+			node := model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.NoopReferenceMetadata]) *model_filesystem_pb.FileContentsBuilder {
+				return (&model_filesystem_pb.FileContentsBuilder{}).
+					SetTotalSizeBytes(uint64(i)).
+					SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
+						SetReference((&model_core_pb.DecodableReferenceBuilder{}).
+							SetReference(patcher.AddReference(model_core.MetadataEntry[model_core.NoopReferenceMetadata]{
 								LocalReference: object.MustNewSHA256V1LocalReference("5b2484693d5051be0fae63f4f862ce606cdc30ffbcd8a8a44b5b1b226b459262", uint32(i), 0, 0, 0),
 								Metadata:       model_core.NoopReferenceMetadata{},
-							}),
-						}.Build(),
-						Sparse: false,
-					}.Build(),
-				}.Build()
+							}).Build()).Build()).
+						SetSparse(false).Build())
 			})
 			require.NoError(t, chunker.PushSingle(node))
 			expectedNodes = append(expectedNodes, node)

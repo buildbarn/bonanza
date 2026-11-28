@@ -5,14 +5,13 @@ import (
 	"encoding"
 
 	"bonanza.build/pkg/ds"
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
-
-	"google.golang.org/protobuf/proto"
 )
 
 // ParentAppender is invoked to append the data to be stored in the
@@ -59,8 +58,6 @@ func AlwaysInline[TParentMessage any, TMetadata model_core.ReferenceMetadata](
 		},
 	}
 }
-
-var marshalOptions = proto.MarshalOptions{UseCachedSize: true}
 
 type queuedCandidate struct {
 	candidateIndex           int
@@ -115,7 +112,7 @@ func Build[
 	TMetadata model_core.ReferenceMetadata,
 	TParentMessagePtr interface {
 		*TParentMessage
-		proto.Message
+		protorecord.MessageBuilder
 	},
 ](
 	candidates CandidateList[TParentMessagePtr, TMetadata],
@@ -135,7 +132,8 @@ func Build[
 		if err := candidate.ParentAppender(parentInlined, nil); err != nil {
 			return model_core.PatchedMessage[TParentMessagePtr, TMetadata]{}, err
 		}
-		inlinedSizeBytes := candidate.ExternalMessage.Patcher.GetReferencesSizeBytes() + marshalOptions.Size(parentInlined.Message)
+		parentInlinedSizeBytes, _ := parentInlined.Message.ComputeSize()
+		inlinedSizeBytes := candidate.ExternalMessage.Patcher.GetReferencesSizeBytes() + parentInlinedSizeBytes
 		candidatesInlinedSizeBytes = append(candidatesInlinedSizeBytes, inlinedSizeBytes)
 		everythingInlinedSizeBytes += inlinedSizeBytes
 	}
@@ -183,7 +181,8 @@ func Build[
 					parentExternal.Discard()
 					return model_core.PatchedMessage[TParentMessagePtr, TMetadata]{}, err
 				}
-				externalSizeBytes := parentExternal.Patcher.GetReferencesSizeBytes() + marshalOptions.Size(parentExternal.Message)
+				parentExternalSizeBytes, _ := parentExternal.Message.ComputeSize()
+				externalSizeBytes := parentExternal.Patcher.GetReferencesSizeBytes() + parentExternalSizeBytes
 				parentExternal.Discard()
 
 				if inlinedSizeBytes > externalSizeBytes {
@@ -298,4 +297,4 @@ func Build[
 
 // ParentAppenderForTesting is an instantiation of ParentAppender for
 // generating mocks to be used by tests.
-type ParentAppenderForTesting ParentAppender[*model_command_pb.PathPattern, model_core.ReferenceMetadata]
+type ParentAppenderForTesting ParentAppender[*model_command_pb.PathPatternBuilder, model_core.ReferenceMetadata]

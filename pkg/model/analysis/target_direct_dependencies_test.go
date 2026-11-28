@@ -3,23 +3,20 @@ package analysis_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
-	xpb "google.golang.org/protobuf/types/known/emptypb"
 
 	"go.uber.org/mock/gomock"
 )
 
-func labelValue(l string) *model_starlark_pb.Value {
-	return model_starlark_pb.Value_builder{
-		Label: proto.String(l),
-	}.Build()
+func labelValue(l string) *model_starlark_pb.ValueBuilder {
+	return (&model_starlark_pb.ValueBuilder{}).
+		SetLabel(l)
 }
 
 func TestTargetDirectDependencies(t *testing.T) {
@@ -32,83 +29,53 @@ func TestTargetDirectDependencies(t *testing.T) {
 		// to its default value, and a private attribute.
 		expectRule := func(e *MockTargetDirectDependenciesEnvironmentForTesting) {
 			e.EXPECT().GetTargetValue(
-				testutil.EqProto(t, model_analysis_pb.Target_Key_builder{Label: "@@main+//:t"}.Build()),
-			).Return(model_core.NewSimpleMessage[model_core.CreatedObjectTree](model_analysis_pb.Target_Value_builder{
-				Definition: model_starlark_pb.Target_Definition_builder{
-					RuleTarget: model_starlark_pb.RuleTarget_builder{
-						RuleIdentifier: "@@rules+//:defs.bzl%my_rule",
-						PublicAttrValues: []*model_starlark_pb.RuleTarget_PublicAttrValue{
-							model_starlark_pb.RuleTarget_PublicAttrValue_builder{
-								// deps.
-								ValueParts: []*model_starlark_pb.Select_Group{model_starlark_pb.Select_Group_builder{
-									Conditions: []*model_starlark_pb.Select_Condition{model_starlark_pb.Select_Condition_builder{
-										ConditionIdentifier: "@@main+//:linux",
-										Value:               labelListValue("@@main+//:a"),
-									}.Build()},
-									NoMatchValue: proto.ValueOrDefault(labelListValue("@@main+//:b")),
-								}.Build()},
-							}.Build(),
-							model_starlark_pb.RuleTarget_PublicAttrValue_builder{
-								// out.
-								ValueParts: []*model_starlark_pb.Select_Group{
-									valueSelectGroup(labelValue("@@main+//:out.txt")),
-								},
-							}.Build(),
-							model_starlark_pb.RuleTarget_PublicAttrValue_builder{
-								// srcs.
-								ValueParts: []*model_starlark_pb.Select_Group{
-									valueSelectGroup(model_starlark_pb.Value_builder{
-										None: &xpb.Empty{},
-									}.Build()),
-								},
-							}.Build(),
-						},
-						ExecCompatibleWith: []string{"@@platforms+//os:linux"},
-						InheritableAttrs: model_starlark_pb.InheritableAttrs_builder{
-							PackageMetadata: []string{"@@main+//:license"},
-						}.Build(),
-					}.Build(),
-				}.Build(),
-			}.Build()))
+				eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//:t")),
+			).Return(testMessageBuilderView[model_analysis_pb.Target_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.Target_ValueBuilder{}).
+				SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
+					SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
+						SetRuleIdentifier("@@rules+//:defs.bzl%my_rule").
+						AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+							// deps.
+							AddValueParts((&model_starlark_pb.Select_GroupBuilder{}).
+								AddConditions((&model_starlark_pb.Select_ConditionBuilder{}).
+									SetConditionIdentifier("@@main+//:linux").
+									SetValue(labelListValue("@@main+//:a").Build()).Build()).
+								SetNoMatchValue(labelListValue("@@main+//:b").Build()).Build()).Build()).
+						AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+							// out.
+							AddValueParts(valueSelectGroup(labelValue("@@main+//:out.txt")).Build()).Build()).
+						AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+							// srcs.
+							AddValueParts(valueSelectGroup((&model_starlark_pb.ValueBuilder{}).
+								SetNone((&wellknown.EmptyBuilder{}).Build())).Build()).Build()).
+						AddExecCompatibleWith("@@platforms+//os:linux").
+						SetInheritableAttrs((&model_starlark_pb.InheritableAttrsBuilder{}).
+							AddPackageMetadata("@@main+//:license").Build()).Build()).Build()))))
 			e.EXPECT().GetCompiledBzlFileGlobalValue(
-				testutil.EqProto(t, model_analysis_pb.CompiledBzlFileGlobal_Key_builder{Identifier: "@@rules+//:defs.bzl%my_rule"}.Build()),
-			).Return(model_core.NewSimpleMessage[model_core.CreatedObjectTree](model_analysis_pb.CompiledBzlFileGlobal_Value_builder{
-				Global: model_starlark_pb.Value_builder{
-					Rule: model_starlark_pb.Rule_builder{
-						Definition: model_starlark_pb.Rule_Definition_builder{
-							Attrs: []*model_starlark_pb.NamedAttr{
-								model_starlark_pb.NamedAttr_builder{
-									Name: "_tool",
-									Attr: model_starlark_pb.Attr_builder{
-										Default: labelValue("@@main+//:tool"),
-										Label:   &model_starlark_pb.Attr_LabelType{},
-									}.Build(),
-								}.Build(),
-								model_starlark_pb.NamedAttr_builder{
-									Name: "deps",
-									Attr: model_starlark_pb.Attr_builder{
-										Default:   labelListValue(),
-										LabelList: &model_starlark_pb.Attr_LabelListType{},
-									}.Build(),
-								}.Build(),
-								model_starlark_pb.NamedAttr_builder{
-									Name: "out",
-									Attr: model_starlark_pb.Attr_builder{
-										Output: &model_starlark_pb.Attr_OutputType{},
-									}.Build(),
-								}.Build(),
-								model_starlark_pb.NamedAttr_builder{
-									Name: "srcs",
-									Attr: model_starlark_pb.Attr_builder{
-										Default:   labelListValue("@@main+//:default_src"),
-										LabelList: &model_starlark_pb.Attr_LabelListType{},
-									}.Build(),
-								}.Build(),
-							},
-						}.Build(),
-					}.Build(),
-				}.Build(),
-			}.Build()))
+				eqKey((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).SetIdentifier("@@rules+//:defs.bzl%my_rule")),
+			).Return(testMessageBuilderView[model_analysis_pb.CompiledBzlFileGlobal_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.CompiledBzlFileGlobal_ValueBuilder{}).
+				SetGlobal((&model_starlark_pb.ValueBuilder{}).
+					SetRule((&model_starlark_pb.RuleBuilder{}).
+						SetDefinition((&model_starlark_pb.Rule_DefinitionBuilder{}).
+							AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+								SetName("_tool").
+								SetAttr((&model_starlark_pb.AttrBuilder{}).
+									SetDefault(labelValue("@@main+//:tool").Build()).
+									SetLabel((&model_starlark_pb.Attr_LabelTypeBuilder{}).Build()).Build()).Build()).
+							AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+								SetName("deps").
+								SetAttr((&model_starlark_pb.AttrBuilder{}).
+									SetDefault(labelListValue().Build()).
+									SetLabelList((&model_starlark_pb.Attr_LabelListTypeBuilder{}).Build()).Build()).Build()).
+							AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+								SetName("out").
+								SetAttr((&model_starlark_pb.AttrBuilder{}).
+									SetOutput((&model_starlark_pb.Attr_OutputTypeBuilder{}).Build()).Build()).Build()).
+							AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+								SetName("srcs").
+								SetAttr((&model_starlark_pb.AttrBuilder{}).
+									SetDefault(labelListValue("@@main+//:default_src").Build()).
+									SetLabelList((&model_starlark_pb.Attr_LabelListTypeBuilder{}).Build()).Build()).Build()).Build()).Build()).Build()))))
 		}
 
 		t.Run("ExplicitDepsOnly", func(t *testing.T) {
@@ -118,16 +85,14 @@ func TestTargetDirectDependencies(t *testing.T) {
 			e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
 			e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 			expectRule(e)
-			value, err := bct.computer.ComputeTargetDirectDependenciesValue(ctx, model_analysis_pb.TargetDirectDependencies_Key_builder{
-				Label: "@@main+//:t",
-			}.Build(), e)
+			value, err := bct.computer.ComputeTargetDirectDependenciesValue(ctx, testBuilderView[model_analysis_pb.TargetDirectDependencies_KeyView]((&model_analysis_pb.TargetDirectDependencies_KeyBuilder{}).SetLabel("@@main+//:t")), e)
 			require.NoError(t, err)
 			require.Equal(t, []string{
 				"@@main+//:a",
 				"@@main+//:b",
 				"@@main+//:linux",
 				"@@platforms+//os:linux",
-			}, getTargetLabels(t, value.Message.GetTargetLabels()))
+			}, getTargetLabels(t, testBuilderView[model_analysis_pb.TargetDirectDependencies_ValueView](value.Message).GetTargetLabels()))
 		})
 
 		t.Run("ImplicitDeps", func(t *testing.T) {
@@ -137,10 +102,7 @@ func TestTargetDirectDependencies(t *testing.T) {
 			e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
 			e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 			expectRule(e)
-			value, err := bct.computer.ComputeTargetDirectDependenciesValue(ctx, model_analysis_pb.TargetDirectDependencies_Key_builder{
-				Label:               "@@main+//:t",
-				IncludeImplicitDeps: true,
-			}.Build(), e)
+			value, err := bct.computer.ComputeTargetDirectDependenciesValue(ctx, testBuilderView[model_analysis_pb.TargetDirectDependencies_KeyView]((&model_analysis_pb.TargetDirectDependencies_KeyBuilder{}).SetLabel("@@main+//:t").SetIncludeImplicitDeps(true)), e)
 			require.NoError(t, err)
 			require.Equal(t, []string{
 				"@@main+//:a",
@@ -150,7 +112,7 @@ func TestTargetDirectDependencies(t *testing.T) {
 				"@@main+//:linux",
 				"@@main+//:tool",
 				"@@platforms+//os:linux",
-			}, getTargetLabels(t, value.Message.GetTargetLabels()))
+			}, getTargetLabels(t, testBuilderView[model_analysis_pb.TargetDirectDependencies_ValueView](value.Message).GetTargetLabels()))
 		})
 	})
 
@@ -161,42 +123,36 @@ func TestTargetDirectDependencies(t *testing.T) {
 		e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
 		e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 		e.EXPECT().GetTargetValue(
-			testutil.EqProto(t, model_analysis_pb.Target_Key_builder{Label: "@@main+//:t"}.Build()),
-		).Return(model_core.NewSimpleMessage[model_core.CreatedObjectTree](model_analysis_pb.Target_Value_builder{
-			Definition: model_starlark_pb.Target_Definition_builder{
-				RuleTarget: model_starlark_pb.RuleTarget_builder{
-					RuleIdentifier: "@@rules+//:defs.bzl%my_test",
-					Test: model_starlark_pb.RuleTarget_Test_builder{
-						ShardCount: []*model_starlark_pb.Select_Group{model_starlark_pb.Select_Group_builder{
-							Conditions: []*model_starlark_pb.Select_Condition{model_starlark_pb.Select_Condition_builder{
-								ConditionIdentifier: "@@main+//:many_shards",
-								Value:               model_starlark_pb.Value_builder{Int: []byte{8}}.Build(),
-							}.Build()},
-							NoMatchValue: model_starlark_pb.Value_builder{Int: []byte{1}}.Build(),
-						}.Build()},
-						Args: []*model_starlark_pb.Select_Group{model_starlark_pb.Select_Group_builder{
-							Conditions: []*model_starlark_pb.Select_Condition{model_starlark_pb.Select_Condition_builder{
-								ConditionIdentifier: "@@main+//:verbose",
-								Value:               model_starlark_pb.Value_builder{List: &model_starlark_pb.List{}}.Build(),
-							}.Build()},
-							NoMatchValue: model_starlark_pb.Value_builder{List: &model_starlark_pb.List{}}.Build(),
-						}.Build()},
-					}.Build(),
-				}.Build(),
-			}.Build(),
-		}.Build()))
+			eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//:t")),
+		).Return(testMessageBuilderView[model_analysis_pb.Target_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.Target_ValueBuilder{}).
+			SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
+				SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
+					SetRuleIdentifier("@@rules+//:defs.bzl%my_test").
+					SetTest((&model_starlark_pb.RuleTarget_TestBuilder{}).
+						AddShardCount((&model_starlark_pb.Select_GroupBuilder{}).
+							AddConditions((&model_starlark_pb.Select_ConditionBuilder{}).
+								SetConditionIdentifier("@@main+//:many_shards").
+								SetValue((&model_starlark_pb.ValueBuilder{}).
+									SetInt([]byte{8}).Build()).Build()).
+							SetNoMatchValue((&model_starlark_pb.ValueBuilder{}).
+								SetInt([]byte{1}).Build()).Build()).
+						AddArgs((&model_starlark_pb.Select_GroupBuilder{}).
+							AddConditions((&model_starlark_pb.Select_ConditionBuilder{}).
+								SetConditionIdentifier("@@main+//:verbose").
+								SetValue((&model_starlark_pb.ValueBuilder{}).
+									SetList((&model_starlark_pb.ListBuilder{}).Build()).Build()).Build()).
+							SetNoMatchValue((&model_starlark_pb.ValueBuilder{}).
+								SetList((&model_starlark_pb.ListBuilder{}).Build()).Build()).Build()).Build()).Build()).Build()))))
 		e.EXPECT().GetCompiledBzlFileGlobalValue(
-			testutil.EqProto(t, model_analysis_pb.CompiledBzlFileGlobal_Key_builder{Identifier: "@@rules+//:defs.bzl%my_test"}.Build()),
-		).Return(newRuleDefinitionValue(model_starlark_pb.Rule_Definition_TEST))
+			eqKey((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).SetIdentifier("@@rules+//:defs.bzl%my_test")),
+		).Return(testMessageBuilderView[model_analysis_pb.CompiledBzlFileGlobal_ValueView](newRuleDefinitionValue(model_starlark_pb.Rule_Definition_TEST)))
 
-		value, err := bct.computer.ComputeTargetDirectDependenciesValue(ctx, model_analysis_pb.TargetDirectDependencies_Key_builder{
-			Label: "@@main+//:t",
-		}.Build(), e)
+		value, err := bct.computer.ComputeTargetDirectDependenciesValue(ctx, testBuilderView[model_analysis_pb.TargetDirectDependencies_KeyView]((&model_analysis_pb.TargetDirectDependencies_KeyBuilder{}).SetLabel("@@main+//:t")), e)
 		require.NoError(t, err)
 		require.Equal(t, []string{
 			"@@main+//:many_shards",
 			"@@main+//:verbose",
-		}, getTargetLabels(t, value.Message.GetTargetLabels()))
+		}, getTargetLabels(t, testBuilderView[model_analysis_pb.TargetDirectDependencies_ValueView](value.Message).GetTargetLabels()))
 	})
 
 	t.Run("PredeclaredOutputFileTarget", func(t *testing.T) {
@@ -205,19 +161,14 @@ func TestTargetDirectDependencies(t *testing.T) {
 		e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
 		e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 		e.EXPECT().GetTargetValue(
-			testutil.EqProto(t, model_analysis_pb.Target_Key_builder{Label: "@@main+//foo:out.txt"}.Build()),
-		).Return(model_core.NewSimpleMessage[model_core.CreatedObjectTree](model_analysis_pb.Target_Value_builder{
-			Definition: model_starlark_pb.Target_Definition_builder{
-				PredeclaredOutputFileTarget: model_starlark_pb.PredeclaredOutputFileTarget_builder{
-					OwnerTargetName: "gen",
-				}.Build(),
-			}.Build(),
-		}.Build()))
-		value, err := bct.computer.ComputeTargetDirectDependenciesValue(ctx, model_analysis_pb.TargetDirectDependencies_Key_builder{
-			Label: "@@main+//foo:out.txt",
-		}.Build(), e)
+			eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//foo:out.txt")),
+		).Return(testMessageBuilderView[model_analysis_pb.Target_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.Target_ValueBuilder{}).
+			SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
+				SetPredeclaredOutputFileTarget((&model_starlark_pb.PredeclaredOutputFileTargetBuilder{}).
+					SetOwnerTargetName("gen").Build()).Build()))))
+		value, err := bct.computer.ComputeTargetDirectDependenciesValue(ctx, testBuilderView[model_analysis_pb.TargetDirectDependencies_KeyView]((&model_analysis_pb.TargetDirectDependencies_KeyBuilder{}).SetLabel("@@main+//foo:out.txt")), e)
 		require.NoError(t, err)
-		require.Equal(t, []string{"@@main+//foo:gen"}, getTargetLabels(t, value.Message.GetTargetLabels()))
+		require.Equal(t, []string{"@@main+//foo:gen"}, getTargetLabels(t, testBuilderView[model_analysis_pb.TargetDirectDependencies_ValueView](value.Message).GetTargetLabels()))
 	})
 
 	t.Run("Alias", func(t *testing.T) {
@@ -225,19 +176,14 @@ func TestTargetDirectDependencies(t *testing.T) {
 		e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
 		e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 		e.EXPECT().GetTargetValue(
-			testutil.EqProto(t, model_analysis_pb.Target_Key_builder{Label: "@@main+//:alias"}.Build()),
-		).Return(model_core.NewSimpleMessage[model_core.CreatedObjectTree](model_analysis_pb.Target_Value_builder{
-			Definition: model_starlark_pb.Target_Definition_builder{
-				Alias: model_starlark_pb.Alias_builder{
-					Actual: valueSelectGroup(labelValue("@@main+//:actual")),
-				}.Build(),
-			}.Build(),
-		}.Build()))
-		value, err := bct.computer.ComputeTargetDirectDependenciesValue(ctx, model_analysis_pb.TargetDirectDependencies_Key_builder{
-			Label: "@@main+//:alias",
-		}.Build(), e)
+			eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//:alias")),
+		).Return(testMessageBuilderView[model_analysis_pb.Target_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.Target_ValueBuilder{}).
+			SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
+				SetAlias((&model_starlark_pb.AliasBuilder{}).
+					SetActual(valueSelectGroup(labelValue("@@main+//:actual")).Build()).Build()).Build()))))
+		value, err := bct.computer.ComputeTargetDirectDependenciesValue(ctx, testBuilderView[model_analysis_pb.TargetDirectDependencies_KeyView]((&model_analysis_pb.TargetDirectDependencies_KeyBuilder{}).SetLabel("@@main+//:alias")), e)
 		require.NoError(t, err)
-		require.Equal(t, []string{"@@main+//:actual"}, getTargetLabels(t, value.Message.GetTargetLabels()))
+		require.Equal(t, []string{"@@main+//:actual"}, getTargetLabels(t, testBuilderView[model_analysis_pb.TargetDirectDependencies_ValueView](value.Message).GetTargetLabels()))
 	})
 
 	t.Run("DoesNotExist", func(t *testing.T) {
@@ -245,11 +191,9 @@ func TestTargetDirectDependencies(t *testing.T) {
 		e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
 		e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 		e.EXPECT().GetTargetValue(
-			testutil.EqProto(t, model_analysis_pb.Target_Key_builder{Label: "@@main+//:missing"}.Build()),
-		).Return(model_core.NewSimpleMessage[model_core.CreatedObjectTree](&model_analysis_pb.Target_Value{}))
-		_, err := bct.computer.ComputeTargetDirectDependenciesValue(ctx, model_analysis_pb.TargetDirectDependencies_Key_builder{
-			Label: "@@main+//:missing",
-		}.Build(), e)
+			eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//:missing")),
+		).Return(testMessageBuilderView[model_analysis_pb.Target_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](&model_analysis_pb.Target_ValueBuilder{})))
+		_, err := bct.computer.ComputeTargetDirectDependenciesValue(ctx, testBuilderView[model_analysis_pb.TargetDirectDependencies_KeyView]((&model_analysis_pb.TargetDirectDependencies_KeyBuilder{}).SetLabel("@@main+//:missing")), e)
 		require.EqualError(t, err, "target does not exist")
 	})
 
@@ -261,22 +205,16 @@ func TestTargetDirectDependencies(t *testing.T) {
 			e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
 			e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 			e.EXPECT().GetTargetValue(
-				testutil.EqProto(t, model_analysis_pb.Target_Key_builder{Label: "@@main+//foo:suite"}.Build()),
-			).Return(model_core.NewSimpleMessage[model_core.CreatedObjectTree](model_analysis_pb.Target_Value_builder{
-				Definition: model_starlark_pb.Target_Definition_builder{
-					TestSuite: model_starlark_pb.TestSuite_builder{
-						Tests:        newTestSuiteTests("@@main+//bar:nested_suite", "@@main+//foo:test"),
-						PositiveTags: []string{"integration"},
-						Sizes:        []model_starlark_pb.TestSize{model_starlark_pb.TestSize_SMALL},
-					}.Build(),
-				}.Build(),
-			}.Build()))
-			value, err := bct.computer.ComputeTargetDirectDependenciesValue(ctx, model_analysis_pb.TargetDirectDependencies_Key_builder{
-				Label:               "@@main+//foo:suite",
-				IncludeImplicitDeps: includeImplicitDeps,
-			}.Build(), e)
+				eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//foo:suite")),
+			).Return(testMessageBuilderView[model_analysis_pb.Target_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.Target_ValueBuilder{}).
+				SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
+					SetTestSuite((&model_starlark_pb.TestSuiteBuilder{}).
+						SetTests(protorecord.BuildAll(newTestSuiteTests("@@main+//bar:nested_suite", "@@main+//foo:test"))).
+						AddPositiveTags("integration").
+						AddSizes(model_starlark_pb.TestSize_SMALL).Build()).Build()))))
+			value, err := bct.computer.ComputeTargetDirectDependenciesValue(ctx, testBuilderView[model_analysis_pb.TargetDirectDependencies_KeyView]((&model_analysis_pb.TargetDirectDependencies_KeyBuilder{}).SetLabel("@@main+//foo:suite").SetIncludeImplicitDeps(includeImplicitDeps)), e)
 			require.NoError(t, err)
-			require.Equal(t, []string{"@@main+//bar:nested_suite", "@@main+//foo:test"}, getTargetLabels(t, value.Message.GetTargetLabels()))
+			require.Equal(t, []string{"@@main+//bar:nested_suite", "@@main+//foo:test"}, getTargetLabels(t, testBuilderView[model_analysis_pb.TargetDirectDependencies_ValueView](value.Message).GetTargetLabels()))
 		}
 	})
 }

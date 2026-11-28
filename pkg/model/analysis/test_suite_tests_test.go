@@ -4,28 +4,25 @@ import (
 	"encoding"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_format "bonanza.build/pkg/model/format"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
 
 	"go.uber.org/mock/gomock"
 )
 
 // newTestSuiteTests creates a B-tree containing the labels of tests
 // that are part of a test suite, consisting only of leaves.
-func newTestSuiteTests(labels ...string) []*model_starlark_pb.TestSuite_Test {
-	tests := make([]*model_starlark_pb.TestSuite_Test, 0, len(labels))
+func newTestSuiteTests(labels ...string) []*model_starlark_pb.TestSuite_TestBuilder {
+	tests := make([]*model_starlark_pb.TestSuite_TestBuilder, 0, len(labels))
 	for _, l := range labels {
-		tests = append(tests, model_starlark_pb.TestSuite_Test_builder{
-			Leaf: proto.String(l),
-		}.Build())
+		tests = append(tests, (&model_starlark_pb.TestSuite_TestBuilder{}).
+			SetLeaf(l))
 	}
 	return tests
 }
@@ -40,36 +37,33 @@ func TestTestSuiteTests(t *testing.T) {
 		model_starlark_pb.TestSize_LARGE,
 		model_starlark_pb.TestSize_ENORMOUS,
 	}
-	testSuiteDefinition := func(testSuite *model_starlark_pb.TestSuite) *model_starlark_pb.Target_Definition {
-		return model_starlark_pb.Target_Definition_builder{
-			TestSuite: proto.ValueOrDefault(testSuite),
-		}.Build()
+	testSuiteDefinition := func(testSuite *model_starlark_pb.TestSuiteBuilder) *model_starlark_pb.Target_DefinitionBuilder {
+		return (&model_starlark_pb.Target_DefinitionBuilder{}).
+			SetTestSuite(testSuite.Build())
 	}
-	ruleTargetDefinition := func(test *model_starlark_pb.RuleTarget_Test, tags ...string) *model_starlark_pb.Target_Definition {
-		return model_starlark_pb.Target_Definition_builder{
-			RuleTarget: model_starlark_pb.RuleTarget_builder{
-				RuleIdentifier: "@@rules+//:defs.bzl%my_rule",
-				Tags:           tags,
-				Test:           test,
-			}.Build(),
-		}.Build()
+	ruleTargetDefinition := func(test *model_starlark_pb.RuleTarget_TestBuilder, tags ...string) *model_starlark_pb.Target_DefinitionBuilder {
+		return (&model_starlark_pb.Target_DefinitionBuilder{}).
+			SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
+				SetRuleIdentifier("@@rules+//:defs.bzl%my_rule").
+				SetTags(tags).
+				SetTest(test.Build()).Build())
 	}
-	testOfSize := func(size model_starlark_pb.TestSize) *model_starlark_pb.RuleTarget_Test {
-		return model_starlark_pb.RuleTarget_Test_builder{Size: size}.Build()
+	testOfSize := func(size model_starlark_pb.TestSize) *model_starlark_pb.RuleTarget_TestBuilder {
+		return (&model_starlark_pb.RuleTarget_TestBuilder{}).
+			SetSize(size)
 	}
-	expectTarget := func(e *MockTestSuiteTestsEnvironmentForTesting, l string, definition *model_starlark_pb.Target_Definition) {
+	expectTarget := func(e *MockTestSuiteTestsEnvironmentForTesting, l string, definition *model_starlark_pb.Target_DefinitionBuilder) {
 		e.EXPECT().GetTargetValue(
-			testutil.EqProto(t, model_analysis_pb.Target_Key_builder{Label: l}.Build()),
-		).Return(model_core.NewSimpleMessage[model_core.CreatedObjectTree](model_analysis_pb.Target_Value_builder{
-			Definition: definition,
-		}.Build()))
+			eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel(l)),
+		).Return(testMessageBuilderView[model_analysis_pb.Target_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.Target_ValueBuilder{}).
+			SetDefinition(definition.Build()))))
 	}
 	computeTestSuiteTests := func(e *MockTestSuiteTestsEnvironmentForTesting, l string) ([]string, error) {
-		value, err := bct.computer.ComputeTestSuiteTestsValue(ctx, model_analysis_pb.TestSuiteTests_Key_builder{Label: l}.Build(), e)
+		value, err := bct.computer.ComputeTestSuiteTestsValue(ctx, testBuilderView[model_analysis_pb.TestSuiteTests_KeyView]((&model_analysis_pb.TestSuiteTests_KeyBuilder{}).SetLabel(l)), e)
 		if err != nil {
 			return nil, err
 		}
-		return getTargetLabels(t, value.Message.GetTargetLabels()), nil
+		return getTargetLabels(t, testBuilderView[model_analysis_pb.TestSuiteTests_ValueView](value.Message).GetTargetLabels()), nil
 	}
 
 	t.Run("NotATestSuite", func(t *testing.T) {
@@ -93,10 +87,9 @@ func TestTestSuiteTests(t *testing.T) {
 
 		e = NewMockTestSuiteTestsEnvironmentForTesting(ctrl)
 		e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
-		expectTarget(e, "@@main+//foo:suite", testSuiteDefinition(model_starlark_pb.TestSuite_builder{
-			Tests: newTestSuiteTests("@@main+//foo:missing"),
-			Sizes: allSizes,
-		}.Build()))
+		expectTarget(e, "@@main+//foo:suite", testSuiteDefinition((&model_starlark_pb.TestSuiteBuilder{}).
+			SetTests(protorecord.BuildAll(newTestSuiteTests("@@main+//foo:missing"))).
+			SetSizes(allSizes)))
 		expectTarget(e, "@@main+//foo:missing", nil)
 
 		_, err = computeTestSuiteTests(e, "@@main+//foo:suite")
@@ -110,7 +103,8 @@ func TestTestSuiteTests(t *testing.T) {
 		// empty. The package should not be inspected again.
 		e := NewMockTestSuiteTestsEnvironmentForTesting(ctrl)
 		e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
-		expectTarget(e, "@@main+//foo:suite", testSuiteDefinition(model_starlark_pb.TestSuite_builder{Sizes: allSizes}.Build()))
+		expectTarget(e, "@@main+//foo:suite", testSuiteDefinition((&model_starlark_pb.TestSuiteBuilder{}).
+			SetSizes(allSizes)))
 
 		labels, err := computeTestSuiteTests(e, "@@main+//foo:suite")
 		require.NoError(t, err)
@@ -124,24 +118,20 @@ func TestTestSuiteTests(t *testing.T) {
 		// applying these filters.
 		e := NewMockTestSuiteTestsEnvironmentForTesting(ctrl)
 		e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
-		expectTarget(e, "@@main+//foo:suite", testSuiteDefinition(model_starlark_pb.TestSuite_builder{
-			Tests: newTestSuiteTests(
+		expectTarget(e, "@@main+//foo:suite", testSuiteDefinition((&model_starlark_pb.TestSuiteBuilder{}).
+			SetTests(protorecord.BuildAll(newTestSuiteTests(
 				"@@main+//bar:nested",
 				"@@main+//foo:manual",
 				"@@main+//foo:unrelated",
-			),
-			PositiveTags: []string{"integration"},
-			Sizes:        allSizes,
-		}.Build()))
-		expectTarget(e, "@@main+//bar:nested", testSuiteDefinition(model_starlark_pb.TestSuite_builder{
-			Tests: newTestSuiteTests("@@main+//bar:a"),
-			Sizes: allSizes,
-		}.Build()))
+			))).
+			AddPositiveTags("integration").
+			SetSizes(allSizes)))
+		expectTarget(e, "@@main+//bar:nested", testSuiteDefinition((&model_starlark_pb.TestSuiteBuilder{}).
+			SetTests(protorecord.BuildAll(newTestSuiteTests("@@main+//bar:a"))).
+			SetSizes(allSizes)))
 		e.EXPECT().GetTestSuiteTestsValue(
-			testutil.EqProto(t, model_analysis_pb.TestSuiteTests_Key_builder{Label: "@@main+//bar:nested"}.Build()),
-		).Return(model_core.NewSimpleMessage[model_core.CreatedObjectTree](model_analysis_pb.TestSuiteTests_Value_builder{
-			TargetLabels: newTargetLabels("@@main+//bar:a", "@@main+//qux:z"),
-		}.Build()))
+			eqKey((&model_analysis_pb.TestSuiteTests_KeyBuilder{}).SetLabel("@@main+//bar:nested")),
+		).Return(testMessageBuilderView[model_analysis_pb.TestSuiteTests_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestFields(&model_analysis_pb.TestSuiteTests_ValueBuilder{}, newTargetLabels("@@main+//bar:a", "@@main+//qux:z"), (*model_analysis_pb.TestSuiteTests_ValueBuilder).AddTargetLabels))))
 		expectTarget(e, "@@main+//foo:manual", ruleTargetDefinition(testOfSize(model_starlark_pb.TestSize_SMALL), "integration", "manual"))
 		expectTarget(e, "@@main+//foo:unrelated", ruleTargetDefinition(testOfSize(model_starlark_pb.TestSize_SMALL)))
 
@@ -160,26 +150,19 @@ func TestTestSuiteTests(t *testing.T) {
 		e := NewMockTestSuiteTestsEnvironmentForTesting(ctrl)
 		e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
 		e.EXPECT().GetTargetValue(
-			testutil.EqProto(t, model_analysis_pb.Target_Key_builder{Label: "@@main+//foo:suite"}.Build()),
-		).Return(newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Target_Value {
-			return model_analysis_pb.Target_Value_builder{
-				Definition: testSuiteDefinition(model_starlark_pb.TestSuite_builder{
-					Tests: []*model_starlark_pb.TestSuite_Test{
-						model_starlark_pb.TestSuite_Test_builder{
-							Parent: model_starlark_pb.TestSuite_Test_Parent_builder{
-								Reference: attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-									return model_format.NewProtoList[model_starlark_pb.TestSuite_Test]().NewMarshaler(newTestSuiteTests("@@main+//foo:a", "@@main+//foo:b"))
-								})),
-							}.Build(),
-						}.Build(),
-						model_starlark_pb.TestSuite_Test_builder{
-							Leaf: proto.String("@@main+//foo:c"),
-						}.Build(),
-					},
-					Sizes: allSizes,
-				}.Build()),
-			}.Build()
-		}))
+			eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//foo:suite")),
+		).Return(testMessageBuilderView[model_analysis_pb.Target_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Target_ValueBuilder {
+			return (&model_analysis_pb.Target_ValueBuilder{}).
+				SetDefinition(testSuiteDefinition((&model_starlark_pb.TestSuiteBuilder{}).
+					AddTests((&model_starlark_pb.TestSuite_TestBuilder{}).
+						SetParent((&model_starlark_pb.TestSuite_Test_ParentBuilder{}).
+							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+								return model_format.MessageListMarshaler[*model_starlark_pb.TestSuite_TestBuilder]{}.NewMarshaler(newTestSuiteTests("@@main+//foo:a", "@@main+//foo:b"))
+							})).Build()).Build()).Build()).
+					AddTests((&model_starlark_pb.TestSuite_TestBuilder{}).
+						SetLeaf("@@main+//foo:c").Build()).
+					SetSizes(allSizes)).Build())
+		})))
 		expectTarget(e, "@@main+//foo:a", ruleTargetDefinition(testOfSize(model_starlark_pb.TestSize_SMALL)))
 		expectTarget(e, "@@main+//foo:b", ruleTargetDefinition(testOfSize(model_starlark_pb.TestSize_SMALL)))
 		expectTarget(e, "@@main+//foo:c", ruleTargetDefinition(testOfSize(model_starlark_pb.TestSize_SMALL)))
@@ -196,10 +179,9 @@ func TestTestSuiteTests(t *testing.T) {
 		// when the test suite is expanded.
 		e := NewMockTestSuiteTestsEnvironmentForTesting(ctrl)
 		e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
-		expectTarget(e, "@@main+//foo:suite", testSuiteDefinition(model_starlark_pb.TestSuite_builder{
-			Tests: newTestSuiteTests("@@[unknown repo 'dev' requested from main+]//:t"),
-			Sizes: allSizes,
-		}.Build()))
+		expectTarget(e, "@@main+//foo:suite", testSuiteDefinition((&model_starlark_pb.TestSuiteBuilder{}).
+			SetTests(protorecord.BuildAll(newTestSuiteTests("@@[unknown repo 'dev' requested from main+]//:t"))).
+			SetSizes(allSizes)))
 
 		_, err := computeTestSuiteTests(e, "@@main+//foo:suite")
 		require.ErrorContains(t, err, "unknown repo 'dev' requested from main+")
@@ -211,18 +193,18 @@ func TestTestSuiteTests(t *testing.T) {
 		// parallel.
 		e := NewMockTestSuiteTestsEnvironmentForTesting(ctrl)
 		e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
-		expectTarget(e, "@@main+//foo:suite", testSuiteDefinition(model_starlark_pb.TestSuite_builder{
-			Tests: newTestSuiteTests("@@main+//foo:a", "@@main+//foo:b", "@@main+//foo:nested"),
-			Sizes: allSizes,
-		}.Build()))
+		expectTarget(e, "@@main+//foo:suite", testSuiteDefinition((&model_starlark_pb.TestSuiteBuilder{}).
+			SetTests(protorecord.BuildAll(newTestSuiteTests("@@main+//foo:a", "@@main+//foo:b", "@@main+//foo:nested"))).
+			SetSizes(allSizes)))
 		e.EXPECT().GetTargetValue(
-			testutil.EqProto(t, model_analysis_pb.Target_Key_builder{Label: "@@main+//foo:a"}.Build()),
-		).Return(model_core.Message[*model_analysis_pb.Target_Value, model_core.CreatedObjectTree]{})
+			eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//foo:a")),
+		).Return(model_core.Message[model_analysis_pb.Target_ValueView, model_core.CreatedObjectTree]{})
 		expectTarget(e, "@@main+//foo:b", ruleTargetDefinition(testOfSize(model_starlark_pb.TestSize_SMALL)))
-		expectTarget(e, "@@main+//foo:nested", testSuiteDefinition(model_starlark_pb.TestSuite_builder{Sizes: allSizes}.Build()))
+		expectTarget(e, "@@main+//foo:nested", testSuiteDefinition((&model_starlark_pb.TestSuiteBuilder{}).
+			SetSizes(allSizes)))
 		e.EXPECT().GetTestSuiteTestsValue(
-			testutil.EqProto(t, model_analysis_pb.TestSuiteTests_Key_builder{Label: "@@main+//foo:nested"}.Build()),
-		).Return(model_core.Message[*model_analysis_pb.TestSuiteTests_Value, model_core.CreatedObjectTree]{})
+			eqKey((&model_analysis_pb.TestSuiteTests_KeyBuilder{}).SetLabel("@@main+//foo:nested")),
+		).Return(model_core.Message[model_analysis_pb.TestSuiteTests_ValueView, model_core.CreatedObjectTree]{})
 
 		_, err := computeTestSuiteTests(e, "@@main+//foo:suite")
 		require.Equal(t, evaluation.ErrMissingDependency, err)
@@ -231,10 +213,9 @@ func TestTestSuiteTests(t *testing.T) {
 	t.Run("NeitherTestNorTestSuite", func(t *testing.T) {
 		e := NewMockTestSuiteTestsEnvironmentForTesting(ctrl)
 		e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
-		expectTarget(e, "@@main+//foo:suite", testSuiteDefinition(model_starlark_pb.TestSuite_builder{
-			Tests: newTestSuiteTests("@@main+//foo:lib"),
-			Sizes: allSizes,
-		}.Build()))
+		expectTarget(e, "@@main+//foo:suite", testSuiteDefinition((&model_starlark_pb.TestSuiteBuilder{}).
+			SetTests(protorecord.BuildAll(newTestSuiteTests("@@main+//foo:lib"))).
+			SetSizes(allSizes)))
 		expectTarget(e, "@@main+//foo:lib", ruleTargetDefinition(nil))
 
 		_, err := computeTestSuiteTests(e, "@@main+//foo:suite")

@@ -31,7 +31,7 @@ func (p *formatObjectParser[TReference, TValue]) ParseObject(in model_core.Messa
 		return model_core.Message[TValue, TReference]{}, status.Error(codes.InvalidArgument, "Unexpected decoding parameters")
 	}
 
-	value, err := p.unmarshaler.Unmarshal(in.Message)
+	value, err := p.unmarshaler.Unmarshal(in.Message, in.OutgoingReferences.GetDegree())
 	if err != nil {
 		return model_core.Message[TValue, TReference]{}, err
 	}

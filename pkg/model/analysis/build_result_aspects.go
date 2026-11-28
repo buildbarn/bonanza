@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -25,33 +26,31 @@ func (c *baseComputer[TReference, TMetadata]) getTopLevelAspects(
 	analysisEncoders *Encoders[TReference],
 	starlarkValueEncoders *StarlarkValueEncoders[TReference],
 	rootRepo label.CanonicalRepo,
-	key *model_analysis_pb.BuildResult_Key,
-) (model_core.PatchedMessage[[]*model_starlark_pb.AppliedAspect, TMetadata], error) {
-	keyAspects := key.GetAspects()
-	keyAspectParameters := key.GetAspectParameters()
-	if len(keyAspects) == 0 {
-		if len(keyAspectParameters) > 0 {
-			return model_core.PatchedMessage[[]*model_starlark_pb.AppliedAspect, TMetadata]{}, errors.New("aspect parameters were provided, while no aspects were provided")
+	key model_analysis_pb.BuildResult_KeyView,
+) (model_core.PatchedMessage[protorecord.Built[protorecord.Repeated[model_starlark_pb.AppliedAspectView]], TMetadata], error) {
+	if len(key.GetAspects()) == 0 {
+		if !key.GetAspectParameters().IsEmpty() {
+			return model_core.PatchedMessage[protorecord.Built[protorecord.Repeated[model_starlark_pb.AppliedAspectView]], TMetadata]{}, errors.New("aspect parameters were provided, while no aspects were provided")
 		}
-		return model_core.NewSimplePatchedMessage[TMetadata, []*model_starlark_pb.AppliedAspect](nil), nil
+		return model_core.NewSimplePatchedMessage[TMetadata](protorecord.Built[protorecord.Repeated[model_starlark_pb.AppliedAspectView]]{}), nil
 	}
 
 	// Resolve the identifiers of the aspects. Labels of .bzl files
 	// are resolved from the perspective of the root module.
 	missingDependencies := false
-	aspectIdentifiers := make([]string, 0, len(keyAspects))
-	for _, aspect := range keyAspects {
+	aspectIdentifiers := make([]string, 0, len(key.GetAspects()))
+	for _, aspect := range key.GetAspects() {
 		separator := strings.LastIndexByte(aspect, '%')
 		if separator < 0 {
-			return model_core.PatchedMessage[[]*model_starlark_pb.AppliedAspect, TMetadata]{}, fmt.Errorf("invalid aspect %#v: expected <bzl-file-label>%%<aspect_name>", aspect)
+			return model_core.PatchedMessage[protorecord.Built[protorecord.Repeated[model_starlark_pb.AppliedAspectView]], TMetadata]{}, fmt.Errorf("invalid aspect %#v: expected <bzl-file-label>%%<aspect_name>", aspect)
 		}
 		apparentLabel, err := label.NewApparentLabel(aspect[:separator])
 		if err != nil {
-			return model_core.PatchedMessage[[]*model_starlark_pb.AppliedAspect, TMetadata]{}, fmt.Errorf("invalid label of aspect %#v: %w", aspect, err)
+			return model_core.PatchedMessage[protorecord.Built[protorecord.Repeated[model_starlark_pb.AppliedAspectView]], TMetadata]{}, fmt.Errorf("invalid label of aspect %#v: %w", aspect, err)
 		}
 		aspectName, err := label.NewStarlarkIdentifier(aspect[separator+1:])
 		if err != nil {
-			return model_core.PatchedMessage[[]*model_starlark_pb.AppliedAspect, TMetadata]{}, fmt.Errorf("invalid name of aspect %#v: %w", aspect, err)
+			return model_core.PatchedMessage[protorecord.Built[protorecord.Repeated[model_starlark_pb.AppliedAspectView]], TMetadata]{}, fmt.Errorf("invalid name of aspect %#v: %w", aspect, err)
 		}
 		canonicalLabel, err := label.Canonicalize(newLabelResolver(e), rootRepo, apparentLabel)
 		if err != nil {
@@ -59,48 +58,46 @@ func (c *baseComputer[TReference, TMetadata]) getTopLevelAspects(
 				missingDependencies = true
 				continue
 			}
-			return model_core.PatchedMessage[[]*model_starlark_pb.AppliedAspect, TMetadata]{}, fmt.Errorf("failed to resolve label of aspect %#v: %w", aspect, err)
+			return model_core.PatchedMessage[protorecord.Built[protorecord.Repeated[model_starlark_pb.AppliedAspectView]], TMetadata]{}, fmt.Errorf("failed to resolve label of aspect %#v: %w", aspect, err)
 		}
 		aspectIdentifiers = append(aspectIdentifiers, canonicalLabel.AppendStarlarkIdentifier(aspectName).String())
 	}
 	if missingDependencies {
-		return model_core.PatchedMessage[[]*model_starlark_pb.AppliedAspect, TMetadata]{}, evaluation.ErrMissingDependency
+		return model_core.PatchedMessage[protorecord.Built[protorecord.Repeated[model_starlark_pb.AppliedAspectView]], TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
 	// Expand the list of aspects, so that each aspect is preceded
 	// by the aspects that it requires.
-	labelAttrAspects := e.GetLabelAttrAspectsValue(model_analysis_pb.LabelAttrAspects_Key_builder{
-		AspectIdentifiers: aspectIdentifiers,
-	}.Build())
+	labelAttrAspects := e.GetLabelAttrAspectsValue((&model_analysis_pb.LabelAttrAspects_KeyBuilder{}).
+		SetAspectIdentifiers(aspectIdentifiers))
 	valueEncodingOptionsFactory, err := c.newValueEncodingOptionsFactory(e, starlarkValueEncoders)
 	if err != nil {
-		return model_core.PatchedMessage[[]*model_starlark_pb.AppliedAspect, TMetadata]{}, err
+		return model_core.PatchedMessage[protorecord.Built[protorecord.Repeated[model_starlark_pb.AppliedAspectView]], TMetadata]{}, err
 	}
 	if !labelAttrAspects.IsSet() {
-		return model_core.PatchedMessage[[]*model_starlark_pb.AppliedAspect, TMetadata]{}, evaluation.ErrMissingDependency
+		return model_core.PatchedMessage[protorecord.Built[protorecord.Repeated[model_starlark_pb.AppliedAspectView]], TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
 	// Compute the parameters of the aspects. Parameters apply to all
 	// aspects that have a public attr with the same name.
-	parameterValues := make(map[string]string, len(keyAspectParameters))
-	for _, parameter := range keyAspectParameters {
+	parameterValues := make(map[string]string, key.GetAspectParameters().Len())
+	for parameter := range key.GetAspectParameters().Values() {
 		if _, ok := parameterValues[parameter.GetName()]; ok {
-			return model_core.PatchedMessage[[]*model_starlark_pb.AppliedAspect, TMetadata]{}, fmt.Errorf("aspect parameter %#v is provided multiple times", parameter.GetName())
+			return model_core.PatchedMessage[protorecord.Built[protorecord.Repeated[model_starlark_pb.AppliedAspectView]], TMetadata]{}, fmt.Errorf("aspect parameter %#v is provided multiple times", parameter.GetName())
 		}
 		parameterValues[parameter.GetName()] = parameter.GetValue()
 	}
 	usedParameters := make(map[string]struct{}, len(parameterValues))
 	valueEncodingOptions := valueEncodingOptionsFactory.newValueEncodingOptions(ctx, nil)
-	expandedAspects := labelAttrAspects.Message.GetAspects()
-	aspectParameters := make([]*model_core.Decodable[model_core.CreatedObject[TMetadata]], 0, len(expandedAspects))
-	for _, aspect := range expandedAspects {
+	aspectParameters := make([]*model_core.Decodable[model_core.CreatedObject[TMetadata]], 0, labelAttrAspects.Message.GetAspects().Len())
+	for aspect := range labelAttrAspects.Message.GetAspects().Values() {
 		parameters, err := encodeAspectParameters(
 			thread,
 			c.referenceFormat,
 			analysisEncoders.Encoder,
 			valueEncodingOptions,
 			model_core.Nested(labelAttrAspects, aspect),
-			func(publicAttr *model_starlark_pb.NamedAttr) (eval.Value, error) {
+			func(publicAttr model_starlark_pb.NamedAttrView) (eval.Value, error) {
 				value, ok := parameterValues[publicAttr.GetName()]
 				if !ok {
 					return nil, nil
@@ -110,31 +107,29 @@ func (c *baseComputer[TReference, TMetadata]) getTopLevelAspects(
 			},
 		)
 		if err != nil {
-			return model_core.PatchedMessage[[]*model_starlark_pb.AppliedAspect, TMetadata]{}, err
+			return model_core.PatchedMessage[protorecord.Built[protorecord.Repeated[model_starlark_pb.AppliedAspectView]], TMetadata]{}, err
 		}
 		aspectParameters = append(aspectParameters, parameters)
 	}
-	for _, parameter := range keyAspectParameters {
+	for parameter := range key.GetAspectParameters().Values() {
 		if _, ok := usedParameters[parameter.GetName()]; !ok {
-			return model_core.PatchedMessage[[]*model_starlark_pb.AppliedAspect, TMetadata]{}, fmt.Errorf("aspect parameter %#v does not correspond to a public attr of any of the aspects", parameter.GetName())
+			return model_core.PatchedMessage[protorecord.Built[protorecord.Repeated[model_starlark_pb.AppliedAspectView]], TMetadata]{}, fmt.Errorf("aspect parameter %#v does not correspond to a public attr of any of the aspects", parameter.GetName())
 		}
 	}
 
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) ([]*model_starlark_pb.AppliedAspect, error) {
-		aspects := make([]*model_starlark_pb.AppliedAspect, 0, len(expandedAspects))
-		for i, aspect := range expandedAspects {
-			appliedAspect := model_starlark_pb.AppliedAspect_builder{
-				Identifier: aspect.GetIdentifier(),
-			}.Build()
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (protorecord.Built[protorecord.Repeated[model_starlark_pb.AppliedAspectView]], error) {
+		aspects := make([]protorecord.Built[model_starlark_pb.AppliedAspectView], 0, labelAttrAspects.Message.GetAspects().Len())
+		for i, aspect := range labelAttrAspects.Message.GetAspects().All() {
+			appliedAspect := (&model_starlark_pb.AppliedAspectBuilder{}).SetIdentifier(aspect.GetIdentifier())
 			if parameters := aspectParameters[i]; parameters != nil {
 				reference, err := patcher.CaptureAndAddDecodableReference(ctx, *parameters, e)
 				if err != nil {
-					return nil, err
+					return protorecord.Built[protorecord.Repeated[model_starlark_pb.AppliedAspectView]]{}, err
 				}
-				appliedAspect.SetParameters(reference)
+				appliedAspect.SetParameters(reference.Build())
 			}
-			aspects = append(aspects, appliedAspect)
+			aspects = append(aspects, appliedAspect.Build())
 		}
-		return aspects, nil
+		return protorecord.BuildList(aspects), nil
 	})
 }

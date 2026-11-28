@@ -16,13 +16,13 @@ go_library(
         "object_reader.go",
         "parsed_object_pool.go",
         "parsed_object_reader.go",
-        "proto_list_object_parser.go",
         "proto_object_parser.go",
         "raw_object_parser.go",
     ],
     importpath = "bonanza.build/pkg/model/parser",
     visibility = ["//visibility:public"],
     deps = [
+        "//pkg/encoding/protorecord",
         "//pkg/model/core",
         "//pkg/model/encoding",
         "//pkg/model/format",
@@ -33,6 +33,5 @@ go_library(
         "@com_github_buildbarn_bb_storage//pkg/util",
         "@org_golang_google_grpc//codes",
         "@org_golang_google_grpc//status",
-        "@org_golang_google_protobuf//proto",
     ],
 )

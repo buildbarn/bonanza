@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/inlinedtree"
@@ -14,15 +15,11 @@ import (
 	"bonanza.build/pkg/storage/object"
 )
 
-// DefaultInheritableAttrs contains the default values of the
-// inheritable attributes of rule targets. These are used when no
-// REPO.bazel file is present, REPO.bazel contains no call to repo(),
-// and a BUILD file contains no call to package().
-var DefaultInheritableAttrs = model_starlark_pb.InheritableAttrs_builder{
-	Visibility: model_starlark_pb.PackageGroup_builder{
-		Tree: &model_starlark_pb.PackageGroup_Subpackages{},
-	}.Build(),
-}.Build()
+// NewDefaultInheritableAttrsBuilder builds the inherited defaults used
+// when neither repo() nor package() has provided any.
+func NewDefaultInheritableAttrsBuilder() *model_starlark_pb.InheritableAttrsBuilder {
+	return (&model_starlark_pb.InheritableAttrsBuilder{}).SetVisibility((&model_starlark_pb.PackageGroupBuilder{}).SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).Build()).Build())
+}
 
 // NewRepoDotBazelRepoFunction creates an implementation of the repo()
 // function that may be invoked from within REPO.bazel files. Upon
@@ -38,7 +35,7 @@ func NewRepoDotBazelRepoFunction[TReference object.BasicReference, TMetadata mod
 	encoder model_encoding.DeterministicBinaryEncoder,
 	inlinedTreeOptions inlinedtree.Options,
 	objectCapturer model_core.ObjectCapturer[TReference, TMetadata],
-	defaultAttrs *model_core.PatchedMessage[*model_starlark_pb.InheritableAttrs, TMetadata],
+	defaultAttrs *model_core.PatchedMessage[*model_starlark_pb.InheritableAttrsBuilder, TMetadata],
 ) eval.BuiltinFunc {
 	return func(thread *eval.Thread, b *eval.Builtin, args eval.Args) (eval.Value, error) {
 		if defaultAttrs.IsSet() {
@@ -49,7 +46,7 @@ func NewRepoDotBazelRepoFunction[TReference object.BasicReference, TMetadata mod
 			thread,
 			b,
 			args,
-			model_core.NewSimpleMessage[TReference](DefaultInheritableAttrs),
+			model_core.NewSimpleMessage[TReference](protorecord.ToView(NewDefaultInheritableAttrsBuilder().Build())),
 			encoder,
 			inlinedTreeOptions,
 			objectCapturer,
@@ -69,13 +66,13 @@ func getDefaultInheritableAttrs[TReference object.BasicReference, TMetadata mode
 	thread *eval.Thread,
 	b *eval.Builtin,
 	args eval.Args,
-	previousInheritableAttrs model_core.Message[*model_starlark_pb.InheritableAttrs, TReference],
+	previousInheritableAttrs model_core.Message[model_starlark_pb.InheritableAttrsView, TReference],
 	encoder model_encoding.DeterministicBinaryEncoder,
 	inlinedTreeOptions inlinedtree.Options,
 	objectCapturer model_core.ObjectCapturer[TReference, TMetadata],
-) (model_core.PatchedMessage[*model_starlark_pb.InheritableAttrs, TMetadata], error) {
+) (model_core.PatchedMessage[*model_starlark_pb.InheritableAttrsBuilder, TMetadata], error) {
 	if len(args.Positional) > 0 {
-		return model_core.PatchedMessage[*model_starlark_pb.InheritableAttrs, TMetadata]{}, fmt.Errorf("%s: got %d positional arguments, want 0", b.Name(), len(args.Positional))
+		return model_core.PatchedMessage[*model_starlark_pb.InheritableAttrsBuilder, TMetadata]{}, fmt.Errorf("%s: got %d positional arguments, want 0", b.Name(), len(args.Positional))
 	}
 
 	var applicableLicenses []string
@@ -85,7 +82,7 @@ func getDefaultInheritableAttrs[TReference object.BasicReference, TMetadata mode
 	var visibility []pg_label.ResolvedLabel
 	canonicalPackage, err := CurrentFilePackage(thread)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.InheritableAttrs, TMetadata]{}, err
+		return model_core.PatchedMessage[*model_starlark_pb.InheritableAttrsBuilder, TMetadata]{}, err
 	}
 	labelUnpackerInto := NewLabelOrStringUnpackerInto[TReference, TMetadata](canonicalPackage)
 	labelStringListUnpackerInto := unpack.List(unpack.Stringer(labelUnpackerInto))
@@ -99,13 +96,13 @@ func getDefaultInheritableAttrs[TReference object.BasicReference, TMetadata mode
 		"default_visibility?", unpack.Bind(&visibility, unpack.List(labelUnpackerInto)),
 		"features?", unpack.Bind(&features, unpack.List(unpack.String)),
 	); err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.InheritableAttrs, TMetadata]{}, err
+		return model_core.PatchedMessage[*model_starlark_pb.InheritableAttrsBuilder, TMetadata]{}, err
 	}
 
 	// default_applicable_licenses is an alias for default_package_metadata.
 	if len(applicableLicenses) > 0 {
 		if len(packageMetadata) > 0 {
-			return model_core.PatchedMessage[*model_starlark_pb.InheritableAttrs, TMetadata]{}, fmt.Errorf("%s: default_applicable_licenses and default_package_metadata are mutually exclusive", b.Name())
+			return model_core.PatchedMessage[*model_starlark_pb.InheritableAttrsBuilder, TMetadata]{}, fmt.Errorf("%s: default_applicable_licenses and default_package_metadata are mutually exclusive", b.Name())
 		}
 		packageMetadata = applicableLicenses
 	}
@@ -117,34 +114,30 @@ func getDefaultInheritableAttrs[TReference object.BasicReference, TMetadata mode
 		previousInheritableAttrs.Message.GetDisabledFeatures(),
 	)
 	if err != nil {
-		return model_core.PatchedMessage[*model_starlark_pb.InheritableAttrs, TMetadata]{}, fmt.Errorf("%s: %w", b.Name(), err)
+		return model_core.PatchedMessage[*model_starlark_pb.InheritableAttrsBuilder, TMetadata]{}, fmt.Errorf("%s: %w", b.Name(), err)
 	}
 	mergedFeatures := previousFeatures.Merge(ParseFeatures(features))
 
-	var visibilityPackageGroup model_core.PatchedMessage[*model_starlark_pb.PackageGroup, TMetadata]
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	var visibilityPackageGroup protorecord.Built[model_starlark_pb.PackageGroupView]
 	if len(visibility) > 0 {
-		// Explicit visibility provided. Construct a new package group.
-		visibilityPackageGroup, err = NewPackageGroupFromVisibility[TMetadata](ctx, visibility, encoder, inlinedTreeOptions, objectCapturer)
+		group, err := NewPackageGroupFromVisibility[TMetadata](ctx, visibility, encoder, inlinedTreeOptions, objectCapturer)
 		if err != nil {
-			return model_core.PatchedMessage[*model_starlark_pb.InheritableAttrs, TMetadata]{}, err
+			return model_core.PatchedMessage[*model_starlark_pb.InheritableAttrsBuilder, TMetadata]{}, err
 		}
+		visibilityPackageGroup = group.Merge(patcher).Build()
 	} else {
-		// Clone the existing visibility.
-		visibilityPackageGroup = model_core.Patch(
-			objectCapturer,
-			model_core.Nested(previousInheritableAttrs, previousInheritableAttrs.Message.GetVisibility()),
-		)
+		visibilityPackageGroup = model_core.Patch(objectCapturer, model_core.Nested(previousInheritableAttrs, previousInheritableAttrs.Message.GetVisibility())).Merge(patcher)
 	}
 
 	return model_core.NewPatchedMessage(
-		model_starlark_pb.InheritableAttrs_builder{
-			Deprecation:      deprecation,
-			DisabledFeatures: mergedFeatures.GetDisabled(),
-			EnabledFeatures:  mergedFeatures.GetEnabled(),
-			PackageMetadata:  packageMetadata,
-			Testonly:         testOnly,
-			Visibility:       visibilityPackageGroup.Message,
-		}.Build(),
-		visibilityPackageGroup.Patcher,
+		(&model_starlark_pb.InheritableAttrsBuilder{}).
+			SetDeprecation(deprecation).
+			SetDisabledFeatures(mergedFeatures.GetDisabled()).
+			SetEnabledFeatures(mergedFeatures.GetEnabled()).
+			SetPackageMetadata(packageMetadata).
+			SetTestonly(testOnly).
+			SetVisibility(visibilityPackageGroup),
+		patcher,
 	), nil
 }

@@ -15,7 +15,7 @@ import (
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 )
 
-func (baseComputer[TReference, TMetadata]) ComputeAspectChainValue(ctx context.Context, key *model_analysis_pb.AspectChain_Key, e AspectChainEnvironment[TReference, TMetadata]) (PatchedAspectChainValue[TMetadata], error) {
+func (baseComputer[TReference, TMetadata]) ComputeAspectChainValue(ctx context.Context, key model_analysis_pb.AspectChain_KeyView, e AspectChainEnvironment[TReference, TMetadata]) (PatchedAspectChainValue[TMetadata], error) {
 	aspectIdentifiers := key.GetAspectIdentifiers()
 	if len(aspectIdentifiers) == 0 {
 		return PatchedAspectChainValue[TMetadata]{}, errors.New("no aspects provided")
@@ -30,7 +30,7 @@ func (baseComputer[TReference, TMetadata]) ComputeAspectChainValue(ctx context.C
 
 	// Load the definitions of all aspects.
 	missingDependencies := false
-	aspectDefinitions := make([]*model_starlark_pb.Aspect_Definition, 0, len(aspectIdentifiers))
+	aspectDefinitions := make([]model_starlark_pb.Aspect_DefinitionView, 0, len(aspectIdentifiers))
 	for _, aspectIdentifierStr := range aspectIdentifiers {
 		aspectIdentifier, err := label.NewCanonicalStarlarkIdentifier(aspectIdentifierStr)
 		if err != nil {
@@ -54,9 +54,9 @@ func (baseComputer[TReference, TMetadata]) ComputeAspectChainValue(ctx context.C
 	// require them, and obtain their indices.
 	requiredAspectIndices := make([][]uint32, 0, len(aspectDefinitions))
 	for i, aspectDefinition := range aspectDefinitions {
-		requiredAspectIdentifiers := aspectDefinition.GetRequires()
-		indices := make([]uint32, 0, len(requiredAspectIdentifiers))
-		for _, requiredAspectIdentifier := range requiredAspectIdentifiers {
+		requiredAspects := aspectDefinition.GetRequires()
+		indices := make([]uint32, 0, len(requiredAspects))
+		for _, requiredAspectIdentifier := range requiredAspects {
 			requiredAspectIndex, ok := aspectIndicesByIdentifier[requiredAspectIdentifier]
 			if !ok || requiredAspectIndex >= uint32(i) {
 				return PatchedAspectChainValue[TMetadata]{}, fmt.Errorf("aspect %#v requires aspect %#v, which is not applied before it", aspectIdentifiers[i], requiredAspectIdentifier)
@@ -72,7 +72,7 @@ func (baseComputer[TReference, TMetadata]) ComputeAspectChainValue(ctx context.C
 		aspectDefinitions,
 		requiredAspectIndices,
 		"attr_aspects",
-		func(aspectDefinition *model_starlark_pb.Aspect_Definition) *model_starlark_pb.Aspect_PropagationEdges {
+		func(aspectDefinition model_starlark_pb.Aspect_DefinitionView) model_starlark_pb.Aspect_PropagationEdgesView {
 			return aspectDefinition.GetAttrAspects()
 		},
 	)
@@ -86,7 +86,7 @@ func (baseComputer[TReference, TMetadata]) ComputeAspectChainValue(ctx context.C
 		aspectDefinitions,
 		requiredAspectIndices,
 		"toolchains_aspects",
-		func(aspectDefinition *model_starlark_pb.Aspect_Definition) *model_starlark_pb.Aspect_PropagationEdges {
+		func(aspectDefinition model_starlark_pb.Aspect_DefinitionView) model_starlark_pb.Aspect_PropagationEdgesView {
 			return aspectDefinition.GetToolchainsAspects()
 		},
 	)
@@ -104,11 +104,10 @@ func (baseComputer[TReference, TMetadata]) ComputeAspectChainValue(ctx context.C
 		}
 	}
 
-	return model_core.NewSimplePatchedMessage[TMetadata](model_analysis_pb.AspectChain_Value_builder{
-		VisibleAspectIndices:        visibleAspectIndices,
-		AttrPropagatingAspects:      attrPropagatingAspects,
-		ToolchainPropagatingAspects: toolchainPropagatingAspects,
-	}.Build()), nil
+	return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.AspectChain_ValueBuilder{}).
+		SetVisibleAspectIndices(visibleAspectIndices).
+		SetAttrPropagatingAspects(attrPropagatingAspects.Build()).
+		SetToolchainPropagatingAspects(toolchainPropagatingAspects.Build())), nil
 }
 
 // computePropagatingAspects determines along which edges of a given
@@ -117,11 +116,11 @@ func (baseComputer[TReference, TMetadata]) ComputeAspectChainValue(ctx context.C
 // along the same edge.
 func computePropagatingAspects(
 	aspectIdentifiers []string,
-	aspectDefinitions []*model_starlark_pb.Aspect_Definition,
+	aspectDefinitions []model_starlark_pb.Aspect_DefinitionView,
 	requiredAspectIndices [][]uint32,
 	parameterName string,
-	getPropagationEdges func(*model_starlark_pb.Aspect_Definition) *model_starlark_pb.Aspect_PropagationEdges,
-) (*model_analysis_pb.AspectChain_Value_PropagatingAspects, error) {
+	getPropagationEdges func(model_starlark_pb.Aspect_DefinitionView) model_starlark_pb.Aspect_PropagationEdgesView,
+) (*model_analysis_pb.AspectChain_Value_PropagatingAspectsBuilder, error) {
 	// addWithRequiredAspects adds an aspect and all of the aspects
 	// it requires, directly or indirectly, to a set of aspects.
 	var addWithRequiredAspects func(aspectIndices map[uint32]struct{}, aspectIndex uint32)
@@ -138,7 +137,7 @@ func computePropagatingAspects(
 	allAspects := map[uint32]struct{}{}
 	edgeAspects := map[string]map[uint32]struct{}{}
 	for i, aspectDefinition := range aspectDefinitions {
-		if propagationEdges := getPropagationEdges(aspectDefinition); propagationEdges != nil {
+		if propagationEdges := getPropagationEdges(aspectDefinition); propagationEdges.IsSet() {
 			switch propagationEdges.WhichKind() {
 			case model_starlark_pb.Aspect_PropagationEdges_Fixed_case:
 				for _, name := range propagationEdges.GetFixed().GetNames() {
@@ -162,7 +161,7 @@ func computePropagatingAspects(
 		}
 	}
 
-	var edges []*model_analysis_pb.AspectChain_Value_PropagatingAspects_Edge
+	result := (&model_analysis_pb.AspectChain_Value_PropagatingAspectsBuilder{}).SetAllAspectIndices(slices.Sorted(maps.Keys(allAspects)))
 	for _, name := range slices.Sorted(maps.Keys(edgeAspects)) {
 		var aspectIndices []uint32
 		for _, aspectIndex := range slices.Sorted(maps.Keys(edgeAspects[name])) {
@@ -171,16 +170,10 @@ func computePropagatingAspects(
 			}
 		}
 		if len(aspectIndices) > 0 {
-			edges = append(edges, model_analysis_pb.AspectChain_Value_PropagatingAspects_Edge_builder{
-				Name:          name,
-				AspectIndices: aspectIndices,
-			}.Build())
+			result.AddEdges((&model_analysis_pb.AspectChain_Value_PropagatingAspects_EdgeBuilder{}).SetName(name).SetAspectIndices(aspectIndices).Build())
 		}
 	}
-	return model_analysis_pb.AspectChain_Value_PropagatingAspects_builder{
-		AllAspectIndices: slices.Sorted(maps.Keys(allAspects)),
-		Edges:            edges,
-	}.Build(), nil
+	return result, nil
 }
 
 // AspectChainEnvironmentForTesting is used to generate mocks for

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
@@ -49,18 +50,19 @@ type mergedDirectoryTester struct {
 	ctx        context.Context
 	parameters *model_filesystem.DirectoryCreationParameters
 	objects    *countingObjectReader
-	reader     model_parser.MessageObjectReader[model_core.CreatedObjectTree, []*model_filesystem_pb.DirectoryEntry]
+	reader     model_parser.MessageObjectReader[model_core.CreatedObjectTree, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]]
 }
 
 func newMergedDirectoryTester(t *testing.T) *mergedDirectoryTester {
-	parameters, err := model_filesystem.NewDirectoryCreationParametersFromProto(
-		model_filesystem_pb.DirectoryCreationParameters_builder{
-			Access: &model_filesystem_pb.DirectoryAccessParameters{},
-			DirectoriesParameters: model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: 1024,
-				HorizonSizeBytes: 8 * 1024,
-			}.Build(),
-		}.Build(),
+	parameters, err := model_filesystem.NewDirectoryCreationParameters(
+		protorecord.ToView(
+			(&model_filesystem_pb.DirectoryCreationParametersBuilder{}).
+				SetAccess((&model_filesystem_pb.DirectoryAccessParametersBuilder{}).Build()).
+				SetDirectoriesParameters((&model_chunking_pb.ParametersBuilder{}).
+					SetMinimumSizeBytes(1024).
+					SetHorizonSizeBytes(8*1024).Build()).
+				Build(),
+		),
 		object.SHA256V1ReferenceFormat,
 		model_encoding.NewBinaryEncoderFactory(true),
 	)
@@ -76,7 +78,7 @@ func newMergedDirectoryTester(t *testing.T) *mergedDirectoryTester {
 				/* pool = */ nil,
 				objects,
 			),
-			model_parser.NewProtoListObjectParser[model_core.CreatedObjectTree, model_filesystem_pb.DirectoryEntry](),
+			model_parser.NewProtoListObjectParser[model_core.CreatedObjectTree, model_filesystem_pb.DirectoryEntryView](),
 		),
 	}
 }
@@ -105,22 +107,18 @@ func (mt *mergedDirectoryTester) create(tree testTree) model_filesystem.CreatedD
 	for _, name := range names {
 		switch value := tree[name].(type) {
 		case testTree:
-			nodes = append(nodes, model_filesystem.DirectoryNode[model_core.CreatedObjectTree]{
-				Name:      name,
-				Directory: &children[childIndex],
-			})
+			nodes = append(nodes, model_filesystem.NewSubdirectoryDirectoryNode(name, &children[childIndex]))
 			childIndex++
 		case string:
-			node := model_filesystem_pb.DirectoryEntry_Node_builder{Name: name}.Build()
 			if target, ok := strings.CutPrefix(value, "-> "); ok {
-				node.SetSymlink(model_filesystem_pb.SymlinkProperties_builder{Target: target}.Build())
+				nodes = append(nodes, model_filesystem.NewSymlinkDirectoryNode[model_core.CreatedObjectTree](name, target))
 			} else {
-				node.SetFile(model_filesystem_pb.FileProperties_builder{IsExecutable: value == "executable"}.Build())
+				nodes = append(nodes, model_filesystem.NewFileDirectoryNode(
+					name,
+					value == "executable",
+					model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], model_core.CreatedObjectTree]{},
+				))
 			}
-			nodes = append(nodes, model_filesystem.DirectoryNode[model_core.CreatedObjectTree]{
-				Name: name,
-				Leaf: model_core.NewSimplePatchedMessage[model_core.CreatedObjectTree](node),
-			})
 		}
 	}
 	createdDirectory, err := model_filesystem.CreateDirectory(mt.ctx, mt.parameters, createdObjectTreeCapturer{}, nodes)
@@ -130,41 +128,68 @@ func (mt *mergedDirectoryTester) create(tree testTree) model_filesystem.CreatedD
 
 // contents returns the top level of the B-tree of a directory described
 // by a testTree, in literal form.
-func (mt *mergedDirectoryTester) contents(tree testTree) model_core.Message[[]*model_filesystem_pb.DirectoryEntry, model_core.CreatedObjectTree] {
+func (mt *mergedDirectoryTester) contents(tree testTree) model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree] {
 	createdDirectory := mt.create(tree)
-	message, metadata := createdDirectory.Message.SortAndSetReferences()
-	return model_core.NewMessage(message.Message, object.OutgoingReferencesList[model_core.CreatedObjectTree](metadata))
+	return mt.toView(createdDirectory)
+}
+
+// directoryEntriesFromData parses the top level of a directory's
+// B-tree that is stored in the list layout.
+func directoryEntriesFromData(t *testing.T, data []byte) protorecord.Repeated[model_filesystem_pb.DirectoryEntryView] {
+	entries, err := protorecord.NewRepeatedFromList[model_filesystem_pb.DirectoryEntryView](
+		data,
+		func(b []byte) error {
+			_, err := protorecord.Parse[model_filesystem_pb.DirectoryEntryView](b, protorecord.UnknownLinkTableSize)
+			return err
+		},
+	)
+	require.NoError(t, err)
+	return entries
+}
+
+// toView converts the top level of the B-tree of a directory that was
+// created to views, which is the form in which directories are
+// accessed when read from storage.
+func (mt *mergedDirectoryTester) toView(createdDirectory model_filesystem.CreatedDirectory[model_core.CreatedObjectTree]) model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree] {
+	m := createdDirectory.NewInlineCandidateMarshaler()
+	_, metadata := m.Patcher.SortAndSetReferences()
+	data, err := m.Message.MarshalBinary()
+	require.NoError(mt.t, err)
+	return model_core.NewMessage(directoryEntriesFromData(mt.t, data), object.OutgoingReferencesList[model_core.CreatedObjectTree](metadata))
 }
 
 // reference returns a DirectoryReference of a directory described by a
 // testTree, whose top level is stored in a separate object.
-func (mt *mergedDirectoryTester) reference(tree testTree) model_core.Message[*model_filesystem_pb.DirectoryReference, model_core.CreatedObjectTree] {
+func (mt *mergedDirectoryTester) reference(tree testTree) model_core.Message[model_filesystem_pb.DirectoryReferenceView, model_core.CreatedObjectTree] {
 	createdDirectory := mt.create(tree)
 	directoryReference, err := createdDirectory.CaptureDirectoryReference(mt.ctx, mt.parameters, createdObjectTreeCapturer{})
 	require.NoError(mt.t, err)
-	message, metadata := directoryReference.SortAndSetReferences()
-	return model_core.NewMessage(message.Message, object.OutgoingReferencesList[model_core.CreatedObjectTree](metadata))
+	message, metadata := model_core.SortAndSetReferences(model_core.BuildPatched(directoryReference))
+	return model_core.NewMessage(
+		message.Message,
+		object.OutgoingReferencesList[model_core.CreatedObjectTree](metadata),
+	)
 }
 
 // flatten converts the result of CreateMergedDirectory() to a testTree.
 func (mt *mergedDirectoryTester) flatten(createdDirectory model_filesystem.CreatedDirectory[model_core.CreatedObjectTree]) testTree {
-	message, metadata := createdDirectory.Message.SortAndSetReferences()
-	return mt.flattenContents(model_core.NewMessage(message.Message, object.OutgoingReferencesList[model_core.CreatedObjectTree](metadata)))
+	return mt.flattenContents(mt.toView(createdDirectory))
 }
 
-func (mt *mergedDirectoryTester) flattenContents(contents model_core.Message[[]*model_filesystem_pb.DirectoryEntry, model_core.CreatedObjectTree]) testTree {
+func (mt *mergedDirectoryTester) flattenContents(contents model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree]) testTree {
 	tree := testTree{}
 	var errIter error
 	for node := range model_filesystem.DirectoryAllNodes(mt.ctx, mt.reader, contents, &errIter) {
+		name := node.Message.GetName()
 		switch node.Message.WhichKind() {
 		case model_filesystem_pb.DirectoryEntry_Node_File_case:
 			if node.Message.GetFile().GetIsExecutable() {
-				tree[node.Message.GetName()] = "executable"
+				tree[name] = "executable"
 			} else {
-				tree[node.Message.GetName()] = "file"
+				tree[name] = "file"
 			}
 		case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
-			tree[node.Message.GetName()] = "-> " + node.Message.GetSymlink().GetTarget()
+			tree[name] = "-> " + node.Message.GetSymlink().GetTarget()
 		}
 	}
 	require.NoError(mt.t, errIter)
@@ -311,8 +336,9 @@ func TestMergedDirectory(t *testing.T) {
 		external := d.GetOrCreateDirectory(bb_path.MustNewComponent("external"))
 		repo := external.GetOrCreateDirectory(bb_path.MustNewComponent("repo+"))
 		require.NoError(t, repo.MergeDirectoryReference(mt.reference(treeA)))
-		repo.AddFile(bb_path.MustNewComponent("top.txt"), model_core.NewSimpleMessage[model_core.CreatedObjectTree](model_filesystem_pb.FileProperties_builder{IsExecutable: true}.Build()))
-		repo.AddFile(bb_path.MustNewComponent("extra.txt"), model_core.NewSimpleMessage[model_core.CreatedObjectTree](model_filesystem_pb.FileProperties_builder{IsExecutable: true}.Build()))
+		properties := model_core.NewSimpleMessage[model_core.CreatedObjectTree](protorecord.ToView((&model_filesystem_pb.FilePropertiesBuilder{}).SetIsExecutable(true).Build()))
+		repo.AddFile(bb_path.MustNewComponent("top.txt"), properties)
+		repo.AddFile(bb_path.MustNewComponent("extra.txt"), properties)
 		require.NoError(t, repo.AddSymlink(bb_path.MustNewComponent("extra_link"), bb_path.UNIXFormat.NewParser("a//b/./c")))
 		d.MergeDirectoryContents(mt.contents(testTree{
 			"external": testTree{"other+": testTree{"o": "file"}},
@@ -353,8 +379,8 @@ func TestMergedDirectory(t *testing.T) {
 		}
 		contents1 := mt.contents(tree1)
 		sawParent := false
-		for _, entry := range contents1.Message {
-			if entry.GetParent() != nil {
+		for entry := range contents1.Message.Values() {
+			if entry.GetParent().IsSet() {
 				sawParent = true
 			}
 		}

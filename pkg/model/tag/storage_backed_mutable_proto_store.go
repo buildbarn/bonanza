@@ -3,11 +3,11 @@ package tag
 import (
 	"context"
 	"crypto/ed25519"
+	"encoding"
 	"sync"
 
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_initialsizeclass_pb "bonanza.build/pkg/proto/model/initialsizeclass"
 	"bonanza.build/pkg/storage/dag"
@@ -21,7 +21,6 @@ import (
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 )
 
 var (
@@ -62,15 +61,14 @@ var (
 	)
 )
 
-type storageBackedMutableProtoStore[T any, TProto interface {
-	*T
-	proto.Message
-}] struct {
+type storageBackedMutableProtoStore[T any, TProto *T] struct {
 	referenceFormat        object.ReferenceFormat
 	tagResolver            tag.Resolver[struct{}]
 	tagSignaturePrivateKey ed25519.PrivateKey
 	tagSignaturePublicKey  [ed25519.PublicKeySize]byte
 	messageObjectReader    model_parser.MessageObjectReader[object.LocalReference, TProto]
+	marshalMessage         func(TProto) encoding.BinaryMarshaler
+	cloneMessage           func(TProto) TProto
 	objectEncoder          model_encoding.KeyedBinaryEncoder
 	dagUploader            dag.Uploader[struct{}, object.LocalReference]
 	clock                  clock.Clock
@@ -90,14 +88,13 @@ type storageBackedMutableProtoStore[T any, TProto interface {
 // written. Every time a handle is created, we write a couple of
 // released handles back to storage. This ensures that the number of
 // handles remains proportional to actual use.
-func NewStorageBackedMutableProtoStore[T any, TProto interface {
-	*T
-	proto.Message
-}](
+func NewStorageBackedMutableProtoStore[T any, TProto *T](
 	referenceFormat object.ReferenceFormat,
 	tagResolver tag.Resolver[struct{}],
 	tagSignaturePrivateKey ed25519.PrivateKey,
 	messageObjectReader model_parser.MessageObjectReader[object.LocalReference, TProto],
+	marshalMessage func(TProto) encoding.BinaryMarshaler,
+	cloneMessage func(TProto) TProto,
 	objectEncoder model_encoding.KeyedBinaryEncoder,
 	dagUploader dag.Uploader[struct{}, object.LocalReference],
 	clock clock.Clock,
@@ -115,6 +112,8 @@ func NewStorageBackedMutableProtoStore[T any, TProto interface {
 		tagSignaturePrivateKey: tagSignaturePrivateKey,
 		tagSignaturePublicKey:  *(*[ed25519.PublicKeySize]byte)(tagSignaturePrivateKey.Public().(ed25519.PublicKey)),
 		messageObjectReader:    messageObjectReader,
+		marshalMessage:         marshalMessage,
+		cloneMessage:           cloneMessage,
 		objectEncoder:          objectEncoder,
 		dagUploader:            dagUploader,
 		clock:                  clock,
@@ -123,10 +122,7 @@ func NewStorageBackedMutableProtoStore[T any, TProto interface {
 	}
 }
 
-type handleToWrite[T any, TProto interface {
-	*T
-	proto.Message
-}] struct {
+type handleToWrite[T any, TProto *T] struct {
 	handle         *storageBackedMutableProtoHandle[T, TProto]
 	message        TProto
 	writingVersion int
@@ -160,7 +156,7 @@ func (ps *storageBackedMutableProtoStore[T, TProto]) Get(ctx context.Context, ta
 		handle.handlesToWriteIndex = -1
 		handlesToWrite = append(handlesToWrite, handleToWrite[T, TProto]{
 			handle:         handle,
-			message:        proto.CloneOf(TProto(&handle.message)),
+			message:        ps.cloneMessage(handle.message),
 			writingVersion: handle.currentVersion,
 		})
 	}
@@ -173,6 +169,7 @@ func (ps *storageBackedMutableProtoStore[T, TProto]) Get(ctx context.Context, ta
 	if !hasExistingHandle {
 		handleToReturn = &storageBackedMutableProtoHandle[T, TProto]{
 			store:               ps,
+			message:             new(T),
 			tagKeyHash:          tagKeyHash,
 			useCount:            1,
 			handlesToWriteIndex: -1,
@@ -190,7 +187,9 @@ func (ps *storageBackedMutableProtoStore[T, TProto]) Get(ctx context.Context, ta
 			); err == nil {
 				decodableReference := model_core.CopyDecodable(tagKeyHash, signedValue.Value.Reference)
 				if m, err := ps.messageObjectReader.ReadObject(ctxWithCancel, decodableReference); err == nil {
-					proto.Merge(TProto(&handleToReturn.message), m.Message)
+					if m.Message != nil {
+						handleToReturn.message = ps.cloneMessage(m.Message)
+					}
 				} else if status.Code(err) == codes.NotFound {
 					return status.Errorf(
 						codes.Internal,
@@ -221,7 +220,7 @@ func (ps *storageBackedMutableProtoStore[T, TProto]) Get(ctx context.Context, ta
 			if err := func() error {
 				createdObject, err := model_core.MarshalAndEncodeKeyed(
 					model_core.NewSimplePatchedMessage[dag.ObjectContentsWalker](
-						model_format.Proto[T, TProto]{}.NewMarshaler(handleToWrite.message),
+						ps.marshalMessage(handleToWrite.message),
 					),
 					ps.referenceFormat,
 					ps.objectEncoder,
@@ -292,10 +291,7 @@ func (ps *storageBackedMutableProtoStore[T, TProto]) Get(ctx context.Context, ta
 	return handleToReturn, nil
 }
 
-type storageBackedMutableProtoHandle[T any, TProto interface {
-	*T
-	proto.Message
-}] struct {
+type storageBackedMutableProtoHandle[T any, TProto *T] struct {
 	store      *storageBackedMutableProtoStore[T, TProto]
 	tagKeyHash DecodableKeyHash
 
@@ -306,7 +302,7 @@ type storageBackedMutableProtoHandle[T any, TProto interface {
 	// The message that all users of the handle mutate. We keep a
 	// version number internally to determine whether we need to
 	// write the message to storage or discard it.
-	message        T
+	message        TProto
 	writtenVersion int
 	currentVersion int
 
@@ -317,7 +313,7 @@ type storageBackedMutableProtoHandle[T any, TProto interface {
 }
 
 func (ph *storageBackedMutableProtoHandle[T, TProto]) GetMutableProto() TProto {
-	return TProto(&ph.message)
+	return ph.message
 }
 
 func (ph *storageBackedMutableProtoHandle[T, TProto]) increaseUseCount() {
@@ -380,7 +376,7 @@ type (
 	DAGUploaderForTesting dag.Uploader[struct{}, object.LocalReference]
 	// MessageObjectReaderForTesting is used to generate mocks used
 	// by tests belonging to this package.
-	MessageObjectReaderForTesting model_parser.MessageObjectReader[object.LocalReference, *model_initialsizeclass_pb.PreviousExecutionStats]
+	MessageObjectReaderForTesting model_parser.MessageObjectReader[object.LocalReference, *model_initialsizeclass_pb.PreviousExecutionStatsBuilder]
 	// ResolverForTesting is used to generate mocks used by tests
 	// belonging to this package.
 	ResolverForTesting tag.Resolver[struct{}]

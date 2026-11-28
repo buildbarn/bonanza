@@ -5,11 +5,10 @@ import (
 	"math/rand/v2"
 	"testing"
 
-	"bonanza.build/pkg/encoding/varint"
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
-	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	object_pb "bonanza.build/pkg/proto/storage/object"
@@ -17,8 +16,6 @@ import (
 
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
 
 	"go.uber.org/mock/gomock"
 )
@@ -31,12 +28,9 @@ func TestProllyChunkerFactory(t *testing.T) {
 		// PopMultiple() should always return a nil node, even
 		// when finalizing.
 		chunkerFactory := btree.NewProllyChunkerFactory[*MockReferenceMetadata](
-			util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: 1024,
-				HorizonSizeBytes: 8 * 1024,
-			}.Build(), util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
-			/* isParent = */ func(contents *model_filesystem_pb.FileContents) bool {
-				return contents.GetList() != nil
+			util.Must(chunking.NewParameters(1024, 8*1024, util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
+			/* isParent = */ func(contents *model_filesystem_pb.FileContentsBuilder) bool {
+				return contents.HasList()
 			},
 		)
 		chunker := chunkerFactory.NewChunker()
@@ -54,12 +48,9 @@ func TestProllyChunkerFactory(t *testing.T) {
 		// respect the minimum size.
 		const minimumSizeBytes = 1024
 		chunkerFactory := btree.NewProllyChunkerFactory[*MockReferenceMetadata](
-			util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: minimumSizeBytes,
-				HorizonSizeBytes: 8 * minimumSizeBytes,
-			}.Build(), util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
-			/* isParent = */ func(contents *model_filesystem_pb.FileContents) bool {
-				return contents.GetList() != nil
+			util.Must(chunking.NewParameters(minimumSizeBytes, 8*minimumSizeBytes, util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
+			/* isParent = */ func(contents *model_filesystem_pb.FileContentsBuilder) bool {
+				return contents.HasList()
 			},
 		)
 
@@ -83,18 +74,16 @@ func TestProllyChunkerFactory(t *testing.T) {
 						symbols = append(symbols, i)
 					}
 				}
-				newNode := func(i int) model_core.PatchedMessage[*model_filesystem_pb.FileContents, *MockReferenceMetadata] {
+				newNode := func(i int) model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, *MockReferenceMetadata] {
 					i = symbols[i]
-					return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[*MockReferenceMetadata]) *model_filesystem_pb.FileContents {
-						return model_filesystem_pb.FileContents_builder{
-							TotalSizeBytes: totalSizesBytes[i],
-							ChunkReference: model_core_pb.DecodableReference_builder{
-								Reference: patcher.AddReference(model_core.MetadataEntry[*MockReferenceMetadata]{
+					return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[*MockReferenceMetadata]) *model_filesystem_pb.FileContentsBuilder {
+						return (&model_filesystem_pb.FileContentsBuilder{}).
+							SetTotalSizeBytes(totalSizesBytes[i]).
+							SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+								SetReference(patcher.AddReference(model_core.MetadataEntry[*MockReferenceMetadata]{
 									LocalReference: object.MustNewSHA256V1LocalReference("5b2484693d5051be0fae63f4f862ce606cdc30ffbcd8a8a44b5b1b226b459262", uint32(i+1), 0, 0, 0),
 									Metadata:       NewMockReferenceMetadata(ctrl),
-								}),
-							}.Build(),
-						}.Build()
+								}).Build()).Build())
 					})
 				}
 
@@ -109,8 +98,8 @@ func TestProllyChunkerFactory(t *testing.T) {
 							}
 							nodeSizes := make([]int, 0, len(nodes))
 							for _, node := range nodes {
-								messageSizeBytes := proto.Size(node.Message)
-								nodeSizes = append(nodeSizes, node.Patcher.GetReferencesSizeBytes()+varint.SizeBytes(messageSizeBytes)+messageSizeBytes)
+								messageSizeBytes, _ := node.Message.ComputeSize()
+								nodeSizes = append(nodeSizes, node.Patcher.GetReferencesSizeBytes()+protorecord.ListWidthBytes(2*minimumSizeBytes)+messageSizeBytes)
 							}
 							objectSizes = append(objectSizes, nodeSizes)
 						}

@@ -38,9 +38,8 @@ func (r *reposFilePropertiesResolver[TReference, TMetadata]) handleRepoOnUp() (p
 }
 
 func (r *reposFilePropertiesResolver[TReference, TMetadata]) setCurrentRepo(name string) error {
-	repoValue := r.environment.GetRepoValue(model_analysis_pb.Repo_Key_builder{
-		CanonicalRepo: name,
-	}.Build())
+	repoValue := r.environment.GetRepoValue((&model_analysis_pb.Repo_KeyBuilder{}).
+		SetCanonicalRepo(name))
 	if !repoValue.IsSet() {
 		return evaluation.ErrMissingDependency
 	}
@@ -79,19 +78,19 @@ func (r *reposFilePropertiesResolver[TReference, TMetadata]) OnUp() (path.Compon
 	return nil, errors.New("path escapes repositories directory")
 }
 
-func (r *reposFilePropertiesResolver[TReference, TMetadata]) getCurrentFileProperties() (model_core.Message[*model_filesystem_pb.FileProperties, TReference], error) {
+func (r *reposFilePropertiesResolver[TReference, TMetadata]) getCurrentFileProperties() (model_core.Message[model_filesystem_pb.FilePropertiesView, TReference], error) {
 	if r.currentRepo == nil {
-		return model_core.Message[*model_filesystem_pb.FileProperties, TReference]{}, errors.New("path resolves to a location outside any repo")
+		return model_core.Message[model_filesystem_pb.FilePropertiesView, TReference]{}, errors.New("path resolves to a location outside any repo")
 	}
 	fileProperties := r.currentRepo.GetCurrentFileProperties()
 	if !fileProperties.IsSet() {
-		return model_core.Message[*model_filesystem_pb.FileProperties, TReference]{}, errors.New("path resolves to a directory, while a file was expected")
+		return model_core.Message[model_filesystem_pb.FilePropertiesView, TReference]{}, errors.New("path resolves to a directory, while a file was expected")
 	}
 	return fileProperties, nil
 }
 
-func (baseComputer[TReference, TMetadata]) ComputeFilePropertiesValue(ctx context.Context, key *model_analysis_pb.FileProperties_Key, e FilePropertiesEnvironment[TReference, TMetadata]) (PatchedFilePropertiesValue[TMetadata], error) {
-	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_Key{})
+func (baseComputer[TReference, TMetadata]) ComputeFilePropertiesValue(ctx context.Context, key model_analysis_pb.FileProperties_KeyView, e FilePropertiesEnvironment[TReference, TMetadata]) (PatchedFilePropertiesValue[TMetadata], error) {
+	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_KeyBuilder{})
 	if !gotDirectoryReaders {
 		return PatchedFilePropertiesValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -111,7 +110,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFilePropertiesValue(ctx contex
 	); err != nil {
 		if status.Code(err) == codes.NotFound {
 			return model_core.NewSimplePatchedMessage[TMetadata](
-				&model_analysis_pb.FileProperties_Value{},
+				&model_analysis_pb.FileProperties_ValueBuilder{},
 			), nil
 		}
 		return PatchedFilePropertiesValue[TMetadata]{}, fmt.Errorf("failed to resolve path: %w", err)
@@ -123,9 +122,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFilePropertiesValue(ctx contex
 	}
 	patchedFileProperties := model_core.Patch(e, fileProperties)
 	return model_core.NewPatchedMessage(
-		model_analysis_pb.FileProperties_Value_builder{
-			Exists: patchedFileProperties.Message,
-		}.Build(),
+		(&model_analysis_pb.FileProperties_ValueBuilder{}).SetExists(patchedFileProperties.Message),
 		patchedFileProperties.Patcher,
 	), nil
 }

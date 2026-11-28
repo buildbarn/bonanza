@@ -131,7 +131,7 @@ const maximumLargeStringSizeBytes = 64 << 20
 
 // getStringValue returns the contents of a Value message containing a
 // string. If the message does not contain a string, ok is false.
-func getStringValue[TReference object.BasicReference](ctx context.Context, fileReader *model_filesystem.FileReader[TReference], value model_core.Message[*model_starlark_pb.Value, TReference]) (s string, ok bool, err error) {
+func getStringValue[TReference object.BasicReference](ctx context.Context, fileReader *model_filesystem.FileReader[TReference], value model_core.Message[model_starlark_pb.ValueView, TReference]) (s string, ok bool, err error) {
 	return model_starlark.GetString(ctx, fileReader, value, maximumLargeStringSizeBytes)
 }
 
@@ -159,7 +159,7 @@ func (c *baseComputer[TReference, TMetadata]) newValueEncodingOptionsFactory(e v
 	// Strings that are too large to be stored inline are stored
 	// using the same parameters as files, so that they can share
 	// data with files.
-	fileCreationParameters, ok := e.GetFileCreationParametersObject(&model_analysis_pb.FileCreationParameters_Key{})
+	fileCreationParameters, ok := e.GetFileCreationParametersObject(&model_analysis_pb.FileCreationParameters_KeyBuilder{})
 	if !ok {
 		return nil, evaluation.ErrMissingDependency
 	}
@@ -195,19 +195,18 @@ type loadBzlGlobalsEnvironment[TReference any] interface {
 // getBzlGlobal returns the value of a global variable that is declared
 // in a .bzl file, which is compiled using a given set of builtins
 // modules.
-func getBzlGlobal[TReference object.BasicReference](ctx context.Context, e CompiledBzlFileValueGetter[TReference], valueReaders *model_starlark.ValueReaders[TReference], identifier label.CanonicalStarlarkIdentifier, builtinsModuleNames []string) (model_core.Message[*model_starlark_pb.Value, TReference], error) {
-	compiledBzlFile := e.GetCompiledBzlFileValue(model_analysis_pb.CompiledBzlFile_Key_builder{
-		Label:               identifier.GetCanonicalLabel().String(),
-		BuiltinsModuleNames: builtinsModuleNames,
-	}.Build())
+func getBzlGlobal[TReference object.BasicReference](ctx context.Context, e CompiledBzlFileValueGetter[TReference], valueReaders *model_starlark.ValueReaders[TReference], identifier label.CanonicalStarlarkIdentifier, builtinsModuleNames []string) (model_core.Message[model_starlark_pb.ValueView, TReference], error) {
+	compiledBzlFile := e.GetCompiledBzlFileValue((&model_analysis_pb.CompiledBzlFile_KeyBuilder{}).
+		SetLabel(identifier.GetCanonicalLabel().String()).
+		SetBuiltinsModuleNames(builtinsModuleNames))
 	if !compiledBzlFile.IsSet() {
-		return model_core.Message[*model_starlark_pb.Value, TReference]{}, evaluation.ErrMissingDependency
+		return model_core.Message[model_starlark_pb.ValueView, TReference]{}, evaluation.ErrMissingDependency
 	}
 	globals := model_core.Nested(compiledBzlFile, compiledBzlFile.Message.GetCompiledProgram().GetGlobals())
 	if _, ok := slices.BinarySearch(globals.Message.GetKeys(), identifier.GetStarlarkIdentifier().String()); !ok {
-		return model_core.Message[*model_starlark_pb.Value, TReference]{}, fmt.Errorf("file %#v does not contain global %#v", identifier.GetCanonicalLabel().String(), identifier.GetStarlarkIdentifier().String())
+		return model_core.Message[model_starlark_pb.ValueView, TReference]{}, fmt.Errorf("file %#v does not contain global %#v", identifier.GetCanonicalLabel().String(), identifier.GetStarlarkIdentifier().String())
 	}
-	return model_starlark.GetStructFieldValue(ctx, valueReaders.List, globals, identifier.GetStarlarkIdentifier().String())
+	return model_starlark.GetStructFieldValue(ctx, valueReaders.ListView, globals, identifier.GetStarlarkIdentifier().String())
 }
 
 // canonicalizeLoadLabel converts the label provided to a load()
@@ -271,10 +270,9 @@ func loadProgram[TReference object.BasicReference](e loadBzlGlobalsEnvironment[T
 			}
 			return nil, err
 		}
-		compiledBzlFile := e.GetCompiledBzlFileValue(model_analysis_pb.CompiledBzlFile_Key_builder{
-			Label:               canonicalLoadLabel.String(),
-			BuiltinsModuleNames: builtinsModuleNames,
-		}.Build())
+		compiledBzlFile := e.GetCompiledBzlFileValue((&model_analysis_pb.CompiledBzlFile_KeyBuilder{}).
+			SetLabel(canonicalLoadLabel.String()).
+			SetBuiltinsModuleNames(builtinsModuleNames))
 		if !compiledBzlFile.IsSet() {
 			missingDependencies = true
 			continue

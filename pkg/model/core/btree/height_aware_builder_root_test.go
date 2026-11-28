@@ -3,51 +3,43 @@ package btree_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_format "bonanza.build/pkg/model/format"
-	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 func TestHeightAwareBuilderRootSize(t *testing.T) {
 	const minimumSizeBytes = 1024
-	parameters, err := chunking.NewParametersFromProto(
-		model_chunking_pb.Parameters_builder{
-			MinimumSizeBytes: minimumSizeBytes,
-			HorizonSizeBytes: 8 * 1024,
-		}.Build(),
-		object.SHA256V1ReferenceFormat,
-	)
+	parameters, err := chunking.NewParameters(minimumSizeBytes, 8*1024, object.SHA256V1ReferenceFormat)
 	require.NoError(t, err)
 
-	newBuilder := func() btree.Builder[*model_filesystem_pb.FileContents, model_core.CreatedObjectTree] {
+	newBuilder := func() btree.Builder[*model_filesystem_pb.FileContentsBuilder, model_core.CreatedObjectTree] {
 		return btree.NewHeightAwareBuilder(
 			btree.NewProllyChunkerFactory[model_core.CreatedObjectTree](
 				parameters,
-				/* isParent = */ func(node *model_filesystem_pb.FileContents) bool {
-					return node.GetList() != nil
+				/* isParent = */ func(node *model_filesystem_pb.FileContentsBuilder) bool {
+					return node.HasList()
 				},
 			),
 			btree.NewObjectCreatingNodeMerger(
 				model_encoding.NewChainedDeterministicBinaryEncoder(nil),
 				object.SHA256V1ReferenceFormat,
-				/* parentNodeComputer = */ func(createdObject model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]], childNodes []*model_filesystem_pb.FileContents) (model_core.PatchedMessage[*model_filesystem_pb.FileContents, model_core.CreatedObjectTree], error) {
+				/* parentNodeComputer = */ func(createdObject model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]], childNodes []*model_filesystem_pb.FileContentsBuilder) (model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, model_core.CreatedObjectTree], error) {
 					totalSizeBytes := uint64(0)
 					for _, childNode := range childNodes {
 						totalSizeBytes += childNode.GetTotalSizeBytes()
 					}
-					return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_filesystem_pb.FileContents {
-						return model_filesystem_pb.FileContents_builder{
-							List: model_filesystem_pb.FileContents_List_builder{
-								Reference: patcher.AddDecodableReference(
+					return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_filesystem_pb.FileContentsBuilder {
+						return (&model_filesystem_pb.FileContentsBuilder{}).
+							SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
+								SetReference(patcher.AddDecodableReference(
 									model_core.CopyDecodable(
 										createdObject,
 										model_core.MetadataEntry[model_core.CreatedObjectTree]{
@@ -55,10 +47,8 @@ func TestHeightAwareBuilderRootSize(t *testing.T) {
 											Metadata:       model_core.CreatedObjectTree(createdObject.Value),
 										},
 									),
-								),
-							}.Build(),
-							TotalSizeBytes: totalSizeBytes,
-						}.Build()
+								).Build()).Build()).
+							SetTotalSizeBytes(totalSizeBytes)
 					}), nil
 				},
 			),
@@ -66,23 +56,22 @@ func TestHeightAwareBuilderRootSize(t *testing.T) {
 	}
 
 	// Create B-trees containing a varying number of nodes.
-	finalize := func(nodesCount int) []*model_filesystem_pb.FileContents {
+	finalize := func(nodesCount int) []*model_filesystem_pb.FileContentsBuilder {
 		builder := newBuilder()
 		defer builder.Discard()
 		for i := range nodesCount {
 			require.NoError(t, builder.PushChild(model_core.NewSimplePatchedMessage[model_core.CreatedObjectTree](
-				model_filesystem_pb.FileContents_builder{
-					Hole:           &emptypb.Empty{},
-					TotalSizeBytes: uint64(i*7919%1000 + 1),
-				}.Build(),
+				(&model_filesystem_pb.FileContentsBuilder{}).
+					SetHole((&wellknown.EmptyBuilder{}).Build()).
+					SetTotalSizeBytes(uint64(i*7919%1000+1)),
 			)))
 		}
 		root, err := builder.FinalizeList()
 		require.NoError(t, err)
 		return root.Message
 	}
-	rootSizeBytes := func(root []*model_filesystem_pb.FileContents) int {
-		data, err := model_format.NewProtoList[model_filesystem_pb.FileContents]().NewMarshaler(root).MarshalBinary()
+	rootSizeBytes := func(root []*model_filesystem_pb.FileContentsBuilder) int {
+		data, err := model_format.MessageListMarshaler[*model_filesystem_pb.FileContentsBuilder]{}.NewMarshaler(root).MarshalBinary()
 		require.NoError(t, err)
 		return len(data)
 	}
@@ -106,7 +95,7 @@ func TestHeightAwareBuilderRootSize(t *testing.T) {
 		}
 		for _, node := range root {
 			totalSizeBytes += node.GetTotalSizeBytes()
-			if node.GetList() != nil {
+			if node.HasList() {
 				sawParents = true
 			}
 		}

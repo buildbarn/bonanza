@@ -4,24 +4,21 @@ import (
 	"math/big"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/label"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/inlinedtree"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_starlark "bonanza.build/pkg/model/starlark"
-	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/storage/object"
 
-	"github.com/buildbarn/bb-storage/pkg/testutil"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/emptypb"
 
 	"go.uber.org/mock/gomock"
 )
@@ -33,7 +30,7 @@ func TestRuleCallTest(t *testing.T) {
 
 	// callRule invokes a rule from within a BUILD file, returning
 	// the rule target that is registered.
-	callRule := func(t *testing.T, ruleType model_starlark_pb.Rule_Definition_Type, kwargs ...eval.NamedArg) (*model_starlark_pb.RuleTarget, error) {
+	callRule := func(t *testing.T, ruleType model_starlark_pb.Rule_Definition_Type, kwargs ...eval.NamedArg) (model_starlark_pb.RuleTargetView, error) {
 		objectManager := NewMockObjectManagerForTesting(ctrl)
 		targetRegistrar := model_starlark.NewTargetRegistrar[object.LocalReference, model_core.CreatedObjectTree](
 			ctx,
@@ -43,7 +40,7 @@ func TestRuleCallTest(t *testing.T) {
 				MaximumSizeBytes: 32 * 1024,
 			},
 			objectManager,
-			model_core.NewSimpleMessage[object.LocalReference](&model_starlark_pb.InheritableAttrs{}),
+			model_core.NewSimpleMessage[object.LocalReference](model_starlark_pb.InheritableAttrsView{}),
 		)
 		defer targetRegistrar.Discard()
 
@@ -51,14 +48,11 @@ func TestRuleCallTest(t *testing.T) {
 		thread.SetLocal(model_starlark.TargetRegistrarKey, targetRegistrar)
 		thread.SetLocal(model_starlark.CanonicalPackageKey, util.Must(label.NewCanonicalPackage("@@main+//foo")))
 		thread.SetLocal(model_starlark.ValueEncodingOptionsKey, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{
-			Context:               ctx,
-			ObjectEncoder:         encoder,
-			ObjectReferenceFormat: referenceFormat,
-			ObjectCapturer:        objectManager,
-			ObjectChunkingParameters: util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: 32 * 1024,
-				HorizonSizeBytes: 8 * 32 * 1024,
-			}.Build(), referenceFormat)),
+			Context:                  ctx,
+			ObjectEncoder:            encoder,
+			ObjectReferenceFormat:    referenceFormat,
+			ObjectCapturer:           objectManager,
+			ObjectChunkingParameters: util.Must(chunking.NewParameters(32*1024, 8*32*1024, referenceFormat)),
 		})
 
 		identifier := util.Must(label.NewCanonicalStarlarkIdentifier("@@rules+//:defs.bzl%my_rule"))
@@ -77,19 +71,17 @@ func TestRuleCallTest(t *testing.T) {
 			),
 		)
 		if _, err := eval.Call(thread, rule, eval.Args{Named: append([]eval.NamedArg{{Name: "name", Value: eval.String("t")}}, kwargs...)}); err != nil {
-			return nil, err
+			return model_starlark_pb.RuleTargetView{}, err
 		}
-		return targetRegistrar.GetAndRemoveTarget("t").Message.GetRuleTarget(), nil
+		return targetDefinitionView(t, targetRegistrar.GetAndRemoveTarget("t")).GetRuleTarget(), nil
 	}
-	intValue := func(i int64) *model_starlark_pb.Value {
-		return model_starlark_pb.Value_builder{
-			Int: proto.ValueOrDefaultBytes(model_starlark.EncodeInt(big.NewInt(i))),
-		}.Build()
+	intValue := func(i int64) *model_starlark_pb.ValueBuilder {
+		return (&model_starlark_pb.ValueBuilder{}).
+			SetInt(model_starlark.EncodeInt(big.NewInt(i)))
 	}
-	noMatchGroup := func(v *model_starlark_pb.Value) *model_starlark_pb.Select_Group {
-		return model_starlark_pb.Select_Group_builder{
-			NoMatchValue: proto.ValueOrDefault(v),
-		}.Build()
+	noMatchGroup := func(v *model_starlark_pb.ValueBuilder) *model_starlark_pb.Select_GroupBuilder {
+		return (&model_starlark_pb.Select_GroupBuilder{}).
+			SetNoMatchValue(v.Build())
 	}
 
 	t.Run("NotATest", func(t *testing.T) {
@@ -97,7 +89,7 @@ func TestRuleCallTest(t *testing.T) {
 		// by other rules.
 		ruleTarget, err := callRule(t, model_starlark_pb.Rule_Definition_NON_EXECUTABLE)
 		require.NoError(t, err)
-		require.Nil(t, ruleTarget.GetTest())
+		require.False(t, ruleTarget.GetTest().IsSet())
 
 		_, err = callRule(t, model_starlark_pb.Rule_Definition_NON_EXECUTABLE, eval.NamedArg{Name: "size", Value: eval.String("small")})
 		require.ErrorContains(t, err, "unexpected keyword argument 'size'")
@@ -106,14 +98,12 @@ func TestRuleCallTest(t *testing.T) {
 	t.Run("Defaults", func(t *testing.T) {
 		ruleTarget, err := callRule(t, model_starlark_pb.Rule_Definition_TEST)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_starlark_pb.RuleTarget_Test_builder{
-			Size:       model_starlark_pb.TestSize_MEDIUM,
-			Timeout:    model_starlark_pb.TestTimeout_MODERATE,
-			ShardCount: []*model_starlark_pb.Select_Group{noMatchGroup(intValue(1))},
-			Args: []*model_starlark_pb.Select_Group{noMatchGroup(model_starlark_pb.Value_builder{
-				List: &model_starlark_pb.List{},
-			}.Build())},
-		}.Build(), ruleTarget.GetTest())
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.RuleTarget_TestBuilder{}).
+			SetSize(model_starlark_pb.TestSize_MEDIUM).
+			SetTimeout(model_starlark_pb.TestTimeout_MODERATE).
+			AddShardCount(noMatchGroup(intValue(1)).Build()).
+			AddArgs(noMatchGroup((&model_starlark_pb.ValueBuilder{}).
+				SetList((&model_starlark_pb.ListBuilder{}).Build())).Build()), ruleTarget.GetTest())
 	})
 
 	t.Run("TimeoutDerivedFromSize", func(t *testing.T) {
@@ -146,26 +136,20 @@ func TestRuleCallTest(t *testing.T) {
 			eval.NamedArg{Name: "args", Value: eval.NewList([]eval.Value{eval.String("--foo")})},
 		)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_starlark_pb.RuleTarget_Test_builder{
-			Size:    model_starlark_pb.TestSize_SMALL,
-			Timeout: model_starlark_pb.TestTimeout_LONG,
-			Flaky:   true,
-			Local:   true,
-			ShardCount: []*model_starlark_pb.Select_Group{model_starlark_pb.Select_Group_builder{
-				Conditions: []*model_starlark_pb.Select_Condition{model_starlark_pb.Select_Condition_builder{
-					ConditionIdentifier: "@@main+//:cond",
-					Value:               intValue(4),
-				}.Build()},
-				NoMatchValue: proto.ValueOrDefault(intValue(2)),
-			}.Build()},
-			Args: []*model_starlark_pb.Select_Group{noMatchGroup(model_starlark_pb.Value_builder{
-				List: model_starlark_pb.List_builder{
-					Elements: []*model_starlark_pb.List_Element{model_starlark_pb.List_Element_builder{
-						Leaf: proto.ValueOrDefault(newStringValue("--foo")),
-					}.Build()},
-				}.Build(),
-			}.Build())},
-		}.Build(), ruleTarget.GetTest())
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.RuleTarget_TestBuilder{}).
+			SetSize(model_starlark_pb.TestSize_SMALL).
+			SetTimeout(model_starlark_pb.TestTimeout_LONG).
+			SetFlaky(true).
+			SetLocal(true).
+			AddShardCount((&model_starlark_pb.Select_GroupBuilder{}).
+				AddConditions((&model_starlark_pb.Select_ConditionBuilder{}).
+					SetConditionIdentifier("@@main+//:cond").
+					SetValue(intValue(4).Build()).Build()).
+				SetNoMatchValue(intValue(2).Build()).Build()).
+			AddArgs(noMatchGroup((&model_starlark_pb.ValueBuilder{}).
+				SetList((&model_starlark_pb.ListBuilder{}).
+					AddElements((&model_starlark_pb.List_ElementBuilder{}).
+						SetLeaf(newStringValue("--foo").Build()).Build()).Build())).Build()), ruleTarget.GetTest())
 	})
 
 	t.Run("InvalidValues", func(t *testing.T) {
@@ -190,13 +174,10 @@ func TestRuleCallOutputAttr(t *testing.T) {
 	referenceFormat := util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1))
 	encoder := model_encoding.NewChainedDeterministicBinaryEncoder(nil)
 	valueEncodingOptions := &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{
-		Context:               ctx,
-		ObjectEncoder:         encoder,
-		ObjectReferenceFormat: referenceFormat,
-		ObjectChunkingParameters: util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-			MinimumSizeBytes: 32 * 1024,
-			HorizonSizeBytes: 8 * 32 * 1024,
-		}.Build(), referenceFormat)),
+		Context:                  ctx,
+		ObjectEncoder:            encoder,
+		ObjectReferenceFormat:    referenceFormat,
+		ObjectChunkingParameters: util.Must(chunking.NewParameters(32*1024, 8*32*1024, referenceFormat)),
 	}
 	attr := model_starlark.NewAttr[object.LocalReference, model_core.CreatedObjectTree](
 		model_starlark.NewOutputAttrType[object.LocalReference, model_core.CreatedObjectTree](""),
@@ -216,7 +197,7 @@ func TestRuleCallOutputAttr(t *testing.T) {
 				MaximumSizeBytes: 32 * 1024,
 			},
 			objectManager,
-			model_core.NewSimpleMessage[object.LocalReference](&model_starlark_pb.InheritableAttrs{}),
+			model_core.NewSimpleMessage[object.LocalReference](model_starlark_pb.InheritableAttrsView{}),
 		)
 		defer targetRegistrar.Discard()
 
@@ -265,7 +246,7 @@ func TestRuleCallBuildSetting(t *testing.T) {
 	// callRule invokes a bool build setting rule having the
 	// provided attrs from within a BUILD file, returning the build
 	// setting properties of the rule target that is registered.
-	callRule := func(t *testing.T, attrs map[label.StarlarkIdentifier]*model_starlark.Attr[object.LocalReference, model_core.CreatedObjectTree], kwargs ...eval.NamedArg) (*model_starlark_pb.RuleTarget_BuildSetting, error) {
+	callRule := func(t *testing.T, attrs map[label.StarlarkIdentifier]*model_starlark.Attr[object.LocalReference, model_core.CreatedObjectTree], kwargs ...eval.NamedArg) (model_starlark_pb.RuleTarget_BuildSettingView, error) {
 		objectManager := NewMockObjectManagerForTesting(ctrl)
 		targetRegistrar := model_starlark.NewTargetRegistrar[object.LocalReference, model_core.CreatedObjectTree](
 			ctx,
@@ -275,7 +256,7 @@ func TestRuleCallBuildSetting(t *testing.T) {
 				MaximumSizeBytes: 32 * 1024,
 			},
 			objectManager,
-			model_core.NewSimpleMessage[object.LocalReference](&model_starlark_pb.InheritableAttrs{}),
+			model_core.NewSimpleMessage[object.LocalReference](model_starlark_pb.InheritableAttrsView{}),
 		)
 		defer targetRegistrar.Discard()
 
@@ -284,14 +265,11 @@ func TestRuleCallBuildSetting(t *testing.T) {
 		thread.SetLocal(model_starlark.CanonicalPackageKey, util.Must(label.NewCanonicalPackage("@@main+//foo")))
 		thread.SetLocal(model_starlark.LabelResolverKey, NewMockLabelResolver(ctrl))
 		thread.SetLocal(model_starlark.ValueEncodingOptionsKey, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{
-			Context:               ctx,
-			ObjectEncoder:         encoder,
-			ObjectReferenceFormat: referenceFormat,
-			ObjectCapturer:        objectManager,
-			ObjectChunkingParameters: util.Must(chunking.NewParametersFromProto(model_chunking_pb.Parameters_builder{
-				MinimumSizeBytes: 32 * 1024,
-				HorizonSizeBytes: 8 * 32 * 1024,
-			}.Build(), referenceFormat)),
+			Context:                  ctx,
+			ObjectEncoder:            encoder,
+			ObjectReferenceFormat:    referenceFormat,
+			ObjectCapturer:           objectManager,
+			ObjectChunkingParameters: util.Must(chunking.NewParameters(32*1024, 8*32*1024, referenceFormat)),
 		})
 
 		identifier := util.Must(label.NewCanonicalStarlarkIdentifier("@@rules+//:defs.bzl%my_flag"))
@@ -316,19 +294,18 @@ func TestRuleCallBuildSetting(t *testing.T) {
 			},
 			kwargs...,
 		)}); err != nil {
-			return nil, err
+			return model_starlark_pb.RuleTarget_BuildSettingView{}, err
 		}
-		return targetRegistrar.GetAndRemoveTarget("t").Message.GetRuleTarget().GetBuildSetting(), nil
+		return targetDefinitionView(t, targetRegistrar.GetAndRemoveTarget("t")).GetRuleTarget().GetBuildSetting(), nil
 	}
-	targetScope := model_starlark_pb.BuildSettingScope_builder{
-		Target: &emptypb.Empty{},
-	}.Build()
+	targetScope := (&model_starlark_pb.BuildSettingScopeBuilder{}).
+		SetTarget((&wellknown.EmptyBuilder{}).Build())
 
 	t.Run("Defaults", func(t *testing.T) {
 		buildSetting, err := callRule(t, nil)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, targetScope, buildSetting.GetScope())
-		require.Nil(t, buildSetting.GetOnLeaveScope())
+		protorecordtest.RequireEqual(t, targetScope, buildSetting.GetScope())
+		require.False(t, buildSetting.GetOnLeaveScope().IsSet())
 	})
 
 	t.Run("Explicit", func(t *testing.T) {
@@ -339,12 +316,10 @@ func TestRuleCallBuildSetting(t *testing.T) {
 			eval.NamedArg{Name: "on_leave_scope", Value: eval.False},
 		)
 		require.NoError(t, err)
-		testutil.RequireEqualProto(t, model_starlark_pb.BuildSettingScope_builder{
-			Exec: proto.String("@@main+//foo:host_flag"),
-		}.Build(), buildSetting.GetScope())
-		testutil.RequireEqualProto(t, model_starlark_pb.Value_builder{
-			Bool: proto.Bool(false),
-		}.Build(), buildSetting.GetOnLeaveScope())
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.BuildSettingScopeBuilder{}).
+			SetExec("@@main+//foo:host_flag"), buildSetting.GetScope())
+		protorecordtest.RequireEqual(t, (&model_starlark_pb.ValueBuilder{}).
+			SetBool(false), buildSetting.GetOnLeaveScope())
 	})
 
 	t.Run("InvalidScope", func(t *testing.T) {

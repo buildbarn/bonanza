@@ -2,27 +2,25 @@ package format
 
 import (
 	"encoding"
-
-	model_format_pb "bonanza.build/pkg/proto/model/format"
-
-	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 // Raw is a Format for payloads containing
 // arbitrary binary data, such as file contents.
 type Raw struct{}
 
-var _ Format[[]byte] = Raw{}
+var (
+	_ Marshaler[[]byte]   = Raw{}
+	_ Unmarshaler[[]byte] = Raw{}
+)
 
-// ToProto returns the Protobuf message describing the format.
-func (Raw) ToProto() *model_format_pb.Format {
-	return model_format_pb.Format_builder{
-		Raw: &emptypb.Empty{},
-	}.Build()
+// Format returns the format of the payloads.
+func (Raw) Format() Format {
+	return RawFormat
 }
 
-// Unmarshal returns the payload as is.
-func (Raw) Unmarshal(data []byte) ([]byte, error) {
+// Unmarshal returns the payload as is. As the payload is opaque, the
+// degree is ignored.
+func (Raw) Unmarshal(data []byte, degree int) ([]byte, error) {
 	return data, nil
 }
 

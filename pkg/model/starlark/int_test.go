@@ -4,12 +4,11 @@ import (
 	"math/big"
 	"testing"
 
+	model_core "bonanza.build/pkg/model/core"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
 )
 
 func TestInt(t *testing.T) {
@@ -43,13 +42,9 @@ func TestInt(t *testing.T) {
 	t.Run("ZeroInValue", func(t *testing.T) {
 		// Zero is encoded as an empty value. Its presence
 		// should be retained when stored as part of a oneof.
-		data, err := proto.Marshal(model_starlark_pb.Value_builder{
-			Int: proto.ValueOrDefaultBytes(model_starlark.EncodeInt(big.NewInt(0))),
-		}.Build())
-		require.NoError(t, err)
-		var value model_starlark_pb.Value
-		require.NoError(t, proto.Unmarshal(data, &value))
-		require.True(t, value.HasInt())
+		value := model_core.MustBuildView[model_starlark_pb.ValueView]((&model_starlark_pb.ValueBuilder{}).
+			SetInt(model_starlark.EncodeInt(big.NewInt(0))))
+		require.Equal(t, model_starlark_pb.Value_Int_case, value.WhichKind())
 		require.Equal(t, 0, model_starlark.DecodeInt(value.GetInt()).Sign())
 	})
 

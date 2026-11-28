@@ -30,25 +30,33 @@ func getMessageName(s string) string {
 	return strings.ReplaceAll(s, "HTTP", "Http")
 }
 
+// getKeyType returns the type of the key of a function. If isPatched
+// is set, the type is the one used to request the value of a function.
+// Otherwise, it is the type provided to the function computing the
+// value, which is a view.
 func (fd functionDefinition) getKeyType(functionName string, isPatched bool) string {
-	if !fd.KeyContainsReferences {
-		return fmt.Sprintf("*pb.%s_Key", getMessageName(functionName))
-	} else if isPatched {
-		return fmt.Sprintf("model_core.PatchedMessage[*pb.%s_Key, TMetadata]", getMessageName(functionName))
+	if !isPatched {
+		if fd.KeyContainsReferences {
+			return fmt.Sprintf("model_core.Message[pb.%s_KeyView, TReference]", getMessageName(functionName))
+		}
+		return fmt.Sprintf("pb.%s_KeyView", getMessageName(functionName))
 	}
-	return fmt.Sprintf("model_core.Message[*pb.%s_Key, TReference]", getMessageName(functionName))
+	if fd.KeyContainsReferences {
+		return fmt.Sprintf("model_core.PatchedMessage[*pb.%s_KeyBuilder, TMetadata]", getMessageName(functionName))
+	}
+	return fmt.Sprintf("*pb.%s_KeyBuilder", getMessageName(functionName))
 }
 
-func (fd functionDefinition) keyToPatchedMessage() string {
+func (fd functionDefinition) keyToPatchedMessage(functionName string) string {
 	if fd.KeyContainsReferences {
-		return "model_core.NewPatchedMessage[proto.Message](key.Message, key.Patcher)"
+		return fmt.Sprintf("model_core.NewPatchedMessage(model_core.NewTopLevelAny(keyMessageName%s, key.Message), key.Patcher)", functionName)
 	}
-	return "model_core.NewSimplePatchedMessage[TMetadata](proto.Message(key))"
+	return fmt.Sprintf("model_core.NewSimplePatchedMessage[TMetadata](model_core.NewTopLevelAny(keyMessageName%s, key))", functionName)
 }
 
 func (fd functionDefinition) typedKeyToArgument(functionName string) string {
 	if fd.KeyContainsReferences {
-		return fmt.Sprintf("model_core.Message[*pb.%s_Key, TReference]{Message: typedKey, OutgoingReferences: key.OutgoingReferences}", getMessageName(functionName))
+		return fmt.Sprintf("%s{Message: typedKey, OutgoingReferences: key.OutgoingReferences}", fd.getKeyType(functionName, false))
 	}
 	return "typedKey"
 }
@@ -60,17 +68,6 @@ type objectTypeDefinition struct {
 	// Constraint that the type places on TReference, if any. This is
 	// used to declare the type parameters of getter interfaces.
 	ReferenceConstraint string `json:"referenceConstraint"`
-}
-
-// getValueGetterMethod returns the signature of the method that is
-// used to obtain the value of a function.
-func (fd functionDefinition) getValueGetterMethod(functionName string) string {
-	return fmt.Sprintf(
-		"Get%sValue(key %s) model_core.Message[*pb.%s_Value, TReference]",
-		functionName,
-		fd.getKeyType(functionName, true),
-		getMessageName(functionName),
-	)
 }
 
 // getObjectGetterMethod returns the signature of the method that is
@@ -105,6 +102,17 @@ func getTypeParameters(method, referenceConstraint string) (declaration, argumen
 		return "", ""
 	}
 	return "[" + strings.Join(declarations, ", ") + "]", "[" + strings.Join(names, ", ") + "]"
+}
+
+// getValueGetterMethod returns the signature of the method that is
+// used to obtain the value of a function.
+func (fd functionDefinition) getValueGetterMethod(functionName string) string {
+	return fmt.Sprintf(
+		"Get%sValue(key %s) model_core.Message[pb.%s_ValueView, TReference]",
+		functionName,
+		fd.getKeyType(functionName, true),
+		getMessageName(functionName),
+	)
 }
 
 // getValueGetterTypeParameters returns the type parameters of the
@@ -189,13 +197,13 @@ func main() {
 	}
 	fmt.Printf("import (\n")
 	fmt.Printf("\t\"context\"\n")
-	fmt.Printf("\t\"encoding\"\n")
+	fmt.Printf("\t\"fmt\"\n")
+	fmt.Printf("\t\"bonanza.build/pkg/encoding/protorecord\"\n")
 	fmt.Printf("\t\"bonanza.build/pkg/model/evaluation\"\n")
 	fmt.Printf("\t\"bonanza.build/pkg/storage/object\"\n")
 	fmt.Printf("\tmodel_core \"bonanza.build/pkg/model/core\"\n")
 	fmt.Printf("\tmodel_format \"bonanza.build/pkg/model/format\"\n")
-	fmt.Printf("\tmodel_format_pb \"bonanza.build/pkg/proto/model/format\"\n")
-	fmt.Printf("\t\"google.golang.org/protobuf/proto\"\n")
+	fmt.Printf("\tmodel_core_pb \"bonanza.build/pkg/proto/model/core\"\n")
 	fmt.Printf("\tpb %#v\n", computerDefinition.ProtoPackage)
 	for _, shortName := range slices.Sorted(maps.Keys(imports)) {
 		fmt.Printf("\t%s %#v\n", shortName, imports[shortName])
@@ -206,13 +214,13 @@ func main() {
 		functionDefinition := computerDefinition.Functions[functionName]
 		if functionDefinition.KeyContainsReferences {
 			fmt.Printf(
-				"type Patched%sKey[TMetadata model_core.ReferenceMetadata] = model_core.PatchedMessage[*pb.%s_Key, TMetadata]\n",
+				"type Patched%sKey[TMetadata model_core.ReferenceMetadata] = model_core.PatchedMessage[*pb.%s_KeyBuilder, TMetadata]\n",
 				functionName,
 				getMessageName(functionName),
 			)
 		}
 		fmt.Printf(
-			"type Patched%sValue[TMetadata model_core.ReferenceMetadata] = model_core.PatchedMessage[*pb.%s_Value, TMetadata]\n",
+			"type Patched%sValue[TMetadata model_core.ReferenceMetadata] = model_core.PatchedMessage[*pb.%s_ValueBuilder, TMetadata]\n",
 			functionName,
 			getMessageName(functionName),
 		)
@@ -230,7 +238,7 @@ func main() {
 		)
 		if objectType := functionDefinition.ObjectType; objectType != nil {
 			fmt.Printf(
-				"\tCompute%sObject(model_core.Message[*pb.%s_Value, TReference]) (%s, error)\n",
+				"\tCompute%sObject(model_core.Message[pb.%s_ValueView, TReference]) (%s, error)\n",
 				functionName,
 				getMessageName(functionName),
 				objectType.Type,
@@ -263,7 +271,7 @@ func main() {
 	for _, functionName := range slices.Sorted(maps.Keys(computerDefinition.Functions)) {
 		if computerDefinition.Functions[functionName].HasProgress {
 			fmt.Printf("type %sProgressReporter interface {\n", functionName)
-			fmt.Printf("\tReport%sProgress(progress *pb.%s_Progress)\n", functionName, getMessageName(functionName))
+			fmt.Printf("\tReport%sProgress(progress *pb.%s_ProgressBuilder)\n", functionName, getMessageName(functionName))
 			fmt.Printf("}\n")
 		}
 	}
@@ -290,27 +298,24 @@ func main() {
 	fmt.Printf("type typedEnvironment[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {\n")
 	fmt.Printf("\tevaluation.Environment[TReference, TMetadata]\n")
 	fmt.Printf("}\n")
-	// Formats of values. These are used to marshal values yielded
-	// by Computer.Compute*Value(), and to unmarshal values returned
-	// by Environment.GetValue() and provided to ComputeObject().
+	// Marshal computed values from builders and read dependency values as views.
 	for _, functionName := range slices.Sorted(maps.Keys(computerDefinition.Functions)) {
-		fmt.Printf("var valueFormat%s = model_format.NewProto[pb.%s_Value]()\n", functionName, getMessageName(functionName))
-		fmt.Printf("var valueUnmarshaler%s = model_format.EraseUnmarshaler(valueFormat%s)\n", functionName, functionName)
+		fmt.Printf("var valueViewUnmarshaler%s = model_format.EraseUnmarshaler(model_format.NewProto[pb.%s_ValueView]())\n", functionName, getMessageName(functionName))
 	}
 	for _, functionName := range slices.Sorted(maps.Keys(computerDefinition.Functions)) {
 		functionDefinition := computerDefinition.Functions[functionName]
 		fmt.Printf(
-			"func (e *typedEnvironment[TReference, TMetadata]) Get%sValue(key %s) model_core.Message[*pb.%s_Value, TReference] {\n",
+			"func (e *typedEnvironment[TReference, TMetadata]) Get%sValue(key %s) model_core.Message[pb.%s_ValueView, TReference] {\n",
 			functionName,
 			functionDefinition.getKeyType(functionName, true),
 			getMessageName(functionName),
 		)
-		fmt.Printf("\tm := e.Environment.GetValue(%s, valueUnmarshaler%s)\n", functionDefinition.keyToPatchedMessage(), functionName)
+		fmt.Printf("\tm := e.Environment.GetValue(%s, valueViewUnmarshaler%s)\n", functionDefinition.keyToPatchedMessage(functionName), functionName)
 		fmt.Printf("\tif !m.IsSet() {\n")
-		fmt.Printf("\t\treturn model_core.Message[*pb.%s_Value, TReference]{}\n", getMessageName(functionName))
+		fmt.Printf("\t\treturn model_core.Message[pb.%s_ValueView, TReference]{}\n", getMessageName(functionName))
 		fmt.Printf("\t}\n")
-		fmt.Printf("\treturn model_core.Message[*pb.%s_Value, TReference]{\n", getMessageName(functionName))
-		fmt.Printf("\t\tMessage: m.Message.(*pb.%s_Value),\n", getMessageName(functionName))
+		fmt.Printf("\treturn model_core.Message[pb.%s_ValueView, TReference]{\n", getMessageName(functionName))
+		fmt.Printf("\t\tMessage: m.Message.(pb.%s_ValueView),\n", getMessageName(functionName))
 		fmt.Printf("\t\tOutgoingReferences: m.OutgoingReferences,\n")
 		fmt.Printf("\t}\n")
 		fmt.Printf("}\n")
@@ -321,7 +326,7 @@ func main() {
 				functionDefinition.getKeyType(functionName, true),
 				objectType.Type,
 			)
-			fmt.Printf("\tv, ok := e.Environment.GetObject(%s)\n", functionDefinition.keyToPatchedMessage())
+			fmt.Printf("\tv, ok := e.Environment.GetObject(%s)\n", functionDefinition.keyToPatchedMessage(functionName))
 			fmt.Printf("\tif !ok {\n")
 			fmt.Printf("\t\treturn nil, false\n")
 			fmt.Printf("\t}\n")
@@ -333,7 +338,7 @@ func main() {
 	for _, functionName := range slices.Sorted(maps.Keys(computerDefinition.Functions)) {
 		if computerDefinition.Functions[functionName].HasProgress {
 			fmt.Printf(
-				"func (e *typedEnvironment[TReference, TMetadata]) Report%sProgress(progress *pb.%s_Progress) {\n",
+				"func (e *typedEnvironment[TReference, TMetadata]) Report%sProgress(progress *pb.%s_ProgressBuilder) {\n",
 				functionName,
 				getMessageName(functionName),
 			)
@@ -342,23 +347,16 @@ func main() {
 		}
 	}
 
-	fmt.Printf("var isLookupKeyTypeNames map[string]struct{}\n")
-
-	fmt.Printf("func init() {\n")
-
-	fmt.Printf("\tisLookupKeys := []proto.Message{\n")
+	for _, functionName := range slices.Sorted(maps.Keys(computerDefinition.Functions)) {
+		fmt.Printf("var keyMessageName%s = (pb.%s_KeyView{}).MessageName()\n", functionName, getMessageName(functionName))
+	}
+	fmt.Printf("var isLookupKeyTypeNames = map[string]struct{}{\n")
 	for _, functionName := range slices.Sorted(maps.Keys(computerDefinition.Functions)) {
 		functionDefinition := computerDefinition.Functions[functionName]
 		if len(functionDefinition.DependsOn) == 0 || (functionDefinition.IsLookup != nil && *functionDefinition.IsLookup) {
-			fmt.Printf("\t\t&pb.%s_Key{},\n", getMessageName(functionName))
+			fmt.Printf("\tkeyMessageName%s: {},\n", functionName)
 		}
 	}
-	fmt.Printf("\t}\n")
-	fmt.Printf("\tisLookupKeyTypeNames = make(map[string]struct{}, len(isLookupKeys))\n")
-	fmt.Printf("\tfor _, m := range isLookupKeys {\n")
-	fmt.Printf("\t\tisLookupKeyTypeNames[string(m.ProtoReflect().Descriptor().FullName())] = struct{}{}\n")
-	fmt.Printf("\t}\n")
-
 	fmt.Printf("}\n")
 
 	fmt.Printf("type typedComputer[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {\n")
@@ -368,38 +366,34 @@ func main() {
 	fmt.Printf("\treturn &typedComputer[TReference, TMetadata]{base: base}\n")
 	fmt.Printf("}\n")
 
-	fmt.Printf("func (c *typedComputer[TReference, TMetadata]) ComputeValue(ctx context.Context, key model_core.Message[proto.Message, TReference], e evaluation.Environment[TReference, TMetadata]) (model_core.PatchedMessage[encoding.BinaryMarshaler, TMetadata], error) {\n")
+	fmt.Printf("func (c *typedComputer[TReference, TMetadata]) ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference], e evaluation.Environment[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, TMetadata], error) {\n")
 	fmt.Printf("\ttypedE := typedEnvironment[TReference, TMetadata]{Environment: e}\n")
-	fmt.Printf("\tswitch typedKey := key.Message.(type) {\n")
+	fmt.Printf("\tkeyTypeName := key.Message.GetFormat().GetProtoTypeName()\n")
+	fmt.Printf("\tswitch keyTypeName {\n")
 	for _, functionName := range slices.Sorted(maps.Keys(computerDefinition.Functions)) {
 		functionDefinition := computerDefinition.Functions[functionName]
-		fmt.Printf("\tcase *pb.%s_Key:\n", getMessageName(functionName))
+		fmt.Printf("\tcase keyMessageName%s:\n", functionName)
+		fmt.Printf("\t\tkeyView, err := model_format.NewProto[pb.%s_KeyView]().Unmarshal(key.Message.GetValue(), key.OutgoingReferences.GetDegree())\n", getMessageName(functionName))
+		fmt.Printf("\t\tif err != nil { return model_core.PatchedMessage[protorecord.BuiltPayload, TMetadata]{}, fmt.Errorf(\"failed to decode key %%s: %%w\", keyTypeName, err) }\n")
+		fmt.Printf("\t\ttypedKey := keyView\n")
 		fmt.Printf("\t\tm, err := c.base.Compute%sValue(ctx, %s, &typedE)\n", functionName, functionDefinition.typedKeyToArgument(functionName))
-		fmt.Printf("\t\treturn m.ToMarshaler(valueFormat%s), err\n", functionName)
+		fmt.Printf("\t\treturn model_core.NewPatchedMessage(m.Message.Build().BuiltPayload, m.Patcher), err\n")
 	}
 	fmt.Printf("\tdefault:\n")
-	fmt.Printf("\t\tpanic(\"unrecognized key type\")\n")
+	fmt.Printf("\t\treturn model_core.PatchedMessage[protorecord.BuiltPayload, TMetadata]{}, fmt.Errorf(\"unrecognized key type %%q\", keyTypeName)\n")
 	fmt.Printf("\t}\n")
 	fmt.Printf("}\n")
 
-	// Type names of keys of functions that yield objects. These are
-	// used by ComputeObject() to determine how values need to be
-	// unmarshaled.
+	fmt.Printf("func (c *typedComputer[TReference, TMetadata]) ComputeObject(keyFormat model_format.Format, value model_core.TopLevelMessage[[]byte, TReference]) (any, error) {\n")
+	fmt.Printf("\tswitch keyFormat.ProtoTypeName() {\n")
 	for _, functionName := range slices.Sorted(maps.Keys(computerDefinition.Functions)) {
 		if computerDefinition.Functions[functionName].ObjectType != nil {
-			fmt.Printf("var keyTypeName%s = string((*pb.%s_Key)(nil).ProtoReflect().Descriptor().FullName())\n", functionName, getMessageName(functionName))
-		}
-	}
-	fmt.Printf("func (c *typedComputer[TReference, TMetadata]) ComputeObject(keyFormat *model_format_pb.Format, value model_core.TopLevelMessage[[]byte, TReference]) (any, error) {\n")
-	fmt.Printf("\tswitch keyFormat.GetProtoTypeName() {\n")
-	for _, functionName := range slices.Sorted(maps.Keys(computerDefinition.Functions)) {
-		if computerDefinition.Functions[functionName].ObjectType != nil {
-			fmt.Printf("\tcase keyTypeName%s:\n", functionName)
-			fmt.Printf("\t\ttypedValue, err := valueFormat%s.Unmarshal(value.Message)\n", functionName)
+			fmt.Printf("\tcase keyMessageName%s:\n", functionName)
+			fmt.Printf("\t\ttypedValue, err := model_format.NewProto[pb.%s_ValueView]().Unmarshal(value.Message, value.OutgoingReferences.GetDegree())\n", getMessageName(functionName))
 			fmt.Printf("\t\tif err != nil {\n")
 			fmt.Printf("\t\t\treturn nil, err\n")
 			fmt.Printf("\t\t}\n")
-			fmt.Printf("\t\treturn c.base.Compute%sObject(model_core.Message[*pb.%s_Value, TReference]{Message: typedValue, OutgoingReferences: value.OutgoingReferences})\n", functionName, getMessageName(functionName))
+			fmt.Printf("\t\treturn c.base.Compute%sObject(model_core.Message[pb.%s_ValueView, TReference]{Message: typedValue, OutgoingReferences: value.OutgoingReferences})\n", functionName, getMessageName(functionName))
 		}
 	}
 	fmt.Printf("\tdefault:\n")
@@ -407,8 +401,8 @@ func main() {
 	fmt.Printf("\t}\n")
 	fmt.Printf("}\n")
 
-	fmt.Printf("func (typedComputer[TReference, TMetadata]) IsLookup(keyFormat *model_format_pb.Format) bool {\n")
-	fmt.Printf("\t_, ok := isLookupKeyTypeNames[keyFormat.GetProtoTypeName()]\n")
+	fmt.Printf("func (typedComputer[TReference, TMetadata]) IsLookup(keyFormat model_format.Format) bool {\n")
+	fmt.Printf("\t_, ok := isLookupKeyTypeNames[keyFormat.ProtoTypeName()]\n")
 	fmt.Printf("\treturn ok\n")
 	fmt.Printf("}\n")
 }

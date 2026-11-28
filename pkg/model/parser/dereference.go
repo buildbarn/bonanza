@@ -15,15 +15,14 @@ func Dereference[
 ](
 	ctx context.Context,
 	reader DecodingObjectReader[TReference, TValue],
-	m model_core.Message[*model_core_pb.DecodableReference, TReference],
+	m model_core.Message[model_core_pb.DecodableReferenceView, TReference],
 ) (TValue, error) {
 	reference, err := model_core.FlattenDecodableReference(m)
 	if err != nil {
 		var bad TValue
 		return bad, err
 	}
-	value, err := reader.ReadObject(ctx, reference)
-	return value, err
+	return reader.ReadObject(ctx, reference)
 }
 
 // MaybeDereference is identical to Dereference, except that it returns
@@ -34,9 +33,9 @@ func MaybeDereference[
 ](
 	ctx context.Context,
 	reader DecodingObjectReader[TReference, TValue],
-	m model_core.Message[*model_core_pb.DecodableReference, TReference],
+	m model_core.Message[model_core_pb.DecodableReferenceView, TReference],
 ) (TValue, error) {
-	if m.Message == nil {
+	if !m.Message.IsSet() {
 		var zero TValue
 		return zero, nil
 	}

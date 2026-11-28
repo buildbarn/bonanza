@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	encryptedaction_pb "bonanza.build/pkg/proto/encryptedaction"
 	model_initialsizeclass_pb "bonanza.build/pkg/proto/model/initialsizeclass"
@@ -17,11 +19,14 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/durationpb"
-	"google.golang.org/protobuf/types/known/emptypb"
-	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"go.uber.org/mock/gomock"
 )
+
+func statsFromBuilder(t *testing.T, b *model_initialsizeclass_pb.PreviousExecutionStatsBuilder) *initialsizeclass.PreviousExecutionStats {
+	t.Helper()
+	return initialsizeclass.NewPreviousExecutionStatsFromView(model_core.MustBuildView[model_initialsizeclass_pb.PreviousExecutionStatsView](b))
+}
 
 func TestFeedbackDrivenAnalyzer(t *testing.T) {
 	ctrl, ctx := gomock.WithContext(context.Background(), t)
@@ -66,14 +71,14 @@ func TestFeedbackDrivenAnalyzer(t *testing.T) {
 	}.Build()
 	exampleTagKeyHash, err := model_core.NewDecodable(
 		/* tagKeyHash = */ [...]byte{
-			0xda, 0x74, 0x5d, 0x8f, 0xe5, 0x7e, 0x2a, 0xf2,
-			0xaa, 0x31, 0x9b, 0xed, 0x5f, 0xcc, 0xc8, 0x4c,
-			0x26, 0x28, 0x6c, 0x18, 0x26, 0x5f, 0x76, 0xe3,
-			0xb9, 0x32, 0xf4, 0xc3, 0x28, 0xa6, 0x61, 0x29,
+			0xd9, 0xe1, 0x74, 0xa2, 0x3a, 0xbd, 0xd6, 0x22,
+			0x85, 0xb2, 0x5b, 0x89, 0x00, 0xdf, 0xd6, 0x58,
+			0xde, 0xc2, 0x12, 0xba, 0xb6, 0x1d, 0xb8, 0x96,
+			0xd5, 0x9b, 0x30, 0x39, 0x24, 0x9a, 0xdc, 0x98,
 		},
 		/* decodingParameters = */ []byte{
-			0xf0, 0xee, 0x2b, 0x23, 0xcd, 0x17, 0x5f, 0x33,
-			0x43, 0xf0, 0x4f, 0x1d,
+			0x2b, 0xad, 0x00, 0xb9, 0xe1, 0xcb, 0xd2, 0xdf,
+			0x4f, 0x2a, 0x01, 0x0d,
 		},
 	)
 	require.NoError(t, err)
@@ -85,7 +90,7 @@ func TestFeedbackDrivenAnalyzer(t *testing.T) {
 			Return(nil, status.Error(codes.Internal, "Network error"))
 
 		_, err := analyzer.Analyze(ctx, exampleAction)
-		testutil.RequireEqualStatus(t, status.Error(codes.Internal, "Failed to read previous execution stats for tag with key hash 2nRdj-V-KvKqMZvtX8zITCYobBgmX3bjuTL0wyimYSk.8O4rI80XXzND8E8d: Network error"), err)
+		testutil.RequireEqualStatus(t, status.Error(codes.Internal, "Failed to read previous execution stats for tag with key hash 2eF0ojq91iKFsluJAN_WWN7CErq2HbiW1ZswOSSa3Jg.K60AueHL0t9PKgEN: Network error"), err)
 	})
 
 	t.Run("InitialAbandoned", func(t *testing.T) {
@@ -98,8 +103,8 @@ func TestFeedbackDrivenAnalyzer(t *testing.T) {
 		// Return an empty stats message. The strategy
 		// calculator will most likely just return a uniform
 		// distribution. Let's pick the smallest size class.
-		stats := &model_initialsizeclass_pb.PreviousExecutionStats{}
-		handle.EXPECT().GetMutableProto().Return(stats).AnyTimes()
+		mutableStats := statsFromBuilder(t, &model_initialsizeclass_pb.PreviousExecutionStatsBuilder{})
+		handle.EXPECT().GetMutableProto().Return(mutableStats).AnyTimes()
 		strategyCalculator.EXPECT().GetStrategies(gomock.Not(gomock.Nil()), []uint32{1, 2, 4, 8}, 30*time.Minute).
 			Return([]initialsizeclass.Strategy{
 				{
@@ -126,9 +131,7 @@ func TestFeedbackDrivenAnalyzer(t *testing.T) {
 		handle.EXPECT().Release(false)
 
 		learner.Abandoned()
-		testutil.RequireEqualProto(t, model_initialsizeclass_pb.PreviousExecutionStats_builder{
-			SizeClasses: map[uint32]*model_initialsizeclass_pb.PerSizeClassStats{},
-		}.Build(), stats)
+		protorecordtest.RequireEqual(t, &model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}, mutableStats.Builder())
 	})
 
 	t.Run("InitialSuccess", func(t *testing.T) {
@@ -140,8 +143,8 @@ func TestFeedbackDrivenAnalyzer(t *testing.T) {
 
 		// Same as before: empty stats message. Now pick the
 		// second smallest size class.
-		stats := &model_initialsizeclass_pb.PreviousExecutionStats{}
-		handle.EXPECT().GetMutableProto().Return(stats).AnyTimes()
+		mutableStats := statsFromBuilder(t, &model_initialsizeclass_pb.PreviousExecutionStatsBuilder{})
+		handle.EXPECT().GetMutableProto().Return(mutableStats).AnyTimes()
 		strategyCalculator.EXPECT().GetStrategies(gomock.Not(gomock.Nil()), []uint32{1, 2, 4, 8}, 30*time.Minute).
 			Return([]initialsizeclass.Strategy{
 				{
@@ -170,15 +173,11 @@ func TestFeedbackDrivenAnalyzer(t *testing.T) {
 
 		_, _, _, learner2 := learner1.Succeeded(time.Minute, []uint32{1, 2, 4, 8})
 		require.Nil(t, learner2)
-		testutil.RequireEqualProto(t, model_initialsizeclass_pb.PreviousExecutionStats_builder{
-			SizeClasses: map[uint32]*model_initialsizeclass_pb.PerSizeClassStats{
-				2: model_initialsizeclass_pb.PerSizeClassStats_builder{
-					PreviousExecutions: []*model_initialsizeclass_pb.PreviousExecution{
-						model_initialsizeclass_pb.PreviousExecution_builder{Succeeded: &durationpb.Duration{Seconds: 60}}.Build(),
-					},
-				}.Build(),
-			},
-		}.Build(), stats)
+		protorecordtest.RequireEqual(t, (&model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}).
+			PutSizeClasses(2, (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
+				AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSucceeded((&wellknown.DurationBuilder{}).
+						SetSeconds(60).Build()).Build()).Build()), mutableStats.Builder())
 	})
 
 	t.Run("SuccessAfterFailure", func(t *testing.T) {
@@ -189,16 +188,13 @@ func TestFeedbackDrivenAnalyzer(t *testing.T) {
 		require.NoError(t, err)
 
 		// Let the action run on size class 1.
-		stats := model_initialsizeclass_pb.PreviousExecutionStats_builder{
-			SizeClasses: map[uint32]*model_initialsizeclass_pb.PerSizeClassStats{
-				8: model_initialsizeclass_pb.PerSizeClassStats_builder{
-					PreviousExecutions: []*model_initialsizeclass_pb.PreviousExecution{
-						model_initialsizeclass_pb.PreviousExecution_builder{Succeeded: &durationpb.Duration{Seconds: 10}}.Build(),
-					},
-				}.Build(),
-			},
-		}.Build()
-		handle.EXPECT().GetMutableProto().Return(stats).AnyTimes()
+		stats := (&model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}).
+			PutSizeClasses(8, (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
+				AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSucceeded((&wellknown.DurationBuilder{}).
+						SetSeconds(10).Build()).Build()).Build())
+		mutableStats := statsFromBuilder(t, stats)
+		handle.EXPECT().GetMutableProto().Return(mutableStats).AnyTimes()
 		strategyCalculator.EXPECT().GetStrategies(gomock.Not(gomock.Nil()), []uint32{1, 2, 4, 8}, 30*time.Minute).
 			Return([]initialsizeclass.Strategy{
 				{
@@ -235,21 +231,17 @@ func TestFeedbackDrivenAnalyzer(t *testing.T) {
 
 		_, _, _, learner3 := learner2.Succeeded(12*time.Second, []uint32{1, 2, 4, 8})
 		require.Nil(t, learner3)
-		testutil.RequireEqualProto(t, model_initialsizeclass_pb.PreviousExecutionStats_builder{
-			SizeClasses: map[uint32]*model_initialsizeclass_pb.PerSizeClassStats{
-				1: model_initialsizeclass_pb.PerSizeClassStats_builder{
-					PreviousExecutions: []*model_initialsizeclass_pb.PreviousExecution{
-						model_initialsizeclass_pb.PreviousExecution_builder{Failed: &emptypb.Empty{}}.Build(),
-					},
-				}.Build(),
-				8: model_initialsizeclass_pb.PerSizeClassStats_builder{
-					PreviousExecutions: []*model_initialsizeclass_pb.PreviousExecution{
-						model_initialsizeclass_pb.PreviousExecution_builder{Succeeded: &durationpb.Duration{Seconds: 10}}.Build(),
-						model_initialsizeclass_pb.PreviousExecution_builder{Succeeded: &durationpb.Duration{Seconds: 12}}.Build(),
-					},
-				}.Build(),
-			},
-		}.Build(), stats)
+		protorecordtest.RequireEqual(t, (&model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}).
+			PutSizeClasses(1, (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
+				AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).Build()).
+			PutSizeClasses(8, (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
+				AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSucceeded((&wellknown.DurationBuilder{}).
+						SetSeconds(10).Build()).Build()).
+				AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSucceeded((&wellknown.DurationBuilder{}).
+						SetSeconds(12).Build()).Build()).Build()), mutableStats.Builder())
 	})
 
 	t.Run("SkipSmallerAfterFailure", func(t *testing.T) {
@@ -263,17 +255,15 @@ func TestFeedbackDrivenAnalyzer(t *testing.T) {
 		// recently. We should always schedule these on the
 		// largest size class, so that we don't introduce
 		// unnecessary delays.
-		stats := model_initialsizeclass_pb.PreviousExecutionStats_builder{
-			SizeClasses: map[uint32]*model_initialsizeclass_pb.PerSizeClassStats{
-				8: model_initialsizeclass_pb.PerSizeClassStats_builder{
-					PreviousExecutions: []*model_initialsizeclass_pb.PreviousExecution{
-						model_initialsizeclass_pb.PreviousExecution_builder{Succeeded: &durationpb.Duration{Seconds: 10}}.Build(),
-					},
-				}.Build(),
-			},
-			LastSeenFailure: &timestamppb.Timestamp{Seconds: 1620218381},
-		}.Build()
-		handle.EXPECT().GetMutableProto().Return(stats).AnyTimes()
+		stats := (&model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}).
+			PutSizeClasses(8, (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
+				AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSucceeded((&wellknown.DurationBuilder{}).
+						SetSeconds(10).Build()).Build()).Build()).
+			SetLastSeenFailure((&wellknown.TimestampBuilder{}).
+				SetSeconds(1620218381).Build())
+		mutableStats := statsFromBuilder(t, stats)
+		handle.EXPECT().GetMutableProto().Return(mutableStats).AnyTimes()
 		clock.EXPECT().Now().Return(time.Unix(1620242374, 0))
 
 		sizeClassIndex, expectedDuration, timeout, learner := selector.Select([]uint32{1, 2, 4, 8})
@@ -285,16 +275,13 @@ func TestFeedbackDrivenAnalyzer(t *testing.T) {
 		handle.EXPECT().Release(false)
 
 		learner.Abandoned()
-		testutil.RequireEqualProto(t, model_initialsizeclass_pb.PreviousExecutionStats_builder{
-			SizeClasses: map[uint32]*model_initialsizeclass_pb.PerSizeClassStats{
-				8: model_initialsizeclass_pb.PerSizeClassStats_builder{
-					PreviousExecutions: []*model_initialsizeclass_pb.PreviousExecution{
-						model_initialsizeclass_pb.PreviousExecution_builder{Succeeded: &durationpb.Duration{Seconds: 10}}.Build(),
-					},
-				}.Build(),
-			},
-			LastSeenFailure: &timestamppb.Timestamp{Seconds: 1620218381},
-		}.Build(), stats)
+		protorecordtest.RequireEqual(t, (&model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}).
+			PutSizeClasses(8, (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
+				AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSucceeded((&wellknown.DurationBuilder{}).
+						SetSeconds(10).Build()).Build()).Build()).
+			SetLastSeenFailure((&wellknown.TimestampBuilder{}).
+				SetSeconds(1620218381).Build()), mutableStats.Builder())
 	})
 
 	t.Run("BackgroundRun", func(t *testing.T) {
@@ -310,8 +297,8 @@ func TestFeedbackDrivenAnalyzer(t *testing.T) {
 		// the smallest size class. If both succeed, we have
 		// more freedom when scheduling this action the next
 		// time.
-		stats := &model_initialsizeclass_pb.PreviousExecutionStats{}
-		handle.EXPECT().GetMutableProto().Return(stats).AnyTimes()
+		mutableStats := statsFromBuilder(t, &model_initialsizeclass_pb.PreviousExecutionStatsBuilder{})
+		handle.EXPECT().GetMutableProto().Return(mutableStats).AnyTimes()
 		strategyCalculator.EXPECT().GetStrategies(gomock.Not(gomock.Nil()), []uint32{1, 2, 4, 8}, 30*time.Minute).
 			Return([]initialsizeclass.Strategy{
 				{
@@ -335,16 +322,12 @@ func TestFeedbackDrivenAnalyzer(t *testing.T) {
 		// size class, we should see a request to recompute the
 		// execution timeout.
 		strategyCalculator.EXPECT().GetBackgroundExecutionTimeout(gomock.Not(gomock.Nil()), []uint32{1, 2, 4, 8}, 0, 30*time.Minute).DoAndReturn(
-			func(perSizeClassStatsMap map[uint32]*model_initialsizeclass_pb.PerSizeClassStats, sizeClasses []uint32, sizeClassIndex int, originalTimeout time.Duration) time.Duration {
-				testutil.RequireEqualProto(t, model_initialsizeclass_pb.PreviousExecutionStats_builder{
-					SizeClasses: map[uint32]*model_initialsizeclass_pb.PerSizeClassStats{
-						8: model_initialsizeclass_pb.PerSizeClassStats_builder{
-							PreviousExecutions: []*model_initialsizeclass_pb.PreviousExecution{
-								model_initialsizeclass_pb.PreviousExecution_builder{Succeeded: &durationpb.Duration{Seconds: 42}}.Build(),
-							},
-						}.Build(),
-					},
-				}.Build(), stats)
+			func(perSizeClassStatsMap map[uint32]*initialsizeclass.PerSizeClassStats, sizeClasses []uint32, sizeClassIndex int, originalTimeout time.Duration) time.Duration {
+				protorecordtest.RequireEqual(t, (&model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}).
+					PutSizeClasses(8, (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
+						AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+							SetSucceeded((&wellknown.DurationBuilder{}).
+								SetSeconds(42).Build()).Build()).Build()), mutableStats.Builder())
 				return 80 * time.Second
 			},
 		)
@@ -361,20 +344,15 @@ func TestFeedbackDrivenAnalyzer(t *testing.T) {
 
 		_, _, _, learner3 := learner2.Succeeded(72*time.Second, []uint32{1, 2, 4, 8})
 		require.Nil(t, learner3)
-		testutil.RequireEqualProto(t, model_initialsizeclass_pb.PreviousExecutionStats_builder{
-			SizeClasses: map[uint32]*model_initialsizeclass_pb.PerSizeClassStats{
-				1: model_initialsizeclass_pb.PerSizeClassStats_builder{
-					PreviousExecutions: []*model_initialsizeclass_pb.PreviousExecution{
-						model_initialsizeclass_pb.PreviousExecution_builder{Succeeded: &durationpb.Duration{Seconds: 72}}.Build(),
-					},
-				}.Build(),
-				8: model_initialsizeclass_pb.PerSizeClassStats_builder{
-					PreviousExecutions: []*model_initialsizeclass_pb.PreviousExecution{
-						model_initialsizeclass_pb.PreviousExecution_builder{Succeeded: &durationpb.Duration{Seconds: 42}}.Build(),
-					},
-				}.Build(),
-			},
-		}.Build(), stats)
+		protorecordtest.RequireEqual(t, (&model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}).
+			PutSizeClasses(1, (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
+				AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSucceeded((&wellknown.DurationBuilder{}).
+						SetSeconds(72).Build()).Build()).Build()).
+			PutSizeClasses(8, (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
+				AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSucceeded((&wellknown.DurationBuilder{}).
+						SetSeconds(42).Build()).Build()).Build()), mutableStats.Builder())
 	})
 
 	// TODO: Are there more test cases we want to cover?

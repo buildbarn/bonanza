@@ -9,13 +9,12 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 )
 
-func (baseComputer[TReference, TMetadata]) ComputeSuccessfulActionResultValue(ctx context.Context, key model_core.Message[*model_analysis_pb.SuccessfulActionResult_Key, TReference], e SuccessfulActionResultEnvironment[TReference, TMetadata]) (PatchedSuccessfulActionResultValue[TMetadata], error) {
+func (baseComputer[TReference, TMetadata]) ComputeSuccessfulActionResultValue(ctx context.Context, key model_core.Message[model_analysis_pb.SuccessfulActionResult_KeyView, TReference], e SuccessfulActionResultEnvironment[TReference, TMetadata]) (PatchedSuccessfulActionResultValue[TMetadata], error) {
 	patchedExecuteRequest := model_core.Patch(e, model_core.Nested(key, key.Message.GetExecuteRequest()))
 	actionResult := e.GetActionResultValue(
 		model_core.NewPatchedMessage(
-			model_analysis_pb.ActionResult_Key_builder{
-				ExecuteRequest: patchedExecuteRequest.Message,
-			}.Build(),
+			(&model_analysis_pb.ActionResult_KeyBuilder{}).
+				SetExecuteRequest(patchedExecuteRequest.Message),
 			patchedExecuteRequest.Patcher,
 		),
 	)
@@ -29,9 +28,7 @@ func (baseComputer[TReference, TMetadata]) ComputeSuccessfulActionResultValue(ct
 
 	patchedOutputsReference := model_core.Patch(e, model_core.Nested(actionResult, actionResult.Message.GetOutputsReference()))
 	return model_core.NewPatchedMessage(
-		model_analysis_pb.SuccessfulActionResult_Value_builder{
-			OutputsReference: patchedOutputsReference.Message,
-		}.Build(),
+		(&model_analysis_pb.SuccessfulActionResult_ValueBuilder{}).SetOutputsReference(patchedOutputsReference.Message),
 		patchedOutputsReference.Patcher,
 	), nil
 }

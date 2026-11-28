@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -11,25 +12,25 @@ import (
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/protobuf/proto"
 )
 
 func TestAllListLeafElements(t *testing.T) {
-	strValue := func(s string) *model_starlark_pb.Value {
+	strValue := func(s string) *model_starlark_pb.ValueBuilder {
 		return newStringValue(s)
 	}
-	rootList := model_core.NewSimpleMessage[object.LocalReference]([]*model_starlark_pb.List_Element{
-		model_starlark_pb.List_Element_builder{Leaf: proto.ValueOrDefault(strValue("a"))}.Build(),
-		model_starlark_pb.List_Element_builder{Leaf: proto.ValueOrDefault(strValue("b"))}.Build(),
+	rootList := model_core.NewSimpleMessage[object.LocalReference](listElementsToViews([]*model_starlark_pb.List_ElementBuilder{
+		(&model_starlark_pb.List_ElementBuilder{}).
+			SetLeaf(strValue("a").Build()),
+		(&model_starlark_pb.List_ElementBuilder{}).
+			SetLeaf(strValue("b").Build()),
 		{},
-	})
+	}))
 
-	for name, allElements := range map[string]func(errOut *error) func(yield func(model_core.Message[*model_starlark_pb.Value, object.LocalReference]) bool){
-		"AllListLeafElements": func(errOut *error) func(yield func(model_core.Message[*model_starlark_pb.Value, object.LocalReference]) bool) {
+	for name, allElements := range map[string]func(errOut *error) func(yield func(model_core.Message[model_starlark_pb.ValueView, object.LocalReference]) bool){
+		"AllListLeafElements": func(errOut *error) func(yield func(model_core.Message[model_starlark_pb.ValueView, object.LocalReference]) bool) {
 			return model_starlark.AllListLeafElements(t.Context(), nil, rootList, errOut)
 		},
-		"AllListLeafElementsSkippingDuplicateParents": func(errOut *error) func(yield func(model_core.Message[*model_starlark_pb.Value, object.LocalReference]) bool) {
+		"AllListLeafElementsSkippingDuplicateParents": func(errOut *error) func(yield func(model_core.Message[model_starlark_pb.ValueView, object.LocalReference]) bool) {
 			return model_starlark.AllListLeafElementsSkippingDuplicateParents(t.Context(), nil, rootList, map[model_core.Decodable[object.LocalReference]]struct{}{}, errOut)
 		},
 	} {
@@ -64,22 +65,27 @@ func TestAllListLeafElements(t *testing.T) {
 
 // newStringValue creates a Value message containing a string that is
 // stored inline.
-func newStringValue(s string) *model_starlark_pb.Value {
-	contents := &model_filesystem_pb.MaybeInlineFileContents{}
+func newStringValue(s string) *model_starlark_pb.ValueBuilder {
+	contents := &model_filesystem_pb.MaybeInlineFileContentsBuilder{}
 	if s != "" {
 		contents.SetContentsInline([]byte(s))
 	}
-	return model_starlark_pb.Value_builder{
-		Str: proto.ValueOrDefault(contents),
-	}.Build()
+	return (&model_starlark_pb.ValueBuilder{}).
+		SetStr(contents.Build())
 }
 
 // mustGetString returns the contents of a Value message containing a
 // string that is stored inline.
-func mustGetString(value *model_starlark_pb.Value) string {
+func mustGetString(value model_starlark_pb.ValueView) string {
 	s, ok, err := model_starlark.GetString[object.LocalReference](context.Background(), nil, model_core.NewSimpleMessage[object.LocalReference](value), 1<<20)
 	if err != nil || !ok {
 		panic("value is not a string")
 	}
 	return s
+}
+
+// listElementsToViews converts a list of List.Element messages to
+// views, so that they can be provided to functions that iterate lists.
+func listElementsToViews(elements []*model_starlark_pb.List_ElementBuilder) protorecord.Repeated[model_starlark_pb.List_ElementView] {
+	return model_core.MustBuildRepeated[model_starlark_pb.List_ElementView](elements...)
 }
