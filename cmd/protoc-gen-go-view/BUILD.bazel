@@ -1,0 +1,104 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+load("@rules_go//proto:compiler.bzl", "go_proto_compiler")
+
+# Packages containing messages that are stored in the record layout,
+# for which views and builders are generated next to the messages.
+PACKAGES = [
+    "package=bonanza.build/pkg/proto/encoding/protorecord/testmessages",
+    "package=bonanza.build/pkg/proto/model/",
+    "package=bonanza.build/pkg/proto/storage/object",
+]
+
+go_proto_compiler(
+    name = "go_view",
+    options = PACKAGES,
+    plugin = ":protoc-gen-go-view",
+    suffixes = [
+        "_reflection.pb.go",
+        "_view.pb.go",
+    ],
+    valid_archive = False,
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/reflection",
+        "//pkg/encoding/protorecord/wellknown",
+        "@org_golang_google_protobuf//proto",
+    ],
+)
+
+go_proto_compiler(
+    name = "go_view_only",
+    options = ["omit_regular_messages=true"] + PACKAGES,
+    plugin = ":protoc-gen-go-view",
+    suffixes = [
+        "_reflection.pb.go",
+        "_view.pb.go",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/reflection",
+        "//pkg/encoding/protorecord/wellknown",
+    ],
+)
+
+# Variant of go_view that only generates views, without descriptors of
+# files. This is used for the schema of descriptors, as package
+# protorecord/reflection, which reads descriptors, depends on it.
+go_proto_compiler(
+    name = "go_view_no_reflection",
+    options = [
+        "omit_reflection=true",
+        "omit_regular_messages=true",
+        "package=bonanza.build/pkg/proto/encoding/protorecord/descriptor",
+    ],
+    plugin = ":protoc-gen-go-view",
+    suffix = "_view.pb.go",
+    visibility = ["//visibility:public"],
+    deps = ["//pkg/encoding/protorecord"],
+)
+
+# Variant of go_view for libraries that only contain views of messages
+# declared in other packages (see externalPackages in package codegen).
+go_proto_compiler(
+    name = "go_view_standalone",
+    plugin = ":protoc-gen-go-view",
+    suffixes = [
+        "_reflection.pb.go",
+        "_view.pb.go",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/reflection",
+        "@org_golang_google_protobuf//proto",
+    ],
+)
+
+go_library(
+    name = "protoc-gen-go-view_lib",
+    srcs = [
+        "descriptor.go",
+        "main.go",
+        "record.go",
+    ],
+    importpath = "bonanza.build/cmd/protoc-gen-go-view",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/codegen",
+        "@org_golang_google_protobuf//compiler/protogen",
+        "@org_golang_google_protobuf//proto",
+        "@org_golang_google_protobuf//reflect/protoreflect",
+        "@org_golang_google_protobuf//reflect/protoregistry",
+        "@org_golang_google_protobuf//types/descriptorpb",
+        "@org_golang_google_protobuf//types/dynamicpb",
+    ],
+)
+
+go_binary(
+    name = "protoc-gen-go-view",
+    embed = [":protoc-gen-go-view_lib"],
+    visibility = ["//visibility:public"],
+)

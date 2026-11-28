@@ -1,0 +1,134 @@
+edition = "2024";
+
+// Schema of the descriptors of .proto files that are emitted by
+// protoc-gen-go-view, and accessed through reflection.FileDescriptor.
+// Descriptors are stored in the record layout, and only contain the
+// information that is needed to decode and display messages, and to
+// look up messages by name.
+//
+// Only views are generated for these messages. The descriptor of this
+// file itself is not generated, as package
+// bonanza.build/pkg/encoding/protorecord/reflection, which reads
+// descriptors, depends on these views.
+package bonanza.encoding.protorecord.descriptor;
+
+option features.field_presence = IMPLICIT;
+option go_package = "bonanza.build/pkg/proto/encoding/protorecord/descriptor";
+
+// Descriptor of a .proto file.
+//
+// Messages and enums are stored in flat lists, in which they are
+// identified by index. Nested messages and enums are listed as well.
+message FileRecord {
+  // All messages declared in the file, including nested messages and
+  // entries of maps, in depth-first declaration order.
+  repeated MessageRecord messages = 1;
+
+  // All enums declared in the file, including nested enums.
+  repeated EnumRecord enums = 2;
+}
+
+// Descriptor of a message.
+message MessageRecord {
+  // The fully qualified name of the message. Omitted for entries of
+  // maps.
+  string full_name = 1;
+
+  // The fields of the message, in declaration order.
+  repeated FieldRecord fields = 2;
+
+  // Whether the message is the entry of a map field.
+  bool is_map_entry = 3;
+
+  // Values of custom options set on the message.
+  repeated OptionRecord options = 4;
+
+  // Whether the message has option bonanza.encoding.protorecord.link set,
+  // meaning that it is stored as a 4-byte index, as opposed to a
+  // record.
+  bool is_link = 5;
+
+  // Whether the message has option bonanza.encoding.protorecord.link_set set,
+  // meaning that it is stored as zero or more 4-byte indices, as
+  // opposed to a record.
+  bool is_link_set = 6;
+}
+
+// Descriptor of a field of a message.
+message FieldRecord {
+  // The type of the values of a field.
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    BOOL = 1;
+    INT32 = 2;
+    SINT32 = 3;
+    INT64 = 4;
+    SINT64 = 5;
+    UINT32 = 6;
+    UINT64 = 7;
+    FIXED32 = 8;
+    SFIXED32 = 9;
+    FIXED64 = 10;
+    SFIXED64 = 11;
+    FLOAT = 12;
+    DOUBLE = 13;
+    STRING = 14;
+    BYTES = 15;
+    ENUM = 16;
+    MESSAGE = 17;
+  }
+
+  // The name of the field, as it is used when the message is
+  // converted to JSON. The name of the field as it is declared in the
+  // .proto file is not stored.
+  string json_name = 1;
+
+  // The number of the field.
+  uint32 number = 2;
+
+  // The type of the values of the field.
+  Kind kind = 3;
+
+  // Bitmask of properties of the field: bit 0 indicates that the field
+  // is repeated (which is also the case for maps), while bit 1
+  // indicates that option debug_redact is set.
+  uint32 flags = 4;
+
+  // If the field holds messages or enum values, the file declaring
+  // their type. Zero refers to the file itself, while other values
+  // refer to the dependency of the file at that index minus one.
+  uint32 type_file = 5;
+
+  // If the field holds messages or enum values, the index of their
+  // type in the list of messages or enums of the file referenced by
+  // type_file.
+  uint32 type_index = 6;
+
+  // Values of custom options set on the field.
+  repeated OptionRecord options = 7;
+}
+
+// Descriptor of an enum.
+message EnumRecord {
+  // The values of the enum, in declaration order.
+  repeated EnumValueRecord values = 1;
+}
+
+// Descriptor of a value of an enum.
+message EnumValueRecord {
+  // The name of the enum value.
+  string name = 1;
+
+  // The number of the enum value.
+  int32 number = 2;
+}
+
+// Value of a custom option set on a message or field.
+message OptionRecord {
+  // The full name of the extension declaring the option.
+  string name = 1;
+
+  // The value of the option, being a message stored in the record
+  // layout.
+  bytes value = 2;
+}

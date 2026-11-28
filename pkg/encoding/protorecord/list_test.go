@@ -1,0 +1,98 @@
+package protorecord_test
+
+import (
+	"bytes"
+	"testing"
+
+	"bonanza.build/pkg/encoding/protorecord"
+
+	"github.com/stretchr/testify/require"
+)
+
+func appendTestList(dst []byte, elements ...[]byte) []byte {
+	sizes := make([]int, 0, len(elements))
+	for _, element := range elements {
+		sizes = append(sizes, len(element))
+	}
+	return protorecord.AppendList(dst, sizes, protorecord.NoLinks, func(dst []byte, i int) []byte {
+		return append(dst, elements[i]...)
+	})
+}
+
+func TestList(t *testing.T) {
+	t.Run("Empty", func(t *testing.T) {
+		require.Empty(t, appendTestList(nil))
+		require.Equal(t, 0, protorecord.ComputeListSizeBytes(0, 0))
+
+		elements, err := protorecord.ListElements(nil)
+		require.NoError(t, err)
+		require.Empty(t, elements)
+	})
+
+	t.Run("Example", func(t *testing.T) {
+		// The worked example from the design document: elements
+		// of 5, 0 and 12 bytes are stored with k = 2, followed
+		// by the sizes 5 and 5 (the start offsets of the second
+		// and third element). All integers are shifted left by
+		// one bit, as the lowest bit flags links.
+		a := bytes.Repeat([]byte{'a'}, 5)
+		c := bytes.Repeat([]byte{'c'}, 12)
+		data := appendTestList(nil, a, nil, c)
+		require.Equal(t, append([]byte{0x04, 0x0a, 0x0a}, append(append([]byte(nil), a...), c...)...), data)
+		require.Equal(t, 20, protorecord.ComputeListSizeBytes(3, 17))
+
+		elements, err := protorecord.ListElements(data)
+		require.NoError(t, err)
+		require.Equal(t, [][]byte{a, {}, c}, elements)
+	})
+
+	t.Run("SingleElement", func(t *testing.T) {
+		// A list containing a single element is only prefixed
+		// with k = 0.
+		data := appendTestList(nil, []byte("hello"))
+		require.Equal(t, []byte("\x00hello"), data)
+	})
+
+	t.Run("Width", func(t *testing.T) {
+		require.Equal(t, 1, protorecord.ListWidthBytes(1))
+		require.Equal(t, 1, protorecord.ListWidthBytes(127))
+		require.Equal(t, 2, protorecord.ListWidthBytes(128))
+		require.Equal(t, 2, protorecord.ListWidthBytes(32767))
+		require.Equal(t, 3, protorecord.ListWidthBytes(32768))
+		require.Equal(t, 3, protorecord.ListWidthBytes(1<<21))
+
+		// Lists close to the boundary between widths. The width
+		// that is used must always be the one a decoder infers
+		// from the total size.
+		for payloadsSizeBytes := 80; payloadsSizeBytes < 180; payloadsSizeBytes++ {
+			for elementsCount := 1; elementsCount <= 40; elementsCount++ {
+				elements := make([][]byte, elementsCount)
+				elements[0] = make([]byte, payloadsSizeBytes)
+				data := appendTestList(nil, elements...)
+				require.Len(t, data, protorecord.ComputeListSizeBytes(elementsCount, payloadsSizeBytes))
+				require.Len(t, data, elementsCount*protorecord.ListWidthBytes(len(data))+payloadsSizeBytes)
+
+				parsed, err := protorecord.ListElements(data)
+				require.NoError(t, err)
+				require.Len(t, parsed, elementsCount)
+				require.Len(t, parsed[0], payloadsSizeBytes)
+			}
+		}
+	})
+
+	t.Run("Invalid", func(t *testing.T) {
+		for name, data := range map[string][]byte{
+			// k = 3 requires at least 4 bytes of header.
+			"TooManySizes": {0x06, 0x00, 0x00},
+			// The third element starts before the second.
+			"Decreasing": {0x04, 0x04, 0x02, 'a', 'b'},
+			// The second element starts beyond the payloads.
+			"OutOfBounds": {0x02, 0x06, 'a', 'b'},
+		} {
+			t.Run(name, func(t *testing.T) {
+				_, err := protorecord.ListElements(data)
+				require.Error(t, err)
+			})
+		}
+	})
+}

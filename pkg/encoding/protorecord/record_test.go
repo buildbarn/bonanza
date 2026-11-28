@@ -1,0 +1,224 @@
+package protorecord_test
+
+import (
+	"bytes"
+	"math/rand/v2"
+	"testing"
+
+	"bonanza.build/pkg/encoding/protorecord"
+
+	"github.com/stretchr/testify/require"
+)
+
+type testField struct {
+	payload []byte
+	kind    protorecord.LinkKind
+}
+
+// appendTestRecord appends a record containing a set of fields, keyed
+// by field number.
+func appendTestRecord(dst []byte, fields map[protorecord.Number]testField) []byte {
+	var mask uint64
+	var nums []protorecord.Number
+	for num := protorecord.Number(1); num <= protorecord.MaximumRecordFieldNumber; num++ {
+		if _, ok := fields[num]; ok {
+			mask |= protorecord.RecordFieldBit(num)
+			nums = append(nums, num)
+		}
+	}
+	sizes := make([]int, 0, len(nums))
+	kinds := make([]protorecord.LinkKind, 0, len(nums))
+	for _, num := range nums {
+		sizes = append(sizes, len(fields[num].payload))
+		kinds = append(kinds, fields[num].kind)
+	}
+	return protorecord.AppendRecord(dst, mask, sizes, kinds, func(dst []byte, i int) []byte {
+		return append(dst, fields[nums[i]].payload...)
+	})
+}
+
+func TestRecord(t *testing.T) {
+	t.Run("Empty", func(t *testing.T) {
+		require.Empty(t, appendTestRecord(nil, nil))
+		require.Equal(t, 0, protorecord.ComputeRecordSizeBytes(0, 0))
+
+		_, err := protorecord.ParseRecord(nil)
+		require.NoError(t, err)
+		_, ok := protorecord.GetRecordField(nil, 1)
+		require.False(t, ok)
+	})
+
+	t.Run("SingleField", func(t *testing.T) {
+		// A record with a single field carries no sizes: it is
+		// only prefixed with its presence mask. Field 3 is
+		// stored in bit 4, as bits 0 and 1 hold a link kind.
+		data := appendTestRecord(nil, map[protorecord.Number]testField{3: {payload: []byte("abc")}})
+		require.Equal(t, []byte{0x10, 'a', 'b', 'c'}, data)
+
+		payload, ok := protorecord.GetRecordField(data, 3)
+		require.True(t, ok)
+		require.Equal(t, []byte("abc"), payload)
+		_, ok = protorecord.GetRecordField(data, 2)
+		require.False(t, ok)
+		require.False(t, protorecord.RecordHasLinks(data))
+	})
+
+	t.Run("PresentButEmpty", func(t *testing.T) {
+		// A field that is present with an empty payload must
+		// be distinguishable from an absent field.
+		data := appendTestRecord(nil, map[protorecord.Number]testField{1: {payload: []byte{}}, 2: {payload: []byte("x")}})
+		require.Equal(t, []byte{0x0c, 0x00, 'x'}, data)
+
+		payload, ok := protorecord.GetRecordField(data, 1)
+		require.True(t, ok)
+		require.NotNil(t, payload)
+		require.Empty(t, payload)
+	})
+
+	t.Run("LinkKinds", func(t *testing.T) {
+		// The kind of the first field is stored in the presence
+		// mask, and the kinds of the other fields are stored in
+		// the lowest two bits of their sizes.
+		data := appendTestRecord(nil, map[protorecord.Number]testField{
+			1: {payload: []byte{0x01, 0x00, 0x00, 0x00}, kind: protorecord.LinkKindSingle},
+			2: {payload: []byte("x")},
+			3: {payload: protorecord.AppendPackedLinks(nil, []uint32{2, 3}), kind: protorecord.LinkKindPacked},
+		})
+		require.Equal(t, []byte{
+			0x1d, 0x10, 0x17,
+			0x01, 0x00, 0x00, 0x00,
+			'x',
+			0x03, 0x02, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00,
+		}, data)
+		require.True(t, protorecord.RecordHasLinks(data))
+
+		r, err := protorecord.ParseRecord(data)
+		require.NoError(t, err)
+		var kinds []protorecord.LinkKind
+		for _, field := range r.Fields() {
+			kinds = append(kinds, field.LinkKind)
+		}
+		require.Equal(t, []protorecord.LinkKind{protorecord.LinkKindSingle, protorecord.LinkKindNone, protorecord.LinkKindPacked}, kinds)
+
+		// Links can be located without a schema.
+		require.Equal(t, []protorecord.LinkSlot{
+			{Offset: 3, Index: 1},
+			{Offset: 9, Index: 2},
+			{Offset: 13, Index: 3},
+		}, protorecord.AppendRecordLinkSlots(nil, data, 0))
+		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, 0, protorecord.UnknownLinkTableSize))
+	})
+
+	t.Run("Which", func(t *testing.T) {
+		data := appendTestRecord(nil, map[protorecord.Number]testField{2: {}, 30: {payload: []byte("macro")}})
+		members := protorecord.RecordFieldMask(29, 30)
+		require.Equal(t, protorecord.Number(30), protorecord.WhichRecordField(data, members))
+		require.Equal(t, protorecord.Number(0), protorecord.WhichRecordField(data, protorecord.RecordFieldBit(3)))
+
+		r, err := protorecord.ParseRecord(data)
+		require.NoError(t, err)
+		require.NoError(t, r.CheckOneof(members))
+		require.Error(t, r.CheckOneof(protorecord.RecordFieldMask(2, 30)))
+	})
+
+	t.Run("RoundTrip", func(t *testing.T) {
+		// Random records, including ones with payloads large
+		// enough to require wider sizes.
+		random := rand.New(rand.NewPCG(1, 2))
+		for range 1000 {
+			fields := map[protorecord.Number]testField{}
+			for num := protorecord.Number(1); num <= protorecord.MaximumRecordFieldNumber; num++ {
+				if random.IntN(8) == 0 {
+					fields[num] = testField{
+						payload: bytes.Repeat([]byte{byte(num)}, random.IntN(1<<random.IntN(17))),
+						kind:    protorecord.LinkKind(random.IntN(4)),
+					}
+				}
+			}
+			data := appendTestRecord(nil, fields)
+
+			r, err := protorecord.ParseRecord(data)
+			require.NoError(t, err)
+			seen := 0
+			for num, field := range r.Fields() {
+				require.Equal(t, fields[num].payload, field.Payload)
+				require.Equal(t, fields[num].kind, field.LinkKind)
+				seen++
+			}
+			require.Equal(t, len(fields), seen)
+			for num := protorecord.Number(1); num <= protorecord.MaximumRecordFieldNumber; num++ {
+				payload, ok := protorecord.GetRecordField(data, num)
+				expected, expectedOK := fields[num]
+				require.Equal(t, expectedOK, ok)
+				require.Equal(t, expected.payload, payload)
+			}
+		}
+	})
+
+	t.Run("Invalid", func(t *testing.T) {
+		for name, data := range map[string][]byte{
+			"MaskZero":         {0x00},
+			"MaskNotMinimal":   {0x84, 0x00, 'x'},
+			"MaskTruncated":    {0x84},
+			"MaskTooLarge":     {0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x02},
+			"KindWithoutField": {0x01},
+			// Fields 1 and 2 are present, but the header
+			// lacks room for the size of the second field.
+			"TooFewBytesForSizes": {0x0c},
+			"Decreasing":          {0x1c, 0x08, 0x04, 'a', 'b'},
+			"OutOfBounds":         {0x0c, 0x0c, 'a', 'b'},
+		} {
+			t.Run(name, func(t *testing.T) {
+				_, err := protorecord.ParseRecord(data)
+				require.Error(t, err)
+			})
+		}
+	})
+}
+
+func TestLinks(t *testing.T) {
+	link := func(index byte) []byte {
+		return []byte{index, 0x00, 0x00, 0x00}
+	}
+	// A record containing a link, used as an element of a list.
+	element := appendTestRecord(nil, map[protorecord.Number]testField{
+		1: {payload: []byte("name")},
+		2: {payload: link(2), kind: protorecord.LinkKindSingle},
+	})
+	elementWithoutLinks := appendTestRecord(nil, map[protorecord.Number]testField{
+		1: {payload: []byte("abc")},
+	})
+	elements := [][]byte{element, link(3), elementWithoutLinks}
+	list := protorecord.AppendList(
+		nil,
+		[]int{len(element), 4, len(elementWithoutLinks)},
+		func(i int) bool { return i < 2 },
+		func(dst []byte, i int) []byte { return append(dst, elements[i]...) },
+	)
+	data := appendTestRecord(nil, map[protorecord.Number]testField{
+		1: {payload: link(1), kind: protorecord.LinkKindSingle},
+		// An unknown field holding a list.
+		7: {payload: list, kind: protorecord.LinkKindList},
+	})
+
+	t.Run("Walk", func(t *testing.T) {
+		slots := protorecord.AppendRecordLinkSlots(nil, data, 0)
+		var indices []uint32
+		for _, slot := range slots {
+			require.Equal(t, []byte{byte(slot.Index), 0x00, 0x00, 0x00}, data[slot.Offset:slot.Offset+4])
+			indices = append(indices, slot.Index)
+		}
+		require.Equal(t, []uint32{1, 2, 3}, indices)
+	})
+
+	t.Run("Validate", func(t *testing.T) {
+		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, 0, protorecord.UnknownLinkTableSize))
+		// Indices are zero-based, meaning an object containing
+		// index 3 needs to have a degree of at least 4.
+		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, 0, 4))
+		require.ErrorContains(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, 0, 3), "link index 3 is out of range, as the link table only has 3 entries")
+		require.NoError(t, protorecord.ValidateLinksOfKind(link(0), protorecord.LinkKindSingle, 0, protorecord.UnknownLinkTableSize))
+		// Payloads smaller than a link cannot contain any.
+		require.Error(t, protorecord.ValidateLinksOfKind([]byte{0x01, 0x02}, protorecord.LinkKindSingle, 0, protorecord.UnknownLinkTableSize))
+	})
+}

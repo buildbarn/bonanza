@@ -1,0 +1,36 @@
+load("@protobuf//bazel:proto_library.bzl", "proto_library")
+load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//proto:def.bzl", "go_proto_library")
+
+# gazelle:go_proto_compilers @rules_go//proto:go_proto,//cmd/protoc-gen-go-view:go_view,//cmd/protoc-gen-go-builder:go_builder
+
+proto_library(
+    name = "testmessages_proto",
+    srcs = ["testmessages.proto"],
+    import_prefix = "bonanza.build",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/proto/encoding/protorecord:protorecord_proto",
+        "@protobuf//:descriptor_proto",
+    ],
+)
+
+go_proto_library(
+    name = "testmessages_go_proto",
+    compilers = [
+        "@rules_go//proto:go_proto",
+        "//cmd/protoc-gen-go-view:go_view",
+        "//cmd/protoc-gen-go-builder:go_builder",
+    ],
+    importpath = "bonanza.build/pkg/proto/encoding/protorecord/testmessages",
+    proto = ":testmessages_proto",
+    visibility = ["//visibility:public"],
+    deps = ["//pkg/proto/encoding/protorecord"],
+)
+
+go_library(
+    name = "testmessages",
+    embed = [":testmessages_go_proto"],
+    importpath = "bonanza.build/pkg/proto/encoding/protorecord/testmessages",
+    visibility = ["//visibility:public"],
+)

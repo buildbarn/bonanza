@@ -1,0 +1,304 @@
+package codegen
+
+import (
+	"fmt"
+
+	"bonanza.build/pkg/encoding/protorecord"
+
+	"google.golang.org/protobuf/reflect/protoreflect"
+)
+
+// Descriptors of .proto files are stored as records, using the schema
+// declared in pkg/proto/encoding/protorecord/descriptor/descriptor.proto. They
+// are read using the views generated for that schema, through package
+// bonanza.build/pkg/encoding/protorecord/reflection. As protoc-gen-go-view
+// itself depends on this package, descriptors are written without
+// depending on generated code. The numbers of the fields are repeated
+// below. TestDescriptorsValid in package reflection checks that the
+// descriptors written are consistent with the schema.
+const (
+	fileFieldMessages protorecord.Number = 1
+	fileFieldEnums    protorecord.Number = 2
+
+	messageFieldFullName   protorecord.Number = 1
+	messageFieldFields     protorecord.Number = 2
+	messageFieldIsMapEntry protorecord.Number = 3
+	messageFieldOptions    protorecord.Number = 4
+	messageFieldIsLink     protorecord.Number = 5
+	messageFieldIsLinkSet  protorecord.Number = 6
+
+	fieldFieldName      protorecord.Number = 1
+	fieldFieldNumber    protorecord.Number = 2
+	fieldFieldKind      protorecord.Number = 3
+	fieldFieldFlags     protorecord.Number = 4
+	fieldFieldTypeFile  protorecord.Number = 5
+	fieldFieldTypeIndex protorecord.Number = 6
+	fieldFieldOptions   protorecord.Number = 7
+
+	enumFieldValues protorecord.Number = 1
+
+	enumValueFieldName   protorecord.Number = 1
+	enumValueFieldNumber protorecord.Number = 2
+
+	optionFieldName  protorecord.Number = 1
+	optionFieldValue protorecord.Number = 2
+)
+
+const (
+	fieldFlagIsList      = 1 << 0
+	fieldFlagDebugRedact = 1 << 1
+)
+
+// descriptorKinds contains the values of field kind of message
+// FieldRecord for each of the kinds of fields that are supported. These
+// correspond to the values of reflection.Kind.
+var descriptorKinds = map[protoreflect.Kind]uint64{
+	protoreflect.BoolKind:     1,
+	protoreflect.Int32Kind:    2,
+	protoreflect.Sint32Kind:   3,
+	protoreflect.Int64Kind:    4,
+	protoreflect.Sint64Kind:   5,
+	protoreflect.Uint32Kind:   6,
+	protoreflect.Uint64Kind:   7,
+	protoreflect.Fixed32Kind:  8,
+	protoreflect.Sfixed32Kind: 9,
+	protoreflect.Fixed64Kind:  10,
+	protoreflect.Sfixed64Kind: 11,
+	protoreflect.FloatKind:    12,
+	protoreflect.DoubleKind:   13,
+	protoreflect.StringKind:   14,
+	protoreflect.BytesKind:    15,
+	protoreflect.EnumKind:     16,
+	protoreflect.MessageKind:  17,
+}
+
+// FileDescriptorData contains the schema of a .proto file. It is used
+// by protoc-gen-go-view to construct descriptors, which are embedded
+// into generated code in marshaled form, and accessed through package
+// bonanza.build/pkg/encoding/protorecord/reflection. See
+// MarshalFileDescriptor().
+type FileDescriptorData struct {
+	// All messages declared in the file, including nested ones.
+	Messages []MessageDescriptorData
+	// All enums declared in the file, including nested ones.
+	Enums []EnumDescriptorData
+}
+
+// MessageDescriptorData contains the schema of a message.
+type MessageDescriptorData struct {
+	// Fully qualified name of the message. This is left empty for
+	// entries of maps, as these can't be referenced by name.
+	FullName   string
+	Fields     []FieldDescriptorData
+	IsMapEntry bool
+	Options    []OptionData
+	// Whether the message has option bonanza.encoding.protorecord.link or
+	// link_set set.
+	IsLink    bool
+	IsLinkSet bool
+}
+
+// FieldDescriptorData contains the schema of a field.
+type FieldDescriptorData struct {
+	// Name of the field, as it is used when the message is
+	// converted to JSON.
+	JSONName string
+	Number   protorecord.Number
+	Kind     protoreflect.Kind
+	// Whether the field is repeated. This is also the case for maps.
+	IsList      bool
+	DebugRedact bool
+	// If the kind of the field is MessageKind or EnumKind, the file
+	// declaring the type (zero for the file itself, or one plus the
+	// index of a dependency), and the index of the type in that
+	// file.
+	TypeFile  uint32
+	TypeIndex uint32
+	Options   []OptionData
+}
+
+// EnumDescriptorData contains the schema of an enum.
+type EnumDescriptorData struct {
+	Values []EnumValueDescriptorData
+}
+
+// EnumValueDescriptorData contains the schema of a value of an enum.
+type EnumValueDescriptorData struct {
+	Name   string
+	Number int32
+}
+
+// OptionData contains the value of a custom option (i.e., an extension
+// of google.protobuf.MessageOptions or google.protobuf.FieldOptions)
+// that is set on a message or field. The value is a message stored in
+// the record layout.
+type OptionData struct {
+	Name  string
+	Value []byte
+}
+
+// descriptorChunk is a marshaled part of a descriptor, together with
+// the offsets of the records nested in it.
+type descriptorChunk struct {
+	data   []byte
+	breaks []int
+}
+
+// descriptorRecordWriter constructs a record, whose fields must be
+// added in increasing field number order. Fields holding default values
+// are omitted.
+type descriptorRecordWriter struct {
+	mask     uint64
+	sizes    []int
+	kinds    []protorecord.LinkKind
+	payloads []descriptorChunk
+}
+
+func (w *descriptorRecordWriter) add(num protorecord.Number, payload descriptorChunk, kind protorecord.LinkKind) {
+	w.mask |= protorecord.RecordFieldBit(num)
+	w.sizes = append(w.sizes, len(payload.data))
+	w.kinds = append(w.kinds, kind)
+	w.payloads = append(w.payloads, payload)
+}
+
+func (w *descriptorRecordWriter) bytes(num protorecord.Number, v []byte) {
+	if len(v) > 0 {
+		w.add(num, descriptorChunk{data: v}, protorecord.LinkKindNone)
+	}
+}
+
+func (w *descriptorRecordWriter) string(num protorecord.Number, v string) {
+	w.bytes(num, []byte(v))
+}
+
+func (w *descriptorRecordWriter) uint(num protorecord.Number, v uint64) {
+	if v != 0 {
+		w.bytes(num, protorecord.AppendUint(nil, v))
+	}
+}
+
+func (w *descriptorRecordWriter) int(num protorecord.Number, v int64) {
+	if v != 0 {
+		w.bytes(num, protorecord.AppendInt(nil, v))
+	}
+}
+
+func (w *descriptorRecordWriter) bool(num protorecord.Number, v bool) {
+	if v {
+		w.bytes(num, protorecord.AppendBool(nil, v))
+	}
+}
+
+// records adds a repeated field whose values are records. The offsets
+// at which the records start are retained.
+func (w *descriptorRecordWriter) records(num protorecord.Number, elements []descriptorChunk) {
+	switch len(elements) {
+	case 0:
+	case 1:
+		w.add(num, descriptorChunk{
+			data:   elements[0].data,
+			breaks: append([]int{0}, elements[0].breaks...),
+		}, protorecord.LinkKindNone)
+	default:
+		sizes := make([]int, 0, len(elements))
+		for _, element := range elements {
+			sizes = append(sizes, len(element.data))
+		}
+		var breaks []int
+		data := protorecord.AppendList(nil, sizes, protorecord.NoLinks, func(dst []byte, i int) []byte {
+			breaks = append(breaks, len(dst))
+			for _, b := range elements[i].breaks {
+				breaks = append(breaks, len(dst)+b)
+			}
+			return append(dst, elements[i].data...)
+		})
+		w.add(num, descriptorChunk{data: data, breaks: breaks}, protorecord.LinkKindList)
+	}
+}
+
+func (w *descriptorRecordWriter) options(num protorecord.Number, options []OptionData) {
+	elements := make([]descriptorChunk, 0, len(options))
+	for _, option := range options {
+		var ow descriptorRecordWriter
+		ow.string(optionFieldName, option.Name)
+		ow.bytes(optionFieldValue, option.Value)
+		elements = append(elements, ow.marshal())
+	}
+	w.records(num, elements)
+}
+
+func (w *descriptorRecordWriter) marshal() descriptorChunk {
+	var breaks []int
+	data := protorecord.AppendRecord(nil, w.mask, w.sizes, w.kinds, func(dst []byte, i int) []byte {
+		for _, b := range w.payloads[i].breaks {
+			breaks = append(breaks, len(dst)+b)
+		}
+		return append(dst, w.payloads[i].data...)
+	})
+	return descriptorChunk{data: data, breaks: breaks}
+}
+
+// MarshalFileDescriptor converts the schema of a .proto file to the
+// form in which it is embedded into generated code. The result can be
+// provided to reflection.NewFileDescriptor().
+//
+// In addition to the marshaled descriptor, the offsets at which the
+// records describing messages, fields, enums and their values start
+// are returned. Code generators can emit line breaks at these offsets,
+// so that changes to a schema only affect a small number of lines.
+func MarshalFileDescriptor(data *FileDescriptorData) ([]byte, []int, error) {
+	messages := make([]descriptorChunk, 0, len(data.Messages))
+	for _, message := range data.Messages {
+		var mw descriptorRecordWriter
+		mw.string(messageFieldFullName, message.FullName)
+		fields := make([]descriptorChunk, 0, len(message.Fields))
+		for _, field := range message.Fields {
+			var fw descriptorRecordWriter
+			fw.string(fieldFieldName, field.JSONName)
+			fw.uint(fieldFieldNumber, uint64(field.Number))
+			kind, ok := descriptorKinds[field.Kind]
+			if !ok {
+				return nil, nil, fmt.Errorf("field %s of message %s has unsupported kind %s", field.JSONName, message.FullName, field.Kind)
+			}
+			fw.uint(fieldFieldKind, kind)
+			var flags uint64
+			if field.IsList {
+				flags |= fieldFlagIsList
+			}
+			if field.DebugRedact {
+				flags |= fieldFlagDebugRedact
+			}
+			fw.uint(fieldFieldFlags, flags)
+			fw.uint(fieldFieldTypeFile, uint64(field.TypeFile))
+			fw.uint(fieldFieldTypeIndex, uint64(field.TypeIndex))
+			fw.options(fieldFieldOptions, field.Options)
+			fields = append(fields, fw.marshal())
+		}
+		mw.records(messageFieldFields, fields)
+		mw.bool(messageFieldIsMapEntry, message.IsMapEntry)
+		mw.options(messageFieldOptions, message.Options)
+		mw.bool(messageFieldIsLink, message.IsLink)
+		mw.bool(messageFieldIsLinkSet, message.IsLinkSet)
+		messages = append(messages, mw.marshal())
+	}
+
+	enums := make([]descriptorChunk, 0, len(data.Enums))
+	for _, enum := range data.Enums {
+		values := make([]descriptorChunk, 0, len(enum.Values))
+		for _, value := range enum.Values {
+			var vw descriptorRecordWriter
+			vw.string(enumValueFieldName, value.Name)
+			vw.int(enumValueFieldNumber, int64(value.Number))
+			values = append(values, vw.marshal())
+		}
+		var ew descriptorRecordWriter
+		ew.records(enumFieldValues, values)
+		enums = append(enums, ew.marshal())
+	}
+
+	var w descriptorRecordWriter
+	w.records(fileFieldMessages, messages)
+	w.records(fileFieldEnums, enums)
+	file := w.marshal()
+	return file.data, file.breaks, nil
+}

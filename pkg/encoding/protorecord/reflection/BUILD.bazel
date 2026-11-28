@@ -1,0 +1,16 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "reflection",
+    srcs = [
+        "descriptor.go",
+        "dynamic.go",
+        "dynamic_text.go",
+    ],
+    importpath = "bonanza.build/pkg/encoding/protorecord/reflection",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/encoding/protorecord",
+        "//pkg/proto/encoding/protorecord/descriptor",
+    ],
+)

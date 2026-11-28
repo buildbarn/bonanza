@@ -1,0 +1,28 @@
+load("@protobuf//bazel:proto_library.bzl", "proto_library")
+load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//proto:def.bzl", "go_proto_library")
+
+proto_library(
+    name = "protorecord_proto",
+    srcs = ["protorecord.proto"],
+    import_prefix = "bonanza.build",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@protobuf//:descriptor_proto",
+        "@protobuf//:empty_proto",
+    ],
+)
+
+go_proto_library(
+    name = "protorecord_go_proto",
+    importpath = "bonanza.build/pkg/proto/encoding/protorecord",
+    proto = ":protorecord_proto",
+    visibility = ["//visibility:public"],
+)
+
+go_library(
+    name = "protorecord",
+    embed = [":protorecord_go_proto"],
+    importpath = "bonanza.build/pkg/proto/encoding/protorecord",
+    visibility = ["//visibility:public"],
+)

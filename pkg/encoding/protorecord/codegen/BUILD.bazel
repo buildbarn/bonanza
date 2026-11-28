@@ -1,0 +1,32 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "codegen",
+    srcs = [
+        "codegen.go",
+        "descriptor.go",
+        "record.go",
+    ],
+    importpath = "bonanza.build/pkg/encoding/protorecord/codegen",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/encoding/protorecord",
+        "@org_golang_google_protobuf//compiler/protogen",
+        "@org_golang_google_protobuf//encoding/protowire",
+        "@org_golang_google_protobuf//proto",
+        "@org_golang_google_protobuf//reflect/protoreflect",
+        "@org_golang_google_protobuf//types/descriptorpb",
+        "@org_golang_google_protobuf//types/gofeaturespb",
+        "@org_golang_google_protobuf//types/pluginpb",
+    ],
+)
+
+go_test(
+    name = "codegen_test",
+    srcs = ["descriptor_internal_test.go"],
+    embed = [":codegen"],
+    deps = [
+        "//pkg/proto/encoding/protorecord/descriptor",
+        "@com_github_stretchr_testify//require",
+    ],
+)

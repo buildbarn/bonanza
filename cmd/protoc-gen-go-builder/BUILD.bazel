@@ -1,0 +1,71 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+load("@rules_go//proto:compiler.bzl", "go_proto_compiler")
+
+# Packages containing messages that are stored in the record layout,
+# for which views and builders are generated next to the messages.
+PACKAGES = [
+    "package=bonanza.build/pkg/proto/encoding/protorecord/testmessages",
+    "package=bonanza.build/pkg/proto/model/",
+    "package=bonanza.build/pkg/proto/storage/object",
+]
+
+go_proto_compiler(
+    name = "go_builder",
+    options = PACKAGES,
+    plugin = ":protoc-gen-go-builder",
+    suffix = "_builder.pb.go",
+    valid_archive = False,
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/wellknown",
+        "@org_golang_google_protobuf//proto",
+    ],
+)
+
+go_proto_compiler(
+    name = "go_builder_only",
+    options = ["omit_regular_messages=true"] + PACKAGES,
+    plugin = ":protoc-gen-go-builder",
+    suffix = "_builder.pb.go",
+    valid_archive = False,
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/wellknown",
+    ],
+)
+
+# Variant of go_builder for libraries that only contain builders of messages
+# declared in other packages (see externalPackages in package codegen).
+go_proto_compiler(
+    name = "go_builder_standalone",
+    plugin = ":protoc-gen-go-builder",
+    suffix = "_builder.pb.go",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/encoding/protorecord",
+        "@org_golang_google_protobuf//proto",
+    ],
+)
+
+go_library(
+    name = "protoc-gen-go-builder_lib",
+    srcs = [
+        "main.go",
+        "record.go",
+    ],
+    importpath = "bonanza.build/cmd/protoc-gen-go-builder",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//pkg/encoding/protorecord/codegen",
+        "@org_golang_google_protobuf//compiler/protogen",
+        "@org_golang_google_protobuf//reflect/protoreflect",
+    ],
+)
+
+go_binary(
+    name = "protoc-gen-go-builder",
+    embed = [":protoc-gen-go-builder_lib"],
+    visibility = ["//visibility:public"],
+)

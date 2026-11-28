@@ -1,0 +1,56 @@
+edition = "2024";
+
+// Options that control how messages are stored in the record layout.
+// See pkg/encoding/protorecord/README.md for details.
+package bonanza.encoding.protorecord;
+
+import "google/protobuf/descriptor.proto";
+import "google/protobuf/empty.proto";
+
+option go_package = "bonanza.build/pkg/proto/encoding/protorecord";
+
+// The options below don't hold any value. They are set by assigning
+// them an empty message, e.g.:
+//
+//   option (bonanza.encoding.protorecord.link) = {};
+extend google.protobuf.MessageOptions {
+  // Declares that the message is a link: a 32-bit index into a table
+  // that is stored outside of the message, such as a list of other
+  // objects that the message refers to.
+  //
+  // The message must not declare any fields, as its contents are
+  // opaque. Instead of being stored as a record, the message is stored
+  // as exactly 4 bytes, holding the index as a little endian integer.
+  // This permits links to be located and their indices to be changed
+  // without knowing the schema, and without affecting the encoding of
+  // the rest of the message. Generated code provides access to the
+  // index through methods GetIndex() and SetIndex().
+  google.protobuf.Empty link = 66944;
+
+  // Declares that the message is a set of links.
+  //
+  // The message must not declare any fields, as its contents are
+  // opaque. Instead of being stored as a record, the message is stored
+  // like a repeated field: an empty set as zero bytes, a set containing
+  // a single link as a plain 4-byte index, and larger sets as packed
+  // lists of 4-byte indices that are flagged as holding links.
+  // Generated code provides access to the indices through methods
+  // GetIndices() and SetIndices().
+  google.protobuf.Empty link_set = 66945;
+}
+
+extend google.protobuf.FieldOptions {
+  // Declares that a singular bytes field holds a marshaled payload,
+  // such as a message or a list of messages stored in the list layout.
+  //
+  // The encoding of the field is not affected. The payload is stored
+  // as plain bytes, meaning that any links contained in it are not
+  // flagged, and are not visible as links of the enclosing message.
+  // In addition to the regular setter, generated builders provide a
+  // setter that accepts the payload in the form of a message that has
+  // been built, but not yet marshaled. The payload is only marshaled
+  // when the enclosing message is marshaled. This permits indices of
+  // links contained in the payload to be assigned after the field is
+  // set.
+  google.protobuf.Empty deferred_payload = 66946;
+}

@@ -1,0 +1,125 @@
+package protorecord_test
+
+import (
+	"testing"
+
+	"bonanza.build/pkg/encoding/protorecord"
+	testmessages_pb "bonanza.build/pkg/proto/encoding/protorecord/testmessages"
+
+	"github.com/stretchr/testify/require"
+)
+
+func TestField(t *testing.T) {
+	identity := func(b []byte) []byte { return b }
+	noLinks := func(_ int, _ []byte, hasLinks bool) error {
+		if hasLinks {
+			return protorecord.ErrLinkFlagMismatch
+		}
+		return nil
+	}
+
+	t.Run("Single", func(t *testing.T) {
+		// A repeated field holding a single value is encoded
+		// identically to a singular field.
+		data := appendTestRecord(nil, map[protorecord.Number]testField{1: {payload: []byte("abc")}})
+
+		require.Equal(t, [][]byte{[]byte("abc")}, protorecord.GetValidatedFieldElements(data, 1, identity))
+		// Repeated does not inspect the contents of elements,
+		// so the payload does not need to be a valid message.
+		r := protorecord.NewRepeatedFromValidatedField[testmessages_pb.AnnotationView](data, 1)
+		require.Equal(t, 1, r.Len())
+		require.False(t, r.IsEmpty())
+		require.Equal(t, []byte("abc"), r.At(0).Raw())
+		payload, ok := protorecord.GetRecordSingularField(data, 1)
+		require.True(t, ok)
+		require.Equal(t, []byte("abc"), payload)
+
+		require.Nil(t, protorecord.GetValidatedFieldElements(data, 2, identity))
+		require.True(t, protorecord.NewRepeatedFromValidatedField[testmessages_pb.AnnotationView](data, 2).IsEmpty())
+	})
+
+	t.Run("List", func(t *testing.T) {
+		data := appendTestRecord(nil, map[protorecord.Number]testField{
+			1: {payload: appendTestList(nil, []byte("a"), []byte("b")), kind: protorecord.LinkKindList},
+		})
+		require.Equal(t, [][]byte{[]byte("a"), []byte("b")}, protorecord.GetValidatedFieldElements(data, 1, identity))
+		require.False(t, protorecord.RecordHasLinks(data))
+
+		// Singular fields use the last value.
+		payload, ok := protorecord.GetRecordSingularField(data, 1)
+		require.True(t, ok)
+		require.Equal(t, []byte("b"), payload)
+	})
+
+	t.Run("Packed", func(t *testing.T) {
+		data := appendTestRecord(nil, map[protorecord.Number]testField{
+			1: {payload: protorecord.AppendPackedInts(nil, []int64{1, 300}), kind: protorecord.LinkKindPacked},
+			2: {payload: protorecord.AppendInt(nil, 5)},
+		})
+		require.False(t, protorecord.RecordHasLinks(data))
+		require.Equal(t, []int64{1, 300}, protorecord.DecodePackedField(data, 1, protorecord.DecodeInt))
+		require.Equal(t, []int64{5}, protorecord.DecodePackedField(data, 2, protorecord.DecodeInt))
+		payload, ok := protorecord.GetRecordSingularField(data, 1)
+		require.True(t, ok)
+		require.Equal(t, int64(300), protorecord.DecodeInt(payload))
+	})
+
+	t.Run("Validate", func(t *testing.T) {
+		require.NoError(t, protorecord.ValidateFieldElements([]byte("abc"), protorecord.LinkKindNone, noLinks))
+		require.NoError(t, protorecord.ValidateFieldElements(appendTestList(nil, []byte("a"), []byte("b")), protorecord.LinkKindList, noLinks))
+		// Lists holding a single element must be stored as a
+		// single element.
+		require.Error(t, protorecord.ValidateFieldElements(appendTestList(nil, []byte("a")), protorecord.LinkKindList, noLinks))
+		require.Error(t, protorecord.ValidateFieldElements([]byte("abc"), protorecord.LinkKindPacked, noLinks))
+
+		validateInt := func(b []byte) error { return protorecord.ValidateInt(b, 64) }
+		validatePackedInt := func(b []byte) error { return protorecord.ValidatePackedInt(b, 64) }
+		require.NoError(t, protorecord.ValidatePackedField(protorecord.AppendInt(nil, 7), protorecord.LinkKindNone, 0, validateInt, validatePackedInt))
+		require.NoError(t, protorecord.ValidatePackedField(protorecord.AppendPackedInts(nil, []int64{7, 8}), protorecord.LinkKindPacked, 0, validateInt, validatePackedInt))
+		require.Error(t, protorecord.ValidatePackedField(protorecord.AppendPackedInts(nil, []int64{7}), protorecord.LinkKindPacked, 0, validateInt, validatePackedInt))
+		require.Error(t, protorecord.ValidatePackedField(protorecord.AppendInt(nil, 7), protorecord.LinkKindList, 0, validateInt, validatePackedInt))
+	})
+
+	t.Run("ReferenceSet", func(t *testing.T) {
+		// Sets containing a single link are encoded identically to a link.
+		single := protorecord.AppendLinkSet(nil, []uint32{3})
+		require.Equal(t, []byte{0x03, 0x00, 0x00, 0x00}, single)
+		require.Len(t, single, protorecord.ComputeLinkSetSizeBytes(1))
+		require.Equal(t, protorecord.LinkKindSingle, protorecord.LinkSetKind(len(single)))
+		require.Equal(t, []uint32{3}, protorecord.GetLinkSetIndices(single))
+
+		multiple := protorecord.AppendLinkSet(nil, []uint32{1, 3})
+		require.Len(t, multiple, protorecord.ComputeLinkSetSizeBytes(2))
+		require.Equal(t, protorecord.LinkKindPacked, protorecord.LinkSetKind(len(multiple)))
+		require.NoError(t, protorecord.ValidateLinkSet(multiple, protorecord.UnknownLinkTableSize))
+
+		// Indices are checked against the number of outgoing
+		// references, both for single links and packed lists.
+		require.NoError(t, protorecord.ValidateLinkSet(single, 4))
+		require.Error(t, protorecord.ValidateLinkSet(single, 3))
+		require.NoError(t, protorecord.ValidateLinkSet(multiple, 4))
+		require.Error(t, protorecord.ValidateLinkSet(multiple, 3))
+		require.Equal(t, []protorecord.LinkSlot{
+			{Offset: 1, Index: 1},
+			{Offset: 5, Index: 3},
+		}, protorecord.AppendLinkSetSlots(nil, multiple, 0))
+
+		require.Empty(t, protorecord.AppendLinkSet(nil, nil))
+		require.Equal(t, protorecord.LinkKindNone, protorecord.LinkSetKind(0))
+
+		// Packed lists of scalars and lists containing a single
+		// link are not valid sets of links.
+		require.Error(t, protorecord.ValidateLinkSet(protorecord.AppendPackedFixed(nil, []uint64{1, 3}, 4), protorecord.UnknownLinkTableSize))
+		require.Error(t, protorecord.ValidateLinkSet(protorecord.AppendPackedLinks(nil, []uint32{1}), protorecord.UnknownLinkTableSize))
+
+		// Links in packed lists can be located without a
+		// schema, but only if the list is flagged as holding
+		// links.
+		data := appendTestRecord(nil, map[protorecord.Number]testField{
+			1: {payload: multiple, kind: protorecord.LinkKindPacked},
+			2: {payload: protorecord.AppendPackedFixed(nil, []uint64{1, 3}, 4), kind: protorecord.LinkKindPacked},
+		})
+		require.True(t, protorecord.RecordHasLinks(data))
+		require.Len(t, protorecord.AppendRecordLinkSlots(nil, data, 0), 2)
+	})
+}

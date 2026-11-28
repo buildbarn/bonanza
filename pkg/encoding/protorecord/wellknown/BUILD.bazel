@@ -1,0 +1,42 @@
+# Views and builders of messages declared in packages that we don't
+# control, such as well-known types. protoc-gen-go-view and
+# protoc-gen-go-builder place generated code for these messages in this
+# package (see externalPackages in package codegen).
+# gazelle:ignore
+
+load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//proto:def.bzl", "go_proto_library")
+
+go_proto_library(
+    name = "wellknown_go_proto",
+    compilers = [
+        "//cmd/protoc-gen-go-builder:go_builder_standalone",
+        "//cmd/protoc-gen-go-view:go_view_standalone",
+    ],
+    importpath = "bonanza.build/pkg/encoding/protorecord/wellknown",
+    protos = [
+        "@googleapis//google/rpc:status_proto",
+        "@protobuf//:any_proto",
+        "@protobuf//:duration_proto",
+        "@protobuf//:empty_proto",
+        "@protobuf//:timestamp_proto",
+        "@protobuf//:wrappers_proto",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [
+        "@org_golang_google_genproto_googleapis_rpc//status",
+        "@org_golang_google_protobuf//types/known/anypb",
+        "@org_golang_google_protobuf//types/known/durationpb",
+        "@org_golang_google_protobuf//types/known/emptypb",
+        "@org_golang_google_protobuf//types/known/timestamppb",
+        "@org_golang_google_protobuf//types/known/wrapperspb",
+    ],
+)
+
+go_library(
+    name = "wellknown",
+    srcs = ["timestamp.go"],
+    embed = [":wellknown_go_proto"],
+    importpath = "bonanza.build/pkg/encoding/protorecord/wellknown",
+    visibility = ["//visibility:public"],
+)

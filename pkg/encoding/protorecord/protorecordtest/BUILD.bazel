@@ -1,0 +1,19 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "protorecordtest",
+    srcs = [
+        "conversions.go",
+        "protorecordtest.go",
+    ],
+    importpath = "bonanza.build/pkg/encoding/protorecord/protorecordtest",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/wellknown",
+        "//pkg/proto/encoding/protorecord/testmessages",
+        "@com_github_stretchr_testify//require",
+        "@org_golang_google_protobuf//proto",
+        "@org_golang_google_protobuf//reflect/protoreflect",
+    ],
+)

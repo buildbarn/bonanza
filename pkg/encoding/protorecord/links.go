@@ -1,0 +1,175 @@
+package protorecord
+
+import (
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"math"
+)
+
+// LinkSlot describes the location of the index of a link (i.e., a
+// message having option bonanza.encoding.protorecord.link, or an element of a
+// message having option bonanza.encoding.protorecord.link_set) in the marshaled
+// form of a message.
+type LinkSlot struct {
+	// Offset of the four bytes holding the index, relative to the
+	// start of the marshaled message.
+	Offset int
+	// The index currently stored in the slot.
+	Index uint32
+}
+
+// AppendLinkSlotsOfKind appends the locations of the indices of all
+// links contained in a payload of a given link kind, without relying on
+// a schema. offset is the offset of the payload relative to the start
+// of the enclosing object. The payload must have been validated.
+func AppendLinkSlotsOfKind(dst []LinkSlot, b []byte, offset int, kind LinkKind) []LinkSlot {
+	switch kind {
+	case LinkKindSingle:
+		if len(b) == LinkSizeBytes {
+			return append(dst, LinkSlot{Offset: offset, Index: binary.LittleEndian.Uint32(b)})
+		}
+		return AppendRecordLinkSlots(dst, b, offset)
+	case LinkKindList:
+		return AppendListLinkSlots(dst, b, offset)
+	case LinkKindPacked:
+		if readPacked(b).hasLinks {
+			ForEachPackedValue(b, offset, func(value []byte, valueOffset int) {
+				dst = append(dst, LinkSlot{Offset: valueOffset, Index: binary.LittleEndian.Uint32(value)})
+			})
+		}
+		return dst
+	default:
+		return dst
+	}
+}
+
+// AppendRecordLinkSlots appends the locations of the indices of all
+// links contained in a record, without relying on a schema.
+func AppendRecordLinkSlots(dst []LinkSlot, b []byte, offset int) []LinkSlot {
+	ForEachRecordField(b, offset, func(_ Number, payload []byte, payloadOffset int, kind LinkKind) {
+		dst = AppendLinkSlotsOfKind(dst, payload, payloadOffset, kind)
+	})
+	return dst
+}
+
+// AppendListLinkSlots appends the locations of the indices of all links
+// contained in a list, without relying on a schema.
+func AppendListLinkSlots(dst []LinkSlot, b []byte, offset int) []LinkSlot {
+	ForEachListElement(b, offset, func(element []byte, elementOffset int) {
+		dst = AppendLinkSlotsOfKind(dst, element, elementOffset, LinkKindSingle)
+	})
+	return dst
+}
+
+// LinkSizeBytes is the size of a link, being a 4-byte little endian
+// index.
+const LinkSizeBytes = 4
+
+// ValidateLinksOfKind validates the structure of a payload of a given
+// link kind, to the extent needed to locate the links contained in it.
+// It is used by generated code to validate unknown fields, whose schema
+// is not known.
+func ValidateLinksOfKind(b []byte, kind LinkKind, depth, linkTableSize int) error {
+	if err := CheckDepth(depth); err != nil {
+		return err
+	}
+	switch kind {
+	case LinkKindNone:
+		return nil
+	case LinkKindSingle:
+		return validateSingleLinks(b, depth, linkTableSize)
+	case LinkKindList:
+		return ValidateFieldElements(b, kind, func(_ int, element []byte, hasLinks bool) error {
+			if !hasLinks {
+				return nil
+			}
+			return validateSingleLinks(element, depth+1, linkTableSize)
+		})
+	case LinkKindPacked:
+		// The type of the values is not known. Only validate
+		// the structure of the list, which suffices to locate
+		// any links.
+		p, err := parsePackedStructure(b)
+		if err != nil {
+			return err
+		}
+		if p.count < 2 {
+			return errSingletonPacked
+		}
+		if p.hasLinks {
+			return validatePackedLinkIndices(p, linkTableSize)
+		}
+		return nil
+	default:
+		return fmt.Errorf("invalid link kind %d", kind)
+	}
+}
+
+func validateSingleLinks(b []byte, depth, linkTableSize int) error {
+	if len(b) == LinkSizeBytes {
+		return ValidateLinkIndex(b, linkTableSize)
+	}
+	if len(b) < LinkSizeBytes {
+		return fmt.Errorf("payload of %d bytes is marked as containing links, which is too small to hold a link", len(b))
+	}
+	r, err := ParseRecord(b)
+	if err != nil {
+		return err
+	}
+	for num, field := range r.Fields() {
+		if err := ValidateLinksOfKind(field.Payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			return fmt.Errorf("field %d: %w", num, err)
+		}
+	}
+	return nil
+}
+
+// UnknownLinkTableSize can be provided as the size of the table that
+// links refer to when validating messages for which it is not known,
+// meaning that the indices of links are not checked. It should only be
+// used by tests and tooling that inspect messages with arbitrary
+// indices. Other code should provide the actual size.
+const UnknownLinkTableSize = math.MaxInt
+
+// checkLinkIndex returns an error if the index of a link does not refer
+// to an entry in the table that links refer to, given its size.
+func checkLinkIndex(index uint32, linkTableSize int) error {
+	if int64(index) >= int64(linkTableSize) {
+		return fmt.Errorf("link index %d is out of range, as the link table only has %d entries", index, linkTableSize)
+	}
+	return nil
+}
+
+// ValidateLinkIndex validates the encoding of the zero-based index of a
+// link, and checks that it is below linkTableSize.
+func ValidateLinkIndex(b []byte, linkTableSize int) error {
+	if len(b) != LinkSizeBytes {
+		return fmt.Errorf("link is %d bytes in size, while %d bytes were expected", len(b), LinkSizeBytes)
+	}
+	return checkLinkIndex(binary.LittleEndian.Uint32(b), linkTableSize)
+}
+
+// validatePackedLinkIndices checks that all values of a packed list
+// holding links are below linkTableSize.
+func validatePackedLinkIndices(p Packed, linkTableSize int) error {
+	if linkTableSize == UnknownLinkTableSize {
+		return nil
+	}
+	for i := range p.count {
+		if err := checkLinkIndex(binary.LittleEndian.Uint32(p.At(i)), linkTableSize); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ErrLinkFlagMismatch is returned when the flag of an element of a list
+// does not match whether the element contains links.
+var ErrLinkFlagMismatch = errors.New("link flag does not match whether the element contains links")
+
+// LinkKindError returns an error indicating that a field of a record
+// has a different link kind than expected.
+func LinkKindError(actual, expected LinkKind) error {
+	return fmt.Errorf("field has link kind %d, while %d was expected", actual, expected)
+}
