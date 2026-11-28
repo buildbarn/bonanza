@@ -32,7 +32,7 @@ git_override(
 
 git_override(
     module_name = "com_github_buildbarn_bb_storage",
-    commit = "126210a1fb4117212dcaa5b2a480ced15c9bdd15",
+    commit = "556e569cb85cb875c084fa3805bd3ca68c431a9e",
     remote = "https://github.com/buildbarn/bb-storage.git",
 )
 

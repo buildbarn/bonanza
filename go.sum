@@ -23,8 +23,8 @@ github.com/bored-engineer/go-launchd v0.0.0-20241220214420-b514778f4f80 h1:O7c0C
 github.com/bored-engineer/go-launchd v0.0.0-20241220214420-b514778f4f80/go.mod h1:fuBezjGxBjQFkJeCIN1eTo9c27q2WxjHK7tRlfBkyQk=
 github.com/buildbarn/bb-remote-execution v0.0.0-20261120202529-e9f6d456803e h1:89cyo7FWpgj7IR8uqNOYgSzSFObNMnVzhjeeFKxQt6g=
 github.com/buildbarn/bb-remote-execution v0.0.0-20261120202529-e9f6d456803e/go.mod h1:1JDcZElcPyZydnnZzzhgBZHKhirLzMFcol45GvP2FoY=
-github.com/buildbarn/bb-storage v0.0.0-20261125122402-126210a1fb41 h1:WAydfCT6AC1Dwa/vkDV+c1xAgRGEooG11UEk9HuVf6w=
-github.com/buildbarn/bb-storage v0.0.0-20261125122402-126210a1fb41/go.mod h1:LdQb4vvLrd3nAyd2dM+1SQegHiMp8Ci0T9COelDtAFI=
+github.com/buildbarn/bb-storage v0.0.0-20261127055204-556e569cb85c h1:c9yDVPYDmRgEuuHqQklTH2ZuEmSJxlreBEIEnQ+INn8=
+github.com/buildbarn/bb-storage v0.0.0-20261127055204-556e569cb85c/go.mod h1:LdQb4vvLrd3nAyd2dM+1SQegHiMp8Ci0T9COelDtAFI=
 github.com/buildbarn/go-cdc v0.0.11 h1:NzillzWgzFhQ429CC/GkgzM5hrLEykIHJA6bpLy1p/s=
 github.com/buildbarn/go-cdc v0.0.11/go.mod h1:vImAFzKmVqxoy9mKuh7wrD3bl3s2VDL5+0Ma6sLxRWA=
 github.com/buildbarn/go-sha256tree v0.0.0-20250310211320-0f70f20e855b h1:IKUxixGBm9UxobU7c248z0BF0ojG19uoSLz8MFZM/KA=
