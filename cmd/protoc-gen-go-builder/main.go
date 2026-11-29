@@ -138,6 +138,13 @@ func oneofSlotSuffix(field *protogen.Field) string {
 // are not used by any field.
 const builtBit = "0x1"
 
+// hasState returns whether a builder needs a field that holds its
+// state. Builders of messages that have no fields can't be modified,
+// meaning there is no need to track whether Build() has been called.
+func hasState(message *protogen.Message) bool {
+	return len(message.Fields) > 0 || codegen.IsLink(message.Desc) || codegen.IsLinkSet(message.Desc)
+}
+
 // stateType returns the type of the field of a builder that holds its
 // state. Bit 0 indicates whether Build() has been called. The other
 // bits track the presence of members of oneofs and of fields with
@@ -353,8 +360,11 @@ func (gen *generator) generateMessage(message *protogen.Message) error {
 	// Builders don't cache any state derived from their fields.
 	// Build() freezes the builder, so that the size of the message
 	// remains valid while it is embedded into other messages.
-	stateType := stateType(message)
-	fields := []structField{{name: "state", goType: stateType, alignment: typeAlignment(stateType)}}
+	var fields []structField
+	if hasState(message) {
+		stateType := stateType(message)
+		fields = append(fields, structField{name: "state", goType: stateType, alignment: typeAlignment(stateType)})
+	}
 	switch {
 	case codegen.IsLink(message.Desc):
 		fields = append(fields, structField{name: "index", goType: "uint32", alignment: 4})
@@ -433,7 +443,9 @@ func (gen *generator) generateMessage(message *protogen.Message) error {
 	g.P("if b == nil {")
 	g.P("return ", gen.pv("Built"), "[", viewType, "]{}")
 	g.P("}")
-	g.P("b.state |= ", builtBit)
+	if hasState(message) {
+		g.P("b.state |= ", builtBit)
+	}
 	g.P("return ", gen.pv("NewBuilt"), "[", viewType, "](b)")
 	g.P("}")
 	g.P()

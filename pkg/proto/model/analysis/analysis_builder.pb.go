@@ -18,7 +18,6 @@ import (
 
 // ActionEncodersBuilder constructs message bonanza.model.analysis.ActionEncoders.
 type ActionEncodersBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ActionEncodersBuilder)(nil)
@@ -46,7 +45,6 @@ func (b *ActionEncodersBuilder) Build() protorecord.Built[ActionEncodersView] {
 	if b == nil {
 		return protorecord.Built[ActionEncodersView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ActionEncodersView](b)
 }
 
@@ -57,7 +55,6 @@ func (b *ActionEncodersBuilder) MarshalBinary() ([]byte, error) {
 
 // ActionEncoders_KeyBuilder constructs message bonanza.model.analysis.ActionEncoders.Key.
 type ActionEncoders_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ActionEncoders_KeyBuilder)(nil)
@@ -85,7 +82,6 @@ func (b *ActionEncoders_KeyBuilder) Build() protorecord.Built[ActionEncoders_Key
 	if b == nil {
 		return protorecord.Built[ActionEncoders_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ActionEncoders_KeyView](b)
 }
 
@@ -306,7 +302,6 @@ func (b *ExecuteRequestBuilder) MarshalBinary() ([]byte, error) {
 
 // AnalysisEncodersBuilder constructs message bonanza.model.analysis.AnalysisEncoders.
 type AnalysisEncodersBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*AnalysisEncodersBuilder)(nil)
@@ -334,7 +329,6 @@ func (b *AnalysisEncodersBuilder) Build() protorecord.Built[AnalysisEncodersView
 	if b == nil {
 		return protorecord.Built[AnalysisEncodersView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[AnalysisEncodersView](b)
 }
 
@@ -345,7 +339,6 @@ func (b *AnalysisEncodersBuilder) MarshalBinary() ([]byte, error) {
 
 // AnalysisEncoders_KeyBuilder constructs message bonanza.model.analysis.AnalysisEncoders.Key.
 type AnalysisEncoders_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*AnalysisEncoders_KeyBuilder)(nil)
@@ -373,7 +366,6 @@ func (b *AnalysisEncoders_KeyBuilder) Build() protorecord.Built[AnalysisEncoders
 	if b == nil {
 		return protorecord.Built[AnalysisEncoders_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[AnalysisEncoders_KeyView](b)
 }
 
@@ -460,7 +452,6 @@ func (b *AnalysisEncoders_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // ActionResultBuilder constructs message bonanza.model.analysis.ActionResult.
 type ActionResultBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ActionResultBuilder)(nil)
@@ -488,7 +479,6 @@ func (b *ActionResultBuilder) Build() protorecord.Built[ActionResultView] {
 	if b == nil {
 		return protorecord.Built[ActionResultView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ActionResultView](b)
 }
 
@@ -680,7 +670,6 @@ func (b *ActionResult_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // BuildSpecificationBuilder constructs message bonanza.model.analysis.BuildSpecification.
 type BuildSpecificationBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*BuildSpecificationBuilder)(nil)
@@ -708,7 +697,6 @@ func (b *BuildSpecificationBuilder) Build() protorecord.Built[BuildSpecification
 	if b == nil {
 		return protorecord.Built[BuildSpecificationView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[BuildSpecificationView](b)
 }
 
@@ -719,7 +707,6 @@ func (b *BuildSpecificationBuilder) MarshalBinary() ([]byte, error) {
 
 // BuildSpecification_KeyBuilder constructs message bonanza.model.analysis.BuildSpecification.Key.
 type BuildSpecification_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*BuildSpecification_KeyBuilder)(nil)
@@ -747,7 +734,6 @@ func (b *BuildSpecification_KeyBuilder) Build() protorecord.Built[BuildSpecifica
 	if b == nil {
 		return protorecord.Built[BuildSpecification_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[BuildSpecification_KeyView](b)
 }
 
@@ -1457,7 +1443,6 @@ func (b *BuildSpecification_Value_UseLockfileBuilder) MarshalBinary() ([]byte, e
 
 // BuiltinsModuleNamesBuilder constructs message bonanza.model.analysis.BuiltinsModuleNames.
 type BuiltinsModuleNamesBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*BuiltinsModuleNamesBuilder)(nil)
@@ -1485,7 +1470,6 @@ func (b *BuiltinsModuleNamesBuilder) Build() protorecord.Built[BuiltinsModuleNam
 	if b == nil {
 		return protorecord.Built[BuiltinsModuleNamesView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[BuiltinsModuleNamesView](b)
 }
 
@@ -1496,7 +1480,6 @@ func (b *BuiltinsModuleNamesBuilder) MarshalBinary() ([]byte, error) {
 
 // BuiltinsModuleNames_KeyBuilder constructs message bonanza.model.analysis.BuiltinsModuleNames.Key.
 type BuiltinsModuleNames_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*BuiltinsModuleNames_KeyBuilder)(nil)
@@ -1524,7 +1507,6 @@ func (b *BuiltinsModuleNames_KeyBuilder) Build() protorecord.Built[BuiltinsModul
 	if b == nil {
 		return protorecord.Built[BuiltinsModuleNames_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[BuiltinsModuleNames_KeyView](b)
 }
 
@@ -1713,7 +1695,6 @@ func (b *OutputSelectionBuilder) MarshalBinary() ([]byte, error) {
 
 // BuildResultBuilder constructs message bonanza.model.analysis.BuildResult.
 type BuildResultBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*BuildResultBuilder)(nil)
@@ -1741,7 +1722,6 @@ func (b *BuildResultBuilder) Build() protorecord.Built[BuildResultView] {
 	if b == nil {
 		return protorecord.Built[BuildResultView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[BuildResultView](b)
 }
 
@@ -2239,7 +2219,6 @@ func (b *BuildResult_Key_AspectParameterBuilder) MarshalBinary() ([]byte, error)
 
 // BuildResult_ValueBuilder constructs message bonanza.model.analysis.BuildResult.Value.
 type BuildResult_ValueBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*BuildResult_ValueBuilder)(nil)
@@ -2267,7 +2246,6 @@ func (b *BuildResult_ValueBuilder) Build() protorecord.Built[BuildResult_ValueVi
 	if b == nil {
 		return protorecord.Built[BuildResult_ValueView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[BuildResult_ValueView](b)
 }
 
@@ -2278,7 +2256,6 @@ func (b *BuildResult_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // CanonicalRepoNameBuilder constructs message bonanza.model.analysis.CanonicalRepoName.
 type CanonicalRepoNameBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*CanonicalRepoNameBuilder)(nil)
@@ -2306,7 +2283,6 @@ func (b *CanonicalRepoNameBuilder) Build() protorecord.Built[CanonicalRepoNameVi
 	if b == nil {
 		return protorecord.Built[CanonicalRepoNameView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[CanonicalRepoNameView](b)
 }
 
@@ -2486,7 +2462,6 @@ func (b *CanonicalRepoName_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // CompatibleExecutionPlatformsBuilder constructs message bonanza.model.analysis.CompatibleExecutionPlatforms.
 type CompatibleExecutionPlatformsBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*CompatibleExecutionPlatformsBuilder)(nil)
@@ -2514,7 +2489,6 @@ func (b *CompatibleExecutionPlatformsBuilder) Build() protorecord.Built[Compatib
 	if b == nil {
 		return protorecord.Built[CompatibleExecutionPlatformsView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[CompatibleExecutionPlatformsView](b)
 }
 
@@ -2677,7 +2651,6 @@ func (b *CompatibleExecutionPlatforms_ValueBuilder) MarshalBinary() ([]byte, err
 
 // CompatibleToolchainsForTypeBuilder constructs message bonanza.model.analysis.CompatibleToolchainsForType.
 type CompatibleToolchainsForTypeBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*CompatibleToolchainsForTypeBuilder)(nil)
@@ -2705,7 +2678,6 @@ func (b *CompatibleToolchainsForTypeBuilder) Build() protorecord.Built[Compatibl
 	if b == nil {
 		return protorecord.Built[CompatibleToolchainsForTypeView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[CompatibleToolchainsForTypeView](b)
 }
 
@@ -2895,7 +2867,6 @@ func (b *CompatibleToolchainsForType_ValueBuilder) MarshalBinary() ([]byte, erro
 
 // CompiledBzlFileBuilder constructs message bonanza.model.analysis.CompiledBzlFile.
 type CompiledBzlFileBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*CompiledBzlFileBuilder)(nil)
@@ -2923,7 +2894,6 @@ func (b *CompiledBzlFileBuilder) Build() protorecord.Built[CompiledBzlFileView] 
 	if b == nil {
 		return protorecord.Built[CompiledBzlFileView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[CompiledBzlFileView](b)
 }
 
@@ -3112,7 +3082,6 @@ func (b *CompiledBzlFile_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // CompiledBzlFileGlobalBuilder constructs message bonanza.model.analysis.CompiledBzlFileGlobal.
 type CompiledBzlFileGlobalBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*CompiledBzlFileGlobalBuilder)(nil)
@@ -3140,7 +3109,6 @@ func (b *CompiledBzlFileGlobalBuilder) Build() protorecord.Built[CompiledBzlFile
 	if b == nil {
 		return protorecord.Built[CompiledBzlFileGlobalView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[CompiledBzlFileGlobalView](b)
 }
 
@@ -6039,7 +6007,6 @@ func (b *TargetOutputDefinition_WriteBuilder) MarshalBinary() ([]byte, error) {
 
 // LabelAttrAspectsBuilder constructs message bonanza.model.analysis.LabelAttrAspects.
 type LabelAttrAspectsBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*LabelAttrAspectsBuilder)(nil)
@@ -6067,7 +6034,6 @@ func (b *LabelAttrAspectsBuilder) Build() protorecord.Built[LabelAttrAspectsView
 	if b == nil {
 		return protorecord.Built[LabelAttrAspectsView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[LabelAttrAspectsView](b)
 }
 
@@ -6330,7 +6296,6 @@ func (b *LabelAttrAspects_Value_AspectBuilder) MarshalBinary() ([]byte, error) {
 
 // AspectChainBuilder constructs message bonanza.model.analysis.AspectChain.
 type AspectChainBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*AspectChainBuilder)(nil)
@@ -6358,7 +6323,6 @@ func (b *AspectChainBuilder) Build() protorecord.Built[AspectChainView] {
 	if b == nil {
 		return protorecord.Built[AspectChainView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[AspectChainView](b)
 }
 
@@ -6863,7 +6827,6 @@ func (b *AspectChain_Value_PropagatingAspects_EdgeBuilder) MarshalBinary() ([]by
 
 // GeneratingRuleAspectsBuilder constructs message bonanza.model.analysis.GeneratingRuleAspects.
 type GeneratingRuleAspectsBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*GeneratingRuleAspectsBuilder)(nil)
@@ -6891,7 +6854,6 @@ func (b *GeneratingRuleAspectsBuilder) Build() protorecord.Built[GeneratingRuleA
 	if b == nil {
 		return protorecord.Built[GeneratingRuleAspectsView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[GeneratingRuleAspectsView](b)
 }
 
@@ -7078,7 +7040,6 @@ func (b *GeneratingRuleAspects_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // ConfiguredTargetBuilder constructs message bonanza.model.analysis.ConfiguredTarget.
 type ConfiguredTargetBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ConfiguredTargetBuilder)(nil)
@@ -7106,7 +7067,6 @@ func (b *ConfiguredTargetBuilder) Build() protorecord.Built[ConfiguredTargetView
 	if b == nil {
 		return protorecord.Built[ConfiguredTargetView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ConfiguredTargetView](b)
 }
 
@@ -8574,7 +8534,6 @@ func (b *IndexedConfiguredLabelAttrBuilder) MarshalBinary() ([]byte, error) {
 
 // ConfiguredRuleBuilder constructs message bonanza.model.analysis.ConfiguredRule.
 type ConfiguredRuleBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ConfiguredRuleBuilder)(nil)
@@ -8602,7 +8561,6 @@ func (b *ConfiguredRuleBuilder) Build() protorecord.Built[ConfiguredRuleView] {
 	if b == nil {
 		return protorecord.Built[ConfiguredRuleView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ConfiguredRuleView](b)
 }
 
@@ -8850,7 +8808,6 @@ func (b *ConfiguredRule_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // ConfiguredRuleUsageBuilder constructs message bonanza.model.analysis.ConfiguredRuleUsage.
 type ConfiguredRuleUsageBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ConfiguredRuleUsageBuilder)(nil)
@@ -8878,7 +8835,6 @@ func (b *ConfiguredRuleUsageBuilder) Build() protorecord.Built[ConfiguredRuleUsa
 	if b == nil {
 		return protorecord.Built[ConfiguredRuleUsageView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ConfiguredRuleUsageView](b)
 }
 
@@ -9122,7 +9078,6 @@ func (b *ConfiguredRuleUsage_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // ConfiguredAspectBuilder constructs message bonanza.model.analysis.ConfiguredAspect.
 type ConfiguredAspectBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ConfiguredAspectBuilder)(nil)
@@ -9150,7 +9105,6 @@ func (b *ConfiguredAspectBuilder) Build() protorecord.Built[ConfiguredAspectView
 	if b == nil {
 		return protorecord.Built[ConfiguredAspectView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ConfiguredAspectView](b)
 }
 
@@ -9398,7 +9352,6 @@ func (b *ConfiguredAspect_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // RuleUsageIncomingEdgeTransitionBuilder constructs message bonanza.model.analysis.RuleUsageIncomingEdgeTransition.
 type RuleUsageIncomingEdgeTransitionBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RuleUsageIncomingEdgeTransitionBuilder)(nil)
@@ -9426,7 +9379,6 @@ func (b *RuleUsageIncomingEdgeTransitionBuilder) Build() protorecord.Built[RuleU
 	if b == nil {
 		return protorecord.Built[RuleUsageIncomingEdgeTransitionView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RuleUsageIncomingEdgeTransitionView](b)
 }
 
@@ -9702,7 +9654,6 @@ func (b *RuleUsageIncomingEdgeTransition_ValueBuilder) MarshalBinary() ([]byte, 
 
 // TargetIncomingEdgeTransitionBuilder constructs message bonanza.model.analysis.TargetIncomingEdgeTransition.
 type TargetIncomingEdgeTransitionBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*TargetIncomingEdgeTransitionBuilder)(nil)
@@ -9730,7 +9681,6 @@ func (b *TargetIncomingEdgeTransitionBuilder) Build() protorecord.Built[TargetIn
 	if b == nil {
 		return protorecord.Built[TargetIncomingEdgeTransitionView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[TargetIncomingEdgeTransitionView](b)
 }
 
@@ -9922,7 +9872,6 @@ func (b *TargetIncomingEdgeTransition_ValueBuilder) MarshalBinary() ([]byte, err
 
 // TargetOutputBuilder constructs message bonanza.model.analysis.TargetOutput.
 type TargetOutputBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*TargetOutputBuilder)(nil)
@@ -9950,7 +9899,6 @@ func (b *TargetOutputBuilder) Build() protorecord.Built[TargetOutputView] {
 	if b == nil {
 		return protorecord.Built[TargetOutputView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[TargetOutputView](b)
 }
 
@@ -10167,7 +10115,6 @@ func (b *TargetOutput_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // DirectoryAccessParametersBuilder constructs message bonanza.model.analysis.DirectoryAccessParameters.
 type DirectoryAccessParametersBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*DirectoryAccessParametersBuilder)(nil)
@@ -10195,7 +10142,6 @@ func (b *DirectoryAccessParametersBuilder) Build() protorecord.Built[DirectoryAc
 	if b == nil {
 		return protorecord.Built[DirectoryAccessParametersView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[DirectoryAccessParametersView](b)
 }
 
@@ -10206,7 +10152,6 @@ func (b *DirectoryAccessParametersBuilder) MarshalBinary() ([]byte, error) {
 
 // DirectoryAccessParameters_KeyBuilder constructs message bonanza.model.analysis.DirectoryAccessParameters.Key.
 type DirectoryAccessParameters_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*DirectoryAccessParameters_KeyBuilder)(nil)
@@ -10234,7 +10179,6 @@ func (b *DirectoryAccessParameters_KeyBuilder) Build() protorecord.Built[Directo
 	if b == nil {
 		return protorecord.Built[DirectoryAccessParameters_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[DirectoryAccessParameters_KeyView](b)
 }
 
@@ -10323,7 +10267,6 @@ func (b *DirectoryAccessParameters_ValueBuilder) MarshalBinary() ([]byte, error)
 
 // DirectoryCreationParametersBuilder constructs message bonanza.model.analysis.DirectoryCreationParameters.
 type DirectoryCreationParametersBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*DirectoryCreationParametersBuilder)(nil)
@@ -10351,7 +10294,6 @@ func (b *DirectoryCreationParametersBuilder) Build() protorecord.Built[Directory
 	if b == nil {
 		return protorecord.Built[DirectoryCreationParametersView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[DirectoryCreationParametersView](b)
 }
 
@@ -10362,7 +10304,6 @@ func (b *DirectoryCreationParametersBuilder) MarshalBinary() ([]byte, error) {
 
 // DirectoryCreationParameters_KeyBuilder constructs message bonanza.model.analysis.DirectoryCreationParameters.Key.
 type DirectoryCreationParameters_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*DirectoryCreationParameters_KeyBuilder)(nil)
@@ -10390,7 +10331,6 @@ func (b *DirectoryCreationParameters_KeyBuilder) Build() protorecord.Built[Direc
 	if b == nil {
 		return protorecord.Built[DirectoryCreationParameters_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[DirectoryCreationParameters_KeyView](b)
 }
 
@@ -10479,7 +10419,6 @@ func (b *DirectoryCreationParameters_ValueBuilder) MarshalBinary() ([]byte, erro
 
 // EmptyDefaultInfoBuilder constructs message bonanza.model.analysis.EmptyDefaultInfo.
 type EmptyDefaultInfoBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*EmptyDefaultInfoBuilder)(nil)
@@ -10507,7 +10446,6 @@ func (b *EmptyDefaultInfoBuilder) Build() protorecord.Built[EmptyDefaultInfoView
 	if b == nil {
 		return protorecord.Built[EmptyDefaultInfoView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[EmptyDefaultInfoView](b)
 }
 
@@ -10518,7 +10456,6 @@ func (b *EmptyDefaultInfoBuilder) MarshalBinary() ([]byte, error) {
 
 // EmptyDefaultInfo_KeyBuilder constructs message bonanza.model.analysis.EmptyDefaultInfo.Key.
 type EmptyDefaultInfo_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*EmptyDefaultInfo_KeyBuilder)(nil)
@@ -10546,7 +10483,6 @@ func (b *EmptyDefaultInfo_KeyBuilder) Build() protorecord.Built[EmptyDefaultInfo
 	if b == nil {
 		return protorecord.Built[EmptyDefaultInfo_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[EmptyDefaultInfo_KeyView](b)
 }
 
@@ -10635,7 +10571,6 @@ func (b *EmptyDefaultInfo_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // ExecTransitionBuilder constructs message bonanza.model.analysis.ExecTransition.
 type ExecTransitionBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ExecTransitionBuilder)(nil)
@@ -10663,7 +10598,6 @@ func (b *ExecTransitionBuilder) Build() protorecord.Built[ExecTransitionView] {
 	if b == nil {
 		return protorecord.Built[ExecTransitionView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ExecTransitionView](b)
 }
 
@@ -10855,7 +10789,6 @@ func (b *ExecTransition_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // FileAccessParametersBuilder constructs message bonanza.model.analysis.FileAccessParameters.
 type FileAccessParametersBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*FileAccessParametersBuilder)(nil)
@@ -10883,7 +10816,6 @@ func (b *FileAccessParametersBuilder) Build() protorecord.Built[FileAccessParame
 	if b == nil {
 		return protorecord.Built[FileAccessParametersView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[FileAccessParametersView](b)
 }
 
@@ -10894,7 +10826,6 @@ func (b *FileAccessParametersBuilder) MarshalBinary() ([]byte, error) {
 
 // FileAccessParameters_KeyBuilder constructs message bonanza.model.analysis.FileAccessParameters.Key.
 type FileAccessParameters_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*FileAccessParameters_KeyBuilder)(nil)
@@ -10922,7 +10853,6 @@ func (b *FileAccessParameters_KeyBuilder) Build() protorecord.Built[FileAccessPa
 	if b == nil {
 		return protorecord.Built[FileAccessParameters_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[FileAccessParameters_KeyView](b)
 }
 
@@ -11011,7 +10941,6 @@ func (b *FileAccessParameters_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // FileCreationParametersBuilder constructs message bonanza.model.analysis.FileCreationParameters.
 type FileCreationParametersBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*FileCreationParametersBuilder)(nil)
@@ -11039,7 +10968,6 @@ func (b *FileCreationParametersBuilder) Build() protorecord.Built[FileCreationPa
 	if b == nil {
 		return protorecord.Built[FileCreationParametersView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[FileCreationParametersView](b)
 }
 
@@ -11050,7 +10978,6 @@ func (b *FileCreationParametersBuilder) MarshalBinary() ([]byte, error) {
 
 // FileCreationParameters_KeyBuilder constructs message bonanza.model.analysis.FileCreationParameters.Key.
 type FileCreationParameters_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*FileCreationParameters_KeyBuilder)(nil)
@@ -11078,7 +11005,6 @@ func (b *FileCreationParameters_KeyBuilder) Build() protorecord.Built[FileCreati
 	if b == nil {
 		return protorecord.Built[FileCreationParameters_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[FileCreationParameters_KeyView](b)
 }
 
@@ -11167,7 +11093,6 @@ func (b *FileCreationParameters_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // FilePropertiesBuilder constructs message bonanza.model.analysis.FileProperties.
 type FilePropertiesBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*FilePropertiesBuilder)(nil)
@@ -11195,7 +11120,6 @@ func (b *FilePropertiesBuilder) Build() protorecord.Built[FilePropertiesView] {
 	if b == nil {
 		return protorecord.Built[FilePropertiesView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[FilePropertiesView](b)
 }
 
@@ -11381,7 +11305,6 @@ func (b *FileProperties_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // FileRootBuilder constructs message bonanza.model.analysis.FileRoot.
 type FileRootBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*FileRootBuilder)(nil)
@@ -11409,7 +11332,6 @@ func (b *FileRootBuilder) Build() protorecord.Built[FileRootView] {
 	if b == nil {
 		return protorecord.Built[FileRootView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[FileRootView](b)
 }
 
@@ -11599,7 +11521,6 @@ func (b *FileRoot_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // FilesInPackageBuilder constructs message bonanza.model.analysis.FilesInPackage.
 type FilesInPackageBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*FilesInPackageBuilder)(nil)
@@ -11627,7 +11548,6 @@ func (b *FilesInPackageBuilder) Build() protorecord.Built[FilesInPackageView] {
 	if b == nil {
 		return protorecord.Built[FilesInPackageView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[FilesInPackageView](b)
 }
 
@@ -11786,7 +11706,6 @@ func (b *FilesInPackage_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // FilesRootBuilder constructs message bonanza.model.analysis.FilesRoot.
 type FilesRootBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*FilesRootBuilder)(nil)
@@ -11814,7 +11733,6 @@ func (b *FilesRootBuilder) Build() protorecord.Built[FilesRootView] {
 	if b == nil {
 		return protorecord.Built[FilesRootView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[FilesRootView](b)
 }
 
@@ -12004,7 +11922,6 @@ func (b *FilesRoot_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // GlobBuilder constructs message bonanza.model.analysis.Glob.
 type GlobBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*GlobBuilder)(nil)
@@ -12032,7 +11949,6 @@ func (b *GlobBuilder) Build() protorecord.Built[GlobView] {
 	if b == nil {
 		return protorecord.Built[GlobView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[GlobView](b)
 }
 
@@ -12349,7 +12265,6 @@ func (b *HttpFetchOptionsBuilder) MarshalBinary() ([]byte, error) {
 
 // HttpArchiveContentsBuilder constructs message bonanza.model.analysis.HttpArchiveContents.
 type HttpArchiveContentsBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*HttpArchiveContentsBuilder)(nil)
@@ -12377,7 +12292,6 @@ func (b *HttpArchiveContentsBuilder) Build() protorecord.Built[HttpArchiveConten
 	if b == nil {
 		return protorecord.Built[HttpArchiveContentsView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[HttpArchiveContentsView](b)
 }
 
@@ -12750,7 +12664,6 @@ func (b *HttpArchiveContents_Value_ExistsBuilder) MarshalBinary() ([]byte, error
 
 // HttpFileContentsBuilder constructs message bonanza.model.analysis.HttpFileContents.
 type HttpFileContentsBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*HttpFileContentsBuilder)(nil)
@@ -12778,7 +12691,6 @@ func (b *HttpFileContentsBuilder) Build() protorecord.Built[HttpFileContentsView
 	if b == nil {
 		return protorecord.Built[HttpFileContentsView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[HttpFileContentsView](b)
 }
 
@@ -13023,7 +12935,6 @@ func (b *HttpFileContents_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // MacroExpansionContextBuilder constructs message bonanza.model.analysis.MacroExpansionContext.
 type MacroExpansionContextBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*MacroExpansionContextBuilder)(nil)
@@ -13051,7 +12962,6 @@ func (b *MacroExpansionContextBuilder) Build() protorecord.Built[MacroExpansionC
 	if b == nil {
 		return protorecord.Built[MacroExpansionContextView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[MacroExpansionContextView](b)
 }
 
@@ -13240,7 +13150,6 @@ func (b *MacroExpansionContext_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // ModuleDotBazelContentsBuilder constructs message bonanza.model.analysis.ModuleDotBazelContents.
 type ModuleDotBazelContentsBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModuleDotBazelContentsBuilder)(nil)
@@ -13268,7 +13177,6 @@ func (b *ModuleDotBazelContentsBuilder) Build() protorecord.Built[ModuleDotBazel
 	if b == nil {
 		return protorecord.Built[ModuleDotBazelContentsView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModuleDotBazelContentsView](b)
 }
 
@@ -13429,7 +13337,6 @@ func (b *ModuleDotBazelContents_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // ModuleRegistryUrlsBuilder constructs message bonanza.model.analysis.ModuleRegistryUrls.
 type ModuleRegistryUrlsBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModuleRegistryUrlsBuilder)(nil)
@@ -13457,7 +13364,6 @@ func (b *ModuleRegistryUrlsBuilder) Build() protorecord.Built[ModuleRegistryUrls
 	if b == nil {
 		return protorecord.Built[ModuleRegistryUrlsView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModuleRegistryUrlsView](b)
 }
 
@@ -13468,7 +13374,6 @@ func (b *ModuleRegistryUrlsBuilder) MarshalBinary() ([]byte, error) {
 
 // ModuleRegistryUrls_KeyBuilder constructs message bonanza.model.analysis.ModuleRegistryUrls.Key.
 type ModuleRegistryUrls_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModuleRegistryUrls_KeyBuilder)(nil)
@@ -13496,7 +13401,6 @@ func (b *ModuleRegistryUrls_KeyBuilder) Build() protorecord.Built[ModuleRegistry
 	if b == nil {
 		return protorecord.Built[ModuleRegistryUrls_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModuleRegistryUrls_KeyView](b)
 }
 
@@ -13582,7 +13486,6 @@ func (b *ModuleRegistryUrls_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // ModuleRepoMappingBuilder constructs message bonanza.model.analysis.ModuleRepoMapping.
 type ModuleRepoMappingBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModuleRepoMappingBuilder)(nil)
@@ -13610,7 +13513,6 @@ func (b *ModuleRepoMappingBuilder) Build() protorecord.Built[ModuleRepoMappingVi
 	if b == nil {
 		return protorecord.Built[ModuleRepoMappingView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModuleRepoMappingView](b)
 }
 
@@ -13769,7 +13671,6 @@ func (b *ModuleRepoMapping_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // ModuleExtensionRepoBuilder constructs message bonanza.model.analysis.ModuleExtensionRepo.
 type ModuleExtensionRepoBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModuleExtensionRepoBuilder)(nil)
@@ -13797,7 +13698,6 @@ func (b *ModuleExtensionRepoBuilder) Build() protorecord.Built[ModuleExtensionRe
 	if b == nil {
 		return protorecord.Built[ModuleExtensionRepoView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModuleExtensionRepoView](b)
 }
 
@@ -13958,7 +13858,6 @@ func (b *ModuleExtensionRepo_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // ModuleExtensionRepoMappingBuilder constructs message bonanza.model.analysis.ModuleExtensionRepoMapping.
 type ModuleExtensionRepoMappingBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModuleExtensionRepoMappingBuilder)(nil)
@@ -13986,7 +13885,6 @@ func (b *ModuleExtensionRepoMappingBuilder) Build() protorecord.Built[ModuleExte
 	if b == nil {
 		return protorecord.Built[ModuleExtensionRepoMappingView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModuleExtensionRepoMappingView](b)
 }
 
@@ -14356,7 +14254,6 @@ func (b *ModuleExtensionRepoMapping_Value_Mapping_ParentBuilder) MarshalBinary()
 
 // ModuleExtensionRepoOverridesBuilder constructs message bonanza.model.analysis.ModuleExtensionRepoOverrides.
 type ModuleExtensionRepoOverridesBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModuleExtensionRepoOverridesBuilder)(nil)
@@ -14384,7 +14281,6 @@ func (b *ModuleExtensionRepoOverridesBuilder) Build() protorecord.Built[ModuleEx
 	if b == nil {
 		return protorecord.Built[ModuleExtensionRepoOverridesView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModuleExtensionRepoOverridesView](b)
 }
 
@@ -14668,7 +14564,6 @@ func (b *ModuleExtensionRepoOverrides_Value_OverrideBuilder) MarshalBinary() ([]
 
 // ModuleExtensionReposBuilder constructs message bonanza.model.analysis.ModuleExtensionRepos.
 type ModuleExtensionReposBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModuleExtensionReposBuilder)(nil)
@@ -14696,7 +14591,6 @@ func (b *ModuleExtensionReposBuilder) Build() protorecord.Built[ModuleExtensionR
 	if b == nil {
 		return protorecord.Built[ModuleExtensionReposView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModuleExtensionReposView](b)
 }
 
@@ -15266,7 +15160,6 @@ func (b *BuildListModule_DefinitionBuilder) MarshalBinary() ([]byte, error) {
 
 // ModuleFinalBuildListBuilder constructs message bonanza.model.analysis.ModuleFinalBuildList.
 type ModuleFinalBuildListBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModuleFinalBuildListBuilder)(nil)
@@ -15294,7 +15187,6 @@ func (b *ModuleFinalBuildListBuilder) Build() protorecord.Built[ModuleFinalBuild
 	if b == nil {
 		return protorecord.Built[ModuleFinalBuildListView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModuleFinalBuildListView](b)
 }
 
@@ -15305,7 +15197,6 @@ func (b *ModuleFinalBuildListBuilder) MarshalBinary() ([]byte, error) {
 
 // ModuleFinalBuildList_KeyBuilder constructs message bonanza.model.analysis.ModuleFinalBuildList.Key.
 type ModuleFinalBuildList_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModuleFinalBuildList_KeyBuilder)(nil)
@@ -15333,7 +15224,6 @@ func (b *ModuleFinalBuildList_KeyBuilder) Build() protorecord.Built[ModuleFinalB
 	if b == nil {
 		return protorecord.Built[ModuleFinalBuildList_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModuleFinalBuildList_KeyView](b)
 }
 
@@ -15420,7 +15310,6 @@ func (b *ModuleFinalBuildList_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // FinalBuildListModuleDefinitionBuilder constructs message bonanza.model.analysis.FinalBuildListModuleDefinition.
 type FinalBuildListModuleDefinitionBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*FinalBuildListModuleDefinitionBuilder)(nil)
@@ -15448,7 +15337,6 @@ func (b *FinalBuildListModuleDefinitionBuilder) Build() protorecord.Built[FinalB
 	if b == nil {
 		return protorecord.Built[FinalBuildListModuleDefinitionView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[FinalBuildListModuleDefinitionView](b)
 }
 
@@ -15609,7 +15497,6 @@ func (b *FinalBuildListModuleDefinition_ValueBuilder) MarshalBinary() ([]byte, e
 
 // ModuleRoughBuildListBuilder constructs message bonanza.model.analysis.ModuleRoughBuildList.
 type ModuleRoughBuildListBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModuleRoughBuildListBuilder)(nil)
@@ -15637,7 +15524,6 @@ func (b *ModuleRoughBuildListBuilder) Build() protorecord.Built[ModuleRoughBuild
 	if b == nil {
 		return protorecord.Built[ModuleRoughBuildListView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModuleRoughBuildListView](b)
 }
 
@@ -15648,7 +15534,6 @@ func (b *ModuleRoughBuildListBuilder) MarshalBinary() ([]byte, error) {
 
 // ModuleRoughBuildList_KeyBuilder constructs message bonanza.model.analysis.ModuleRoughBuildList.Key.
 type ModuleRoughBuildList_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModuleRoughBuildList_KeyBuilder)(nil)
@@ -15676,7 +15561,6 @@ func (b *ModuleRoughBuildList_KeyBuilder) Build() protorecord.Built[ModuleRoughB
 	if b == nil {
 		return protorecord.Built[ModuleRoughBuildList_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModuleRoughBuildList_KeyView](b)
 }
 
@@ -15863,7 +15747,6 @@ func (b *OverridesListModuleBuilder) MarshalBinary() ([]byte, error) {
 
 // ModuleWithLocalOverrideRootDirectoryBuilder constructs message bonanza.model.analysis.ModuleWithLocalOverrideRootDirectory.
 type ModuleWithLocalOverrideRootDirectoryBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModuleWithLocalOverrideRootDirectoryBuilder)(nil)
@@ -15891,7 +15774,6 @@ func (b *ModuleWithLocalOverrideRootDirectoryBuilder) Build() protorecord.Built[
 	if b == nil {
 		return protorecord.Built[ModuleWithLocalOverrideRootDirectoryView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModuleWithLocalOverrideRootDirectoryView](b)
 }
 
@@ -16052,7 +15934,6 @@ func (b *ModuleWithLocalOverrideRootDirectory_ValueBuilder) MarshalBinary() ([]b
 
 // ModulesWithLocalOverridesBuilder constructs message bonanza.model.analysis.ModulesWithLocalOverrides.
 type ModulesWithLocalOverridesBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModulesWithLocalOverridesBuilder)(nil)
@@ -16080,7 +15961,6 @@ func (b *ModulesWithLocalOverridesBuilder) Build() protorecord.Built[ModulesWith
 	if b == nil {
 		return protorecord.Built[ModulesWithLocalOverridesView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModulesWithLocalOverridesView](b)
 }
 
@@ -16091,7 +15971,6 @@ func (b *ModulesWithLocalOverridesBuilder) MarshalBinary() ([]byte, error) {
 
 // ModulesWithLocalOverrides_KeyBuilder constructs message bonanza.model.analysis.ModulesWithLocalOverrides.Key.
 type ModulesWithLocalOverrides_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModulesWithLocalOverrides_KeyBuilder)(nil)
@@ -16119,7 +15998,6 @@ func (b *ModulesWithLocalOverrides_KeyBuilder) Build() protorecord.Built[Modules
 	if b == nil {
 		return protorecord.Built[ModulesWithLocalOverrides_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModulesWithLocalOverrides_KeyView](b)
 }
 
@@ -16205,7 +16083,6 @@ func (b *ModulesWithLocalOverrides_ValueBuilder) MarshalBinary() ([]byte, error)
 
 // ModulesWithMultipleVersionsBuilder constructs message bonanza.model.analysis.ModulesWithMultipleVersions.
 type ModulesWithMultipleVersionsBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModulesWithMultipleVersionsBuilder)(nil)
@@ -16233,7 +16110,6 @@ func (b *ModulesWithMultipleVersionsBuilder) Build() protorecord.Built[ModulesWi
 	if b == nil {
 		return protorecord.Built[ModulesWithMultipleVersionsView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModulesWithMultipleVersionsView](b)
 }
 
@@ -16244,7 +16120,6 @@ func (b *ModulesWithMultipleVersionsBuilder) MarshalBinary() ([]byte, error) {
 
 // ModulesWithMultipleVersions_KeyBuilder constructs message bonanza.model.analysis.ModulesWithMultipleVersions.Key.
 type ModulesWithMultipleVersions_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModulesWithMultipleVersions_KeyBuilder)(nil)
@@ -16272,7 +16147,6 @@ func (b *ModulesWithMultipleVersions_KeyBuilder) Build() protorecord.Built[Modul
 	if b == nil {
 		return protorecord.Built[ModulesWithMultipleVersions_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModulesWithMultipleVersions_KeyView](b)
 }
 
@@ -16359,7 +16233,6 @@ func (b *ModulesWithMultipleVersions_ValueBuilder) MarshalBinary() ([]byte, erro
 
 // ModulesWithOverridesBuilder constructs message bonanza.model.analysis.ModulesWithOverrides.
 type ModulesWithOverridesBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModulesWithOverridesBuilder)(nil)
@@ -16387,7 +16260,6 @@ func (b *ModulesWithOverridesBuilder) Build() protorecord.Built[ModulesWithOverr
 	if b == nil {
 		return protorecord.Built[ModulesWithOverridesView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModulesWithOverridesView](b)
 }
 
@@ -16398,7 +16270,6 @@ func (b *ModulesWithOverridesBuilder) MarshalBinary() ([]byte, error) {
 
 // ModulesWithOverrides_KeyBuilder constructs message bonanza.model.analysis.ModulesWithOverrides.Key.
 type ModulesWithOverrides_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModulesWithOverrides_KeyBuilder)(nil)
@@ -16426,7 +16297,6 @@ func (b *ModulesWithOverrides_KeyBuilder) Build() protorecord.Built[ModulesWithO
 	if b == nil {
 		return protorecord.Built[ModulesWithOverrides_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModulesWithOverrides_KeyView](b)
 }
 
@@ -17019,7 +16889,6 @@ func (b *ModuleOverride_DefinitionBuilder) MarshalBinary() ([]byte, error) {
 
 // ModulesWithRemoteOverridesBuilder constructs message bonanza.model.analysis.ModulesWithRemoteOverrides.
 type ModulesWithRemoteOverridesBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModulesWithRemoteOverridesBuilder)(nil)
@@ -17047,7 +16916,6 @@ func (b *ModulesWithRemoteOverridesBuilder) Build() protorecord.Built[ModulesWit
 	if b == nil {
 		return protorecord.Built[ModulesWithRemoteOverridesView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModulesWithRemoteOverridesView](b)
 }
 
@@ -17058,7 +16926,6 @@ func (b *ModulesWithRemoteOverridesBuilder) MarshalBinary() ([]byte, error) {
 
 // ModulesWithRemoteOverrides_KeyBuilder constructs message bonanza.model.analysis.ModulesWithRemoteOverrides.Key.
 type ModulesWithRemoteOverrides_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModulesWithRemoteOverrides_KeyBuilder)(nil)
@@ -17086,7 +16953,6 @@ func (b *ModulesWithRemoteOverrides_KeyBuilder) Build() protorecord.Built[Module
 	if b == nil {
 		return protorecord.Built[ModulesWithRemoteOverrides_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModulesWithRemoteOverrides_KeyView](b)
 }
 
@@ -17173,7 +17039,6 @@ func (b *ModulesWithRemoteOverrides_ValueBuilder) MarshalBinary() ([]byte, error
 
 // ModuleOverrideDefinitionBuilder constructs message bonanza.model.analysis.ModuleOverrideDefinition.
 type ModuleOverrideDefinitionBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModuleOverrideDefinitionBuilder)(nil)
@@ -17201,7 +17066,6 @@ func (b *ModuleOverrideDefinitionBuilder) Build() protorecord.Built[ModuleOverri
 	if b == nil {
 		return protorecord.Built[ModuleOverrideDefinitionView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ModuleOverrideDefinitionView](b)
 }
 
@@ -17362,7 +17226,6 @@ func (b *ModuleOverrideDefinition_ValueBuilder) MarshalBinary() ([]byte, error) 
 
 // PackageBuilder constructs message bonanza.model.analysis.Package.
 type PackageBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*PackageBuilder)(nil)
@@ -17390,7 +17253,6 @@ func (b *PackageBuilder) Build() protorecord.Built[PackageView] {
 	if b == nil {
 		return protorecord.Built[PackageView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[PackageView](b)
 }
 
@@ -17842,7 +17704,6 @@ func (b *Package_Value_Target_ParentBuilder) MarshalBinary() ([]byte, error) {
 
 // PackageGroupContainsBuilder constructs message bonanza.model.analysis.PackageGroupContains.
 type PackageGroupContainsBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*PackageGroupContainsBuilder)(nil)
@@ -17870,7 +17731,6 @@ func (b *PackageGroupContainsBuilder) Build() protorecord.Built[PackageGroupCont
 	if b == nil {
 		return protorecord.Built[PackageGroupContainsView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[PackageGroupContainsView](b)
 }
 
@@ -18053,7 +17913,6 @@ func (b *PackageGroupContains_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // PackageTargetsBuilder constructs message bonanza.model.analysis.PackageTargets.
 type PackageTargetsBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*PackageTargetsBuilder)(nil)
@@ -18081,7 +17940,6 @@ func (b *PackageTargetsBuilder) Build() protorecord.Built[PackageTargetsView] {
 	if b == nil {
 		return protorecord.Built[PackageTargetsView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[PackageTargetsView](b)
 }
 
@@ -18296,7 +18154,6 @@ func (b *PackageTargets_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // PackagesAtAndBelowBuilder constructs message bonanza.model.analysis.PackagesAtAndBelow.
 type PackagesAtAndBelowBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*PackagesAtAndBelowBuilder)(nil)
@@ -18324,7 +18181,6 @@ func (b *PackagesAtAndBelowBuilder) Build() protorecord.Built[PackagesAtAndBelow
 	if b == nil {
 		return protorecord.Built[PackagesAtAndBelowView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[PackagesAtAndBelowView](b)
 }
 
@@ -18535,7 +18391,6 @@ func (b *PackagesAtAndBelow_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // QueryExpansionBuilder constructs message bonanza.model.analysis.QueryExpansion.
 type QueryExpansionBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*QueryExpansionBuilder)(nil)
@@ -18563,7 +18418,6 @@ func (b *QueryExpansionBuilder) Build() protorecord.Built[QueryExpansionView] {
 	if b == nil {
 		return protorecord.Built[QueryExpansionView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[QueryExpansionView](b)
 }
 
@@ -18750,7 +18604,6 @@ func (b *QueryExpansion_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // QueryResultBuilder constructs message bonanza.model.analysis.QueryResult.
 type QueryResultBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*QueryResultBuilder)(nil)
@@ -18778,7 +18631,6 @@ func (b *QueryResultBuilder) Build() protorecord.Built[QueryResultView] {
 	if b == nil {
 		return protorecord.Built[QueryResultView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[QueryResultView](b)
 }
 
@@ -19307,7 +19159,6 @@ func (b *QueryTarget_ParentBuilder) MarshalBinary() ([]byte, error) {
 
 // QueryTargetsBuilder constructs message bonanza.model.analysis.QueryTargets.
 type QueryTargetsBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*QueryTargetsBuilder)(nil)
@@ -19335,7 +19186,6 @@ func (b *QueryTargetsBuilder) Build() protorecord.Built[QueryTargetsView] {
 	if b == nil {
 		return protorecord.Built[QueryTargetsView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[QueryTargetsView](b)
 }
 
@@ -19525,7 +19375,6 @@ func (b *QueryTargets_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // RawActionResultBuilder constructs message bonanza.model.analysis.RawActionResult.
 type RawActionResultBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RawActionResultBuilder)(nil)
@@ -19553,7 +19402,6 @@ func (b *RawActionResultBuilder) Build() protorecord.Built[RawActionResultView] 
 	if b == nil {
 		return protorecord.Built[RawActionResultView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RawActionResultView](b)
 }
 
@@ -20015,7 +19863,6 @@ func (b *ExecutionPlatformBuilder) MarshalBinary() ([]byte, error) {
 
 // RegisteredExecutionPlatformsBuilder constructs message bonanza.model.analysis.RegisteredExecutionPlatforms.
 type RegisteredExecutionPlatformsBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RegisteredExecutionPlatformsBuilder)(nil)
@@ -20043,7 +19890,6 @@ func (b *RegisteredExecutionPlatformsBuilder) Build() protorecord.Built[Register
 	if b == nil {
 		return protorecord.Built[RegisteredExecutionPlatformsView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RegisteredExecutionPlatformsView](b)
 }
 
@@ -20054,7 +19900,6 @@ func (b *RegisteredExecutionPlatformsBuilder) MarshalBinary() ([]byte, error) {
 
 // RegisteredExecutionPlatforms_KeyBuilder constructs message bonanza.model.analysis.RegisteredExecutionPlatforms.Key.
 type RegisteredExecutionPlatforms_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RegisteredExecutionPlatforms_KeyBuilder)(nil)
@@ -20082,7 +19927,6 @@ func (b *RegisteredExecutionPlatforms_KeyBuilder) Build() protorecord.Built[Regi
 	if b == nil {
 		return protorecord.Built[RegisteredExecutionPlatforms_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RegisteredExecutionPlatforms_KeyView](b)
 }
 
@@ -20169,7 +20013,6 @@ func (b *RegisteredExecutionPlatforms_ValueBuilder) MarshalBinary() ([]byte, err
 
 // RegisteredFetchPlatformBuilder constructs message bonanza.model.analysis.RegisteredFetchPlatform.
 type RegisteredFetchPlatformBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RegisteredFetchPlatformBuilder)(nil)
@@ -20197,7 +20040,6 @@ func (b *RegisteredFetchPlatformBuilder) Build() protorecord.Built[RegisteredFet
 	if b == nil {
 		return protorecord.Built[RegisteredFetchPlatformView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RegisteredFetchPlatformView](b)
 }
 
@@ -20208,7 +20050,6 @@ func (b *RegisteredFetchPlatformBuilder) MarshalBinary() ([]byte, error) {
 
 // RegisteredFetchPlatform_KeyBuilder constructs message bonanza.model.analysis.RegisteredFetchPlatform.Key.
 type RegisteredFetchPlatform_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RegisteredFetchPlatform_KeyBuilder)(nil)
@@ -20236,7 +20077,6 @@ func (b *RegisteredFetchPlatform_KeyBuilder) Build() protorecord.Built[Registere
 	if b == nil {
 		return protorecord.Built[RegisteredFetchPlatform_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RegisteredFetchPlatform_KeyView](b)
 }
 
@@ -20319,7 +20159,6 @@ func (b *RegisteredFetchPlatform_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // RegisteredRepoPlatformBuilder constructs message bonanza.model.analysis.RegisteredRepoPlatform.
 type RegisteredRepoPlatformBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RegisteredRepoPlatformBuilder)(nil)
@@ -20347,7 +20186,6 @@ func (b *RegisteredRepoPlatformBuilder) Build() protorecord.Built[RegisteredRepo
 	if b == nil {
 		return protorecord.Built[RegisteredRepoPlatformView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RegisteredRepoPlatformView](b)
 }
 
@@ -20358,7 +20196,6 @@ func (b *RegisteredRepoPlatformBuilder) MarshalBinary() ([]byte, error) {
 
 // RegisteredRepoPlatform_KeyBuilder constructs message bonanza.model.analysis.RegisteredRepoPlatform.Key.
 type RegisteredRepoPlatform_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RegisteredRepoPlatform_KeyBuilder)(nil)
@@ -20386,7 +20223,6 @@ func (b *RegisteredRepoPlatform_KeyBuilder) Build() protorecord.Built[Registered
 	if b == nil {
 		return protorecord.Built[RegisteredRepoPlatform_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RegisteredRepoPlatform_KeyView](b)
 }
 
@@ -20881,7 +20717,6 @@ func (b *RegisteredToolchain_CompatibleWithBuilder) MarshalBinary() ([]byte, err
 
 // RegisteredToolchainsBuilder constructs message bonanza.model.analysis.RegisteredToolchains.
 type RegisteredToolchainsBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RegisteredToolchainsBuilder)(nil)
@@ -20909,7 +20744,6 @@ func (b *RegisteredToolchainsBuilder) Build() protorecord.Built[RegisteredToolch
 	if b == nil {
 		return protorecord.Built[RegisteredToolchainsView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RegisteredToolchainsView](b)
 }
 
@@ -20920,7 +20754,6 @@ func (b *RegisteredToolchainsBuilder) MarshalBinary() ([]byte, error) {
 
 // RegisteredToolchains_KeyBuilder constructs message bonanza.model.analysis.RegisteredToolchains.Key.
 type RegisteredToolchains_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RegisteredToolchains_KeyBuilder)(nil)
@@ -20948,7 +20781,6 @@ func (b *RegisteredToolchains_KeyBuilder) Build() protorecord.Built[RegisteredTo
 	if b == nil {
 		return protorecord.Built[RegisteredToolchains_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RegisteredToolchains_KeyView](b)
 }
 
@@ -21136,7 +20968,6 @@ func (b *RegisteredToolchains_Value_RegisteredToolchainTypeBuilder) MarshalBinar
 
 // RegisteredToolchainsForTypeBuilder constructs message bonanza.model.analysis.RegisteredToolchainsForType.
 type RegisteredToolchainsForTypeBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RegisteredToolchainsForTypeBuilder)(nil)
@@ -21164,7 +20995,6 @@ func (b *RegisteredToolchainsForTypeBuilder) Build() protorecord.Built[Registere
 	if b == nil {
 		return protorecord.Built[RegisteredToolchainsForTypeView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RegisteredToolchainsForTypeView](b)
 }
 
@@ -21323,7 +21153,6 @@ func (b *RegisteredToolchainsForType_ValueBuilder) MarshalBinary() ([]byte, erro
 
 // RepoBuilder constructs message bonanza.model.analysis.Repo.
 type RepoBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RepoBuilder)(nil)
@@ -21351,7 +21180,6 @@ func (b *RepoBuilder) Build() protorecord.Built[RepoView] {
 	if b == nil {
 		return protorecord.Built[RepoView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RepoView](b)
 }
 
@@ -21609,7 +21437,6 @@ func (b *RepoMappingBuilder) MarshalBinary() ([]byte, error) {
 
 // RepoDefaultAttrsBuilder constructs message bonanza.model.analysis.RepoDefaultAttrs.
 type RepoDefaultAttrsBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RepoDefaultAttrsBuilder)(nil)
@@ -21637,7 +21464,6 @@ func (b *RepoDefaultAttrsBuilder) Build() protorecord.Built[RepoDefaultAttrsView
 	if b == nil {
 		return protorecord.Built[RepoDefaultAttrsView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RepoDefaultAttrsView](b)
 }
 
@@ -21798,7 +21624,6 @@ func (b *RepoDefaultAttrs_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // RepoPlatformHostPathBuilder constructs message bonanza.model.analysis.RepoPlatformHostPath.
 type RepoPlatformHostPathBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RepoPlatformHostPathBuilder)(nil)
@@ -21826,7 +21651,6 @@ func (b *RepoPlatformHostPathBuilder) Build() protorecord.Built[RepoPlatformHost
 	if b == nil {
 		return protorecord.Built[RepoPlatformHostPathView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RepoPlatformHostPathView](b)
 }
 
@@ -22093,7 +21917,6 @@ func (b *RepoPlatformHostPath_Value_DirectoryBuilder) MarshalBinary() ([]byte, e
 
 // RepoPlatformLabelBuilder constructs message bonanza.model.analysis.RepoPlatformLabel.
 type RepoPlatformLabelBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RepoPlatformLabelBuilder)(nil)
@@ -22121,7 +21944,6 @@ func (b *RepoPlatformLabelBuilder) Build() protorecord.Built[RepoPlatformLabelVi
 	if b == nil {
 		return protorecord.Built[RepoPlatformLabelView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RepoPlatformLabelView](b)
 }
 
@@ -22132,7 +21954,6 @@ func (b *RepoPlatformLabelBuilder) MarshalBinary() ([]byte, error) {
 
 // RepoPlatformLabel_KeyBuilder constructs message bonanza.model.analysis.RepoPlatformLabel.Key.
 type RepoPlatformLabel_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RepoPlatformLabel_KeyBuilder)(nil)
@@ -22160,7 +21981,6 @@ func (b *RepoPlatformLabel_KeyBuilder) Build() protorecord.Built[RepoPlatformLab
 	if b == nil {
 		return protorecord.Built[RepoPlatformLabel_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RepoPlatformLabel_KeyView](b)
 }
 
@@ -22243,7 +22063,6 @@ func (b *RepoPlatformLabel_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // ResolvedToolchainsBuilder constructs message bonanza.model.analysis.ResolvedToolchains.
 type ResolvedToolchainsBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ResolvedToolchainsBuilder)(nil)
@@ -22271,7 +22090,6 @@ func (b *ResolvedToolchainsBuilder) Build() protorecord.Built[ResolvedToolchains
 	if b == nil {
 		return protorecord.Built[ResolvedToolchainsView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ResolvedToolchainsView](b)
 }
 
@@ -22543,7 +22361,6 @@ func (b *ResolvedToolchains_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // RootModuleBuilder constructs message bonanza.model.analysis.RootModule.
 type RootModuleBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RootModuleBuilder)(nil)
@@ -22571,7 +22388,6 @@ func (b *RootModuleBuilder) Build() protorecord.Built[RootModuleView] {
 	if b == nil {
 		return protorecord.Built[RootModuleView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RootModuleView](b)
 }
 
@@ -22582,7 +22398,6 @@ func (b *RootModuleBuilder) MarshalBinary() ([]byte, error) {
 
 // RootModule_KeyBuilder constructs message bonanza.model.analysis.RootModule.Key.
 type RootModule_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RootModule_KeyBuilder)(nil)
@@ -22610,7 +22425,6 @@ func (b *RootModule_KeyBuilder) Build() protorecord.Built[RootModule_KeyView] {
 	if b == nil {
 		return protorecord.Built[RootModule_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RootModule_KeyView](b)
 }
 
@@ -22721,7 +22535,6 @@ func (b *RootModule_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // RuleImplementationWrappersBuilder constructs message bonanza.model.analysis.RuleImplementationWrappers.
 type RuleImplementationWrappersBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RuleImplementationWrappersBuilder)(nil)
@@ -22749,7 +22562,6 @@ func (b *RuleImplementationWrappersBuilder) Build() protorecord.Built[RuleImplem
 	if b == nil {
 		return protorecord.Built[RuleImplementationWrappersView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RuleImplementationWrappersView](b)
 }
 
@@ -22760,7 +22572,6 @@ func (b *RuleImplementationWrappersBuilder) MarshalBinary() ([]byte, error) {
 
 // RuleImplementationWrappers_KeyBuilder constructs message bonanza.model.analysis.RuleImplementationWrappers.Key.
 type RuleImplementationWrappers_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RuleImplementationWrappers_KeyBuilder)(nil)
@@ -22788,7 +22599,6 @@ func (b *RuleImplementationWrappers_KeyBuilder) Build() protorecord.Built[RuleIm
 	if b == nil {
 		return protorecord.Built[RuleImplementationWrappers_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RuleImplementationWrappers_KeyView](b)
 }
 
@@ -22939,7 +22749,6 @@ func (b *RuleImplementationWrappers_ValueBuilder) MarshalBinary() ([]byte, error
 
 // RuleImplementationWrappersIdentifiersBuilder constructs message bonanza.model.analysis.RuleImplementationWrappersIdentifiers.
 type RuleImplementationWrappersIdentifiersBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RuleImplementationWrappersIdentifiersBuilder)(nil)
@@ -22967,7 +22776,6 @@ func (b *RuleImplementationWrappersIdentifiersBuilder) Build() protorecord.Built
 	if b == nil {
 		return protorecord.Built[RuleImplementationWrappersIdentifiersView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RuleImplementationWrappersIdentifiersView](b)
 }
 
@@ -22978,7 +22786,6 @@ func (b *RuleImplementationWrappersIdentifiersBuilder) MarshalBinary() ([]byte, 
 
 // RuleImplementationWrappersIdentifiers_KeyBuilder constructs message bonanza.model.analysis.RuleImplementationWrappersIdentifiers.Key.
 type RuleImplementationWrappersIdentifiers_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RuleImplementationWrappersIdentifiers_KeyBuilder)(nil)
@@ -23006,7 +22813,6 @@ func (b *RuleImplementationWrappersIdentifiers_KeyBuilder) Build() protorecord.B
 	if b == nil {
 		return protorecord.Built[RuleImplementationWrappersIdentifiers_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[RuleImplementationWrappersIdentifiers_KeyView](b)
 }
 
@@ -23139,7 +22945,6 @@ func (b *RuleImplementationWrappersIdentifiers_ValueBuilder) MarshalBinary() ([]
 
 // SelectBuilder constructs message bonanza.model.analysis.Select.
 type SelectBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*SelectBuilder)(nil)
@@ -23167,7 +22972,6 @@ func (b *SelectBuilder) Build() protorecord.Built[SelectView] {
 	if b == nil {
 		return protorecord.Built[SelectView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[SelectView](b)
 }
 
@@ -23410,7 +23214,6 @@ func (b *Select_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // StableInputRootPathBuilder constructs message bonanza.model.analysis.StableInputRootPath.
 type StableInputRootPathBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*StableInputRootPathBuilder)(nil)
@@ -23438,7 +23241,6 @@ func (b *StableInputRootPathBuilder) Build() protorecord.Built[StableInputRootPa
 	if b == nil {
 		return protorecord.Built[StableInputRootPathView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[StableInputRootPathView](b)
 }
 
@@ -23449,7 +23251,6 @@ func (b *StableInputRootPathBuilder) MarshalBinary() ([]byte, error) {
 
 // StableInputRootPath_KeyBuilder constructs message bonanza.model.analysis.StableInputRootPath.Key.
 type StableInputRootPath_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*StableInputRootPath_KeyBuilder)(nil)
@@ -23477,7 +23278,6 @@ func (b *StableInputRootPath_KeyBuilder) Build() protorecord.Built[StableInputRo
 	if b == nil {
 		return protorecord.Built[StableInputRootPath_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[StableInputRootPath_KeyView](b)
 }
 
@@ -23560,7 +23360,6 @@ func (b *StableInputRootPath_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // StarlarkValueEncodersBuilder constructs message bonanza.model.analysis.StarlarkValueEncoders.
 type StarlarkValueEncodersBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*StarlarkValueEncodersBuilder)(nil)
@@ -23588,7 +23387,6 @@ func (b *StarlarkValueEncodersBuilder) Build() protorecord.Built[StarlarkValueEn
 	if b == nil {
 		return protorecord.Built[StarlarkValueEncodersView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[StarlarkValueEncodersView](b)
 }
 
@@ -23599,7 +23397,6 @@ func (b *StarlarkValueEncodersBuilder) MarshalBinary() ([]byte, error) {
 
 // StarlarkValueEncoders_KeyBuilder constructs message bonanza.model.analysis.StarlarkValueEncoders.Key.
 type StarlarkValueEncoders_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*StarlarkValueEncoders_KeyBuilder)(nil)
@@ -23627,7 +23424,6 @@ func (b *StarlarkValueEncoders_KeyBuilder) Build() protorecord.Built[StarlarkVal
 	if b == nil {
 		return protorecord.Built[StarlarkValueEncoders_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[StarlarkValueEncoders_KeyView](b)
 }
 
@@ -23745,7 +23541,6 @@ func (b *StarlarkValueEncoders_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // SuccessfulActionResultBuilder constructs message bonanza.model.analysis.SuccessfulActionResult.
 type SuccessfulActionResultBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*SuccessfulActionResultBuilder)(nil)
@@ -23773,7 +23568,6 @@ func (b *SuccessfulActionResultBuilder) Build() protorecord.Built[SuccessfulActi
 	if b == nil {
 		return protorecord.Built[SuccessfulActionResultView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[SuccessfulActionResultView](b)
 }
 
@@ -23940,7 +23734,6 @@ func (b *SuccessfulActionResult_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // TargetBuilder constructs message bonanza.model.analysis.Target.
 type TargetBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*TargetBuilder)(nil)
@@ -23968,7 +23761,6 @@ func (b *TargetBuilder) Build() protorecord.Built[TargetView] {
 	if b == nil {
 		return protorecord.Built[TargetView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[TargetView](b)
 }
 
@@ -24257,7 +24049,6 @@ func (b *TargetActionIdBuilder) MarshalBinary() ([]byte, error) {
 
 // TargetActionBuilder constructs message bonanza.model.analysis.TargetAction.
 type TargetActionBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*TargetActionBuilder)(nil)
@@ -24285,7 +24076,6 @@ func (b *TargetActionBuilder) Build() protorecord.Built[TargetActionView] {
 	if b == nil {
 		return protorecord.Built[TargetActionView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[TargetActionView](b)
 }
 
@@ -24452,7 +24242,6 @@ func (b *TargetAction_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // TargetActionCommandBuilder constructs message bonanza.model.analysis.TargetActionCommand.
 type TargetActionCommandBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*TargetActionCommandBuilder)(nil)
@@ -24480,7 +24269,6 @@ func (b *TargetActionCommandBuilder) Build() protorecord.Built[TargetActionComma
 	if b == nil {
 		return protorecord.Built[TargetActionCommandView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[TargetActionCommandView](b)
 }
 
@@ -24647,7 +24435,6 @@ func (b *TargetActionCommand_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // TargetActionInputRootBuilder constructs message bonanza.model.analysis.TargetActionInputRoot.
 type TargetActionInputRootBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*TargetActionInputRootBuilder)(nil)
@@ -24675,7 +24462,6 @@ func (b *TargetActionInputRootBuilder) Build() protorecord.Built[TargetActionInp
 	if b == nil {
 		return protorecord.Built[TargetActionInputRootView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[TargetActionInputRootView](b)
 }
 
@@ -24842,7 +24628,6 @@ func (b *TargetActionInputRoot_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // TargetActionResultBuilder constructs message bonanza.model.analysis.TargetActionResult.
 type TargetActionResultBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*TargetActionResultBuilder)(nil)
@@ -24870,7 +24655,6 @@ func (b *TargetActionResultBuilder) Build() protorecord.Built[TargetActionResult
 	if b == nil {
 		return protorecord.Built[TargetActionResultView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[TargetActionResultView](b)
 }
 
@@ -25035,7 +24819,6 @@ func (b *TargetActionResult_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // TargetCompletionBuilder constructs message bonanza.model.analysis.TargetCompletion.
 type TargetCompletionBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*TargetCompletionBuilder)(nil)
@@ -25063,7 +24846,6 @@ func (b *TargetCompletionBuilder) Build() protorecord.Built[TargetCompletionView
 	if b == nil {
 		return protorecord.Built[TargetCompletionView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[TargetCompletionView](b)
 }
 
@@ -25283,7 +25065,6 @@ func (b *TargetCompletion_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // TargetDirectDependenciesBuilder constructs message bonanza.model.analysis.TargetDirectDependencies.
 type TargetDirectDependenciesBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*TargetDirectDependenciesBuilder)(nil)
@@ -25311,7 +25092,6 @@ func (b *TargetDirectDependenciesBuilder) Build() protorecord.Built[TargetDirect
 	if b == nil {
 		return protorecord.Built[TargetDirectDependenciesView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[TargetDirectDependenciesView](b)
 }
 
@@ -25747,7 +25527,6 @@ func (b *TargetLabel_ParentBuilder) MarshalBinary() ([]byte, error) {
 
 // TargetProviderBuilder constructs message bonanza.model.analysis.TargetProvider.
 type TargetProviderBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*TargetProviderBuilder)(nil)
@@ -25775,7 +25554,6 @@ func (b *TargetProviderBuilder) Build() protorecord.Built[TargetProviderView] {
 	if b == nil {
 		return protorecord.Built[TargetProviderView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[TargetProviderView](b)
 }
 
@@ -25992,7 +25770,6 @@ func (b *TargetProvider_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // TargetProvidersBuilder constructs message bonanza.model.analysis.TargetProviders.
 type TargetProvidersBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*TargetProvidersBuilder)(nil)
@@ -26020,7 +25797,6 @@ func (b *TargetProvidersBuilder) Build() protorecord.Built[TargetProvidersView] 
 	if b == nil {
 		return protorecord.Built[TargetProvidersView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[TargetProvidersView](b)
 }
 
@@ -26238,7 +26014,6 @@ func (b *TargetProviders_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // TestSuiteTestsBuilder constructs message bonanza.model.analysis.TestSuiteTests.
 type TestSuiteTestsBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*TestSuiteTestsBuilder)(nil)
@@ -26266,7 +26041,6 @@ func (b *TestSuiteTestsBuilder) Build() protorecord.Built[TestSuiteTestsView] {
 	if b == nil {
 		return protorecord.Built[TestSuiteTestsView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[TestSuiteTestsView](b)
 }
 
@@ -26890,7 +26664,6 @@ func (b *ModuleExtension_TagBuilder) MarshalBinary() ([]byte, error) {
 
 // UsedModuleExtensionBuilder constructs message bonanza.model.analysis.UsedModuleExtension.
 type UsedModuleExtensionBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*UsedModuleExtensionBuilder)(nil)
@@ -26918,7 +26691,6 @@ func (b *UsedModuleExtensionBuilder) Build() protorecord.Built[UsedModuleExtensi
 	if b == nil {
 		return protorecord.Built[UsedModuleExtensionView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[UsedModuleExtensionView](b)
 }
 
@@ -27079,7 +26851,6 @@ func (b *UsedModuleExtension_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // UsedModuleExtensionsBuilder constructs message bonanza.model.analysis.UsedModuleExtensions.
 type UsedModuleExtensionsBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*UsedModuleExtensionsBuilder)(nil)
@@ -27107,7 +26878,6 @@ func (b *UsedModuleExtensionsBuilder) Build() protorecord.Built[UsedModuleExtens
 	if b == nil {
 		return protorecord.Built[UsedModuleExtensionsView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[UsedModuleExtensionsView](b)
 }
 
@@ -27118,7 +26888,6 @@ func (b *UsedModuleExtensionsBuilder) MarshalBinary() ([]byte, error) {
 
 // UsedModuleExtensions_KeyBuilder constructs message bonanza.model.analysis.UsedModuleExtensions.Key.
 type UsedModuleExtensions_KeyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*UsedModuleExtensions_KeyBuilder)(nil)
@@ -27146,7 +26915,6 @@ func (b *UsedModuleExtensions_KeyBuilder) Build() protorecord.Built[UsedModuleEx
 	if b == nil {
 		return protorecord.Built[UsedModuleExtensions_KeyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[UsedModuleExtensions_KeyView](b)
 }
 
@@ -27233,7 +27001,6 @@ func (b *UsedModuleExtensions_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // UserDefinedTransitionBuilder constructs message bonanza.model.analysis.UserDefinedTransition.
 type UserDefinedTransitionBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*UserDefinedTransitionBuilder)(nil)
@@ -27261,7 +27028,6 @@ func (b *UserDefinedTransitionBuilder) Build() protorecord.Built[UserDefinedTran
 	if b == nil {
 		return protorecord.Built[UserDefinedTransitionView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[UserDefinedTransitionView](b)
 }
 
@@ -27662,7 +27428,6 @@ func (b *UserDefinedTransition_Value_Success_EntryBuilder) MarshalBinary() ([]by
 
 // VisibleTargetBuilder constructs message bonanza.model.analysis.VisibleTarget.
 type VisibleTargetBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*VisibleTargetBuilder)(nil)
@@ -27690,7 +27455,6 @@ func (b *VisibleTargetBuilder) Build() protorecord.Built[VisibleTargetView] {
 	if b == nil {
 		return protorecord.Built[VisibleTargetView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[VisibleTargetView](b)
 }
 

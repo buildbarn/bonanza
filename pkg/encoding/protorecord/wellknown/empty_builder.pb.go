@@ -10,7 +10,6 @@ import (
 
 // EmptyBuilder constructs message google.protobuf.Empty.
 type EmptyBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*EmptyBuilder)(nil)
@@ -38,7 +37,6 @@ func (b *EmptyBuilder) Build() protorecord.Built[EmptyView] {
 	if b == nil {
 		return protorecord.Built[EmptyView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[EmptyView](b)
 }
 

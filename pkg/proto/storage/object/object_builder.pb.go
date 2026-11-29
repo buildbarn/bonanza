@@ -11,7 +11,6 @@ import (
 
 // ReferenceFormatBuilder constructs message bonanza.storage.object.ReferenceFormat.
 type ReferenceFormatBuilder struct {
-	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ReferenceFormatBuilder)(nil)
@@ -39,7 +38,6 @@ func (b *ReferenceFormatBuilder) Build() protorecord.Built[ReferenceFormatView] 
 	if b == nil {
 		return protorecord.Built[ReferenceFormatView]{}
 	}
-	b.state |= 0x1
 	return protorecord.NewBuilt[ReferenceFormatView](b)
 }
 
