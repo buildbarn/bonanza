@@ -5,7 +5,6 @@ go_library(
     srcs = [
         "descriptor.go",
         "dynamic.go",
-        "dynamic_text.go",
     ],
     importpath = "bonanza.build/pkg/encoding/protorecord/reflection",
     visibility = ["//visibility:public"],

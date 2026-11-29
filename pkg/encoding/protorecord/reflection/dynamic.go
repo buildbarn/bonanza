@@ -278,23 +278,6 @@ func (m DynamicMessage) Fields() iter.Seq[FieldDescriptor] {
 	}
 }
 
-// UnknownFields returns the numbers of the fields that are present in
-// the message, but not declared in its descriptor.
-func (m DynamicMessage) UnknownFields() iter.Seq[protorecord.Number] {
-	return func(yield func(protorecord.Number) bool) {
-		if getMessageEncoding(m.descriptor) != messageEncodingRecord {
-			return
-		}
-		for num := range protorecord.RecordFieldNumbers(m.b) {
-			if _, ok := m.descriptor.FieldByNumber(num); !ok {
-				if !yield(num) {
-					return
-				}
-			}
-		}
-	}
-}
-
 // Get returns the value of a singular field. If the field holds
 // multiple values, as it was written using a schema in which the field
 // is repeated, the last value is returned. If the field is absent, its
