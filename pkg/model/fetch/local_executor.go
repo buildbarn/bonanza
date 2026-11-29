@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"crypto/sha512"
-	"encoding"
 	"encoding/hex"
 	"hash"
 	"io"
@@ -81,22 +80,19 @@ var actionObjectFormat = model_format.NewProto[model_fetch_pb.ActionView]().Form
 // uploadMessage stores a message in an object, and uploads it to
 // storage. As objects cannot be empty, no reference is returned if the
 // message is empty.
-func uploadMessage[TBuilder interface {
-	protorecord.MessageBuilder
-	encoding.BinaryMarshaler
-}](
+func uploadMessage[TView any](
 	ctx context.Context,
 	e *localExecutor,
 	namespace object.Namespace,
 	actionEncoder model_encoding.DeterministicBinaryEncoder,
-	message model_core.PatchedMessage[TBuilder, dag.ObjectContentsWalker],
+	message model_core.PatchedMessage[protorecord.Built[TView], dag.ObjectContentsWalker],
 ) (*model_core.Decodable[object.LocalReference], error) {
-	if sizeBytes, _ := message.Message.ComputeSize(); sizeBytes == 0 {
+	if message.Message.SizeBytes() == 0 {
 		message.Discard()
 		return nil, nil
 	}
 	createdObject, err := model_core.MarshalAndEncodeDeterministic(
-		message.ToMarshaler(model_format.Builder[TBuilder]{}),
+		message.ToMarshaler(model_format.Builder[protorecord.Built[TView]]{}),
 		namespace.ReferenceFormat,
 		actionEncoder,
 	)
@@ -167,7 +163,7 @@ func (e *localExecutor) copyWithProgress(
 				e,
 				namespace,
 				actionEncoder,
-				model_core.NewSimplePatchedMessage[dag.ObjectContentsWalker](event),
+				model_core.NewSimplePatchedMessage[dag.ObjectContentsWalker](event.Build()),
 			)
 			if err != nil {
 				// Failing to report progress should not
@@ -341,7 +337,7 @@ func (e *localExecutor) Execute(ctx context.Context, namespacedAction *model_exe
 	})
 
 	// Store the result in an object.
-	resultReference, err := uploadMessage(ctx, e, namespace, actionEncoder, result)
+	resultReference, err := uploadMessage(ctx, e, namespace, actionEncoder, model_core.BuildPatched(result))
 	if err != nil {
 		return nil, 0, 0, util.StatusWrap(err, "Failed to store result")
 	}

@@ -470,9 +470,9 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 					// a reference if the progress message is
 					// empty (e.g., if all counters are zero).
 					var progressReference *model_core.Decodable[object.LocalReference]
-					if progressSizeBytes, _ := progress.Message.ComputeSize(); progressSizeBytes > 0 {
+					if builtProgress := model_core.BuildPatched(progress); builtProgress.Message.SizeBytes() > 0 {
 						createdProgress, err := model_core.MarshalAndEncodeDeterministic(
-							progress.ToMarshaler(model_format.Builder[*model_evaluation_pb.ProgressBuilder]{}),
+							builtProgress.ToMarshaler(model_format.Builder[protorecord.Built[model_evaluation_pb.ProgressView]]{}),
 							referenceFormat,
 							deterministicActionEncoder,
 						)
@@ -605,9 +605,9 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 	// empty (e.g., if evaluation succeeded without yielding any
 	// outcomes).
 	var resultReference *model_core.Decodable[object.LocalReference]
-	if resultSizeBytes, _ := resultMessage.Message.ComputeSize(); resultSizeBytes > 0 {
+	if builtResult := model_core.BuildPatched(resultMessage); builtResult.Message.SizeBytes() > 0 {
 		createdResult, err := model_core.MarshalAndEncodeDeterministic(
-			resultMessage.ToMarshaler(model_format.Builder[*model_evaluation_pb.ResultBuilder]{}),
+			builtResult.ToMarshaler(model_format.Builder[protorecord.Built[model_evaluation_pb.ResultView]]{}),
 			referenceFormat,
 			deterministicActionEncoder,
 		)

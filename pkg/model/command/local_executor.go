@@ -664,11 +664,11 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 			}
 		}
 
-		if outputsSizeBytes, _ := outputs.ComputeSize(); outputsSizeBytes > 0 {
+		if builtOutputs := outputs.Build(); builtOutputs.SizeBytes() > 0 {
 			// Action has one or more outputs. Upload them and
 			// attach a reference to the result message.
 			if createdObject, err := model_core.MarshalAndEncodeDeterministic(
-				model_core.NewPatchedMessage[encoding.BinaryMarshaler](outputs, outputsPatcher),
+				model_core.NewPatchedMessage[encoding.BinaryMarshaler](builtOutputs, outputsPatcher),
 				referenceFormat,
 				directoryEncoder,
 			); err != nil {
@@ -700,9 +700,9 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 	// don't return a result reference if the result message is
 	// empty.
 	var resultReference *model_core.Decodable[object.LocalReference]
-	if resultSizeBytes, _ := result.Message.ComputeSize(); resultSizeBytes > 0 {
+	if builtResult := model_core.BuildPatched(result); builtResult.Message.SizeBytes() > 0 {
 		createdResult, err := model_core.MarshalAndEncodeDeterministic(
-			result.ToMarshaler(model_format.Builder[*model_command_pb.ResultBuilder]{}),
+			builtResult.ToMarshaler(model_format.Builder[protorecord.Built[model_command_pb.ResultView]]{}),
 			referenceFormat,
 			actionEncoder,
 		)
