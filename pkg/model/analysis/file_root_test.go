@@ -557,7 +557,7 @@ func TestFileRoot(t *testing.T) {
 					return addTestProtoMessages(&model_analysis_pb.TargetActionResult_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
+							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -613,7 +613,7 @@ func TestFileRoot(t *testing.T) {
 					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
+							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -708,7 +708,7 @@ func TestFileRoot(t *testing.T) {
 					return addTestProtoMessages(&model_analysis_pb.TargetActionResult_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
+							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -763,7 +763,7 @@ func TestFileRoot(t *testing.T) {
 					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
+							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -852,7 +852,7 @@ func TestFileRoot(t *testing.T) {
 					return addTestProtoMessages(&model_analysis_pb.TargetActionResult_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
+							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -901,7 +901,7 @@ func TestFileRoot(t *testing.T) {
 					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
+							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -992,7 +992,7 @@ func TestFileRoot(t *testing.T) {
 					return addTestProtoMessages(&model_analysis_pb.TargetActionResult_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
+							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -1029,7 +1029,7 @@ func TestFileRoot(t *testing.T) {
 								return testDirectoryMarshaler(singleChildDirectoryContents(
 									"bazel-out",
 									singleChildDirectoryContents(
-										"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
+										"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
 										singleChildDirectoryContents(
 											"bin",
 											singleChildDirectoryContents(
@@ -1079,7 +1079,7 @@ func TestFileRoot(t *testing.T) {
 					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
+							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -1171,7 +1171,7 @@ func TestFileRoot(t *testing.T) {
 					return addTestProtoMessages(&model_analysis_pb.TargetActionResult_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
+							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -1232,7 +1232,7 @@ func TestFileRoot(t *testing.T) {
 					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
+							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -1404,7 +1404,7 @@ func TestFileRoot(t *testing.T) {
 					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
+							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -1523,7 +1523,7 @@ func TestFileRoot(t *testing.T) {
 					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
+							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -1841,7 +1841,7 @@ func TestFileRoot(t *testing.T) {
 				)
 				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
 					return addTestProtoMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, withDirectories(newTestDirectory(emptyLeaves), directoryNode("bazel-out", singleChildDirectoryContents(
-						"PGjacukhHu-pO6bleFLzmPJ6vbnXkdrAqMNkgrEmtldLAAAAAAAAAA.",
+						"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
 						singleChildDirectoryContents(
 							"bin",
 							singleChildDirectoryContents(

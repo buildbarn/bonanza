@@ -160,7 +160,6 @@ func TestRecord(t *testing.T) {
 			"MaskZero":         {0x00},
 			"MaskNotMinimal":   {0x84, 0x00, 'x'},
 			"MaskTruncated":    {0x84},
-			"MaskTooLarge":     {0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x02},
 			"KindWithoutField": {0x01},
 			// Fields 1 and 2 are present, but the header
 			// lacks room for the size of the second field.
@@ -220,5 +219,151 @@ func TestLinks(t *testing.T) {
 		require.NoError(t, protorecord.ValidateLinksOfKind(link(0), protorecord.LinkKindSingle, 0, protorecord.UnknownLinkTableSize))
 		// Payloads smaller than a link cannot contain any.
 		require.Error(t, protorecord.ValidateLinksOfKind([]byte{0x01, 0x02}, protorecord.LinkKindSingle, 0, protorecord.UnknownLinkTableSize))
+	})
+}
+
+// appendLargeTestRecord appends a record containing a set of fields,
+// keyed by field number. Unlike appendTestRecord, it does not rely on
+// AppendRecord(), meaning that it supports field numbers above
+// protorecord.MaximumRecordFieldNumber.
+func appendLargeTestRecord(dst []byte, nums []protorecord.Number, fields map[protorecord.Number]testField) []byte {
+	maskBits := protorecord.AppendReferencePresenceMask(nil, nums, fields[nums[0]].kind)
+
+	// Determine the width of the cumulative sizes.
+	payloadsSizeBytes := 0
+	for _, num := range nums {
+		payloadsSizeBytes += len(fields[num].payload)
+	}
+	w := 1
+	for len(maskBits)+(len(nums)-1)*w+payloadsSizeBytes >= 1<<(8*w-2) {
+		w++
+	}
+
+	dst = append(dst, maskBits...)
+	offset := 0
+	for i, num := range nums[1:] {
+		offset += len(fields[nums[i]].payload)
+		value := offset<<2 | int(fields[num].kind)
+		for j := range w {
+			dst = append(dst, byte(value>>(8*j)))
+		}
+	}
+	for _, num := range nums {
+		dst = append(dst, fields[num].payload...)
+	}
+	return dst
+}
+
+func TestRecordLargeFieldNumbers(t *testing.T) {
+	// Records may contain fields whose numbers exceed the maximum
+	// supported by generated code. These need to be parsed
+	// correctly, so that the limit can be raised in the future
+	// without causing existing implementations to reject records.
+	nums := []protorecord.Number{3, 62, 63, 100, 1000}
+	fields := map[protorecord.Number]testField{
+		3:    {payload: []byte("abc")},
+		62:   {payload: []byte("x")},
+		63:   {payload: []byte("yz")},
+		100:  {payload: []byte{5, 0, 0, 0}, kind: protorecord.LinkKindSingle},
+		1000: {payload: []byte("hello")},
+	}
+	data := appendLargeTestRecord(nil, nums, fields)
+	// Fields whose numbers exceed the maximum are reported as
+	// having number 0.
+	reportedNums := []protorecord.Number{3, 62, 0, 0, 0}
+
+	t.Run("Parse", func(t *testing.T) {
+		_, err := protorecord.ParseRecord(data)
+		require.NoError(t, err)
+	})
+
+	t.Run("KnownFields", func(t *testing.T) {
+		// Fields with low numbers can be accessed as usual.
+		payload, ok := protorecord.GetRecordField(data, 3)
+		require.True(t, ok)
+		require.Equal(t, []byte("abc"), payload)
+
+		payload, ok = protorecord.GetRecordField(data, 62)
+		require.True(t, ok)
+		require.Equal(t, []byte("x"), payload)
+
+		_, ok = protorecord.GetRecordField(data, 4)
+		require.False(t, ok)
+		require.True(t, protorecord.HasRecordField(data, 62))
+		require.False(t, protorecord.HasRecordField(data, 61))
+	})
+
+	t.Run("FieldNumbers", func(t *testing.T) {
+		var actual []protorecord.Number
+		for num := range protorecord.RecordFieldNumbers(data) {
+			actual = append(actual, num)
+		}
+		require.Equal(t, reportedNums, actual)
+	})
+
+	t.Run("Fields", func(t *testing.T) {
+		r, err := protorecord.ParseRecord(data)
+		require.NoError(t, err)
+		var actualNums []protorecord.Number
+		for num, field := range r.Fields() {
+			expected := fields[nums[len(actualNums)]]
+			actualNums = append(actualNums, num)
+			require.Equal(t, expected.payload, field.Payload, "field %d", num)
+			require.Equal(t, expected.kind, field.LinkKind, "field %d", num)
+		}
+		require.Equal(t, reportedNums, actualNums)
+	})
+
+	t.Run("ForEachRecordField", func(t *testing.T) {
+		var actualNums []protorecord.Number
+		protorecord.ForEachRecordField(data, 10, func(num protorecord.Number, payload []byte, payloadOffset int, kind protorecord.LinkKind) {
+			expected := fields[nums[len(actualNums)]]
+			actualNums = append(actualNums, num)
+			require.Equal(t, expected.payload, payload, "field %d", num)
+			require.Equal(t, payload, data[payloadOffset-10:payloadOffset-10+len(payload)], "field %d", num)
+		})
+		require.Equal(t, reportedNums, actualNums)
+	})
+
+	t.Run("Links", func(t *testing.T) {
+		// Links contained in fields with high numbers must be
+		// located and validated.
+		slots := protorecord.AppendRecordLinkSlots(nil, data, 0)
+		require.Len(t, slots, 1)
+		require.Equal(t, uint32(5), slots[0].Index)
+		require.Equal(t, []byte{5, 0, 0, 0}, data[slots[0].Offset:slots[0].Offset+4])
+		require.True(t, protorecord.RecordHasLinks(data))
+
+		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, 0, 6))
+		require.ErrorContains(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, 0, 5), "link index 5 is out of range")
+	})
+
+	t.Run("SingleHighField", func(t *testing.T) {
+		// A record in which only a field with a high number is
+		// present. Its link kind is stored in the lowest bits of
+		// the presence mask.
+		data := appendLargeTestRecord(nil, []protorecord.Number{70}, map[protorecord.Number]testField{
+			70: {payload: []byte{1, 0, 0, 0}, kind: protorecord.LinkKindSingle},
+		})
+		_, err := protorecord.ParseRecord(data)
+		require.NoError(t, err)
+		_, ok := protorecord.GetRecordField(data, 62)
+		require.False(t, ok)
+		var actual []protorecord.Number
+		for num := range protorecord.RecordFieldNumbers(data) {
+			actual = append(actual, num)
+		}
+		require.Equal(t, []protorecord.Number{0}, actual)
+		require.Len(t, protorecord.AppendRecordLinkSlots(nil, data, 0), 1)
+	})
+
+	t.Run("InvalidPresenceMask", func(t *testing.T) {
+		// The integers stored in skips must be encoded using
+		// the fewest bytes possible.
+		_, err := protorecord.ParseRecord([]byte{0x84, 0x80, 0x85, 0x00, 0x01})
+		require.EqualError(t, err, "presence mask is not encoded using the fewest bytes possible")
+
+		_, err = protorecord.ParseRecord(bytes.Repeat([]byte{0x84}, 12))
+		require.EqualError(t, err, "presence mask is truncated")
 	})
 }

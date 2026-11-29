@@ -1,7 +1,6 @@
 package protorecord
 
 import (
-	"errors"
 	"fmt"
 	"iter"
 	"math/bits"
@@ -13,9 +12,11 @@ import (
 // A record in which no fields are present is stored as zero bytes.
 // Otherwise, a record containing m present fields is stored as follows:
 //
-//   - The presence mask, stored as a LEB128 encoded integer using the
-//     fewest bytes possible. Bits 0 and 1 hold the link kind of the
-//     first present field. Bit k + 1 is set if field k is present.
+//   - The presence mask: a stream of bits in which bits 0 and 1 hold
+//     the link kind of the first present field, and bit k + 1 is set
+//     if field k is present. It is stored as a sequence of groups of
+//     seven bits, and skips over large ranges of absent fields (see
+//     presence_mask.go).
 //   - m - 1 cumulative sizes: the offset at which each field but the
 //     first starts, relative to the start of the payloads. The lowest
 //     two bits of each size hold the link kind of the field that
@@ -57,15 +58,21 @@ const (
 )
 
 const (
-	// MaximumRecordFieldNumber is the highest field number that this
-	// implementation supports. The format itself permits any field
-	// number, as the presence mask is LEB128 encoded. As the mask is
-	// decoded into a 64-bit integer and its lowest two bits hold a
-	// link kind, field numbers are limited to 62.
+	// MaximumRecordFieldNumber is the highest field number that
+	// records written by this implementation may contain. The
+	// format itself permits any field number, as the presence mask
+	// is LEB128 encoded. Generated code accesses fields using a
+	// 64-bit mask whose lowest two bits hold a link kind, which
+	// limits field numbers to 62.
+	//
+	// Records containing fields with higher numbers can still be
+	// parsed. These fields are treated as unknown fields, and are
+	// reported as having number 0 when iterating over the fields of
+	// a record. This ensures that the limit can be raised without
+	// causing existing implementations to reject records.
 	MaximumRecordFieldNumber = 62
 
-	recordKindMask               uint64 = 3
-	maximumPresenceMaskSizeBytes        = 10
+	recordKindMask uint64 = 3
 )
 
 // RecordFieldBit returns the bit in the presence mask of a record that
@@ -77,42 +84,57 @@ func RecordFieldBit(num Number) uint64 {
 	return 1 << (num + 1)
 }
 
-func presenceMaskSizeBytes(mask uint64) int {
-	if mask == 0 {
-		return 0
-	}
-	return (bits.Len64(mask) + 6) / 7
-}
-
-func appendPresenceMask(dst []byte, mask uint64) []byte {
-	for mask >= 0x80 {
-		dst = append(dst, byte(mask)|0x80)
-		mask >>= 7
-	}
-	if mask != 0 {
-		dst = append(dst, byte(mask))
-	}
-	return dst
-}
-
 // recordHeader contains the properties of a record that can be derived
 // from its header.
 type recordHeader struct {
-	mask          uint64
-	maskSizeBytes int
-	width         int
+	// The lowest 64 bits of the presence mask. These contain the
+	// link kind of the first field, and the bits of fields 1 to
+	// 62. As fields are stored in field number order, these bits
+	// suffice to locate these fields, even if fields with higher
+	// numbers are present.
+	mask uint64
+	// The number of fields whose numbers exceed 62. These are
+	// stored after all other fields.
+	highFieldsCount int
+	maskSizeBytes   int
+	width           int
+	// The number of fields that are present, including fields
+	// whose numbers exceed 62.
 	count         int
 	payloadsStart int
 }
 
+// fieldNumbers returns an iterator over the fields that are present in
+// a validated record, yielding the index of each field among the fields
+// that are present and its number. Fields whose numbers exceed 62 are
+// reported as having number 0.
+func (h recordHeader) fieldNumbers() iter.Seq2[int, Number] {
+	return func(yield func(int, Number) bool) {
+		i := 0
+		for remaining := h.mask &^ recordKindMask; remaining != 0; remaining &= remaining - 1 {
+			if !yield(i, Number(bits.TrailingZeros64(remaining)-1)) {
+				return
+			}
+			i++
+		}
+		for range h.highFieldsCount {
+			if !yield(i, 0) {
+				return
+			}
+			i++
+		}
+	}
+}
+
 // RecordFieldNumbers returns the numbers of the fields that are present
-// in a validated record, in increasing order.
+// in a validated record, in increasing order. Fields whose numbers
+// exceed MaximumRecordFieldNumber are reported as having number 0.
 func RecordFieldNumbers(b []byte) iter.Seq[Number] {
 	return func(yield func(Number) bool) {
-		remaining := readRecordHeader(b).mask &^ recordKindMask
-		for remaining != 0 {
-			num := Number(bits.TrailingZeros64(remaining) - 1)
-			remaining &= remaining - 1
+		if len(b) == 0 {
+			return
+		}
+		for _, num := range readRecordHeader(b).fieldNumbers() {
 			if !yield(num) {
 				return
 			}
@@ -126,32 +148,17 @@ func readRecordHeader(b []byte) recordHeader {
 	if len(b) == 0 {
 		return recordHeader{}
 	}
-	var mask uint64
-	maskSizeBytes := 0
-	for shift := 0; ; shift += 7 {
-		c := b[maskSizeBytes]
-		maskSizeBytes++
-		mask |= uint64(c&0x7f) << shift
-		if c < 0x80 {
-			break
-		}
-	}
+	mask, maskSizeBytes, highFieldsCount := readPresenceMask(b)
 	h := recordHeader{
-		mask:          mask,
-		maskSizeBytes: maskSizeBytes,
-		width:         widthBytes(len(b), 2),
-		count:         bits.OnesCount64(mask &^ recordKindMask),
+		mask:            mask,
+		highFieldsCount: highFieldsCount,
+		maskSizeBytes:   maskSizeBytes,
+		width:           widthBytes(len(b), 2),
+		count:           bits.OnesCount64(mask&^recordKindMask) + highFieldsCount,
 	}
 	h.payloadsStart = maskSizeBytes + (h.count-1)*h.width
 	return h
 }
-
-var (
-	errPresenceMaskTruncated  = errors.New("presence mask is truncated")
-	errPresenceMaskTooLarge   = errors.New("presence mask contains field numbers that exceed 62, which is not supported by this implementation")
-	errPresenceMaskNotMinimal = errors.New("presence mask is not encoded using the fewest bytes possible")
-	errKindWithoutFields      = errors.New("presence mask contains a link kind, even though no fields are present")
-)
 
 // parseRecordHeader validates and reads the header of a record. The
 // payloads of the fields are not validated.
@@ -159,32 +166,12 @@ func parseRecordHeader(b []byte) (recordHeader, error) {
 	if len(b) == 0 {
 		return recordHeader{}, nil
 	}
-
-	// Validate the presence mask.
-	maskSizeBytes := 0
-	for {
-		if maskSizeBytes >= len(b) {
-			return recordHeader{}, errPresenceMaskTruncated
-		}
-		c := b[maskSizeBytes]
-		maskSizeBytes++
-		if c < 0x80 {
-			if c == 0 {
-				return recordHeader{}, errPresenceMaskNotMinimal
-			}
-			break
-		}
-		if maskSizeBytes >= maximumPresenceMaskSizeBytes {
-			return recordHeader{}, errPresenceMaskTooLarge
-		}
+	if _, err := validatePresenceMask(b); err != nil {
+		return recordHeader{}, err
 	}
-	if maskSizeBytes == maximumPresenceMaskSizeBytes && b[maskSizeBytes-1] > 1 {
-		return recordHeader{}, errPresenceMaskTooLarge
-	}
+	// Every token of a presence mask introduces at least one
+	// field, meaning that the record contains at least one field.
 	h := readRecordHeader(b)
-	if h.count == 0 {
-		return recordHeader{}, errKindWithoutFields
-	}
 
 	// Validate the cumulative sizes.
 	if h.payloadsStart > len(b) {
@@ -345,12 +332,14 @@ func ParseRecord(b []byte) (Record, error) {
 
 // Fields returns an iterator over the numbers, payloads and link kinds
 // of all fields that are present in the record, in field number order.
+// Fields whose numbers exceed MaximumRecordFieldNumber are reported as
+// having number 0.
 func (r Record) Fields() iter.Seq2[Number, RecordField] {
 	return func(yield func(Number, RecordField) bool) {
-		remaining := r.header.mask &^ recordKindMask
-		for i := 0; remaining != 0; i++ {
-			num := Number(bits.TrailingZeros64(remaining) - 1)
-			remaining &= remaining - 1
+		if len(r.data) == 0 {
+			return
+		}
+		for i, num := range r.header.fieldNumbers() {
 			if !yield(num, RecordField{
 				Payload:  r.header.fieldPayload(r.data, i),
 				LinkKind: r.header.fieldKind(r.data, i),
@@ -404,7 +393,7 @@ func AppendRecordHeader(dst []byte, mask uint64, sizes []int, kinds []LinkKind) 
 		payloadsSizeBytes += size
 	}
 	w := widthBytes(ComputeRecordSizeBytes(mask, payloadsSizeBytes), 2)
-	dst = appendPresenceMask(dst, mask|uint64(kinds[0]))
+	dst = appendPresenceMask(dst, mask, kinds[0])
 	offset := 0
 	for i, size := range sizes[:len(sizes)-1] {
 		offset += size
@@ -444,16 +433,15 @@ func GetRecordMessage(b []byte, num Number) Message {
 // ForEachRecordField calls a function for every field that is present
 // in a validated record, providing the offset of the field's payload
 // relative to the start of the enclosing object and the field's link
-// kind. It is used by generated code to locate links.
+// kind. It is used by generated code to locate links. Fields whose
+// numbers exceed MaximumRecordFieldNumber are reported as having number
+// 0.
 func ForEachRecordField(b []byte, offset int, f func(num Number, payload []byte, payloadOffset int, kind LinkKind)) {
 	if len(b) == 0 {
 		return
 	}
 	h := readRecordHeader(b)
-	remaining := h.mask &^ recordKindMask
-	for i := 0; remaining != 0; i++ {
-		num := Number(bits.TrailingZeros64(remaining) - 1)
-		remaining &= remaining - 1
+	for i, num := range h.fieldNumbers() {
 		f(num, h.fieldPayload(b, i), offset+h.fieldStart(b, i), h.fieldKind(b, i))
 	}
 }

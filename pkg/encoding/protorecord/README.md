@@ -104,14 +104,43 @@ A message is stored as a record. A record without any fields present is
 stored as zero bytes. Otherwise, a record containing *m* fields is
 stored as follows:
 
-1. The **presence mask**: a LEB128-encoded integer, using the fewest
-   bytes possible. Bit *k + 1* is set if field number *k* is present.
-   Bits 0 and 1 hold the link kind of the first field that is
-   present (see below). The format permits any field number, but as
-   the mask grows with the highest field number that is present,
-   records are most compact if fields are numbered densely, starting
-   at 1. The current implementation decodes the mask into a 64-bit
-   integer, which limits field numbers to 62.
+1. The **presence mask**: a stream of bits in which bit *k + 1* is set
+   if field number *k* is present, and bits 0 and 1 hold the link kind
+   of the first field that is present (see below). The stream is
+   stored as a sequence of tokens. Each token starts with a byte whose
+   top bit is set if more tokens follow, and whose lowest 7 bits hold
+   the next 7 bits of the stream:
+   - If any of these bits indicate that a field is present, the token
+     is a **group**, consisting of just this byte.
+   - Otherwise, the token is a **skip**. The byte is followed by an
+     unsigned LEB128 integer *n*, as written by Go's
+     `binary.AppendUvarint()`. The next *7 + n* bits of the stream are
+     all zero, apart from the link kind if the skip is the first
+     token, and the bit after that is set.
+
+   At the start of the stream, the lowest two bits of the first byte
+   hold the link kind of the first field for either kind of token. A
+   first byte of `0x00`–`0x03` (or `0x80`–`0x83` if more tokens follow)
+   is therefore a skip.
+
+   A group is used if and only if the next field that is present lies
+   within the next 7 bits of the stream. Every token therefore
+   introduces at least one field, and every set of fields has a single
+   encoding. Groups store densely numbered fields compactly, while
+   skips allow large gaps between field numbers. For example, a record
+   in which only one of the fields 6 to 133 is present has a presence
+   mask of 2 bytes, while one containing fields 1 and 1000 needs 4.
+
+   The format does not impose any limit on field numbers, as the
+   integers stored in skips may have any size. The current
+   implementation only permits field numbers up to 62 to be declared,
+   as generated code tests for the presence of fields using a 64-bit
+   integer. Records containing fields with higher numbers are still
+   parsed, with these fields being treated as unknown fields. Their
+   numbers are never needed, meaning that skips beyond the lowest 64
+   bits of the stream are merely stepped over. This allows the limit
+   to be raised without causing existing implementations to reject
+   records.
 2. *m - 1* **cumulative sizes**: for every field but the first, the
    offset at which its payload starts, relative to the start of the
    payloads. Each is shifted left by two bits, with the lowest two bits

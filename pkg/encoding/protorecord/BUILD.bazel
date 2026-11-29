@@ -8,6 +8,7 @@ go_library(
         "links.go",
         "list.go",
         "packed.go",
+        "presence_mask.go",
         "protorecord.go",
         "record.go",
         "repeated.go",
@@ -20,17 +21,19 @@ go_library(
 go_test(
     name = "protorecord_test",
     srcs = [
+        "export_test.go",
         "field_test.go",
         "list_test.go",
         "model_test.go",
+        "presence_mask_internal_test.go",
         "protorecord_test.go",
         "record_generated_test.go",
         "record_test.go",
         "repeated_test.go",
         "scalar_test.go",
     ],
+    embed = [":protorecord"],
     deps = [
-        ":protorecord",
         "//pkg/encoding/protorecord/codegen",
         "//pkg/encoding/protorecord/protorecordtest",
         "//pkg/encoding/protorecord/reflection",
