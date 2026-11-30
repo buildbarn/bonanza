@@ -67,12 +67,12 @@ var _ btree.Summarizer[model_starlark_pb.ValueView, model_starlark_pb.ValueListS
 
 // Combine the number of leaves contained in the children of a parent
 // node.
-func (ValueListSummarizer) Combine(children []uint64) uint64 {
+func (ValueListSummarizer) Combine(children []uint64) (uint64, error) {
 	count := uint64(0)
 	for _, child := range children {
 		count = addListElementCounts(count, child)
 	}
-	return count
+	return count, nil
 }
 
 // Build the summary of a parent node.
@@ -108,10 +108,10 @@ func newListElementFromProto[TReference object.BasicReference, TMetadata model_c
 	return btree.NewNodeFromView(ValueListSummarizer{}, element, options.ObjectCapturer)
 }
 
-// ComputeListElementParentNode generates a parent node of a Starlark
-// list under construction that is stored in a B-tree.
-func ComputeListElementParentNode[TMetadata model_core.ReferenceMetadata](createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]ListElement, object.LocalReference]) model_core.PatchedMessage[ListElement, TMetadata] {
-	return btree.NewSummarizingParentNodeComputer[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64, TMetadata](ValueListSummarizer{})(createdObject, childNodes)
+// NewListElementParentNodeComputer creates a ParentNodeComputer for
+// Starlark lists under construction that are stored in a B-tree.
+func NewListElementParentNodeComputer[TMetadata model_core.ReferenceMetadata](ctx context.Context, capturer model_core.CreatedObjectCapturer[TMetadata]) btree.ParentNodeComputer[ListElement, TMetadata] {
+	return btree.NewSummarizingParentNodeComputer[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64, TMetadata](ctx, capturer, ValueListSummarizer{})
 }
 
 // btreeContext returns the context that is needed to construct B-trees

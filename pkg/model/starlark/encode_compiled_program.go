@@ -115,7 +115,7 @@ func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadat
 						globalsValues.Message,
 						externalObject,
 						compiledProgram.Patcher,
-						btree.Capturing(options.Context, options.ObjectCapturer, ComputeListElementParentNode),
+						NewListElementParentNodeComputer[TMetadata](options.Context, options.ObjectCapturer),
 					)
 					if err != nil {
 						return err
@@ -137,11 +137,7 @@ func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadat
 						functions.Message,
 						externalObject,
 						compiledProgram.Patcher,
-						btree.Capturing(
-							options.Context,
-							options.ObjectCapturer,
-							btree.NewSummarizingParentNodeComputer[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView, compiledFunctionSummary, TMetadata](compiledFunctionSummarizer{}),
-						),
+						btree.NewSummarizingParentNodeComputer[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView, compiledFunctionSummary, TMetadata](options.Context, options.ObjectCapturer, compiledFunctionSummarizer{}),
 					)
 					if err != nil {
 						return err
@@ -168,12 +164,12 @@ type compiledFunctionSummarizer struct{}
 
 var _ btree.Summarizer[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView, compiledFunctionSummary] = compiledFunctionSummarizer{}
 
-func (compiledFunctionSummarizer) Combine(children []compiledFunctionSummary) compiledFunctionSummary {
+func (compiledFunctionSummarizer) Combine(children []compiledFunctionSummary) (compiledFunctionSummary, error) {
 	summary := compiledFunctionSummary{firstName: children[0].firstName}
 	for _, child := range children {
 		summary.count += child.count
 	}
-	return summary
+	return summary, nil
 }
 
 func (compiledFunctionSummarizer) Build(summary compiledFunctionSummary) protorecord.Built[model_starlark_pb.CompiledProgramFunctionListSummaryView] {

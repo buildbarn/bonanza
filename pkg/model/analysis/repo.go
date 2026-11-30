@@ -2000,11 +2000,7 @@ func newArgumentsBuilder[TMetadata model_core.ReferenceMetadata](ctx context.Con
 			newActionBTreeContext(ctx, actionEncoder, referenceFormat, objectCapturer),
 			btree.Summarizer[wellknown.StringValueView, wellknown.EmptyView, struct{}](summarizer),
 		).Builder,
-		btree.Capturing(
-			ctx,
-			objectCapturer,
-			btree.NewSummarizingParentNodeComputer[wellknown.StringValueView, wellknown.EmptyView, struct{}, TMetadata](summarizer),
-		)
+		btree.NewSummarizingParentNodeComputer[wellknown.StringValueView, wellknown.EmptyView, struct{}, TMetadata](ctx, objectCapturer, summarizer)
 }
 
 func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *eval.Thread, b *eval.Builtin, args eval.Args) (eval.Value, error) {

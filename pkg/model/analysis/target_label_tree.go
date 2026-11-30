@@ -27,11 +27,11 @@ type targetLabelListSummarizer struct{}
 
 var _ btree.Summarizer[wellknown.StringValueView, model_analysis_pb.TargetLabelListSummaryView, targetLabelListSummary] = targetLabelListSummarizer{}
 
-func (targetLabelListSummarizer) Combine(children []targetLabelListSummary) targetLabelListSummary {
+func (targetLabelListSummarizer) Combine(children []targetLabelListSummary) (targetLabelListSummary, error) {
 	return targetLabelListSummary{
 		first: children[0].first,
 		last:  children[len(children)-1].last,
-	}
+	}, nil
 }
 
 func (targetLabelListSummarizer) Build(summary targetLabelListSummary) protorecord.Built[model_analysis_pb.TargetLabelListSummaryView] {

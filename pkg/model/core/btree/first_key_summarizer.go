@@ -19,8 +19,8 @@ type FirstKeySummarizer[TLeafView, TSummaryView, TKey any] struct {
 
 // Combine the summaries of the children of a parent node, by returning
 // the key of the first child.
-func (FirstKeySummarizer[TLeafView, TSummaryView, TKey]) Combine(children []TKey) TKey {
-	return children[0]
+func (FirstKeySummarizer[TLeafView, TSummaryView, TKey]) Combine(children []TKey) (TKey, error) {
+	return children[0], nil
 }
 
 // Build the summary of a parent node.

@@ -2129,11 +2129,7 @@ func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(
 						runfilesFiles.Message,
 						externalObject,
 						filesToRunProvider.Patcher,
-						btree.Capturing(
-							rc.context,
-							valueEncodingOptions.ObjectCapturer,
-							model_starlark.ComputeListElementParentNode,
-						),
+						model_starlark.NewListElementParentNodeComputer[TMetadata](rc.context, valueEncodingOptions.ObjectCapturer),
 					)
 					if err != nil {
 						return err
@@ -2153,11 +2149,7 @@ func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(
 						runfilesSymlinks.Message,
 						externalObject,
 						filesToRunProvider.Patcher,
-						btree.Capturing(
-							rc.context,
-							valueEncodingOptions.ObjectCapturer,
-							model_starlark.ComputeListElementParentNode,
-						),
+						model_starlark.NewListElementParentNodeComputer[TMetadata](rc.context, valueEncodingOptions.ObjectCapturer),
 					)
 					if err != nil {
 						return err
@@ -2177,11 +2169,7 @@ func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(
 						runfilesRootSymlinks.Message,
 						externalObject,
 						filesToRunProvider.Patcher,
-						btree.Capturing(
-							rc.context,
-							valueEncodingOptions.ObjectCapturer,
-							model_starlark.ComputeListElementParentNode,
-						),
+						model_starlark.NewListElementParentNodeComputer[TMetadata](rc.context, valueEncodingOptions.ObjectCapturer),
 					)
 					if err != nil {
 						return err
@@ -2268,11 +2256,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 		ChunkingParameters: valueEncodingOptions.ObjectChunkingParameters,
 	}
 	toolsSummarizer := btree.NoSummarizer[model_analysis_pb.FilesToRunProviderView]{}
-	toolsParentNodeComputer := btree.Capturing(
-		rc.context,
-		valueEncodingOptions.ObjectCapturer,
-		btree.NewSummarizingParentNodeComputer[model_analysis_pb.FilesToRunProviderView, wellknown.EmptyView, struct{}, TMetadata](toolsSummarizer),
-	)
+	toolsParentNodeComputer := btree.NewSummarizingParentNodeComputer[model_analysis_pb.FilesToRunProviderView, wellknown.EmptyView, struct{}, TMetadata](rc.context, valueEncodingOptions.ObjectCapturer, toolsSummarizer)
 	toolsBuilder := btree.NewSchemaBuilder(
 		btreeContext,
 		btree.Summarizer[model_analysis_pb.FilesToRunProviderView, wellknown.EmptyView, struct{}](toolsSummarizer),
@@ -2344,11 +2328,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 	}
 
 	argsSummarizer := btree.NoSummarizer[model_analysis_pb.ArgsView]{}
-	argsParentNodeComputer := btree.Capturing(
-		rc.context,
-		valueEncodingOptions.ObjectCapturer,
-		btree.NewSummarizingParentNodeComputer[model_analysis_pb.ArgsView, wellknown.EmptyView, struct{}, TMetadata](argsSummarizer),
-	)
+	argsParentNodeComputer := btree.NewSummarizingParentNodeComputer[model_analysis_pb.ArgsView, wellknown.EmptyView, struct{}, TMetadata](rc.context, valueEncodingOptions.ObjectCapturer, argsSummarizer)
 	argsListBuilder := btree.NewSchemaBuilder(
 		btreeContext,
 		btree.Summarizer[model_analysis_pb.ArgsView, wellknown.EmptyView, struct{}](argsSummarizer),
@@ -2608,11 +2588,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 						encodedInputs.Message,
 						externalObject,
 						actionDefinition.Patcher,
-						btree.Capturing(
-							rc.context,
-							valueEncodingOptions.ObjectCapturer,
-							model_starlark.ComputeListElementParentNode,
-						),
+						model_starlark.NewListElementParentNodeComputer[TMetadata](rc.context, valueEncodingOptions.ObjectCapturer),
 					)
 					if err != nil {
 						return err

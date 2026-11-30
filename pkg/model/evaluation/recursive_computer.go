@@ -634,11 +634,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) btreeContext(ctx context.Con
 }
 
 func (rc *RecursiveComputer[TReference, TMetadata]) getEvaluationsParentNodeComputer(ctx context.Context) btree.ParentNodeComputer[evaluationsNode, TMetadata] {
-	return btree.Capturing(
-		ctx,
-		rc.objectManager,
-		btree.NewSummarizingParentNodeComputer[model_evaluation_pb.EvaluatedKeyView, model_evaluation_pb.EvaluationsSummaryView, []byte, TMetadata](evaluationsSummarizer),
-	)
+	return btree.NewSummarizingParentNodeComputer[model_evaluation_pb.EvaluatedKeyView, model_evaluation_pb.EvaluationsSummaryView, []byte, TMetadata](ctx, rc.objectManager, evaluationsSummarizer)
 }
 
 // getEvaluationsForSortedList creates a B-tree of evaluations for a
@@ -700,11 +696,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) getEvaluationsForSortedList(
 }
 
 func (rc *RecursiveComputer[TReference, TMetadata]) getKeysParentNodeComputer(ctx context.Context) btree.ParentNodeComputer[keysNode, TMetadata] {
-	return btree.Capturing(
-		ctx,
-		rc.objectManager,
-		btree.NewSummarizingParentNodeComputer[model_core_pb.AnyView, wellknown.EmptyView, struct{}, TMetadata](btree.NoSummarizer[model_core_pb.AnyView]{}),
-	)
+	return btree.NewSummarizingParentNodeComputer[model_core_pb.AnyView, wellknown.EmptyView, struct{}, TMetadata](ctx, rc.objectManager, btree.NoSummarizer[model_core_pb.AnyView]{})
 }
 
 func (rc *RecursiveComputer[TReference, TMetadata]) getKeysForSortedList(ctx context.Context, sortedKeyStates []*KeyState[TReference, TMetadata]) (model_core.PatchedMessage[[]keysNode, TMetadata], error) {

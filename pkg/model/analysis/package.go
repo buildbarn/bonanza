@@ -189,11 +189,11 @@ type targetListSummarizer struct{}
 
 var _ btree.Summarizer[model_starlark_pb.TargetView, model_analysis_pb.TargetListSummaryView, targetListSummary] = targetListSummarizer{}
 
-func (targetListSummarizer) Combine(children []targetListSummary) targetListSummary {
+func (targetListSummarizer) Combine(children []targetListSummary) (targetListSummary, error) {
 	return targetListSummary{
 		firstName: children[0].firstName,
 		lastName:  children[len(children)-1].lastName,
-	}
+	}, nil
 }
 
 func (targetListSummarizer) Build(summary targetListSummary) protorecord.Built[model_analysis_pb.TargetListSummaryView] {
