@@ -18,7 +18,7 @@ import (
 
 func (*baseComputer[TReference, TMetadata]) lookupTargetDefinitionInTargetList(ctx context.Context, analysisReaders *Readers[TReference], targetList model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], TReference], targetName label.TargetName) (model_core.Message[model_starlark_pb.Target_DefinitionView, TReference], error) {
 	targetNameStr := targetName.String()
-	target, err := btree.FindBySummary(
+	target, err := btree.Find(
 		ctx,
 		analysisReaders.PackageValueTarget,
 		targetList,
@@ -99,7 +99,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetValue(ctx context.Con
 
 		nameSuffix := targetNameStr[macroInstanceNameLength:]
 		var precedingNameSuffix *string
-		if _, err := btree.FindBySummary(
+		if _, err := btree.Find(
 			ctx,
 			analysisReaders.MacroExpansionContextEntry,
 			model_core.Nested(packageValue, packageValue.Message.GetMacroExpansionContexts()),

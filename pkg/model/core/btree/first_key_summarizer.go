@@ -7,7 +7,7 @@ import (
 // FirstKeySummarizer is a Summarizer of B-trees whose leaves are sorted
 // by key, and whose parent nodes hold the key of the first leaf
 // contained in them. This allows leaves to be looked up by key using
-// FindBySummary().
+// Find().
 type FirstKeySummarizer[TLeafView, TSummaryView, TKey any] struct {
 	// LeafKey returns the key of a leaf.
 	LeafKey func(TLeafView) TKey

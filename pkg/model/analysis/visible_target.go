@@ -285,7 +285,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeVisibleTargetValue(ctx cont
 		// Determine if there is an override in place for this
 		// label setting.
 		toLabelStr := toLabel.String()
-		override, err := btree.FindBySummary(
+		override, err := btree.Find(
 			ctx,
 			analysisReaders.BuildSettingOverride,
 			getBuildSettingOverridesFromReference(model_core.Nested(key, key.Message.GetConfigurationReference())),

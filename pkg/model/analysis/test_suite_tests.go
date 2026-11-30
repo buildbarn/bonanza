@@ -21,7 +21,7 @@ import (
 // list may be large, it is stored as a B-tree.
 func allTestSuiteTests[TReference object.BasicReference](ctx context.Context, analysisReaders *Readers[TReference], tests model_core.Message[protorecord.Repeated[model_starlark_pb.StringListView], TReference], errOut *error) iter.Seq[string] {
 	return func(yield func(string) bool) {
-		for test := range btree.Leaves(ctx, analysisReaders.TestSuiteTest, tests, errOut) {
+		for test := range btree.AllLeaves(ctx, analysisReaders.TestSuiteTest, tests, errOut) {
 			if !yield(test.Message.GetValue()) {
 				return
 			}

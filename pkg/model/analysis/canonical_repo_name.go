@@ -31,7 +31,7 @@ func (baseComputer[TReference, TMetadata]) ComputeCanonicalRepoNameValue(ctx con
 		if !gotAnalysisReaders || !moduleExtensionRepoMappingValue.IsSet() {
 			return PatchedCanonicalRepoNameValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
-		mapping, err := btree.FindBySummary(
+		mapping, err := btree.Find(
 			ctx,
 			analysisReaders.ModuleExtensionRepoMappingValueMapping,
 			model_core.Nested(moduleExtensionRepoMappingValue, moduleExtensionRepoMappingValue.Message.GetMappings()),

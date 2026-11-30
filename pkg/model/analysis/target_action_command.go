@@ -311,9 +311,9 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 		return PatchedTargetActionCommandValue[TMetadata]{}, err
 	}
 	var errIterArgs error
-	for argsView := range btree.Leaves(ctx, analysisReaders.Args, model_core.Nested(action, actionDefinition.GetArguments()), &errIterArgs) {
+	for argsView := range btree.AllLeaves(ctx, analysisReaders.Args, model_core.Nested(action, actionDefinition.GetArguments()), &errIterArgs) {
 		var errIterAdd error
-		for addView := range btree.Leaves(ctx, analysisReaders.ArgsAdd, model_core.Nested(argsView, argsView.Message.GetAdds()), &errIterAdd) {
+		for addView := range btree.AllLeaves(ctx, analysisReaders.ArgsAdd, model_core.Nested(argsView, argsView.Message.GetAdds()), &errIterAdd) {
 			values, err := model_starlark.DecodeValue[TReference, TMetadata](
 				thread, model_core.Nested(addView, addView.Message.GetValues()),
 				/* currentIdentifier = */ nil,

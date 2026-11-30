@@ -935,7 +935,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	// If the key to display is contained within a graphlet, we must
 	// first look up the graphlet.
 	for _, parentKeyReference := range parentKeyReferences {
-		evaluations, err := btree.FindBySummary(
+		evaluations, err := btree.Find(
 			ctx,
 			evaluationsReader,
 			evaluationsList,
@@ -994,7 +994,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 		evaluationsList = model_core.Nested(evaluations, evaluationsLeaf.GetGraphlet().GetDependencyEvaluations())
 	}
 
-	evaluations, err := btree.FindBySummary(
+	evaluations, err := btree.Find(
 		ctx,
 		evaluationsReader,
 		evaluationsList,
@@ -1081,7 +1081,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 
 		var errIter error
 		var nodes []g.Node
-		for dependency := range btree.Leaves(ctx, keysReader, model_core.Nested(evaluation, evaluation.Message.GetDirectVariableDependencyKeys()), &errIter) {
+		for dependency := range btree.AllLeaves(ctx, keysReader, model_core.Nested(evaluation, evaluation.Message.GetDirectVariableDependencyKeys()), &errIter) {
 			if dependencyLeaf := dependency.Message; dependencyLeaf.IsSet() {
 				cardNodes := []g.Node{
 					h.Class("block card my-2 p-4 bg-neutral text-neutral-content font-mono h-auto! overflow-x-auto"),

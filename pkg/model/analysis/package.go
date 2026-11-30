@@ -402,7 +402,7 @@ func (r *existingRulesResolver[TReference, TMetadata]) ForEachExistingRule(yield
 		return evaluation.ErrMissingDependency
 	}
 	var errIter error
-	for leaf := range btree.Leaves(
+	for leaf := range btree.AllLeaves(
 		r.context,
 		r.analysisReaders.PackageValueTarget,
 		model_core.Nested(packageTargets, packageTargets.Message.GetTargets()),
@@ -512,7 +512,7 @@ func (c *baseComputer[TReference, TMetadata]) computeMacroInstancePackageValue(c
 	// namespace is contained within the namespace of this macro
 	// instance are treated as if this macro instance declared them.
 	var errIter error
-	for entry := range btree.Leaves(ctx, analysisReaders.MacroInstanceEntry, model_core.Nested(macroExpansionContextDefinition, macroExpansionContextDefinition.Message.GetNestedMacroInstances()), &errIter) {
+	for entry := range btree.AllLeaves(ctx, analysisReaders.MacroInstanceEntry, model_core.Nested(macroExpansionContextDefinition, macroExpansionContextDefinition.Message.GetNestedMacroInstances()), &errIter) {
 		if err := targetRegistrar.RegisterNestedMacroInstance(entry); err != nil {
 			return PatchedPackageValue[TMetadata]{}, err
 		}

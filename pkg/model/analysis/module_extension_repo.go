@@ -32,7 +32,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoValue(ctx 
 	}
 
 	repoName := apparentRepo.String()
-	repo, err := btree.FindBySummary(
+	repo, err := btree.Find(
 		ctx,
 		analysisReaders.ModuleExtensionReposValueRepo,
 		model_core.Nested(moduleExtensionReposValue, moduleExtensionReposValue.Message.GetRepos()),

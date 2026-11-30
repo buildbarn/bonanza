@@ -99,7 +99,7 @@ func (e *Evaluation) GetRequestedValue(ctx context.Context) (model_core.Message[
 	if err != nil {
 		return model_core.Message[model_core_pb.OpaqueView, object.LocalReference]{}, fmt.Errorf("failed to read outcomes: %w", err)
 	}
-	evaluations, err := btree.FindBySummary(
+	evaluations, err := btree.Find(
 		ctx,
 		evaluationsReader,
 		outcomes,

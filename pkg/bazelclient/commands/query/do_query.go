@@ -178,7 +178,7 @@ func printQueryResult(ctx context.Context, evaluation *build.Evaluation, output 
 
 	count := 0
 	var errIter error
-	for entry := range btree.Leaves(ctx, targetReader, model_core.Nested(queryResult.Decay(), queryResult.Message.GetTargets()), &errIter) {
+	for entry := range btree.AllLeaves(ctx, targetReader, model_core.Nested(queryResult.Decay(), queryResult.Message.GetTargets()), &errIter) {
 		labelString := entry.Message.GetLabel()
 		targetLabel, err := label.NewCanonicalLabel(labelString)
 		if err != nil {

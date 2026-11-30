@@ -834,7 +834,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) forEachCachedKey(
 ) (bool, error) {
 	var previousKeyReference []byte
 	var errIter error
-	for key := range btree.Leaves(ctx, rc.keysReader, keys, &errIter) {
+	for key := range btree.AllLeaves(ctx, rc.keysReader, keys, &errIter) {
 		keyMessage, err := model_core.FlattenAny(key)
 		if err != nil {
 			return false, nil

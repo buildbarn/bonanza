@@ -135,7 +135,7 @@ func (c *baseComputer[TReference, TMetadata]) buildTargetLabels(ctx context.Cont
 // TargetLabel messages.
 func (*baseComputer[TReference, TMetadata]) allTargetLabels(ctx context.Context, analysisReaders *Readers[TReference], targetLabels model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference], errOut *error) iter.Seq[label.CanonicalLabel] {
 	return func(yield func(label.CanonicalLabel) bool) {
-		for leaf := range btree.Leaves(ctx, analysisReaders.TargetLabel, targetLabels, errOut) {
+		for leaf := range btree.AllLeaves(ctx, analysisReaders.TargetLabel, targetLabels, errOut) {
 			labelStr := leaf.Message.GetValue()
 			targetLabel, err := label.NewCanonicalLabel(labelStr)
 			if err != nil {

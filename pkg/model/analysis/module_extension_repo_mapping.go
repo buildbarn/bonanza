@@ -43,7 +43,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoMappingV
 
 	var repoNames []string
 	var errIter error
-	for entry := range btree.Leaves(ctx, analysisEncoders.Readers.ModuleExtensionReposValueRepo, model_core.Nested(moduleExtensionReposValue, moduleExtensionReposValue.Message.GetRepos()), &errIter) {
+	for entry := range btree.AllLeaves(ctx, analysisEncoders.Readers.ModuleExtensionReposValueRepo, model_core.Nested(moduleExtensionReposValue, moduleExtensionReposValue.Message.GetRepos()), &errIter) {
 		repoNames = append(repoNames, entry.Message.GetName())
 	}
 	if errIter != nil {

@@ -303,7 +303,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 		// the runner.
 		var arguments []string
 		var errIter error
-		for argument := range btree.Leaves(
+		for argument := range btree.AllLeaves(
 			ctx,
 			model_parser.LookupParsedObjectReader(
 				parsedObjectPoolIngester,
@@ -323,7 +323,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 		}
 
 		environmentVariables := maps.Clone(e.environmentVariables)
-		for environmentVariable := range btree.Leaves(
+		for environmentVariable := range btree.AllLeaves(
 			ctx,
 			model_parser.LookupParsedObjectReader(
 				parsedObjectPoolIngester,

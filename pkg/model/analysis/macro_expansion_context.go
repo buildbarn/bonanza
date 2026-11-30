@@ -33,7 +33,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeMacroExpansionContextValue(ct
 		return PatchedMacroExpansionContextValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 	nameSuffix := key.GetMacroInstanceName()[len(key.GetMacroInstanceName())-1]
-	macroExpansionContext, err := btree.FindBySummary(
+	macroExpansionContext, err := btree.Find(
 		ctx,
 		analysisReaders.MacroExpansionContextEntry,
 		model_core.Nested(parentValue, parentValue.Message.GetMacroExpansionContexts()),

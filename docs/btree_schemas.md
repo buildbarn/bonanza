@@ -912,8 +912,8 @@ summary use a summarizer that is provided by `pkg/model/core/btree`.
 
 ```go
 // Reading.
-leaves := btree.Leaves(ctx, reader, model_core.Nested(list, list.Message.GetElements()), &errIter)
-entry, err := btree.FindBySummary(
+leaves := btree.AllLeaves(ctx, reader, model_core.Nested(list, list.Message.GetElements()), &errIter)
+entry, err := btree.Find(
 	ctx, reader, targets, targetSummarizer{},
 	/* compareLeaf = */ func(leaf model_starlark_pb.TargetView) int { ... },
 	/* compareSummary = */ func(s targetSummary) int { return strings.Compare(name, s.firstName) },
@@ -1272,7 +1272,7 @@ but fit the `Node` template as well:
   carry the same information for all leaves contained in them. Whether
   a parent node contains holes is derived from its leaves.
 - **Depsets**. Their B-trees share parent nodes with other depsets, and
-  are traversed using `btree.LeavesSkippingDuplicateParents()`.
+  are traversed using `btree.AllLeavesSkippingDuplicateParents()`.
 
 As a result, all B-trees are instances of `Node`, and
 `pkg/model/core/btree` only supports B-trees of this kind.

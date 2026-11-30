@@ -216,7 +216,7 @@ func getTopLevelFuncode[TReference object.BasicReference](thread *eval.Thread, f
 	}
 
 	index := uint64(0)
-	entry, err := btree.FindBySummaryWithPredecessors(
+	entry, err := btree.FindWithPredecessors(
 		thread.Context(),
 		options.Readers.CompiledProgramFunctions,
 		model_core.Nested(compiledProgram, compiledProgram.Message.GetFunctions()),

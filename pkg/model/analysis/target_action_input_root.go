@@ -87,7 +87,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetActionInputRootValue(ct
 
 	// Add tools.
 	var errIter error
-	for tool := range btree.Leaves(ctx, analysisReaders.FilesToRunProvider, model_core.Nested(action, actionDefinition.GetTools()), &errIter) {
+	for tool := range btree.AllLeaves(ctx, analysisReaders.FilesToRunProvider, model_core.Nested(action, actionDefinition.GetTools()), &errIter) {
 		toolLeaf := tool.Message
 
 		// Add the tool's executable to the input root.

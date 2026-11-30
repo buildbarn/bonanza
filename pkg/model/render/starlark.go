@@ -7,6 +7,7 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/reflection"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
@@ -143,7 +144,7 @@ func (sr *StarlarkRenderer) ValueView(value model_core.Message[model_starlark_pb
 		return sr.renderListViews(model_core.Nested(value, value.Message.GetList().GetElements()))
 	case model_starlark_pb.Value_Dict_case:
 		return Sequence(Text("{"), Text("}"), renderStarlarkViews(sr.Context, sr.DictReader,
-			model_core.Nested(value, value.Message.GetDict().GetEntries()), sr.renderDictEntry, "dict entries"), true, false)
+			model_core.Nested(value, value.Message.GetDict().GetEntries()), sr.renderDictEntryLeaf, renderDictEntryParent, "dict entries"), true, false)
 	case model_starlark_pb.Value_Select_case:
 		selected := value.Message.GetSelect()
 		operator := "+"
@@ -221,38 +222,60 @@ func (*StarlarkRenderer) renderMaybeInlineFileContents(contents model_core.Messa
 	}
 }
 
+func (sr *StarlarkRenderer) renderDictEntryLeaf(entry model_core.Message[model_starlark_pb.Dict_EntryView, object.LocalReference]) Doc {
+	return Concat(sr.ValueView(model_core.Nested(entry, entry.Message.GetKey())), Text(": "), sr.ValueView(model_core.Nested(entry, entry.Message.GetValue())))
+}
+
+func renderDictEntryParent(parent model_core.Message[model_starlark_pb.DictEntryList_ParentView, object.LocalReference]) Doc {
+	return starlarkViewReferenceLink(model_core.Nested(parent, parent.Message.GetReference()), model_format.TypeName((model_starlark_pb.DictEntryList_ParentView{}).Type()), "reference", "more entries")
+}
+
 func (sr *StarlarkRenderer) renderDictEntry(entry model_core.Message[model_starlark_pb.DictEntryListView, object.LocalReference]) Doc {
-	switch entry.Message.WhichLevel() {
-	case model_core_btree_pb.Node_Leaf_case:
-		leaf := entry.Message.GetLeaf()
-		return Concat(sr.ValueView(model_core.Nested(entry, leaf.GetKey())), Text(": "), sr.ValueView(model_core.Nested(entry, leaf.GetValue())))
-	case model_core_btree_pb.Node_Parent_case:
-		return starlarkViewReferenceLink(model_core.Nested(entry, entry.Message.GetParent().GetReference()), model_format.TypeName((model_starlark_pb.DictEntryList_ParentView{}).Type()), "reference", "more entries")
-	default:
-		return starlarkErrorf("Unknown dict entry level")
+	return renderStarlarkNode(entry, sr.renderDictEntryLeaf, renderDictEntryParent, "dict entry")
+}
+
+func renderListElementParent(parent model_core.Message[model_starlark_pb.ValueList_ParentView, object.LocalReference]) Doc {
+	count := parent.Message.GetSummary().GetCount()
+	description := fmt.Sprintf("%d more elements", count)
+	if count == 1 {
+		description = "1 more element"
 	}
+	return starlarkViewReferenceLink(model_core.Nested(parent, parent.Message.GetReference()), model_format.TypeName((model_starlark_pb.ValueList_ParentView{}).Type()), "reference", description)
 }
 
 func (sr *StarlarkRenderer) renderListElement(entry model_core.Message[model_starlark_pb.ValueListView, object.LocalReference]) Doc {
-	switch entry.Message.WhichLevel() {
-	case model_core_btree_pb.Node_Leaf_case:
-		return sr.ValueView(model_core.Nested(entry, entry.Message.GetLeaf()))
-	case model_core_btree_pb.Node_Parent_case:
-		parent := entry.Message.GetParent()
-		description := fmt.Sprintf("%d more elements", parent.GetSummary().GetCount())
-		if parent.GetSummary().GetCount() == 1 {
-			description = "1 more element"
-		}
-		return starlarkViewReferenceLink(model_core.Nested(entry, parent.GetReference()), model_format.TypeName((model_starlark_pb.ValueList_ParentView{}).Type()), "reference", description)
-	default:
-		return starlarkErrorf("Unknown list element level")
-	}
+	return renderStarlarkNode(entry, sr.ValueView, renderListElementParent, "list element")
 }
 
 func (sr *StarlarkRenderer) renderListViews(elements model_core.Message[protorecord.Repeated[model_starlark_pb.ValueListView], object.LocalReference]) Doc {
-	return Sequence(Text("["), Text("]"), renderStarlarkViews(sr.Context, sr.ListReader, elements, sr.renderListElement, "list elements"), true, false)
+	return Sequence(Text("["), Text("]"), renderStarlarkViews(sr.Context, sr.ListReader, elements, sr.ValueView, renderListElementParent, "list elements"), true, false)
 }
 
+// renderStarlarkNode renders a single node of a B-tree, using separate
+// functions for rendering leaves and parent nodes.
+func renderStarlarkNode[
+	TLeafView messagetype.MessageView[TLeafView],
+	TSummaryView messagetype.MessageView[TSummaryView],
+](
+	node model_core.Message[model_core_btree_pb.NodeView[TLeafView, TSummaryView], object.LocalReference],
+	renderLeaf func(model_core.Message[TLeafView, object.LocalReference]) Doc,
+	renderParent func(model_core.Message[model_core_btree_pb.Node_ParentView[TLeafView, TSummaryView], object.LocalReference]) Doc,
+	description string,
+) Doc {
+	switch node.Message.WhichLevel() {
+	case model_core_btree_pb.Node_Leaf_case:
+		return renderLeaf(model_core.Nested(node, node.Message.GetLeaf()))
+	case model_core_btree_pb.Node_Parent_case:
+		return renderParent(model_core.Nested(node, node.Message.GetParent()))
+	default:
+		return starlarkErrorf("Unknown %s level", description)
+	}
+}
+
+// renderStarlarkViews renders the nodes of a B-tree. If a reader is
+// provided, all leaves of the B-tree are rendered. Otherwise, only the
+// nodes at the top level are rendered, displaying parent nodes as
+// links.
 func renderStarlarkViews[
 	TLeafView messagetype.MessageView[TLeafView],
 	TSummaryView messagetype.MessageView[TSummaryView],
@@ -260,19 +283,20 @@ func renderStarlarkViews[
 	ctx context.Context,
 	reader model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
 	nodes model_core.Message[protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], object.LocalReference],
-	render func(model_core.Message[model_core_btree_pb.NodeView[TLeafView, TSummaryView], object.LocalReference]) Doc,
+	renderLeaf func(model_core.Message[TLeafView, object.LocalReference]) Doc,
+	renderParent func(model_core.Message[model_core_btree_pb.Node_ParentView[TLeafView, TSummaryView], object.LocalReference]) Doc,
 	description string,
 ) []Doc {
 	docs := make([]Doc, 0, nodes.Message.Len())
 	if reader == nil {
 		for node := range nodes.Message.Values() {
-			docs = append(docs, render(model_core.Nested(nodes, node)))
+			docs = append(docs, renderStarlarkNode(model_core.Nested(nodes, node), renderLeaf, renderParent, description))
 		}
 		return docs
 	}
 	var err error
-	for node := range btree.LeafNodes(ctx, reader, nodes, &err) {
-		docs = append(docs, render(node))
+	for leaf := range btree.AllLeaves(ctx, reader, nodes, &err) {
+		docs = append(docs, renderLeaf(leaf))
 	}
 	if err != nil {
 		docs = append(docs, starlarkErrorf("Failed to read %s: %s", description, err))
@@ -455,15 +479,11 @@ func (*StarlarkRenderer) renderInt(v []byte) Doc {
 
 func (sr *StarlarkRenderer) renderTestSuiteTestViews(tests model_core.Message[protorecord.Repeated[model_starlark_pb.StringListView], object.LocalReference]) Doc {
 	docs := renderStarlarkViews(sr.Context, sr.TestSuiteTestReader, tests,
-		func(test model_core.Message[model_starlark_pb.StringListView, object.LocalReference]) Doc {
-			switch test.Message.WhichLevel() {
-			case model_core_btree_pb.Node_Leaf_case:
-				return starlarkString(test.Message.GetLeaf().GetValue())
-			case model_core_btree_pb.Node_Parent_case:
-				return starlarkViewReferenceLink(model_core.Nested(test, test.Message.GetParent().GetReference()), model_format.TypeName((model_starlark_pb.StringList_ParentView{}).Type()), "reference", "more tests")
-			default:
-				return starlarkErrorf("Unknown test level")
-			}
+		func(test model_core.Message[wellknown.StringValueView, object.LocalReference]) Doc {
+			return starlarkString(test.Message.GetValue())
+		},
+		func(parent model_core.Message[model_starlark_pb.StringList_ParentView, object.LocalReference]) Doc {
+			return starlarkViewReferenceLink(model_core.Nested(parent, parent.Message.GetReference()), model_format.TypeName((model_starlark_pb.StringList_ParentView{}).Type()), "reference", "more tests")
 		},
 		"tests",
 	)

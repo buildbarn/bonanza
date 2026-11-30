@@ -139,7 +139,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputePackageTargetsValue(ctx con
 	// parallel.
 	missingDependencies := false
 	var errIter error
-	for entry := range btree.Leaves(ctx, analysisReaders.MacroExpansionContextEntry, model_core.Nested(packageValue, packageValue.Message.GetMacroExpansionContexts()), &errIter) {
+	for entry := range btree.AllLeaves(ctx, analysisReaders.MacroExpansionContextEntry, model_core.Nested(packageValue, packageValue.Message.GetMacroExpansionContexts()), &errIter) {
 		if key.GetExcludeFinalizers() && entry.Message.GetDefinition().GetRootMacroInstanceDefinition().GetFinalizer() == model_starlark_pb.MacroInstance_FINALIZER {
 			continue
 		}

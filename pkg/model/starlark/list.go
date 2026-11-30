@@ -20,7 +20,7 @@ func AllListLeafElements[TReference object.BasicReference](
 	rootList model_core.Message[protorecord.Repeated[model_starlark_pb.ValueListView], TReference],
 	errOut *error,
 ) iter.Seq[model_core.Message[model_starlark_pb.ValueView, TReference]] {
-	return btree.Leaves(ctx, reader, rootList, errOut)
+	return btree.AllLeaves(ctx, reader, rootList, errOut)
 }
 
 // AllListLeafElementsSkippingDuplicateParents walks over a list and
@@ -40,5 +40,5 @@ func AllListLeafElementsSkippingDuplicateParents[TReference object.BasicReferenc
 	listsSeen map[model_core.Decodable[object.LocalReference]]struct{},
 	errOut *error,
 ) iter.Seq[model_core.Message[model_starlark_pb.ValueView, TReference]] {
-	return btree.LeavesSkippingDuplicateParents(ctx, reader, rootList, listsSeen, errOut)
+	return btree.AllLeavesSkippingDuplicateParents(ctx, reader, rootList, listsSeen, errOut)
 }

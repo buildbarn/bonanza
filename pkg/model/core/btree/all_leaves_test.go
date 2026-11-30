@@ -1,67 +1,75 @@
-package btree
+package btree_test
 
 import (
 	"errors"
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
-	model_core_pb "bonanza.build/pkg/proto/model/core"
+	"bonanza.build/pkg/model/core/btree"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 )
 
-func TestAllLeaves(t *testing.T) {
-	// Leaves containing the values 1, 2 and 3.
-	var entries []model_core_pb.DecodableReferenceView
-	for value := byte(1); value <= 3; value++ {
-		entries = append(entries, util.Must(protorecord.Parse[model_core_pb.DecodableReferenceView](protorecord.Marshal(
-			(&model_core_pb.DecodableReferenceBuilder{}).SetDecodingParameters([]byte{value}),
+// stringNodeView is the type of the nodes of B-trees containing
+// strings, which are used by these tests.
+type stringNodeView = model_core_btree_pb.NodeView[wellknown.StringValueView, wellknown.EmptyView]
+
+// newStringNodes creates the top level of a B-tree that only consists
+// of leaves containing the provided strings.
+func newStringNodes(values ...string) model_core.Message[protorecord.Repeated[stringNodeView], object.LocalReference] {
+	nodes := make([]stringNodeView, 0, len(values))
+	for _, value := range values {
+		nodes = append(nodes, util.Must(protorecord.Parse[stringNodeView](protorecord.Marshal(
+			(&model_core_btree_pb.NodeBuilder[wellknown.StringValueView, wellknown.EmptyView]{}).
+				SetLeaf(wellknown.NewStringValue(value)),
 		), protorecord.UnknownLinkTableSize)))
 	}
-	root := model_core.NewSimpleMessage[object.LocalReference](protorecord.NewRepeatedFromSlice(entries))
-	allLeavesOfRoot := func(traverser traverser[model_core_pb.DecodableReferenceView, object.LocalReference], errOut *error) func(yield func(model_core.Message[model_core_pb.DecodableReferenceView, object.LocalReference]) bool) {
-		return allLeaves(t.Context(), nil, root, traverser, errOut)
-	}
-	noParents := func(model_core.Message[model_core_pb.DecodableReferenceView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
-		return model_core_pb.DecodableReferenceView{}, nil
-	}
+	return model_core.NewSimpleMessage[object.LocalReference](protorecord.NewRepeatedFromSlice(nodes))
+}
 
+func TestAllLeaves(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
-		var values []byte
+		var values []string
 		var errIter error
-		for entry := range allLeavesOfRoot(noParents, &errIter) {
-			values = append(values, entry.Message.GetDecodingParameters()[0])
+		for leaf := range btree.AllLeaves(t.Context(), nil, newStringNodes("a", "b", "c"), &errIter) {
+			values = append(values, leaf.Message.GetValue())
 		}
 		require.NoError(t, errIter)
-		require.Equal(t, []byte{1, 2, 3}, values)
+		require.Equal(t, []string{"a", "b", "c"}, values)
 	})
 
-	t.Run("TraverserFailure", func(t *testing.T) {
-		var values []byte
+	t.Run("InvalidNode", func(t *testing.T) {
+		// Nodes that are neither leaves nor parents should
+		// cause iteration to stop.
+		nodes := newStringNodes("a")
+		nodes.Message = protorecord.NewRepeatedFromSlice([]stringNodeView{
+			nodes.Message.At(0),
+			util.Must(protorecord.Parse[stringNodeView](protorecord.Marshal(
+				&model_core_btree_pb.NodeBuilder[wellknown.StringValueView, wellknown.EmptyView]{},
+			), protorecord.UnknownLinkTableSize)),
+		})
+		var values []string
 		var errIter error
-		for entry := range allLeavesOfRoot(func(entry model_core.Message[model_core_pb.DecodableReferenceView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
-			if entry.Message.GetDecodingParameters()[0] == 2 {
-				return model_core_pb.DecodableReferenceView{}, errors.New("invalid entry")
-			}
-			return model_core_pb.DecodableReferenceView{}, nil
-		}, &errIter) {
-			values = append(values, entry.Message.GetDecodingParameters()[0])
+		for leaf := range btree.AllLeaves(t.Context(), nil, nodes, &errIter) {
+			values = append(values, leaf.Message.GetValue())
 		}
-		require.EqualError(t, errIter, "invalid entry")
-		require.Equal(t, []byte{1}, values)
+		require.EqualError(t, errIter, "node is neither a leaf nor a parent")
+		require.Equal(t, []string{"a"}, values)
 	})
 
 	t.Run("StopEarlyRetainsError", func(t *testing.T) {
 		// Callers may wrap the iterator, and store errors that
 		// are raised while processing leaves in the same error
-		// that is provided to allLeaves(). These errors must
+		// that is provided to AllLeaves(). These errors must
 		// not be cleared when iteration is stopped as a
 		// result.
 		errIter := errors.New("error raised by caller")
-		for range allLeavesOfRoot(noParents, &errIter) {
+		for range btree.AllLeaves(t.Context(), nil, newStringNodes("a", "b", "c"), &errIter) {
 			break
 		}
 		require.EqualError(t, errIter, "error raised by caller")

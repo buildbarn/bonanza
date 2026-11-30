@@ -32,7 +32,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetActionValue(ctx context
 	}
 
 	actionID := id.GetActionId()
-	action, err := btree.FindBySummary(
+	action, err := btree.Find(
 		ctx,
 		analysisReaders.ConfiguredTargetAction,
 		model_core.Nested(configuredTarget, configuredTarget.Message.GetActions()),

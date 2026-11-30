@@ -523,7 +523,7 @@ func AllStructFields[TReference any](
 		return func(yield func(string, model_core.Message[model_starlark_pb.ValueView, TReference]) bool) {}
 	}
 
-	leaves := btree.Leaves(ctx, reader, model_core.Nested(structFields, structFields.Message.GetValues()), errOut)
+	leaves := btree.AllLeaves(ctx, reader, model_core.Nested(structFields, structFields.Message.GetValues()), errOut)
 	keys := structFields.Message.GetKeys()
 	return func(yield func(string, model_core.Message[model_starlark_pb.ValueView, TReference]) bool) {
 		leaves(func(value model_core.Message[model_starlark_pb.ValueView, TReference]) bool {

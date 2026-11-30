@@ -1,57 +1,53 @@
-package btree
+package btree_test
 
 import (
+	"strings"
 	"testing"
 
-	"bonanza.build/pkg/encoding/protorecord"
-	model_core "bonanza.build/pkg/model/core"
-	model_core_pb "bonanza.build/pkg/proto/model/core"
-	"bonanza.build/pkg/storage/object"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
+	"bonanza.build/pkg/model/core/btree"
 
-	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 )
 
 func TestFindWithPredecessors(t *testing.T) {
-	// Leaves containing the values 10, 20, 30, 40 and 50.
-	list := make([]model_core_pb.DecodableReferenceView, 0, 5)
-	for i := byte(1); i <= 5; i++ {
-		list = append(list, util.Must(protorecord.Parse[model_core_pb.DecodableReferenceView](protorecord.Marshal(
-			(&model_core_pb.DecodableReferenceBuilder{}).SetDecodingParameters([]byte{i * 10}),
-		), protorecord.UnknownLinkTableSize)))
-	}
-	find := func(value byte) (model_core_pb.DecodableReferenceView, []int) {
-		var predecessorCounts []int
-		entry, err := findWithPredecessors(
+	nodes := newStringNodes("b", "d", "f", "h", "j")
+	find := func(value string) (wellknown.StringValueView, int) {
+		predecessorsCount := 0
+		leaf, err := btree.FindWithPredecessors(
 			t.Context(),
 			nil,
-			model_core.NewSimpleMessage[object.LocalReference](protorecord.NewRepeatedFromSlice(list)),
-			func(entry model_core.Message[model_core_pb.DecodableReferenceView, object.LocalReference]) (int, model_core_pb.DecodableReferenceView) {
-				return int(value) - int(entry.Message.GetDecodingParameters()[0]), model_core_pb.DecodableReferenceView{}
+			nodes,
+			btree.Summarizer[wellknown.StringValueView, wellknown.EmptyView, struct{}](btree.NoSummarizer[wellknown.StringValueView]{}),
+			func(leaf wellknown.StringValueView) int {
+				return strings.Compare(value, leaf.GetValue())
 			},
-			func(_ model_core.Message[protorecord.Repeated[model_core_pb.DecodableReferenceView], object.LocalReference], predecessorsCount int) {
-				predecessorCounts = append(predecessorCounts, predecessorsCount)
+			func(struct{}) int {
+				panic("B-tree does not contain any parent nodes")
+			},
+			func(struct{}) {
+				predecessorsCount++
 			},
 		)
 		require.NoError(t, err)
-		return entry.Message, predecessorCounts
+		return leaf.Message, predecessorsCount
 	}
 
 	t.Run("Found", func(t *testing.T) {
-		for i, value := range []byte{10, 20, 30, 40, 50} {
-			entry, predecessorCounts := find(value)
-			require.Equal(t, value, entry.GetDecodingParameters()[0])
-			require.Equal(t, []int{i}, predecessorCounts, "%d", value)
+		for i, value := range []string{"b", "d", "f", "h", "j"} {
+			leaf, predecessorsCount := find(value)
+			require.Equal(t, value, leaf.GetValue())
+			require.Equal(t, i, predecessorsCount, value)
 		}
 	})
 
 	t.Run("NotFound", func(t *testing.T) {
-		// Predecessors should only be reported for entries that
-		// are selected.
-		for _, value := range []byte{5, 15, 55} {
-			entry, predecessorCounts := find(value)
-			require.False(t, entry.IsSet())
-			require.Empty(t, predecessorCounts, "%d", value)
+		// Predecessors should only be reported if a leaf is
+		// found.
+		for _, value := range []string{"a", "c", "k"} {
+			leaf, predecessorsCount := find(value)
+			require.False(t, leaf.IsSet())
+			require.Zero(t, predecessorsCount, value)
 		}
 	})
 }

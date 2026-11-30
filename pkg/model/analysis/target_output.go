@@ -28,7 +28,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetOutputValue(ctx context
 	}
 
 	packageRelativePath := key.Message.GetPackageRelativePath()
-	output, err := btree.FindBySummary(
+	output, err := btree.Find(
 		ctx,
 		analysisReaders.ConfiguredTargetOutput,
 		model_core.Nested(configuredTarget, configuredTarget.Message.GetOutputs()),

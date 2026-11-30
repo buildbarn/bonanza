@@ -249,7 +249,7 @@ func (c *baseComputer[TReference, TMetadata]) applyTransition(
 ) (model_core.PatchedMessage[*model_core_pb.DecodableReferenceBuilder, TMetadata], error) {
 	analysisReaders := &analysisEncoders.Readers
 	var errIter error
-	existingIter, existingIterStop := iter.Pull(btree.Leaves(
+	existingIter, existingIterStop := iter.Pull(btree.AllLeaves(
 		ctx,
 		analysisReaders.BuildSettingOverride,
 		getBuildSettingOverridesFromReference(configurationReference),
@@ -379,7 +379,7 @@ func (*baseComputer[TReference, TMetadata]) getBuildSettingValue(ctx context.Con
 	visibleBuildSettingLabel := visibleTargetValue.Message.GetLabel()
 
 	// Determine the current value of the build setting.
-	if buildSettingOverride, err := btree.FindBySummary(
+	if buildSettingOverride, err := btree.Find(
 		ctx,
 		analysisReaders.BuildSettingOverride,
 		getBuildSettingOverridesFromReference(configurationReference),

@@ -1691,7 +1691,7 @@ func (rc *ruleContext[TReference, TMetadata]) Attr(thread *eval.Thread, name str
 			}
 
 			targetLabelStr := rc.targetLabel.String()
-			override, err := btree.FindBySummary(
+			override, err := btree.Find(
 				rc.context,
 				rc.analysisEncoders.Readers.BuildSettingOverride,
 				getBuildSettingOverridesFromReference(rc.configurationReference),

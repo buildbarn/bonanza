@@ -2528,7 +2528,7 @@ func (*baseComputer[TReference, TMetadata]) forEachPackageTargetLabel(
 	yield func(label.CanonicalLabel) error,
 ) error {
 	var errIter error
-	for entry := range btree.Leaves(ctx, analysisReaders.PackageValueTarget, targets, &errIter) {
+	for entry := range btree.AllLeaves(ctx, analysisReaders.PackageValueTarget, targets, &errIter) {
 		definition := entry.Message.GetDefinition()
 		kind := definition.WhichKind()
 		reportTarget := isQueryRuleTargetKind(definition)

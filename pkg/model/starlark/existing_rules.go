@@ -546,7 +546,7 @@ func (b *existingRuleBuilder[TReference, TMetadata]) addTestSuiteAttrs(testSuite
 
 	var tests []string
 	var errIter error
-	for test := range btree.Leaves(
+	for test := range btree.AllLeaves(
 		b.thread.Context(),
 		b.testSuiteTestReader,
 		model_core.Nested(testSuite, testSuite.Message.GetTests()),

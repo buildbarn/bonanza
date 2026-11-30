@@ -235,7 +235,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 		var errIterOverrideKeys error
 		keyReferencesWithOverridesHasher := sha256.New()
 		var previousKeyReferenceWithOverride []byte
-		for override := range btree.Leaves(ctx, evaluationsReader, overrides, &errIterOverrideKeys) {
+		for override := range btree.AllLeaves(ctx, evaluationsReader, overrides, &errIterOverrideKeys) {
 			keyReference, err := referenceFormat.NewLocalReference(override.Message.GetKeyReference())
 			if err != nil {
 				setFailure(status.Convert(err))
@@ -345,7 +345,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 
 		// Create KeyState for keys for which overrides are present.
 		var errIterRegisterOverrides error
-		for override := range btree.Leaves(ctx, evaluationsReader, overrides, &errIterRegisterOverrides) {
+		for override := range btree.AllLeaves(ctx, evaluationsReader, overrides, &errIterRegisterOverrides) {
 			keyReference, err := referenceFormat.NewLocalReference(override.Message.GetKeyReference())
 			if err != nil {
 				setFailure(status.Convert(err))
@@ -376,7 +376,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 		var errIterRequestedKeys error
 		var requestedKeys []model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, buffered.Reference]
 		var requestedKeyReferences []object.LocalReference
-		for requestedKeyNode := range btree.Leaves(ctx, keysReader, model_core.Nested(actionMessage, actionMessage.Message.GetRequestedKeys()), &errIterRequestedKeys) {
+		for requestedKeyNode := range btree.AllLeaves(ctx, keysReader, model_core.Nested(actionMessage, actionMessage.Message.GetRequestedKeys()), &errIterRequestedKeys) {
 			requestedKey, err := model_core.FlattenAny(requestedKeyNode)
 			if err != nil {
 				setFailure(status.Convert(err))
