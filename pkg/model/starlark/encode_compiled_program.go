@@ -6,6 +6,7 @@ import (
 	"maps"
 	"slices"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -136,14 +137,16 @@ func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadat
 						functions.Message,
 						externalObject,
 						compiledProgram.Patcher,
-						btree.Capturing(options.Context, options.ObjectCapturer, computeFunctionEntryParentNode),
+						btree.Capturing(
+							options.Context,
+							options.ObjectCapturer,
+							btree.NewSummarizingParentNodeComputer[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView, compiledFunctionSummary, TMetadata](compiledFunctionSummarizer{}),
+						),
 					)
 					if err != nil {
 						return err
 					}
-					for _, entry := range entries {
-						compiledProgram.Message.AddFunctions(entry.CompiledProgram_FunctionEntryBuilder.Build())
-					}
+					compiledProgram.Message.SetFunctions(btree.BuildAll(entries))
 					return nil
 				},
 			},
@@ -152,35 +155,51 @@ func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadat
 	)
 }
 
-// compiledFunctionEntry carries the first name and function count needed
-// to build a parent without decoding the serialized children.
-type compiledFunctionEntry struct {
-	*model_starlark_pb.CompiledProgram_FunctionEntryBuilder
-	firstName *model_starlark_pb.Function_NameBuilder
+// compiledFunctionSummary is the native representation of the summary
+// of a B-tree of type CompiledProgramFunctionList.
+type compiledFunctionSummary struct {
+	firstName protorecord.Built[model_starlark_pb.Function_NameView]
 	count     uint32
 }
 
-func computeFunctionEntryParentNode[TMetadata model_core.ReferenceMetadata](
-	createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]],
-	childNodes model_core.Message[[]compiledFunctionEntry, object.LocalReference],
-) model_core.PatchedMessage[compiledFunctionEntry, TMetadata] {
-	firstName := childNodes.Message[0].firstName
-	var count uint32
-	for _, childNode := range childNodes.Message {
-		count += childNode.count
+// compiledFunctionSummarizer is the summarizer of B-trees of type
+// CompiledProgramFunctionList.
+type compiledFunctionSummarizer struct{}
+
+var _ btree.Summarizer[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView, compiledFunctionSummary] = compiledFunctionSummarizer{}
+
+func (compiledFunctionSummarizer) Combine(children []compiledFunctionSummary) compiledFunctionSummary {
+	summary := compiledFunctionSummary{firstName: children[0].firstName}
+	for _, child := range children {
+		summary.count += child.count
 	}
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) compiledFunctionEntry {
-		return compiledFunctionEntry{
-			CompiledProgram_FunctionEntryBuilder: (&model_starlark_pb.CompiledProgram_FunctionEntryBuilder{}).
-				SetParent((&model_starlark_pb.CompiledProgram_FunctionEntry_ParentBuilder{}).
-					SetReference(patcher.AddDecodableReference(createdObject).Build()).
-					SetFirstName(firstName.Build()).
-					SetFunctionCount(count).Build()),
-			firstName: firstName,
-			count:     count,
-		}
-	})
+	return summary
 }
+
+func (compiledFunctionSummarizer) Build(summary compiledFunctionSummary) protorecord.Built[model_starlark_pb.CompiledProgramFunctionListSummaryView] {
+	return (&model_starlark_pb.CompiledProgramFunctionListSummaryBuilder{}).
+		SetFirstName(summary.firstName).
+		SetFunctionCount(summary.count).
+		Build()
+}
+
+func (compiledFunctionSummarizer) LeafFromView(entry model_starlark_pb.CompiledProgram_FunctionEntryView) (compiledFunctionSummary, error) {
+	return compiledFunctionSummary{
+		firstName: protorecord.EmbedVerbatim(entry.GetName()),
+		count:     1,
+	}, nil
+}
+
+func (compiledFunctionSummarizer) ParentFromView(summary model_starlark_pb.CompiledProgramFunctionListSummaryView) (compiledFunctionSummary, error) {
+	return compiledFunctionSummary{
+		firstName: protorecord.EmbedVerbatim(summary.GetFirstName()),
+		count:     summary.GetFunctionCount(),
+	}, nil
+}
+
+// compiledFunctionEntry is a node of a B-tree of type
+// CompiledProgramFunctionList under construction.
+type compiledFunctionEntry = btree.SchemaNode[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView, compiledFunctionSummary]
 
 // encodeCompiledProgramFunctions creates a B-tree containing the code
 // of all functions and lambdas declared at the top level of a program.
@@ -188,12 +207,9 @@ func computeFunctionEntryParentNode[TMetadata model_core.ReferenceMetadata](
 // containing them. It also returns the lines at which the functions
 // are declared, in the same order as the B-tree.
 func encodeCompiledProgramFunctions[TReference any, TMetadata model_core.ReferenceMetadata](program *compile.Program, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[[]compiledFunctionEntry, TMetadata], []uint32, error) {
-	treeBuilder := newBTreeBuilder(
-		options,
-		/* isParent = */ func(entry compiledFunctionEntry) bool {
-			return entry.HasParent()
-		},
-		/* parentNodeComputer = */ btree.Capturing(options.Context, options.ObjectCapturer, computeFunctionEntryParentNode),
+	treeBuilder := btree.NewSchemaBuilder(
+		options.btreeContext(),
+		btree.Summarizer[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView, compiledFunctionSummary](compiledFunctionSummarizer{}),
 	)
 	defer treeBuilder.Discard()
 
@@ -220,16 +236,14 @@ func encodeCompiledProgramFunctions[TReference any, TMetadata model_core.Referen
 			return model_core.PatchedMessage[[]compiledFunctionEntry, TMetadata]{}, nil, fmt.Errorf("function %#v: %w", f.funcode.Name, err)
 		}
 		name := encodeFunctionName(f.name)
-		if err := treeBuilder.PushChild(model_core.NewSimplePatchedMessage[TMetadata](
-			compiledFunctionEntry{
-				CompiledProgram_FunctionEntryBuilder: (&model_starlark_pb.CompiledProgram_FunctionEntryBuilder{}).
-					SetLeaf((&model_starlark_pb.CompiledProgram_FunctionEntry_LeafBuilder{}).
-						SetName(name.Build()).
-						SetCode(encodedFuncode.Build()).Build()),
-				firstName: name,
-				count:     1,
-			},
-		)); err != nil {
+		builtName := name.Build()
+		if err := treeBuilder.PushLeaf(
+			model_core.NewSimplePatchedMessage[TMetadata]((&model_starlark_pb.CompiledProgram_FunctionEntryBuilder{}).
+				SetName(builtName).
+				SetCode(encodedFuncode.Build()).
+				Build()),
+			compiledFunctionSummary{firstName: builtName, count: 1},
+		); err != nil {
 			return model_core.PatchedMessage[[]compiledFunctionEntry, TMetadata]{}, nil, err
 		}
 	}

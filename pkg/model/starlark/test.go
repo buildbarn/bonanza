@@ -6,10 +6,11 @@ import (
 	"slices"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
-	"bonanza.build/pkg/storage/object"
 )
 
 // ParseTestSize converts the value of the "size" attribute of a test
@@ -268,34 +269,38 @@ func TestSuiteMatchesTest[TTestSuite interface {
 	return true
 }
 
-// computeTestSuiteTestParentNode generates a parent node of a B-tree
-// containing the labels of the tests that are part of a test suite.
-func computeTestSuiteTestParentNode[TMetadata model_core.ReferenceMetadata](createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], _ model_core.Message[[]*model_starlark_pb.TestSuite_TestBuilder, object.LocalReference]) model_core.PatchedMessage[*model_starlark_pb.TestSuite_TestBuilder, TMetadata] {
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_starlark_pb.TestSuite_TestBuilder {
-		return (&model_starlark_pb.TestSuite_TestBuilder{}).
-			SetParent((&model_starlark_pb.TestSuite_Test_ParentBuilder{}).
-				SetReference(patcher.AddDecodableReference(createdObject).Build()).Build())
-	})
+// StringListEntry is a node of a B-tree of type StringList under
+// construction.
+type StringListEntry = btree.SchemaNode[wellknown.StringValueView, wellknown.EmptyView, struct{}]
+
+// NewStringListBuilder creates a B-tree builder for lists of strings.
+func NewStringListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.SchemaBuilder[wellknown.StringValueView, wellknown.EmptyView, struct{}, TMetadata] {
+	return btree.NewSchemaBuilder(
+		options.btreeContext(),
+		btree.Summarizer[wellknown.StringValueView, wellknown.EmptyView, struct{}](btree.NoSummarizer[wellknown.StringValueView]{}),
+	)
+}
+
+// NewStringValue creates a google.protobuf.StringValue message, which
+// can be used as a leaf of a B-tree of type StringList.
+func NewStringValue(value string) protorecord.Built[wellknown.StringValueView] {
+	return (&wellknown.StringValueBuilder{}).SetValue(value).Build()
 }
 
 // buildTestSuiteTests creates a B-tree containing the labels of the
 // tests that are part of a test suite. As the list of tests may be
 // large, it is spread out across multiple objects if needed. Labels
 // are sorted alphabetically and deduplicated.
-func buildTestSuiteTests[TReference any, TMetadata model_core.ReferenceMetadata](tests []string, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[[]*model_starlark_pb.TestSuite_TestBuilder, TMetadata], error) {
+func buildTestSuiteTests[TReference any, TMetadata model_core.ReferenceMetadata](tests []string, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[[]StringListEntry, TMetadata], error) {
 	sortedTests := slices.Clone(tests)
 	slices.Sort(sortedTests)
 	sortedTests = slices.Compact(sortedTests)
 
-	treeBuilder := newBTreeBuilder(
-		options,
-		(*model_starlark_pb.TestSuite_TestBuilder).HasParent,
-		btree.Capturing(options.Context, options.ObjectCapturer, computeTestSuiteTestParentNode),
-	)
+	treeBuilder := NewStringListBuilder(options)
 	defer treeBuilder.Discard()
 	for _, test := range sortedTests {
-		if err := treeBuilder.PushChild(model_core.NewSimplePatchedMessage[TMetadata]((&model_starlark_pb.TestSuite_TestBuilder{}).SetLeaf(test))); err != nil {
-			return model_core.PatchedMessage[[]*model_starlark_pb.TestSuite_TestBuilder, TMetadata]{}, err
+		if err := treeBuilder.PushLeaf(model_core.NewSimplePatchedMessage[TMetadata](NewStringValue(test)), struct{}{}); err != nil {
+			return model_core.PatchedMessage[[]StringListEntry, TMetadata]{}, err
 		}
 	}
 	return treeBuilder.FinalizeList()

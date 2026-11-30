@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -534,39 +536,41 @@ func CompareMacroInstanceNames(a, b string) int {
 	return cmp.Compare(len(a), len(b))
 }
 
-// MacroExpansionContextEntry tracks the first name suffix of a node in
-// the B-tree of macro expansion contexts.
-type MacroExpansionContextEntry struct {
-	*model_starlark_pb.MacroExpansionContext_EntryBuilder
-	FirstNameSuffix string
+// MacroExpansionContextListSummarizer is the summarizer of B-trees of
+// type MacroExpansionContextList, whose parent nodes hold the name
+// suffix of the first macro expansion context contained in them.
+var MacroExpansionContextListSummarizer = btree.FirstKeySummarizer[model_starlark_pb.MacroExpansionContextView, model_starlark_pb.MacroExpansionContextListSummaryView, string]{
+	LeafKey:   model_starlark_pb.MacroExpansionContextView.GetNameSuffix,
+	ParentKey: model_starlark_pb.MacroExpansionContextListSummaryView.GetFirstNameSuffix,
+	BuildKey: func(firstNameSuffix string) protorecord.Built[model_starlark_pb.MacroExpansionContextListSummaryView] {
+		return (&model_starlark_pb.MacroExpansionContextListSummaryBuilder{}).SetFirstNameSuffix(firstNameSuffix).Build()
+	},
 }
 
-func computeMacroExpansionContextListParentNode[TMetadata model_core.ReferenceMetadata](createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]MacroExpansionContextEntry, object.LocalReference]) model_core.PatchedMessage[MacroExpansionContextEntry, TMetadata] {
-	firstNameSuffix := childNodes.Message[0].FirstNameSuffix
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) MacroExpansionContextEntry {
-		return MacroExpansionContextEntry{
-			MacroExpansionContext_EntryBuilder: (&model_starlark_pb.MacroExpansionContext_EntryBuilder{}).
-				SetParent((&model_starlark_pb.MacroExpansionContext_Entry_ParentBuilder{}).
-					SetReference(patcher.AddDecodableReference(createdObject).Build()).
-					SetFirstNameSuffix(firstNameSuffix).Build()),
-			FirstNameSuffix: firstNameSuffix,
-		}
-	})
-}
+// MacroExpansionContextEntry is a node of a B-tree of macro expansion
+// contexts under construction. Its summary is the name suffix of the
+// first macro expansion context contained in it.
+type MacroExpansionContextEntry = btree.SchemaNode[model_starlark_pb.MacroExpansionContextView, model_starlark_pb.MacroExpansionContextListSummaryView, string]
 
 // NewMacroExpansionContextListBuilder creates a B-tree builder for
 // lists of macro expansion contexts. Macro expansion contexts need to
 // be provided in the order of CompareMacroInstanceNames().
-func NewMacroExpansionContextListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.Builder[MacroExpansionContextEntry, TMetadata] {
-	return newBTreeBuilder(options, func(entry MacroExpansionContextEntry) bool {
-		return entry.HasParent()
-	}, btree.Capturing(options.Context, options.ObjectCapturer, computeMacroExpansionContextListParentNode))
+func NewMacroExpansionContextListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.SchemaBuilder[model_starlark_pb.MacroExpansionContextView, model_starlark_pb.MacroExpansionContextListSummaryView, string, TMetadata] {
+	return btree.NewSchemaBuilder(
+		options.btreeContext(),
+		btree.Summarizer[model_starlark_pb.MacroExpansionContextView, model_starlark_pb.MacroExpansionContextListSummaryView, string](MacroExpansionContextListSummarizer),
+	)
 }
 
-func computeMacroInstanceListParentNode[TMetadata model_core.ReferenceMetadata](createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], _ model_core.Message[[]*model_starlark_pb.MacroInstance_EntryBuilder, object.LocalReference]) model_core.PatchedMessage[*model_starlark_pb.MacroInstance_EntryBuilder, TMetadata] {
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_starlark_pb.MacroInstance_EntryBuilder {
-		return (&model_starlark_pb.MacroInstance_EntryBuilder{}).
-			SetParent((&model_starlark_pb.MacroInstance_Entry_ParentBuilder{}).
-				SetReference(patcher.AddDecodableReference(createdObject).Build()).Build())
-	})
+// MacroInstanceListEntry is a node of a B-tree of type
+// MacroInstanceList under construction.
+type MacroInstanceListEntry = btree.SchemaNode[model_starlark_pb.MacroInstanceView, wellknown.EmptyView, struct{}]
+
+// NewMacroInstanceListBuilder creates a B-tree builder for lists of
+// macro instances, sorted by name suffix.
+func NewMacroInstanceListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.SchemaBuilder[model_starlark_pb.MacroInstanceView, wellknown.EmptyView, struct{}, TMetadata] {
+	return btree.NewSchemaBuilder(
+		options.btreeContext(),
+		btree.Summarizer[model_starlark_pb.MacroInstanceView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_starlark_pb.MacroInstanceView]{}),
+	)
 }

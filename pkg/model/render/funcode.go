@@ -12,7 +12,7 @@ import (
 // table containing its disassembled bytecode, followed by that of the
 // functions nested inside it. It returns nil if the code is malformed,
 // so that its raw contents are displayed instead.
-func renderFunctionEntryLeaf(leaf model_starlark_pb.CompiledProgram_FunctionEntry_LeafView) Doc {
+func renderFunctionEntryLeaf(leaf model_starlark_pb.CompiledProgram_FunctionEntryView) Doc {
 	code := leaf.GetCode()
 	if !code.IsSet() {
 		return nil

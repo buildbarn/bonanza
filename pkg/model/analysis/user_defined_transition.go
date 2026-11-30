@@ -20,6 +20,7 @@ import (
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/starlark/unpack"
@@ -159,9 +160,9 @@ func getApparentBuildSettingLabel(transitionPackage label.CanonicalPackage, buil
 	return pkg.AppendLabel(buildSettingLabel)
 }
 
-func getBuildSettingOverridesFromReference[TReference any](configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference]) model_core.Message[protorecord.Repeated[model_starlark_pb.BuildSettingOverrideView], TReference] {
+func getBuildSettingOverridesFromReference[TReference any](configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference]) model_core.Message[protorecord.Repeated[model_starlark_pb.BuildSettingOverrideListView], TReference] {
 	if !configurationReference.Message.IsSet() {
-		return model_core.Nested(configurationReference, protorecord.Repeated[model_starlark_pb.BuildSettingOverrideView]{})
+		return model_core.Nested(configurationReference, protorecord.Repeated[model_starlark_pb.BuildSettingOverrideListView]{})
 	}
 	// Construct a list containing a single parent node, referring
 	// to the root of the configuration. Indices of references are
@@ -169,13 +170,13 @@ func getBuildSettingOverridesFromReference[TReference any](configurationReferenc
 	// of the configuration reference.
 	reference := configurationReference.Message
 	override := protorecord.ToView(
-		(&model_starlark_pb.BuildSettingOverrideBuilder{}).SetParent(
-			(&model_starlark_pb.BuildSettingOverride_ParentBuilder{}).SetReference(
+		(&model_starlark_pb.BuildSettingOverrideListBuilder{}).SetParent(
+			(&model_starlark_pb.BuildSettingOverrideList_ParentBuilder{}).SetReference(
 				protorecord.EmbedVerbatim(reference),
 			).Build(),
 		).Build(),
 	)
-	return model_core.Nested(configurationReference, protorecord.NewRepeatedFromSlice([]model_starlark_pb.BuildSettingOverrideView{override}))
+	return model_core.Nested(configurationReference, protorecord.NewRepeatedFromSlice([]model_starlark_pb.BuildSettingOverrideListView{override}))
 }
 
 // namedExpectedTransitionOutput contains information about a declared
@@ -223,10 +224,20 @@ type buildSettingValueToApply[TReference any] struct {
 	defaultValue       model_core.Message[model_starlark_pb.ValueView, TReference]
 }
 
-type buildSettingOverrideNode struct {
-	*model_starlark_pb.BuildSettingOverrideBuilder
-	firstLabel string
+// buildSettingOverrideListSummarizer is the summarizer of B-trees of
+// type BuildSettingOverrideList, whose parent nodes hold the label of
+// the first build setting override contained in them.
+var buildSettingOverrideListSummarizer = btree.FirstKeySummarizer[model_starlark_pb.BuildSettingOverrideView, model_starlark_pb.BuildSettingOverrideListSummaryView, string]{
+	LeafKey:   model_starlark_pb.BuildSettingOverrideView.GetLabel,
+	ParentKey: model_starlark_pb.BuildSettingOverrideListSummaryView.GetFirstLabel,
+	BuildKey: func(firstLabel string) protorecord.Built[model_starlark_pb.BuildSettingOverrideListSummaryView] {
+		return (&model_starlark_pb.BuildSettingOverrideListSummaryBuilder{}).SetFirstLabel(firstLabel).Build()
+	},
 }
+
+// buildSettingOverrideNode is a node of a B-tree of type
+// BuildSettingOverrideList under construction.
+type buildSettingOverrideNode = btree.SchemaNode[model_starlark_pb.BuildSettingOverrideView, model_starlark_pb.BuildSettingOverrideListSummaryView, string]
 
 func (c *baseComputer[TReference, TMetadata]) applyTransition(
 	ctx context.Context,
@@ -239,38 +250,23 @@ func (c *baseComputer[TReference, TMetadata]) applyTransition(
 ) (model_core.PatchedMessage[*model_core_pb.DecodableReferenceBuilder, TMetadata], error) {
 	analysisReaders := &analysisEncoders.Readers
 	var errIter error
-	existingIter, existingIterStop := iter.Pull(btree.AllLeaves(
+	existingIter, existingIterStop := iter.Pull(btree.Leaves(
 		ctx,
 		analysisReaders.BuildSettingOverride,
 		getBuildSettingOverridesFromReference(configurationReference),
-		func(override model_core.Message[model_starlark_pb.BuildSettingOverrideView, TReference]) (model_core_pb.DecodableReferenceView, error) {
-			return override.Message.GetParent().GetReference(), nil
-		},
 		&errIter,
 	))
 	defer existingIterStop()
 
-	treeBuilder := btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](
-			c.chunkingParameters,
-			/* isParent = */ func(node buildSettingOverrideNode) bool { return node.HasParent() },
-		),
-		btree.NewObjectCreatingNodeMerger(
-			analysisEncoders.Encoder,
-			c.referenceFormat,
-			btree.Capturing(ctx, e, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]buildSettingOverrideNode, object.LocalReference]) model_core.PatchedMessage[buildSettingOverrideNode, TMetadata] {
-				firstLabel := childNodes.Message[0].firstLabel
-				return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) buildSettingOverrideNode {
-					return buildSettingOverrideNode{
-						BuildSettingOverrideBuilder: (&model_starlark_pb.BuildSettingOverrideBuilder{}).
-							SetParent((&model_starlark_pb.BuildSettingOverride_ParentBuilder{}).
-								SetReference(patcher.AddDecodableReference(createdObject).Build()).
-								SetFirstLabel(firstLabel).Build()),
-						firstLabel: firstLabel,
-					}
-				})
-			}),
-		),
+	treeBuilder := btree.NewSchemaBuilder(
+		btree.Context[TMetadata]{
+			Context:            ctx,
+			Capturer:           e,
+			Encoder:            analysisEncoders.Encoder,
+			ReferenceFormat:    c.referenceFormat,
+			ChunkingParameters: c.chunkingParameters,
+		},
+		btree.Summarizer[model_starlark_pb.BuildSettingOverrideView, model_starlark_pb.BuildSettingOverrideListSummaryView, string](buildSettingOverrideListSummarizer),
 	)
 	defer treeBuilder.Discard()
 
@@ -282,25 +278,14 @@ func (c *baseComputer[TReference, TMetadata]) applyTransition(
 		} else if len(buildSettingValuesToApply) == 0 {
 			cmp = -1
 		} else {
-			level := existingOverride.Message.GetLeaf()
-			if !level.IsSet() {
-				return model_core.PatchedMessage[*model_core_pb.DecodableReferenceBuilder, TMetadata]{}, errors.New("build setting override is not a valid leaf")
-			}
-			cmp = strings.Compare(level.GetLabel(), buildSettingValuesToApply[0].label)
+			cmp = strings.Compare(existingOverride.Message.GetLabel(), buildSettingValuesToApply[0].label)
 		}
 		if cmp < 0 {
 			// Preserve existing build setting.
-			leaf := existingOverride.Message.GetLeaf()
-			if !leaf.IsSet() {
-				return model_core.PatchedMessage[*model_core_pb.DecodableReferenceBuilder, TMetadata]{}, errors.New("build setting override is not a valid leaf")
-			}
-			patchedLeaf := model_core.Patch(e, model_core.Nested(existingOverride, leaf))
-			if err := treeBuilder.PushChild(model_core.NewPatchedMessage(
-				buildSettingOverrideNode{
-					BuildSettingOverrideBuilder: (&model_starlark_pb.BuildSettingOverrideBuilder{}).SetLeaf(patchedLeaf.Message),
-					firstLabel:                  leaf.GetLabel(),
-				}, patchedLeaf.Patcher,
-			)); err != nil {
+			if err := treeBuilder.PushLeaf(
+				model_core.Patch(e, existingOverride),
+				existingOverride.Message.GetLabel(),
+			); err != nil {
 				return model_core.PatchedMessage[*model_core_pb.DecodableReferenceBuilder, TMetadata]{}, err
 			}
 		} else {
@@ -326,15 +311,16 @@ func (c *baseComputer[TReference, TMetadata]) applyTransition(
 			sortedEncodedValue, _ := model_core.SortAndSetReferences(encodedValue)
 			encodedView := sortedEncodedValue.Decay()
 			if !model_core.ViewsEqual(encodedView, buildSettingValueToApply.defaultValue) {
-				if err := treeBuilder.PushChild(model_core.NewPatchedMessage(
-					buildSettingOverrideNode{
-						BuildSettingOverrideBuilder: (&model_starlark_pb.BuildSettingOverrideBuilder{}).
-							SetLeaf((&model_starlark_pb.BuildSettingOverride_LeafBuilder{}).
-								SetLabel(buildSettingValueToApply.label).
-								SetValue(encodedValue.Message).Build()),
-						firstLabel: buildSettingValueToApply.label,
-					}, encodedValue.Patcher,
-				)); err != nil {
+				if err := treeBuilder.PushLeaf(
+					model_core.NewPatchedMessage(
+						(&model_starlark_pb.BuildSettingOverrideBuilder{}).
+							SetLabel(buildSettingValueToApply.label).
+							SetValue(encodedValue.Message).
+							Build(),
+						encodedValue.Patcher,
+					),
+					buildSettingValueToApply.label,
+				); err != nil {
 					return model_core.PatchedMessage[*model_core_pb.DecodableReferenceBuilder, TMetadata]{}, err
 				}
 			} else {
@@ -404,13 +390,13 @@ func (*baseComputer[TReference, TMetadata]) getBuildSettingValue(ctx context.Con
 		ctx,
 		analysisReaders.BuildSettingOverride,
 		getBuildSettingOverridesFromReference(configurationReference),
-		func(entry model_core.Message[model_starlark_pb.BuildSettingOverrideView, TReference]) (int, model_core_pb.DecodableReferenceView) {
+		func(entry model_core.Message[model_starlark_pb.BuildSettingOverrideListView, TReference]) (int, model_core_pb.DecodableReferenceView) {
 			switch entry.Message.WhichLevel() {
-			case model_starlark_pb.BuildSettingOverride_Leaf_case:
+			case model_core_btree_pb.Node_Leaf_case:
 				return strings.Compare(visibleBuildSettingLabel, entry.Message.GetLeaf().GetLabel()), model_core_pb.DecodableReferenceView{}
-			case model_starlark_pb.BuildSettingOverride_Parent_case:
+			case model_core_btree_pb.Node_Parent_case:
 				parent := entry.Message.GetParent()
-				return strings.Compare(visibleBuildSettingLabel, parent.GetFirstLabel()), parent.GetReference()
+				return strings.Compare(visibleBuildSettingLabel, parent.GetSummary().GetFirstLabel()), parent.GetReference()
 			default:
 				return 0, model_core_pb.DecodableReferenceView{}
 			}

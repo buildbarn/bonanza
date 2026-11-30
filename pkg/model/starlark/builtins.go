@@ -10,6 +10,7 @@ import (
 	"bonanza.build/pkg/glob"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
+	"bonanza.build/pkg/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/starlark/syntax"
@@ -1794,9 +1795,7 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 						return nil, err
 					}
 					testSuite.SetVisibility(visibilityPackageGroup.Merge(testsList.Patcher))
-					for _, test := range testsList.Message {
-						testSuite.AddTests(test.Build())
-					}
+					testSuite.SetTests(btree.BuildAll(testsList.Message))
 					definition := &model_starlark_pb.Target_DefinitionBuilder{}
 					target := registeredTarget[TMetadata]{
 						builder: model_core.NewPatchedMessage(definition, testsList.Patcher),

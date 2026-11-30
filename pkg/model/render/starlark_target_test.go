@@ -222,10 +222,10 @@ func TestStarlarkRendererTarget(t *testing.T) {
     tests = ["@@main+//foo:a", "@@main+//foo:b"],
 )`, renderTarget("@@main+//foo:bar", (&model_starlark_pb.Target_DefinitionBuilder{}).
 			SetTestSuite((&model_starlark_pb.TestSuiteBuilder{}).
-				AddTests((&model_starlark_pb.TestSuite_TestBuilder{}).
-					SetLeaf("@@main+//foo:a").Build()).
-				AddTests((&model_starlark_pb.TestSuite_TestBuilder{}).
-					SetLeaf("@@main+//foo:b").Build()).
+				AddTests((&model_starlark_pb.StringListBuilder{}).
+					SetLeaf(model_starlark.NewStringValue("@@main+//foo:a")).Build()).
+				AddTests((&model_starlark_pb.StringListBuilder{}).
+					SetLeaf(model_starlark.NewStringValue("@@main+//foo:b")).Build()).
 				AddPositiveTags("manual").
 				AddNegativeTags("flaky").
 				AddSizes(model_starlark_pb.TestSize_SMALL).

@@ -21550,7 +21550,7 @@ func (Package_ValueView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.analysis.Package.Value", "targets", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[starlark.MacroExpansionContext_EntryView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[starlark.MacroExpansionContextView, starlark.MacroExpansionContextListSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.Package.Value", "macro_expansion_contexts", err)
 			}
 		default:
@@ -21570,8 +21570,8 @@ func (v Package_ValueView) GetTargets() protorecord.Repeated[btree.NodeView[star
 }
 
 // GetMacroExpansionContexts returns the value of field macro_expansion_contexts.
-func (v Package_ValueView) GetMacroExpansionContexts() protorecord.Repeated[starlark.MacroExpansionContext_EntryView] {
-	return protorecord.NewRepeatedFromValidatedField[starlark.MacroExpansionContext_EntryView](v.Raw(), 2)
+func (v Package_ValueView) GetMacroExpansionContexts() protorecord.Repeated[btree.NodeView[starlark.MacroExpansionContextView, starlark.MacroExpansionContextListSummaryView]] {
+	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[starlark.MacroExpansionContextView, starlark.MacroExpansionContextListSummaryView]](v.Raw(), 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -21596,7 +21596,7 @@ func (v Package_ValueView) HasUnknownFields() bool {
 		case 1:
 			return btree.NodeView[starlark.TargetView, TargetListSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
-			return starlark.MacroExpansionContext_EntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[starlark.MacroExpansionContextView, starlark.MacroExpansionContextListSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

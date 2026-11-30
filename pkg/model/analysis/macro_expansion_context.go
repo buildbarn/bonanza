@@ -12,6 +12,7 @@ import (
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 )
 
@@ -38,13 +39,13 @@ func (*baseComputer[TReference, TMetadata]) ComputeMacroExpansionContextValue(ct
 		ctx,
 		analysisReaders.MacroExpansionContextEntry,
 		model_core.Nested(parentValue, parentValue.Message.GetMacroExpansionContexts()),
-		func(entry model_core.Message[model_starlark_pb.MacroExpansionContext_EntryView, TReference]) (int, model_core_pb.DecodableReferenceView) {
+		func(entry model_core.Message[model_starlark_pb.MacroExpansionContextListView, TReference]) (int, model_core_pb.DecodableReferenceView) {
 			switch entry.Message.WhichLevel() {
-			case model_starlark_pb.MacroExpansionContext_Entry_Leaf_case:
+			case model_core_btree_pb.Node_Leaf_case:
 				return model_starlark.CompareMacroInstanceNames(nameSuffix, entry.Message.GetLeaf().GetNameSuffix()), model_core_pb.DecodableReferenceView{}
-			case model_starlark_pb.MacroExpansionContext_Entry_Parent_case:
+			case model_core_btree_pb.Node_Parent_case:
 				parent := entry.Message.GetParent()
-				return model_starlark.CompareMacroInstanceNames(nameSuffix, parent.GetFirstNameSuffix()), parent.GetReference()
+				return model_starlark.CompareMacroInstanceNames(nameSuffix, parent.GetSummary().GetFirstNameSuffix()), parent.GetReference()
 			default:
 				return 0, model_core_pb.DecodableReferenceView{}
 			}
@@ -53,7 +54,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeMacroExpansionContextValue(ct
 	if err != nil {
 		return PatchedMacroExpansionContextValue[TMetadata]{}, err
 	}
-	if macroExpansionContext.Message.WhichLevel() != model_starlark_pb.MacroExpansionContext_Entry_Leaf_case {
+	if macroExpansionContext.Message.WhichLevel() != model_core_btree_pb.Node_Leaf_case {
 		return PatchedMacroExpansionContextValue[TMetadata]{}, fmt.Errorf("macro instance %#v does not exist", strings.Join(key.GetMacroInstanceName(), ""))
 	}
 	definition := model_core.Patch(e, model_core.Nested(macroExpansionContext, macroExpansionContext.Message.GetLeaf().GetDefinition()))

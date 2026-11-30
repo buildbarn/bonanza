@@ -144,7 +144,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputePackageTargetsValue(ctx con
 		ctx,
 		analysisReaders.MacroExpansionContextEntry,
 		model_core.Nested(packageValue, packageValue.Message.GetMacroExpansionContexts()),
-		func(entry model_core.Message[model_starlark_pb.MacroExpansionContext_EntryView, TReference]) (model_core_pb.DecodableReferenceView, error) {
+		func(entry model_core.Message[model_starlark_pb.MacroExpansionContextListView, TReference]) (model_core_pb.DecodableReferenceView, error) {
 			return entry.Message.GetParent().GetReference(), nil
 		},
 		&errIter,

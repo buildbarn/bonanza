@@ -26,6 +26,7 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
@@ -1751,13 +1752,13 @@ func (rc *ruleContext[TReference, TMetadata]) Attr(thread *eval.Thread, name str
 				rc.context,
 				rc.analysisEncoders.Readers.BuildSettingOverride,
 				getBuildSettingOverridesFromReference(rc.configurationReference),
-				func(entry model_core.Message[model_starlark_pb.BuildSettingOverrideView, TReference]) (int, model_core_pb.DecodableReferenceView) {
+				func(entry model_core.Message[model_starlark_pb.BuildSettingOverrideListView, TReference]) (int, model_core_pb.DecodableReferenceView) {
 					switch entry.Message.WhichLevel() {
-					case model_starlark_pb.BuildSettingOverride_Leaf_case:
+					case model_core_btree_pb.Node_Leaf_case:
 						return strings.Compare(targetLabelStr, entry.Message.GetLeaf().GetLabel()), model_core_pb.DecodableReferenceView{}
-					case model_starlark_pb.BuildSettingOverride_Parent_case:
+					case model_core_btree_pb.Node_Parent_case:
 						parent := entry.Message.GetParent()
-						return strings.Compare(targetLabelStr, parent.GetFirstLabel()), parent.GetReference()
+						return strings.Compare(targetLabelStr, parent.GetSummary().GetFirstLabel()), parent.GetReference()
 					default:
 						return 0, model_core_pb.DecodableReferenceView{}
 					}

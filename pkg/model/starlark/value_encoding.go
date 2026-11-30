@@ -126,26 +126,6 @@ func (o *ValueEncodingOptions[TReference, TMetadata]) btreeContext() btree.Conte
 	}
 }
 
-// newBTreeBuilder creates a B-tree builder suitable for encoding lists
-// of Starlark values.
-func newBTreeBuilder[TReference any, TNode protorecord.MessageBuilder, TMetadata model_core.ReferenceMetadata](
-	options *ValueEncodingOptions[TReference, TMetadata],
-	isParent func(TNode) bool,
-	parentNodeComputer btree.ParentNodeComputer[TNode, TMetadata],
-) btree.Builder[TNode, TMetadata] {
-	return btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](
-			options.ObjectChunkingParameters,
-			isParent,
-		),
-		btree.NewObjectCreatingNodeMerger(
-			options.ObjectEncoder,
-			options.ObjectReferenceFormat,
-			parentNodeComputer,
-		),
-	)
-}
-
 // NewListBuilder creates a B-tree builder for writing Starlark lists to
 // storage.
 func NewListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.SchemaBuilder[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64, TMetadata] {
@@ -333,37 +313,12 @@ func EncodeListElements[TReference any, TMetadata model_core.ReferenceMetadata](
 	return listBuilder.FinalizeList()
 }
 
-// dictEntry is an entry of a Starlark dict that is under construction.
-type dictEntry struct {
-	*model_starlark_pb.Dict_EntryBuilder
-
-	isParent bool
-}
-
 // encodeDict encodes a dict to a B-tree of Protobuf messages,
 // preserving insertion order.
 func encodeDict[TReference any, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, d eval.Dict, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
-	treeBuilder := newBTreeBuilder(
-		options,
-		/* isParent = */ func(entry dictEntry) bool {
-			return entry.isParent
-		},
-		/* parentNodeComputer = */ btree.Capturing(options.Context, options.ObjectCapturer, func(
-			createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]],
-			childNodes model_core.Message[[]dictEntry, object.LocalReference],
-		) model_core.PatchedMessage[dictEntry, TMetadata] {
-			patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-			return model_core.NewPatchedMessage(
-				dictEntry{
-					Dict_EntryBuilder: (&model_starlark_pb.Dict_EntryBuilder{}).SetParent(
-						(&model_starlark_pb.Dict_Entry_ParentBuilder{}).
-							SetReference(patcher.AddDecodableReference(createdObject).Build()).Build(),
-					),
-					isParent: true,
-				},
-				patcher,
-			)
-		}),
+	treeBuilder := btree.NewSchemaBuilder(
+		options.btreeContext(),
+		btree.Summarizer[model_starlark_pb.Dict_EntryView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_starlark_pb.Dict_EntryView]{}),
 	)
 	defer treeBuilder.Discard()
 
@@ -379,16 +334,16 @@ func encodeDict[TReference any, TMetadata model_core.ReferenceMetadata](thread *
 			return EncodedValue[TMetadata]{}, fmt.Errorf("in value: %w", err)
 		}
 		encodedKey.Patcher.Merge(encodedValue.Patcher)
-		if err := treeBuilder.PushChild(model_core.NewPatchedMessage(
-			dictEntry{
-				Dict_EntryBuilder: (&model_starlark_pb.Dict_EntryBuilder{}).SetLeaf(
-					(&model_starlark_pb.Dict_Entry_LeafBuilder{}).
-						SetKey(encodedKey.Message).
-						SetValue(encodedValue.Message).Build(),
-				),
-			},
-			encodedKey.Patcher,
-		)); err != nil {
+		if err := treeBuilder.PushLeaf(
+			model_core.NewPatchedMessage(
+				(&model_starlark_pb.Dict_EntryBuilder{}).
+					SetKey(encodedKey.Message).
+					SetValue(encodedValue.Message).
+					Build(),
+				encodedKey.Patcher,
+			),
+			struct{}{},
+		); err != nil {
 			return EncodedValue[TMetadata]{}, err
 		}
 	}
@@ -399,9 +354,6 @@ func encodeDict[TReference any, TMetadata model_core.ReferenceMetadata](thread *
 	if err != nil {
 		return EncodedValue[TMetadata]{}, err
 	}
-	dict := &model_starlark_pb.DictBuilder{}
-	for _, entry := range entries.Message {
-		dict.AddEntries(entry.Dict_EntryBuilder.Build())
-	}
+	dict := (&model_starlark_pb.DictBuilder{}).SetEntries(btree.BuildAll(entries.Message))
 	return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetDict(dict.Build()), entries.Patcher), nil
 }

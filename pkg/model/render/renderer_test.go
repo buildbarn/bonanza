@@ -126,8 +126,8 @@ func TestRendererStarlarkValues(t *testing.T) {
 			name: "Dict",
 			value: (&model_starlark_pb.ValueBuilder{}).
 				SetDict((&model_starlark_pb.DictBuilder{}).
-					AddEntries((&model_starlark_pb.Dict_EntryBuilder{}).
-						SetLeaf((&model_starlark_pb.Dict_Entry_LeafBuilder{}).
+					AddEntries((&model_starlark_pb.DictEntryListBuilder{}).
+						SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 							SetKey(str("k").Build()).
 							SetValue((&model_starlark_pb.ValueBuilder{}).
 								SetBool(true).Build()).Build()).Build()).Build()),
@@ -736,8 +736,8 @@ func newStringValue(s string) *model_starlark_pb.ValueBuilder {
 }
 
 func TestRendererFunctionEntryLeaf(t *testing.T) {
-	newLeaf := func(code []byte) *model_starlark_pb.CompiledProgram_FunctionEntry_LeafBuilder {
-		return (&model_starlark_pb.CompiledProgram_FunctionEntry_LeafBuilder{}).
+	newLeaf := func(code []byte) *model_starlark_pb.CompiledProgram_FunctionEntryBuilder {
+		return (&model_starlark_pb.CompiledProgram_FunctionEntryBuilder{}).
 			SetName((&model_starlark_pb.Function_NameBuilder{}).
 				SetName("greet").Build()).
 			SetCode((&model_starlark_pb.FuncodeBuilder{}).

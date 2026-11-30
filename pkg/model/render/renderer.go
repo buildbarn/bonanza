@@ -138,7 +138,7 @@ var (
 	opaqueFullName                 = model_format.TypeName((model_core_pb.OpaqueView{}).Type())
 	durationFullName               = model_format.TypeName((wellknown.DurationView{}).Type())
 	directoryEntryFullName         = model_format.TypeName((model_filesystem_pb.DirectoryEntryView{}).Type())
-	functionEntryLeafFullName      = model_format.TypeName((model_starlark_pb.CompiledProgram_FunctionEntry_LeafView{}).Type())
+	functionEntryLeafFullName      = model_format.TypeName((model_starlark_pb.CompiledProgram_FunctionEntryView{}).Type())
 )
 
 func (r *Renderer) renderField(fieldDescriptor reflection.FieldDescriptor, value model_core.Message[reflection.DynamicValue, object.LocalReference]) Doc {
@@ -491,7 +491,7 @@ func renderPrettyList(list model_core.Message[[]reflection.DynamicMessage, objec
 // exists, meaning the message should be rendered as JSON.
 func (*Renderer) renderPretty(m model_core.Message[reflection.DynamicMessage, object.LocalReference]) Doc {
 	if m.Message.Descriptor().FullName() == functionEntryLeafFullName {
-		leaf, err := protorecord.Parse[model_starlark_pb.CompiledProgram_FunctionEntry_LeafView](m.Message.Raw(), m.OutgoingReferences.GetDegree())
+		leaf, err := protorecord.Parse[model_starlark_pb.CompiledProgram_FunctionEntryView](m.Message.Raw(), m.OutgoingReferences.GetDegree())
 		if err != nil {
 			return nil
 		}

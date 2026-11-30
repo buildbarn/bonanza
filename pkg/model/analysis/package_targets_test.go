@@ -201,7 +201,7 @@ func TestPackageTargets(t *testing.T) {
 				AddTargets(newParent(patcher, newTargetsObject(
 					newRuleTargetDeclaration("e", "@@rules+//:defs.bzl%top_level"),
 					newRuleTargetDeclaration("x", "@@rules+//:defs.bzl%top_level"),
-				), "e", "x").Build()), []*model_starlark_pb.MacroExpansionContext_EntryBuilder{
+				), "e", "x").Build()), []*model_starlark_pb.MacroExpansionContextListBuilder{
 				newMacroExpansionContextDeclaration("m"),
 			}, (*model_analysis_pb.Package_ValueBuilder).AddMacroExpansionContexts)
 		})))
@@ -240,7 +240,7 @@ func TestPackageTargets(t *testing.T) {
 				AddTargets(newParent(patcher, newTargetsObject(
 					newRuleTargetDeclaration("b_a", "@@rules+//:defs.bzl%top_level"),
 					newRuleTargetDeclaration("b_y", "@@rules+//:defs.bzl%top_level"),
-				), "b_a", "b_y").Build()), []*model_starlark_pb.MacroExpansionContext_EntryBuilder{
+				), "b_a", "b_y").Build()), []*model_starlark_pb.MacroExpansionContextListBuilder{
 				newMacroExpansionContextDeclaration("b"),
 				newMacroExpansionContextDeclaration("b_q"),
 			}, (*model_analysis_pb.Package_ValueBuilder).AddMacroExpansionContexts)

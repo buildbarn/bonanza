@@ -10,7 +10,6 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_parser "bonanza.build/pkg/model/parser"
-	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/starlark/syntax"
@@ -44,7 +43,7 @@ type ExistingRulesResolver[TReference any] interface {
 	// GetTestSuiteTestReader returns a reader for objects containing
 	// the tests of test_suite() targets, which are needed to report
 	// the value of their "tests" attribute.
-	GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestView]]
+	GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.StringListView]]
 }
 
 func getExistingRulesResolver[TReference any](thread *eval.Thread) (ExistingRulesResolver[TReference], error) {
@@ -123,7 +122,7 @@ type existingRuleBuilder[TReference object.BasicReference, TMetadata model_core.
 	thread              *eval.Thread
 	currentPackage      pg_label.CanonicalPackage
 	options             *ValueDecodingOptions[TReference]
-	testSuiteTestReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestView]]
+	testSuiteTestReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.StringListView]]
 	attrs               [][2]eval.Value
 }
 
@@ -547,19 +546,13 @@ func (b *existingRuleBuilder[TReference, TMetadata]) addTestSuiteAttrs(testSuite
 
 	var tests []string
 	var errIter error
-	for entry := range btree.AllLeaves(
+	for test := range btree.Leaves(
 		b.thread.Context(),
 		b.testSuiteTestReader,
 		model_core.Nested(testSuite, testSuite.Message.GetTests()),
-		func(entry model_core.Message[model_starlark_pb.TestSuite_TestView, TReference]) (model_core_pb.DecodableReferenceView, error) {
-			return entry.Message.GetParent().GetReference(), nil
-		},
 		&errIter,
 	) {
-		if entry.Message.WhichLevel() != model_starlark_pb.TestSuite_Test_Leaf_case {
-			return errors.New("not a valid leaf entry")
-		}
-		tests = append(tests, entry.Message.GetLeaf())
+		tests = append(tests, test.Message.GetValue())
 	}
 	if errIter != nil {
 		return errIter

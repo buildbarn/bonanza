@@ -10,8 +10,10 @@ go_library(
         "chunker_factory.go",
         "context.go",
         "find.go",
+        "first_key_summarizer.go",
         "height_aware_builder.go",
         "leaves.go",
+        "no_summarizer.go",
         "node.go",
         "node_merger.go",
         "object_creating_node_merger.go",
@@ -23,6 +25,7 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/wellknown",
         "//pkg/model/chunking",
         "//pkg/model/core",
         "//pkg/model/encoding",

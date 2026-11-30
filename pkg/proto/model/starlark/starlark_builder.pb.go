@@ -12,10 +12,111 @@ import (
 	bits "math/bits"
 )
 
+// CompiledProgramFunctionListSummaryBuilder constructs message bonanza.model.starlark.CompiledProgramFunctionListSummary.
+type CompiledProgramFunctionListSummaryBuilder struct {
+	f1    protorecord.Built[Function_NameView]
+	f2    uint32
+	state uint8
+}
+
+var _ protorecord.MessageBuilder = (*CompiledProgramFunctionListSummaryBuilder)(nil)
+
+// SetFirstName sets field first_name. Providing an unset value clears the field.
+func (b *CompiledProgramFunctionListSummaryBuilder) SetFirstName(value protorecord.Built[Function_NameView]) *CompiledProgramFunctionListSummaryBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f1 = value
+	return b
+}
+
+// SetFunctionCount sets field function_count.
+func (b *CompiledProgramFunctionListSummaryBuilder) SetFunctionCount(value uint32) *CompiledProgramFunctionListSummaryBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f2 = value
+	return b
+}
+
+// HasFirstName returns whether field first_name is set.
+func (b *CompiledProgramFunctionListSummaryBuilder) HasFirstName() bool {
+	return b.f1.IsSet()
+}
+
+// GetFunctionCount returns the value of field function_count.
+func (b *CompiledProgramFunctionListSummaryBuilder) GetFunctionCount() uint32 {
+	return b.f2
+}
+
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *CompiledProgramFunctionListSummaryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+	var mask uint64
+	payloadsSize := 0
+	var flags protorecord.PayloadFlags
+	if b.f1.IsSet() {
+		mask |= 0x4
+		payloadsSize += b.f1.SizeBytes()
+		flags |= b.f1.Flags()
+	}
+	if !(b.f2 == 0) {
+		mask |= 0x8
+		payloadsSize += protorecord.SizeUint(uint64(b.f2))
+	}
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
+}
+
+// AppendTo appends the marshaled message to a buffer.
+func (b *CompiledProgramFunctionListSummaryBuilder) AppendTo(dst []byte) []byte {
+	var mask uint64
+	var sizes [2]int
+	var kinds [2]protorecord.LinkKind
+	n := 0
+	if b.f1.IsSet() {
+		mask |= 0x4
+		sizes[n] = b.f1.SizeBytes()
+		if b.f1.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
+		n++
+	}
+	if !(b.f2 == 0) {
+		mask |= 0x8
+		sizes[n] = protorecord.SizeUint(uint64(b.f2))
+		n++
+	}
+	if mask == 0 {
+		return dst
+	}
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	if mask&0x4 != 0 {
+		dst = b.f1.AppendTo(dst)
+	}
+	if mask&0x8 != 0 {
+		dst = protorecord.AppendUint(dst, uint64(b.f2))
+	}
+	return dst
+}
+
+// Build freezes the message, so that it can be stored in fields of
+// other messages under construction, or be marshaled. The builder
+// may no longer be modified afterwards. Calling Build() on a nil
+// builder yields an unset message, so that fields set to it are
+// cleared.
+func (b *CompiledProgramFunctionListSummaryBuilder) Build() protorecord.Built[CompiledProgramFunctionListSummaryView] {
+	if b == nil {
+		return protorecord.Built[CompiledProgramFunctionListSummaryView]{}
+	}
+	b.state |= 0x1
+	return protorecord.NewBuilt[CompiledProgramFunctionListSummaryView](b)
+}
+
+// MarshalBinary marshals the message.
+func (b *CompiledProgramFunctionListSummaryBuilder) MarshalBinary() ([]byte, error) {
+	return protorecord.Marshal(b), nil
+}
+
 // CompiledProgramBuilder constructs message bonanza.model.starlark.CompiledProgram.
 type CompiledProgramBuilder struct {
 	f1    protorecord.Built[Struct_FieldsView]
-	f2    []protorecord.Built[CompiledProgram_FunctionEntryView]
+	f2    []protorecord.Built[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]]
 	f3    []uint32
 	state uint8
 }
@@ -30,14 +131,14 @@ func (b *CompiledProgramBuilder) SetGlobals(value protorecord.Built[Struct_Field
 }
 
 // AddFunctions appends an element to repeated field functions.
-func (b *CompiledProgramBuilder) AddFunctions(value protorecord.Built[CompiledProgram_FunctionEntryView]) *CompiledProgramBuilder {
+func (b *CompiledProgramBuilder) AddFunctions(value protorecord.Built[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]]) *CompiledProgramBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = append(b.f2, value)
 	return b
 }
 
 // SetFunctions replaces the elements of repeated field functions.
-func (b *CompiledProgramBuilder) SetFunctions(values []protorecord.Built[CompiledProgram_FunctionEntryView]) *CompiledProgramBuilder {
+func (b *CompiledProgramBuilder) SetFunctions(values []protorecord.Built[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]]) *CompiledProgramBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = values
 	return b
@@ -173,146 +274,40 @@ func (b *CompiledProgramBuilder) MarshalBinary() ([]byte, error) {
 
 // CompiledProgram_FunctionEntryBuilder constructs message bonanza.model.starlark.CompiledProgram.FunctionEntry.
 type CompiledProgram_FunctionEntryBuilder struct {
-	oneofLevelPayload protorecord.BuiltPayload
-	state             uint8
-}
-
-var _ protorecord.MessageBuilder = (*CompiledProgram_FunctionEntryBuilder)(nil)
-
-// SetLeaf sets field leaf. Providing an unset value clears the field.
-func (b *CompiledProgram_FunctionEntryBuilder) SetLeaf(value protorecord.Built[CompiledProgram_FunctionEntry_LeafView]) *CompiledProgram_FunctionEntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x4
-	} else {
-		b.state &^= 0x4
-	}
-	return b
-}
-
-// SetParent sets field parent. Providing an unset value clears the field.
-func (b *CompiledProgram_FunctionEntryBuilder) SetParent(value protorecord.Built[CompiledProgram_FunctionEntry_ParentView]) *CompiledProgram_FunctionEntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x8
-	} else {
-		b.state &^= 0x8
-	}
-	return b
-}
-
-// HasLeaf returns whether field leaf is set.
-func (b *CompiledProgram_FunctionEntryBuilder) HasLeaf() bool {
-	return b.state&0x4 != 0
-}
-
-// HasParent returns whether field parent is set.
-func (b *CompiledProgram_FunctionEntryBuilder) HasParent() bool {
-	return b.state&0x8 != 0
-}
-
-// WhichLevel returns which member of oneof level is set.
-func (b *CompiledProgram_FunctionEntryBuilder) WhichLevel() case_CompiledProgram_FunctionEntry_Level {
-	if members := uint64(b.state & 0xc); members != 0 {
-		return case_CompiledProgram_FunctionEntry_Level(bits.TrailingZeros64(members) - 1)
-	}
-	return 0
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *CompiledProgram_FunctionEntryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		flags |= b.oneofLevelPayload.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *CompiledProgram_FunctionEntryBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		sizes[n] = b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0xc != 0 {
-		dst = b.oneofLevelPayload.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *CompiledProgram_FunctionEntryBuilder) Build() protorecord.Built[CompiledProgram_FunctionEntryView] {
-	if b == nil {
-		return protorecord.Built[CompiledProgram_FunctionEntryView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[CompiledProgram_FunctionEntryView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *CompiledProgram_FunctionEntryBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// CompiledProgram_FunctionEntry_LeafBuilder constructs message bonanza.model.starlark.CompiledProgram.FunctionEntry.Leaf.
-type CompiledProgram_FunctionEntry_LeafBuilder struct {
 	f1    protorecord.Built[Function_NameView]
 	f2    protorecord.Built[FuncodeView]
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*CompiledProgram_FunctionEntry_LeafBuilder)(nil)
+var _ protorecord.MessageBuilder = (*CompiledProgram_FunctionEntryBuilder)(nil)
 
 // SetName sets field name. Providing an unset value clears the field.
-func (b *CompiledProgram_FunctionEntry_LeafBuilder) SetName(value protorecord.Built[Function_NameView]) *CompiledProgram_FunctionEntry_LeafBuilder {
+func (b *CompiledProgram_FunctionEntryBuilder) SetName(value protorecord.Built[Function_NameView]) *CompiledProgram_FunctionEntryBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
 }
 
 // SetCode sets field code. Providing an unset value clears the field.
-func (b *CompiledProgram_FunctionEntry_LeafBuilder) SetCode(value protorecord.Built[FuncodeView]) *CompiledProgram_FunctionEntry_LeafBuilder {
+func (b *CompiledProgram_FunctionEntryBuilder) SetCode(value protorecord.Built[FuncodeView]) *CompiledProgram_FunctionEntryBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = value
 	return b
 }
 
 // HasName returns whether field name is set.
-func (b *CompiledProgram_FunctionEntry_LeafBuilder) HasName() bool {
+func (b *CompiledProgram_FunctionEntryBuilder) HasName() bool {
 	return b.f1.IsSet()
 }
 
 // HasCode returns whether field code is set.
-func (b *CompiledProgram_FunctionEntry_LeafBuilder) HasCode() bool {
+func (b *CompiledProgram_FunctionEntryBuilder) HasCode() bool {
 	return b.f2.IsSet()
 }
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *CompiledProgram_FunctionEntry_LeafBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *CompiledProgram_FunctionEntryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
@@ -330,7 +325,7 @@ func (b *CompiledProgram_FunctionEntry_LeafBuilder) ComputeSize() (int, protorec
 }
 
 // AppendTo appends the marshaled message to a buffer.
-func (b *CompiledProgram_FunctionEntry_LeafBuilder) AppendTo(dst []byte) []byte {
+func (b *CompiledProgram_FunctionEntryBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
 	var kinds [2]protorecord.LinkKind
@@ -369,146 +364,16 @@ func (b *CompiledProgram_FunctionEntry_LeafBuilder) AppendTo(dst []byte) []byte 
 // may no longer be modified afterwards. Calling Build() on a nil
 // builder yields an unset message, so that fields set to it are
 // cleared.
-func (b *CompiledProgram_FunctionEntry_LeafBuilder) Build() protorecord.Built[CompiledProgram_FunctionEntry_LeafView] {
+func (b *CompiledProgram_FunctionEntryBuilder) Build() protorecord.Built[CompiledProgram_FunctionEntryView] {
 	if b == nil {
-		return protorecord.Built[CompiledProgram_FunctionEntry_LeafView]{}
+		return protorecord.Built[CompiledProgram_FunctionEntryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[CompiledProgram_FunctionEntry_LeafView](b)
+	return protorecord.NewBuilt[CompiledProgram_FunctionEntryView](b)
 }
 
 // MarshalBinary marshals the message.
-func (b *CompiledProgram_FunctionEntry_LeafBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// CompiledProgram_FunctionEntry_ParentBuilder constructs message bonanza.model.starlark.CompiledProgram.FunctionEntry.Parent.
-type CompiledProgram_FunctionEntry_ParentBuilder struct {
-	f1    protorecord.Built[core.DecodableReferenceView]
-	f2    protorecord.Built[Function_NameView]
-	f3    uint32
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*CompiledProgram_FunctionEntry_ParentBuilder)(nil)
-
-// SetReference sets field reference. Providing an unset value clears the field.
-func (b *CompiledProgram_FunctionEntry_ParentBuilder) SetReference(value protorecord.Built[core.DecodableReferenceView]) *CompiledProgram_FunctionEntry_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = value
-	return b
-}
-
-// SetFirstName sets field first_name. Providing an unset value clears the field.
-func (b *CompiledProgram_FunctionEntry_ParentBuilder) SetFirstName(value protorecord.Built[Function_NameView]) *CompiledProgram_FunctionEntry_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = value
-	return b
-}
-
-// SetFunctionCount sets field function_count.
-func (b *CompiledProgram_FunctionEntry_ParentBuilder) SetFunctionCount(value uint32) *CompiledProgram_FunctionEntry_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = value
-	return b
-}
-
-// HasReference returns whether field reference is set.
-func (b *CompiledProgram_FunctionEntry_ParentBuilder) HasReference() bool {
-	return b.f1.IsSet()
-}
-
-// HasFirstName returns whether field first_name is set.
-func (b *CompiledProgram_FunctionEntry_ParentBuilder) HasFirstName() bool {
-	return b.f2.IsSet()
-}
-
-// GetFunctionCount returns the value of field function_count.
-func (b *CompiledProgram_FunctionEntry_ParentBuilder) GetFunctionCount() uint32 {
-	return b.f3
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *CompiledProgram_FunctionEntry_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if b.f1.IsSet() {
-		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
-		flags |= b.f1.Flags()
-	}
-	if b.f2.IsSet() {
-		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
-		flags |= b.f2.Flags()
-	}
-	if !(b.f3 == 0) {
-		mask |= 0x10
-		payloadsSize += protorecord.SizeUint(uint64(b.f3))
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *CompiledProgram_FunctionEntry_ParentBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [3]int
-	var kinds [3]protorecord.LinkKind
-	n := 0
-	if b.f1.IsSet() {
-		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if b.f2.IsSet() {
-		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if !(b.f3 == 0) {
-		mask |= 0x10
-		sizes[n] = protorecord.SizeUint(uint64(b.f3))
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = b.f1.AppendTo(dst)
-	}
-	if mask&0x8 != 0 {
-		dst = b.f2.AppendTo(dst)
-	}
-	if mask&0x10 != 0 {
-		dst = protorecord.AppendUint(dst, uint64(b.f3))
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *CompiledProgram_FunctionEntry_ParentBuilder) Build() protorecord.Built[CompiledProgram_FunctionEntry_ParentView] {
-	if b == nil {
-		return protorecord.Built[CompiledProgram_FunctionEntry_ParentView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[CompiledProgram_FunctionEntry_ParentView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *CompiledProgram_FunctionEntry_ParentBuilder) MarshalBinary() ([]byte, error) {
+func (b *CompiledProgram_FunctionEntryBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
@@ -2036,146 +1901,40 @@ func (b *AppliedAspectBuilder) MarshalBinary() ([]byte, error) {
 
 // BuildSettingOverrideBuilder constructs message bonanza.model.starlark.BuildSettingOverride.
 type BuildSettingOverrideBuilder struct {
-	oneofLevelPayload protorecord.BuiltPayload
-	state             uint8
-}
-
-var _ protorecord.MessageBuilder = (*BuildSettingOverrideBuilder)(nil)
-
-// SetLeaf sets field leaf. Providing an unset value clears the field.
-func (b *BuildSettingOverrideBuilder) SetLeaf(value protorecord.Built[BuildSettingOverride_LeafView]) *BuildSettingOverrideBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x4
-	} else {
-		b.state &^= 0x4
-	}
-	return b
-}
-
-// SetParent sets field parent. Providing an unset value clears the field.
-func (b *BuildSettingOverrideBuilder) SetParent(value protorecord.Built[BuildSettingOverride_ParentView]) *BuildSettingOverrideBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x8
-	} else {
-		b.state &^= 0x8
-	}
-	return b
-}
-
-// HasLeaf returns whether field leaf is set.
-func (b *BuildSettingOverrideBuilder) HasLeaf() bool {
-	return b.state&0x4 != 0
-}
-
-// HasParent returns whether field parent is set.
-func (b *BuildSettingOverrideBuilder) HasParent() bool {
-	return b.state&0x8 != 0
-}
-
-// WhichLevel returns which member of oneof level is set.
-func (b *BuildSettingOverrideBuilder) WhichLevel() case_BuildSettingOverride_Level {
-	if members := uint64(b.state & 0xc); members != 0 {
-		return case_BuildSettingOverride_Level(bits.TrailingZeros64(members) - 1)
-	}
-	return 0
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *BuildSettingOverrideBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		flags |= b.oneofLevelPayload.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *BuildSettingOverrideBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		sizes[n] = b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0xc != 0 {
-		dst = b.oneofLevelPayload.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *BuildSettingOverrideBuilder) Build() protorecord.Built[BuildSettingOverrideView] {
-	if b == nil {
-		return protorecord.Built[BuildSettingOverrideView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[BuildSettingOverrideView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *BuildSettingOverrideBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// BuildSettingOverride_LeafBuilder constructs message bonanza.model.starlark.BuildSettingOverride.Leaf.
-type BuildSettingOverride_LeafBuilder struct {
 	f1    string
 	f2    protorecord.Built[ValueView]
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*BuildSettingOverride_LeafBuilder)(nil)
+var _ protorecord.MessageBuilder = (*BuildSettingOverrideBuilder)(nil)
 
 // SetLabel sets field label.
-func (b *BuildSettingOverride_LeafBuilder) SetLabel(value string) *BuildSettingOverride_LeafBuilder {
+func (b *BuildSettingOverrideBuilder) SetLabel(value string) *BuildSettingOverrideBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
 }
 
 // SetValue sets field value. Providing an unset value clears the field.
-func (b *BuildSettingOverride_LeafBuilder) SetValue(value protorecord.Built[ValueView]) *BuildSettingOverride_LeafBuilder {
+func (b *BuildSettingOverrideBuilder) SetValue(value protorecord.Built[ValueView]) *BuildSettingOverrideBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = value
 	return b
 }
 
 // GetLabel returns the value of field label.
-func (b *BuildSettingOverride_LeafBuilder) GetLabel() string {
+func (b *BuildSettingOverrideBuilder) GetLabel() string {
 	return b.f1
 }
 
 // HasValue returns whether field value is set.
-func (b *BuildSettingOverride_LeafBuilder) HasValue() bool {
+func (b *BuildSettingOverrideBuilder) HasValue() bool {
 	return b.f2.IsSet()
 }
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *BuildSettingOverride_LeafBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *BuildSettingOverrideBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
@@ -2192,7 +1951,7 @@ func (b *BuildSettingOverride_LeafBuilder) ComputeSize() (int, protorecord.Paylo
 }
 
 // AppendTo appends the marshaled message to a buffer.
-func (b *BuildSettingOverride_LeafBuilder) AppendTo(dst []byte) []byte {
+func (b *BuildSettingOverrideBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
 	var kinds [2]protorecord.LinkKind
@@ -2228,87 +1987,61 @@ func (b *BuildSettingOverride_LeafBuilder) AppendTo(dst []byte) []byte {
 // may no longer be modified afterwards. Calling Build() on a nil
 // builder yields an unset message, so that fields set to it are
 // cleared.
-func (b *BuildSettingOverride_LeafBuilder) Build() protorecord.Built[BuildSettingOverride_LeafView] {
+func (b *BuildSettingOverrideBuilder) Build() protorecord.Built[BuildSettingOverrideView] {
 	if b == nil {
-		return protorecord.Built[BuildSettingOverride_LeafView]{}
+		return protorecord.Built[BuildSettingOverrideView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BuildSettingOverride_LeafView](b)
+	return protorecord.NewBuilt[BuildSettingOverrideView](b)
 }
 
 // MarshalBinary marshals the message.
-func (b *BuildSettingOverride_LeafBuilder) MarshalBinary() ([]byte, error) {
+func (b *BuildSettingOverrideBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// BuildSettingOverride_ParentBuilder constructs message bonanza.model.starlark.BuildSettingOverride.Parent.
-type BuildSettingOverride_ParentBuilder struct {
-	f1    protorecord.Built[core.DecodableReferenceView]
-	f2    string
+// BuildSettingOverrideListSummaryBuilder constructs message bonanza.model.starlark.BuildSettingOverrideListSummary.
+type BuildSettingOverrideListSummaryBuilder struct {
+	f1    string
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*BuildSettingOverride_ParentBuilder)(nil)
+var _ protorecord.MessageBuilder = (*BuildSettingOverrideListSummaryBuilder)(nil)
 
-// SetReference sets field reference. Providing an unset value clears the field.
-func (b *BuildSettingOverride_ParentBuilder) SetReference(value protorecord.Built[core.DecodableReferenceView]) *BuildSettingOverride_ParentBuilder {
+// SetFirstLabel sets field first_label.
+func (b *BuildSettingOverrideListSummaryBuilder) SetFirstLabel(value string) *BuildSettingOverrideListSummaryBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
 }
 
-// SetFirstLabel sets field first_label.
-func (b *BuildSettingOverride_ParentBuilder) SetFirstLabel(value string) *BuildSettingOverride_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = value
-	return b
-}
-
-// HasReference returns whether field reference is set.
-func (b *BuildSettingOverride_ParentBuilder) HasReference() bool {
-	return b.f1.IsSet()
-}
-
 // GetFirstLabel returns the value of field first_label.
-func (b *BuildSettingOverride_ParentBuilder) GetFirstLabel() string {
-	return b.f2
+func (b *BuildSettingOverrideListSummaryBuilder) GetFirstLabel() string {
+	return b.f1
 }
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *BuildSettingOverride_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *BuildSettingOverrideListSummaryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if b.f1.IsSet() {
+	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
-		flags |= b.f1.Flags()
-	}
-	if !(len(b.f2) == 0) {
-		mask |= 0x8
-		payloadsSize += len(b.f2)
+		payloadsSize += len(b.f1)
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
-func (b *BuildSettingOverride_ParentBuilder) AppendTo(dst []byte) []byte {
+func (b *BuildSettingOverrideListSummaryBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
-	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var sizes [1]int
+	var kinds [1]protorecord.LinkKind
 	n := 0
-	if b.f1.IsSet() {
+	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if !(len(b.f2) == 0) {
-		mask |= 0x8
-		sizes[n] = len(b.f2)
+		sizes[n] = len(b.f1)
 		n++
 	}
 	if mask == 0 {
@@ -2316,10 +2049,7 @@ func (b *BuildSettingOverride_ParentBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = b.f1.AppendTo(dst)
-	}
-	if mask&0x8 != 0 {
-		dst = append(dst, b.f2...)
+		dst = append(dst, b.f1...)
 	}
 	return dst
 }
@@ -2329,16 +2059,16 @@ func (b *BuildSettingOverride_ParentBuilder) AppendTo(dst []byte) []byte {
 // may no longer be modified afterwards. Calling Build() on a nil
 // builder yields an unset message, so that fields set to it are
 // cleared.
-func (b *BuildSettingOverride_ParentBuilder) Build() protorecord.Built[BuildSettingOverride_ParentView] {
+func (b *BuildSettingOverrideListSummaryBuilder) Build() protorecord.Built[BuildSettingOverrideListSummaryView] {
 	if b == nil {
-		return protorecord.Built[BuildSettingOverride_ParentView]{}
+		return protorecord.Built[BuildSettingOverrideListSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BuildSettingOverride_ParentView](b)
+	return protorecord.NewBuilt[BuildSettingOverrideListSummaryView](b)
 }
 
 // MarshalBinary marshals the message.
-func (b *BuildSettingOverride_ParentBuilder) MarshalBinary() ([]byte, error) {
+func (b *BuildSettingOverrideListSummaryBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
@@ -4597,21 +4327,21 @@ func (b *DepsetBuilder) MarshalBinary() ([]byte, error) {
 
 // DictBuilder constructs message bonanza.model.starlark.Dict.
 type DictBuilder struct {
-	f1    []protorecord.Built[Dict_EntryView]
+	f1    []protorecord.Built[btree.NodeView[Dict_EntryView, wellknown.EmptyView]]
 	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*DictBuilder)(nil)
 
 // AddEntries appends an element to repeated field entries.
-func (b *DictBuilder) AddEntries(value protorecord.Built[Dict_EntryView]) *DictBuilder {
+func (b *DictBuilder) AddEntries(value protorecord.Built[btree.NodeView[Dict_EntryView, wellknown.EmptyView]]) *DictBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = append(b.f1, value)
 	return b
 }
 
 // SetEntries replaces the elements of repeated field entries.
-func (b *DictBuilder) SetEntries(values []protorecord.Built[Dict_EntryView]) *DictBuilder {
+func (b *DictBuilder) SetEntries(values []protorecord.Built[btree.NodeView[Dict_EntryView, wellknown.EmptyView]]) *DictBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = values
 	return b
@@ -4673,146 +4403,40 @@ func (b *DictBuilder) MarshalBinary() ([]byte, error) {
 
 // Dict_EntryBuilder constructs message bonanza.model.starlark.Dict.Entry.
 type Dict_EntryBuilder struct {
-	oneofLevelPayload protorecord.BuiltPayload
-	state             uint8
-}
-
-var _ protorecord.MessageBuilder = (*Dict_EntryBuilder)(nil)
-
-// SetLeaf sets field leaf. Providing an unset value clears the field.
-func (b *Dict_EntryBuilder) SetLeaf(value protorecord.Built[Dict_Entry_LeafView]) *Dict_EntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x4
-	} else {
-		b.state &^= 0x4
-	}
-	return b
-}
-
-// SetParent sets field parent. Providing an unset value clears the field.
-func (b *Dict_EntryBuilder) SetParent(value protorecord.Built[Dict_Entry_ParentView]) *Dict_EntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x8
-	} else {
-		b.state &^= 0x8
-	}
-	return b
-}
-
-// HasLeaf returns whether field leaf is set.
-func (b *Dict_EntryBuilder) HasLeaf() bool {
-	return b.state&0x4 != 0
-}
-
-// HasParent returns whether field parent is set.
-func (b *Dict_EntryBuilder) HasParent() bool {
-	return b.state&0x8 != 0
-}
-
-// WhichLevel returns which member of oneof level is set.
-func (b *Dict_EntryBuilder) WhichLevel() case_Dict_Entry_Level {
-	if members := uint64(b.state & 0xc); members != 0 {
-		return case_Dict_Entry_Level(bits.TrailingZeros64(members) - 1)
-	}
-	return 0
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *Dict_EntryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		flags |= b.oneofLevelPayload.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *Dict_EntryBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		sizes[n] = b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0xc != 0 {
-		dst = b.oneofLevelPayload.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *Dict_EntryBuilder) Build() protorecord.Built[Dict_EntryView] {
-	if b == nil {
-		return protorecord.Built[Dict_EntryView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[Dict_EntryView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Dict_EntryBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// Dict_Entry_LeafBuilder constructs message bonanza.model.starlark.Dict.Entry.Leaf.
-type Dict_Entry_LeafBuilder struct {
 	f1    protorecord.Built[ValueView]
 	f2    protorecord.Built[ValueView]
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Dict_Entry_LeafBuilder)(nil)
+var _ protorecord.MessageBuilder = (*Dict_EntryBuilder)(nil)
 
 // SetKey sets field key. Providing an unset value clears the field.
-func (b *Dict_Entry_LeafBuilder) SetKey(value protorecord.Built[ValueView]) *Dict_Entry_LeafBuilder {
+func (b *Dict_EntryBuilder) SetKey(value protorecord.Built[ValueView]) *Dict_EntryBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
 }
 
 // SetValue sets field value. Providing an unset value clears the field.
-func (b *Dict_Entry_LeafBuilder) SetValue(value protorecord.Built[ValueView]) *Dict_Entry_LeafBuilder {
+func (b *Dict_EntryBuilder) SetValue(value protorecord.Built[ValueView]) *Dict_EntryBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = value
 	return b
 }
 
 // HasKey returns whether field key is set.
-func (b *Dict_Entry_LeafBuilder) HasKey() bool {
+func (b *Dict_EntryBuilder) HasKey() bool {
 	return b.f1.IsSet()
 }
 
 // HasValue returns whether field value is set.
-func (b *Dict_Entry_LeafBuilder) HasValue() bool {
+func (b *Dict_EntryBuilder) HasValue() bool {
 	return b.f2.IsSet()
 }
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *Dict_Entry_LeafBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *Dict_EntryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
@@ -4830,7 +4454,7 @@ func (b *Dict_Entry_LeafBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 }
 
 // AppendTo appends the marshaled message to a buffer.
-func (b *Dict_Entry_LeafBuilder) AppendTo(dst []byte) []byte {
+func (b *Dict_EntryBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
 	var kinds [2]protorecord.LinkKind
@@ -4869,92 +4493,16 @@ func (b *Dict_Entry_LeafBuilder) AppendTo(dst []byte) []byte {
 // may no longer be modified afterwards. Calling Build() on a nil
 // builder yields an unset message, so that fields set to it are
 // cleared.
-func (b *Dict_Entry_LeafBuilder) Build() protorecord.Built[Dict_Entry_LeafView] {
+func (b *Dict_EntryBuilder) Build() protorecord.Built[Dict_EntryView] {
 	if b == nil {
-		return protorecord.Built[Dict_Entry_LeafView]{}
+		return protorecord.Built[Dict_EntryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Dict_Entry_LeafView](b)
+	return protorecord.NewBuilt[Dict_EntryView](b)
 }
 
 // MarshalBinary marshals the message.
-func (b *Dict_Entry_LeafBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// Dict_Entry_ParentBuilder constructs message bonanza.model.starlark.Dict.Entry.Parent.
-type Dict_Entry_ParentBuilder struct {
-	f1    protorecord.Built[core.DecodableReferenceView]
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*Dict_Entry_ParentBuilder)(nil)
-
-// SetReference sets field reference. Providing an unset value clears the field.
-func (b *Dict_Entry_ParentBuilder) SetReference(value protorecord.Built[core.DecodableReferenceView]) *Dict_Entry_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = value
-	return b
-}
-
-// HasReference returns whether field reference is set.
-func (b *Dict_Entry_ParentBuilder) HasReference() bool {
-	return b.f1.IsSet()
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *Dict_Entry_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if b.f1.IsSet() {
-		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
-		flags |= b.f1.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *Dict_Entry_ParentBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if b.f1.IsSet() {
-		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = b.f1.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *Dict_Entry_ParentBuilder) Build() protorecord.Built[Dict_Entry_ParentView] {
-	if b == nil {
-		return protorecord.Built[Dict_Entry_ParentView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[Dict_Entry_ParentView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Dict_Entry_ParentBuilder) MarshalBinary() ([]byte, error) {
+func (b *Dict_EntryBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
@@ -7464,7 +7012,7 @@ type MacroExpansionContext_DefinitionBuilder struct {
 	f1    protorecord.Built[MacroInstance_DefinitionView]
 	f2    []string
 	f3    []string
-	f4    []protorecord.Built[MacroInstance_EntryView]
+	f4    []protorecord.Built[btree.NodeView[MacroInstanceView, wellknown.EmptyView]]
 	state uint8
 }
 
@@ -7506,14 +7054,14 @@ func (b *MacroExpansionContext_DefinitionBuilder) SetForbiddenTargetNameSuffixes
 }
 
 // AddNestedMacroInstances appends an element to repeated field nested_macro_instances.
-func (b *MacroExpansionContext_DefinitionBuilder) AddNestedMacroInstances(value protorecord.Built[MacroInstance_EntryView]) *MacroExpansionContext_DefinitionBuilder {
+func (b *MacroExpansionContext_DefinitionBuilder) AddNestedMacroInstances(value protorecord.Built[btree.NodeView[MacroInstanceView, wellknown.EmptyView]]) *MacroExpansionContext_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f4 = append(b.f4, value)
 	return b
 }
 
 // SetNestedMacroInstances replaces the elements of repeated field nested_macro_instances.
-func (b *MacroExpansionContext_DefinitionBuilder) SetNestedMacroInstances(values []protorecord.Built[MacroInstance_EntryView]) *MacroExpansionContext_DefinitionBuilder {
+func (b *MacroExpansionContext_DefinitionBuilder) SetNestedMacroInstances(values []protorecord.Built[btree.NodeView[MacroInstanceView, wellknown.EmptyView]]) *MacroExpansionContext_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f4 = values
 	return b
@@ -7620,180 +7168,48 @@ func (b *MacroExpansionContext_DefinitionBuilder) MarshalBinary() ([]byte, error
 	return protorecord.Marshal(b), nil
 }
 
-// MacroExpansionContext_EntryBuilder constructs message bonanza.model.starlark.MacroExpansionContext.Entry.
-type MacroExpansionContext_EntryBuilder struct {
-	oneofLevelPayload protorecord.BuiltPayload
-	state             uint8
-}
-
-var _ protorecord.MessageBuilder = (*MacroExpansionContext_EntryBuilder)(nil)
-
-// SetLeaf sets field leaf. Providing an unset value clears the field.
-func (b *MacroExpansionContext_EntryBuilder) SetLeaf(value protorecord.Built[MacroExpansionContextView]) *MacroExpansionContext_EntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x4
-	} else {
-		b.state &^= 0x4
-	}
-	return b
-}
-
-// SetParent sets field parent. Providing an unset value clears the field.
-func (b *MacroExpansionContext_EntryBuilder) SetParent(value protorecord.Built[MacroExpansionContext_Entry_ParentView]) *MacroExpansionContext_EntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x8
-	} else {
-		b.state &^= 0x8
-	}
-	return b
-}
-
-// HasLeaf returns whether field leaf is set.
-func (b *MacroExpansionContext_EntryBuilder) HasLeaf() bool {
-	return b.state&0x4 != 0
-}
-
-// HasParent returns whether field parent is set.
-func (b *MacroExpansionContext_EntryBuilder) HasParent() bool {
-	return b.state&0x8 != 0
-}
-
-// WhichLevel returns which member of oneof level is set.
-func (b *MacroExpansionContext_EntryBuilder) WhichLevel() case_MacroExpansionContext_Entry_Level {
-	if members := uint64(b.state & 0xc); members != 0 {
-		return case_MacroExpansionContext_Entry_Level(bits.TrailingZeros64(members) - 1)
-	}
-	return 0
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *MacroExpansionContext_EntryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		flags |= b.oneofLevelPayload.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *MacroExpansionContext_EntryBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		sizes[n] = b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0xc != 0 {
-		dst = b.oneofLevelPayload.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *MacroExpansionContext_EntryBuilder) Build() protorecord.Built[MacroExpansionContext_EntryView] {
-	if b == nil {
-		return protorecord.Built[MacroExpansionContext_EntryView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[MacroExpansionContext_EntryView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *MacroExpansionContext_EntryBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// MacroExpansionContext_Entry_ParentBuilder constructs message bonanza.model.starlark.MacroExpansionContext.Entry.Parent.
-type MacroExpansionContext_Entry_ParentBuilder struct {
-	f1    protorecord.Built[core.DecodableReferenceView]
-	f2    string
+// MacroExpansionContextListSummaryBuilder constructs message bonanza.model.starlark.MacroExpansionContextListSummary.
+type MacroExpansionContextListSummaryBuilder struct {
+	f1    string
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*MacroExpansionContext_Entry_ParentBuilder)(nil)
+var _ protorecord.MessageBuilder = (*MacroExpansionContextListSummaryBuilder)(nil)
 
-// SetReference sets field reference. Providing an unset value clears the field.
-func (b *MacroExpansionContext_Entry_ParentBuilder) SetReference(value protorecord.Built[core.DecodableReferenceView]) *MacroExpansionContext_Entry_ParentBuilder {
+// SetFirstNameSuffix sets field first_name_suffix.
+func (b *MacroExpansionContextListSummaryBuilder) SetFirstNameSuffix(value string) *MacroExpansionContextListSummaryBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
 }
 
-// SetFirstNameSuffix sets field first_name_suffix.
-func (b *MacroExpansionContext_Entry_ParentBuilder) SetFirstNameSuffix(value string) *MacroExpansionContext_Entry_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = value
-	return b
-}
-
-// HasReference returns whether field reference is set.
-func (b *MacroExpansionContext_Entry_ParentBuilder) HasReference() bool {
-	return b.f1.IsSet()
-}
-
 // GetFirstNameSuffix returns the value of field first_name_suffix.
-func (b *MacroExpansionContext_Entry_ParentBuilder) GetFirstNameSuffix() string {
-	return b.f2
+func (b *MacroExpansionContextListSummaryBuilder) GetFirstNameSuffix() string {
+	return b.f1
 }
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *MacroExpansionContext_Entry_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *MacroExpansionContextListSummaryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if b.f1.IsSet() {
+	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
-		flags |= b.f1.Flags()
-	}
-	if !(len(b.f2) == 0) {
-		mask |= 0x8
-		payloadsSize += len(b.f2)
+		payloadsSize += len(b.f1)
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
-func (b *MacroExpansionContext_Entry_ParentBuilder) AppendTo(dst []byte) []byte {
+func (b *MacroExpansionContextListSummaryBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
-	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var sizes [1]int
+	var kinds [1]protorecord.LinkKind
 	n := 0
-	if b.f1.IsSet() {
+	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if !(len(b.f2) == 0) {
-		mask |= 0x8
-		sizes[n] = len(b.f2)
+		sizes[n] = len(b.f1)
 		n++
 	}
 	if mask == 0 {
@@ -7801,10 +7217,7 @@ func (b *MacroExpansionContext_Entry_ParentBuilder) AppendTo(dst []byte) []byte 
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = b.f1.AppendTo(dst)
-	}
-	if mask&0x8 != 0 {
-		dst = append(dst, b.f2...)
+		dst = append(dst, b.f1...)
 	}
 	return dst
 }
@@ -7814,16 +7227,16 @@ func (b *MacroExpansionContext_Entry_ParentBuilder) AppendTo(dst []byte) []byte 
 // may no longer be modified afterwards. Calling Build() on a nil
 // builder yields an unset message, so that fields set to it are
 // cleared.
-func (b *MacroExpansionContext_Entry_ParentBuilder) Build() protorecord.Built[MacroExpansionContext_Entry_ParentView] {
+func (b *MacroExpansionContextListSummaryBuilder) Build() protorecord.Built[MacroExpansionContextListSummaryView] {
 	if b == nil {
-		return protorecord.Built[MacroExpansionContext_Entry_ParentView]{}
+		return protorecord.Built[MacroExpansionContextListSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[MacroExpansionContext_Entry_ParentView](b)
+	return protorecord.NewBuilt[MacroExpansionContextListSummaryView](b)
 }
 
 // MarshalBinary marshals the message.
-func (b *MacroExpansionContext_Entry_ParentBuilder) MarshalBinary() ([]byte, error) {
+func (b *MacroExpansionContextListSummaryBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
@@ -8080,188 +7493,6 @@ func (b *MacroInstance_DefinitionBuilder) Build() protorecord.Built[MacroInstanc
 
 // MarshalBinary marshals the message.
 func (b *MacroInstance_DefinitionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// MacroInstance_EntryBuilder constructs message bonanza.model.starlark.MacroInstance.Entry.
-type MacroInstance_EntryBuilder struct {
-	oneofLevelPayload protorecord.BuiltPayload
-	state             uint8
-}
-
-var _ protorecord.MessageBuilder = (*MacroInstance_EntryBuilder)(nil)
-
-// SetLeaf sets field leaf. Providing an unset value clears the field.
-func (b *MacroInstance_EntryBuilder) SetLeaf(value protorecord.Built[MacroInstanceView]) *MacroInstance_EntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x4
-	} else {
-		b.state &^= 0x4
-	}
-	return b
-}
-
-// SetParent sets field parent. Providing an unset value clears the field.
-func (b *MacroInstance_EntryBuilder) SetParent(value protorecord.Built[MacroInstance_Entry_ParentView]) *MacroInstance_EntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x8
-	} else {
-		b.state &^= 0x8
-	}
-	return b
-}
-
-// HasLeaf returns whether field leaf is set.
-func (b *MacroInstance_EntryBuilder) HasLeaf() bool {
-	return b.state&0x4 != 0
-}
-
-// HasParent returns whether field parent is set.
-func (b *MacroInstance_EntryBuilder) HasParent() bool {
-	return b.state&0x8 != 0
-}
-
-// WhichLevel returns which member of oneof level is set.
-func (b *MacroInstance_EntryBuilder) WhichLevel() case_MacroInstance_Entry_Level {
-	if members := uint64(b.state & 0xc); members != 0 {
-		return case_MacroInstance_Entry_Level(bits.TrailingZeros64(members) - 1)
-	}
-	return 0
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *MacroInstance_EntryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		flags |= b.oneofLevelPayload.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *MacroInstance_EntryBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		sizes[n] = b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0xc != 0 {
-		dst = b.oneofLevelPayload.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *MacroInstance_EntryBuilder) Build() protorecord.Built[MacroInstance_EntryView] {
-	if b == nil {
-		return protorecord.Built[MacroInstance_EntryView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[MacroInstance_EntryView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *MacroInstance_EntryBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// MacroInstance_Entry_ParentBuilder constructs message bonanza.model.starlark.MacroInstance.Entry.Parent.
-type MacroInstance_Entry_ParentBuilder struct {
-	f1    protorecord.Built[core.DecodableReferenceView]
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*MacroInstance_Entry_ParentBuilder)(nil)
-
-// SetReference sets field reference. Providing an unset value clears the field.
-func (b *MacroInstance_Entry_ParentBuilder) SetReference(value protorecord.Built[core.DecodableReferenceView]) *MacroInstance_Entry_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = value
-	return b
-}
-
-// HasReference returns whether field reference is set.
-func (b *MacroInstance_Entry_ParentBuilder) HasReference() bool {
-	return b.f1.IsSet()
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *MacroInstance_Entry_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if b.f1.IsSet() {
-		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
-		flags |= b.f1.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *MacroInstance_Entry_ParentBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if b.f1.IsSet() {
-		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = b.f1.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *MacroInstance_Entry_ParentBuilder) Build() protorecord.Built[MacroInstance_Entry_ParentView] {
-	if b == nil {
-		return protorecord.Built[MacroInstance_Entry_ParentView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[MacroInstance_Entry_ParentView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *MacroInstance_Entry_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
@@ -11857,7 +11088,7 @@ func (b *RuleTarget_TestBuilder) MarshalBinary() ([]byte, error) {
 
 // TestSuiteBuilder constructs message bonanza.model.starlark.TestSuite.
 type TestSuiteBuilder struct {
-	f1    []protorecord.Built[TestSuite_TestView]
+	f1    []protorecord.Built[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]
 	f2    []string
 	f3    []string
 	f4    []TestSize
@@ -11868,14 +11099,14 @@ type TestSuiteBuilder struct {
 var _ protorecord.MessageBuilder = (*TestSuiteBuilder)(nil)
 
 // AddTests appends an element to repeated field tests.
-func (b *TestSuiteBuilder) AddTests(value protorecord.Built[TestSuite_TestView]) *TestSuiteBuilder {
+func (b *TestSuiteBuilder) AddTests(value protorecord.Built[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]) *TestSuiteBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = append(b.f1, value)
 	return b
 }
 
 // SetTests replaces the elements of repeated field tests.
-func (b *TestSuiteBuilder) SetTests(values []protorecord.Built[TestSuite_TestView]) *TestSuiteBuilder {
+func (b *TestSuiteBuilder) SetTests(values []protorecord.Built[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]) *TestSuiteBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = values
 	return b
@@ -12095,201 +11326,6 @@ func (b *TestSuiteBuilder) Build() protorecord.Built[TestSuiteView] {
 
 // MarshalBinary marshals the message.
 func (b *TestSuiteBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// TestSuite_TestBuilder constructs message bonanza.model.starlark.TestSuite.Test.
-type TestSuite_TestBuilder struct {
-	oneofLevelString  string
-	oneofLevelPayload protorecord.BuiltPayload
-	state             uint8
-}
-
-var _ protorecord.MessageBuilder = (*TestSuite_TestBuilder)(nil)
-
-// SetLeaf sets field leaf.
-func (b *TestSuite_TestBuilder) SetLeaf(value string) *TestSuite_TestBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.oneofLevelString = value
-	b.state = b.state&^0xc | 0x4
-	return b
-}
-
-// SetParent sets field parent. Providing an unset value clears the field.
-func (b *TestSuite_TestBuilder) SetParent(value protorecord.Built[TestSuite_Test_ParentView]) *TestSuite_TestBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x8
-	} else {
-		b.state &^= 0x8
-	}
-	return b
-}
-
-// GetLeaf returns the value of field leaf.
-func (b *TestSuite_TestBuilder) GetLeaf() string {
-	if b.state&0x4 == 0 {
-		var zero string
-		return zero
-	}
-	return b.oneofLevelString
-}
-
-// HasParent returns whether field parent is set.
-func (b *TestSuite_TestBuilder) HasParent() bool {
-	return b.state&0x8 != 0
-}
-
-// WhichLevel returns which member of oneof level is set.
-func (b *TestSuite_TestBuilder) WhichLevel() case_TestSuite_Test_Level {
-	if members := uint64(b.state & 0xc); members != 0 {
-		return case_TestSuite_Test_Level(bits.TrailingZeros64(members) - 1)
-	}
-	return 0
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *TestSuite_TestBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if b.state&0x4 != 0 {
-		mask |= 0x4
-		payloadsSize += len(b.oneofLevelString)
-	}
-	if b.state&0x8 != 0 {
-		mask |= 0x8
-		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		flags |= b.oneofLevelPayload.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *TestSuite_TestBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if b.state&0x4 != 0 {
-		mask |= 0x4
-		sizes[n] = len(b.oneofLevelString)
-		n++
-	}
-	if b.state&0x8 != 0 {
-		mask |= 0x8
-		sizes[n] = b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = append(dst, b.oneofLevelString...)
-	}
-	if mask&0x8 != 0 {
-		dst = b.oneofLevelPayload.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *TestSuite_TestBuilder) Build() protorecord.Built[TestSuite_TestView] {
-	if b == nil {
-		return protorecord.Built[TestSuite_TestView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[TestSuite_TestView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *TestSuite_TestBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// TestSuite_Test_ParentBuilder constructs message bonanza.model.starlark.TestSuite.Test.Parent.
-type TestSuite_Test_ParentBuilder struct {
-	f1    protorecord.Built[core.DecodableReferenceView]
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*TestSuite_Test_ParentBuilder)(nil)
-
-// SetReference sets field reference. Providing an unset value clears the field.
-func (b *TestSuite_Test_ParentBuilder) SetReference(value protorecord.Built[core.DecodableReferenceView]) *TestSuite_Test_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = value
-	return b
-}
-
-// HasReference returns whether field reference is set.
-func (b *TestSuite_Test_ParentBuilder) HasReference() bool {
-	return b.f1.IsSet()
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *TestSuite_Test_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if b.f1.IsSet() {
-		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
-		flags |= b.f1.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *TestSuite_Test_ParentBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if b.f1.IsSet() {
-		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = b.f1.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *TestSuite_Test_ParentBuilder) Build() protorecord.Built[TestSuite_Test_ParentView] {
-	if b == nil {
-		return protorecord.Built[TestSuite_Test_ParentView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[TestSuite_Test_ParentView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *TestSuite_Test_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
@@ -13785,8 +12821,44 @@ func (b *Transition_UserDefined_DefinitionBuilder) MarshalBinary() ([]byte, erro
 	return protorecord.Marshal(b), nil
 }
 
+// CompiledProgramFunctionListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.CompiledProgram.FunctionEntry,bonanza.model.starlark.CompiledProgramFunctionListSummary>.
+type CompiledProgramFunctionListBuilder = btree.NodeBuilder[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]
+
+// CompiledProgramFunctionList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.CompiledProgram.FunctionEntry,bonanza.model.starlark.CompiledProgramFunctionListSummary>.Parent.
+type CompiledProgramFunctionList_ParentBuilder = btree.Node_ParentBuilder[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]
+
+// BuildSettingOverrideListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.BuildSettingOverride,bonanza.model.starlark.BuildSettingOverrideListSummary>.
+type BuildSettingOverrideListBuilder = btree.NodeBuilder[BuildSettingOverrideView, BuildSettingOverrideListSummaryView]
+
+// BuildSettingOverrideList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.BuildSettingOverride,bonanza.model.starlark.BuildSettingOverrideListSummary>.Parent.
+type BuildSettingOverrideList_ParentBuilder = btree.Node_ParentBuilder[BuildSettingOverrideView, BuildSettingOverrideListSummaryView]
+
+// DictEntryListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Dict.Entry,google.protobuf.Empty>.
+type DictEntryListBuilder = btree.NodeBuilder[Dict_EntryView, wellknown.EmptyView]
+
+// DictEntryList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Dict.Entry,google.protobuf.Empty>.Parent.
+type DictEntryList_ParentBuilder = btree.Node_ParentBuilder[Dict_EntryView, wellknown.EmptyView]
+
 // ValueListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Value,bonanza.model.starlark.ValueListSummary>.
 type ValueListBuilder = btree.NodeBuilder[ValueView, ValueListSummaryView]
 
 // ValueList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Value,bonanza.model.starlark.ValueListSummary>.Parent.
 type ValueList_ParentBuilder = btree.Node_ParentBuilder[ValueView, ValueListSummaryView]
+
+// MacroExpansionContextListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.MacroExpansionContext,bonanza.model.starlark.MacroExpansionContextListSummary>.
+type MacroExpansionContextListBuilder = btree.NodeBuilder[MacroExpansionContextView, MacroExpansionContextListSummaryView]
+
+// MacroExpansionContextList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.MacroExpansionContext,bonanza.model.starlark.MacroExpansionContextListSummary>.Parent.
+type MacroExpansionContextList_ParentBuilder = btree.Node_ParentBuilder[MacroExpansionContextView, MacroExpansionContextListSummaryView]
+
+// MacroInstanceListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.MacroInstance,google.protobuf.Empty>.
+type MacroInstanceListBuilder = btree.NodeBuilder[MacroInstanceView, wellknown.EmptyView]
+
+// MacroInstanceList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.MacroInstance,google.protobuf.Empty>.Parent.
+type MacroInstanceList_ParentBuilder = btree.Node_ParentBuilder[MacroInstanceView, wellknown.EmptyView]
+
+// StringListBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.
+type StringListBuilder = btree.NodeBuilder[wellknown.StringValueView, wellknown.EmptyView]
+
+// StringList_ParentBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.Parent.
+type StringList_ParentBuilder = btree.Node_ParentBuilder[wellknown.StringValueView, wellknown.EmptyView]

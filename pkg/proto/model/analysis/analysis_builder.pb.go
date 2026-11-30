@@ -16988,7 +16988,7 @@ func (b *Package_KeyBuilder) MarshalBinary() ([]byte, error) {
 // Package_ValueBuilder constructs message bonanza.model.analysis.Package.Value.
 type Package_ValueBuilder struct {
 	f1    []protorecord.Built[btree.NodeView[starlark.TargetView, TargetListSummaryView]]
-	f2    []protorecord.Built[starlark.MacroExpansionContext_EntryView]
+	f2    []protorecord.Built[btree.NodeView[starlark.MacroExpansionContextView, starlark.MacroExpansionContextListSummaryView]]
 	state uint8
 }
 
@@ -17009,14 +17009,14 @@ func (b *Package_ValueBuilder) SetTargets(values []protorecord.Built[btree.NodeV
 }
 
 // AddMacroExpansionContexts appends an element to repeated field macro_expansion_contexts.
-func (b *Package_ValueBuilder) AddMacroExpansionContexts(value protorecord.Built[starlark.MacroExpansionContext_EntryView]) *Package_ValueBuilder {
+func (b *Package_ValueBuilder) AddMacroExpansionContexts(value protorecord.Built[btree.NodeView[starlark.MacroExpansionContextView, starlark.MacroExpansionContextListSummaryView]]) *Package_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = append(b.f2, value)
 	return b
 }
 
 // SetMacroExpansionContexts replaces the elements of repeated field macro_expansion_contexts.
-func (b *Package_ValueBuilder) SetMacroExpansionContexts(values []protorecord.Built[starlark.MacroExpansionContext_EntryView]) *Package_ValueBuilder {
+func (b *Package_ValueBuilder) SetMacroExpansionContexts(values []protorecord.Built[btree.NodeView[starlark.MacroExpansionContextView, starlark.MacroExpansionContextListSummaryView]]) *Package_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = values
 	return b

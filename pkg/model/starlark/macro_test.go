@@ -885,11 +885,10 @@ func TestMacroExpansionContextListBuilder(t *testing.T) {
 	for i := range 500 {
 		nameSuffix := fmt.Sprintf("m%03d", i)
 		nameSuffixes = append(nameSuffixes, nameSuffix)
-		require.NoError(t, treeBuilder.PushChild(model_core.NewSimplePatchedMessage[model_core.CreatedObjectTree](model_starlark.MacroExpansionContextEntry{
-			MacroExpansionContext_EntryBuilder: (&model_starlark_pb.MacroExpansionContext_EntryBuilder{}).
-				SetLeaf((&model_starlark_pb.MacroExpansionContextBuilder{}).SetNameSuffix(nameSuffix).Build()),
-			FirstNameSuffix: nameSuffix,
-		})))
+		require.NoError(t, treeBuilder.PushLeaf(
+			model_core.NewSimplePatchedMessage[model_core.CreatedObjectTree]((&model_starlark_pb.MacroExpansionContextBuilder{}).SetNameSuffix(nameSuffix).Build()),
+			nameSuffix,
+		))
 	}
 	entries, err := treeBuilder.FinalizeList()
 	require.NoError(t, err)
@@ -898,9 +897,9 @@ func TestMacroExpansionContextListBuilder(t *testing.T) {
 	require.Greater(t, len(entries.Message), 1)
 	var firstNameSuffixes []string
 	for _, entry := range entries.Message {
-		require.True(t, entry.HasParent())
-		require.Contains(t, nameSuffixes, entry.FirstNameSuffix)
-		firstNameSuffixes = append(firstNameSuffixes, entry.FirstNameSuffix)
+		require.True(t, entry.IsParent())
+		require.Contains(t, nameSuffixes, entry.Summary)
+		firstNameSuffixes = append(firstNameSuffixes, entry.Summary)
 	}
 	require.Equal(t, "m000", firstNameSuffixes[0])
 	require.True(t, slices.IsSorted(firstNameSuffixes))

@@ -21,14 +21,14 @@ import (
 // ValueReaders contains all of the object readers that are needed to
 // decode any type of Starlark value object.
 type ValueReaders[TReference any] struct {
-	CompiledProgramFunctions model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.CompiledProgram_FunctionEntryView]]
+	CompiledProgramFunctions model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.CompiledProgramFunctionListView]]
 	PackageGroupOverrides    model_parser.MessageObjectReader[TReference, model_starlark_pb.PackageGroup_Subpackages_OverridesView]
 
 	// Readers of lists and dicts that return views. These are used
 	// by values that are backed by storage, so that lists and
 	// dicts can be accessed without unmarshaling them.
 	ListView model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.ValueListView]]
-	DictView model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.Dict_EntryView]]
+	DictView model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.DictEntryListView]]
 
 	// FileReader is used to read the contents of strings that are
 	// too large to be stored inline.

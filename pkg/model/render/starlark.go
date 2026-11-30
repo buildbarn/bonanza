@@ -110,8 +110,8 @@ type StarlarkRenderer struct {
 	// objects. Otherwise, links to these objects are rendered.
 	Context             context.Context
 	ListReader          model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.ValueListView]]
-	DictReader          model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.Dict_EntryView]]
-	TestSuiteTestReader model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestView]]
+	DictReader          model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.DictEntryListView]]
+	TestSuiteTestReader model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.StringListView]]
 }
 
 // ValueView renders a stored Starlark value.
@@ -220,17 +220,17 @@ func (*StarlarkRenderer) renderMaybeInlineFileContents(contents model_core.Messa
 	}
 }
 
-func dictEntryReference(entry model_core.Message[model_starlark_pb.Dict_EntryView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
+func dictEntryReference(entry model_core.Message[model_starlark_pb.DictEntryListView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
 	return entry.Message.GetParent().GetReference(), nil
 }
 
-func (sr *StarlarkRenderer) renderDictEntry(entry model_core.Message[model_starlark_pb.Dict_EntryView, object.LocalReference]) Doc {
+func (sr *StarlarkRenderer) renderDictEntry(entry model_core.Message[model_starlark_pb.DictEntryListView, object.LocalReference]) Doc {
 	switch entry.Message.WhichLevel() {
-	case model_starlark_pb.Dict_Entry_Leaf_case:
+	case model_core_btree_pb.Node_Leaf_case:
 		leaf := entry.Message.GetLeaf()
 		return Concat(sr.ValueView(model_core.Nested(entry, leaf.GetKey())), Text(": "), sr.ValueView(model_core.Nested(entry, leaf.GetValue())))
-	case model_starlark_pb.Dict_Entry_Parent_case:
-		return starlarkViewReferenceLink(model_core.Nested(entry, entry.Message.GetParent().GetReference()), model_format.TypeName((model_starlark_pb.Dict_Entry_ParentView{}).Type()), "reference", "more entries")
+	case model_core_btree_pb.Node_Parent_case:
+		return starlarkViewReferenceLink(model_core.Nested(entry, entry.Message.GetParent().GetReference()), model_format.TypeName((model_starlark_pb.DictEntryList_ParentView{}).Type()), "reference", "more entries")
 	default:
 		return starlarkErrorf("Unknown dict entry level")
 	}
@@ -458,17 +458,17 @@ func (*StarlarkRenderer) renderInt(v []byte) Doc {
 	return starlarkLiteral(model_starlark.DecodeInt(v).String())
 }
 
-func (sr *StarlarkRenderer) renderTestSuiteTestViews(tests model_core.Message[protorecord.Repeated[model_starlark_pb.TestSuite_TestView], object.LocalReference]) Doc {
+func (sr *StarlarkRenderer) renderTestSuiteTestViews(tests model_core.Message[protorecord.Repeated[model_starlark_pb.StringListView], object.LocalReference]) Doc {
 	docs := renderStarlarkViews(sr.Context, sr.TestSuiteTestReader, tests,
-		func(test model_core.Message[model_starlark_pb.TestSuite_TestView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
+		func(test model_core.Message[model_starlark_pb.StringListView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
 			return test.Message.GetParent().GetReference(), nil
 		},
-		func(test model_core.Message[model_starlark_pb.TestSuite_TestView, object.LocalReference]) Doc {
+		func(test model_core.Message[model_starlark_pb.StringListView, object.LocalReference]) Doc {
 			switch test.Message.WhichLevel() {
-			case model_starlark_pb.TestSuite_Test_Leaf_case:
-				return starlarkString(test.Message.GetLeaf())
-			case model_starlark_pb.TestSuite_Test_Parent_case:
-				return starlarkViewReferenceLink(model_core.Nested(test, test.Message.GetParent().GetReference()), model_format.TypeName((model_starlark_pb.TestSuite_Test_ParentView{}).Type()), "reference", "more tests")
+			case model_core_btree_pb.Node_Leaf_case:
+				return starlarkString(test.Message.GetLeaf().GetValue())
+			case model_core_btree_pb.Node_Parent_case:
+				return starlarkViewReferenceLink(model_core.Nested(test, test.Message.GetParent().GetReference()), model_format.TypeName((model_starlark_pb.StringList_ParentView{}).Type()), "reference", "more tests")
 			default:
 				return starlarkErrorf("Unknown test level")
 			}
@@ -1031,8 +1031,8 @@ func renderStarlark(m model_core.Message[reflection.DynamicMessage, object.Local
 	switch m.Message.Descriptor().FullName() {
 	case model_format.TypeName((model_starlark_pb.AttrView{}).Type()):
 		return renderAsView(m, protorecord.Parse[model_starlark_pb.AttrView], sr.renderAttr)
-	case model_format.TypeName((model_starlark_pb.Dict_EntryView{}).Type()):
-		return renderAsView(m, protorecord.Parse[model_starlark_pb.Dict_EntryView], sr.renderDictEntry)
+	case model_format.TypeName((model_starlark_pb.DictEntryListView{}).Type()):
+		return renderAsView(m, protorecord.Parse[model_starlark_pb.DictEntryListView], sr.renderDictEntry)
 	case model_format.TypeName((model_starlark_pb.FileView{}).Type()):
 		return renderAsView(m, protorecord.Parse[model_starlark_pb.FileView], sr.renderFile)
 	case model_format.TypeName((model_starlark_pb.ValueListView{}).Type()):

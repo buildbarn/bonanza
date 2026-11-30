@@ -61,7 +61,7 @@ func TestDecodeValue(t *testing.T) {
 	}
 	decodingOptions := &model_starlark.ValueDecodingOptions[object.LocalReference]{
 		Readers: &model_starlark.ValueReaders[object.LocalReference]{
-			DictView: newViewListReader[model_starlark_pb.Dict_EntryView](store, encoder),
+			DictView: newViewListReader[model_starlark_pb.DictEntryListView](store, encoder),
 			ListView: newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 		},
 	}

@@ -11,6 +11,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/compile"
 	"bonanza.build/pkg/starlark/eval"
@@ -221,21 +222,21 @@ func getTopLevelFuncode[TReference object.BasicReference](thread *eval.Thread, f
 		thread.Context(),
 		options.Readers.CompiledProgramFunctions,
 		model_core.Nested(compiledProgram, compiledProgram.Message.GetFunctions()),
-		func(entry model_core.Message[model_starlark_pb.CompiledProgram_FunctionEntryView, TReference]) (int, model_core_pb.DecodableReferenceView) {
+		func(entry model_core.Message[model_starlark_pb.CompiledProgramFunctionListView, TReference]) (int, model_core_pb.DecodableReferenceView) {
 			switch entry.Message.WhichLevel() {
-			case model_starlark_pb.CompiledProgram_FunctionEntry_Leaf_case:
+			case model_core_btree_pb.Node_Leaf_case:
 				return name.Compare(decodeFunctionName(entry.Message.GetLeaf().GetName())), model_core_pb.DecodableReferenceView{}
-			case model_starlark_pb.CompiledProgram_FunctionEntry_Parent_case:
+			case model_core_btree_pb.Node_Parent_case:
 				parent := entry.Message.GetParent()
-				return name.Compare(decodeFunctionName(parent.GetFirstName())), parent.GetReference()
+				return name.Compare(decodeFunctionName(parent.GetSummary().GetFirstName())), parent.GetReference()
 			default:
 				return 0, model_core_pb.DecodableReferenceView{}
 			}
 		},
-		func(entries model_core.Message[protorecord.Repeated[model_starlark_pb.CompiledProgram_FunctionEntryView], TReference], predecessorsCount int) {
+		func(entries model_core.Message[protorecord.Repeated[model_starlark_pb.CompiledProgramFunctionListView], TReference], predecessorsCount int) {
 			for i := range predecessorsCount {
 				if parent := entries.Message.At(i).GetParent(); parent.IsSet() {
-					index += uint64(parent.GetFunctionCount())
+					index += uint64(parent.GetSummary().GetFunctionCount())
 				} else {
 					index++
 				}

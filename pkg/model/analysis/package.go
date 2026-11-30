@@ -266,13 +266,10 @@ func (c *baseComputer[TReference, TMetadata]) buildPackageDeclarations(ctx conte
 	defer macroExpansionContextsBuilder.Discard()
 	for _, name := range targetRegistrar.GetMacroExpansionContextNames() {
 		macroExpansionContext := targetRegistrar.GetAndRemoveMacroExpansionContext(name)
-		if err := macroExpansionContextsBuilder.PushChild(model_core.NewPatchedMessage(
-			model_starlark.MacroExpansionContextEntry{
-				MacroExpansionContext_EntryBuilder: (&model_starlark_pb.MacroExpansionContext_EntryBuilder{}).SetLeaf(macroExpansionContext.Message.Build()),
-				FirstNameSuffix:                    macroExpansionContext.Message.GetNameSuffix(),
-			},
-			macroExpansionContext.Patcher,
-		)); err != nil {
+		if err := macroExpansionContextsBuilder.PushLeaf(
+			model_core.NewPatchedMessage(macroExpansionContext.Message.Build(), macroExpansionContext.Patcher),
+			macroExpansionContext.Message.GetNameSuffix(),
+		); err != nil {
 			targets.Discard()
 			return PatchedPackageValue[TMetadata]{}, err
 		}
@@ -286,9 +283,7 @@ func (c *baseComputer[TReference, TMetadata]) buildPackageDeclarations(ctx conte
 	targets.Patcher.Merge(macroExpansionContexts.Patcher)
 	value := &model_analysis_pb.Package_ValueBuilder{}
 	value.SetTargets(btree.BuildAll(targets.Message))
-	for _, macroExpansionContext := range macroExpansionContexts.Message {
-		value.AddMacroExpansionContexts(macroExpansionContext.MacroExpansionContext_EntryBuilder.Build())
-	}
+	value.SetMacroExpansionContexts(btree.BuildAll(macroExpansionContexts.Message))
 	return model_core.NewPatchedMessage(value, targets.Patcher), nil
 }
 
@@ -389,7 +384,7 @@ type existingRulesResolver[TReference object.BasicReference, TMetadata model_cor
 
 var _ model_starlark.ExistingRulesResolver[object.LocalReference] = (*existingRulesResolver[object.LocalReference, model_core.ReferenceMetadata])(nil)
 
-func (r *existingRulesResolver[TReference, TMetadata]) GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestView]] {
+func (r *existingRulesResolver[TReference, TMetadata]) GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.StringListView]] {
 	return r.analysisReaders.TestSuiteTest
 }
 
@@ -528,7 +523,7 @@ func (c *baseComputer[TReference, TMetadata]) computeMacroInstancePackageValue(c
 		ctx,
 		analysisReaders.MacroInstanceEntry,
 		model_core.Nested(macroExpansionContextDefinition, macroExpansionContextDefinition.Message.GetNestedMacroInstances()),
-		func(entry model_core.Message[model_starlark_pb.MacroInstance_EntryView, TReference]) (model_core_pb.DecodableReferenceView, error) {
+		func(entry model_core.Message[model_starlark_pb.MacroInstanceListView, TReference]) (model_core_pb.DecodableReferenceView, error) {
 			return entry.Message.GetParent().GetReference(), nil
 		},
 		&errIter,

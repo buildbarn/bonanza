@@ -288,6 +288,117 @@ func (x Select_ConcatenationOperator) String() string {
 	return strconv.Itoa(int(x))
 }
 
+// CompiledProgramFunctionListSummaryView is a read-only view of message bonanza.model.starlark.CompiledProgramFunctionListSummary.
+type CompiledProgramFunctionListSummaryView struct {
+	protorecord.Message
+}
+
+// FromValidatedMessage creates a view of a message that has already
+// been validated. It is provided, so that generic code can create
+// views of a given type.
+func (CompiledProgramFunctionListSummaryView) FromValidatedMessage(m protorecord.Message) CompiledProgramFunctionListSummaryView {
+	return CompiledProgramFunctionListSummaryView{Message: m}
+}
+
+// Type returns the type of message bonanza.model.starlark.CompiledProgramFunctionListSummary. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (CompiledProgramFunctionListSummaryView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("CompiledProgramFunctionListSummary").Build()).Build()
+}
+
+// Parse validates the marshaled form of message bonanza.model.starlark.CompiledProgramFunctionListSummary,
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
+//
+// The depth is the nesting depth of the message, which is zero for
+// top-level messages. All links contained in the message must have
+// an index below linkTableSize, which is the number of entries in the
+// table that links refer to.
+func (v CompiledProgramFunctionListSummaryView) Parse(b []byte, depth, linkTableSize int) (CompiledProgramFunctionListSummaryView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return CompiledProgramFunctionListSummaryView{}, err
+	}
+	return CompiledProgramFunctionListSummaryView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.starlark.CompiledProgramFunctionListSummary.
+func (CompiledProgramFunctionListSummaryView) validate(b []byte, depth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(depth); err != nil {
+		return err
+	}
+	r, err := protorecord.ParseRecord(b)
+	if err != nil {
+		return err
+	}
+	for num, field := range r.Fields() {
+		payload := field.Payload
+		switch num {
+		case 1:
+			if err := protorecord.ValidateMessageField[Function_NameView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.model.starlark.CompiledProgramFunctionListSummary", "first_name", err)
+			}
+		case 2:
+			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
+				return protorecord.FieldError("bonanza.model.starlark.CompiledProgramFunctionListSummary", "function_count", protorecord.ErrImplicitZeroPresent)
+			}
+			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateUint(value, 32)
+			}, func(value []byte) error {
+				return protorecord.ValidatePackedUint(value, 32)
+			}); err != nil {
+				return protorecord.FieldError("bonanza.model.starlark.CompiledProgramFunctionListSummary", "function_count", err)
+			}
+		default:
+			// Unknown fields can only be validated to the extent needed to locate
+			// the links contained in them.
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// GetFirstName returns the value of field first_name.
+func (v CompiledProgramFunctionListSummaryView) GetFirstName() Function_NameView {
+	return Function_NameView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+}
+
+// GetFunctionCount returns the value of field function_count.
+func (v CompiledProgramFunctionListSummaryView) GetFunctionCount() uint32 {
+	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+	return uint32(protorecord.DecodeUint(payload))
+}
+
+// AppendLinkSlots appends the locations of the indices of all links
+// contained in the message.
+func (v CompiledProgramFunctionListSummaryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	return dst
+}
+
+// ContainsLinks returns whether the message contains any links,
+// including those contained in fields that are unknown to the schema.
+func (v CompiledProgramFunctionListSummaryView) ContainsLinks() bool {
+	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v CompiledProgramFunctionListSummaryView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return Function_NameView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // CompiledProgramView is a read-only view of message bonanza.model.starlark.CompiledProgram.
 type CompiledProgramView struct {
 	protorecord.Message
@@ -341,7 +452,7 @@ func (CompiledProgramView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.CompiledProgram", "globals", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[CompiledProgram_FunctionEntryView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.CompiledProgram", "functions", err)
 			}
 		case 3:
@@ -369,8 +480,8 @@ func (v CompiledProgramView) GetGlobals() Struct_FieldsView {
 }
 
 // GetFunctions returns the value of field functions.
-func (v CompiledProgramView) GetFunctions() protorecord.Repeated[CompiledProgram_FunctionEntryView] {
-	return protorecord.NewRepeatedFromValidatedField[CompiledProgram_FunctionEntryView](v.Raw(), 2)
+func (v CompiledProgramView) GetFunctions() protorecord.Repeated[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]] {
+	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]](v.Raw(), 2)
 }
 
 // GetTopLevelFunctionLines returns the value of field top_level_function_lines.
@@ -402,7 +513,7 @@ func (v CompiledProgramView) HasUnknownFields() bool {
 		case 1:
 			return Struct_FieldsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
-			return CompiledProgram_FunctionEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
@@ -457,12 +568,12 @@ func (CompiledProgram_FunctionEntryView) validate(b []byte, depth, linkTableSize
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[CompiledProgram_FunctionEntry_LeafView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.CompiledProgram.FunctionEntry", "leaf", err)
+			if err := protorecord.ValidateMessageField[Function_NameView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.model.starlark.CompiledProgram.FunctionEntry", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[CompiledProgram_FunctionEntry_ParentView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.CompiledProgram.FunctionEntry", "parent", err)
+			if err := protorecord.ValidateMessageField[FuncodeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.model.starlark.CompiledProgram.FunctionEntry", "code", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
@@ -472,46 +583,17 @@ func (CompiledProgram_FunctionEntryView) validate(b []byte, depth, linkTableSize
 			}
 		}
 	}
-	if err := r.CheckOneof(0xc); err != nil {
-		return protorecord.FieldError("bonanza.model.starlark.CompiledProgram.FunctionEntry", "level", err)
-	}
 	return nil
 }
 
-// case_CompiledProgram_FunctionEntry_Level indicates which member of oneof bonanza.model.starlark.CompiledProgram.FunctionEntry.level is set.
-type case_CompiledProgram_FunctionEntry_Level protorecord.Number
-
-const CompiledProgram_FunctionEntry_Level_not_set_case case_CompiledProgram_FunctionEntry_Level = 0
-const CompiledProgram_FunctionEntry_Leaf_case case_CompiledProgram_FunctionEntry_Level = 1
-const CompiledProgram_FunctionEntry_Parent_case case_CompiledProgram_FunctionEntry_Level = 2
-
-// String returns the name of the member of the oneof.
-func (x case_CompiledProgram_FunctionEntry_Level) String() string {
-	switch x {
-	case CompiledProgram_FunctionEntry_Level_not_set_case:
-		return "not set"
-	case CompiledProgram_FunctionEntry_Leaf_case:
-		return "leaf"
-	case CompiledProgram_FunctionEntry_Parent_case:
-		return "parent"
-	default:
-		return strconv.Itoa(int(x))
-	}
+// GetName returns the value of field name.
+func (v CompiledProgram_FunctionEntryView) GetName() Function_NameView {
+	return Function_NameView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
 }
 
-// WhichLevel returns which member of oneof level is set.
-func (v CompiledProgram_FunctionEntryView) WhichLevel() case_CompiledProgram_FunctionEntry_Level {
-	return case_CompiledProgram_FunctionEntry_Level(protorecord.WhichRecordField(v.Raw(), 0xc))
-}
-
-// GetLeaf returns the value of field leaf.
-func (v CompiledProgram_FunctionEntryView) GetLeaf() CompiledProgram_FunctionEntry_LeafView {
-	return CompiledProgram_FunctionEntry_LeafView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
-}
-
-// GetParent returns the value of field parent.
-func (v CompiledProgram_FunctionEntryView) GetParent() CompiledProgram_FunctionEntry_ParentView {
-	return CompiledProgram_FunctionEntry_ParentView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+// GetCode returns the value of field code.
+func (v CompiledProgram_FunctionEntryView) GetCode() FuncodeView {
+	return FuncodeView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -534,236 +616,9 @@ func (v CompiledProgram_FunctionEntryView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return CompiledProgram_FunctionEntry_LeafView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		case 2:
-			return CompiledProgram_FunctionEntry_ParentView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// CompiledProgram_FunctionEntry_LeafView is a read-only view of message bonanza.model.starlark.CompiledProgram.FunctionEntry.Leaf.
-type CompiledProgram_FunctionEntry_LeafView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (CompiledProgram_FunctionEntry_LeafView) FromValidatedMessage(m protorecord.Message) CompiledProgram_FunctionEntry_LeafView {
-	return CompiledProgram_FunctionEntry_LeafView{Message: m}
-}
-
-// Type returns the type of message bonanza.model.starlark.CompiledProgram.FunctionEntry.Leaf. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (CompiledProgram_FunctionEntry_LeafView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("CompiledProgram").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FunctionEntry").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Leaf").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.starlark.CompiledProgram.FunctionEntry.Leaf,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v CompiledProgram_FunctionEntry_LeafView) Parse(b []byte, depth, linkTableSize int) (CompiledProgram_FunctionEntry_LeafView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return CompiledProgram_FunctionEntry_LeafView{}, err
-	}
-	return CompiledProgram_FunctionEntry_LeafView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.starlark.CompiledProgram.FunctionEntry.Leaf.
-func (CompiledProgram_FunctionEntry_LeafView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if err := protorecord.ValidateMessageField[Function_NameView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.CompiledProgram.FunctionEntry.Leaf", "name", err)
-			}
-		case 2:
-			if err := protorecord.ValidateMessageField[FuncodeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.CompiledProgram.FunctionEntry.Leaf", "code", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetName returns the value of field name.
-func (v CompiledProgram_FunctionEntry_LeafView) GetName() Function_NameView {
-	return Function_NameView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
-}
-
-// GetCode returns the value of field code.
-func (v CompiledProgram_FunctionEntry_LeafView) GetCode() FuncodeView {
-	return FuncodeView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v CompiledProgram_FunctionEntry_LeafView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v CompiledProgram_FunctionEntry_LeafView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v CompiledProgram_FunctionEntry_LeafView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 1:
 			return Function_NameView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
 			return FuncodeView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// CompiledProgram_FunctionEntry_ParentView is a read-only view of message bonanza.model.starlark.CompiledProgram.FunctionEntry.Parent.
-type CompiledProgram_FunctionEntry_ParentView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (CompiledProgram_FunctionEntry_ParentView) FromValidatedMessage(m protorecord.Message) CompiledProgram_FunctionEntry_ParentView {
-	return CompiledProgram_FunctionEntry_ParentView{Message: m}
-}
-
-// Type returns the type of message bonanza.model.starlark.CompiledProgram.FunctionEntry.Parent. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (CompiledProgram_FunctionEntry_ParentView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("CompiledProgram").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FunctionEntry").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parent").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.starlark.CompiledProgram.FunctionEntry.Parent,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v CompiledProgram_FunctionEntry_ParentView) Parse(b []byte, depth, linkTableSize int) (CompiledProgram_FunctionEntry_ParentView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return CompiledProgram_FunctionEntry_ParentView{}, err
-	}
-	return CompiledProgram_FunctionEntry_ParentView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.starlark.CompiledProgram.FunctionEntry.Parent.
-func (CompiledProgram_FunctionEntry_ParentView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.CompiledProgram.FunctionEntry.Parent", "reference", err)
-			}
-		case 2:
-			if err := protorecord.ValidateMessageField[Function_NameView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.CompiledProgram.FunctionEntry.Parent", "first_name", err)
-			}
-		case 3:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.starlark.CompiledProgram.FunctionEntry.Parent", "function_count", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateUint(value, 32)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 32)
-			}); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.CompiledProgram.FunctionEntry.Parent", "function_count", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetReference returns the value of field reference.
-func (v CompiledProgram_FunctionEntry_ParentView) GetReference() core.DecodableReferenceView {
-	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
-}
-
-// GetFirstName returns the value of field first_name.
-func (v CompiledProgram_FunctionEntry_ParentView) GetFirstName() Function_NameView {
-	return Function_NameView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
-}
-
-// GetFunctionCount returns the value of field function_count.
-func (v CompiledProgram_FunctionEntry_ParentView) GetFunctionCount() uint32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 3)
-	return uint32(protorecord.DecodeUint(payload))
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v CompiledProgram_FunctionEntry_ParentView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v CompiledProgram_FunctionEntry_ParentView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v CompiledProgram_FunctionEntry_ParentView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0xc, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 1:
-			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		case 2:
-			return Function_NameView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
@@ -2171,12 +2026,20 @@ func (BuildSettingOverrideView) validate(b []byte, depth, linkTableSize int) err
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[BuildSettingOverride_LeafView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.BuildSettingOverride", "leaf", err)
+			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
+				return protorecord.FieldError("bonanza.model.starlark.BuildSettingOverride", "label", protorecord.ErrImplicitZeroPresent)
+			}
+			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+				if flagged {
+					return protorecord.ErrLinkFlagMismatch
+				}
+				return protorecord.ValidateUTF8(element)
+			}); err != nil {
+				return protorecord.FieldError("bonanza.model.starlark.BuildSettingOverride", "label", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[BuildSettingOverride_ParentView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.BuildSettingOverride", "parent", err)
+			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.model.starlark.BuildSettingOverride", "value", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
@@ -2186,46 +2049,18 @@ func (BuildSettingOverrideView) validate(b []byte, depth, linkTableSize int) err
 			}
 		}
 	}
-	if err := r.CheckOneof(0xc); err != nil {
-		return protorecord.FieldError("bonanza.model.starlark.BuildSettingOverride", "level", err)
-	}
 	return nil
 }
 
-// case_BuildSettingOverride_Level indicates which member of oneof bonanza.model.starlark.BuildSettingOverride.level is set.
-type case_BuildSettingOverride_Level protorecord.Number
-
-const BuildSettingOverride_Level_not_set_case case_BuildSettingOverride_Level = 0
-const BuildSettingOverride_Leaf_case case_BuildSettingOverride_Level = 1
-const BuildSettingOverride_Parent_case case_BuildSettingOverride_Level = 2
-
-// String returns the name of the member of the oneof.
-func (x case_BuildSettingOverride_Level) String() string {
-	switch x {
-	case BuildSettingOverride_Level_not_set_case:
-		return "not set"
-	case BuildSettingOverride_Leaf_case:
-		return "leaf"
-	case BuildSettingOverride_Parent_case:
-		return "parent"
-	default:
-		return strconv.Itoa(int(x))
-	}
+// GetLabel returns the value of field label.
+func (v BuildSettingOverrideView) GetLabel() string {
+	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	return protorecord.StringFromBytes(payload)
 }
 
-// WhichLevel returns which member of oneof level is set.
-func (v BuildSettingOverrideView) WhichLevel() case_BuildSettingOverride_Level {
-	return case_BuildSettingOverride_Level(protorecord.WhichRecordField(v.Raw(), 0xc))
-}
-
-// GetLeaf returns the value of field leaf.
-func (v BuildSettingOverrideView) GetLeaf() BuildSettingOverride_LeafView {
-	return BuildSettingOverride_LeafView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
-}
-
-// GetParent returns the value of field parent.
-func (v BuildSettingOverrideView) GetParent() BuildSettingOverride_ParentView {
-	return BuildSettingOverride_ParentView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+// GetValue returns the value of field value.
+func (v BuildSettingOverrideView) GetValue() ValueView {
+	return ValueView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -2245,120 +2080,6 @@ func (v BuildSettingOverrideView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v BuildSettingOverrideView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 1:
-			return BuildSettingOverride_LeafView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		case 2:
-			return BuildSettingOverride_ParentView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// BuildSettingOverride_LeafView is a read-only view of message bonanza.model.starlark.BuildSettingOverride.Leaf.
-type BuildSettingOverride_LeafView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (BuildSettingOverride_LeafView) FromValidatedMessage(m protorecord.Message) BuildSettingOverride_LeafView {
-	return BuildSettingOverride_LeafView{Message: m}
-}
-
-// Type returns the type of message bonanza.model.starlark.BuildSettingOverride.Leaf. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (BuildSettingOverride_LeafView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("BuildSettingOverride").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Leaf").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.starlark.BuildSettingOverride.Leaf,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v BuildSettingOverride_LeafView) Parse(b []byte, depth, linkTableSize int) (BuildSettingOverride_LeafView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return BuildSettingOverride_LeafView{}, err
-	}
-	return BuildSettingOverride_LeafView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.starlark.BuildSettingOverride.Leaf.
-func (BuildSettingOverride_LeafView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.starlark.BuildSettingOverride.Leaf", "label", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
-				if flagged {
-					return protorecord.ErrLinkFlagMismatch
-				}
-				return protorecord.ValidateUTF8(element)
-			}); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.BuildSettingOverride.Leaf", "label", err)
-			}
-		case 2:
-			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.BuildSettingOverride.Leaf", "value", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetLabel returns the value of field label.
-func (v BuildSettingOverride_LeafView) GetLabel() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
-	return protorecord.StringFromBytes(payload)
-}
-
-// GetValue returns the value of field value.
-func (v BuildSettingOverride_LeafView) GetValue() ValueView {
-	return ValueView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v BuildSettingOverride_LeafView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v BuildSettingOverride_LeafView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v BuildSettingOverride_LeafView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 2:
@@ -2368,26 +2089,26 @@ func (v BuildSettingOverride_LeafView) HasUnknownFields() bool {
 	})
 }
 
-// BuildSettingOverride_ParentView is a read-only view of message bonanza.model.starlark.BuildSettingOverride.Parent.
-type BuildSettingOverride_ParentView struct {
+// BuildSettingOverrideListSummaryView is a read-only view of message bonanza.model.starlark.BuildSettingOverrideListSummary.
+type BuildSettingOverrideListSummaryView struct {
 	protorecord.Message
 }
 
 // FromValidatedMessage creates a view of a message that has already
 // been validated. It is provided, so that generic code can create
 // views of a given type.
-func (BuildSettingOverride_ParentView) FromValidatedMessage(m protorecord.Message) BuildSettingOverride_ParentView {
-	return BuildSettingOverride_ParentView{Message: m}
+func (BuildSettingOverrideListSummaryView) FromValidatedMessage(m protorecord.Message) BuildSettingOverrideListSummaryView {
+	return BuildSettingOverrideListSummaryView{Message: m}
 }
 
-// Type returns the type of message bonanza.model.starlark.BuildSettingOverride.Parent. It is provided,
+// Type returns the type of message bonanza.model.starlark.BuildSettingOverrideListSummary. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
-func (BuildSettingOverride_ParentView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("BuildSettingOverride").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parent").Build()).Build()
+func (BuildSettingOverrideListSummaryView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("BuildSettingOverrideListSummary").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.starlark.BuildSettingOverride.Parent,
+// Parse validates the marshaled form of message bonanza.model.starlark.BuildSettingOverrideListSummary,
 // and returns a view of it. The view refers to the data provided,
 // which must therefore not be modified while the view is in use. As
 // it has a value receiver, it can be called against the zero value of
@@ -2397,15 +2118,15 @@ func (BuildSettingOverride_ParentView) Type() protorecord.Built[messagetype.Type
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v BuildSettingOverride_ParentView) Parse(b []byte, depth, linkTableSize int) (BuildSettingOverride_ParentView, error) {
+func (v BuildSettingOverrideListSummaryView) Parse(b []byte, depth, linkTableSize int) (BuildSettingOverrideListSummaryView, error) {
 	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return BuildSettingOverride_ParentView{}, err
+		return BuildSettingOverrideListSummaryView{}, err
 	}
-	return BuildSettingOverride_ParentView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return BuildSettingOverrideListSummaryView{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
-// validate validates the marshaled form of message bonanza.model.starlark.BuildSettingOverride.Parent.
-func (BuildSettingOverride_ParentView) validate(b []byte, depth, linkTableSize int) error {
+// validate validates the marshaled form of message bonanza.model.starlark.BuildSettingOverrideListSummary.
+func (BuildSettingOverrideListSummaryView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -2417,12 +2138,8 @@ func (BuildSettingOverride_ParentView) validate(b []byte, depth, linkTableSize i
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.BuildSettingOverride.Parent", "reference", err)
-			}
-		case 2:
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.starlark.BuildSettingOverride.Parent", "first_label", protorecord.ErrImplicitZeroPresent)
+				return protorecord.FieldError("bonanza.model.starlark.BuildSettingOverrideListSummary", "first_label", protorecord.ErrImplicitZeroPresent)
 			}
 			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
 				if flagged {
@@ -2430,7 +2147,7 @@ func (BuildSettingOverride_ParentView) validate(b []byte, depth, linkTableSize i
 				}
 				return protorecord.ValidateUTF8(element)
 			}); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.BuildSettingOverride.Parent", "first_label", err)
+				return protorecord.FieldError("bonanza.model.starlark.BuildSettingOverrideListSummary", "first_label", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
@@ -2443,41 +2160,30 @@ func (BuildSettingOverride_ParentView) validate(b []byte, depth, linkTableSize i
 	return nil
 }
 
-// GetReference returns the value of field reference.
-func (v BuildSettingOverride_ParentView) GetReference() core.DecodableReferenceView {
-	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
-}
-
 // GetFirstLabel returns the value of field first_label.
-func (v BuildSettingOverride_ParentView) GetFirstLabel() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+func (v BuildSettingOverrideListSummaryView) GetFirstLabel() string {
+	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
 	return protorecord.StringFromBytes(payload)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
-func (v BuildSettingOverride_ParentView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
+func (v BuildSettingOverrideListSummaryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
 	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
-func (v BuildSettingOverride_ParentView) ContainsLinks() bool {
+func (v BuildSettingOverrideListSummaryView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
-func (v BuildSettingOverride_ParentView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 1:
-			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
+func (v BuildSettingOverrideListSummaryView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
 }
 
 // TargetVariantView is a read-only view of message bonanza.model.starlark.TargetVariant.
@@ -4905,7 +4611,7 @@ func (DictView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Dict_EntryView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[Dict_EntryView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Dict", "entries", err)
 			}
 		default:
@@ -4920,8 +4626,8 @@ func (DictView) validate(b []byte, depth, linkTableSize int) error {
 }
 
 // GetEntries returns the value of field entries.
-func (v DictView) GetEntries() protorecord.Repeated[Dict_EntryView] {
-	return protorecord.NewRepeatedFromValidatedField[Dict_EntryView](v.Raw(), 1)
+func (v DictView) GetEntries() protorecord.Repeated[btree.NodeView[Dict_EntryView, wellknown.EmptyView]] {
+	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[Dict_EntryView, wellknown.EmptyView]](v.Raw(), 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -4944,7 +4650,7 @@ func (v DictView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return Dict_EntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[Dict_EntryView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
@@ -4999,12 +4705,12 @@ func (Dict_EntryView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Dict_Entry_LeafView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.Dict.Entry", "leaf", err)
+			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.model.starlark.Dict.Entry", "key", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Dict_Entry_ParentView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.Dict.Entry", "parent", err)
+			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.model.starlark.Dict.Entry", "value", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
@@ -5014,46 +4720,17 @@ func (Dict_EntryView) validate(b []byte, depth, linkTableSize int) error {
 			}
 		}
 	}
-	if err := r.CheckOneof(0xc); err != nil {
-		return protorecord.FieldError("bonanza.model.starlark.Dict.Entry", "level", err)
-	}
 	return nil
 }
 
-// case_Dict_Entry_Level indicates which member of oneof bonanza.model.starlark.Dict.Entry.level is set.
-type case_Dict_Entry_Level protorecord.Number
-
-const Dict_Entry_Level_not_set_case case_Dict_Entry_Level = 0
-const Dict_Entry_Leaf_case case_Dict_Entry_Level = 1
-const Dict_Entry_Parent_case case_Dict_Entry_Level = 2
-
-// String returns the name of the member of the oneof.
-func (x case_Dict_Entry_Level) String() string {
-	switch x {
-	case Dict_Entry_Level_not_set_case:
-		return "not set"
-	case Dict_Entry_Leaf_case:
-		return "leaf"
-	case Dict_Entry_Parent_case:
-		return "parent"
-	default:
-		return strconv.Itoa(int(x))
-	}
+// GetKey returns the value of field key.
+func (v Dict_EntryView) GetKey() ValueView {
+	return ValueView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
 }
 
-// WhichLevel returns which member of oneof level is set.
-func (v Dict_EntryView) WhichLevel() case_Dict_Entry_Level {
-	return case_Dict_Entry_Level(protorecord.WhichRecordField(v.Raw(), 0xc))
-}
-
-// GetLeaf returns the value of field leaf.
-func (v Dict_EntryView) GetLeaf() Dict_Entry_LeafView {
-	return Dict_Entry_LeafView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
-}
-
-// GetParent returns the value of field parent.
-func (v Dict_EntryView) GetParent() Dict_Entry_ParentView {
-	return Dict_Entry_ParentView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+// GetValue returns the value of field value.
+func (v Dict_EntryView) GetValue() ValueView {
+	return ValueView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -5076,208 +4753,9 @@ func (v Dict_EntryView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return Dict_Entry_LeafView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		case 2:
-			return Dict_Entry_ParentView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// Dict_Entry_LeafView is a read-only view of message bonanza.model.starlark.Dict.Entry.Leaf.
-type Dict_Entry_LeafView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (Dict_Entry_LeafView) FromValidatedMessage(m protorecord.Message) Dict_Entry_LeafView {
-	return Dict_Entry_LeafView{Message: m}
-}
-
-// Type returns the type of message bonanza.model.starlark.Dict.Entry.Leaf. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (Dict_Entry_LeafView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Dict").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Entry").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Leaf").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.starlark.Dict.Entry.Leaf,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v Dict_Entry_LeafView) Parse(b []byte, depth, linkTableSize int) (Dict_Entry_LeafView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return Dict_Entry_LeafView{}, err
-	}
-	return Dict_Entry_LeafView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.starlark.Dict.Entry.Leaf.
-func (Dict_Entry_LeafView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.Dict.Entry.Leaf", "key", err)
-			}
-		case 2:
-			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.Dict.Entry.Leaf", "value", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetKey returns the value of field key.
-func (v Dict_Entry_LeafView) GetKey() ValueView {
-	return ValueView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
-}
-
-// GetValue returns the value of field value.
-func (v Dict_Entry_LeafView) GetValue() ValueView {
-	return ValueView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v Dict_Entry_LeafView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v Dict_Entry_LeafView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v Dict_Entry_LeafView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 1:
 			return ValueView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
 			return ValueView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// Dict_Entry_ParentView is a read-only view of message bonanza.model.starlark.Dict.Entry.Parent.
-type Dict_Entry_ParentView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (Dict_Entry_ParentView) FromValidatedMessage(m protorecord.Message) Dict_Entry_ParentView {
-	return Dict_Entry_ParentView{Message: m}
-}
-
-// Type returns the type of message bonanza.model.starlark.Dict.Entry.Parent. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (Dict_Entry_ParentView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Dict").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Entry").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parent").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.starlark.Dict.Entry.Parent,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v Dict_Entry_ParentView) Parse(b []byte, depth, linkTableSize int) (Dict_Entry_ParentView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return Dict_Entry_ParentView{}, err
-	}
-	return Dict_Entry_ParentView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.starlark.Dict.Entry.Parent.
-func (Dict_Entry_ParentView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.Dict.Entry.Parent", "reference", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetReference returns the value of field reference.
-func (v Dict_Entry_ParentView) GetReference() core.DecodableReferenceView {
-	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v Dict_Entry_ParentView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v Dict_Entry_ParentView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v Dict_Entry_ParentView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 1:
-			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
@@ -7688,7 +7166,7 @@ func (MacroExpansionContext_DefinitionView) validate(b []byte, depth, linkTableS
 				return protorecord.FieldError("bonanza.model.starlark.MacroExpansionContext.Definition", "forbidden_target_name_suffixes", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[MacroInstance_EntryView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[MacroInstanceView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.MacroExpansionContext.Definition", "nested_macro_instances", err)
 			}
 		default:
@@ -7718,8 +7196,8 @@ func (v MacroExpansionContext_DefinitionView) GetForbiddenTargetNameSuffixes() [
 }
 
 // GetNestedMacroInstances returns the value of field nested_macro_instances.
-func (v MacroExpansionContext_DefinitionView) GetNestedMacroInstances() protorecord.Repeated[MacroInstance_EntryView] {
-	return protorecord.NewRepeatedFromValidatedField[MacroInstance_EntryView](v.Raw(), 4)
+func (v MacroExpansionContext_DefinitionView) GetNestedMacroInstances() protorecord.Repeated[btree.NodeView[MacroInstanceView, wellknown.EmptyView]] {
+	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[MacroInstanceView, wellknown.EmptyView]](v.Raw(), 4)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -7744,32 +7222,32 @@ func (v MacroExpansionContext_DefinitionView) HasUnknownFields() bool {
 		case 1:
 			return MacroInstance_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 4:
-			return MacroInstance_EntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[MacroInstanceView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
 }
 
-// MacroExpansionContext_EntryView is a read-only view of message bonanza.model.starlark.MacroExpansionContext.Entry.
-type MacroExpansionContext_EntryView struct {
+// MacroExpansionContextListSummaryView is a read-only view of message bonanza.model.starlark.MacroExpansionContextListSummary.
+type MacroExpansionContextListSummaryView struct {
 	protorecord.Message
 }
 
 // FromValidatedMessage creates a view of a message that has already
 // been validated. It is provided, so that generic code can create
 // views of a given type.
-func (MacroExpansionContext_EntryView) FromValidatedMessage(m protorecord.Message) MacroExpansionContext_EntryView {
-	return MacroExpansionContext_EntryView{Message: m}
+func (MacroExpansionContextListSummaryView) FromValidatedMessage(m protorecord.Message) MacroExpansionContextListSummaryView {
+	return MacroExpansionContextListSummaryView{Message: m}
 }
 
-// Type returns the type of message bonanza.model.starlark.MacroExpansionContext.Entry. It is provided,
+// Type returns the type of message bonanza.model.starlark.MacroExpansionContextListSummary. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
-func (MacroExpansionContext_EntryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("MacroExpansionContext").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Entry").Build()).Build()
+func (MacroExpansionContextListSummaryView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("MacroExpansionContextListSummary").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.starlark.MacroExpansionContext.Entry,
+// Parse validates the marshaled form of message bonanza.model.starlark.MacroExpansionContextListSummary,
 // and returns a view of it. The view refers to the data provided,
 // which must therefore not be modified while the view is in use. As
 // it has a value receiver, it can be called against the zero value of
@@ -7779,15 +7257,15 @@ func (MacroExpansionContext_EntryView) Type() protorecord.Built[messagetype.Type
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v MacroExpansionContext_EntryView) Parse(b []byte, depth, linkTableSize int) (MacroExpansionContext_EntryView, error) {
+func (v MacroExpansionContextListSummaryView) Parse(b []byte, depth, linkTableSize int) (MacroExpansionContextListSummaryView, error) {
 	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return MacroExpansionContext_EntryView{}, err
+		return MacroExpansionContextListSummaryView{}, err
 	}
-	return MacroExpansionContext_EntryView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return MacroExpansionContextListSummaryView{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
-// validate validates the marshaled form of message bonanza.model.starlark.MacroExpansionContext.Entry.
-func (MacroExpansionContext_EntryView) validate(b []byte, depth, linkTableSize int) error {
+// validate validates the marshaled form of message bonanza.model.starlark.MacroExpansionContextListSummary.
+func (MacroExpansionContextListSummaryView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -7799,146 +7277,8 @@ func (MacroExpansionContext_EntryView) validate(b []byte, depth, linkTableSize i
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[MacroExpansionContextView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.MacroExpansionContext.Entry", "leaf", err)
-			}
-		case 2:
-			if err := protorecord.ValidateMessageField[MacroExpansionContext_Entry_ParentView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.MacroExpansionContext.Entry", "parent", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	if err := r.CheckOneof(0xc); err != nil {
-		return protorecord.FieldError("bonanza.model.starlark.MacroExpansionContext.Entry", "level", err)
-	}
-	return nil
-}
-
-// case_MacroExpansionContext_Entry_Level indicates which member of oneof bonanza.model.starlark.MacroExpansionContext.Entry.level is set.
-type case_MacroExpansionContext_Entry_Level protorecord.Number
-
-const MacroExpansionContext_Entry_Level_not_set_case case_MacroExpansionContext_Entry_Level = 0
-const MacroExpansionContext_Entry_Leaf_case case_MacroExpansionContext_Entry_Level = 1
-const MacroExpansionContext_Entry_Parent_case case_MacroExpansionContext_Entry_Level = 2
-
-// String returns the name of the member of the oneof.
-func (x case_MacroExpansionContext_Entry_Level) String() string {
-	switch x {
-	case MacroExpansionContext_Entry_Level_not_set_case:
-		return "not set"
-	case MacroExpansionContext_Entry_Leaf_case:
-		return "leaf"
-	case MacroExpansionContext_Entry_Parent_case:
-		return "parent"
-	default:
-		return strconv.Itoa(int(x))
-	}
-}
-
-// WhichLevel returns which member of oneof level is set.
-func (v MacroExpansionContext_EntryView) WhichLevel() case_MacroExpansionContext_Entry_Level {
-	return case_MacroExpansionContext_Entry_Level(protorecord.WhichRecordField(v.Raw(), 0xc))
-}
-
-// GetLeaf returns the value of field leaf.
-func (v MacroExpansionContext_EntryView) GetLeaf() MacroExpansionContextView {
-	return MacroExpansionContextView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
-}
-
-// GetParent returns the value of field parent.
-func (v MacroExpansionContext_EntryView) GetParent() MacroExpansionContext_Entry_ParentView {
-	return MacroExpansionContext_Entry_ParentView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v MacroExpansionContext_EntryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v MacroExpansionContext_EntryView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v MacroExpansionContext_EntryView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 1:
-			return MacroExpansionContextView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		case 2:
-			return MacroExpansionContext_Entry_ParentView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// MacroExpansionContext_Entry_ParentView is a read-only view of message bonanza.model.starlark.MacroExpansionContext.Entry.Parent.
-type MacroExpansionContext_Entry_ParentView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (MacroExpansionContext_Entry_ParentView) FromValidatedMessage(m protorecord.Message) MacroExpansionContext_Entry_ParentView {
-	return MacroExpansionContext_Entry_ParentView{Message: m}
-}
-
-// Type returns the type of message bonanza.model.starlark.MacroExpansionContext.Entry.Parent. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (MacroExpansionContext_Entry_ParentView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("MacroExpansionContext").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Entry").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parent").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.starlark.MacroExpansionContext.Entry.Parent,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v MacroExpansionContext_Entry_ParentView) Parse(b []byte, depth, linkTableSize int) (MacroExpansionContext_Entry_ParentView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return MacroExpansionContext_Entry_ParentView{}, err
-	}
-	return MacroExpansionContext_Entry_ParentView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.starlark.MacroExpansionContext.Entry.Parent.
-func (MacroExpansionContext_Entry_ParentView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.MacroExpansionContext.Entry.Parent", "reference", err)
-			}
-		case 2:
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.starlark.MacroExpansionContext.Entry.Parent", "first_name_suffix", protorecord.ErrImplicitZeroPresent)
+				return protorecord.FieldError("bonanza.model.starlark.MacroExpansionContextListSummary", "first_name_suffix", protorecord.ErrImplicitZeroPresent)
 			}
 			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
 				if flagged {
@@ -7946,7 +7286,7 @@ func (MacroExpansionContext_Entry_ParentView) validate(b []byte, depth, linkTabl
 				}
 				return protorecord.ValidateUTF8(element)
 			}); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.MacroExpansionContext.Entry.Parent", "first_name_suffix", err)
+				return protorecord.FieldError("bonanza.model.starlark.MacroExpansionContextListSummary", "first_name_suffix", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
@@ -7959,41 +7299,30 @@ func (MacroExpansionContext_Entry_ParentView) validate(b []byte, depth, linkTabl
 	return nil
 }
 
-// GetReference returns the value of field reference.
-func (v MacroExpansionContext_Entry_ParentView) GetReference() core.DecodableReferenceView {
-	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
-}
-
 // GetFirstNameSuffix returns the value of field first_name_suffix.
-func (v MacroExpansionContext_Entry_ParentView) GetFirstNameSuffix() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+func (v MacroExpansionContextListSummaryView) GetFirstNameSuffix() string {
+	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
 	return protorecord.StringFromBytes(payload)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
-func (v MacroExpansionContext_Entry_ParentView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
+func (v MacroExpansionContextListSummaryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
 	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
-func (v MacroExpansionContext_Entry_ParentView) ContainsLinks() bool {
+func (v MacroExpansionContextListSummaryView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
-func (v MacroExpansionContext_Entry_ParentView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 1:
-			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
+func (v MacroExpansionContextListSummaryView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
 }
 
 // MacroInstanceView is a read-only view of message bonanza.model.starlark.MacroInstance.
@@ -8243,234 +7572,6 @@ func (v MacroInstance_DefinitionView) HasUnknownFields() bool {
 			return RuleTarget_PublicAttrValueView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 3:
 			return InheritableAttrsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// MacroInstance_EntryView is a read-only view of message bonanza.model.starlark.MacroInstance.Entry.
-type MacroInstance_EntryView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (MacroInstance_EntryView) FromValidatedMessage(m protorecord.Message) MacroInstance_EntryView {
-	return MacroInstance_EntryView{Message: m}
-}
-
-// Type returns the type of message bonanza.model.starlark.MacroInstance.Entry. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (MacroInstance_EntryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("MacroInstance").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Entry").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.starlark.MacroInstance.Entry,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v MacroInstance_EntryView) Parse(b []byte, depth, linkTableSize int) (MacroInstance_EntryView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return MacroInstance_EntryView{}, err
-	}
-	return MacroInstance_EntryView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.starlark.MacroInstance.Entry.
-func (MacroInstance_EntryView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if err := protorecord.ValidateMessageField[MacroInstanceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.MacroInstance.Entry", "leaf", err)
-			}
-		case 2:
-			if err := protorecord.ValidateMessageField[MacroInstance_Entry_ParentView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.MacroInstance.Entry", "parent", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	if err := r.CheckOneof(0xc); err != nil {
-		return protorecord.FieldError("bonanza.model.starlark.MacroInstance.Entry", "level", err)
-	}
-	return nil
-}
-
-// case_MacroInstance_Entry_Level indicates which member of oneof bonanza.model.starlark.MacroInstance.Entry.level is set.
-type case_MacroInstance_Entry_Level protorecord.Number
-
-const MacroInstance_Entry_Level_not_set_case case_MacroInstance_Entry_Level = 0
-const MacroInstance_Entry_Leaf_case case_MacroInstance_Entry_Level = 1
-const MacroInstance_Entry_Parent_case case_MacroInstance_Entry_Level = 2
-
-// String returns the name of the member of the oneof.
-func (x case_MacroInstance_Entry_Level) String() string {
-	switch x {
-	case MacroInstance_Entry_Level_not_set_case:
-		return "not set"
-	case MacroInstance_Entry_Leaf_case:
-		return "leaf"
-	case MacroInstance_Entry_Parent_case:
-		return "parent"
-	default:
-		return strconv.Itoa(int(x))
-	}
-}
-
-// WhichLevel returns which member of oneof level is set.
-func (v MacroInstance_EntryView) WhichLevel() case_MacroInstance_Entry_Level {
-	return case_MacroInstance_Entry_Level(protorecord.WhichRecordField(v.Raw(), 0xc))
-}
-
-// GetLeaf returns the value of field leaf.
-func (v MacroInstance_EntryView) GetLeaf() MacroInstanceView {
-	return MacroInstanceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
-}
-
-// GetParent returns the value of field parent.
-func (v MacroInstance_EntryView) GetParent() MacroInstance_Entry_ParentView {
-	return MacroInstance_Entry_ParentView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v MacroInstance_EntryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v MacroInstance_EntryView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v MacroInstance_EntryView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 1:
-			return MacroInstanceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		case 2:
-			return MacroInstance_Entry_ParentView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// MacroInstance_Entry_ParentView is a read-only view of message bonanza.model.starlark.MacroInstance.Entry.Parent.
-type MacroInstance_Entry_ParentView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (MacroInstance_Entry_ParentView) FromValidatedMessage(m protorecord.Message) MacroInstance_Entry_ParentView {
-	return MacroInstance_Entry_ParentView{Message: m}
-}
-
-// Type returns the type of message bonanza.model.starlark.MacroInstance.Entry.Parent. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (MacroInstance_Entry_ParentView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("MacroInstance").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Entry").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parent").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.starlark.MacroInstance.Entry.Parent,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v MacroInstance_Entry_ParentView) Parse(b []byte, depth, linkTableSize int) (MacroInstance_Entry_ParentView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return MacroInstance_Entry_ParentView{}, err
-	}
-	return MacroInstance_Entry_ParentView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.starlark.MacroInstance.Entry.Parent.
-func (MacroInstance_Entry_ParentView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.MacroInstance.Entry.Parent", "reference", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetReference returns the value of field reference.
-func (v MacroInstance_Entry_ParentView) GetReference() core.DecodableReferenceView {
-	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v MacroInstance_Entry_ParentView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v MacroInstance_Entry_ParentView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v MacroInstance_Entry_ParentView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 1:
-			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
@@ -12121,7 +11222,7 @@ func (TestSuiteView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[TestSuite_TestView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.TestSuite", "tests", err)
 			}
 		case 2:
@@ -12177,8 +11278,8 @@ func (TestSuiteView) validate(b []byte, depth, linkTableSize int) error {
 }
 
 // GetTests returns the value of field tests.
-func (v TestSuiteView) GetTests() protorecord.Repeated[TestSuite_TestView] {
-	return protorecord.NewRepeatedFromValidatedField[TestSuite_TestView](v.Raw(), 1)
+func (v TestSuiteView) GetTests() protorecord.Repeated[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]] {
+	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]](v.Raw(), 1)
 }
 
 // GetPositiveTags returns the value of field positive_tags.
@@ -12229,241 +11330,9 @@ func (v TestSuiteView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0xfc, 0x44, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return TestSuite_TestView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 5:
 			return PackageGroupView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// TestSuite_TestView is a read-only view of message bonanza.model.starlark.TestSuite.Test.
-type TestSuite_TestView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (TestSuite_TestView) FromValidatedMessage(m protorecord.Message) TestSuite_TestView {
-	return TestSuite_TestView{Message: m}
-}
-
-// Type returns the type of message bonanza.model.starlark.TestSuite.Test. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (TestSuite_TestView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("TestSuite").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Test").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.starlark.TestSuite.Test,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v TestSuite_TestView) Parse(b []byte, depth, linkTableSize int) (TestSuite_TestView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return TestSuite_TestView{}, err
-	}
-	return TestSuite_TestView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.starlark.TestSuite.Test.
-func (TestSuite_TestView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
-				if flagged {
-					return protorecord.ErrLinkFlagMismatch
-				}
-				return protorecord.ValidateUTF8(element)
-			}); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.TestSuite.Test", "leaf", err)
-			}
-		case 2:
-			if err := protorecord.ValidateMessageField[TestSuite_Test_ParentView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.TestSuite.Test", "parent", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	if err := r.CheckOneof(0xc); err != nil {
-		return protorecord.FieldError("bonanza.model.starlark.TestSuite.Test", "level", err)
-	}
-	return nil
-}
-
-// case_TestSuite_Test_Level indicates which member of oneof bonanza.model.starlark.TestSuite.Test.level is set.
-type case_TestSuite_Test_Level protorecord.Number
-
-const TestSuite_Test_Level_not_set_case case_TestSuite_Test_Level = 0
-const TestSuite_Test_Leaf_case case_TestSuite_Test_Level = 1
-const TestSuite_Test_Parent_case case_TestSuite_Test_Level = 2
-
-// String returns the name of the member of the oneof.
-func (x case_TestSuite_Test_Level) String() string {
-	switch x {
-	case TestSuite_Test_Level_not_set_case:
-		return "not set"
-	case TestSuite_Test_Leaf_case:
-		return "leaf"
-	case TestSuite_Test_Parent_case:
-		return "parent"
-	default:
-		return strconv.Itoa(int(x))
-	}
-}
-
-// WhichLevel returns which member of oneof level is set.
-func (v TestSuite_TestView) WhichLevel() case_TestSuite_Test_Level {
-	return case_TestSuite_Test_Level(protorecord.WhichRecordField(v.Raw(), 0xc))
-}
-
-// GetLeaf returns the value of field leaf.
-func (v TestSuite_TestView) GetLeaf() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
-	return protorecord.StringFromBytes(payload)
-}
-
-// GetParent returns the value of field parent.
-func (v TestSuite_TestView) GetParent() TestSuite_Test_ParentView {
-	return TestSuite_Test_ParentView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v TestSuite_TestView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v TestSuite_TestView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v TestSuite_TestView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 2:
-			return TestSuite_Test_ParentView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// TestSuite_Test_ParentView is a read-only view of message bonanza.model.starlark.TestSuite.Test.Parent.
-type TestSuite_Test_ParentView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (TestSuite_Test_ParentView) FromValidatedMessage(m protorecord.Message) TestSuite_Test_ParentView {
-	return TestSuite_Test_ParentView{Message: m}
-}
-
-// Type returns the type of message bonanza.model.starlark.TestSuite.Test.Parent. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (TestSuite_Test_ParentView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("TestSuite").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Test").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parent").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.starlark.TestSuite.Test.Parent,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v TestSuite_Test_ParentView) Parse(b []byte, depth, linkTableSize int) (TestSuite_Test_ParentView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return TestSuite_Test_ParentView{}, err
-	}
-	return TestSuite_Test_ParentView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.starlark.TestSuite.Test.Parent.
-func (TestSuite_Test_ParentView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.TestSuite.Test.Parent", "reference", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetReference returns the value of field reference.
-func (v TestSuite_Test_ParentView) GetReference() core.DecodableReferenceView {
-	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v TestSuite_Test_ParentView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v TestSuite_Test_ParentView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v TestSuite_Test_ParentView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 1:
-			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
@@ -14060,8 +12929,44 @@ func (v Transition_UserDefined_DefinitionView) HasUnknownFields() bool {
 	})
 }
 
+// CompiledProgramFunctionListView is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.CompiledProgram.FunctionEntry,bonanza.model.starlark.CompiledProgramFunctionListSummary>.
+type CompiledProgramFunctionListView = btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]
+
+// CompiledProgramFunctionList_ParentView is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.CompiledProgram.FunctionEntry,bonanza.model.starlark.CompiledProgramFunctionListSummary>.Parent.
+type CompiledProgramFunctionList_ParentView = btree.Node_ParentView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]
+
+// BuildSettingOverrideListView is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.BuildSettingOverride,bonanza.model.starlark.BuildSettingOverrideListSummary>.
+type BuildSettingOverrideListView = btree.NodeView[BuildSettingOverrideView, BuildSettingOverrideListSummaryView]
+
+// BuildSettingOverrideList_ParentView is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.BuildSettingOverride,bonanza.model.starlark.BuildSettingOverrideListSummary>.Parent.
+type BuildSettingOverrideList_ParentView = btree.Node_ParentView[BuildSettingOverrideView, BuildSettingOverrideListSummaryView]
+
+// DictEntryListView is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Dict.Entry,google.protobuf.Empty>.
+type DictEntryListView = btree.NodeView[Dict_EntryView, wellknown.EmptyView]
+
+// DictEntryList_ParentView is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Dict.Entry,google.protobuf.Empty>.Parent.
+type DictEntryList_ParentView = btree.Node_ParentView[Dict_EntryView, wellknown.EmptyView]
+
 // ValueListView is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Value,bonanza.model.starlark.ValueListSummary>.
 type ValueListView = btree.NodeView[ValueView, ValueListSummaryView]
 
 // ValueList_ParentView is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Value,bonanza.model.starlark.ValueListSummary>.Parent.
 type ValueList_ParentView = btree.Node_ParentView[ValueView, ValueListSummaryView]
+
+// MacroExpansionContextListView is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.MacroExpansionContext,bonanza.model.starlark.MacroExpansionContextListSummary>.
+type MacroExpansionContextListView = btree.NodeView[MacroExpansionContextView, MacroExpansionContextListSummaryView]
+
+// MacroExpansionContextList_ParentView is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.MacroExpansionContext,bonanza.model.starlark.MacroExpansionContextListSummary>.Parent.
+type MacroExpansionContextList_ParentView = btree.Node_ParentView[MacroExpansionContextView, MacroExpansionContextListSummaryView]
+
+// MacroInstanceListView is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.MacroInstance,google.protobuf.Empty>.
+type MacroInstanceListView = btree.NodeView[MacroInstanceView, wellknown.EmptyView]
+
+// MacroInstanceList_ParentView is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.MacroInstance,google.protobuf.Empty>.Parent.
+type MacroInstanceList_ParentView = btree.Node_ParentView[MacroInstanceView, wellknown.EmptyView]
+
+// StringListView is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.
+type StringListView = btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]
+
+// StringList_ParentView is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.Parent.
+type StringList_ParentView = btree.Node_ParentView[wellknown.StringValueView, wellknown.EmptyView]

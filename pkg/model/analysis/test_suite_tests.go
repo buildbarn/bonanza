@@ -14,6 +14,7 @@ import (
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
 )
@@ -21,23 +22,23 @@ import (
 // allTestSuiteTests returns the labels of the tests and test suites
 // that are listed in the "tests" attribute of a test suite. As this
 // list may be large, it is stored as a B-tree.
-func allTestSuiteTests[TReference object.BasicReference](ctx context.Context, analysisReaders *Readers[TReference], tests model_core.Message[protorecord.Repeated[model_starlark_pb.TestSuite_TestView], TReference], errOut *error) iter.Seq[string] {
+func allTestSuiteTests[TReference object.BasicReference](ctx context.Context, analysisReaders *Readers[TReference], tests model_core.Message[protorecord.Repeated[model_starlark_pb.StringListView], TReference], errOut *error) iter.Seq[string] {
 	return func(yield func(string) bool) {
 		for entry := range btree.AllLeaves(
 			ctx,
 			analysisReaders.TestSuiteTest,
 			tests,
-			func(entry model_core.Message[model_starlark_pb.TestSuite_TestView, TReference]) (model_core_pb.DecodableReferenceView, error) {
+			func(entry model_core.Message[model_starlark_pb.StringListView, TReference]) (model_core_pb.DecodableReferenceView, error) {
 				return entry.Message.GetParent().GetReference(), nil
 			},
 			errOut,
 		) {
-			level, ok := entry.Message.GetLeaf(), entry.Message.WhichLevel() == model_starlark_pb.TestSuite_Test_Leaf_case
+			level, ok := entry.Message.GetLeaf(), entry.Message.WhichLevel() == model_core_btree_pb.Node_Leaf_case
 			if !ok {
 				*errOut = errors.New("not a valid leaf entry")
 				return
 			}
-			if !yield(level) {
+			if !yield(level.GetValue()) {
 				return
 			}
 		}

@@ -63,7 +63,7 @@ func TestMacroExpansionContext(t *testing.T) {
 			}).
 			AnyTimes()
 		expectPackage(e, newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Package_ValueBuilder {
-			return addTestProtoMessages(&model_analysis_pb.Package_ValueBuilder{}, []*model_starlark_pb.MacroExpansionContext_EntryBuilder{
+			return addTestProtoMessages(&model_analysis_pb.Package_ValueBuilder{}, []*model_starlark_pb.MacroExpansionContextListBuilder{
 				newMacroExpansionContextsParent(patcher, "a_b", "a_c"),
 				newMacroExpansionContextsParent(patcher, "a0", "b"),
 			}, (*model_analysis_pb.Package_ValueBuilder).AddMacroExpansionContexts)

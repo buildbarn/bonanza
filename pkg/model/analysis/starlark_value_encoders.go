@@ -72,7 +72,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersObject
 		c.parsedObjectPoolIngester,
 		model_parser.NewChainedObjectParser(
 			encodedObjectParser,
-			model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.Dict_EntryView](),
+			model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.DictEntryListView](),
 		),
 	)
 	listReader := model_parser.LookupParsedObjectReader(
@@ -89,7 +89,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersObject
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.CompiledProgram_FunctionEntryView](),
+					model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.CompiledProgramFunctionListView](),
 				),
 			),
 			ListView: listReader,

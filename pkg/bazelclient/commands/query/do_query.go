@@ -158,7 +158,7 @@ func printQueryResult(ctx context.Context, evaluation *build.Evaluation, output 
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](starlarkValueEncoder),
-				model_parser.NewProtoListObjectParser[object.LocalReference, model_starlark_pb.Dict_EntryView](),
+				model_parser.NewProtoListObjectParser[object.LocalReference, model_starlark_pb.DictEntryListView](),
 			),
 		),
 		ListReader: model_parser.LookupParsedObjectReader(
@@ -172,7 +172,7 @@ func printQueryResult(ctx context.Context, evaluation *build.Evaluation, output 
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](analysisEncoder),
-				model_parser.NewProtoListObjectParser[object.LocalReference, model_starlark_pb.TestSuite_TestView](),
+				model_parser.NewProtoListObjectParser[object.LocalReference, model_starlark_pb.StringListView](),
 			),
 		),
 	}

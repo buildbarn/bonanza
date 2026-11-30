@@ -115,8 +115,8 @@ adder = make_adder(3)
 			// globals through the GlobalResolver.
 			decodingOptions := &model_starlark.ValueDecodingOptions[object.LocalReference]{
 				Readers: &model_starlark.ValueReaders[object.LocalReference]{
-					CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionEntryView](store, encoder),
-					DictView:                 newViewListReader[model_starlark_pb.Dict_EntryView](store, encoder),
+					CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgramFunctionListView](store, encoder),
+					DictView:                 newViewListReader[model_starlark_pb.DictEntryListView](store, encoder),
 					ListView:                 newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 				},
 				BzlFileBuiltins: bzlFileBuiltins,
@@ -242,7 +242,7 @@ func TestFunctionStorageLines(t *testing.T) {
 		thread := newTestThread(t)
 		thread.SetLocal(model_starlark.ValueDecodingOptionsKey, &model_starlark.ValueDecodingOptions[object.LocalReference]{
 			Readers: &model_starlark.ValueReaders[object.LocalReference]{
-				CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionEntryView](store, encoder),
+				CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgramFunctionListView](store, encoder),
 				ListView:                 newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 			},
 		})
@@ -282,7 +282,7 @@ func TestFunctionStorageLines(t *testing.T) {
 		// elements of the B-trees should be moved to separate
 		// objects. Keys and line numbers have no external form.
 		require.Equal(t, 1, original.Message.GetFunctions().Len())
-		require.Equal(t, uint32(functionCount), original.Message.GetFunctions().At(0).GetParent().GetFunctionCount())
+		require.Equal(t, uint32(functionCount), original.Message.GetFunctions().At(0).GetParent().GetSummary().GetFunctionCount())
 		require.Equal(t, 1, original.Message.GetGlobals().GetValues().Len())
 		require.NotNil(t, original.Message.GetGlobals().GetValues().At(0).GetParent())
 
@@ -334,7 +334,7 @@ def factorial(n):
 	store := &inMemoryObjectStore{objects: map[object.LocalReference]*object.Contents{}}
 	decodingOptions := &model_starlark.ValueDecodingOptions[object.LocalReference]{
 		Readers: &model_starlark.ValueReaders[object.LocalReference]{
-			CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionEntryView](store, encoder),
+			CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgramFunctionListView](store, encoder),
 			ListView:                 newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 		},
 	}
@@ -510,7 +510,7 @@ SECOND = lambda: "second"
 		thread := newTestThread(t)
 		thread.SetLocal(model_starlark.ValueDecodingOptionsKey, &model_starlark.ValueDecodingOptions[object.LocalReference]{
 			Readers: &model_starlark.ValueReaders[object.LocalReference]{
-				CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionEntryView](store, encoder),
+				CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgramFunctionListView](store, encoder),
 				ListView:                 newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 			},
 		})
@@ -560,7 +560,7 @@ SECOND = lambda: "second"
 	t.Run("BodyChangesDoNotAffectFunctionMessage", func(t *testing.T) {
 		// Functions refer to their code by name, so values that
 		// embed a function should not change if its body does.
-		encode := func(t *testing.T, source string) (model_starlark_pb.FunctionView, protorecord.Repeated[model_starlark_pb.CompiledProgram_FunctionEntryView]) {
+		encode := func(t *testing.T, source string) (model_starlark_pb.FunctionView, protorecord.Repeated[model_starlark_pb.CompiledProgramFunctionListView]) {
 			globals, program := execAndEncode(t, source)
 			encoded, err := functionView(model_starlark.EncodeFunction(newTestThread(t), globals["f"].(eval.Function), nil, encodingOptions))
 			require.NoError(t, err)

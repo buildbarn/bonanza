@@ -583,15 +583,15 @@ def _impl(name, visibility):
 		// instance declared them. The macro instance may
 		// declare targets in their namespace, which they may
 		// then not declare.
-		for name, nestedMacroInstances := range map[string]func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.MacroInstance_EntryBuilder{
-			"Inline": func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.MacroInstance_EntryBuilder {
-				return []*model_starlark_pb.MacroInstance_EntryBuilder{
+		for name, nestedMacroInstances := range map[string]func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.MacroInstanceListBuilder{
+			"Inline": func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.MacroInstanceListBuilder {
+				return []*model_starlark_pb.MacroInstanceListBuilder{
 					newMacroInstanceEntry("_lib"),
 					newMacroInstanceEntry("_lib_x"),
 				}
 			},
-			"InOtherObjects": func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.MacroInstance_EntryBuilder {
-				return []*model_starlark_pb.MacroInstance_EntryBuilder{
+			"InOtherObjects": func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.MacroInstanceListBuilder {
+				return []*model_starlark_pb.MacroInstanceListBuilder{
 					newMacroInstancesParent(patcher, "_lib"),
 					newMacroInstancesParent(patcher, "_lib_x"),
 				}

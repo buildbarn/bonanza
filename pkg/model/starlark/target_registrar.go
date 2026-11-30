@@ -475,9 +475,7 @@ func (tr *TargetRegistrar[TReference, TMetadata]) Finalize(canonicalPackage pg_l
 			if err != nil {
 				return fmt.Errorf("failed to build list of nested macro instances of macro instance %#v: %w", name, err)
 			}
-			for _, entry := range nestedMacroInstances.Merge(macroExpansionContext.context.Patcher) {
-				macroExpansionContext.definition.AddNestedMacroInstances(entry.Build())
-			}
+			macroExpansionContext.definition.SetNestedMacroInstances(btree.BuildAll(nestedMacroInstances.Merge(macroExpansionContext.context.Patcher)))
 		}
 	}
 
@@ -518,9 +516,7 @@ func (tr *TargetRegistrar[TReference, TMetadata]) Finalize(canonicalPackage pg_l
 		if err != nil {
 			return fmt.Errorf("failed to build list of tests of test suite %#v: %w", name, err)
 		}
-		for _, test := range testsList.Merge(target.builder.Patcher) {
-			target.implicitTestSuite.AddTests(test.Build())
-		}
+		target.implicitTestSuite.SetTests(btree.BuildAll(testsList.Merge(target.builder.Patcher)))
 		target.builder.Message.SetTestSuite(target.implicitTestSuite.Build())
 	}
 	return nil
@@ -530,21 +526,23 @@ func (tr *TargetRegistrar[TReference, TMetadata]) Finalize(canonicalPackage pg_l
 // TargetRegistrar, and stores them in a B-tree, so that they can be
 // stored in the context for expanding the macro instance whose
 // namespace contains them.
-func (tr *TargetRegistrar[TReference, TMetadata]) buildNestedMacroInstances(outerName string, nestedNames []string, valueEncodingOptions *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[[]*model_starlark_pb.MacroInstance_EntryBuilder, TMetadata], error) {
-	treeBuilder := newBTreeBuilder(valueEncodingOptions, (*model_starlark_pb.MacroInstance_EntryBuilder).HasParent,
-		btree.Capturing(valueEncodingOptions.Context, valueEncodingOptions.ObjectCapturer, computeMacroInstanceListParentNode))
+func (tr *TargetRegistrar[TReference, TMetadata]) buildNestedMacroInstances(outerName string, nestedNames []string, valueEncodingOptions *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[[]MacroInstanceListEntry, TMetadata], error) {
+	treeBuilder := NewMacroInstanceListBuilder(valueEncodingOptions)
 	defer treeBuilder.Discard()
 	for _, name := range slices.Sorted(slices.Values(nestedNames)) {
 		instance := tr.macroInstances[name]
 		delete(tr.macroInstances, name)
-		if err := treeBuilder.PushChild(model_core.NewPatchedMessage(
-			(&model_starlark_pb.MacroInstance_EntryBuilder{}).
-				SetLeaf((&model_starlark_pb.MacroInstanceBuilder{}).
+		if err := treeBuilder.PushLeaf(
+			model_core.NewPatchedMessage(
+				(&model_starlark_pb.MacroInstanceBuilder{}).
 					SetNameSuffix(name[len(outerName):]).
-					SetDefinition(instance.definition.Message).Build()),
-			instance.definition.Patcher,
-		)); err != nil {
-			return model_core.PatchedMessage[[]*model_starlark_pb.MacroInstance_EntryBuilder, TMetadata]{}, err
+					SetDefinition(instance.definition.Message).
+					Build(),
+				instance.definition.Patcher,
+			),
+			struct{}{},
+		); err != nil {
+			return model_core.PatchedMessage[[]MacroInstanceListEntry, TMetadata]{}, err
 		}
 	}
 	return treeBuilder.FinalizeList()

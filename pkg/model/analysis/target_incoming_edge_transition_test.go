@@ -22,9 +22,9 @@ func TestTargetIncomingEdgeTransition(t *testing.T) {
 
 	newConfiguration := func(platform string) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
 		return newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-			return model_format.MessageListMarshaler[*model_starlark_pb.BuildSettingOverrideBuilder]{}.NewMarshaler([]*model_starlark_pb.BuildSettingOverrideBuilder{
-				(&model_starlark_pb.BuildSettingOverrideBuilder{}).
-					SetLeaf((&model_starlark_pb.BuildSettingOverride_LeafBuilder{}).
+			return model_format.MessageListMarshaler[*model_starlark_pb.BuildSettingOverrideListBuilder]{}.NewMarshaler([]*model_starlark_pb.BuildSettingOverrideListBuilder{
+				(&model_starlark_pb.BuildSettingOverrideListBuilder{}).
+					SetLeaf((&model_starlark_pb.BuildSettingOverrideBuilder{}).
 						SetLabel("@@bazel_tools+//command_line_option:platforms").
 						SetValue(labelValue(platform).Build()).Build()),
 			})
