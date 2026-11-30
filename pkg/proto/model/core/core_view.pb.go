@@ -25,7 +25,7 @@ func (ReferenceView) FromValidatedMessage(m protorecord.Message) ReferenceView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ReferenceView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.core.Reference").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Reference").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.Reference,
@@ -100,7 +100,7 @@ func (DecodableReferenceView) FromValidatedMessage(m protorecord.Message) Decoda
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (DecodableReferenceView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.core.DecodableReference").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DecodableReference").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.DecodableReference,
@@ -207,7 +207,7 @@ func (WeakDecodableReferenceView) FromValidatedMessage(m protorecord.Message) We
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (WeakDecodableReferenceView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.core.WeakDecodableReference").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("WeakDecodableReference").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.WeakDecodableReference,
@@ -323,7 +323,7 @@ func (ReferenceSetView) FromValidatedMessage(m protorecord.Message) ReferenceSet
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ReferenceSetView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.core.ReferenceSet").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ReferenceSet").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.ReferenceSet,
@@ -396,7 +396,7 @@ func (TopLevelAnyView) FromValidatedMessage(m protorecord.Message) TopLevelAnyVi
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TopLevelAnyView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.core.TopLevelAny").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("TopLevelAny").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.TopLevelAny,
@@ -509,7 +509,7 @@ func (AnyView) FromValidatedMessage(m protorecord.Message) AnyView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (AnyView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.core.Any").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Any").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.Any,
@@ -621,7 +621,7 @@ func (OpaqueView) FromValidatedMessage(m protorecord.Message) OpaqueView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (OpaqueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.core.Opaque").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Opaque").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.Opaque,

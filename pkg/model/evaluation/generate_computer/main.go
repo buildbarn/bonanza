@@ -369,7 +369,7 @@ func main() {
 
 	fmt.Printf("func (c *typedComputer[TReference, TMetadata]) ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference], e evaluation.Environment[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, TMetadata], error) {\n")
 	fmt.Printf("\ttypedE := typedEnvironment[TReference, TMetadata]{Environment: e}\n")
-	fmt.Printf("\tkeyTypeName := key.Message.GetFormat().GetProto().GetName()\n")
+	fmt.Printf("\tkeyTypeName := key.Message.GetFormat().GetProto().String()\n")
 	fmt.Printf("\tswitch keyTypeName {\n")
 	for _, functionName := range slices.Sorted(maps.Keys(computerDefinition.Functions)) {
 		functionDefinition := computerDefinition.Functions[functionName]
@@ -386,7 +386,7 @@ func main() {
 	fmt.Printf("}\n")
 
 	fmt.Printf("func (c *typedComputer[TReference, TMetadata]) ComputeObject(keyFormat model_format.Format, value model_core.TopLevelMessage[[]byte, TReference]) (any, error) {\n")
-	fmt.Printf("\tswitch keyFormat.View().GetProto().GetName() {\n")
+	fmt.Printf("\tswitch keyFormat.View().GetProto().String() {\n")
 	for _, functionName := range slices.Sorted(maps.Keys(computerDefinition.Functions)) {
 		if computerDefinition.Functions[functionName].ObjectType != nil {
 			fmt.Printf("\tcase keyMessageName%s:\n", functionName)
@@ -403,7 +403,7 @@ func main() {
 	fmt.Printf("}\n")
 
 	fmt.Printf("func (typedComputer[TReference, TMetadata]) IsLookup(keyFormat model_format.Format) bool {\n")
-	fmt.Printf("\t_, ok := isLookupKeyTypeNames[keyFormat.View().GetProto().GetName()]\n")
+	fmt.Printf("\t_, ok := isLookupKeyTypeNames[keyFormat.View().GetProto().String()]\n")
 	fmt.Printf("\treturn ok\n")
 	fmt.Printf("}\n")
 }

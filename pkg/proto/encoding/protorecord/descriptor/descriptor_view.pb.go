@@ -131,6 +131,18 @@ func (v *FileRecordView) Parse(b []byte, depth, linkTableSize int) error {
 			if err := protorecord.ValidateMessageField[EnumRecordView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.FileRecord", "enums", err)
 			}
+		case 3:
+			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
+				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.FileRecord", "package", protorecord.ErrImplicitZeroPresent)
+			}
+			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+				if flagged {
+					return protorecord.ErrLinkFlagMismatch
+				}
+				return protorecord.ValidateUTF8(element)
+			}); err != nil {
+				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.FileRecord", "package", err)
+			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
@@ -162,6 +174,12 @@ func (v FileRecordView) GetEnums() protorecord.Repeated[EnumRecordView] {
 	return protorecord.NewRepeatedFromValidatedField[EnumRecordView](v.Raw(), 2)
 }
 
+// GetPackage returns the value of field package.
+func (v FileRecordView) GetPackage() string {
+	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 3)
+	return protorecord.StringFromBytes(payload)
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v FileRecordView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -179,7 +197,7 @@ func (v FileRecordView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FileRecordView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0xc, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
 			return MessageRecordView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()

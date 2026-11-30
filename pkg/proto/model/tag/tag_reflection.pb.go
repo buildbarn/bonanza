@@ -10,11 +10,11 @@ import (
 )
 
 const rawTagFileDescriptor = "" +
-	"\x04" +
+	"\x14\xb0\x01" +
 	"\f~\x00bonanza.model.tag.CommonKeyData\x04.Z" +
 	"\x1cHLsignaturePublicKey\x01\x0f" +
 	"\\<@DreferenceFormat\x02\x10\x02" +
-	"\xfc\x018<@DHobjectEncoders\x03\x11\x01\x01\x02"
+	"\xfc\x018<@DHobjectEncoders\x03\x11\x01\x01\x02bonanza.model.tag"
 
 // TagFileDescriptor contains the schema of bonanza.build/pkg/proto/model/tag/tag.proto.
 var TagFileDescriptor = reflection.NewFileDescriptor(rawTagFileDescriptor, encoding.EncodingFileDescriptor, object.ObjectFileDescriptor)

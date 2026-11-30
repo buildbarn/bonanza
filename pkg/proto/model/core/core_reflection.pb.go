@@ -9,7 +9,7 @@ import (
 )
 
 const rawCoreFileDescriptor = "" +
-	"\x06\f\x00>\x00\xdc\x00\x82\x01\xc8\x01:\x02\xac\x02" +
+	"\x16t\x06\f\x00>\x00\xdc\x00\x82\x01\xc8\x01:\x02\xac\x02" +
 	"Dpbonanza.model.core.Reference\x01" +
 	"\f\x96\x00bonanza.model.core.DecodableReference\x02\x1c" +
 	"\x1c$(reference\x01\x11" +
@@ -26,7 +26,7 @@ const rawCoreFileDescriptor = "" +
 	"\x9c\x01(,0references\x02\x11\x03" +
 	"\ffbonanza.model.core.Opaque\x02\x14" +
 	"\x1c\x14\x18value\x01\x0f" +
-	"\x9c\x01(,0references\x02\x11\x03"
+	"\x9c\x01(,0references\x02\x11\x03bonanza.model.core"
 
 // CoreFileDescriptor contains the schema of bonanza.build/pkg/proto/model/core/core.proto.
 var CoreFileDescriptor = reflection.NewFileDescriptor(rawCoreFileDescriptor, format.FormatFileDescriptor)

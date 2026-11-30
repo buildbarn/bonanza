@@ -10,50 +10,35 @@ import (
 // TypeBuilder constructs message bonanza.encoding.protorecord.messagetype.Type.
 type TypeBuilder struct {
 	f1    string
-	f2    []protorecord.Built[TypeView]
-	f3    []protorecord.Built[Type_SegmentView]
+	f2    []protorecord.Built[Type_MessageView]
 	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*TypeBuilder)(nil)
 
-// SetName sets field name.
-func (b *TypeBuilder) SetName(value string) *TypeBuilder {
+// SetPackage sets field package.
+func (b *TypeBuilder) SetPackage(value string) *TypeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
 }
 
-// AddArguments appends an element to repeated field arguments.
-func (b *TypeBuilder) AddArguments(value protorecord.Built[TypeView]) *TypeBuilder {
+// AddMessages appends an element to repeated field messages.
+func (b *TypeBuilder) AddMessages(value protorecord.Built[Type_MessageView]) *TypeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = append(b.f2, value)
 	return b
 }
 
-// SetArguments replaces the elements of repeated field arguments.
-func (b *TypeBuilder) SetArguments(values []protorecord.Built[TypeView]) *TypeBuilder {
+// SetMessages replaces the elements of repeated field messages.
+func (b *TypeBuilder) SetMessages(values []protorecord.Built[Type_MessageView]) *TypeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = values
 	return b
 }
 
-// AddNested appends an element to repeated field nested.
-func (b *TypeBuilder) AddNested(value protorecord.Built[Type_SegmentView]) *TypeBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = append(b.f3, value)
-	return b
-}
-
-// SetNested replaces the elements of repeated field nested.
-func (b *TypeBuilder) SetNested(values []protorecord.Built[Type_SegmentView]) *TypeBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = values
-	return b
-}
-
-// GetName returns the value of field name.
-func (b *TypeBuilder) GetName() string {
+// GetPackage returns the value of field package.
+func (b *TypeBuilder) GetPackage() string {
 	return b.f1
 }
 
@@ -73,126 +58,11 @@ func (b *TypeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += elementsSize
 		flags |= elementsFlags
 	}
-	if len(b.f3) > 0 {
-		mask |= 0x10
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f3)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
-	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
 func (b *TypeBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [3]int
-	var kinds [3]protorecord.LinkKind
-	n := 0
-	if !(len(b.f1) == 0) {
-		mask |= 0x4
-		sizes[n] = len(b.f1)
-		n++
-	}
-	if len(b.f2) > 0 {
-		mask |= 0x8
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f2)
-		n++
-	}
-	if len(b.f3) > 0 {
-		mask |= 0x10
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f3)
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = append(dst, b.f1...)
-	}
-	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f2)
-	}
-	if mask&0x10 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f3)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *TypeBuilder) Build() protorecord.Built[TypeView] {
-	if b == nil {
-		return protorecord.Built[TypeView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[TypeView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *TypeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// Type_SegmentBuilder constructs message bonanza.encoding.protorecord.messagetype.Type.Segment.
-type Type_SegmentBuilder struct {
-	f1    string
-	f2    []protorecord.Built[TypeView]
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*Type_SegmentBuilder)(nil)
-
-// SetName sets field name.
-func (b *Type_SegmentBuilder) SetName(value string) *Type_SegmentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = value
-	return b
-}
-
-// AddArguments appends an element to repeated field arguments.
-func (b *Type_SegmentBuilder) AddArguments(value protorecord.Built[TypeView]) *Type_SegmentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetArguments replaces the elements of repeated field arguments.
-func (b *Type_SegmentBuilder) SetArguments(values []protorecord.Built[TypeView]) *Type_SegmentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
-	return b
-}
-
-// GetName returns the value of field name.
-func (b *Type_SegmentBuilder) GetName() string {
-	return b.f1
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *Type_SegmentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if !(len(b.f1) == 0) {
-		mask |= 0x4
-		payloadsSize += len(b.f1)
-	}
-	if len(b.f2) > 0 {
-		mask |= 0x8
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *Type_SegmentBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
 	var kinds [2]protorecord.LinkKind
@@ -225,15 +95,116 @@ func (b *Type_SegmentBuilder) AppendTo(dst []byte) []byte {
 // may no longer be modified afterwards. Calling Build() on a nil
 // builder yields an unset message, so that fields set to it are
 // cleared.
-func (b *Type_SegmentBuilder) Build() protorecord.Built[Type_SegmentView] {
+func (b *TypeBuilder) Build() protorecord.Built[TypeView] {
 	if b == nil {
-		return protorecord.Built[Type_SegmentView]{}
+		return protorecord.Built[TypeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Type_SegmentView](b)
+	return protorecord.NewBuilt[TypeView](b)
 }
 
 // MarshalBinary marshals the message.
-func (b *Type_SegmentBuilder) MarshalBinary() ([]byte, error) {
+func (b *TypeBuilder) MarshalBinary() ([]byte, error) {
+	return protorecord.Marshal(b), nil
+}
+
+// Type_MessageBuilder constructs message bonanza.encoding.protorecord.messagetype.Type.Message.
+type Type_MessageBuilder struct {
+	f1    string
+	f2    []protorecord.Built[TypeView]
+	state uint8
+}
+
+var _ protorecord.MessageBuilder = (*Type_MessageBuilder)(nil)
+
+// SetName sets field name.
+func (b *Type_MessageBuilder) SetName(value string) *Type_MessageBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f1 = value
+	return b
+}
+
+// AddArguments appends an element to repeated field arguments.
+func (b *Type_MessageBuilder) AddArguments(value protorecord.Built[TypeView]) *Type_MessageBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f2 = append(b.f2, value)
+	return b
+}
+
+// SetArguments replaces the elements of repeated field arguments.
+func (b *Type_MessageBuilder) SetArguments(values []protorecord.Built[TypeView]) *Type_MessageBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f2 = values
+	return b
+}
+
+// GetName returns the value of field name.
+func (b *Type_MessageBuilder) GetName() string {
+	return b.f1
+}
+
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Type_MessageBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+	var mask uint64
+	payloadsSize := 0
+	var flags protorecord.PayloadFlags
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		payloadsSize += len(b.f1)
+	}
+	if len(b.f2) > 0 {
+		mask |= 0x8
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
+		payloadsSize += elementsSize
+		flags |= elementsFlags
+	}
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
+}
+
+// AppendTo appends the marshaled message to a buffer.
+func (b *Type_MessageBuilder) AppendTo(dst []byte) []byte {
+	var mask uint64
+	var sizes [2]int
+	var kinds [2]protorecord.LinkKind
+	n := 0
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		sizes[n] = len(b.f1)
+		n++
+	}
+	if len(b.f2) > 0 {
+		mask |= 0x8
+		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f2)
+		n++
+	}
+	if mask == 0 {
+		return dst
+	}
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	if mask&0x4 != 0 {
+		dst = append(dst, b.f1...)
+	}
+	if mask&0x8 != 0 {
+		dst = protorecord.AppendRepeatedMessageField(dst, b.f2)
+	}
+	return dst
+}
+
+// Build freezes the message, so that it can be stored in fields of
+// other messages under construction, or be marshaled. The builder
+// may no longer be modified afterwards. Calling Build() on a nil
+// builder yields an unset message, so that fields set to it are
+// cleared.
+func (b *Type_MessageBuilder) Build() protorecord.Built[Type_MessageView] {
+	if b == nil {
+		return protorecord.Built[Type_MessageView]{}
+	}
+	b.state |= 0x1
+	return protorecord.NewBuilt[Type_MessageView](b)
+}
+
+// MarshalBinary marshals the message.
+func (b *Type_MessageBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }

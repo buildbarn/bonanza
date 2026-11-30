@@ -65,7 +65,7 @@ func (SubresourceIntegrityView) FromValidatedMessage(m protorecord.Message) Subr
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (SubresourceIntegrityView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.fetch.SubresourceIntegrity").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("SubresourceIntegrity").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.SubresourceIntegrity,
@@ -180,7 +180,7 @@ func (TargetView) FromValidatedMessage(m protorecord.Message) TargetView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TargetView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.fetch.Target").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Target").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.Target,
@@ -300,7 +300,7 @@ func (Target_HeaderView) FromValidatedMessage(m protorecord.Message) Target_Head
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Target_HeaderView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.fetch.Target.Header").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Target").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Header").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.Target.Header,
@@ -416,7 +416,7 @@ func (ActionView) FromValidatedMessage(m protorecord.Message) ActionView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ActionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.fetch.Action").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Action").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.Action,
@@ -522,7 +522,7 @@ func (EventView) FromValidatedMessage(m protorecord.Message) EventView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (EventView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.fetch.Event").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Event").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.Event,
@@ -654,7 +654,7 @@ func (ResultView) FromValidatedMessage(m protorecord.Message) ResultView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ResultView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.fetch.Result").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Result").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.Result,
@@ -789,7 +789,7 @@ func (Result_SuccessView) FromValidatedMessage(m protorecord.Message) Result_Suc
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Result_SuccessView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.fetch.Result.Success").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Result").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Success").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.Result.Success,

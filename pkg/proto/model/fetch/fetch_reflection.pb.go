@@ -10,7 +10,7 @@ import (
 )
 
 const rawFetchFileDescriptor = "" +
-	"\x0e\xd8\a\f\x00\x90\x00$\x01\x94\x01.\x02\xd2\x02H\x03" +
+	"\x1e\xd8\aL\b\f\x00\x90\x00$\x01\x94\x01.\x02\xd2\x02H\x03" +
 	"\f\xa2\x00bonanza.model.fetch.SubresourceIntegrity\x02$" +
 	"\x1c48hashAlgorithm\x01\x10" +
 	"\x1c\x10\x14hash\x02\x0f" +
@@ -37,7 +37,7 @@ const rawFetchFileDescriptor = "" +
 	"\x06\x04\x0e " +
 	"\x04SHA256" +
 	"\f\x18SHA384\x01" +
-	"\f\x18SHA512\x02"
+	"\f\x18SHA512\x02bonanza.model.fetch"
 
 // FetchFileDescriptor contains the schema of bonanza.build/pkg/proto/model/fetch/fetch.proto.
 var FetchFileDescriptor = reflection.NewFileDescriptor(rawFetchFileDescriptor, filesystem.FilesystemFileDescriptor, wellknown.StatusFileDescriptor)

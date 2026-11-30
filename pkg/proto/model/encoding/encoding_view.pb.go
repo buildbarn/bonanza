@@ -26,7 +26,7 @@ func (EncryptingBinaryEncoderView) FromValidatedMessage(m protorecord.Message) E
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (EncryptingBinaryEncoderView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.encoding.EncryptingBinaryEncoder").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.encoding").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("EncryptingBinaryEncoder").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.encoding.EncryptingBinaryEncoder,
@@ -135,7 +135,7 @@ func (EncryptingBinaryEncoderAdditionalDataInputView) FromValidatedMessage(m pro
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (EncryptingBinaryEncoderAdditionalDataInputView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.encoding").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("EncryptingBinaryEncoderAdditionalDataInput").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput,
@@ -265,7 +265,7 @@ func (BinaryEncoderView) FromValidatedMessage(m protorecord.Message) BinaryEncod
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (BinaryEncoderView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.encoding.BinaryEncoder").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.encoding").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("BinaryEncoder").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.encoding.BinaryEncoder,

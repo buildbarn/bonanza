@@ -30,8 +30,15 @@ message CompiledProgram {
       bonanza.model.core.DecodableReference reference = 1
           [(bonanza.model.core.object_format) = {
             proto_list: {
+            package:
+              "bonanza.model.starlark" messages: {
+              name:
+                "CompiledProgram"
+              }
+            messages: {
             name:
-              "bonanza.model.starlark.CompiledProgram.FunctionEntry"
+              "FunctionEntry"
+            }
             };
           }];
 
@@ -262,8 +269,15 @@ message AppliedAspect {
   bonanza.model.core.DecodableReference parameters = 2
       [(bonanza.model.core.object_format) = {
         proto: {
+        package:
+          "bonanza.model.starlark" messages: {
+          name:
+            "Struct"
+          }
+        messages: {
         name:
-          "bonanza.model.starlark.Struct.Fields"
+          "Fields"
+        }
         };
       }];
 }
@@ -286,8 +300,11 @@ message BuildSettingOverride {
     bonanza.model.core.DecodableReference reference = 1
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.starlark.BuildSettingOverride"
+          package:
+            "bonanza.model.starlark" messages: {
+            name:
+              "BuildSettingOverride"
+            }
           };
         }];
 
@@ -320,8 +337,11 @@ message TargetVariant {
   bonanza.model.core.DecodableReference configuration_reference = 1
       [(bonanza.model.core.object_format) = {
         proto_list: {
-        name:
-          "bonanza.model.starlark.BuildSettingOverride"
+        package:
+          "bonanza.model.starlark" messages: {
+          name:
+            "BuildSettingOverride"
+          }
         };
       }];
 
@@ -649,8 +669,15 @@ message Dict {
       bonanza.model.core.DecodableReference reference = 1
           [(bonanza.model.core.object_format) = {
             proto_list: {
+            package:
+              "bonanza.model.starlark" messages: {
+              name:
+                "Dict"
+              }
+            messages: {
             name:
-              "bonanza.model.starlark.Dict.Entry"
+              "Entry"
+            }
             };
           }];
     }
@@ -921,8 +948,15 @@ message List {
       bonanza.model.core.DecodableReference reference = 1
           [(bonanza.model.core.object_format) = {
             proto_list: {
+            package:
+              "bonanza.model.starlark" messages: {
+              name:
+                "List"
+              }
+            messages: {
             name:
-              "bonanza.model.starlark.List.Element"
+              "Element"
+            }
             };
           }];
 
@@ -1051,8 +1085,15 @@ message MacroExpansionContext {
       bonanza.model.core.DecodableReference reference = 1
           [(bonanza.model.core.object_format) = {
             proto_list: {
+            package:
+              "bonanza.model.starlark" messages: {
+              name:
+                "MacroExpansionContext"
+              }
+            messages: {
             name:
-              "bonanza.model.starlark.MacroExpansionContext.Entry"
+              "Entry"
+            }
             };
           }];
 
@@ -1141,8 +1182,15 @@ message MacroInstance {
       bonanza.model.core.DecodableReference reference = 1
           [(bonanza.model.core.object_format) = {
             proto_list: {
+            package:
+              "bonanza.model.starlark" messages: {
+              name:
+                "MacroInstance"
+              }
+            messages: {
             name:
-              "bonanza.model.starlark.MacroInstance.Entry"
+              "Entry"
+            }
             };
           }];
     }
@@ -1213,8 +1261,19 @@ message PackageGroup {
       bonanza.model.core.DecodableReference overrides_external = 2
           [(bonanza.model.core.object_format) = {
             proto: {
+            package:
+              "bonanza.model.starlark" messages: {
+              name:
+                "PackageGroup"
+              }
+            messages: {
             name:
-              "bonanza.model.starlark.PackageGroup.Subpackages.Overrides"
+              "Subpackages"
+            }
+            messages: {
+            name:
+              "Overrides"
+            }
             };
           }];
 
@@ -1569,8 +1628,15 @@ message TestSuite {
       bonanza.model.core.DecodableReference reference = 1
           [(bonanza.model.core.object_format) = {
             proto_list: {
+            package:
+              "bonanza.model.starlark" messages: {
+              name:
+                "TestSuite"
+              }
+            messages: {
             name:
-              "bonanza.model.starlark.TestSuite.Test"
+              "Test"
+            }
             };
           }];
     }

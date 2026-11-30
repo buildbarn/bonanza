@@ -13,7 +13,7 @@ import (
 )
 
 const rawCacheFileDescriptor = "" +
-	"\x0e\xd8\r\f\x00\x10\x01\xc8\x01\xd4\x02\x9c\x03\xa2\x04\xf4\x05" +
+	"\x1e\xd8\rT\x0e\f\x00\x10\x01\xc8\x01\xd4\x02\x9c\x03\xa2\x04\xf4\x05" +
 	"\f\xbe\x00bonanza.model.evaluation.cache.ActionTagKeyData\x04.t" +
 	"\\@DHcommonTagKeyData\x01\x11\x04" +
 	"\x1cx|keyReferencesWithOverridesHash\x02\x0f" +
@@ -44,7 +44,7 @@ const rawCacheFileDescriptor = "" +
 	"\x06\x04\x10&" +
 	"\x04INVALID" +
 	"\f GRAPHLET\x01" +
-	"\f\x14VALUE\x02"
+	"\f\x14VALUE\x02bonanza.model.evaluation.cache"
 
 // CacheFileDescriptor contains the schema of bonanza.build/pkg/proto/model/evaluation/cache/cache.proto.
 var CacheFileDescriptor = reflection.NewFileDescriptor(rawCacheFileDescriptor, chunking.ChunkingFileDescriptor, core.CoreFileDescriptor, evaluation.EvaluationFileDescriptor, tag.TagFileDescriptor, wellknown.TimestampFileDescriptor)

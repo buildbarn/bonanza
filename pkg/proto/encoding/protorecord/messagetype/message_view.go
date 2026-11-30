@@ -15,52 +15,54 @@ type MessageView[TView any] interface {
 	Type() protorecord.Built[TypeView]
 }
 
-// NewInstanceType creates a Type describing an instance of a template,
-// given the full name of the template and the types of its type
-// arguments. If nested is not empty, the Type describes a message
-// nested in the instance, whose name relative to the template is
-// provided (e.g., "Parent"). It is used by the Type() methods of the
-// views generated for templates.
-func NewInstanceType(name string, arguments []protorecord.Built[TypeView], nested string) protorecord.Built[TypeView] {
-	b := (&TypeBuilder{}).
-		SetName(name).
-		SetArguments(arguments)
-	if nested != "" {
-		b.AddNested((&Type_SegmentBuilder{}).SetName(nested).Build())
-	}
-	return b.Build()
+// NewType creates a Type, given the name of the package declaring the
+// message, and the message preceded by the messages in which it is
+// nested. It is used by the Type() methods of generated views.
+func NewType(packageName string, messages ...protorecord.Built[Type_MessageView]) protorecord.Built[TypeView] {
+	return (&TypeBuilder{}).
+		SetPackage(packageName).
+		SetMessages(messages).
+		Build()
 }
 
-// String returns the canonical string form of a type, in which the
-// arguments of every segment are listed between angle brackets,
-// separated by commas, and segments are separated by dots, without any
-// whitespace (e.g., "bonanza.model.core.btree.Node<a.Value,a.Summary>.Parent").
+// NewMessage creates an element of the list of messages of a Type. If
+// the message is a template, the types of its type arguments need to
+// be provided.
+func NewMessage(name string, arguments ...protorecord.Built[TypeView]) protorecord.Built[Type_MessageView] {
+	return (&Type_MessageBuilder{}).
+		SetName(name).
+		SetArguments(arguments).
+		Build()
+}
+
+// String returns the canonical string form of a type, in which the type
+// arguments of messages are listed between angle brackets, separated by
+// commas, without any whitespace (e.g.,
+// "bonanza.model.core.btree.Node<a.Value,a.Summary>.Parent"). For messages
+// that aren't instances of templates, this is the full name of the
+// message.
 func (v TypeView) String() string {
 	var b strings.Builder
 	appendType(&b, v)
 	return b.String()
 }
 
-func appendArguments(b *strings.Builder, arguments protorecord.Repeated[TypeView]) {
-	if arguments.IsEmpty() {
-		return
-	}
-	b.WriteByte('<')
-	for i, argument := range arguments.All() {
-		if i > 0 {
-			b.WriteByte(',')
-		}
-		appendType(b, argument)
-	}
-	b.WriteByte('>')
-}
-
 func appendType(b *strings.Builder, v TypeView) {
-	b.WriteString(v.GetName())
-	appendArguments(b, v.GetArguments())
-	for segment := range v.GetNested().Values() {
-		b.WriteByte('.')
-		b.WriteString(segment.GetName())
-		appendArguments(b, segment.GetArguments())
+	b.WriteString(v.GetPackage())
+	for i, message := range v.GetMessages().All() {
+		if i > 0 || v.GetPackage() != "" {
+			b.WriteByte('.')
+		}
+		b.WriteString(message.GetName())
+		if arguments := message.GetArguments(); !arguments.IsEmpty() {
+			b.WriteByte('<')
+			for j, argument := range arguments.All() {
+				if j > 0 {
+					b.WriteByte(',')
+				}
+				appendType(b, argument)
+			}
+			b.WriteByte('>')
+		}
 	}
 }

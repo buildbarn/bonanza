@@ -28,7 +28,7 @@ func (ActionView) FromValidatedMessage(m protorecord.Message) ActionView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ActionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.executewithstorage.Action").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.executewithstorage").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Action").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.executewithstorage.Action,
@@ -156,7 +156,7 @@ func (EventView) FromValidatedMessage(m protorecord.Message) EventView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (EventView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.executewithstorage.Event").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.executewithstorage").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Event").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.executewithstorage.Event,
@@ -251,7 +251,7 @@ func (ResultView) FromValidatedMessage(m protorecord.Message) ResultView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ResultView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.executewithstorage.Result").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.executewithstorage").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Result").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.executewithstorage.Result,

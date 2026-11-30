@@ -135,7 +135,7 @@ func UnmarshalTopLevelAny[TReference any](registry *reflection.Registry, m TopLe
 	if format.WhichFormat() != model_format_pb.Format_Proto_case {
 		return TopLevelMessage[reflection.DynamicMessage, TReference]{}, status.Error(codes.InvalidArgument, "Format does not describe a single message")
 	}
-	unmarshaler, err := model_format.NewDynamicFromName(registry, format.GetProto().GetName())
+	unmarshaler, err := model_format.NewDynamicFromName(registry, format.GetProto().String())
 	if err != nil {
 		return TopLevelMessage[reflection.DynamicMessage, TReference]{}, err
 	}

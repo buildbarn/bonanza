@@ -25,7 +25,7 @@ func (AnnotationView) FromValidatedMessage(m protorecord.Message) AnnotationView
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (AnnotationView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.Annotation").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Annotation").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Annotation,
@@ -134,7 +134,7 @@ func (LinkView) FromValidatedMessage(m protorecord.Message) LinkView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (LinkView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.Link").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Link").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Link,
@@ -219,7 +219,7 @@ func (LinkSetView) FromValidatedMessage(m protorecord.Message) LinkSetView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (LinkSetView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.LinkSet").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("LinkSet").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.LinkSet,
@@ -302,7 +302,7 @@ func (ScalarsView) FromValidatedMessage(m protorecord.Message) ScalarsView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ScalarsView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.Scalars").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Scalars").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Scalars,
@@ -682,7 +682,7 @@ func (ExplicitPresenceView) FromValidatedMessage(m protorecord.Message) Explicit
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ExplicitPresenceView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.ExplicitPresence").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ExplicitPresence").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.ExplicitPresence,
@@ -928,7 +928,7 @@ func (RepeatedScalarsView) FromValidatedMessage(m protorecord.Message) RepeatedS
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (RepeatedScalarsView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.RepeatedScalars").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("RepeatedScalars").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.RepeatedScalars,
@@ -1312,7 +1312,7 @@ func (NestedView) FromValidatedMessage(m protorecord.Message) NestedView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (NestedView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.Nested").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Nested").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Nested,
@@ -1694,7 +1694,7 @@ func (Nested_CountsEntryView) FromValidatedMessage(m protorecord.Message) Nested
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Nested_CountsEntryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.Nested.CountsEntry").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Nested").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("CountsEntry").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Nested.CountsEntry,
@@ -1809,7 +1809,7 @@ func (Nested_NestedByIdEntryView) FromValidatedMessage(m protorecord.Message) Ne
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Nested_NestedByIdEntryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Nested").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("NestedByIdEntry").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry,
@@ -1921,7 +1921,7 @@ func (Nested_ColorsEntryView) FromValidatedMessage(m protorecord.Message) Nested
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Nested_ColorsEntryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Nested").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ColorsEntry").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry,

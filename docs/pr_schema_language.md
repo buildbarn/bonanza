@@ -256,7 +256,8 @@ Fields of literals are separated by whitespace or commas. Fields of
 type `bonanza.encoding.protorecord.messagetype.Type` may be assigned a type name
 instead of a message literal (e.g., `{ proto_list: List.Element }`).
 The name is resolved in the same way as the types of fields, and is
-converted to a `Type` message holding the full name of the type. Built-in
+converted to a `Type` message holding the package and the names of
+the messages making up the name of the type. Built-in
 options of `.proto` (e.g., `deprecated`, `debug_redact`) are not
 supported, as storage schemas don't use them.
 

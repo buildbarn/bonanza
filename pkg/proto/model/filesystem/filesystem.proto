@@ -68,8 +68,11 @@ message DirectoryEntry {
     bonanza.model.core.DecodableReference reference = 1
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.filesystem.DirectoryEntry"
+          package:
+            "bonanza.model.filesystem" messages: {
+            name:
+              "DirectoryEntry"
+            }
           };
         }];
 
@@ -159,8 +162,11 @@ message DirectoryReference {
   bonanza.model.core.DecodableReference reference = 1
       [(bonanza.model.core.object_format) = {
         proto_list: {
-        name:
-          "bonanza.model.filesystem.DirectoryEntry"
+        package:
+          "bonanza.model.filesystem" messages: {
+          name:
+            "DirectoryEntry"
+          }
         };
       }];
 
@@ -200,8 +206,11 @@ message FileContents {
     bonanza.model.core.DecodableReference reference = 1
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.filesystem.FileContents"
+          package:
+            "bonanza.model.filesystem" messages: {
+            name:
+              "FileContents"
+            }
           };
         }];
 

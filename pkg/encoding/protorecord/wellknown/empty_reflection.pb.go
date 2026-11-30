@@ -8,8 +8,8 @@ import (
 )
 
 const rawEmptyFileDescriptor = "" +
-	"\x04" +
-	"\x04google.protobuf.Empty"
+	"\x14X" +
+	"\x04google.protobuf.Emptygoogle.protobuf"
 
 // EmptyFileDescriptor contains the schema of google/protobuf/empty.proto.
 var EmptyFileDescriptor = reflection.NewFileDescriptor(rawEmptyFileDescriptor)

@@ -40,10 +40,10 @@ func (c *baseComputer[TReference, TMetadata]) getReferenceEqualIdentifierGenerat
 	return c.newReferenceEqualIdentifierGenerator(topLevelKey)
 }
 
-func (c *baseComputer[TReference, TMetadata]) getReferenceEqualIdentifierGeneratorForKey(typeName string, data []byte) (model_starlark.ReferenceEqualIdentifierGenerator, error) {
+func (c *baseComputer[TReference, TMetadata]) getReferenceEqualIdentifierGeneratorForKey(keyType protorecord.Built[messagetype_pb.TypeView], data []byte) (model_starlark.ReferenceEqualIdentifierGenerator, error) {
 	return c.newReferenceEqualIdentifierGenerator(model_core.NewSimpleTopLevelMessage[object.LocalReference](
 		protorecord.ToView((&model_core_pb.TopLevelAnyBuilder{}).
-			SetFormat((&model_format_pb.FormatBuilder{}).SetProto((&messagetype_pb.TypeBuilder{}).SetName(typeName).Build()).Build()).
+			SetFormat((&model_format_pb.FormatBuilder{}).SetProto(keyType).Build()).
 			SetValue(data).
 			Build()),
 	))
@@ -126,7 +126,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileValue(ctx co
 		return PatchedCompiledBzlFileValue[TMetadata]{}, err
 	}
 
-	identifierGenerator, err := c.getReferenceEqualIdentifierGeneratorForKey(string(keyMessageNameCompiledBzlFile), key.Raw())
+	identifierGenerator, err := c.getReferenceEqualIdentifierGeneratorForKey(keyMessageTypeCompiledBzlFile, key.Raw())
 	if err != nil {
 		return PatchedCompiledBzlFileValue[TMetadata]{}, err
 	}

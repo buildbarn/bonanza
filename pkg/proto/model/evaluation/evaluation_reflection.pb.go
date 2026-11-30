@@ -11,7 +11,7 @@ import (
 )
 
 const rawEvaluationFileDescriptor = "" +
-	"\x0e\xc8\x1b\x1a\x00t\x00\x0e\x01\x88\x01\x8c\x02F\x03\xdc\x04b\x05\xb2\x06P\a\xd6\b\xa0\n\xcc\v\x06\r" +
+	"\x1e\xdc\x1b \x1c\x1a\x00t\x00\x0e\x01\x88\x01\x8e\x02H\x03\xe0\x04f\x05\xb8\x06V\a\xde\b\xa8\n\xd4\v\x10\r" +
 	"\f\xacbonanza.model.evaluation.MessageDescription" +
 	"\x1c $template\x01\x0e" +
 	"\f\xa2\x00bonanza.model.evaluation.ProgressCounter\x04\x18," +
@@ -23,32 +23,32 @@ const rawEvaluationFileDescriptor = "" +
 	"\x9c\x01\x18\x1c parent\x02\x11\x03" +
 	"\f\x90\x00bonanza.model.evaluation.Keys.Parent" +
 	"\xdc\x03$\x00(\x00,\x000\x004\x00reference\x01\x11\x02\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10\x04bonanza.model.evaluation.Ke" +
-	"ys" +
+	"\f\x80\x00bonanza.model.core.object_format\x10\f`bonanza.model.evaluation\x04K" +
+	"eys" +
 	"\f\x8e\x00bonanza.model.evaluation.Evaluation\x02\x1e" +
 	"\xdc\x01\x14\x18\x1c value\x01\x11\x02\x06" +
 	"\xbc\x01ptx|directVariableDependencyKeys\x02\x11\x01\x02" +
-	"\f\x86\x00bonanza.model.evaluation.Graphlet\x04\x000\x00\x04\x01" +
+	"\f\x86\x00bonanza.model.evaluation.Graphlet\x04\x000\x00\x06\x01" +
 	"\x9c\x01@DHevaluationInline\x01\x11\x04" +
 	"\xdc\x03H\x00L\x00P\x00T\x00X\x00evaluationExternal\x02\x11\x02\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\b\x04bonanza.model.evaluation.Ev" +
-	"aluation" +
+	"\f\x80\x00bonanza.model.core.object_format\b\f`bonanza.model.evaluation\x04E" +
+	"valuation" +
 	"\xbc\x01TX\\`dependencyEvaluations\x03\x11\x01\x06" +
 	"\f\x92\x00bonanza.model.evaluation.Evaluations\x02\x18" +
 	"\x9c\x01\x10\x14\x18leaf\x01\x11\b" +
 	"\x9c\x01\x18\x1c parent\x02\x11\a" +
-	"\f\xae\x00bonanza.model.evaluation.Evaluations.Parent\x02\xc4" +
+	"\f\xae\x00bonanza.model.evaluation.Evaluations.Parent\x02\xc6" +
 	"\xdc\x03$\x00(\x00,\x000\x004\x00reference\x01\x11\x02\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10\x04bonanza.model.evaluation.Ev" +
-	"aluations" +
+	"\f\x80\x00bonanza.model.core.object_format\x10\f`bonanza.model.evaluation\x04E" +
+	"valuations" +
 	"\x1cDHfirstKeyReference\x02\x0f" +
 	"\f\xa6\x00bonanza.model.evaluation.Evaluations.Leaf\x02\"" +
 	"\x1c04keyReference\x01\x0f" +
 	"\x9c\x01 $(graphlet\x02\x11\x05" +
-	"\f~\x00bonanza.model.evaluation.Action\x04\x00\xd6\x00\x04\x01" +
+	"\f~\x00bonanza.model.evaluation.Action\x04\x00\xd8\x00\x06\x01" +
 	"\xdc\x03H\x00L\x00P\x00T\x00X\x00overridesReference\x01\x11\x02\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10\x04bonanza.model.evaluation.Ev" +
-	"aluations" +
+	"\f\x80\x00bonanza.model.core.object_format\x10\f`bonanza.model.evaluation\x04E" +
+	"valuations" +
 	"\xbc\x0148<@requestedKeys\x02\x11\x01\x02" +
 	"\\HLPchunkingParameters\x03\x11\x01" +
 	"\f\x86\x00bonanza.model.evaluation.Progress\f\x00*\x00\\\x00\x98\x00\xdc\x00\n\x018\x01" +
@@ -68,14 +68,14 @@ const rawEvaluationFileDescriptor = "" +
 	"\f~\x00bonanza.model.evaluation.Result\x02\x1e" +
 	"\x9c\x01\x1c $failure\x01\x11\r" +
 	"\xdc\x03D\x00H\x00L\x00P\x00T\x00outcomesReference\x02\x11\x02\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10\x04bonanza.model.evaluation.Ev" +
-	"aluations" +
+	"\f\x80\x00bonanza.model.core.object_format\x10\f`bonanza.model.evaluation\x04E" +
+	"valuations" +
 	"\f\x9e\x00bonanza.model.evaluation.Result.Failure\x024" +
 	"\xfc\x018<@DHstackTraceKeys\x01\x11\x01\x02\x05" +
 	"\\\x18\x1c status\x02\x11\x04" +
 	"\x06\x02\f" +
 	"\x04ITEMS" +
-	"\f\x14BYTES\x01"
+	"\f\x14BYTES\x01bonanza.model.evaluation"
 
 // EvaluationFileDescriptor contains the schema of bonanza.build/pkg/proto/model/evaluation/evaluation.proto.
 var EvaluationFileDescriptor = reflection.NewFileDescriptor(rawEvaluationFileDescriptor, chunking.ChunkingFileDescriptor, core.CoreFileDescriptor, wellknown.TimestampFileDescriptor, wellknown.StatusFileDescriptor)

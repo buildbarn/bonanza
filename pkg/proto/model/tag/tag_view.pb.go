@@ -26,7 +26,7 @@ func (CommonKeyDataView) FromValidatedMessage(m protorecord.Message) CommonKeyDa
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (CommonKeyDataView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.tag.CommonKeyData").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.tag").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("CommonKeyData").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.tag.CommonKeyData,

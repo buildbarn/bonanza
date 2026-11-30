@@ -91,7 +91,7 @@ func TestRoundTrip(t *testing.T) {
 			loopbackClient{
 				executor: remoteworker.NewProtoExecutor(executewithstorage.NewExecutor(executor)),
 			},
-			model_format.TypeName((model_executewithstorage_pb.ActionView{}).Type()),
+			(model_executewithstorage_pb.ActionView{}).Type(),
 		),
 	)
 
@@ -110,7 +110,7 @@ func TestRoundTrip(t *testing.T) {
 			Action: executewithstorage.Action[object.LocalReference]{
 				Reference: &actionReference,
 				Encoders:  encoders,
-				Format:    model_format.NewProtoFormat("foo.Action"),
+				Format:    model_format.NewProtoFormat(model_format.NewType("foo", "Action")),
 			},
 		},
 		nil,
@@ -124,7 +124,7 @@ func TestRoundTrip(t *testing.T) {
 
 	require.Equal(t, namespace, executor.action.Namespace)
 	require.Equal(t, &actionReference, executor.action.Reference)
-	require.Equal(t, model_format.NewProtoFormat("foo.Action"), executor.action.Format)
+	require.Equal(t, model_format.NewProtoFormat(model_format.NewType("foo", "Action")), executor.action.Format)
 	require.Equal(t, 1, executor.action.Encoders.Len())
 	require.Equal(t, encoders.At(0).Raw(), executor.action.Encoders.At(0).Raw())
 	require.Equal(t, []*model_core.Decodable[object.LocalReference]{&executor.eventReference}, eventReferences)
@@ -135,7 +135,7 @@ func TestMisroutedAction(t *testing.T) {
 	// Workers should reject actions of a type that they don't
 	// support.
 	executor := remoteworker.NewProtoExecutor(executewithstorage.NewExecutor(&fakeExecutor{}))
-	action := model_core.PackAny(model_format.NewType("foo.OtherAction"), &model_executewithstorage_pb.ActionBuilder{})
+	action := model_core.PackAny(model_format.NewType("foo", "OtherAction"), &model_executewithstorage_pb.ActionBuilder{})
 	_, _, _, err := executor.Execute(context.Background(), action.Raw(), time.Minute, make(chan []byte))
 	testutil.RequireEqualStatus(t, status.Error(codes.InvalidArgument, "Action is of type \"foo.OtherAction\", while \"bonanza.model.executewithstorage.Action\" was expected"), err)
 }

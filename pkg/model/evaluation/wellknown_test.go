@@ -2,14 +2,17 @@ package evaluation_test
 
 import (
 	"fmt"
+	"strings"
 
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	model_format "bonanza.build/pkg/model/format"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
@@ -72,14 +75,22 @@ func unmarshalTestMessage(b []byte, m proto.Message) error {
 
 // newTestKey creates an evaluation key from a regular message.
 func newTestKey(m proto.Message) protorecord.Built[model_core_pb.TopLevelAnyView] {
-	return model_core.NewTopLevelAny(model_format.NewType(string(m.ProtoReflect().Descriptor().FullName())), toTestBuilder(m))
+	return model_core.NewTopLevelAny(protoMessageType(m.ProtoReflect().Descriptor()), toTestBuilder(m))
 }
 
 // marshalTestTopLevelAny wraps a regular message used by the tests in a
 // model_core_pb.TopLevelAny.
 func marshalTestTopLevelAny[TMessage proto.Message, TReference any](m model_core.TopLevelMessage[TMessage, TReference]) (model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference], error) {
 	return model_core.NewTopLevelMessage(
-		model_core.PackAny(model_format.NewType(string(m.Message.ProtoReflect().Descriptor().FullName())), toTestBuilder(m.Message)),
+		model_core.PackAny(protoMessageType(m.Message.ProtoReflect().Descriptor()), toTestBuilder(m.Message)),
 		m.OutgoingReferences,
 	), nil
+}
+
+// protoMessageType returns the type of the messages described by a
+// descriptor of a regular message.
+func protoMessageType(descriptor protoreflect.MessageDescriptor) protorecord.Built[messagetype_pb.TypeView] {
+	packageName := string(descriptor.ParentFile().Package())
+	relativeName := strings.TrimPrefix(string(descriptor.FullName()), packageName+".")
+	return model_format.NewType(packageName, strings.Split(relativeName, ".")...)
 }

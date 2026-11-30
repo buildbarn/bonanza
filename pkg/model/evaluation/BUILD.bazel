@@ -77,6 +77,7 @@ go_test(
         "//pkg/model/encoding",
         "//pkg/model/format",
         "//pkg/model/parser",
+        "//pkg/proto/encoding/protorecord/messagetype",
         "//pkg/proto/model/analysis",
         "//pkg/proto/model/core",
         "//pkg/proto/model/evaluation",

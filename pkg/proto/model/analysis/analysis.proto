@@ -39,8 +39,11 @@ message ExecuteRequest {
   bonanza.model.core.DecodableReference action_reference = 2
       [(bonanza.model.core.object_format) = {
         proto: {
-        name:
-          "bonanza.model.command.Action"
+        package:
+          "bonanza.model.command" messages: {
+          name:
+            "Action"
+          }
         };
       }];
 
@@ -77,8 +80,11 @@ message ActionResult {
     bonanza.model.core.DecodableReference outputs_reference = 2
         [(bonanza.model.core.object_format) = {
           proto: {
-          name:
-            "bonanza.model.command.Outputs"
+          package:
+            "bonanza.model.command" messages: {
+            name:
+              "Outputs"
+            }
           };
         }];
   }
@@ -376,8 +382,11 @@ message CompatibleToolchainsForType {
     bonanza.model.core.DecodableReference configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.starlark.BuildSettingOverride"
+          package:
+            "bonanza.model.starlark" messages: {
+            name:
+              "BuildSettingOverride"
+            }
           };
         }];
   }
@@ -427,8 +436,11 @@ message Args {
     bonanza.model.core.DecodableReference reference = 1
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.analysis.Args"
+          package:
+            "bonanza.model.analysis" messages: {
+            name:
+              "Args"
+            }
           };
         }];
   }
@@ -441,8 +453,19 @@ message Args {
         bonanza.model.core.DecodableReference reference = 1
             [(bonanza.model.core.object_format) = {
               proto_list: {
+              package:
+                "bonanza.model.analysis" messages: {
+                name:
+                  "Args"
+                }
+              messages: {
               name:
-                "bonanza.model.analysis.Args.Leaf.Add"
+                "Leaf"
+              }
+              messages: {
+              name:
+                "Add"
+              }
               };
             }];
       }
@@ -593,8 +616,11 @@ message FilesToRunProvider {
     bonanza.model.core.DecodableReference reference = 1
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.analysis.FilesToRunProvider"
+          package:
+            "bonanza.model.analysis" messages: {
+            name:
+              "FilesToRunProvider"
+            }
           };
         }];
   }
@@ -942,8 +968,19 @@ message ConfiguredTarget {
         bonanza.model.core.DecodableReference reference = 1
             [(bonanza.model.core.object_format) = {
               proto_list: {
+              package:
+                "bonanza.model.analysis" messages: {
+                name:
+                  "ConfiguredTarget"
+                }
+              messages: {
               name:
-                "bonanza.model.analysis.ConfiguredTarget.Value.Output"
+                "Value"
+              }
+              messages: {
+              name:
+                "Output"
+              }
               };
             }];
 
@@ -984,8 +1021,19 @@ message ConfiguredTarget {
         bonanza.model.core.DecodableReference reference = 1
             [(bonanza.model.core.object_format) = {
               proto_list: {
+              package:
+                "bonanza.model.analysis" messages: {
+                name:
+                  "ConfiguredTarget"
+                }
+              messages: {
               name:
-                "bonanza.model.analysis.ConfiguredTarget.Value.Action"
+                "Value"
+              }
+              messages: {
+              name:
+                "Action"
+              }
               };
             }];
 
@@ -1038,8 +1086,11 @@ message ConfiguredLabelAttr {
     bonanza.model.core.DecodableReference output_configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.starlark.BuildSettingOverride"
+          package:
+            "bonanza.model.starlark" messages: {
+            name:
+              "BuildSettingOverride"
+            }
           };
         }];
 
@@ -1131,8 +1182,11 @@ message ConfiguredRule {
     bonanza.model.core.DecodableReference configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.starlark.BuildSettingOverride"
+          package:
+            "bonanza.model.starlark" messages: {
+            name:
+              "BuildSettingOverride"
+            }
           };
         }];
   }
@@ -1185,8 +1239,11 @@ message ConfiguredRuleUsage {
     bonanza.model.core.DecodableReference configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.starlark.BuildSettingOverride"
+          package:
+            "bonanza.model.starlark" messages: {
+            name:
+              "BuildSettingOverride"
+            }
           };
         }];
 
@@ -1251,8 +1308,11 @@ message ConfiguredAspect {
     bonanza.model.core.DecodableReference configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.starlark.BuildSettingOverride"
+          package:
+            "bonanza.model.starlark" messages: {
+            name:
+              "BuildSettingOverride"
+            }
           };
         }];
   }
@@ -1289,8 +1349,11 @@ message RuleUsageIncomingEdgeTransition {
     bonanza.model.core.DecodableReference configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.starlark.BuildSettingOverride"
+          package:
+            "bonanza.model.starlark" messages: {
+            name:
+              "BuildSettingOverride"
+            }
           };
         }];
 
@@ -1308,8 +1371,11 @@ message RuleUsageIncomingEdgeTransition {
       bonanza.model.core.DecodableReference output_configuration_reference = 1
           [(bonanza.model.core.object_format) = {
             proto_list: {
-            name:
-              "bonanza.model.starlark.BuildSettingOverride"
+            package:
+              "bonanza.model.starlark" messages: {
+              name:
+                "BuildSettingOverride"
+              }
             };
           }];
 
@@ -1354,8 +1420,11 @@ message TargetIncomingEdgeTransition {
     bonanza.model.core.DecodableReference configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.starlark.BuildSettingOverride"
+          package:
+            "bonanza.model.starlark" messages: {
+            name:
+              "BuildSettingOverride"
+            }
           };
         }];
   }
@@ -1366,8 +1435,11 @@ message TargetIncomingEdgeTransition {
     bonanza.model.core.DecodableReference output_configuration_reference = 1
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.starlark.BuildSettingOverride"
+          package:
+            "bonanza.model.starlark" messages: {
+            name:
+              "BuildSettingOverride"
+            }
           };
         }];
   }
@@ -1450,8 +1522,11 @@ message ExecTransition {
     bonanza.model.core.DecodableReference input_configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.starlark.BuildSettingOverride"
+          package:
+            "bonanza.model.starlark" messages: {
+            name:
+              "BuildSettingOverride"
+            }
           };
         }];
   }
@@ -1462,8 +1537,11 @@ message ExecTransition {
     bonanza.model.core.DecodableReference output_configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.starlark.BuildSettingOverride"
+          package:
+            "bonanza.model.starlark" messages: {
+            name:
+              "BuildSettingOverride"
+            }
           };
         }];
   }
@@ -1580,8 +1658,15 @@ message FilesRoot {
     bonanza.model.core.DecodableReference list_reference = 1
         [(bonanza.model.core.object_format) = {
           proto_list: {
+          package:
+            "bonanza.model.starlark" messages: {
+            name:
+              "List"
+            }
+          messages: {
           name:
-            "bonanza.model.starlark.List.Element"
+            "Element"
+          }
           };
         }];
 
@@ -1863,8 +1948,19 @@ message ModuleExtensionRepoMapping {
         bonanza.model.core.DecodableReference reference = 1
             [(bonanza.model.core.object_format) = {
               proto_list: {
+              package:
+                "bonanza.model.analysis" messages: {
+                name:
+                  "ModuleExtensionRepoMapping"
+                }
+              messages: {
               name:
-                "bonanza.model.analysis.ModuleExtensionRepoMapping.Value.Mapping"
+                "Value"
+              }
+              messages: {
+              name:
+                "Mapping"
+              }
               };
             }];
 
@@ -1946,8 +2042,19 @@ message ModuleExtensionRepos {
         bonanza.model.core.DecodableReference reference = 1
             [(bonanza.model.core.object_format) = {
               proto_list: {
+              package:
+                "bonanza.model.analysis" messages: {
+                name:
+                  "ModuleExtensionRepos"
+                }
+              messages: {
               name:
-                "bonanza.model.analysis.ModuleExtensionRepos.Value.Repo"
+                "Value"
+              }
+              messages: {
+              name:
+                "Repo"
+              }
               };
             }];
 
@@ -2237,8 +2344,19 @@ message Package {
         bonanza.model.core.DecodableReference reference = 1
             [(bonanza.model.core.object_format) = {
               proto_list: {
+              package:
+                "bonanza.model.analysis" messages: {
+                name:
+                  "Package"
+                }
+              messages: {
               name:
-                "bonanza.model.analysis.Package.Value.Target"
+                "Value"
+              }
+              messages: {
+              name:
+                "Target"
+              }
               };
             }];
 
@@ -2485,8 +2603,11 @@ message QueryTarget {
     bonanza.model.core.DecodableReference reference = 1
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.analysis.QueryTarget"
+          package:
+            "bonanza.model.analysis" messages: {
+            name:
+              "QueryTarget"
+            }
           };
         }];
   }
@@ -2518,8 +2639,11 @@ message QueryTargets {
     bonanza.model.core.DecodableReference target_labels_reference = 1
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.analysis.TargetLabel"
+          package:
+            "bonanza.model.analysis" messages: {
+            name:
+              "TargetLabel"
+            }
           };
         }];
 
@@ -2565,8 +2689,11 @@ message RawActionResult {
     bonanza.model.core.DecodableReference result_reference = 2
         [(bonanza.model.core.object_format) = {
           proto: {
-          name:
-            "bonanza.model.command.Result"
+          package:
+            "bonanza.model.command" messages: {
+            name:
+              "Result"
+            }
           };
         }];
   }
@@ -2872,8 +2999,11 @@ message ResolvedToolchains {
     bonanza.model.core.DecodableReference configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.starlark.BuildSettingOverride"
+          package:
+            "bonanza.model.starlark" messages: {
+            name:
+              "BuildSettingOverride"
+            }
           };
         }];
 
@@ -2984,8 +3114,11 @@ message Select {
     bonanza.model.core.DecodableReference configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.starlark.BuildSettingOverride"
+          package:
+            "bonanza.model.starlark" messages: {
+            name:
+              "BuildSettingOverride"
+            }
           };
         }];
 
@@ -3054,8 +3187,11 @@ message SuccessfulActionResult {
     bonanza.model.core.DecodableReference outputs_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.command.Outputs"
+          package:
+            "bonanza.model.command" messages: {
+            name:
+              "Outputs"
+            }
           };
         }];
   }
@@ -3118,8 +3254,11 @@ message TargetActionCommand {
     bonanza.model.core.DecodableReference command_reference = 1
         [(bonanza.model.core.object_format) = {
           proto: {
-          name:
-            "bonanza.model.command.Command"
+          package:
+            "bonanza.model.command" messages: {
+            name:
+              "Command"
+            }
           };
         }];
   }
@@ -3217,8 +3356,11 @@ message TargetLabel {
     bonanza.model.core.DecodableReference reference = 1
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.analysis.TargetLabel"
+          package:
+            "bonanza.model.analysis" messages: {
+            name:
+              "TargetLabel"
+            }
           };
         }];
 
@@ -3410,8 +3552,11 @@ message UserDefinedTransition {
     bonanza.model.core.DecodableReference input_configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.starlark.BuildSettingOverride"
+          package:
+            "bonanza.model.starlark" messages: {
+            name:
+              "BuildSettingOverride"
+            }
           };
         }];
   }
@@ -3426,8 +3571,11 @@ message UserDefinedTransition {
         bonanza.model.core.DecodableReference output_configuration_reference = 2
             [(bonanza.model.core.object_format) = {
               proto_list: {
-              name:
-                "bonanza.model.starlark.BuildSettingOverride"
+              package:
+                "bonanza.model.starlark" messages: {
+                name:
+                  "BuildSettingOverride"
+                }
               };
             }];
       }
@@ -3479,8 +3627,11 @@ message VisibleTarget {
     bonanza.model.core.DecodableReference configuration_reference = 4
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.starlark.BuildSettingOverride"
+          package:
+            "bonanza.model.starlark" messages: {
+            name:
+              "BuildSettingOverride"
+            }
           };
         }];
 

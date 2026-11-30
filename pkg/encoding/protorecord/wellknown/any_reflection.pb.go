@@ -8,10 +8,10 @@ import (
 )
 
 const rawAnyFileDescriptor = "" +
-	"\x04" +
+	"\x14\xb4" +
 	"\fNgoogle.protobuf.Any\x02\x18" +
 	"\x1c\x1c typeUrl\x01\x0e" +
-	"\x1c\x14\x18value\x02\x0f"
+	"\x1c\x14\x18value\x02\x0fgoogle.protobuf"
 
 // AnyFileDescriptor contains the schema of google/protobuf/any.proto.
 var AnyFileDescriptor = reflection.NewFileDescriptor(rawAnyFileDescriptor)

@@ -88,6 +88,11 @@ func (f *FileDescriptor) Validate() error {
 	return err
 }
 
+// Package returns the name of the package declared by the file.
+func (f *FileDescriptor) Package() string {
+	return f.record.GetPackage()
+}
+
 // Dependencies returns the files whose messages and enums are used by
 // this file.
 func (f *FileDescriptor) Dependencies() []*FileDescriptor {
@@ -154,6 +159,11 @@ func (m MessageDescriptor) IsValid() bool { return m.file != nil }
 // of maps, the empty string is returned.
 func (m MessageDescriptor) FullName() string {
 	return m.record().GetFullName()
+}
+
+// Package returns the name of the package declaring the message.
+func (m MessageDescriptor) Package() string {
+	return m.file.Package()
 }
 
 // Name returns the name of the message, without the names of its

@@ -60,33 +60,26 @@ func TypeName(t protorecord.Built[messagetype_pb.TypeView]) string {
 }
 
 // NewType creates a bonanza.encoding.protorecord.messagetype.Type
-// message describing a message type with a given full name.
-func NewType(name string) protorecord.Built[messagetype_pb.TypeView] {
-	return (&messagetype_pb.TypeBuilder{}).SetName(name).Build()
+// message describing a message that is not an instance of a template,
+// given the name of its package, and the name of the message preceded
+// by the names of the messages in which it is nested.
+func NewType(packageName string, messageNames ...string) protorecord.Built[messagetype_pb.TypeView] {
+	messages := make([]protorecord.Built[messagetype_pb.Type_MessageView], 0, len(messageNames))
+	for _, name := range messageNames {
+		messages = append(messages, messagetype_pb.NewMessage(name))
+	}
+	return messagetype_pb.NewType(packageName, messages...)
 }
 
-// NewProtoFormat returns a Format for payloads containing a single message
-// having a given full name.
-func NewProtoFormat(messageName string) Format {
-	return NewProtoFormatOfType(NewType(messageName))
-}
-
-// NewProtoFormatOfType returns a Format for payloads containing a single
-// message of a given type, which may be an instance of a template.
-func NewProtoFormatOfType(messageType protorecord.Built[messagetype_pb.TypeView]) Format {
+// NewProtoFormat returns a Format for payloads containing a single
+// message of a given type.
+func NewProtoFormat(messageType protorecord.Built[messagetype_pb.TypeView]) Format {
 	return newFormat((&model_format_pb.FormatBuilder{}).SetProto(messageType))
 }
 
 // NewProtoListFormat returns a Format for payloads containing a list of
-// messages having a given full name.
-func NewProtoListFormat(messageName string) Format {
-	return NewProtoListFormatOfType(NewType(messageName))
-}
-
-// NewProtoListFormatOfType returns a Format for payloads containing a
-// list of messages of a given type, which may be an instance of a
-// template.
-func NewProtoListFormatOfType(messageType protorecord.Built[messagetype_pb.TypeView]) Format {
+// messages of a given type.
+func NewProtoListFormat(messageType protorecord.Built[messagetype_pb.TypeView]) Format {
 	return newFormat((&model_format_pb.FormatBuilder{}).SetProtoList(messageType))
 }
 

@@ -8,10 +8,10 @@ import (
 )
 
 const rawChunkingFileDescriptor = "" +
-	"\x04" +
+	"\x14@\x01" +
 	"\f\x86\x00bonanza.model.chunking.Parameters\x02*" +
 	"\x1c@DminimumSizeBytes\x01\x06" +
-	"\x1c@DhorizonSizeBytes\x02\x06"
+	"\x1c@DhorizonSizeBytes\x02\x06bonanza.model.chunking"
 
 // ChunkingFileDescriptor contains the schema of bonanza.build/pkg/proto/model/chunking/chunking.proto.
 var ChunkingFileDescriptor = reflection.NewFileDescriptor(rawChunkingFileDescriptor)

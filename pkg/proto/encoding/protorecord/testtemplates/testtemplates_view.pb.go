@@ -28,7 +28,7 @@ func (PairView[TFirst, TSecond]) FromValidatedMessage(m protorecord.Message) Pai
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (PairView[TFirst, TSecond]) Type() protorecord.Built[messagetype.TypeView] {
-	return messagetype.NewInstanceType("bonanza.encoding.protorecord.testtemplates.Pair", []protorecord.Built[messagetype.TypeView]{(*new(TFirst)).Type(), (*new(TSecond)).Type()}, "")
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testtemplates").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Pair").AddArguments((*new(TFirst)).Type()).AddArguments((*new(TSecond)).Type()).Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Pair,
@@ -135,7 +135,7 @@ func (TreeView[TLeaf, TSummary]) FromValidatedMessage(m protorecord.Message) Tre
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TreeView[TLeaf, TSummary]) Type() protorecord.Built[messagetype.TypeView] {
-	return messagetype.NewInstanceType("bonanza.encoding.protorecord.testtemplates.Tree", []protorecord.Built[messagetype.TypeView]{(*new(TLeaf)).Type(), (*new(TSummary)).Type()}, "")
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testtemplates").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Tree").AddArguments((*new(TLeaf)).Type()).AddArguments((*new(TSummary)).Type()).Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree,
@@ -324,7 +324,7 @@ func (Tree_ParentView[TLeaf, TSummary]) FromValidatedMessage(m protorecord.Messa
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Tree_ParentView[TLeaf, TSummary]) Type() protorecord.Built[messagetype.TypeView] {
-	return messagetype.NewInstanceType("bonanza.encoding.protorecord.testtemplates.Tree", []protorecord.Built[messagetype.TypeView]{(*new(TLeaf)).Type(), (*new(TSummary)).Type()}, "Parent")
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testtemplates").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Tree").AddArguments((*new(TLeaf)).Type()).AddArguments((*new(TSummary)).Type()).Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parent").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree.Parent,
@@ -440,7 +440,7 @@ func (Tree_LeavesByNameEntryView[TLeaf, TSummary]) FromValidatedMessage(m protor
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Tree_LeavesByNameEntryView[TLeaf, TSummary]) Type() protorecord.Built[messagetype.TypeView] {
-	return messagetype.NewInstanceType("bonanza.encoding.protorecord.testtemplates.Tree", []protorecord.Built[messagetype.TypeView]{(*new(TLeaf)).Type(), (*new(TSummary)).Type()}, "LeavesByNameEntry")
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testtemplates").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Tree").AddArguments((*new(TLeaf)).Type()).AddArguments((*new(TSummary)).Type()).Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("LeavesByNameEntry").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree.LeavesByNameEntry,
@@ -554,7 +554,7 @@ func (Tree_CountsEntryView[TLeaf, TSummary]) FromValidatedMessage(m protorecord.
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Tree_CountsEntryView[TLeaf, TSummary]) Type() protorecord.Built[messagetype.TypeView] {
-	return messagetype.NewInstanceType("bonanza.encoding.protorecord.testtemplates.Tree", []protorecord.Built[messagetype.TypeView]{(*new(TLeaf)).Type(), (*new(TSummary)).Type()}, "CountsEntry")
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testtemplates").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Tree").AddArguments((*new(TLeaf)).Type()).AddArguments((*new(TSummary)).Type()).Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("CountsEntry").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree.CountsEntry,
@@ -669,7 +669,7 @@ func (ContainerView) FromValidatedMessage(m protorecord.Message) ContainerView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ContainerView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testtemplates.Container").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testtemplates").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Container").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Container,

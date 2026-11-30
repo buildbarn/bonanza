@@ -303,7 +303,7 @@ func (CompiledProgramView) FromValidatedMessage(m protorecord.Message) CompiledP
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (CompiledProgramView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.CompiledProgram").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("CompiledProgram").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.CompiledProgram,
@@ -424,7 +424,7 @@ func (CompiledProgram_FunctionEntryView) FromValidatedMessage(m protorecord.Mess
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (CompiledProgram_FunctionEntryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.CompiledProgram.FunctionEntry").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("CompiledProgram").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FunctionEntry").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.CompiledProgram.FunctionEntry,
@@ -559,7 +559,7 @@ func (CompiledProgram_FunctionEntry_LeafView) FromValidatedMessage(m protorecord
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (CompiledProgram_FunctionEntry_LeafView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.CompiledProgram.FunctionEntry.Leaf").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("CompiledProgram").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FunctionEntry").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Leaf").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.CompiledProgram.FunctionEntry.Leaf,
@@ -665,7 +665,7 @@ func (CompiledProgram_FunctionEntry_ParentView) FromValidatedMessage(m protoreco
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (CompiledProgram_FunctionEntry_ParentView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.CompiledProgram.FunctionEntry.Parent").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("CompiledProgram").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FunctionEntry").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parent").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.CompiledProgram.FunctionEntry.Parent,
@@ -788,7 +788,7 @@ func (ValueView) FromValidatedMessage(m protorecord.Message) ValueView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Value").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Value").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Value,
@@ -1316,7 +1316,7 @@ func (AliasView) FromValidatedMessage(m protorecord.Message) AliasView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (AliasView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Alias").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Alias").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Alias,
@@ -1422,7 +1422,7 @@ func (AspectView) FromValidatedMessage(m protorecord.Message) AspectView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (AspectView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Aspect").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Aspect").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Aspect,
@@ -1561,7 +1561,7 @@ func (Aspect_PropagationEdgesView) FromValidatedMessage(m protorecord.Message) A
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Aspect_PropagationEdgesView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Aspect.PropagationEdges").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Aspect").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PropagationEdges").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Aspect.PropagationEdges,
@@ -1710,7 +1710,7 @@ func (Aspect_PropagationEdges_FixedView) FromValidatedMessage(m protorecord.Mess
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Aspect_PropagationEdges_FixedView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Aspect.PropagationEdges.Fixed").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Aspect").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PropagationEdges").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Fixed").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Aspect.PropagationEdges.Fixed,
@@ -1804,7 +1804,7 @@ func (Aspect_DefinitionView) FromValidatedMessage(m protorecord.Message) Aspect_
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Aspect_DefinitionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Aspect.Definition").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Aspect").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Definition").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Aspect.Definition,
@@ -2035,7 +2035,7 @@ func (AppliedAspectView) FromValidatedMessage(m protorecord.Message) AppliedAspe
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (AppliedAspectView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.AppliedAspect").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("AppliedAspect").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.AppliedAspect,
@@ -2148,7 +2148,7 @@ func (BuildSettingOverrideView) FromValidatedMessage(m protorecord.Message) Buil
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (BuildSettingOverrideView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.BuildSettingOverride").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("BuildSettingOverride").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.BuildSettingOverride,
@@ -2283,7 +2283,7 @@ func (BuildSettingOverride_LeafView) FromValidatedMessage(m protorecord.Message)
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (BuildSettingOverride_LeafView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.BuildSettingOverride.Leaf").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("BuildSettingOverride").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Leaf").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.BuildSettingOverride.Leaf,
@@ -2396,7 +2396,7 @@ func (BuildSettingOverride_ParentView) FromValidatedMessage(m protorecord.Messag
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (BuildSettingOverride_ParentView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.BuildSettingOverride.Parent").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("BuildSettingOverride").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parent").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.BuildSettingOverride.Parent,
@@ -2509,7 +2509,7 @@ func (TargetVariantView) FromValidatedMessage(m protorecord.Message) TargetVaria
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TargetVariantView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.TargetVariant").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("TargetVariant").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.TargetVariant,
@@ -2615,7 +2615,7 @@ func (AttrView) FromValidatedMessage(m protorecord.Message) AttrView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (AttrView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Attr").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Attr").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Attr,
@@ -2932,7 +2932,7 @@ func (Attr_AllowFilesView) FromValidatedMessage(m protorecord.Message) Attr_Allo
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Attr_AllowFilesView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Attr.AllowFiles").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Attr").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("AllowFiles").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Attr.AllowFiles,
@@ -3030,7 +3030,7 @@ func (Attr_LabelOptionsView) FromValidatedMessage(m protorecord.Message) Attr_La
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Attr_LabelOptionsView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Attr.LabelOptions").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Attr").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("LabelOptions").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Attr.LabelOptions,
@@ -3161,7 +3161,7 @@ func (Attr_CompositeOptionsView) FromValidatedMessage(m protorecord.Message) Att
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Attr_CompositeOptionsView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Attr.CompositeOptions").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Attr").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("CompositeOptions").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Attr.CompositeOptions,
@@ -3258,7 +3258,7 @@ func (Attr_IntTypeView) FromValidatedMessage(m protorecord.Message) Attr_IntType
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Attr_IntTypeView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Attr.IntType").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Attr").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("IntType").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Attr.IntType,
@@ -3353,7 +3353,7 @@ func (Attr_IntListTypeView) FromValidatedMessage(m protorecord.Message) Attr_Int
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Attr_IntListTypeView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Attr.IntListType").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Attr").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("IntListType").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Attr.IntListType,
@@ -3448,7 +3448,7 @@ func (Attr_LabelTypeView) FromValidatedMessage(m protorecord.Message) Attr_Label
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Attr_LabelTypeView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Attr.LabelType").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Attr").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("LabelType").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Attr.LabelType,
@@ -3594,7 +3594,7 @@ func (Attr_LabelKeyedStringDictTypeView) FromValidatedMessage(m protorecord.Mess
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Attr_LabelKeyedStringDictTypeView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Attr.LabelKeyedStringDictType").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Attr").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("LabelKeyedStringDictType").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Attr.LabelKeyedStringDictType,
@@ -3700,7 +3700,7 @@ func (Attr_LabelListTypeView) FromValidatedMessage(m protorecord.Message) Attr_L
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Attr_LabelListTypeView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Attr.LabelListType").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Attr").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("LabelListType").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Attr.LabelListType,
@@ -3806,7 +3806,7 @@ func (Attr_OutputTypeView) FromValidatedMessage(m protorecord.Message) Attr_Outp
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Attr_OutputTypeView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Attr.OutputType").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Attr").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("OutputType").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Attr.OutputType,
@@ -3904,7 +3904,7 @@ func (Attr_OutputListTypeView) FromValidatedMessage(m protorecord.Message) Attr_
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Attr_OutputListTypeView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Attr.OutputListType").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Attr").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("OutputListType").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Attr.OutputListType,
@@ -3999,7 +3999,7 @@ func (Attr_StringTypeView) FromValidatedMessage(m protorecord.Message) Attr_Stri
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Attr_StringTypeView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Attr.StringType").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Attr").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("StringType").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Attr.StringType,
@@ -4093,7 +4093,7 @@ func (Attr_StringDictTypeView) FromValidatedMessage(m protorecord.Message) Attr_
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Attr_StringDictTypeView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Attr.StringDictType").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Attr").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("StringDictType").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Attr.StringDictType,
@@ -4188,7 +4188,7 @@ func (Attr_StringListTypeView) FromValidatedMessage(m protorecord.Message) Attr_
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Attr_StringListTypeView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Attr.StringListType").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Attr").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("StringListType").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Attr.StringListType,
@@ -4283,7 +4283,7 @@ func (Attr_StringKeyedLabelDictTypeView) FromValidatedMessage(m protorecord.Mess
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Attr_StringKeyedLabelDictTypeView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Attr.StringKeyedLabelDictType").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Attr").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("StringKeyedLabelDictType").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Attr.StringKeyedLabelDictType,
@@ -4389,7 +4389,7 @@ func (Attr_StringListDictTypeView) FromValidatedMessage(m protorecord.Message) A
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Attr_StringListDictTypeView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Attr.StringListDictType").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Attr").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("StringListDictType").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Attr.StringListDictType,
@@ -4484,7 +4484,7 @@ func (BuildSettingView) FromValidatedMessage(m protorecord.Message) BuildSetting
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (BuildSettingView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.BuildSetting").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("BuildSetting").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.BuildSetting,
@@ -4678,7 +4678,7 @@ func (BuildSetting_ListTypeView) FromValidatedMessage(m protorecord.Message) Bui
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (BuildSetting_ListTypeView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.BuildSetting.ListType").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("BuildSetting").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ListType").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.BuildSetting.ListType,
@@ -4775,7 +4775,7 @@ func (DepsetView) FromValidatedMessage(m protorecord.Message) DepsetView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (DepsetView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Depset").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Depset").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Depset,
@@ -4905,7 +4905,7 @@ func (DictView) FromValidatedMessage(m protorecord.Message) DictView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (DictView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Dict").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Dict").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Dict,
@@ -5000,7 +5000,7 @@ func (Dict_EntryView) FromValidatedMessage(m protorecord.Message) Dict_EntryView
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Dict_EntryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Dict.Entry").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Dict").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Entry").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Dict.Entry,
@@ -5135,7 +5135,7 @@ func (Dict_Entry_LeafView) FromValidatedMessage(m protorecord.Message) Dict_Entr
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Dict_Entry_LeafView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Dict.Entry.Leaf").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Dict").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Entry").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Leaf").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Dict.Entry.Leaf,
@@ -5241,7 +5241,7 @@ func (Dict_Entry_ParentView) FromValidatedMessage(m protorecord.Message) Dict_En
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Dict_Entry_ParentView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Dict.Entry.Parent").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Dict").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Entry").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parent").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Dict.Entry.Parent,
@@ -5336,7 +5336,7 @@ func (ExecGroupView) FromValidatedMessage(m protorecord.Message) ExecGroupView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ExecGroupView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.ExecGroup").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ExecGroup").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.ExecGroup,
@@ -5445,7 +5445,7 @@ func (FileView) FromValidatedMessage(m protorecord.Message) FileView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (FileView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.File").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("File").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.File,
@@ -5558,7 +5558,7 @@ func (File_OwnerView) FromValidatedMessage(m protorecord.Message) File_OwnerView
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (File_OwnerView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.File.Owner").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("File").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Owner").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.File.Owner,
@@ -5688,7 +5688,7 @@ func (FunctionView) FromValidatedMessage(m protorecord.Message) FunctionView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (FunctionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Function").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Function").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Function,
@@ -5812,7 +5812,7 @@ func (Function_NameView) FromValidatedMessage(m protorecord.Message) Function_Na
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Function_NameView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Function.Name").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Function").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Name").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Function.Name,
@@ -5927,7 +5927,7 @@ func (Function_ClosureView) FromValidatedMessage(m protorecord.Message) Function
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Function_ClosureView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Function.Closure").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Function").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Closure").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Function.Closure,
@@ -6033,7 +6033,7 @@ func (Function_Closure_DefaultParameterView) FromValidatedMessage(m protorecord.
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Function_Closure_DefaultParameterView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Function.Closure.DefaultParameter").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Function").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Closure").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DefaultParameter").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Function.Closure.DefaultParameter,
@@ -6128,7 +6128,7 @@ func (FuncodeView) FromValidatedMessage(m protorecord.Message) FuncodeView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (FuncodeView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Funcode").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Funcode").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Funcode,
@@ -6475,7 +6475,7 @@ func (Funcode_NestedFunctionView) FromValidatedMessage(m protorecord.Message) Fu
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Funcode_NestedFunctionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Funcode.NestedFunction").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Funcode").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("NestedFunction").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Funcode.NestedFunction,
@@ -6605,7 +6605,7 @@ func (InheritableAttrsView) FromValidatedMessage(m protorecord.Message) Inherita
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (InheritableAttrsView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.InheritableAttrs").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("InheritableAttrs").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.InheritableAttrs,
@@ -6777,7 +6777,7 @@ func (LabelSettingView) FromValidatedMessage(m protorecord.Message) LabelSetting
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (LabelSettingView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.LabelSetting").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("LabelSetting").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.LabelSetting,
@@ -6953,7 +6953,7 @@ func (BuildSettingScopeView) FromValidatedMessage(m protorecord.Message) BuildSe
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (BuildSettingScopeView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.BuildSettingScope").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("BuildSettingScope").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.BuildSettingScope,
@@ -7120,7 +7120,7 @@ func (ListView) FromValidatedMessage(m protorecord.Message) ListView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ListView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.List").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("List").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.List,
@@ -7215,7 +7215,7 @@ func (List_ElementView) FromValidatedMessage(m protorecord.Message) List_Element
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (List_ElementView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.List.Element").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("List").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Element").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.List.Element,
@@ -7350,7 +7350,7 @@ func (List_Element_ParentView) FromValidatedMessage(m protorecord.Message) List_
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (List_Element_ParentView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.List.Element.Parent").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("List").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Element").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parent").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.List.Element.Parent,
@@ -7462,7 +7462,7 @@ func (MacroView) FromValidatedMessage(m protorecord.Message) MacroView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (MacroView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Macro").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Macro").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Macro,
@@ -7601,7 +7601,7 @@ func (Macro_DefinitionView) FromValidatedMessage(m protorecord.Message) Macro_De
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Macro_DefinitionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Macro.Definition").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Macro").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Definition").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Macro.Definition,
@@ -7724,7 +7724,7 @@ func (MacroExpansionContextView) FromValidatedMessage(m protorecord.Message) Mac
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (MacroExpansionContextView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.MacroExpansionContext").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("MacroExpansionContext").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.MacroExpansionContext,
@@ -7837,7 +7837,7 @@ func (MacroExpansionContext_DefinitionView) FromValidatedMessage(m protorecord.M
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (MacroExpansionContext_DefinitionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.MacroExpansionContext.Definition").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("MacroExpansionContext").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Definition").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.MacroExpansionContext.Definition,
@@ -7971,7 +7971,7 @@ func (MacroExpansionContext_EntryView) FromValidatedMessage(m protorecord.Messag
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (MacroExpansionContext_EntryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.MacroExpansionContext.Entry").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("MacroExpansionContext").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Entry").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.MacroExpansionContext.Entry,
@@ -8106,7 +8106,7 @@ func (MacroExpansionContext_Entry_ParentView) FromValidatedMessage(m protorecord
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (MacroExpansionContext_Entry_ParentView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.MacroExpansionContext.Entry.Parent").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("MacroExpansionContext").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Entry").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parent").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.MacroExpansionContext.Entry.Parent,
@@ -8219,7 +8219,7 @@ func (MacroInstanceView) FromValidatedMessage(m protorecord.Message) MacroInstan
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (MacroInstanceView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.MacroInstance").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("MacroInstance").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.MacroInstance,
@@ -8332,7 +8332,7 @@ func (MacroInstance_DefinitionView) FromValidatedMessage(m protorecord.Message) 
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (MacroInstance_DefinitionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.MacroInstance.Definition").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("MacroInstance").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Definition").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.MacroInstance.Definition,
@@ -8473,7 +8473,7 @@ func (MacroInstance_EntryView) FromValidatedMessage(m protorecord.Message) Macro
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (MacroInstance_EntryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.MacroInstance.Entry").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("MacroInstance").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Entry").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.MacroInstance.Entry,
@@ -8608,7 +8608,7 @@ func (MacroInstance_Entry_ParentView) FromValidatedMessage(m protorecord.Message
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (MacroInstance_Entry_ParentView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.MacroInstance.Entry.Parent").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("MacroInstance").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Entry").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parent").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.MacroInstance.Entry.Parent,
@@ -8703,7 +8703,7 @@ func (ModuleExtensionView) FromValidatedMessage(m protorecord.Message) ModuleExt
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ModuleExtensionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.ModuleExtension").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ModuleExtension").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.ModuleExtension,
@@ -8809,7 +8809,7 @@ func (ModuleExtension_NamedTagClassView) FromValidatedMessage(m protorecord.Mess
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ModuleExtension_NamedTagClassView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.ModuleExtension.NamedTagClass").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ModuleExtension").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("NamedTagClass").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.ModuleExtension.NamedTagClass,
@@ -8922,7 +8922,7 @@ func (PredeclaredOutputFileTargetView) FromValidatedMessage(m protorecord.Messag
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (PredeclaredOutputFileTargetView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.PredeclaredOutputFileTarget").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PredeclaredOutputFileTarget").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.PredeclaredOutputFileTarget,
@@ -9020,7 +9020,7 @@ func (PackageGroupView) FromValidatedMessage(m protorecord.Message) PackageGroup
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (PackageGroupView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.PackageGroup").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PackageGroup").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.PackageGroup,
@@ -9129,7 +9129,7 @@ func (PackageGroup_PackageView) FromValidatedMessage(m protorecord.Message) Pack
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (PackageGroup_PackageView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.PackageGroup.Package").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PackageGroup").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Package").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.PackageGroup.Package,
@@ -9259,7 +9259,7 @@ func (PackageGroup_SubpackagesView) FromValidatedMessage(m protorecord.Message) 
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (PackageGroup_SubpackagesView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.PackageGroup.Subpackages").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PackageGroup").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Subpackages").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.PackageGroup.Subpackages,
@@ -9411,7 +9411,7 @@ func (PackageGroup_Subpackages_OverridesView) FromValidatedMessage(m protorecord
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (PackageGroup_Subpackages_OverridesView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.PackageGroup.Subpackages.Overrides").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PackageGroup").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Subpackages").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Overrides").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.PackageGroup.Subpackages.Overrides,
@@ -9506,7 +9506,7 @@ func (ProviderView) FromValidatedMessage(m protorecord.Message) ProviderView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ProviderView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Provider").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Provider").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Provider,
@@ -9626,7 +9626,7 @@ func (Provider_InstancePropertiesView) FromValidatedMessage(m protorecord.Messag
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Provider_InstancePropertiesView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Provider.InstanceProperties").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Provider").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("InstanceProperties").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Provider.InstanceProperties,
@@ -9774,7 +9774,7 @@ func (Provider_InstanceProperties_ComputedFieldView) FromValidatedMessage(m prot
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Provider_InstanceProperties_ComputedFieldView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Provider.InstanceProperties.ComputedField").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Provider").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("InstanceProperties").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ComputedField").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Provider.InstanceProperties.ComputedField,
@@ -9887,7 +9887,7 @@ func (StructView) FromValidatedMessage(m protorecord.Message) StructView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (StructView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Struct").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Struct").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Struct,
@@ -9993,7 +9993,7 @@ func (Struct_FieldsView) FromValidatedMessage(m protorecord.Message) Struct_Fiel
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Struct_FieldsView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Struct.Fields").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Struct").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Fields").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Struct.Fields,
@@ -10102,7 +10102,7 @@ func (TagClassView) FromValidatedMessage(m protorecord.Message) TagClassView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TagClassView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.TagClass").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("TagClass").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.TagClass,
@@ -10197,7 +10197,7 @@ func (TargetReferenceView) FromValidatedMessage(m protorecord.Message) TargetRef
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TargetReferenceView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.TargetReference").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("TargetReference").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.TargetReference,
@@ -10310,7 +10310,7 @@ func (TargetReference_ConfiguredView) FromValidatedMessage(m protorecord.Message
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TargetReference_ConfiguredView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.TargetReference.Configured").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("TargetReference").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Configured").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.TargetReference.Configured,
@@ -10423,7 +10423,7 @@ func (ProviderSetView) FromValidatedMessage(m protorecord.Message) ProviderSetVi
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ProviderSetView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.ProviderSet").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ProviderSet").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.ProviderSet,
@@ -10517,7 +10517,7 @@ func (ToolchainTypeView) FromValidatedMessage(m protorecord.Message) ToolchainTy
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ToolchainTypeView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.ToolchainType").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ToolchainType").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.ToolchainType,
@@ -10632,7 +10632,7 @@ func (TupleView) FromValidatedMessage(m protorecord.Message) TupleView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TupleView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Tuple").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Tuple").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Tuple,
@@ -10727,7 +10727,7 @@ func (NamedAttrView) FromValidatedMessage(m protorecord.Message) NamedAttrView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (NamedAttrView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.NamedAttr").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("NamedAttr").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.NamedAttr,
@@ -10840,7 +10840,7 @@ func (NamedExecGroupView) FromValidatedMessage(m protorecord.Message) NamedExecG
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (NamedExecGroupView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.NamedExecGroup").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("NamedExecGroup").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.NamedExecGroup,
@@ -10953,7 +10953,7 @@ func (RepoView) FromValidatedMessage(m protorecord.Message) RepoView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (RepoView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Repo").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Repo").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Repo,
@@ -11066,7 +11066,7 @@ func (Repo_DefinitionView) FromValidatedMessage(m protorecord.Message) Repo_Defi
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Repo_DefinitionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Repo.Definition").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Repo").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Definition").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Repo.Definition,
@@ -11179,7 +11179,7 @@ func (RepositoryRuleView) FromValidatedMessage(m protorecord.Message) Repository
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (RepositoryRuleView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.RepositoryRule").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("RepositoryRule").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.RepositoryRule,
@@ -11318,7 +11318,7 @@ func (RepositoryRule_DefinitionView) FromValidatedMessage(m protorecord.Message)
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (RepositoryRule_DefinitionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.RepositoryRule.Definition").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("RepositoryRule").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Definition").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.RepositoryRule.Definition,
@@ -11424,7 +11424,7 @@ func (RuleView) FromValidatedMessage(m protorecord.Message) RuleView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (RuleView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Rule").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Rule").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Rule,
@@ -11563,7 +11563,7 @@ func (Rule_DefinitionView) FromValidatedMessage(m protorecord.Message) Rule_Defi
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Rule_DefinitionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Rule.Definition").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Rule").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Definition").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Rule.Definition,
@@ -11758,7 +11758,7 @@ func (RuleTargetView) FromValidatedMessage(m protorecord.Message) RuleTargetView
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (RuleTargetView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.RuleTarget").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("RuleTarget").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.RuleTarget,
@@ -11943,7 +11943,7 @@ func (RuleTarget_PublicAttrValueView) FromValidatedMessage(m protorecord.Message
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (RuleTarget_PublicAttrValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.RuleTarget.PublicAttrValue").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("RuleTarget").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PublicAttrValue").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.RuleTarget.PublicAttrValue,
@@ -12038,7 +12038,7 @@ func (RuleTarget_BuildSettingView) FromValidatedMessage(m protorecord.Message) R
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (RuleTarget_BuildSettingView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.RuleTarget.BuildSetting").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("RuleTarget").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("BuildSetting").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.RuleTarget.BuildSetting,
@@ -12155,7 +12155,7 @@ func (RuleTarget_TestView) FromValidatedMessage(m protorecord.Message) RuleTarge
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (RuleTarget_TestView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.RuleTarget.Test").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("RuleTarget").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Test").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.RuleTarget.Test,
@@ -12329,7 +12329,7 @@ func (TestSuiteView) FromValidatedMessage(m protorecord.Message) TestSuiteView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TestSuiteView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.TestSuite").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("TestSuite").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.TestSuite,
@@ -12495,7 +12495,7 @@ func (TestSuite_TestView) FromValidatedMessage(m protorecord.Message) TestSuite_
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TestSuite_TestView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.TestSuite.Test").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("TestSuite").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Test").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.TestSuite.Test,
@@ -12634,7 +12634,7 @@ func (TestSuite_Test_ParentView) FromValidatedMessage(m protorecord.Message) Tes
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TestSuite_Test_ParentView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.TestSuite.Test.Parent").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("TestSuite").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Test").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parent").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.TestSuite.Test.Parent,
@@ -12729,7 +12729,7 @@ func (SelectView) FromValidatedMessage(m protorecord.Message) SelectView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (SelectView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Select").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Select").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Select,
@@ -12841,7 +12841,7 @@ func (Select_ConditionView) FromValidatedMessage(m protorecord.Message) Select_C
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Select_ConditionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Select.Condition").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Select").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Condition").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Select.Condition,
@@ -12954,7 +12954,7 @@ func (Select_GroupView) FromValidatedMessage(m protorecord.Message) Select_Group
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Select_GroupView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Select.Group").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Select").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Group").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Select.Group,
@@ -13104,7 +13104,7 @@ func (SetView) FromValidatedMessage(m protorecord.Message) SetView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (SetView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Set").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Set").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Set,
@@ -13199,7 +13199,7 @@ func (SourceFileTargetView) FromValidatedMessage(m protorecord.Message) SourceFi
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (SourceFileTargetView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.SourceFileTarget").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("SourceFileTarget").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.SourceFileTarget,
@@ -13294,7 +13294,7 @@ func (SubruleView) FromValidatedMessage(m protorecord.Message) SubruleView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (SubruleView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Subrule").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Subrule").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Subrule,
@@ -13433,7 +13433,7 @@ func (Subrule_DefinitionView) FromValidatedMessage(m protorecord.Message) Subrul
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Subrule_DefinitionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Subrule.Definition").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Subrule").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Definition").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Subrule.Definition,
@@ -13553,7 +13553,7 @@ func (TargetView) FromValidatedMessage(m protorecord.Message) TargetView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TargetView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Target").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Target").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Target,
@@ -13666,7 +13666,7 @@ func (Target_DefinitionView) FromValidatedMessage(m protorecord.Message) Target_
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Target_DefinitionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Target.Definition").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Target").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Definition").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Target.Definition,
@@ -13871,7 +13871,7 @@ func (TransitionView) FromValidatedMessage(m protorecord.Message) TransitionView
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TransitionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Transition").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Transition").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Transition,
@@ -14052,7 +14052,7 @@ func (Transition_UserDefinedView) FromValidatedMessage(m protorecord.Message) Tr
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Transition_UserDefinedView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Transition.UserDefined").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Transition").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("UserDefined").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Transition.UserDefined,
@@ -14191,7 +14191,7 @@ func (Transition_UserDefined_DefinitionView) FromValidatedMessage(m protorecord.
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Transition_UserDefined_DefinitionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.starlark.Transition.UserDefined.Definition").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Transition").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("UserDefined").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Definition").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.starlark.Transition.UserDefined.Definition,

@@ -146,7 +146,7 @@ func TestTemplate(t *testing.T) {
 		// consist of a name only.
 		require.Equal(
 			t,
-			util.Must(protorecord.NewKey((&messagetype.TypeBuilder{}).SetName(scalars).Build())),
+			util.Must(protorecord.NewKey(messagetype.NewType("bonanza.encoding.protorecord.testmessages", messagetype.NewMessage("Scalars")))),
 			util.Must(protorecord.NewKey(testmessages.ScalarsView{}.Type())),
 		)
 

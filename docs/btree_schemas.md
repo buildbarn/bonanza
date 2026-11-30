@@ -23,7 +23,11 @@ message List {
     message Parent {
       bonanza.model.core.DecodableReference reference = 1
           [(bonanza.model.core.object_format) = {
-            proto_list: { name: "bonanza.model.starlark.List.Element" };
+            proto_list: {
+              package: "bonanza.model.starlark"
+              messages: { name: "List" }
+              messages: { name: "Element" }
+            };
           }];
 
       uint64 count = 2;
@@ -300,7 +304,7 @@ Bonanza's schemas use `.proto` today, are:
   `google.protobuf.Empty`. The language could permit members without a
   type, encoded the same way.
 - **Options.** Type names in options are written as strings (e.g.,
-  `[(bonanza.model.core.object_format) = { proto_list: { name: "..." } }]`).
+  `[(bonanza.model.core.object_format) = { proto_list: { package: "..." messages: { name: "..." } } }]`).
   The language allows type expressions to be written as types instead
   (e.g., `{ proto_list: Node<TLeaf, TSummary> }`). Most uses of
   `object_format` in today's schemas disappear anyway, as they are part
@@ -445,60 +449,57 @@ in `pkg/proto/encoding/protorecord/messagetype/messagetype.proto`:
 ```proto
 // A type, optionally instantiated with type arguments.
 message Type {
-  // The full name of a message or template.
-  string name = 1;
+  // The name of the package declaring the message.
+  string package = 1;
 
-  // If the message is a template, the arguments for its type
-  // parameters, in the order in which they are declared.
-  repeated Type arguments = 2;
-
-  message Segment {
-    // The name of a message nested in the message named by the
-    // preceding segments.
+  message Message {
+    // The name of the message, relative to the message in which it
+    // is nested, if any.
     string name = 1;
 
-    // If the nested message is a template, the arguments for its
-    // type parameters.
+    // If the message is a template, the arguments for its type
+    // parameters, in the order in which they are declared.
     repeated Type arguments = 2;
   }
 
-  // Segments naming messages nested in the instance.
-  repeated Segment nested = 3;
+  // The message, preceded by the messages in which it is nested, from
+  // outermost to innermost.
+  repeated Message messages = 2;
 }
 ```
 
-The name is split into segments, so that every list of type arguments
-is attached to the template it belongs to. `Node<A,B>.Parent` is thus
-expressed as `bonanza.model.btree.BTree` with two arguments, followed
-by a nested segment for `Parent`. The first segment is stored in the
-fields of `Type` itself, as opposed to using a list of segments. This
-means that types that aren't instances of templates, which make up
-the majority of the types stored in data, are encoded as `{ name: ...
-}`, without the overhead of an additional level of nesting. Storing the arguments
-next to the full name of `Parent` instead (i.e., as `{ name:
-"bonanza.model.btree.BTree.Parent", arguments: [...] }`) would mean that
-the type expression can't be converted to its string form without
-consulting the schema, as it's not apparent which part of the name
-refers to the template.
+The name of the type is split into the package and one element per
+level of nesting, and every list of type arguments is attached to the
+template it belongs to. `Node<A,B>.Parent` is thus expressed as
+package `bonanza.model.btree`, followed by `Node` with two arguments
+and `Parent`. Storing the arguments next to the full name of `Parent`
+instead (i.e., as `{ name: "bonanza.model.btree.BTree.Parent",
+arguments: [...] }`) would mean that the type expression can't be
+converted to its string form without consulting the schema, as it's
+not apparent which part of the name refers to the template. Storing the
+package separately makes the boundary between the package and the
+message explicit as well, which can't be derived from a full name
+either.
 
-To ensure that every type has exactly one representation, a segment
-ends after every template, and only there. In other words, every
-segment apart from the last one names a template, and the last one
-names a template if and only if it has arguments. A message that is not
-an instance, such as `bonanza.model.starlark.Value`, is therefore
-expressed using a single segment. Names of messages nested in an
-instance are stored in a single segment, even if they contain dots
-(e.g., `Parent.Inner`).
+As every element of `messages` corresponds to exactly one level of
+nesting, and only templates have arguments, every type has exactly one
+representation. A message that is not an instance, such as
+`bonanza.model.starlark.List.Element`, is expressed as a package
+followed by the names of the message and the messages enclosing it
+(`List` and `Element`). Types are not encoded as compactly as a plain
+full name would be, but the record layout is compact enough for this
+not to matter.
 
-A type expression has a canonical string form, in which the arguments
-of every segment are listed between angle brackets, separated by
-commas, and segments are separated by dots, without any whitespace:
+A type expression has a canonical string form, in which the package
+and the names of the messages are separated by dots, and the arguments
+of templates are listed between angle brackets, separated by commas,
+without any whitespace:
 
 ```
 bonanza.model.btree.Node<bonanza.model.starlark.Value,bonanza.model.starlark.ValueListSummary>.Parent
 ```
 
-As templates can't be nested in templates, only one segment of a type
+As templates can't be nested in templates, only one message of a type
 expression can have arguments in practice. The representation leaves
 room for lifting that restriction later.
 
@@ -592,8 +593,8 @@ expression.
   canonical form automatically.
 - Type expressions in option values are stored in the IR in resolved
   form, never mentioning aliases.
-- Nested messages of instances are named by appending a segment to the
-  type expression of the instance.
+- Nested messages of instances are named by appending the names of
+  the nested messages to the type expression of the instance.
 
 ### Runtime descriptors and reflection
 
@@ -650,9 +651,9 @@ be extended to support type arguments.
 registry, which handles type expressions as described above.
 
 This change is independent of templates. As a first step, `Type` only
-holds the full name of a message, and `Format` and `object_format` were
-changed to use it. Segments and type arguments are added together with
-templates.
+held the full name of a message, and `Format` and `object_format` were
+changed to use it. The package, the list of messages and type
+arguments were added together with templates.
 
 ## B-trees and spillable messages as templates
 
@@ -1377,13 +1378,13 @@ Templates move this knowledge into schemas owned by the model layer.
 ### Forbidding nested messages in templates
 
 Forbidding nested messages would allow `Type` to consist of a name and
-a list of arguments, instead of segments. `Node` would then need a
+a list of arguments, instead of a list of messages. `Node` would then need a
 separate `NodeParent<TLeaf, TSummary>` template, with both templates
 referring to each other, and every B-tree declaring an alias for both.
 As nested messages are natural in the schema language, are lowered to
 Go as easily as separate templates (see
-[Lowering to Go](#lowering-to-go)), and segments make type expressions
-self-describing, this was not pursued.
+[Lowering to Go](#lowering-to-go)), and a list of messages makes type
+expressions self-describing, this was not pursued.
 
 ### Generating Go code for every instance
 

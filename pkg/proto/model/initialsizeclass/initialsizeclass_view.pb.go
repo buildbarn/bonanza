@@ -28,7 +28,7 @@ func (PreviousExecutionView) FromValidatedMessage(m protorecord.Message) Previou
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (PreviousExecutionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.initialsizeclass.PreviousExecution").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.initialsizeclass").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PreviousExecution").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.initialsizeclass.PreviousExecution,
@@ -177,7 +177,7 @@ func (PerSizeClassStatsView) FromValidatedMessage(m protorecord.Message) PerSize
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (PerSizeClassStatsView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.initialsizeclass.PerSizeClassStats").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.initialsizeclass").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PerSizeClassStats").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.initialsizeclass.PerSizeClassStats,
@@ -289,7 +289,7 @@ func (PreviousExecutionStatsView) FromValidatedMessage(m protorecord.Message) Pr
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (PreviousExecutionStatsView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.initialsizeclass.PreviousExecutionStats").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.initialsizeclass").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PreviousExecutionStats").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.initialsizeclass.PreviousExecutionStats,
@@ -405,7 +405,7 @@ func (PreviousExecutionStats_SizeClassesEntryView) FromValidatedMessage(m protor
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (PreviousExecutionStats_SizeClassesEntryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.initialsizeclass").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PreviousExecutionStats").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("SizeClassesEntry").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry,
@@ -517,7 +517,7 @@ func (TagKeyDataView) FromValidatedMessage(m protorecord.Message) TagKeyDataView
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TagKeyDataView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.initialsizeclass.TagKeyData").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.initialsizeclass").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("TagKeyData").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.initialsizeclass.TagKeyData,

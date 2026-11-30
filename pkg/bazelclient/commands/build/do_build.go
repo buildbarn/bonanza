@@ -900,7 +900,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 					clientPrivateKey,
 					clientCertificateChain,
 				),
-				model_format.TypeName((model_executewithstorage_pb.ActionView{}).Type()),
+				(model_executewithstorage_pb.ActionView{}).Type(),
 			),
 		),
 		object.Namespace{
@@ -1077,7 +1077,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 
 		longestType := 0
 		for evaluatingKey := range progress.Message.GetOldestEvaluatingKeys().Values() {
-			if l := len(getAbbreviatedTypeName(evaluatingKey.GetKey().GetValue().GetFormat().GetProto().GetName())); longestType < l {
+			if l := len(getAbbreviatedTypeName(evaluatingKey.GetKey().GetValue().GetFormat().GetProto().String())); longestType < l {
 				longestType = l
 			}
 		}
@@ -1098,7 +1098,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 							/* outcomesReference = */ nil,
 							longestType,
 						),
-						evaluatingKey.GetKey().GetValue().GetFormat().GetProto().GetName(),
+						evaluatingKey.GetKey().GetValue().GetFormat().GetProto().String(),
 						evaluatingKey.GetProgress(),
 						&messageFormatter,
 						messageColumns,
@@ -1233,7 +1233,7 @@ func plainTextWidth(n formatted.Node) int {
 // formatKey formats an evaluation key on a single line, prefixed with
 // its abbreviated type.
 func formatKey(namespace object.Namespace, keyAny model_core.Message[model_core_pb.AnyView, object.LocalReference], messageFormatter *messageFormatter, browser *browserLinker, outcomesReference *model_core.Decodable[object.LocalReference], longestType int) formatted.Node {
-	abbreviatedType := getAbbreviatedTypeName(keyAny.Message.GetValue().GetFormat().GetProto().GetName())
+	abbreviatedType := getAbbreviatedTypeName(keyAny.Message.GetValue().GetFormat().GetProto().String())
 	abbreviatedTypeNode := formatted.Text(abbreviatedType)
 	var body formatted.Node
 	if flattenedKey, err := model_core.FlattenAny(keyAny); err != nil {
@@ -1276,7 +1276,7 @@ func printStackTrace(namespace object.Namespace, stackTraceKeys model_core.Messa
 
 		longestType := 0
 		for keyAny := range stackTraceKeys.Message.Values() {
-			if l := len(getAbbreviatedTypeName(keyAny.GetValue().GetFormat().GetProto().GetName())); longestType < l {
+			if l := len(getAbbreviatedTypeName(keyAny.GetValue().GetFormat().GetProto().String())); longestType < l {
 				longestType = l
 			}
 		}

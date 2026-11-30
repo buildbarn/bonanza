@@ -7,6 +7,7 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	model_format "bonanza.build/pkg/model/format"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	encryptedaction_pb "bonanza.build/pkg/proto/encryptedaction"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 
@@ -23,7 +24,7 @@ type protoClient[
 	TResultPtr model_format.ViewParser[TResult],
 ] struct {
 	Client[[]byte, []byte, []byte]
-	actionMessageName string
+	actionMessageType protorecord.Built[messagetype_pb.TypeView]
 }
 
 // NewProtoClient creates a decorator for Client that assumes that all
@@ -41,17 +42,17 @@ func NewProtoClient[
 	TResult any,
 	TEventPtr model_format.ViewParser[TEvent],
 	TResultPtr model_format.ViewParser[TResult],
-](base Client[[]byte, []byte, []byte], actionMessageName string) Client[TAction, TEvent, TResult] {
+](base Client[[]byte, []byte, []byte], actionMessageType protorecord.Built[messagetype_pb.TypeView]) Client[TAction, TEvent, TResult] {
 	return &protoClient[TAction, TEvent, TResult, TEventPtr, TResultPtr]{
 		Client:            base,
-		actionMessageName: actionMessageName,
+		actionMessageType: actionMessageType,
 	}
 }
 
 func (c *protoClient[TAction, TEvent, TResult, TEventPtr, TResultPtr]) RunAction(ctx context.Context, platformECDHPublicKey *ecdh.PublicKey, action TAction, actionAdditionalData *encryptedaction_pb.Action_AdditionalData, resultOut *TResult, errOut *error) iter.Seq[ExecutionUpdate[TEvent]] {
 	actionData := protorecord.Marshal(
 		(&model_core_pb.TopLevelAnyBuilder{}).
-			SetFormat(model_format.NewProtoFormat(c.actionMessageName).Built()).
+			SetFormat(model_format.NewProtoFormat(c.actionMessageType).Built()).
 			SetValue(protorecord.Marshal(action)),
 	)
 

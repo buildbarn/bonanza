@@ -12,7 +12,7 @@ import (
 )
 
 const rawFilesystemFileDescriptor = "" +
-	"\x06\x1c\x00\x9a\x00\b\x01\x90\x01P\x02\xea\x02\x1c\x05\xe6\x05\x88\a\xc8\b\x02\n\xc2\nT\v\x1a\f\xf8\f" +
+	"\x16\xbc\x1c\x1c\x00\x9a\x00\b\x01\x90\x01P\x02\xea\x02\x1e\x05\xe8\x05\x8c\a\xcc\b\b\n\xc8\nZ\v \f\xfe\f" +
 	"\f\x9e\x00bonanza.model.filesystem.FileProperties\x02 " +
 	"\x9c\x01 $(contents\x01\x11\b" +
 	"\x1c04isExecutable\x02\x01" +
@@ -26,10 +26,10 @@ const rawFilesystemFileDescriptor = "" +
 	"\x9c\x01DHLdirectoryContents\x03\x11\x04" +
 	"\f\xe4\x00bonanza.model.filesystem.DirectoryEntry.DirectoryContents" +
 	"\xbc\x01\x1c $(entries\x01\x11\x01\x03" +
-	"\f\xba\x00bonanza.model.filesystem.DirectoryEntry.Parent\n\x00\xca\x00\xe6\x00\f\x01<\x01r\x01" +
+	"\f\xba\x00bonanza.model.filesystem.DirectoryEntry.Parent\n\x00\xcc\x00\xe8\x00\x0e\x01>\x01t\x01" +
 	"\xdc\x03$\x00(\x00,\x000\x004\x00reference\x01\x11\x02\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10\x04bonanza.model.filesystem.Di" +
-	"rectoryEntry" +
+	"\f\x80\x00bonanza.model.core.object_format\x10\f`bonanza.model.filesystem\x04D" +
+	"irectoryEntry" +
 	"\x1c$(firstName\x02\x0e" +
 	"\x1c8<leafNodesCount\x03\x06" +
 	"\x1cLPdirectoryNodesCount\x04\x06" +
@@ -40,10 +40,10 @@ const rawFilesystemFileDescriptor = "" +
 	"\x1c\x10\x14file\x02\x11" +
 	"\x9c\x01\x1c $symlink\x03\x11\x01" +
 	"\x9c\x01$(,directory\x04\x11\x02" +
-	"\f\xae\x00bonanza.model.filesystem.DirectoryReference\x04\x00\xca\x00\xf4\x00" +
+	"\f\xae\x00bonanza.model.filesystem.DirectoryReference\x04\x00\xcc\x00\xf6\x00" +
 	"\xdc\x03$\x00(\x00,\x000\x004\x00reference\x01\x11\x02\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10\x04bonanza.model.filesystem.Di" +
-	"rectoryEntry" +
+	"\f\x80\x00bonanza.model.core.object_format\x10\f`bonanza.model.filesystem\x04D" +
+	"irectoryEntry" +
 	"\x1c@DdirectoriesCount\x02\x06" +
 	"\x1cx|maximumSymlinkEscapementLevels\x03\x06" +
 	"\f\x96\x00bonanza.model.filesystem.FileContents\b\x18\x90\xa6\xcc" +
@@ -53,10 +53,10 @@ const rawFilesystemFileDescriptor = "" +
 	"\\\x10\x14\x18hole\x03\x11\x04" +
 	"\x1c8<totalSizeBytes\x04\a" +
 	"\x1c $utf8Stat\x05\a" +
-	"\f\xaa\x00bonanza.model.filesystem.FileContents.List\x02\xc6" +
+	"\f\xaa\x00bonanza.model.filesystem.FileContents.List\x02\xc8" +
 	"\xdc\x03$\x00(\x00,\x000\x004\x00reference\x01\x11\x02\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10\x04bonanza.model.filesystem.Fi" +
-	"leContents" +
+	"\f\x80\x00bonanza.model.core.object_format\x10\f`bonanza.model.filesystem\x04F" +
+	"ileContents" +
 	"\x1c\x18\x1csparse\x02\x01" +
 	"\f\xc2\x00bonanza.model.filesystem.MaybeInlineFileContents\x02&" +
 	"\x1c8<contentsInline\x01\x0f" +
@@ -73,7 +73,7 @@ const rawFilesystemFileDescriptor = "" +
 	"\x9c\x01\x18\x1c access\x01\x11\r" +
 	"\\<@DchunkParameters\x02\x11\x01" +
 	"\x1cHLchunkGearTableSeed\x03\x0f" +
-	"\\hlpfileContentsListParameters\x04\x11\x01"
+	"\\hlpfileContentsListParameters\x04\x11\x01bonanza.model.filesystem"
 
 // FilesystemFileDescriptor contains the schema of bonanza.build/pkg/proto/model/filesystem/filesystem.proto.
 var FilesystemFileDescriptor = reflection.NewFileDescriptor(rawFilesystemFileDescriptor, chunking.ChunkingFileDescriptor, core.CoreFileDescriptor, encoding.EncodingFileDescriptor, wellknown.EmptyFileDescriptor)

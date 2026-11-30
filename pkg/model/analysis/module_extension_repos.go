@@ -393,7 +393,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 		repoRegistrar := model_starlark.NewRepoRegistrar[TMetadata]()
 		thread.SetLocal(model_starlark.RepoRegistrarKey, repoRegistrar)
 
-		identifierGenerator, err := c.getReferenceEqualIdentifierGeneratorForKey(string(keyMessageNameModuleExtensionRepos), key.Raw())
+		identifierGenerator, err := c.getReferenceEqualIdentifierGeneratorForKey(keyMessageTypeModuleExtensionRepos, key.Raw())
 		if err != nil {
 			return PatchedModuleExtensionReposValue[TMetadata]{}, err
 		}

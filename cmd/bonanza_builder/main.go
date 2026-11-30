@@ -162,7 +162,7 @@ func main() {
 										executionClientPrivateKey,
 										executionClientCertificateChain,
 									),
-									model_format.TypeName((model_executewithstorage_pb.ActionView{}).Type()),
+									(model_executewithstorage_pb.ActionView{}).Type(),
 								),
 							),
 							bzlFileBuiltins,
@@ -232,7 +232,7 @@ type queues[TReference object.BasicReference, TMetadata model_core.ReferenceMeta
 }
 
 func (q *queues[TReference, TMetadata]) PickQueue(keyFormat model_format.Format) *model_evaluation.RecursiveComputerEvaluationQueue[TReference, TMetadata] {
-	switch keyFormat.View().GetProto().GetName() {
+	switch keyFormat.View().GetProto().String() {
 	case "bonanza.model.analysis.HttpFileContents.Key":
 	case "bonanza.model.analysis.RawActionResult.Key":
 		// Run evaluation steps that call into the remote

@@ -25,7 +25,7 @@ func (TimestampView) FromValidatedMessage(m protorecord.Message) TimestampView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TimestampView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("google.protobuf.Timestamp").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Timestamp").Build()).Build()
 }
 
 // Parse validates the marshaled form of message google.protobuf.Timestamp,

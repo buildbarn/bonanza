@@ -8,10 +8,10 @@ import (
 )
 
 const rawDurationFileDescriptor = "" +
-	"\x04" +
+	"\x14\xc8\x00" +
 	"\fbgoogle.protobuf.Duration\x02\x18" +
 	"\x1c\x1c seconds\x01\x04" +
-	"\x1c\x14\x18nanos\x02\x02"
+	"\x1c\x14\x18nanos\x02\x02google.protobuf"
 
 // DurationFileDescriptor contains the schema of google/protobuf/duration.proto.
 var DurationFileDescriptor = reflection.NewFileDescriptor(rawDurationFileDescriptor)

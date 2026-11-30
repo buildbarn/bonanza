@@ -94,8 +94,11 @@ message Keys {
     bonanza.model.core.DecodableReference reference = 1
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.evaluation.Keys"
+          package:
+            "bonanza.model.evaluation" messages: {
+            name:
+              "Keys"
+            }
           };
         }];
   }
@@ -140,8 +143,11 @@ message Graphlet {
     bonanza.model.core.DecodableReference evaluation_external = 2
         [(bonanza.model.core.object_format) = {
           proto: {
-          name:
-            "bonanza.model.evaluation.Evaluation"
+          package:
+            "bonanza.model.evaluation" messages: {
+            name:
+              "Evaluation"
+            }
           };
         }];
   }
@@ -160,8 +166,11 @@ message Evaluations {
     bonanza.model.core.DecodableReference reference = 1
         [(bonanza.model.core.object_format) = {
           proto_list: {
-          name:
-            "bonanza.model.evaluation.Evaluations"
+          package:
+            "bonanza.model.evaluation" messages: {
+            name:
+              "Evaluations"
+            }
           };
         }];
 
@@ -205,8 +214,11 @@ message Action {
   bonanza.model.core.DecodableReference overrides_reference = 1
       [(bonanza.model.core.object_format) = {
         proto_list: {
-        name:
-          "bonanza.model.evaluation.Evaluations"
+        package:
+          "bonanza.model.evaluation" messages: {
+          name:
+            "Evaluations"
+          }
         };
       }];
 
@@ -304,8 +316,11 @@ message Result {
   bonanza.model.core.DecodableReference outcomes_reference = 2
       [(bonanza.model.core.object_format) = {
         proto_list: {
-        name:
-          "bonanza.model.evaluation.Evaluations"
+        package:
+          "bonanza.model.evaluation" messages: {
+          name:
+            "Evaluations"
+          }
         };
       }];
 }

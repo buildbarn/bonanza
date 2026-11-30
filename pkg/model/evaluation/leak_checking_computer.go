@@ -100,7 +100,7 @@ func (c *leakCheckingComputer[TReference, TMetadata]) reportLeaks(objectManager 
 	log.Printf(
 		"---- START OF LEAKS ---\nLeaked %d metadata values while computing %s (error: %v):\n%s\n%s---- END OF LEAKS ---",
 		count,
-		key.Message.GetFormat().GetProto().GetName(),
+		key.Message.GetFormat().GetProto().String(),
 		err,
 		formattedKey,
 		objectManager.FormatLeaks(),

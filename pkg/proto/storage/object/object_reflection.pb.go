@@ -9,7 +9,7 @@ import (
 )
 
 const rawObjectFileDescriptor = "" +
-	"\x0e\xc0\x12\x1a\x00N\x00\xe2\x00\x82\x01\xfa\x01x\x03\x1c\x04\x9e\x04t\x05\x16\x06\xa2\x06\x84\a\x00\b\xb8\b" +
+	"\x1e\xc0\x12\x1c\x13\x1a\x00N\x00\xe2\x00\x82\x01\xfa\x01x\x03\x1c\x04\x9e\x04t\x05\x16\x06\xa2\x06\x84\a\x00\b\xb8\b" +
 	"\x04bonanza.storage.object.ReferenceFormat" +
 	"\f\x82\x00bonanza.storage.object.Namespace\x02\"" +
 	"\x1c04instanceName\x01\x0e" +
@@ -55,7 +55,7 @@ const rawObjectFileDescriptor = "" +
 	"\x1c$(sizeBytes\x02\a" +
 	"\x06\x02\x10" +
 	"\x04UNKNOWN" +
-	"\f$SHA256_V1\x01"
+	"\f$SHA256_V1\x01bonanza.storage.object"
 
 // ObjectFileDescriptor contains the schema of bonanza.build/pkg/proto/storage/object/object.proto.
 var ObjectFileDescriptor = reflection.NewFileDescriptor(rawObjectFileDescriptor, wellknown.EmptyFileDescriptor, wellknown.TimestampFileDescriptor)

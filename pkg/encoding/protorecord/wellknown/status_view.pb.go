@@ -25,7 +25,7 @@ func (StatusView) FromValidatedMessage(m protorecord.Message) StatusView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (StatusView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("google.rpc.Status").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.rpc").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Status").Build()).Build()
 }
 
 // Parse validates the marshaled form of message google.rpc.Status,

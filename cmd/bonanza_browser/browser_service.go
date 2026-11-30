@@ -1068,7 +1068,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			// Attempt to derive the type from the key. If
 			// that fails, display the raw message.
 			renderedValue := jsonRenderer.renderView(model_core.Nested(evaluation, typedView(v)))
-			if valueMessageDescriptor, err := model_evaluation.GetValueMessageDescriptor(s.registry, keyAny.Message.GetFormat().GetProto().GetName()); err == nil {
+			if valueMessageDescriptor, err := model_evaluation.GetValueMessageDescriptor(s.registry, keyAny.Message.GetFormat().GetProto().String()); err == nil {
 				if value, err := model_core.UnmarshalOpaque(model_core.Nested(evaluation, v), model_format.NewDynamic(valueMessageDescriptor)); err == nil {
 					renderedValue = jsonRenderer.renderTopLevelMessage(value)
 				}
@@ -1332,7 +1332,7 @@ func (s *BrowserService) doObjectWithFormat(w http.ResponseWriter, r *http.Reque
 	var titlePrefix string
 	switch v := f.View(); v.WhichFormat() {
 	case model_format_pb.Format_Proto_case:
-		messageName := v.GetProto().GetName()
+		messageName := v.GetProto().String()
 		payloadRenderers = []payloadRenderer{
 			rawPayloadRenderer{},
 			decodedPayloadRenderer{},
@@ -1341,7 +1341,7 @@ func (s *BrowserService) doObjectWithFormat(w http.ResponseWriter, r *http.Reque
 		}
 		titlePrefix = messageName + " "
 	case model_format_pb.Format_ProtoList_case:
-		messageName := v.GetProtoList().GetName()
+		messageName := v.GetProtoList().String()
 		payloadRenderers = []payloadRenderer{
 			rawPayloadRenderer{},
 			decodedPayloadRenderer{},
@@ -1808,7 +1808,7 @@ func (s *BrowserService) doOperation(w http.ResponseWriter, r *http.Request) (g.
 		if action, err := model_core.UnmarshalTopLevelAny(s.registry, model_core.NewSimpleTopLevelMessage[object.LocalReference](actionAny)); err == nil {
 			renderedAction = jsonRenderer.renderTopLevelMessage(action)
 		} else {
-			renderedAction = renderErrorAlert(fmt.Errorf("action of type %#v cannot be displayed: %w", actionFormat.View().GetProto().GetName(), err))
+			renderedAction = renderErrorAlert(fmt.Errorf("action of type %#v cannot be displayed: %w", actionFormat.View().GetProto().String(), err))
 		}
 
 		actionNode = h.Div(

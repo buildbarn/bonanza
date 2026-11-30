@@ -49,7 +49,7 @@ func (*generator) newFileDescriptorData(file *schema.File, dependencies []*schem
 			enumReferences[enum] = typeReference{file: uint32(fileIndex), index: uint32(index)}
 		}
 	}
-	data := &codegen.FileDescriptorData{}
+	data := &codegen.FileDescriptorData{Package: file.Package}
 	for _, message := range codegen.DescribedMessages(file) {
 		// Entries of maps can't be referenced by name, so there
 		// is no need to store their names.

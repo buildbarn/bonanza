@@ -13,6 +13,7 @@ go_library(
         "//pkg/encoding/protorecord",
         "//pkg/encryptedaction",
         "//pkg/model/format",
+        "//pkg/proto/encoding/protorecord/messagetype",
         "//pkg/proto/encryptedaction",
         "//pkg/proto/model/core",
         "//pkg/proto/remoteexecution",

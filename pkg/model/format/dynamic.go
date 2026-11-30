@@ -2,9 +2,11 @@ package format
 
 import (
 	"encoding"
+	"strings"
 
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/reflection"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
 
@@ -29,6 +31,17 @@ func NewDynamic(descriptor reflection.MessageDescriptor) Dynamic {
 	return Dynamic{descriptor: descriptor}
 }
 
+// descriptorType returns the type of the messages described by a
+// descriptor.
+func descriptorType(descriptor reflection.MessageDescriptor) protorecord.Built[messagetype_pb.TypeView] {
+	packageName := descriptor.Package()
+	relativeName := descriptor.FullName()
+	if packageName != "" {
+		relativeName = strings.TrimPrefix(relativeName, packageName+".")
+	}
+	return NewType(packageName, strings.Split(relativeName, ".")...)
+}
+
 // NewDynamicFromName creates a Dynamic for a message type, which is
 // looked up by name in a registry.
 func NewDynamicFromName(registry *reflection.Registry, typeName string) (Dynamic, error) {
@@ -41,7 +54,7 @@ func NewDynamicFromName(registry *reflection.Registry, typeName string) (Dynamic
 
 // Format returns the format of the payloads.
 func (f Dynamic) Format() Format {
-	return NewProtoFormat(f.descriptor.FullName())
+	return NewProtoFormat(descriptorType(f.descriptor))
 }
 
 // Unmarshal validates a message and provides access to its contents.
@@ -74,7 +87,7 @@ func NewDynamicList(descriptor reflection.MessageDescriptor) DynamicList {
 
 // Format returns the format of the payloads.
 func (f DynamicList) Format() Format {
-	return NewProtoListFormat(f.descriptor.FullName())
+	return NewProtoListFormat(descriptorType(f.descriptor))
 }
 
 // Unmarshal validates a list of messages and provides access to their

@@ -25,7 +25,7 @@ func (EmptyView) FromValidatedMessage(m protorecord.Message) EmptyView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (EmptyView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("google.protobuf.Empty").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Empty").Build()).Build()
 }
 
 // Parse validates the marshaled form of message google.protobuf.Empty,

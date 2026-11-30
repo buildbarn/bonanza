@@ -68,7 +68,7 @@ func (ActionTagKeyDataView) FromValidatedMessage(m protorecord.Message) ActionTa
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ActionTagKeyDataView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.cache.ActionTagKeyData").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation.cache").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ActionTagKeyData").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.cache.ActionTagKeyData,
@@ -192,7 +192,7 @@ func (DependenciesHashRecordView) FromValidatedMessage(m protorecord.Message) De
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (DependenciesHashRecordView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.cache.DependenciesHashRecord").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation.cache").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DependenciesHashRecord").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.cache.DependenciesHashRecord,
@@ -296,7 +296,7 @@ func (LookupTagKeyDataView) FromValidatedMessage(m protorecord.Message) LookupTa
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (LookupTagKeyDataView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.cache.LookupTagKeyData").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation.cache").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("LookupTagKeyData").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.cache.LookupTagKeyData,
@@ -409,7 +409,7 @@ func (LookupTagKeyData_SubsequentLookupView) FromValidatedMessage(m protorecord.
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (LookupTagKeyData_SubsequentLookupView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.cache.LookupTagKeyData.SubsequentLookup").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation.cache").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("LookupTagKeyData").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("SubsequentLookup").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.cache.LookupTagKeyData.SubsequentLookup,
@@ -524,7 +524,7 @@ func (LookupResultView) FromValidatedMessage(m protorecord.Message) LookupResult
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (LookupResultView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.cache.LookupResult").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation.cache").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("LookupResult").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.cache.LookupResult,
@@ -687,7 +687,7 @@ func (LookupResult_InitialView) FromValidatedMessage(m protorecord.Message) Look
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (LookupResult_InitialView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.cache.LookupResult.Initial").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation.cache").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("LookupResult").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Initial").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.cache.LookupResult.Initial,
@@ -804,7 +804,7 @@ func (LookupResult_MissingDependenciesView) FromValidatedMessage(m protorecord.M
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (LookupResult_MissingDependenciesView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.cache.LookupResult.MissingDependencies").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation.cache").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("LookupResult").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("MissingDependencies").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.cache.LookupResult.MissingDependencies,

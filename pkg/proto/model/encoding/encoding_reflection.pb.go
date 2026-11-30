@@ -9,7 +9,7 @@ import (
 )
 
 const rawEncodingFileDescriptor = "" +
-	"\x0e0\x04\x04\x00\x8a\x00p\x01" +
+	"\x1e0\x04\x94\x04\x04\x00\x8a\x00p\x01" +
 	"\f\xb8\x00bonanza.model.encoding.EncryptingBinaryEncoder" +
 	"<48<encryptionKey\x01\x0f\x02" +
 	"\f\x06\x01bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataI" +
@@ -21,7 +21,7 @@ const rawEncodingFileDescriptor = "" +
 	"\x1c(,encrypting\x02\x11" +
 	"\x06\x02\x1c" +
 	"\x04DETERMINISTIC" +
-	"\f\x14KEYED\x01"
+	"\f\x14KEYED\x01bonanza.model.encoding"
 
 // EncodingFileDescriptor contains the schema of bonanza.build/pkg/proto/model/encoding/encoding.proto.
 var EncodingFileDescriptor = reflection.NewFileDescriptor(rawEncodingFileDescriptor, wellknown.EmptyFileDescriptor)

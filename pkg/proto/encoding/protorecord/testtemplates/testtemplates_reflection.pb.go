@@ -9,9 +9,9 @@ import (
 )
 
 const rawTesttemplatesFileDescriptor = "" +
-	"\x04" +
+	"\x14\x18\x01" +
 	"\f\xd0\x00bonanza.encoding.protorecord.testtemplates.Container" +
-	"\xdc\x01\x14\x18\x1c plain\x05\x11\x01\x03"
+	"\xdc\x01\x14\x18\x1c plain\x05\x11\x01\x03bonanza.encoding.protorecord.testtemplates"
 
 // TesttemplatesFileDescriptor contains the schema of bonanza.build/pkg/proto/encoding/protorecord/testtemplates/testtemplates.pr.
 var TesttemplatesFileDescriptor = reflection.NewFileDescriptor(rawTesttemplatesFileDescriptor, testmessages.TestmessagesFileDescriptor)

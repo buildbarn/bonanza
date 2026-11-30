@@ -98,8 +98,15 @@ message PathPattern {
     bonanza.model.core.DecodableReference children_external = 1
         [(bonanza.model.core.object_format) = {
           proto: {
+          package:
+            "bonanza.model.command" messages: {
+            name:
+              "PathPattern"
+            }
+          messages: {
           name:
-            "bonanza.model.command.PathPattern.Children"
+            "Children"
+          }
           };
         }];
 
@@ -115,8 +122,15 @@ message ArgumentList {
       bonanza.model.core.DecodableReference parent = 2
           [(bonanza.model.core.object_format) = {
             proto_list: {
+            package:
+              "bonanza.model.command" messages: {
+              name:
+                "ArgumentList"
+              }
+            messages: {
             name:
-              "bonanza.model.command.ArgumentList.Element"
+              "Element"
+            }
             };
           }];
     }
@@ -137,8 +151,15 @@ message EnvironmentVariableList {
       bonanza.model.core.DecodableReference parent = 2
           [(bonanza.model.core.object_format) = {
             proto_list: {
+            package:
+              "bonanza.model.command" messages: {
+              name:
+                "EnvironmentVariableList"
+              }
+            messages: {
             name:
-              "bonanza.model.command.EnvironmentVariableList.Element"
+              "Element"
+            }
             };
           }];
     }
@@ -209,8 +230,11 @@ message LogTiming {
   bonanza.model.core.DecodableReference parent_reference = 3
       [(bonanza.model.core.object_format) = {
         proto_list: {
-        name:
-          "bonanza.model.command.LogTiming"
+        package:
+          "bonanza.model.command" messages: {
+          name:
+            "LogTiming"
+          }
         };
       }];
 }
@@ -221,8 +245,11 @@ message Action {
   bonanza.model.core.DecodableReference command_reference = 1
       [(bonanza.model.core.object_format) = {
         proto: {
-        name:
-          "bonanza.model.command.Command"
+        package:
+          "bonanza.model.command" messages: {
+          name:
+            "Command"
+          }
         };
       }];
 
@@ -243,8 +270,11 @@ message Result {
   bonanza.model.core.DecodableReference outputs_reference = 3
       [(bonanza.model.core.object_format) = {
         proto: {
-        name:
-          "bonanza.model.command.Outputs"
+        package:
+          "bonanza.model.command" messages: {
+          name:
+            "Outputs"
+          }
         };
       }];
 

@@ -11,7 +11,7 @@ import (
 )
 
 const rawCommandFileDescriptor = "" +
-	"\x06\x1c\x00\x18\x02r\x03\xfa\x03v\x04\xe2\x04\x1c\x06\xa0\x06\f\b\xb0\b<\t\xac\t\f\vN\f\x1c\x0e" +
+	"\x16D\x1d\x1c\x00\x18\x02x\x03\x00\x04|\x04\xe8\x04(\x06\xac\x06\"\b\xc6\bR\t\xc2\t$\vh\f8\x0e" +
 	"\fv\x00bonanza.model.command.Command\x0e\x00&\x00b\x00\xac\x00\xec\x00\x1e\x01H\x01\x80\x01" +
 	"\xbc\x01$(,0arguments\x01\x11\x01\x05" +
 	"\xbc\x01PTX\\environmentVariables\x02\x11\x01\a" +
@@ -21,10 +21,10 @@ const rawCommandFileDescriptor = "" +
 	"\x1c@DworkingDirectory\x06\x0e" +
 	"\x1c\\`stableInputRootPathUuid\a\x0e" +
 	"\x1c\\`needsWritableInputFiles\b\x01" +
-	"\f\x86\x00bonanza.model.command.PathPattern\x02\x00\xde\x00" +
+	"\f\x86\x00bonanza.model.command.PathPattern\x02\x00\xe4\x00" +
 	"\xdc\x03@\x00D\x00H\x00L\x00P\x00childrenExternal\x01\x11\x01\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\b\x04bonanza.model.command.PathP" +
-	"attern.Children" +
+	"\f\x80\x00bonanza.model.core.object_format\b\fVbonanza.model.command\x02\x18\x04Pa" +
+	"thPattern\x04Children" +
 	"\x9c\x018<@childrenInline\x02\x11\x03" +
 	"\f\x9e\x00bonanza.model.command.PathPattern.Child\x02\x12" +
 	"\x1c\x10\x14name\x01\x0e" +
@@ -36,15 +36,15 @@ const rawCommandFileDescriptor = "" +
 	"\f\xaa\x00bonanza.model.command.ArgumentList.Element\x02\x12" +
 	"\x1c\x10\x14leaf\x01\x0e" +
 	"\xdc\x03\x18\x00\x1c\x00 \x00$\x00(\x00parent\x02\x11\x01\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10\x04bonanza.model.command.Argum" +
-	"entList.Element" +
+	"\f\x80\x00bonanza.model.core.object_format\x10\fVbonanza.model.command\x02\x1a\x04Ar" +
+	"gumentList\x04Element" +
 	"\f\xb4\x00bonanza.model.command.EnvironmentVariableList" +
 	"\xbc\x01 $(,elements\x01\x11\x01\a" +
-	"\f\xd6\x00bonanza.model.command.EnvironmentVariableList.Element\x02\x18" +
+	"\f\xd6\x00bonanza.model.command.EnvironmentVariableList.Element\x02\x00\x18\x00" +
 	"\x9c\x01\x10\x14\x18leaf\x01\x11\b" +
 	"\xdc\x03\x18\x00\x1c\x00 \x00$\x00(\x00parent\x02\x11\x01\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10\x04bonanza.model.command.Envir" +
-	"onmentVariableList.Element" +
+	"\f\x80\x00bonanza.model.core.object_format\x10\fVbonanza.model.command\x020\x04En" +
+	"vironmentVariableList\x04Element" +
 	"\f\xea\x00bonanza.model.command.EnvironmentVariableList.Element.Leaf\x02\x12" +
 	"\x1c\x10\x14name\x01\x0e" +
 	"\x1c\x14\x18value\x02\x0e" +
@@ -58,25 +58,25 @@ const rawCommandFileDescriptor = "" +
 	"\\(,0totalDelay\x01\x11\x04" +
 	"<48<logSizesBytes\x02\a\x01" +
 	"\xdc\x03<\x00@\x00D\x00H\x00L\x00parentReference\x03\x11\x01\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10\x04bonanza.model.command.LogTi" +
-	"ming" +
-	"\fr\x00bonanza.model.command.Action\x02\x00\xc4\x00" +
+	"\f\x80\x00bonanza.model.core.object_format\x10\fTbonanza.model.command\x04LogT" +
+	"iming" +
+	"\fr\x00bonanza.model.command.Action\x02\x00\xc6\x00" +
 	"\xdc\x03@\x00D\x00H\x00L\x00P\x00commandReference\x01\x11\x01\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\b\x04bonanza.model.command.Comma" +
-	"nd" +
+	"\f\x80\x00bonanza.model.core.object_format\b\fTbonanza.model.command\x04Comm" +
+	"and" +
 	"\xdc\x01HLPTinputRootReference\x02\x11\x02\a" +
-	"\fr\x00bonanza.model.command.Result\n\x00\x1a\x004\x00\xf8\x00,\x01P\x01" +
+	"\fr\x00bonanza.model.command.Result\n\x00\x1a\x004\x00\xfa\x00.\x01R\x01" +
 	"\\\x18\x1c status\x01\x11\x05" +
 	"\x1c $exitCode\x02\x04" +
 	"\xdc\x03@\x00D\x00H\x00L\x00P\x00outputsReference\x03\x11\x01\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\b\x04bonanza.model.command.Outpu" +
-	"ts" +
+	"\f\x80\x00bonanza.model.core.object_format\b\fTbonanza.model.command\x04Outp" +
+	"uts" +
 	"|DHLPauxiliaryMetadata\x04\x11\x01\x03" +
 	"\xbc\x01 $(,workerId\x05\x11\x01\x0e" +
 	"\xbc\x01(,04logTimings\x06\x11\x01\v" +
 	"\x1aP\x02\x10" +
 	"\x1c\f\x10key\x01\x0e" +
-	"\x1c\x14\x18value\x02\x0e\x01"
+	"\x1c\x14\x18value\x02\x0e\x01bonanza.model.command"
 
 // CommandFileDescriptor contains the schema of bonanza.build/pkg/proto/model/command/command.proto.
 var CommandFileDescriptor = reflection.NewFileDescriptor(rawCommandFileDescriptor, core.CoreFileDescriptor, filesystem.FilesystemFileDescriptor, wellknown.AnyFileDescriptor, wellknown.DurationFileDescriptor, wellknown.StatusFileDescriptor)

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 
 	"bonanza.build/pkg/encoding/protorecord/pr"
@@ -817,7 +818,7 @@ func (c *prFileConverter) parseOptionValue(scope string, option *pr.Option, exte
 		case result.message.Template() != nil:
 			return "", fmt.Errorf("message %s is a template or is nested in one, which is not supported in option values yet", result.message.FullName)
 		}
-		return result.message.FullName, nil
+		return typeLiteral(result.message), nil
 	})
 	if err != nil {
 		return nil, option.Value.Position.Errorf("invalid value of option %s: %s", descriptor.FullName(), err)
@@ -827,6 +828,26 @@ func (c *prFileConverter) parseOptionValue(scope string, option *pr.Option, exte
 		return nil, option.Value.Position.Errorf("invalid value of option %s: %s", descriptor.FullName(), err)
 	}
 	return value, nil
+}
+
+// typeLiteral returns a message literal in text format of type
+// bonanza.encoding.protorecord.messagetype.Type, describing a message
+// that is not a template or nested in one.
+func typeLiteral(message *schema.Message) string {
+	var chain []*schema.Message
+	for m := message; m != nil; m = m.Parent {
+		chain = append([]*schema.Message{m}, chain...)
+	}
+	var b strings.Builder
+	b.WriteString("{ package: ")
+	b.WriteString(strconv.Quote(message.File.Package))
+	for _, m := range chain {
+		b.WriteString(" messages { name: ")
+		b.WriteString(strconv.Quote(m.FullName[strings.LastIndexByte(m.FullName, '.')+1:]))
+		b.WriteString(" }")
+	}
+	b.WriteString(" }")
+	return b.String()
 }
 
 func sortOptions(options []schema.Option) {

@@ -19,6 +19,7 @@ import (
 const (
 	fileFieldMessages protorecord.Number = 1
 	fileFieldEnums    protorecord.Number = 2
+	fileFieldPackage  protorecord.Number = 3
 
 	messageFieldFullName   protorecord.Number = 1
 	messageFieldFields     protorecord.Number = 2
@@ -78,6 +79,8 @@ var descriptorKinds = map[protoreflect.Kind]uint64{
 // bonanza.build/pkg/encoding/protorecord/reflection. See
 // MarshalFileDescriptor().
 type FileDescriptorData struct {
+	// The name of the package declared by the file.
+	Package string
 	// All messages declared in the file, including nested ones.
 	Messages []MessageDescriptorData
 	// All enums declared in the file, including nested ones.
@@ -299,6 +302,7 @@ func MarshalFileDescriptor(data *FileDescriptorData) ([]byte, []int, error) {
 	var w descriptorRecordWriter
 	w.records(fileFieldMessages, messages)
 	w.records(fileFieldEnums, enums)
+	w.string(fileFieldPackage, data.Package)
 	file := w.marshal()
 	return file.data, file.breaks, nil
 }

@@ -10,7 +10,7 @@ import (
 )
 
 const rawInitialsizeclassFileDescriptor = "" +
-	"\x06\b\x00\xc4\x00\x9e\x01h\x02\x9c\x02" +
+	"\x16P\a\b\x00\xc4\x00\x9e\x01h\x02\x9c\x02" +
 	"\f\xc2\x00bonanza.model.initialsizeclass.PreviousExecution\x04\x1a8" +
 	"\\\x18\x1c failed\x01\x11\x03" +
 	"\\ $(timedOut\x02\x11\x02" +
@@ -27,7 +27,7 @@ const rawInitialsizeclassFileDescriptor = "" +
 	"\f\xa6\x00bonanza.model.initialsizeclass.TagKeyData\x04:n" +
 	"\\X\\`commonKeyDataReference\x01\x11\x01" +
 	"\x1cTXplatformPkixPublicKey\x02\x0f" +
-	"\x1cDHstableFingerprint\x03\x0f"
+	"\x1cDHstableFingerprint\x03\x0fbonanza.model.initialsizeclass"
 
 // InitialsizeclassFileDescriptor contains the schema of bonanza.build/pkg/proto/model/initialsizeclass/initialsizeclass.pr.
 var InitialsizeclassFileDescriptor = reflection.NewFileDescriptor(rawInitialsizeclassFileDescriptor, core.CoreFileDescriptor, wellknown.DurationFileDescriptor, wellknown.EmptyFileDescriptor, wellknown.TimestampFileDescriptor)

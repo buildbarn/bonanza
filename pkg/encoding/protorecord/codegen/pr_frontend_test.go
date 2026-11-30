@@ -36,11 +36,28 @@ func newOptionTypes(t *testing.T) *protoregistry.Types {
 			MessageType: []*descriptorpb.DescriptorProto{{
 				Name: proto.String("Type"),
 				Field: []*descriptorpb.FieldDescriptorProto{{
-					Name:     proto.String("name"),
+					Name:     proto.String("package"),
 					Number:   proto.Int32(1),
 					Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
 					Type:     descriptorpb.FieldDescriptorProto_TYPE_STRING.Enum(),
-					JsonName: proto.String("name"),
+					JsonName: proto.String("package"),
+				}, {
+					Name:     proto.String("messages"),
+					Number:   proto.Int32(2),
+					Label:    descriptorpb.FieldDescriptorProto_LABEL_REPEATED.Enum(),
+					Type:     descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(),
+					TypeName: proto.String(".bonanza.encoding.protorecord.messagetype.Type.Message"),
+					JsonName: proto.String("messages"),
+				}},
+				NestedType: []*descriptorpb.DescriptorProto{{
+					Name: proto.String("Message"),
+					Field: []*descriptorpb.FieldDescriptorProto{{
+						Name:     proto.String("name"),
+						Number:   proto.Int32(1),
+						Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
+						Type:     descriptorpb.FieldDescriptorProto_TYPE_STRING.Enum(),
+						JsonName: proto.String("name"),
+					}},
 				}},
 			}},
 		},
@@ -200,7 +217,13 @@ message Link {
 		require.Equal(t, "outer", description.Get(descriptionFields.ByName("template")).String())
 		formatName := func(v protoreflect.Value) string {
 			m := v.Message()
-			return m.Get(m.Descriptor().Fields().ByName("name")).String()
+			name := m.Get(m.Descriptor().Fields().ByName("package")).String()
+			messages := m.Get(m.Descriptor().Fields().ByName("messages")).List()
+			for i := range messages.Len() {
+				message := messages.Get(i).Message()
+				name += "." + message.Get(message.Descriptor().Fields().ByName("name")).String()
+			}
+			return name
 		}
 		require.Equal(t, "example.v1.Outer.Inner", formatName(description.Get(descriptionFields.ByName("format"))))
 		formats := description.Get(descriptionFields.ByName("formats")).List()

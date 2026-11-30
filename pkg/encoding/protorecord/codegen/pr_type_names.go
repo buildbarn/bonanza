@@ -2,7 +2,6 @@ package codegen
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -78,7 +77,8 @@ func (t *textTokenizer) peek() (textToken, error) {
 
 // typeNameRewriter rewrites message literals in text format, replacing
 // type names assigned to fields of type bonanza.encoding.protorecord.messagetype.Type
-// by message literals containing the resolved full name.
+// by message literals describing the resolved type. The function that
+// resolves type names returns these literals.
 type typeNameRewriter struct {
 	tokenizer textTokenizer
 	resolve   func(name string) (string, error)
@@ -209,11 +209,11 @@ func (r *typeNameRewriter) rewriteValue(field protoreflect.FieldDescriptor) erro
 	if message != nil && message.FullName() == typeMessageName && token.text[0] != '"' && token.text[0] != '\'' {
 		// Type name assigned to a field of type
 		// bonanza.encoding.protorecord.messagetype.Type.
-		fullName, err := r.resolve(token.text)
+		literal, err := r.resolve(token.text)
 		if err != nil {
 			return err
 		}
-		r.replace(token, "{ name: "+strconv.Quote(fullName)+" }")
+		r.replace(token, literal)
 	}
 	return nil
 }

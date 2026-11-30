@@ -8,14 +8,13 @@ import (
 )
 
 const rawMessagetypeFileDescriptor = "" +
-	"\x06\x02\x00\xb8\x00" +
-	"\f\xb6\x00bonanza.encoding.protorecord.messagetype.Type\x04\x122" +
+	"\x16\x9c\x02\x02\x00\xa0\x00" +
+	"\f\xb6\x00bonanza.encoding.protorecord.messagetype.Type\x02\x18" +
+	"\x1c\x1c package\x01\x0e" +
+	"\xbc\x01 $(,messages\x02\x11\x01\x01" +
+	"\f\xd6\x00bonanza.encoding.protorecord.messagetype.Type.Message\x02\x12" +
 	"\x1c\x10\x14name\x01\x0e" +
-	"<$(,arguments\x02\x11\x01" +
-	"\xbc\x01\x18\x1c $nested\x03\x11\x01\x01" +
-	"\f\xd6\x00bonanza.encoding.protorecord.messagetype.Type.Segment\x02\x12" +
-	"\x1c\x10\x14name\x01\x0e" +
-	"<$(,arguments\x02\x11\x01"
+	"<$(,arguments\x02\x11\x01bonanza.encoding.protorecord.messagetype"
 
 // MessagetypeFileDescriptor contains the schema of bonanza.build/pkg/proto/encoding/protorecord/messagetype/messagetype.proto.
 var MessagetypeFileDescriptor = reflection.NewFileDescriptor(rawMessagetypeFileDescriptor)

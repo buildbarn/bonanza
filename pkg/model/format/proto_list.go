@@ -22,7 +22,7 @@ func NewProtoList[T protorecord.RepeatedElement[T], TPtr ViewParser[T]]() ProtoL
 
 // Format returns the format of the payloads.
 func (ProtoList[T, TPtr]) Format() Format {
-	return NewProtoListFormatOfType(TPtr(new(T)).Type())
+	return NewProtoListFormat(TPtr(new(T)).Type())
 }
 
 // Unmarshal returns views of a list of Protobuf messages. Each

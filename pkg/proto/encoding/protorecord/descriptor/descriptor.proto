@@ -26,6 +26,9 @@ message FileRecord {
 
   // All enums declared in the file, including nested enums.
   repeated EnumRecord enums = 2;
+
+  // The name of the package declared by the file.
+  string package = 3;
 }
 
 // Descriptor of a message.

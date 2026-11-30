@@ -13,32 +13,27 @@ option go_package = "bonanza.build/pkg/proto/encoding/protorecord/messagetype";
 // used to refer to message types in data (e.g., in
 // bonanza.model.format.Format).
 //
-// The name of the type is split into segments, so that every list of
-// type arguments is attached to the template it belongs to. The first
-// segment is stored in the fields of this message, so that types that
-// aren't instances of templates take up as little space as possible.
-// To ensure that every type has exactly one representation, a segment
-// ends after every template, and only there.
+// The name of the type is stored as the name of the package, followed
+// by the names of the message and the messages in which it is nested.
+// This makes the boundary between the package and the message
+// explicit. Type arguments are attached to the message to which they
+// belong, meaning that every type has exactly one representation.
 message Type {
-  // The full name of the message (e.g., "bonanza.model.core.Reference")
-  // or template (e.g., "bonanza.model.btree.BTree").
-  string name = 1;
+  // The name of the package declaring the message (e.g.,
+  // "bonanza.model.starlark").
+  string package = 1;
 
-  // If the message is a template, the arguments for its type
-  // parameters, in the order in which they are declared.
-  repeated Type arguments = 2;
-
-  message Segment {
-    // The name of a message nested in the message named by the
-    // preceding segments, relative to that message (e.g., "Parent").
+  message Message {
+    // The name of the message, relative to the message in which it is
+    // nested, if any (e.g., "Element").
     string name = 1;
 
-    // If the nested message is a template, the arguments for its
-    // type parameters.
+    // If the message is a template, the arguments for its type
+    // parameters, in the order in which they are declared.
     repeated Type arguments = 2;
   }
 
-  // Segments naming messages nested in the instance named by the
-  // preceding segments.
-  repeated Segment nested = 3;
+  // The message, preceded by the messages in which it is nested, from
+  // outermost to innermost (e.g., "List" followed by "Element").
+  repeated Message messages = 2;
 }

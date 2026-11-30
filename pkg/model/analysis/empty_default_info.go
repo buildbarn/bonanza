@@ -43,7 +43,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeEmptyDefaultInfoValue(ctx c
 	if err != nil {
 		return PatchedEmptyDefaultInfoValue[TMetadata]{}, err
 	}
-	identifierGenerator, err := c.getReferenceEqualIdentifierGeneratorForKey(string(keyMessageNameEmptyDefaultInfo), key.Raw())
+	identifierGenerator, err := c.getReferenceEqualIdentifierGeneratorForKey(keyMessageTypeEmptyDefaultInfo, key.Raw())
 	if err != nil {
 		return PatchedEmptyDefaultInfoValue[TMetadata]{}, fmt.Errorf("failed to obtain identifier generator for reference equal values: %w", err)
 	}

@@ -8,7 +8,7 @@ import (
 )
 
 const rawTestmessagesFileDescriptor = "" +
-	"\x0e8\x16\x12\x00~\x00\xe0\x00J\x01\xe2\x03\xfa\x04P\ad\n\x92\n\xc6\n" +
+	"\x1e8\x16\xe8\x16\x12\x00~\x00\xe0\x00J\x01\xe2\x03\xfa\x04P\ad\n\x92\n\xc6\n" +
 	"\f\xd0bonanza.encoding.protorecord.testmessages.Annotation" +
 	"\x1c\x10\x14text\x01\x0e" +
 	"D\xb8bonanza.encoding.protorecord.testmessages.Link\x01" +
@@ -90,7 +90,7 @@ const rawTestmessagesFileDescriptor = "" +
 	"\x06\x04\x1c4" +
 	"\x04COLOR_UNKNOWN" +
 	"\f$COLOR_RED\x01" +
-	"\f,COLOR_GREEN\x02"
+	"\f,COLOR_GREEN\x02bonanza.encoding.protorecord.testmessages"
 
 // TestmessagesFileDescriptor contains the schema of bonanza.build/pkg/proto/encoding/protorecord/testmessages/testmessages.proto.
 var TestmessagesFileDescriptor = reflection.NewFileDescriptor(rawTestmessagesFileDescriptor)

@@ -29,7 +29,7 @@ func (FilePropertiesView) FromValidatedMessage(m protorecord.Message) FileProper
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (FilePropertiesView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.FileProperties").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FileProperties").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.FileProperties,
@@ -141,7 +141,7 @@ func (SymlinkPropertiesView) FromValidatedMessage(m protorecord.Message) Symlink
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (SymlinkPropertiesView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.SymlinkProperties").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("SymlinkProperties").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.SymlinkProperties,
@@ -239,7 +239,7 @@ func (DirectoryPropertiesView) FromValidatedMessage(m protorecord.Message) Direc
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (DirectoryPropertiesView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.DirectoryProperties").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DirectoryProperties").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryProperties,
@@ -336,7 +336,7 @@ func (DirectoryEntryView) FromValidatedMessage(m protorecord.Message) DirectoryE
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (DirectoryEntryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.DirectoryEntry").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DirectoryEntry").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryEntry,
@@ -485,7 +485,7 @@ func (DirectoryEntry_DirectoryContentsView) FromValidatedMessage(m protorecord.M
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (DirectoryEntry_DirectoryContentsView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.DirectoryEntry.DirectoryContents").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DirectoryEntry").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DirectoryContents").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryEntry.DirectoryContents,
@@ -580,7 +580,7 @@ func (DirectoryEntry_ParentView) FromValidatedMessage(m protorecord.Message) Dir
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (DirectoryEntry_ParentView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.DirectoryEntry.Parent").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DirectoryEntry").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parent").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryEntry.Parent,
@@ -763,7 +763,7 @@ func (DirectoryEntry_NodeView) FromValidatedMessage(m protorecord.Message) Direc
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (DirectoryEntry_NodeView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.DirectoryEntry.Node").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DirectoryEntry").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Node").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryEntry.Node,
@@ -930,7 +930,7 @@ func (DirectoryReferenceView) FromValidatedMessage(m protorecord.Message) Direct
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (DirectoryReferenceView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.DirectoryReference").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DirectoryReference").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryReference,
@@ -1061,7 +1061,7 @@ func (FileContentsView) FromValidatedMessage(m protorecord.Message) FileContents
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (FileContentsView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.FileContents").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FileContents").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.FileContents,
@@ -1244,7 +1244,7 @@ func (FileContents_ListView) FromValidatedMessage(m protorecord.Message) FileCon
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (FileContents_ListView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.FileContents.List").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FileContents").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("List").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.FileContents.List,
@@ -1356,7 +1356,7 @@ func (MaybeInlineFileContentsView) FromValidatedMessage(m protorecord.Message) M
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (MaybeInlineFileContentsView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.MaybeInlineFileContents").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("MaybeInlineFileContents").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.MaybeInlineFileContents,
@@ -1495,7 +1495,7 @@ func (DirectoryAccessParametersView) FromValidatedMessage(m protorecord.Message)
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (DirectoryAccessParametersView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.DirectoryAccessParameters").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DirectoryAccessParameters").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryAccessParameters,
@@ -1590,7 +1590,7 @@ func (DirectoryCreationParametersView) FromValidatedMessage(m protorecord.Messag
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (DirectoryCreationParametersView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.DirectoryCreationParameters").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DirectoryCreationParameters").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryCreationParameters,
@@ -1696,7 +1696,7 @@ func (FileAccessParametersView) FromValidatedMessage(m protorecord.Message) File
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (FileAccessParametersView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.FileAccessParameters").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FileAccessParameters").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.FileAccessParameters,
@@ -1802,7 +1802,7 @@ func (FileCreationParametersView) FromValidatedMessage(m protorecord.Message) Fi
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (FileCreationParametersView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.FileCreationParameters").Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FileCreationParameters").Build()).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.FileCreationParameters,

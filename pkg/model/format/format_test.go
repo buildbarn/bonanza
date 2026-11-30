@@ -26,7 +26,7 @@ func TestProto(t *testing.T) {
 	f := model_format.NewProto[wellknown.StringValueView]()
 
 	t.Run("ToProto", func(t *testing.T) {
-		require.Equal(t, model_format.NewProtoFormat("google.protobuf.StringValue"), f.Format())
+		require.Equal(t, model_format.NewProtoFormat(wellknown.StringValueView{}.Type()), f.Format())
 	})
 
 	t.Run("RoundTrip", func(t *testing.T) {
@@ -53,7 +53,7 @@ func TestDynamic(t *testing.T) {
 	require.NoError(t, err)
 
 	t.Run("ToProto", func(t *testing.T) {
-		require.Equal(t, model_format.NewProtoFormat("google.protobuf.StringValue"), f.Format())
+		require.Equal(t, model_format.NewProtoFormat(wellknown.StringValueView{}.Type()), f.Format())
 	})
 
 	t.Run("RoundTrip", func(t *testing.T) {
@@ -85,7 +85,7 @@ func TestProtoList(t *testing.T) {
 	m := model_format.MessageListMarshaler[protorecord.MessageBuilder]{}
 
 	t.Run("ToProto", func(t *testing.T) {
-		require.Equal(t, model_format.NewProtoListFormat("google.protobuf.StringValue"), f.Format())
+		require.Equal(t, model_format.NewProtoListFormat(wellknown.StringValueView{}.Type()), f.Format())
 	})
 
 	t.Run("Empty", func(t *testing.T) {
@@ -187,17 +187,20 @@ func TestType(t *testing.T) {
 		builder *model_format_pb.FormatBuilder
 	}{
 		{"Raw", model_format.Raw{}.Format(), (&model_format_pb.FormatBuilder{}).SetRaw((&wellknown.EmptyBuilder{}).Build())},
-		{"Proto", model_format.NewProto[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProto((&messagetype_pb.TypeBuilder{}).SetName("google.protobuf.StringValue").Build())},
-		{"ProtoList", model_format.NewProtoList[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProtoList((&messagetype_pb.TypeBuilder{}).SetName("google.protobuf.StringValue").Build())},
+		{"Proto", model_format.NewProto[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProto(model_format.NewType("google.protobuf", "StringValue"))},
+		{"ProtoList", model_format.NewProtoList[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProtoList(model_format.NewType("google.protobuf", "StringValue"))},
 		{
 			"ProtoInstance",
 			model_format.NewProto[testtemplates.PairView[wellknown.StringValueView, wellknown.EmptyView]]().Format(),
 			(&model_format_pb.FormatBuilder{}).SetProto(
-				(&messagetype_pb.TypeBuilder{}).
-					SetName("bonanza.encoding.protorecord.testtemplates.Pair").
-					AddArguments((&messagetype_pb.TypeBuilder{}).SetName("google.protobuf.StringValue").Build()).
-					AddArguments((&messagetype_pb.TypeBuilder{}).SetName("google.protobuf.Empty").Build()).
-					Build(),
+				messagetype_pb.NewType(
+					"bonanza.encoding.protorecord.testtemplates",
+					messagetype_pb.NewMessage(
+						"Pair",
+						model_format.NewType("google.protobuf", "StringValue"),
+						model_format.NewType("google.protobuf", "Empty"),
+					),
+				),
 			),
 		},
 	} {
