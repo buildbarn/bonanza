@@ -17,22 +17,18 @@ import (
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 )
 
-func (*baseComputer[TReference, TMetadata]) lookupTargetDefinitionInTargetList(ctx context.Context, analysisReaders *Readers[TReference], targetList model_core.Message[protorecord.Repeated[model_analysis_pb.Package_Value_TargetView], TReference], targetName label.TargetName) (model_core.Message[model_starlark_pb.Target_DefinitionView, TReference], error) {
+func (*baseComputer[TReference, TMetadata]) lookupTargetDefinitionInTargetList(ctx context.Context, analysisReaders *Readers[TReference], targetList model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], TReference], targetName label.TargetName) (model_core.Message[model_starlark_pb.Target_DefinitionView, TReference], error) {
 	targetNameStr := targetName.String()
-	target, err := btree.Find(
+	target, err := btree.FindBySummary(
 		ctx,
 		analysisReaders.PackageValueTarget,
 		targetList,
-		func(entry model_core.Message[model_analysis_pb.Package_Value_TargetView, TReference]) (int, model_core_pb.DecodableReferenceView) {
-			switch entry.Message.WhichLevel() {
-			case model_analysis_pb.Package_Value_Target_Leaf_case:
-				return strings.Compare(targetNameStr, entry.Message.GetLeaf().GetName()), model_core_pb.DecodableReferenceView{}
-			case model_analysis_pb.Package_Value_Target_Parent_case:
-				parent := entry.Message.GetParent()
-				return strings.Compare(targetNameStr, parent.GetFirstName()), parent.GetReference()
-			default:
-				return 0, model_core_pb.DecodableReferenceView{}
-			}
+		targetListSummarizer{},
+		func(target model_starlark_pb.TargetView) int {
+			return strings.Compare(targetNameStr, target.GetName())
+		},
+		func(summary targetListSummary) int {
+			return strings.Compare(targetNameStr, summary.firstName)
 		},
 	)
 	if err != nil {
@@ -42,11 +38,7 @@ func (*baseComputer[TReference, TMetadata]) lookupTargetDefinitionInTargetList(c
 		return model_core.Message[model_starlark_pb.Target_DefinitionView, TReference]{}, nil
 	}
 
-	level := target.Message.GetLeaf()
-	if !level.IsSet() {
-		return model_core.Message[model_starlark_pb.Target_DefinitionView, TReference]{}, errors.New("target list has an unknown level type")
-	}
-	definition := level.GetDefinition()
+	definition := target.Message.GetDefinition()
 	if !definition.IsSet() {
 		return model_core.Message[model_starlark_pb.Target_DefinitionView, TReference]{}, errors.New("target does not have a definition")
 	}

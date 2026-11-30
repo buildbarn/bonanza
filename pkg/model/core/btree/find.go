@@ -6,7 +6,9 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
+	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 )
 
 // Find an entry contained in a B-tree.
@@ -77,4 +79,64 @@ func FindWithPredecessors[TNode protorecord.RepeatedElement[TNode], TReference a
 			return model_core.Message[TNode, TReference]{}, err
 		}
 	}
+}
+
+// FindBySummary finds a leaf contained in a B-tree whose nodes are
+// instances of the bonanza.model.core.btree.Node template.
+//
+// The comparison functions are called with leaves and with the
+// summaries of parent nodes. They return how the leaf that is searched
+// for compares to the leaf or to the first leaf contained in the
+// parent node, respectively. If no leaf matches, a message that is not
+// set is returned.
+func FindBySummary[
+	TLeafView messagetype.MessageView[TLeafView],
+	TSummaryView messagetype.MessageView[TSummaryView],
+	TSummary any,
+	TReference any,
+](
+	ctx context.Context,
+	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
+	root model_core.Message[protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
+	summarizer Summarizer[TLeafView, TSummaryView, TSummary],
+	compareLeaf func(TLeafView) int,
+	compareSummary func(TSummary) int,
+) (model_core.Message[TLeafView, TReference], error) {
+	var errSummary error
+	node, err := Find(
+		ctx,
+		reader,
+		root,
+		func(node model_core.Message[model_core_btree_pb.NodeView[TLeafView, TSummaryView], TReference]) (int, model_core_pb.DecodableReferenceView) {
+			switch node.Message.WhichLevel() {
+			case model_core_btree_pb.Node_Leaf_case:
+				return compareLeaf(node.Message.GetLeaf()), model_core_pb.DecodableReferenceView{}
+			case model_core_btree_pb.Node_Parent_case:
+				parent := node.Message.GetParent()
+				summary, err := summarizer.ParentFromView(parent.GetSummary())
+				if err != nil {
+					if errSummary == nil {
+						errSummary = err
+					}
+					return -1, model_core_pb.DecodableReferenceView{}
+				}
+				return compareSummary(summary), parent.GetReference()
+			default:
+				if errSummary == nil {
+					errSummary = errInvalidNode
+				}
+				return -1, model_core_pb.DecodableReferenceView{}
+			}
+		},
+	)
+	if err != nil {
+		return model_core.Message[TLeafView, TReference]{}, err
+	}
+	if errSummary != nil {
+		return model_core.Message[TLeafView, TReference]{}, errSummary
+	}
+	if !node.IsSet() {
+		return model_core.Message[TLeafView, TReference]{}, nil
+	}
+	return model_core.Nested(node, node.Message.GetLeaf()), nil
 }

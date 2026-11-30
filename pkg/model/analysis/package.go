@@ -176,80 +176,63 @@ func (c *baseComputer[TReference, TMetadata]) computeTopLevelPackageValue(ctx co
 	return PatchedPackageValue[TMetadata]{}, errors.New("BUILD.bazel does not exist")
 }
 
-// packageTargetNode is a node of a B-tree of targets in a package
-// under construction, as stored in the values of Package and
-// PackageTargets. In addition to the Package.Value.Target message, it
-// holds the range of names of the targets contained in it, which is
-// needed to compute parent nodes.
-type packageTargetNode struct {
-	protorecord.Built[model_analysis_pb.Package_Value_TargetView]
-
+// targetListSummary is the native representation of the summary of a
+// B-tree of type TargetList: the range of names of the targets
+// contained in it.
+type targetListSummary struct {
 	firstName string
 	lastName  string
-	isParent  bool
 }
 
-// newPackageTargetNodeFromView creates a node of a B-tree of targets
-// from an existing Package.Value.Target message that is backed by a
-// view.
-func newPackageTargetNodeFromView[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](capturer model_core.ExistingObjectCapturer[TReference, TMetadata], target model_core.Message[model_analysis_pb.Package_Value_TargetView, TReference]) model_core.PatchedMessage[packageTargetNode, TMetadata] {
-	patchedTarget := model_core.Patch(capturer, target)
-	node := packageTargetNode{Built: patchedTarget.Message}
-	switch target.Message.WhichLevel() {
-	case model_analysis_pb.Package_Value_Target_Leaf_case:
-		node.firstName = target.Message.GetLeaf().GetName()
-		node.lastName = node.firstName
-	case model_analysis_pb.Package_Value_Target_Parent_case:
-		parent := target.Message.GetParent()
-		node.firstName = parent.GetFirstName()
-		node.lastName = parent.GetLastName()
-		node.isParent = true
+// targetListSummarizer is the summarizer of B-trees of type TargetList.
+type targetListSummarizer struct{}
+
+var _ btree.Summarizer[model_starlark_pb.TargetView, model_analysis_pb.TargetListSummaryView, targetListSummary] = targetListSummarizer{}
+
+func (targetListSummarizer) Combine(children []targetListSummary) targetListSummary {
+	return targetListSummary{
+		firstName: children[0].firstName,
+		lastName:  children[len(children)-1].lastName,
 	}
-	return model_core.NewPatchedMessage(node, patchedTarget.Patcher)
 }
 
-// addPackageTargetNodes adds the nodes of a B-tree of targets to a
-// repeated field of type Package.Value.Target.
-func addPackageTargetNodes[TBuilder any](nodes []packageTargetNode, addTarget func(protorecord.Built[model_analysis_pb.Package_Value_TargetView]) TBuilder) {
-	for _, node := range nodes {
-		addTarget(node.Built)
-	}
+func (targetListSummarizer) Build(summary targetListSummary) protorecord.Built[model_analysis_pb.TargetListSummaryView] {
+	return (&model_analysis_pb.TargetListSummaryBuilder{}).
+		SetFirstName(summary.firstName).
+		SetLastName(summary.lastName).
+		Build()
 }
+
+func (targetListSummarizer) LeafFromView(target model_starlark_pb.TargetView) (targetListSummary, error) {
+	name := target.GetName()
+	return targetListSummary{firstName: name, lastName: name}, nil
+}
+
+func (targetListSummarizer) ParentFromView(summary model_analysis_pb.TargetListSummaryView) (targetListSummary, error) {
+	return targetListSummary{
+		firstName: summary.GetFirstName(),
+		lastName:  summary.GetLastName(),
+	}, nil
+}
+
+// packageTargetNode is a node of a B-tree of targets in a package
+// under construction, as stored in the values of Package and
+// PackageTargets.
+type packageTargetNode = btree.SchemaNode[model_starlark_pb.TargetView, model_analysis_pb.TargetListSummaryView, targetListSummary]
 
 // newPackageTargetsTreeBuilder creates a B-tree builder for lists of
 // targets, as stored in the values of Package and PackageTargets.
-func (c *baseComputer[TReference, TMetadata]) newPackageTargetsTreeBuilder(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata]) btree.Builder[packageTargetNode, TMetadata] {
+func (c *baseComputer[TReference, TMetadata]) newPackageTargetsTreeBuilder(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata]) btree.SchemaBuilder[model_starlark_pb.TargetView, model_analysis_pb.TargetListSummaryView, targetListSummary, TMetadata] {
 	// TODO: Use a proper encoder!
-	return btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](
-			c.chunkingParameters,
-			/* isParent = */ func(target packageTargetNode) bool {
-				return target.isParent
-			},
-		),
-		btree.NewObjectCreatingNodeMerger(
-			analysisEncoders.Encoder,
-			c.referenceFormat,
-			/* parentNodeComputer = */ btree.Capturing(ctx, capturer, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]packageTargetNode, object.LocalReference]) model_core.PatchedMessage[packageTargetNode, TMetadata] {
-				firstName := childNodes.Message[0].firstName
-				lastName := childNodes.Message[len(childNodes.Message)-1].lastName
-				patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-				return model_core.NewPatchedMessage(
-					packageTargetNode{
-						Built: (&model_analysis_pb.Package_Value_TargetBuilder{}).SetParent(
-							(&model_analysis_pb.Package_Value_Target_ParentBuilder{}).
-								SetReference(patcher.AddDecodableReference(createdObject).Build()).
-								SetFirstName(firstName).
-								SetLastName(lastName).Build(),
-						).Build(),
-						firstName: firstName,
-						lastName:  lastName,
-						isParent:  true,
-					},
-					patcher,
-				)
-			}),
-		),
+	return btree.NewSchemaBuilder(
+		btree.Context[TMetadata]{
+			Context:            ctx,
+			Capturer:           capturer,
+			Encoder:            analysisEncoders.Encoder,
+			ReferenceFormat:    c.referenceFormat,
+			ChunkingParameters: c.chunkingParameters,
+		},
+		btree.Summarizer[model_starlark_pb.TargetView, model_analysis_pb.TargetListSummaryView, targetListSummary](targetListSummarizer{}),
 	)
 }
 
@@ -261,18 +244,16 @@ func (c *baseComputer[TReference, TMetadata]) buildPackageDeclarations(ctx conte
 	defer targetsBuilder.Discard()
 	for _, name := range targetRegistrar.GetTargetNames() {
 		target := targetRegistrar.GetAndRemoveTarget(name)
-		if err := targetsBuilder.PushChild(model_core.NewPatchedMessage(
-			packageTargetNode{
-				Built: (&model_analysis_pb.Package_Value_TargetBuilder{}).SetLeaf(
-					(&model_starlark_pb.TargetBuilder{}).
-						SetName(name).
-						SetDefinition(target.Message.Build()).Build(),
-				).Build(),
-				firstName: name,
-				lastName:  name,
-			},
-			target.Patcher,
-		)); err != nil {
+		if err := targetsBuilder.PushLeaf(
+			model_core.NewPatchedMessage(
+				(&model_starlark_pb.TargetBuilder{}).
+					SetName(name).
+					SetDefinition(target.Message.Build()).
+					Build(),
+				target.Patcher,
+			),
+			targetListSummary{firstName: name, lastName: name},
+		); err != nil {
 			return PatchedPackageValue[TMetadata]{}, err
 		}
 	}
@@ -304,7 +285,7 @@ func (c *baseComputer[TReference, TMetadata]) buildPackageDeclarations(ctx conte
 
 	targets.Patcher.Merge(macroExpansionContexts.Patcher)
 	value := &model_analysis_pb.Package_ValueBuilder{}
-	addPackageTargetNodes(targets.Message, value.AddTargets)
+	value.SetTargets(btree.BuildAll(targets.Message))
 	for _, macroExpansionContext := range macroExpansionContexts.Message {
 		value.AddMacroExpansionContexts(macroExpansionContext.MacroExpansionContext_EntryBuilder.Build())
 	}
@@ -433,26 +414,18 @@ func (r *existingRulesResolver[TReference, TMetadata]) ForEachExistingRule(yield
 		return evaluation.ErrMissingDependency
 	}
 	var errIter error
-	for entry := range btree.AllLeaves(
+	for leaf := range btree.Leaves(
 		r.context,
 		r.analysisReaders.PackageValueTarget,
 		model_core.Nested(packageTargets, packageTargets.Message.GetTargets()),
-		func(entry model_core.Message[model_analysis_pb.Package_Value_TargetView, TReference]) (model_core_pb.DecodableReferenceView, error) {
-			return entry.Message.GetParent().GetReference(), nil
-		},
 		&errIter,
 	) {
-		level := entry.Message.GetLeaf()
-		if !level.IsSet() {
-			return errors.New("not a valid leaf entry")
-		}
-		leaf := entry.Message.GetLeaf()
-		name := leaf.GetName()
+		name := leaf.Message.GetName()
 		targetName, err := label.NewTargetName(name)
 		if err != nil {
 			return fmt.Errorf("invalid target name %#v: %w", name, err)
 		}
-		if err := yield(targetName, model_core.Nested(entry, leaf.GetDefinition())); err != nil {
+		if err := yield(targetName, model_core.Nested(leaf, leaf.Message.GetDefinition())); err != nil {
 			return err
 		}
 	}

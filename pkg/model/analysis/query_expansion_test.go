@@ -133,7 +133,7 @@ func TestQueryExpansion(t *testing.T) {
 	expectPackage := func(e *MockQueryExpansionEnvironmentForTesting, canonicalPackage string, targets ...*model_starlark_pb.TargetBuilder) {
 		value := &model_analysis_pb.PackageTargets_ValueBuilder{}
 		for _, target := range targets {
-			value.AddTargets((&model_analysis_pb.Package_Value_TargetBuilder{}).
+			value.AddTargets((&model_analysis_pb.TargetListBuilder{}).
 				SetLeaf(target.Build()).Build())
 		}
 		e.EXPECT().GetPackageTargetsValue(
@@ -1822,7 +1822,7 @@ func TestQueryExpansion(t *testing.T) {
 			} {
 				value := &model_analysis_pb.PackageTargets_ValueBuilder{}
 				for _, target := range targets {
-					value.AddTargets((&model_analysis_pb.Package_Value_TargetBuilder{}).
+					value.AddTargets((&model_analysis_pb.TargetListBuilder{}).
 						SetLeaf(target.Build()).Build())
 				}
 				e.EXPECT().GetPackageTargetsValue(

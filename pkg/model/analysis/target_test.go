@@ -18,8 +18,8 @@ import (
 
 // newRuleTargetDeclaration creates an entry in the list of targets
 // and macro instances of a package that corresponds to a rule target.
-func newRuleTargetDeclaration(name, ruleIdentifier string) *model_analysis_pb.Package_Value_TargetBuilder {
-	return (&model_analysis_pb.Package_Value_TargetBuilder{}).
+func newRuleTargetDeclaration(name, ruleIdentifier string) *model_analysis_pb.TargetListBuilder {
+	return (&model_analysis_pb.TargetListBuilder{}).
 		SetLeaf((&model_starlark_pb.TargetBuilder{}).
 			SetName(name).
 			SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
@@ -30,8 +30,8 @@ func newRuleTargetDeclaration(name, ruleIdentifier string) *model_analysis_pb.Pa
 // newSourceFileTargetDeclaration creates an entry in the list of
 // targets and macro instances of a package that corresponds to a
 // source file target.
-func newSourceFileTargetDeclaration(name string) *model_analysis_pb.Package_Value_TargetBuilder {
-	return (&model_analysis_pb.Package_Value_TargetBuilder{}).
+func newSourceFileTargetDeclaration(name string) *model_analysis_pb.TargetListBuilder {
+	return (&model_analysis_pb.TargetListBuilder{}).
 		SetLeaf((&model_starlark_pb.TargetBuilder{}).
 			SetName(name).
 			SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
@@ -69,11 +69,11 @@ func newTestMacroExpansionContextDefinition(finalizer model_starlark_pb.MacroIns
 // declarations is a helper type for constructing the targets and macro
 // expansion contexts in Package values.
 type declarations struct {
-	targets                []*model_analysis_pb.Package_Value_TargetBuilder
+	targets                []*model_analysis_pb.TargetListBuilder
 	macroExpansionContexts []*model_starlark_pb.MacroExpansionContext_EntryBuilder
 }
 
-func newDeclarations(targets ...*model_analysis_pb.Package_Value_TargetBuilder) declarations {
+func newDeclarations(targets ...*model_analysis_pb.TargetListBuilder) declarations {
 	return declarations{targets: targets}
 }
 

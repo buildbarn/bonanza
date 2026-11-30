@@ -231,21 +231,21 @@ def _impl(name, visibility, actual, _private):
 		value, err := computeMacroInstance(e, "m")
 		require.NoError(t, err)
 		requireEqualBuilderView(t, (&model_analysis_pb.Package_ValueBuilder{}).
-			AddTargets((&model_analysis_pb.Package_Value_TargetBuilder{}).
+			AddTargets((&model_analysis_pb.TargetListBuilder{}).
 				SetLeaf((&model_starlark_pb.TargetBuilder{}).
 					SetName("m").
 					SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 						SetAlias((&model_starlark_pb.AliasBuilder{}).
 							SetActual(valueSelectGroup(labelValue("@@main+//qux:actual")).Build()).
 							SetVisibility(newVisibility("@@main+//bar:__pkg__", "@@main+//foo:__pkg__", "@@rules+//:__pkg__").Build()).Build()).Build()).Build()).Build()).
-			AddTargets((&model_analysis_pb.Package_Value_TargetBuilder{}).
+			AddTargets((&model_analysis_pb.TargetListBuilder{}).
 				SetLeaf((&model_starlark_pb.TargetBuilder{}).
 					SetName("m_private").
 					SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 						SetAlias((&model_starlark_pb.AliasBuilder{}).
 							SetActual(valueSelectGroup(labelValue("@@main+//baz:private")).Build()).
 							SetVisibility(newVisibility("@@rules+//:__pkg__").Build()).Build()).Build()).Build()).Build()).
-			AddTargets((&model_analysis_pb.Package_Value_TargetBuilder{}).
+			AddTargets((&model_analysis_pb.TargetListBuilder{}).
 				SetLeaf((&model_starlark_pb.TargetBuilder{}).
 					SetName("m_tests").
 					SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
@@ -499,8 +499,8 @@ def _impl(name, visibility):
 		// Finalizers may observe all targets in the package,
 		// except for the ones declared by finalizers. Targets
 		// that don't exist should yield None.
-		newAlias := func(name string) *model_analysis_pb.Package_Value_TargetBuilder {
-			return (&model_analysis_pb.Package_Value_TargetBuilder{}).
+		newAlias := func(name string) *model_analysis_pb.TargetListBuilder {
+			return (&model_analysis_pb.TargetListBuilder{}).
 				SetLeaf((&model_starlark_pb.TargetBuilder{}).
 					SetName(name).
 					SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
@@ -539,7 +539,7 @@ def _impl(name, visibility):
 			eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//foo:other_y")),
 		).Return(newBuilderView[model_analysis_pb.Target_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Target_ValueBuilder {
 			return (&model_analysis_pb.Target_ValueBuilder{}).
-				SetDefinition(protorecord.EmbedVerbatim(testBuilderView[model_analysis_pb.Package_Value_TargetView](newAlias("other_y")).GetLeaf().GetDefinition()))
+				SetDefinition(protorecord.EmbedVerbatim(testBuilderView[model_analysis_pb.TargetListView](newAlias("other_y")).GetLeaf().GetDefinition()))
 		}))
 
 		value, err := computeMacroInstance(e, "m")

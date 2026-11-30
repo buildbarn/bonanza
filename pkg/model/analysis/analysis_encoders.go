@@ -36,7 +36,7 @@ type Readers[TReference any] struct {
 	MacroInstanceEntry                     model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.MacroInstance_EntryView]]
 	ModuleExtensionRepoMappingValueMapping model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.ModuleExtensionRepoMapping_Value_MappingView]]
 	ModuleExtensionReposValueRepo          model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.ModuleExtensionRepos_Value_RepoView]]
-	PackageValueTarget                     model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.Package_Value_TargetView]]
+	PackageValueTarget                     model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.TargetListView]]
 	TargetLabel                            model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.TargetLabelView]]
 	TestSuiteTest                          model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestView]]
 }
@@ -142,7 +142,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeAnalysisEncodersObject(valu
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_analysis_pb.Package_Value_TargetView](),
+					model_parser.NewProtoListObjectParser[TReference, model_analysis_pb.TargetListView](),
 				),
 			),
 			TargetLabel: model_parser.LookupParsedObjectReader(

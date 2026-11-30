@@ -2096,6 +2096,22 @@ message ModuleOverrideDefinition {
   }
 }
 
+// Summary of the targets contained in parent nodes of TargetList.
+message TargetListSummary {
+  // The name of the first target contained in this B-tree. This field
+  // can be used to efficiently look up targets contained in the B-tree.
+  string first_name = 1;
+
+  // The name of the last target contained in this B-tree. This field
+  // can be used to efficiently merge B-trees of targets, as is done by
+  // PackageTargets.
+  string last_name = 2;
+}
+
+// A list of targets in a package, sorted by name and stored as a
+// B-tree.
+alias TargetList = bonanza.model.core.btree.Node<bonanza.model.starlark.Target, TargetListSummary>;
+
 message Package {
   message Key {
     option (bonanza.model.evaluation.key_description) = {
@@ -2121,36 +2137,9 @@ message Package {
   }
 
   message Value {
-    message Target {
-      message Parent {
-        // Reference to an object with a list of Target messages that
-        // contain properties of targets in the package.
-        bonanza.model.core.DecodableReference reference = 1
-            [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.analysis.Package.Value.Target }];
-
-        // The name of the first target contained in this B-tree.
-        // This field can be used to efficiently look up targets
-        // contained in the B-tree.
-        string first_name = 2;
-
-        // The name of the last target contained in this B-tree.
-        // This field can be used to efficiently merge B-trees of
-        // targets, as is done by PackageTargets.
-        string last_name = 3;
-      }
-
-      oneof level {
-        // Properties of a single target.
-        bonanza.model.starlark.Target leaf = 1;
-
-        // More targets are stored in another object.
-        Parent parent = 2;
-      }
-    }
-
     // The targets declared at the top level of the package or by the
     // macro instance, sorted by name.
-    repeated Target targets = 1;
+    repeated TargetList targets = 1;
 
     // Contexts for expanding the macro instances declared at the top
     // level of the package or by the macro instance. Macro instances
@@ -2214,7 +2203,7 @@ message PackageTargets {
 
   message Value {
     // The targets in the package or macro instance, sorted by name.
-    repeated Package.Value.Target targets = 1;
+    repeated TargetList targets = 1;
   }
 }
 

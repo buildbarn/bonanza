@@ -2522,7 +2522,7 @@ func (*baseComputer[TReference, TMetadata]) forEachPackageTargetLabel(
 	ctx context.Context,
 	analysisReaders *Readers[TReference],
 	canonicalPackage label.CanonicalPackage,
-	targets model_core.Message[protorecord.Repeated[model_analysis_pb.Package_Value_TargetView], TReference],
+	targets model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], TReference],
 	includeFileTargets bool,
 	yield func(label.CanonicalLabel) error,
 ) error {
@@ -2531,7 +2531,7 @@ func (*baseComputer[TReference, TMetadata]) forEachPackageTargetLabel(
 		ctx,
 		analysisReaders.PackageValueTarget,
 		targets,
-		func(entry model_core.Message[model_analysis_pb.Package_Value_TargetView, TReference]) (model_core_pb.DecodableReferenceView, error) {
+		func(entry model_core.Message[model_analysis_pb.TargetListView, TReference]) (model_core_pb.DecodableReferenceView, error) {
 			return entry.Message.GetParent().GetReference(), nil
 		},
 		&errIter,

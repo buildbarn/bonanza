@@ -13,6 +13,7 @@ import (
 	model_parser "bonanza.build/pkg/model/parser"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
 
@@ -33,7 +34,7 @@ func TestPackageTargets(t *testing.T) {
 	// expectMacroInstanceTargets sets up the expectation for
 	// obtaining all targets declared by a macro instance, which
 	// PackageTargets computes recursively.
-	expectMacroInstanceTargets := func(e *MockPackageTargetsEnvironmentForTesting, macroInstanceName []string, targets ...*model_analysis_pb.Package_Value_TargetBuilder) {
+	expectMacroInstanceTargets := func(e *MockPackageTargetsEnvironmentForTesting, macroInstanceName []string, targets ...*model_analysis_pb.TargetListBuilder) {
 		e.EXPECT().GetPackageTargetsValue(
 			eqKey((&model_analysis_pb.PackageTargets_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName(macroInstanceName)),
 		).Return(testMessageBuilderView[model_analysis_pb.PackageTargets_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestFields(&model_analysis_pb.PackageTargets_ValueBuilder{}, targets, (*model_analysis_pb.PackageTargets_ValueBuilder).AddTargets))))
@@ -52,42 +53,43 @@ func TestPackageTargets(t *testing.T) {
 	}
 	targetsReader := model_parser.LookupParsedObjectReader(
 		bct.parsedObjectPoolIngester,
-		model_parser.NewFormatObjectParser[model_core.CreatedObjectTree](model_format.NewProtoList[model_analysis_pb.Package_Value_TargetView]()),
+		model_parser.NewFormatObjectParser[model_core.CreatedObjectTree](model_format.NewProtoList[model_analysis_pb.TargetListView]()),
 	)
 	// newTargetsObject creates an object containing a list of
 	// targets, which can be referenced by parent nodes.
-	newTargetsObject := func(targets ...*model_analysis_pb.Package_Value_TargetBuilder) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
+	newTargetsObject := func(targets ...*model_analysis_pb.TargetListBuilder) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
 		return newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-			return model_format.MessageListMarshaler[*model_analysis_pb.Package_Value_TargetBuilder]{}.NewMarshaler(targets)
+			return model_format.MessageListMarshaler[*model_analysis_pb.TargetListBuilder]{}.NewMarshaler(targets)
 		})
 	}
-	newParent := func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], createdObject model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]], firstName, lastName string) *model_analysis_pb.Package_Value_TargetBuilder {
-		return (&model_analysis_pb.Package_Value_TargetBuilder{}).
-			SetParent((&model_analysis_pb.Package_Value_Target_ParentBuilder{}).
+	newParent := func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], createdObject model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]], firstName, lastName string) *model_analysis_pb.TargetListBuilder {
+		return (&model_analysis_pb.TargetListBuilder{}).
+			SetParent((&model_analysis_pb.TargetList_ParentBuilder{}).
 				SetReference(attachObject(patcher, createdObject).Build()).
-				SetFirstName(firstName).
-				SetLastName(lastName).Build())
+				SetSummary((&model_analysis_pb.TargetListSummaryBuilder{}).
+					SetFirstName(firstName).
+					SetLastName(lastName).Build()).Build())
 	}
 	// getAllLeaves returns the names of all targets contained in a
 	// B-tree of targets. It also validates that the first and last
 	// names stored in parent nodes are correct.
-	var getAllLeaves func(t *testing.T, targets model_core.Message[protorecord.Repeated[model_analysis_pb.Package_Value_TargetView], model_core.CreatedObjectTree]) (names []string, parents int)
-	getAllLeaves = func(t *testing.T, targets model_core.Message[protorecord.Repeated[model_analysis_pb.Package_Value_TargetView], model_core.CreatedObjectTree]) ([]string, int) {
+	var getAllLeaves func(t *testing.T, targets model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], model_core.CreatedObjectTree]) (names []string, parents int)
+	getAllLeaves = func(t *testing.T, targets model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], model_core.CreatedObjectTree]) ([]string, int) {
 		var names []string
 		parents := 0
 		for entry := range targets.Message.Values() {
 			switch entry.WhichLevel() {
-			case model_analysis_pb.Package_Value_Target_Leaf_case:
+			case model_core_btree_pb.Node_Leaf_case:
 				names = append(names, entry.GetLeaf().GetName())
-			case model_analysis_pb.Package_Value_Target_Parent_case:
+			case model_core_btree_pb.Node_Parent_case:
 				reference, err := model_core.FlattenDecodableReference(model_core.Nested(targets, entry.GetParent().GetReference()))
 				require.NoError(t, err)
 				children, err := targetsReader.ReadObject(ctx, reference)
 				require.NoError(t, err)
 				childNames, childParents := getAllLeaves(t, children)
 				require.NotEmpty(t, childNames)
-				require.Equal(t, childNames[0], entry.GetParent().GetFirstName())
-				require.Equal(t, childNames[len(childNames)-1], entry.GetParent().GetLastName())
+				require.Equal(t, childNames[0], entry.GetParent().GetSummary().GetFirstName())
+				require.Equal(t, childNames[len(childNames)-1], entry.GetParent().GetSummary().GetLastName())
 				names = append(names, childNames...)
 				parents += 1 + childParents
 			default:
@@ -98,7 +100,7 @@ func TestPackageTargets(t *testing.T) {
 	}
 	// toMessage converts the result of ComputePackageTargetsValue()
 	// to a message that can be traversed.
-	toMessage := func(builder model_core.PatchedMessage[*model_analysis_pb.PackageTargets_ValueBuilder, model_core.CreatedObjectTree]) model_core.Message[protorecord.Repeated[model_analysis_pb.Package_Value_TargetView], model_core.CreatedObjectTree] {
+	toMessage := func(builder model_core.PatchedMessage[*model_analysis_pb.PackageTargets_ValueBuilder, model_core.CreatedObjectTree]) model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], model_core.CreatedObjectTree] {
 		m, metadata := model_core.SortAndSetReferences(model_core.BuildPatched(builder))
 		return model_core.NewMessage(m.Message.GetTargets(), object.OutgoingReferencesList[model_core.CreatedObjectTree](metadata))
 	}
@@ -211,12 +213,13 @@ func TestPackageTargets(t *testing.T) {
 		require.NoError(t, err)
 		targets := toMessage(value)
 		require.Equal(t, 4, targets.Message.Len())
-		require.Equal(t, protorecord.Marshal((&model_analysis_pb.Package_Value_Target_ParentBuilder{}).
+		require.Equal(t, protorecord.Marshal((&model_analysis_pb.TargetList_ParentBuilder{}).
 			SetReference((&model_core_pb.DecodableReferenceBuilder{}).
 				SetReference((&model_core_pb.ReferenceBuilder{}).
 					SetIndex(0).Build()).Build()).
-			SetFirstName("a").
-			SetLastName("b")), targets.Message.At(0).GetParent().Raw())
+			SetSummary((&model_analysis_pb.TargetListSummaryBuilder{}).
+				SetFirstName("a").
+				SetLastName("b").Build())), targets.Message.At(0).GetParent().Raw())
 		require.Equal(t, copiedObject.Value.GetLocalReference(), targets.OutgoingReferences.GetOutgoingReference(0).GetLocalReference())
 		names, _ := getAllLeaves(t, targets)
 		require.Equal(t, []string{"a", "b", "e", "m", "x"}, names)
@@ -261,8 +264,8 @@ func TestPackageTargets(t *testing.T) {
 		// require the creation of parent nodes. Then merge the
 		// resulting list once more, so that parent nodes are
 		// partially copied.
-		newTargets := func(format string, count int) []*model_analysis_pb.Package_Value_TargetBuilder {
-			targets := make([]*model_analysis_pb.Package_Value_TargetBuilder, 0, count)
+		newTargets := func(format string, count int) []*model_analysis_pb.TargetListBuilder {
+			targets := make([]*model_analysis_pb.TargetListBuilder, 0, count)
 			for i := range count {
 				targets = append(targets, newRuleTargetDeclaration(fmt.Sprintf(format, i), "@@rules+//:defs.bzl%a_rule_with_a_reasonably_long_identifier"))
 			}

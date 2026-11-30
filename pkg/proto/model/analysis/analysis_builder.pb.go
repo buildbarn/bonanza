@@ -16751,6 +16751,103 @@ func (b *ModuleOverrideDefinition_ValueBuilder) MarshalBinary() ([]byte, error) 
 	return protorecord.Marshal(b), nil
 }
 
+// TargetListSummaryBuilder constructs message bonanza.model.analysis.TargetListSummary.
+type TargetListSummaryBuilder struct {
+	f1    string
+	f2    string
+	state uint8
+}
+
+var _ protorecord.MessageBuilder = (*TargetListSummaryBuilder)(nil)
+
+// SetFirstName sets field first_name.
+func (b *TargetListSummaryBuilder) SetFirstName(value string) *TargetListSummaryBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f1 = value
+	return b
+}
+
+// SetLastName sets field last_name.
+func (b *TargetListSummaryBuilder) SetLastName(value string) *TargetListSummaryBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f2 = value
+	return b
+}
+
+// GetFirstName returns the value of field first_name.
+func (b *TargetListSummaryBuilder) GetFirstName() string {
+	return b.f1
+}
+
+// GetLastName returns the value of field last_name.
+func (b *TargetListSummaryBuilder) GetLastName() string {
+	return b.f2
+}
+
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetListSummaryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+	var mask uint64
+	payloadsSize := 0
+	var flags protorecord.PayloadFlags
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		payloadsSize += len(b.f1)
+	}
+	if !(len(b.f2) == 0) {
+		mask |= 0x8
+		payloadsSize += len(b.f2)
+	}
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
+}
+
+// AppendTo appends the marshaled message to a buffer.
+func (b *TargetListSummaryBuilder) AppendTo(dst []byte) []byte {
+	var mask uint64
+	var sizes [2]int
+	var kinds [2]protorecord.LinkKind
+	n := 0
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		sizes[n] = len(b.f1)
+		n++
+	}
+	if !(len(b.f2) == 0) {
+		mask |= 0x8
+		sizes[n] = len(b.f2)
+		n++
+	}
+	if mask == 0 {
+		return dst
+	}
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	if mask&0x4 != 0 {
+		dst = append(dst, b.f1...)
+	}
+	if mask&0x8 != 0 {
+		dst = append(dst, b.f2...)
+	}
+	return dst
+}
+
+// Build freezes the message, so that it can be stored in fields of
+// other messages under construction, or be marshaled. The builder
+// may no longer be modified afterwards. Calling Build() on a nil
+// builder yields an unset message, so that fields set to it are
+// cleared.
+func (b *TargetListSummaryBuilder) Build() protorecord.Built[TargetListSummaryView] {
+	if b == nil {
+		return protorecord.Built[TargetListSummaryView]{}
+	}
+	b.state |= 0x1
+	return protorecord.NewBuilt[TargetListSummaryView](b)
+}
+
+// MarshalBinary marshals the message.
+func (b *TargetListSummaryBuilder) MarshalBinary() ([]byte, error) {
+	return protorecord.Marshal(b), nil
+}
+
 // PackageBuilder constructs message bonanza.model.analysis.Package.
 type PackageBuilder struct {
 }
@@ -16890,7 +16987,7 @@ func (b *Package_KeyBuilder) MarshalBinary() ([]byte, error) {
 
 // Package_ValueBuilder constructs message bonanza.model.analysis.Package.Value.
 type Package_ValueBuilder struct {
-	f1    []protorecord.Built[Package_Value_TargetView]
+	f1    []protorecord.Built[btree.NodeView[starlark.TargetView, TargetListSummaryView]]
 	f2    []protorecord.Built[starlark.MacroExpansionContext_EntryView]
 	state uint8
 }
@@ -16898,14 +16995,14 @@ type Package_ValueBuilder struct {
 var _ protorecord.MessageBuilder = (*Package_ValueBuilder)(nil)
 
 // AddTargets appends an element to repeated field targets.
-func (b *Package_ValueBuilder) AddTargets(value protorecord.Built[Package_Value_TargetView]) *Package_ValueBuilder {
+func (b *Package_ValueBuilder) AddTargets(value protorecord.Built[btree.NodeView[starlark.TargetView, TargetListSummaryView]]) *Package_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = append(b.f1, value)
 	return b
 }
 
 // SetTargets replaces the elements of repeated field targets.
-func (b *Package_ValueBuilder) SetTargets(values []protorecord.Built[Package_Value_TargetView]) *Package_ValueBuilder {
+func (b *Package_ValueBuilder) SetTargets(values []protorecord.Built[btree.NodeView[starlark.TargetView, TargetListSummaryView]]) *Package_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = values
 	return b
@@ -16990,238 +17087,6 @@ func (b *Package_ValueBuilder) Build() protorecord.Built[Package_ValueView] {
 
 // MarshalBinary marshals the message.
 func (b *Package_ValueBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// Package_Value_TargetBuilder constructs message bonanza.model.analysis.Package.Value.Target.
-type Package_Value_TargetBuilder struct {
-	oneofLevelPayload protorecord.BuiltPayload
-	state             uint8
-}
-
-var _ protorecord.MessageBuilder = (*Package_Value_TargetBuilder)(nil)
-
-// SetLeaf sets field leaf. Providing an unset value clears the field.
-func (b *Package_Value_TargetBuilder) SetLeaf(value protorecord.Built[starlark.TargetView]) *Package_Value_TargetBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x4
-	} else {
-		b.state &^= 0x4
-	}
-	return b
-}
-
-// SetParent sets field parent. Providing an unset value clears the field.
-func (b *Package_Value_TargetBuilder) SetParent(value protorecord.Built[Package_Value_Target_ParentView]) *Package_Value_TargetBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x8
-	} else {
-		b.state &^= 0x8
-	}
-	return b
-}
-
-// HasLeaf returns whether field leaf is set.
-func (b *Package_Value_TargetBuilder) HasLeaf() bool {
-	return b.state&0x4 != 0
-}
-
-// HasParent returns whether field parent is set.
-func (b *Package_Value_TargetBuilder) HasParent() bool {
-	return b.state&0x8 != 0
-}
-
-// WhichLevel returns which member of oneof level is set.
-func (b *Package_Value_TargetBuilder) WhichLevel() case_Package_Value_Target_Level {
-	if members := uint64(b.state & 0xc); members != 0 {
-		return case_Package_Value_Target_Level(bits.TrailingZeros64(members) - 1)
-	}
-	return 0
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *Package_Value_TargetBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		flags |= b.oneofLevelPayload.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *Package_Value_TargetBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		sizes[n] = b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0xc != 0 {
-		dst = b.oneofLevelPayload.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *Package_Value_TargetBuilder) Build() protorecord.Built[Package_Value_TargetView] {
-	if b == nil {
-		return protorecord.Built[Package_Value_TargetView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[Package_Value_TargetView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Package_Value_TargetBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// Package_Value_Target_ParentBuilder constructs message bonanza.model.analysis.Package.Value.Target.Parent.
-type Package_Value_Target_ParentBuilder struct {
-	f1    protorecord.Built[core.DecodableReferenceView]
-	f2    string
-	f3    string
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*Package_Value_Target_ParentBuilder)(nil)
-
-// SetReference sets field reference. Providing an unset value clears the field.
-func (b *Package_Value_Target_ParentBuilder) SetReference(value protorecord.Built[core.DecodableReferenceView]) *Package_Value_Target_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = value
-	return b
-}
-
-// SetFirstName sets field first_name.
-func (b *Package_Value_Target_ParentBuilder) SetFirstName(value string) *Package_Value_Target_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = value
-	return b
-}
-
-// SetLastName sets field last_name.
-func (b *Package_Value_Target_ParentBuilder) SetLastName(value string) *Package_Value_Target_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = value
-	return b
-}
-
-// HasReference returns whether field reference is set.
-func (b *Package_Value_Target_ParentBuilder) HasReference() bool {
-	return b.f1.IsSet()
-}
-
-// GetFirstName returns the value of field first_name.
-func (b *Package_Value_Target_ParentBuilder) GetFirstName() string {
-	return b.f2
-}
-
-// GetLastName returns the value of field last_name.
-func (b *Package_Value_Target_ParentBuilder) GetLastName() string {
-	return b.f3
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *Package_Value_Target_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if b.f1.IsSet() {
-		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
-		flags |= b.f1.Flags()
-	}
-	if !(len(b.f2) == 0) {
-		mask |= 0x8
-		payloadsSize += len(b.f2)
-	}
-	if !(len(b.f3) == 0) {
-		mask |= 0x10
-		payloadsSize += len(b.f3)
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *Package_Value_Target_ParentBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [3]int
-	var kinds [3]protorecord.LinkKind
-	n := 0
-	if b.f1.IsSet() {
-		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if !(len(b.f2) == 0) {
-		mask |= 0x8
-		sizes[n] = len(b.f2)
-		n++
-	}
-	if !(len(b.f3) == 0) {
-		mask |= 0x10
-		sizes[n] = len(b.f3)
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = b.f1.AppendTo(dst)
-	}
-	if mask&0x8 != 0 {
-		dst = append(dst, b.f2...)
-	}
-	if mask&0x10 != 0 {
-		dst = append(dst, b.f3...)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *Package_Value_Target_ParentBuilder) Build() protorecord.Built[Package_Value_Target_ParentView] {
-	if b == nil {
-		return protorecord.Built[Package_Value_Target_ParentView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[Package_Value_Target_ParentView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Package_Value_Target_ParentBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
@@ -17601,21 +17466,21 @@ func (b *PackageTargets_KeyBuilder) MarshalBinary() ([]byte, error) {
 
 // PackageTargets_ValueBuilder constructs message bonanza.model.analysis.PackageTargets.Value.
 type PackageTargets_ValueBuilder struct {
-	f1    []protorecord.Built[Package_Value_TargetView]
+	f1    []protorecord.Built[btree.NodeView[starlark.TargetView, TargetListSummaryView]]
 	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*PackageTargets_ValueBuilder)(nil)
 
 // AddTargets appends an element to repeated field targets.
-func (b *PackageTargets_ValueBuilder) AddTargets(value protorecord.Built[Package_Value_TargetView]) *PackageTargets_ValueBuilder {
+func (b *PackageTargets_ValueBuilder) AddTargets(value protorecord.Built[btree.NodeView[starlark.TargetView, TargetListSummaryView]]) *PackageTargets_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = append(b.f1, value)
 	return b
 }
 
 // SetTargets replaces the elements of repeated field targets.
-func (b *PackageTargets_ValueBuilder) SetTargets(values []protorecord.Built[Package_Value_TargetView]) *PackageTargets_ValueBuilder {
+func (b *PackageTargets_ValueBuilder) SetTargets(values []protorecord.Built[btree.NodeView[starlark.TargetView, TargetListSummaryView]]) *PackageTargets_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = values
 	return b
@@ -27161,3 +27026,9 @@ func (b *VisibleTarget_ValueBuilder) Build() protorecord.Built[VisibleTarget_Val
 func (b *VisibleTarget_ValueBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
+
+// TargetListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Target,bonanza.model.analysis.TargetListSummary>.
+type TargetListBuilder = btree.NodeBuilder[starlark.TargetView, TargetListSummaryView]
+
+// TargetList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Target,bonanza.model.analysis.TargetListSummary>.Parent.
+type TargetList_ParentBuilder = btree.Node_ParentBuilder[starlark.TargetView, TargetListSummaryView]

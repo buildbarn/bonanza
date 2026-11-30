@@ -301,6 +301,11 @@ messages nested in it can be referred to by name, in which case the
 template's own type parameters are used as arguments. Aliases can only
 be declared at the top level of a file, and only for instances.
 
+An alias can be used by other files, but a file that does so must also
+import the file declaring the template, and those declaring the type
+arguments. As generated code refers to these types directly, they must
+be declared in direct dependencies, as is the case for all other types.
+
 In option values, fields of type `bonanza.encoding.protorecord.messagetype.Type` are
 written as type expressions, as opposed to text format literals.
 

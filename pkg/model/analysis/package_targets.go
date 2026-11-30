@@ -14,6 +14,7 @@ import (
 	model_parser "bonanza.build/pkg/model/parser"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 )
 
@@ -35,11 +36,11 @@ type packageTargetsCursor[TReference any] struct {
 // packageTargetsList is a list of entries in a B-tree of targets,
 // together with the index of the next entry to process.
 type packageTargetsList[TReference any] struct {
-	targets model_core.Message[protorecord.Repeated[model_analysis_pb.Package_Value_TargetView], TReference]
+	targets model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], TReference]
 	next    int
 }
 
-func newPackageTargetsList[TReference any](targets model_core.Message[protorecord.Repeated[model_analysis_pb.Package_Value_TargetView], TReference]) packageTargetsList[TReference] {
+func newPackageTargetsList[TReference any](targets model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], TReference]) packageTargetsList[TReference] {
 	return packageTargetsList[TReference]{
 		targets: model_core.Nested(targets, targets.Message),
 	}
@@ -51,7 +52,7 @@ func (l *packageTargetsList[TReference]) isExhausted() bool {
 
 // newPackageTargetsCursor creates a cursor for traversing a non-empty
 // B-tree of targets.
-func newPackageTargetsCursor[TReference any](targets model_core.Message[protorecord.Repeated[model_analysis_pb.Package_Value_TargetView], TReference]) (*packageTargetsCursor[TReference], error) {
+func newPackageTargetsCursor[TReference any](targets model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], TReference]) (*packageTargetsCursor[TReference], error) {
 	pc := &packageTargetsCursor[TReference]{
 		lists: []packageTargetsList[TReference]{newPackageTargetsList(targets)},
 	}
@@ -62,10 +63,10 @@ func newPackageTargetsCursor[TReference any](targets model_core.Message[protorec
 // entry that is to be processed next.
 func (pc *packageTargetsCursor[TReference]) updateFirstName() error {
 	switch head := pc.head(); head.Message.WhichLevel() {
-	case model_analysis_pb.Package_Value_Target_Leaf_case:
+	case model_core_btree_pb.Node_Leaf_case:
 		pc.firstName = head.Message.GetLeaf().GetName()
-	case model_analysis_pb.Package_Value_Target_Parent_case:
-		pc.firstName = head.Message.GetParent().GetFirstName()
+	case model_core_btree_pb.Node_Parent_case:
+		pc.firstName = head.Message.GetParent().GetSummary().GetFirstName()
 	default:
 		return errors.New("invalid target level type")
 	}
@@ -73,7 +74,7 @@ func (pc *packageTargetsCursor[TReference]) updateFirstName() error {
 }
 
 // head returns the entry that is to be processed next.
-func (pc *packageTargetsCursor[TReference]) head() model_core.Message[model_analysis_pb.Package_Value_TargetView, TReference] {
+func (pc *packageTargetsCursor[TReference]) head() model_core.Message[model_analysis_pb.TargetListView, TReference] {
 	list := pc.lists[len(pc.lists)-1]
 	return model_core.Nested(list.targets, list.targets.Message.At(list.next))
 }
@@ -81,7 +82,7 @@ func (pc *packageTargetsCursor[TReference]) head() model_core.Message[model_anal
 // advance removes the entry that is to be processed next. If the entry
 // is a parent node, its children may be provided, so that they are
 // processed instead. It returns false if no entries remain.
-func (pc *packageTargetsCursor[TReference]) advance(children model_core.Message[protorecord.Repeated[model_analysis_pb.Package_Value_TargetView], TReference]) (bool, error) {
+func (pc *packageTargetsCursor[TReference]) advance(children model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], TReference]) (bool, error) {
 	pc.lists[len(pc.lists)-1].next++
 	if !children.Message.IsEmpty() {
 		pc.lists = append(pc.lists, newPackageTargetsList(children))
@@ -120,7 +121,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputePackageTargetsValue(ctx con
 	// macro instance itself, and for all targets declared by the
 	// macro instances it declares.
 	var cursors packageTargetsCursorHeap[TReference]
-	addCursor := func(targets model_core.Message[protorecord.Repeated[model_analysis_pb.Package_Value_TargetView], TReference]) error {
+	addCursor := func(targets model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], TReference]) error {
 		if !targets.Message.IsEmpty() {
 			cursor, err := newPackageTargetsCursor(targets)
 			if err != nil {
@@ -195,19 +196,27 @@ func (c *baseComputer[TReference, TMetadata]) ComputePackageTargetsValue(ctx con
 	for cursors.Len() > 0 {
 		cursor := heap.Pop(&cursors).(*packageTargetsCursor[TReference])
 		entry := cursor.head()
-		var children model_core.Message[protorecord.Repeated[model_analysis_pb.Package_Value_TargetView], TReference]
+		var children model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], TReference]
 		switch entry.Message.WhichLevel() {
-		case model_analysis_pb.Package_Value_Target_Leaf_case:
-			if err := treeBuilder.PushChild(newPackageTargetNodeFromView(e, entry)); err != nil {
+		case model_core_btree_pb.Node_Leaf_case:
+			node, err := btree.NewNodeFromView(targetListSummarizer{}, entry, e)
+			if err != nil {
 				return PatchedPackageTargetsValue[TMetadata]{}, err
 			}
-		case model_analysis_pb.Package_Value_Target_Parent_case:
+			if err := treeBuilder.PushChild(node); err != nil {
+				return PatchedPackageTargetsValue[TMetadata]{}, err
+			}
+		case model_core_btree_pb.Node_Parent_case:
 			parent := entry.Message.GetParent()
-			if cursors.Len() == 0 || parent.GetLastName() < cursors.Slice[0].firstName {
+			if cursors.Len() == 0 || parent.GetSummary().GetLastName() < cursors.Slice[0].firstName {
 				// None of the other lists contain any
 				// targets in the range of this subtree.
 				// Copy it in its entirety.
-				if err := treeBuilder.PushChild(newPackageTargetNodeFromView(e, entry)); err != nil {
+				node, err := btree.NewNodeFromView(targetListSummarizer{}, entry, e)
+				if err != nil {
+					return PatchedPackageTargetsValue[TMetadata]{}, err
+				}
+				if err := treeBuilder.PushChild(node); err != nil {
 					return PatchedPackageTargetsValue[TMetadata]{}, err
 				}
 			} else {
@@ -235,7 +244,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputePackageTargetsValue(ctx con
 		return PatchedPackageTargetsValue[TMetadata]{}, err
 	}
 	value := &model_analysis_pb.PackageTargets_ValueBuilder{}
-	addPackageTargetNodes(targetsList.Message, value.AddTargets)
+	value.SetTargets(btree.BuildAll(targetsList.Message))
 	return model_core.NewPatchedMessage(value, targetsList.Patcher), nil
 }
 
