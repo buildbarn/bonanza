@@ -2,6 +2,7 @@ edition = "2024";
 
 package bonanza.model.format;
 
+import "bonanza.build/pkg/proto/encoding/protorecord/messagetype/messagetype.proto";
 import "google/protobuf/empty.proto";
 
 option features.field_presence = IMPLICIT;
@@ -14,12 +15,11 @@ message Format {
     // The payload consists of binary data (e.g., a file chunk).
     google.protobuf.Empty raw = 1;
 
-    // The payload consists of a Protobuf message. The full name of the
-    // message type is provided.
-    string proto_type_name = 2;
+    // The payload consists of a single message of the provided type.
+    bonanza.encoding.protorecord.messagetype.Type proto = 2;
 
-    // The payload consists of a varint separated list of Protobuf
-    // messages. The full name of the message type is provided.
-    string proto_list_type_name = 3;
+    // The payload consists of a list of messages of the provided type,
+    // stored in the list layout.
+    bonanza.encoding.protorecord.messagetype.Type proto_list = 3;
   }
 }

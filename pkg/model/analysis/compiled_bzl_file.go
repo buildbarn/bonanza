@@ -13,6 +13,7 @@ import (
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_format_pb "bonanza.build/pkg/proto/model/format"
@@ -42,7 +43,7 @@ func (c *baseComputer[TReference, TMetadata]) getReferenceEqualIdentifierGenerat
 func (c *baseComputer[TReference, TMetadata]) getReferenceEqualIdentifierGeneratorForKey(typeName string, data []byte) (model_starlark.ReferenceEqualIdentifierGenerator, error) {
 	return c.newReferenceEqualIdentifierGenerator(model_core.NewSimpleTopLevelMessage[object.LocalReference](
 		protorecord.ToView((&model_core_pb.TopLevelAnyBuilder{}).
-			SetFormat((&model_format_pb.FormatBuilder{}).SetProtoTypeName(typeName).Build()).
+			SetFormat((&model_format_pb.FormatBuilder{}).SetProto((&messagetype_pb.TypeBuilder{}).SetName(typeName).Build()).Build()).
 			SetValue(data).
 			Build()),
 	))

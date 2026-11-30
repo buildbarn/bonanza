@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_format_pb "bonanza.build/pkg/proto/model/format"
 	"bonanza.build/pkg/storage/object"
@@ -152,7 +153,7 @@ func PackAny(fullName string, builder protorecord.MessageBuilder) model_core_pb.
 // (e.g., by Unpatch()).
 func NewTopLevelAny(fullName string, builder protorecord.MessageBuilder) protorecord.Built[model_core_pb.TopLevelAnyView] {
 	return (&model_core_pb.TopLevelAnyBuilder{}).
-		SetFormat((&model_format_pb.FormatBuilder{}).SetProtoTypeName(fullName).Build()).
+		SetFormat((&model_format_pb.FormatBuilder{}).SetProto((&messagetype_pb.TypeBuilder{}).SetName(fullName).Build()).Build()).
 		SetValueDeferred(protorecord.BuildPayload(builder)).
 		Build()
 }

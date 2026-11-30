@@ -23,8 +23,7 @@ message List {
     message Parent {
       bonanza.model.core.DecodableReference reference = 1
           [(bonanza.model.core.object_format) = {
-            proto_list_type_name:
-              "bonanza.model.starlark.List.Element";
+            proto_list: { name: "bonanza.model.starlark.List.Element" };
           }];
 
       uint64 count = 2;
@@ -101,7 +100,7 @@ messages.
 - The structural code that is currently written by hand for every
   B-tree (node types holding side-car data, the construction of parent
   messages, traversers, `isParent` functions, readers and
-  `proto_list_type_name` annotations) should be written once.
+  `object_format` annotations) should be written once.
 - It should be possible to binary search the entries of a B-tree node
   by cumulative values (e.g., the index of a list element, or an offset
   within a file), without every B-tree needing its own native
@@ -300,11 +299,10 @@ Bonanza's schemas use `.proto` today, are:
   `FileContents.hole` and `Format.raw`, are declared using
   `google.protobuf.Empty`. The language could permit members without a
   type, encoded the same way.
-- **Options.** Options use a verbose syntax (e.g.,
-  `[(bonanza.model.core.object_format) = { proto_list_type_name: "..." }]`),
-  and type names are written as strings. The language could provide a
-  more compact syntax, and allow type expressions to be written as
-  types (e.g., `{ proto_list: Node<TLeaf, TSummary> }`). Most uses of
+- **Options.** Type names in options are written as strings (e.g.,
+  `[(bonanza.model.core.object_format) = { proto_list: { name: "..." } }]`).
+  The language allows type expressions to be written as types instead
+  (e.g., `{ proto_list: Node<TLeaf, TSummary> }`). Most uses of
   `object_format` in today's schemas disappear anyway, as they are part
   of the `Node` template.
 
@@ -442,7 +440,7 @@ instance is known in stored data (see
 ### Type expressions
 
 In the IR and in stored data, types are named using a message declared
-in `protorecord.proto`:
+in `pkg/proto/encoding/protorecord/messagetype/messagetype.proto`:
 
 ```proto
 // A type, optionally instantiated with type arguments.
@@ -512,7 +510,7 @@ applies the following substitutions:
 
 Type expressions in option values are found generically, by walking
 the values of all options and substituting every value of type
-`bonanza.encoding.protorecord.Type`. Code that performs expansion
+`bonanza.encoding.protorecord.messagetype.Type`. Code that performs expansion
 doesn't need to know which option a value belongs to.
 
 An expanded instance is an ordinary message, meaning that the record
@@ -604,10 +602,10 @@ message Format {
     google.protobuf.Empty raw = 1;
 
     // The payload contains a single message of the provided type.
-    bonanza.encoding.protorecord.Type proto = 2;
+    bonanza.encoding.protorecord.messagetype.Type proto = 2;
 
     // The payload contains a list of messages of the provided type.
-    bonanza.encoding.protorecord.Type proto_list = 3;
+    bonanza.encoding.protorecord.messagetype.Type proto_list = 3;
   }
 }
 ```
@@ -623,9 +621,10 @@ name. The same string is used in the path form of formats (e.g.,
 `pkg/model/render` and `TopLevelAny` decoding resolve types through the
 registry, which handles type expressions as described above.
 
-This change is independent of templates. Until templates exist, every
-type expression consists of a single segment without arguments, which
-corresponds to today's `proto_type_name` and `proto_list_type_name`.
+This change is independent of templates. As a first step, `Type` only
+holds the full name of a message, and `Format` and `object_format` were
+changed to use it. Segments and type arguments are added together with
+templates.
 
 ## B-trees and spillable messages as templates
 
@@ -641,7 +640,7 @@ message Node<TLeaf, TSummary> {
   message Parent {
     // Reference to an object containing the children of this node.
     bonanza.model.core.DecodableReference reference = 1 [
-      (bonanza.model.core.object_format) = { proto_list: Node<TLeaf, TSummary> },
+      (bonanza.model.core.object_format) = { proto_list: Node<TLeaf, TSummary> }
     ];
 
     // Summary of the leaves contained in the children.
@@ -723,7 +722,7 @@ message Spillable<T> {
   oneof location {
     T inline = 1;
     bonanza.model.core.DecodableReference external = 2 [
-      (bonanza.model.core.object_format) = { proto: T },
+      (bonanza.model.core.object_format) = { proto: T }
     ];
   }
 }
@@ -1228,7 +1227,7 @@ own, as there is no need to retain compatibility with existing data.
    what is generated today. Add the front end for the schema language
    and its formatter, supporting the same features as `.proto` does
    today, without templates.
-2. **Templates.** Add `bonanza.encoding.protorecord.Type` and its
+2. **Templates.** Add `bonanza.encoding.protorecord.messagetype.Type` and its
    canonical form, and change `bonanza.model.format.Format` and
    `model_format.Format` to use it. Add templates, aliases and type
    expressions in option values to the schema language and the IR,

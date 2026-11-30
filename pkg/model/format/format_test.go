@@ -9,6 +9,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/reflection"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_format "bonanza.build/pkg/model/format"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_format_pb "bonanza.build/pkg/proto/model/format"
 
 	"github.com/buildbarn/bb-storage/pkg/testutil"
@@ -185,8 +186,8 @@ func TestType(t *testing.T) {
 		path    []string
 	}{
 		{"Raw", model_format.Raw{}.Format(), (&model_format_pb.FormatBuilder{}).SetRaw((&wellknown.EmptyBuilder{}).Build()), []string{"raw"}},
-		{"Proto", model_format.NewProto[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProtoTypeName("google.protobuf.StringValue"), []string{"proto", "google.protobuf.StringValue"}},
-		{"ProtoList", model_format.NewProtoList[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProtoListTypeName("google.protobuf.StringValue"), []string{"proto_list", "google.protobuf.StringValue"}},
+		{"Proto", model_format.NewProto[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProto((&messagetype_pb.TypeBuilder{}).SetName("google.protobuf.StringValue").Build()), []string{"proto", "google.protobuf.StringValue"}},
+		{"ProtoList", model_format.NewProtoList[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProtoList((&messagetype_pb.TypeBuilder{}).SetName("google.protobuf.StringValue").Build()), []string{"proto_list", "google.protobuf.StringValue"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			require.True(t, tc.t.IsSet())

@@ -1075,7 +1075,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			// Attempt to derive the type from the key. If
 			// that fails, display the raw message.
 			renderedValue := jsonRenderer.renderView(model_core.Nested(evaluation, reflection.NamedView(v)))
-			if valueMessageDescriptor, err := model_evaluation.GetValueMessageDescriptor(s.registry, keyAny.Message.GetFormat().GetProtoTypeName()); err == nil {
+			if valueMessageDescriptor, err := model_evaluation.GetValueMessageDescriptor(s.registry, keyAny.Message.GetFormat().GetProto().GetName()); err == nil {
 				if value, err := model_core.UnmarshalOpaque(model_core.Nested(evaluation, v), model_format.NewDynamic(valueMessageDescriptor)); err == nil {
 					renderedValue = jsonRenderer.renderTopLevelMessage(value)
 				}

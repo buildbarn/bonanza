@@ -368,7 +368,7 @@ func main() {
 
 	fmt.Printf("func (c *typedComputer[TReference, TMetadata]) ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference], e evaluation.Environment[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, TMetadata], error) {\n")
 	fmt.Printf("\ttypedE := typedEnvironment[TReference, TMetadata]{Environment: e}\n")
-	fmt.Printf("\tkeyTypeName := key.Message.GetFormat().GetProtoTypeName()\n")
+	fmt.Printf("\tkeyTypeName := key.Message.GetFormat().GetProto().GetName()\n")
 	fmt.Printf("\tswitch keyTypeName {\n")
 	for _, functionName := range slices.Sorted(maps.Keys(computerDefinition.Functions)) {
 		functionDefinition := computerDefinition.Functions[functionName]

@@ -59,7 +59,7 @@ message List {
   message Element {
     message Parent {
       core.DecodableReference reference = 1 [
-        (core.object_format) = { proto_list_type_name: "bonanza.model.starlark.List.Element" },
+        (core.object_format) = { proto_list: List.Element }
       ];
 
       uint64 count = 2;
@@ -240,7 +240,7 @@ message Reference {
 }
 
 core.DecodableReference reference = 1 [
-  (core.object_format) = { proto_list_type_name: "bonanza.model.starlark.List.Element" },
+  (core.object_format) = { proto_list: List.Element }
 ];
 ```
 
@@ -252,7 +252,11 @@ messages from `google/protobuf/descriptor.proto`. Files declaring options
 remain `.proto` files.
 
 Values of options are written as text format literals, as in `.proto`.
-Fields of literals are separated by whitespace or commas. Built-in
+Fields of literals are separated by whitespace or commas. Fields of
+type `bonanza.encoding.protorecord.messagetype.Type` may be assigned a type name
+instead of a message literal (e.g., `{ proto_list: List.Element }`).
+The name is resolved in the same way as the types of fields, and is
+converted to a `Type` message holding the full name of the type. Built-in
 options of `.proto` (e.g., `deprecated`, `debug_redact`) are not
 supported, as storage schemas don't use them.
 
@@ -266,7 +270,7 @@ syntax is:
 message Node<TLeaf, TSummary> {
   message Parent {
     core.DecodableReference reference = 1 [
-      (core.object_format) = { proto_list: Node<TLeaf, TSummary> },
+      (core.object_format) = { proto_list: Node<TLeaf, TSummary> }
     ];
     TSummary summary = 2;
   }
@@ -280,7 +284,7 @@ message Node<TLeaf, TSummary> {
 alias ValueList = btree.Node<Value, ValueListSummary>;
 ```
 
-In option values, fields of type `bonanza.encoding.protorecord.Type` are
+In option values, fields of type `bonanza.encoding.protorecord.messagetype.Type` are
 written as type expressions, as opposed to text format literals.
 
 ## Formatting

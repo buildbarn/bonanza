@@ -207,7 +207,7 @@ func (r *Renderer) TopLevelMessage(m model_core.TopLevelMessage[reflection.Dynam
 		if err != nil {
 			return errorf("%s", err)
 		}
-		return r.renderTopLevelAny(topLevelAny.GetFormat().GetProtoTypeName(), model_core.NewTopLevelMessage(topLevelAny.GetValue(), m.OutgoingReferences))
+		return r.renderTopLevelAny(topLevelAny.GetFormat().GetProto().GetName(), model_core.NewTopLevelMessage(topLevelAny.GetValue(), m.OutgoingReferences))
 	}
 	return r.Message(m.Decay())
 }
@@ -227,7 +227,7 @@ func (r *Renderer) Message(m model_core.Message[reflection.DynamicMessage, objec
 		if err != nil {
 			return errorf("%s", err)
 		}
-		return r.renderTopLevelAny(flattened.Message.GetFormat().GetProtoTypeName(), model_core.NewTopLevelMessage(flattened.Message.GetValue(), flattened.OutgoingReferences))
+		return r.renderTopLevelAny(flattened.Message.GetFormat().GetProto().GetName(), model_core.NewTopLevelMessage(flattened.Message.GetValue(), flattened.OutgoingReferences))
 	case opaqueFullName:
 		opaque, err := protorecord.Parse[model_core_pb.OpaqueView](m.Message.Raw(), m.OutgoingReferences.GetDegree())
 		if err != nil {

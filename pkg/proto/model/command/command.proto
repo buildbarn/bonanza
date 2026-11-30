@@ -97,8 +97,10 @@ message PathPattern {
     // object.
     bonanza.model.core.DecodableReference children_external = 1
         [(bonanza.model.core.object_format) = {
-          proto_type_name:
-            "bonanza.model.command.PathPattern.Children";
+          proto: {
+          name:
+            "bonanza.model.command.PathPattern.Children"
+          };
         }];
 
     // Set if there are only few children to match.
@@ -112,8 +114,10 @@ message ArgumentList {
       string leaf = 1;
       bonanza.model.core.DecodableReference parent = 2
           [(bonanza.model.core.object_format) = {
-            proto_list_type_name:
-              "bonanza.model.command.ArgumentList.Element";
+            proto_list: {
+            name:
+              "bonanza.model.command.ArgumentList.Element"
+            };
           }];
     }
   }
@@ -132,8 +136,10 @@ message EnvironmentVariableList {
       Leaf leaf = 1;
       bonanza.model.core.DecodableReference parent = 2
           [(bonanza.model.core.object_format) = {
-            proto_list_type_name:
-              "bonanza.model.command.EnvironmentVariableList.Element";
+            proto_list: {
+            name:
+              "bonanza.model.command.EnvironmentVariableList.Element"
+            };
           }];
     }
   }
@@ -202,8 +208,10 @@ message LogTiming {
   // subtree are stored in a separate object.
   bonanza.model.core.DecodableReference parent_reference = 3
       [(bonanza.model.core.object_format) = {
-        proto_list_type_name:
-          "bonanza.model.command.LogTiming";
+        proto_list: {
+        name:
+          "bonanza.model.command.LogTiming"
+        };
       }];
 }
 
@@ -212,8 +220,10 @@ message Action {
   // process to launch and files to capture.
   bonanza.model.core.DecodableReference command_reference = 1
       [(bonanza.model.core.object_format) = {
-        proto_type_name:
-          "bonanza.model.command.Command";
+        proto: {
+        name:
+          "bonanza.model.command.Command"
+        };
       }];
 
   // Files that are used by the process to launch, and should be
@@ -232,8 +242,10 @@ message Result {
   // the same way as directories.
   bonanza.model.core.DecodableReference outputs_reference = 3
       [(bonanza.model.core.object_format) = {
-        proto_type_name:
-          "bonanza.model.command.Outputs";
+        proto: {
+        name:
+          "bonanza.model.command.Outputs"
+        };
       }];
 
   // Details that are specific to the kind of worker used. For example,

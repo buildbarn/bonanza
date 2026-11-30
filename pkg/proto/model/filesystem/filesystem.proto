@@ -67,8 +67,10 @@ message DirectoryEntry {
     // Reference to an object containing additional entries.
     bonanza.model.core.DecodableReference reference = 1
         [(bonanza.model.core.object_format) = {
-          proto_list_type_name:
-            "bonanza.model.filesystem.DirectoryEntry";
+          proto_list: {
+          name:
+            "bonanza.model.filesystem.DirectoryEntry"
+          };
         }];
 
     // The key of the first entry contained in this part of the B-tree.
@@ -156,8 +158,10 @@ message DirectoryReference {
   // directory is empty.
   bonanza.model.core.DecodableReference reference = 1
       [(bonanza.model.core.object_format) = {
-        proto_list_type_name:
-          "bonanza.model.filesystem.DirectoryEntry";
+        proto_list: {
+        name:
+          "bonanza.model.filesystem.DirectoryEntry"
+        };
       }];
 
   // The number of subdirectories present in the directory. This value
@@ -195,8 +199,10 @@ message FileContents {
     // the height of the reference MUST have a height greater than zero.
     bonanza.model.core.DecodableReference reference = 1
         [(bonanza.model.core.object_format) = {
-          proto_list_type_name:
-            "bonanza.model.filesystem.FileContents";
+          proto_list: {
+          name:
+            "bonanza.model.filesystem.FileContents"
+          };
         }];
 
     // If set, the FileContents list contains at least one hole, either

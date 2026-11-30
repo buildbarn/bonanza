@@ -6,6 +6,7 @@ go_library(
         "codegen.go",
         "descriptor.go",
         "pr_frontend.go",
+        "pr_type_names.go",
         "proto_frontend.go",
         "record.go",
     ],

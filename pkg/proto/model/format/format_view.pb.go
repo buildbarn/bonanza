@@ -6,6 +6,7 @@ package format
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	strconv "strconv"
 )
 
@@ -53,22 +54,12 @@ func (v *FormatView) Parse(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.format.Format", "raw", err)
 			}
 		case 2:
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
-				if flagged {
-					return protorecord.ErrLinkFlagMismatch
-				}
-				return protorecord.ValidateUTF8(element)
-			}); err != nil {
-				return protorecord.FieldError("bonanza.model.format.Format", "proto_type_name", err)
+			if err := protorecord.ValidateMessageField[messagetype.TypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.model.format.Format", "proto", err)
 			}
 		case 3:
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
-				if flagged {
-					return protorecord.ErrLinkFlagMismatch
-				}
-				return protorecord.ValidateUTF8(element)
-			}); err != nil {
-				return protorecord.FieldError("bonanza.model.format.Format", "proto_list_type_name", err)
+			if err := protorecord.ValidateMessageField[messagetype.TypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.model.format.Format", "proto_list", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
@@ -90,8 +81,8 @@ type case_Format_Format protorecord.Number
 
 const Format_Format_not_set_case case_Format_Format = 0
 const Format_Raw_case case_Format_Format = 1
-const Format_ProtoTypeName_case case_Format_Format = 2
-const Format_ProtoListTypeName_case case_Format_Format = 3
+const Format_Proto_case case_Format_Format = 2
+const Format_ProtoList_case case_Format_Format = 3
 
 // String returns the name of the member of the oneof.
 func (x case_Format_Format) String() string {
@@ -100,10 +91,10 @@ func (x case_Format_Format) String() string {
 		return "not set"
 	case Format_Raw_case:
 		return "raw"
-	case Format_ProtoTypeName_case:
-		return "proto_type_name"
-	case Format_ProtoListTypeName_case:
-		return "proto_list_type_name"
+	case Format_Proto_case:
+		return "proto"
+	case Format_ProtoList_case:
+		return "proto_list"
 	default:
 		return strconv.Itoa(int(x))
 	}
@@ -119,16 +110,14 @@ func (v FormatView) GetRaw() wellknown.EmptyView {
 	return wellknown.EmptyView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
 }
 
-// GetProtoTypeName returns the value of field proto_type_name.
-func (v FormatView) GetProtoTypeName() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
-	return protorecord.StringFromBytes(payload)
+// GetProto returns the value of field proto.
+func (v FormatView) GetProto() messagetype.TypeView {
+	return messagetype.TypeView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
-// GetProtoListTypeName returns the value of field proto_list_type_name.
-func (v FormatView) GetProtoListTypeName() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 3)
-	return protorecord.StringFromBytes(payload)
+// GetProtoList returns the value of field proto_list.
+func (v FormatView) GetProtoList() messagetype.TypeView {
+	return messagetype.TypeView{Message: protorecord.GetRecordMessage(v.Raw(), 3)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links

@@ -132,10 +132,10 @@ func UnmarshalTopLevelMessage[TMessage any](referenceFormat object.ReferenceForm
 // whose type is contained in the provided registry.
 func UnmarshalTopLevelAny[TReference any](registry *reflection.Registry, m TopLevelMessage[model_core_pb.TopLevelAnyView, TReference]) (TopLevelMessage[reflection.DynamicMessage, TReference], error) {
 	format := m.Message.GetFormat()
-	if format.WhichFormat() != model_format_pb.Format_ProtoTypeName_case {
+	if format.WhichFormat() != model_format_pb.Format_Proto_case {
 		return TopLevelMessage[reflection.DynamicMessage, TReference]{}, status.Error(codes.InvalidArgument, "Format does not describe a single message")
 	}
-	unmarshaler, err := model_format.NewDynamicFromName(registry, format.GetProtoTypeName())
+	unmarshaler, err := model_format.NewDynamicFromName(registry, format.GetProto().GetName())
 	if err != nil {
 		return TopLevelMessage[reflection.DynamicMessage, TReference]{}, err
 	}

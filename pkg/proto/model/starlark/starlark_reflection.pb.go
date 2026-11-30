@@ -11,10 +11,10 @@ import (
 )
 
 const rawStarlarkFileDescriptor = "" +
-	"\x0er\xb5\xd6\x00\xd4\x00z\x01&\x02\xd6\x03\xcc\aN\b\xd2\b\x88\t\x0e\n\xb2\f\xe6\rz\x0e\x12\x0fn\x10\xd0\x11N\x14\xc6\x14\xa0\x15\x1a\x16~\x16\xf6\x16\xd8\x17\x9c\x18N\x19\xc8\x19F\x1a\xb0\x1a.\x1b\xac\x1bt" +
-	"\x1c\xfc\x1c\xf0\x1dj\x1e\f\x1fh\x1f\xe6\x1fl ~!\"\"\x8e\"0#\xd6#j$&%\xb6%L(\x04)H*f+,,\x8a,\x0e-@.\xc2.\x82/&0\xb61X2\xde3r4\x8c5\x1e" +
-	"6T7\xfe7\xa2849\xd29\x9c:d<\x00=\xc0=\xc4>\x80?$@\xac@\fA\xaaAPB\xccB^C\xbeC0D\xb8D,E\xe0EtF(G\xa6GnI$K\xb4K|LvM\x84" +
-	"N\x06O(P\xc6PhQ,R\x88R\xfeR\x84S^T\xd6TnVXW\xfeW" +
+	"\x0e\x9a\xb5\xd6\x00\xd4\x00z\x01&\x02\xd8\x03\xce\aP\b\xd4\b\x8a\t\x10\n\xb4\f\xea\r~\x0e\x16\x0ft\x10\xd8\x11V\x14\xce\x14\xa8\x15\"\x16\x86\x16\xfe\x16\xe0\x17\xa4\x18V\x19\xd0\x19N\x1a\xb8\x1a6\x1b\xb4\x1b|" +
+	"\x1c\x04\x1d\xf8\x1dr\x1e\x14\x1fp\x1f\xee\x1ft \x88!,\"\x98\":#\xe0#t$0%\xc0%V(\x0e)R*p+6,\x94,\x18-L.\xce.\x8e/20\xc21d2\xec3\x804\x9a5," +
+	"6d7\x0e8\xb28D9\xe29\xac:v<\x12=\xd2=\xd6>\x92?6@\xbe@\x1eA\xbcAbB\xdeBpC\xd0CBD\xcaD>E\xf2E\x86F:G\xb8G\x80I6K\xc6K\x8eL\x88M\x96" +
+	"N\x18O<P\xdaP|Q@R\x9cR\x12S\x98SrT\xeaT\x82VlW\x12X" +
 	"\f\x9a\x00bonanza.model.starlark.CompiledProgram\x04\x1eD" +
 	"\x9c\x01\x1c $globals\x01\x11J" +
 	"\xbc\x01$(,0functions\x02\x11\x01\x01" +
@@ -26,10 +26,10 @@ const rawStarlarkFileDescriptor = "" +
 	"\x9c\x01\x10\x14\x18name\x01\x11*" +
 	"\x9c\x01\x10\x14\x18code\x02\x11-" +
 	"\f\xee\x00bonanza.model.starlark.CompiledProgram.FunctionEntry.Parent\x04\x00" +
-	"\xe2\x00\x04\x01" +
+	"\xe4\x00\x06\x01" +
 	"\xdc\x03$\x00(\x00,\x000\x004\x00reference\x01\x11\x01\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10bonanza.model.starlark.Compi" +
-	"ledProgram.FunctionEntry" +
+	"\f\x80\x00bonanza.model.core.object_format\x10\x04bonanza.model.starlark.Comp" +
+	"iledProgram.FunctionEntry" +
 	"\x9c\x01$(,firstName\x02\x11*" +
 	"\x1c48functionCount\x03\x06" +
 	"\fr\x00bonanza.model.starlark.Value8\x00\x1c\x004\x00F\x00^\x00|\x00\x98\x00\xb0\x00\xd2\x00\xea\x00\n\x01\x1a\x01.\x01F\x01`\x01\x8e\x01\xa4" +
@@ -92,23 +92,23 @@ const rawStarlarkFileDescriptor = "" +
 	"\f\x92\x00bonanza.model.starlark.AppliedAspect\x02\x1e" +
 	"\x1c(,identifier\x01\x0e" +
 	"\xdc\x03(\x00,\x000\x004\x008\x00parameters\x02\x11\x01\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\bbonanza.model.starlark.Struc" +
-	"t.Fields" +
+	"\f\x80\x00bonanza.model.core.object_format\b\x04bonanza.model.starlark.Stru" +
+	"ct.Fields" +
 	"\f\xae\x00bonanza.model.starlark.BuildSettingOverride\x02\x18" +
 	"\x9c\x01\x10\x14\x18leaf\x01\x11\f" +
 	"\x9c\x01\x18\x1c parent\x02\x11\r" +
 	"\f\xc2\x00bonanza.model.starlark.BuildSettingOverride.Leaf\x02\x14" +
 	"\x1c\x14\x18label\x01\x0e" +
 	"\x9c\x01\x14\x18\x1cvalue\x02\x11\x04" +
-	"\f\xca\x00bonanza.model.starlark.BuildSettingOverride.Parent\x02\xd0" +
+	"\f\xca\x00bonanza.model.starlark.BuildSettingOverride.Parent\x02\xd2" +
 	"\xdc\x03$\x00(\x00,\x000\x004\x00reference\x01\x11\x01\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10bonanza.model.starlark.Build" +
-	"SettingOverride" +
+	"\f\x80\x00bonanza.model.core.object_format\x10\x04bonanza.model.starlark.Buil" +
+	"dSettingOverride" +
 	"\x1c(,firstLabel\x02\x0e" +
-	"\f\x92\x00bonanza.model.starlark.TargetVariant\x02\x00\xea\x00" +
+	"\f\x92\x00bonanza.model.starlark.TargetVariant\x02\x00\xec\x00" +
 	"\xdc\x03X\x00\\\x00`\x00d\x00h\x00configurationReference\x01\x11\x01\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10bonanza.model.starlark.Build" +
-	"SettingOverride" +
+	"\f\x80\x00bonanza.model.core.object_format\x10\x04bonanza.model.starlark.Buil" +
+	"dSettingOverride" +
 	"\xbc\x01\x1c $(aspects\x02\x11\x01\n" +
 	"\fn\x00bonanza.model.starlark.Attr\x1c\x00\x1e\x00@\x00V\x00l\x00\x8a\x00\xa4\x00\xdc\x00\xfe\x00\x1a\x01>\x01Z\x01~\x01\xa2\x01\xda\x01" +
 	"\x9c\x01\x1c $default\x01\x11\x04" +
@@ -188,8 +188,8 @@ const rawStarlarkFileDescriptor = "" +
 	"\x9c\x01\x14\x18\x1cvalue\x02\x11\x04" +
 	"\f\xa0\x00bonanza.model.starlark.Dict.Entry.Parent" +
 	"\xdc\x03$\x00(\x00,\x000\x004\x00reference\x01\x11\x01\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10bonanza.model.starlark.Dict." +
-	"Entry" +
+	"\f\x80\x00bonanza.model.core.object_format\x10\x04bonanza.model.starlark.Dict" +
+	".Entry" +
 	"\f\x82\x00bonanza.model.starlark.ExecGroup\x022" +
 	"<HLPexecCompatibleWith\x01\x0e\x01" +
 	"\xbc\x01(,04toolchains\x02\x11\x01O" +
@@ -259,10 +259,10 @@ const rawStarlarkFileDescriptor = "" +
 	"\f\x8e\x00bonanza.model.starlark.List.Element\x02\x18" +
 	"\x9c\x01\x10\x14\x18leaf\x01\x11\x04" +
 	"\x9c\x01\x18\x1c parent\x02\x114" +
-	"\f\xaa\x00bonanza.model.starlark.List.Element.Parent\x02\xc0" +
+	"\f\xaa\x00bonanza.model.starlark.List.Element.Parent\x02\xc2" +
 	"\xdc\x03$\x00(\x00,\x000\x004\x00reference\x01\x11\x01\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10bonanza.model.starlark.List." +
-	"Element" +
+	"\f\x80\x00bonanza.model.core.object_format\x10\x04bonanza.model.starlark.List" +
+	".Element" +
 	"\x1c\x14\x18count\x02\a" +
 	"\fr\x00bonanza.model.starlark.Macro\x02\x1c" +
 	"\x1c$(reference\x01\x0e" +
@@ -283,10 +283,10 @@ const rawStarlarkFileDescriptor = "" +
 	"\f\xca\x00bonanza.model.starlark.MacroExpansionContext.Entry\x02\x18" +
 	"\x9c\x01\x10\x14\x18leaf\x01\x117" +
 	"\x9c\x01\x18\x1c parent\x02\x11:" +
-	"\f\xe6\x00bonanza.model.starlark.MacroExpansionContext.Entry.Parent\x02\x00\xde\x00" +
+	"\f\xe6\x00bonanza.model.starlark.MacroExpansionContext.Entry.Parent\x02\x00\xe0\x00" +
 	"\xdc\x03$\x00(\x00,\x000\x004\x00reference\x01\x11\x01\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10bonanza.model.starlark.Macro" +
-	"ExpansionContext.Entry" +
+	"\f\x80\x00bonanza.model.core.object_format\x10\x04bonanza.model.starlark.Macr" +
+	"oExpansionContext.Entry" +
 	"\x1c<@firstNameSuffix\x02\x0e" +
 	"\f\x92\x00bonanza.model.starlark.MacroInstance\x02\x1e" +
 	"\x1c(,nameSuffix\x01\x0e" +
@@ -301,8 +301,8 @@ const rawStarlarkFileDescriptor = "" +
 	"\x9c\x01\x18\x1c parent\x02\x11>" +
 	"\f\xc4\x00bonanza.model.starlark.MacroInstance.Entry.Parent" +
 	"\xdc\x03$\x00(\x00,\x000\x004\x00reference\x01\x11\x01\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10bonanza.model.starlark.Macro" +
-	"Instance.Entry" +
+	"\f\x80\x00bonanza.model.core.object_format\x10\x04bonanza.model.starlark.Macr" +
+	"oInstance.Entry" +
 	"\f\x9a\x00bonanza.model.starlark.ModuleExtension\x02," +
 	"\x9c\x018<@implementation\x01\x11)" +
 	"\xbc\x01(,04tagClasses\x02\x11\x01@" +
@@ -318,11 +318,11 @@ const rawStarlarkFileDescriptor = "" +
 	"\x1c$(component\x01\x0e" +
 	"\x1c8<includePackage\x02\x01" +
 	"\x9c\x01,04subpackages\x03\x11D" +
-	"\f\xbe\x00bonanza.model.starlark.PackageGroup.Subpackages\x04\x00.\x00*\x01" +
+	"\f\xbe\x00bonanza.model.starlark.PackageGroup.Subpackages\x04\x00.\x00,\x01" +
 	"\x1cHLincludeSubpackages\x01\x01" +
 	"\xdc\x03D\x00H\x00L\x00P\x00T\x00overridesExternal\x02\x11\x01\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\bbonanza.model.starlark.Packa" +
-	"geGroup.Subpackages.Overrides" +
+	"\f\x80\x00bonanza.model.core.object_format\b\x04bonanza.model.starlark.Pack" +
+	"ageGroup.Subpackages.Overrides" +
 	"\x9c\x01<@DoverridesInline\x03\x11E" +
 	"\f\xe4\x00bonanza.model.starlark.PackageGroup.Subpackages.Overrides" +
 	"\xbc\x01 $(,packages\x01\x11\x01C" +
@@ -425,8 +425,8 @@ const rawStarlarkFileDescriptor = "" +
 	"\x9c\x01\x18\x1c parent\x02\x11_" +
 	"\f\xb0\x00bonanza.model.starlark.TestSuite.Test.Parent" +
 	"\xdc\x03$\x00(\x00,\x000\x004\x00reference\x01\x11\x01\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10bonanza.model.starlark.TestS" +
-	"uite.Test" +
+	"\f\x80\x00bonanza.model.core.object_format\x10\x04bonanza.model.starlark.Test" +
+	"Suite.Test" +
 	"\fv\x00bonanza.model.starlark.Select\x02 " +
 	"\xbc\x01\x18\x1c $groups\x01\x11\x01b" +
 	"\x9c\x01TX\\concatenationOperator\x02\x10\x06" +

@@ -1,6 +1,7 @@
 package codegen
 
 import (
+	"fmt"
 	"path"
 	"slices"
 	"strings"
@@ -271,6 +272,15 @@ func (c *prFileConverter) declareEnum(syntax *pr.Enum, parent *schema.Message) (
 // scoping rules as .proto: the name is looked up in the scope
 // containing the reference and all scopes enclosing it.
 func (c *prFileConverter) resolveType(scope string, reference pr.TypeReference) (*schema.Message, *schema.Enum, error) {
+	if message, enum, ok := c.lookupType(scope, reference.Name); ok {
+		return message, enum, nil
+	}
+	return nil, nil, reference.Position.Errorf("unknown type %s", reference.Name)
+}
+
+// lookupType looks up the name of a message or enum, using the same
+// scoping rules as .proto.
+func (c *prFileConverter) lookupType(scope, name string) (*schema.Message, *schema.Enum, bool) {
 	lookup := func(fullName string) (*schema.Message, *schema.Enum, bool) {
 		if message, ok := c.messages[fullName]; ok {
 			return message, nil, true
@@ -280,30 +290,26 @@ func (c *prFileConverter) resolveType(scope string, reference pr.TypeReference) 
 		}
 		return nil, nil, false
 	}
-	if fullName, ok := strings.CutPrefix(reference.Name, "."); ok {
-		if message, enum, ok := lookup(fullName); ok {
-			return message, enum, nil
+	if fullName, ok := strings.CutPrefix(name, "."); ok {
+		return lookup(fullName)
+	}
+	for {
+		candidate := name
+		if scope != "" {
+			candidate = scope + "." + name
 		}
-	} else {
-		for {
-			candidate := reference.Name
-			if scope != "" {
-				candidate = scope + "." + reference.Name
-			}
-			if message, enum, ok := lookup(candidate); ok {
-				return message, enum, nil
-			}
-			if scope == "" {
-				break
-			}
-			if i := strings.LastIndexByte(scope, '.'); i >= 0 {
-				scope = scope[:i]
-			} else {
-				scope = ""
-			}
+		if message, enum, ok := lookup(candidate); ok {
+			return message, enum, true
+		}
+		if scope == "" {
+			return nil, nil, false
+		}
+		if i := strings.LastIndexByte(scope, '.'); i >= 0 {
+			scope = scope[:i]
+		} else {
+			scope = ""
 		}
 	}
-	return nil, nil, reference.Position.Errorf("unknown type %s", reference.Name)
 }
 
 // newField creates a field of a message, whose type is resolved
@@ -486,8 +492,11 @@ func (c *prFileConverter) resolveExtension(scope string, option *pr.Option, exte
 }
 
 // parseOptionValue parses the value of a custom option, whose type
-// must be a message.
-func parseOptionValue(option *pr.Option, extensionType protoreflect.ExtensionType) (protoreflect.Message, error) {
+// must be a message. Fields of type
+// bonanza.encoding.protorecord.messagetype.Type
+// may be assigned type names, which are resolved relative to the
+// provided scope.
+func (c *prFileConverter) parseOptionValue(scope string, option *pr.Option, extensionType protoreflect.ExtensionType) (protoreflect.Message, error) {
 	descriptor := extensionType.TypeDescriptor()
 	if descriptor.Kind() != protoreflect.MessageKind || descriptor.IsList() {
 		return nil, option.Position.Errorf("option %s is not a singular message, which is not supported", descriptor.FullName())
@@ -495,8 +504,18 @@ func parseOptionValue(option *pr.Option, extensionType protoreflect.ExtensionTyp
 	if option.Value.Kind != pr.ValueKindMessage {
 		return nil, option.Value.Position.Errorf("value of option %s must be a message literal", descriptor.FullName())
 	}
+	text, err := rewriteTypeNames(option.Value.Text, descriptor.Message(), func(name string) (string, error) {
+		message, _, ok := c.lookupType(scope, name)
+		if !ok {
+			return "", fmt.Errorf("unknown message %s", name)
+		}
+		return message.FullName, nil
+	})
+	if err != nil {
+		return nil, option.Value.Position.Errorf("invalid value of option %s: %s", descriptor.FullName(), err)
+	}
 	value := dynamicpb.NewMessage(descriptor.Message())
-	if err := prototext.Unmarshal([]byte(option.Value.Text), value); err != nil {
+	if err := prototext.Unmarshal([]byte(text), value); err != nil {
 		return nil, option.Value.Position.Errorf("invalid value of option %s: %s", descriptor.FullName(), err)
 	}
 	return value, nil
@@ -515,7 +534,7 @@ func (c *prFileConverter) applyMessageOptions(message *schema.Message, options [
 		if err != nil {
 			return err
 		}
-		value, err := parseOptionValue(option, extensionType)
+		value, err := c.parseOptionValue(message.FullName, option, extensionType)
 		if err != nil {
 			return err
 		}
@@ -560,7 +579,7 @@ func (c *prFileConverter) applyFieldOptions(field *schema.Field, options []*pr.O
 		if err != nil {
 			return err
 		}
-		value, err := parseOptionValue(option, extensionType)
+		value, err := c.parseOptionValue(field.Parent.FullName, option, extensionType)
 		if err != nil {
 			return err
 		}

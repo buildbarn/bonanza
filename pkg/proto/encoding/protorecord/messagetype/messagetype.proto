@@ -1,0 +1,18 @@
+edition = "2024";
+
+// Messages for referring to message types in data. These are declared
+// in a package of their own, so that the views and builders generated
+// for any message can refer to them.
+package bonanza.encoding.protorecord.messagetype;
+
+option features.field_presence = IMPLICIT;
+option go_package = "bonanza.build/pkg/proto/encoding/protorecord/messagetype";
+
+// A reference to a message type. This is used to refer to message
+// types in data (e.g., in bonanza.model.format.Format), as opposed to
+// using plain strings, so that it can be extended to describe instances
+// of templates later on.
+message Type {
+  // The full name of the message (e.g., "bonanza.model.core.Reference").
+  string name = 1;
+}

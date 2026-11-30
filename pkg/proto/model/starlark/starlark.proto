@@ -29,8 +29,10 @@ message CompiledProgram {
       // Reference to an object containing additional entries.
       bonanza.model.core.DecodableReference reference = 1
           [(bonanza.model.core.object_format) = {
-            proto_list_type_name:
-              "bonanza.model.starlark.CompiledProgram.FunctionEntry";
+            proto_list: {
+            name:
+              "bonanza.model.starlark.CompiledProgram.FunctionEntry"
+            };
           }];
 
       // The name of the first function contained in the object.
@@ -259,8 +261,10 @@ message AppliedAspect {
   // Starlark value encoders.
   bonanza.model.core.DecodableReference parameters = 2
       [(bonanza.model.core.object_format) = {
-        proto_type_name:
-          "bonanza.model.starlark.Struct.Fields";
+        proto: {
+        name:
+          "bonanza.model.starlark.Struct.Fields"
+        };
       }];
 }
 
@@ -281,8 +285,10 @@ message BuildSettingOverride {
     // overrides.
     bonanza.model.core.DecodableReference reference = 1
         [(bonanza.model.core.object_format) = {
-          proto_list_type_name:
-            "bonanza.model.starlark.BuildSettingOverride";
+          proto_list: {
+          name:
+            "bonanza.model.starlark.BuildSettingOverride"
+          };
         }];
 
     // The label of the first build setting override contained in this
@@ -313,8 +319,10 @@ message TargetVariant {
   // any platform constraints and build settings in place.
   bonanza.model.core.DecodableReference configuration_reference = 1
       [(bonanza.model.core.object_format) = {
-        proto_list_type_name:
-          "bonanza.model.starlark.BuildSettingOverride";
+        proto_list: {
+        name:
+          "bonanza.model.starlark.BuildSettingOverride"
+        };
       }];
 
   // The aspects that are applied to the target, in the order in which
@@ -640,8 +648,10 @@ message Dict {
     message Parent {
       bonanza.model.core.DecodableReference reference = 1
           [(bonanza.model.core.object_format) = {
-            proto_list_type_name:
-              "bonanza.model.starlark.Dict.Entry";
+            proto_list: {
+            name:
+              "bonanza.model.starlark.Dict.Entry"
+            };
           }];
     }
 
@@ -910,8 +920,10 @@ message List {
       // Reference to an object containing additional list elements.
       bonanza.model.core.DecodableReference reference = 1
           [(bonanza.model.core.object_format) = {
-            proto_list_type_name:
-              "bonanza.model.starlark.List.Element";
+            proto_list: {
+            name:
+              "bonanza.model.starlark.List.Element"
+            };
           }];
 
       // The total number of leaf elements in the list that is
@@ -1038,8 +1050,10 @@ message MacroExpansionContext {
       // contexts.
       bonanza.model.core.DecodableReference reference = 1
           [(bonanza.model.core.object_format) = {
-            proto_list_type_name:
-              "bonanza.model.starlark.MacroExpansionContext.Entry";
+            proto_list: {
+            name:
+              "bonanza.model.starlark.MacroExpansionContext.Entry"
+            };
           }];
 
       // The name suffix of the first macro expansion context contained
@@ -1126,8 +1140,10 @@ message MacroInstance {
       // Reference to an object containing additional macro instances.
       bonanza.model.core.DecodableReference reference = 1
           [(bonanza.model.core.object_format) = {
-            proto_list_type_name:
-              "bonanza.model.starlark.MacroInstance.Entry";
+            proto_list: {
+            name:
+              "bonanza.model.starlark.MacroInstance.Entry"
+            };
           }];
     }
 
@@ -1196,8 +1212,10 @@ message PackageGroup {
       // object.
       bonanza.model.core.DecodableReference overrides_external = 2
           [(bonanza.model.core.object_format) = {
-            proto_type_name:
-              "bonanza.model.starlark.PackageGroup.Subpackages.Overrides";
+            proto: {
+            name:
+              "bonanza.model.starlark.PackageGroup.Subpackages.Overrides"
+            };
           }];
 
       // Set if there are only few overrides.
@@ -1550,8 +1568,10 @@ message TestSuite {
       // Reference to an object containing additional labels.
       bonanza.model.core.DecodableReference reference = 1
           [(bonanza.model.core.object_format) = {
-            proto_list_type_name:
-              "bonanza.model.starlark.TestSuite.Test";
+            proto_list: {
+            name:
+              "bonanza.model.starlark.TestSuite.Test"
+            };
           }];
     }
 

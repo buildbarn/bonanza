@@ -17,7 +17,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/dynamicpb"
-	_ "google.golang.org/protobuf/types/known/emptypb"
+	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 // newOptionTypes declares custom options that are used by the tests:
@@ -25,40 +25,24 @@ import (
 // package bonanza.encoding.protorecord.
 func newOptionTypes(t *testing.T) *protoregistry.Types {
 	types := &protoregistry.Types{}
+	files := &protoregistry.Files{}
+	require.NoError(t, files.RegisterFile(descriptorpb.File_google_protobuf_descriptor_proto))
+	require.NoError(t, files.RegisterFile(emptypb.File_google_protobuf_empty_proto))
 	for _, descriptor := range []*descriptorpb.FileDescriptorProto{
 		{
-			Name:       proto.String("example/options.proto"),
-			Package:    proto.String("example.options"),
-			Dependency: []string{"google/protobuf/descriptor.proto"},
-			Syntax:     proto.String("proto3"),
+			Name:    proto.String("bonanza.build/pkg/proto/encoding/protorecord/messagetype/messagetype.proto"),
+			Package: proto.String("bonanza.encoding.protorecord.messagetype"),
+			Syntax:  proto.String("proto3"),
 			MessageType: []*descriptorpb.DescriptorProto{{
-				Name: proto.String("Description"),
+				Name: proto.String("Type"),
 				Field: []*descriptorpb.FieldDescriptorProto{{
-					Name:     proto.String("template"),
+					Name:     proto.String("name"),
 					Number:   proto.Int32(1),
 					Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
 					Type:     descriptorpb.FieldDescriptorProto_TYPE_STRING.Enum(),
-					JsonName: proto.String("template"),
+					JsonName: proto.String("name"),
 				}},
 			}},
-			Extension: []*descriptorpb.FieldDescriptorProto{
-				{
-					Name:     proto.String("field_description"),
-					Number:   proto.Int32(60000),
-					Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
-					Type:     descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(),
-					TypeName: proto.String(".example.options.Description"),
-					Extendee: proto.String(".google.protobuf.FieldOptions"),
-				},
-				{
-					Name:     proto.String("message_description"),
-					Number:   proto.Int32(60001),
-					Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
-					Type:     descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(),
-					TypeName: proto.String(".example.options.Description"),
-					Extendee: proto.String(".google.protobuf.MessageOptions"),
-				},
-			},
 		},
 		{
 			Name:       proto.String("bonanza.build/pkg/proto/encoding/protorecord/protorecord.proto"),
@@ -84,9 +68,58 @@ func newOptionTypes(t *testing.T) *protoregistry.Types {
 				},
 			},
 		},
+		{
+			Name:       proto.String("example/options.proto"),
+			Package:    proto.String("example.options"),
+			Dependency: []string{"google/protobuf/descriptor.proto", "bonanza.build/pkg/proto/encoding/protorecord/messagetype/messagetype.proto"},
+			Syntax:     proto.String("proto3"),
+			MessageType: []*descriptorpb.DescriptorProto{{
+				Name: proto.String("Description"),
+				Field: []*descriptorpb.FieldDescriptorProto{{
+					Name:     proto.String("template"),
+					Number:   proto.Int32(1),
+					Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
+					Type:     descriptorpb.FieldDescriptorProto_TYPE_STRING.Enum(),
+					JsonName: proto.String("template"),
+				}, {
+					Name:     proto.String("format"),
+					Number:   proto.Int32(2),
+					Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
+					Type:     descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(),
+					TypeName: proto.String(".bonanza.encoding.protorecord.messagetype.Type"),
+					JsonName: proto.String("format"),
+				}, {
+					Name:     proto.String("formats"),
+					Number:   proto.Int32(3),
+					Label:    descriptorpb.FieldDescriptorProto_LABEL_REPEATED.Enum(),
+					Type:     descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(),
+					TypeName: proto.String(".bonanza.encoding.protorecord.messagetype.Type"),
+					JsonName: proto.String("formats"),
+				}},
+			}},
+			Extension: []*descriptorpb.FieldDescriptorProto{
+				{
+					Name:     proto.String("field_description"),
+					Number:   proto.Int32(60000),
+					Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
+					Type:     descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(),
+					TypeName: proto.String(".example.options.Description"),
+					Extendee: proto.String(".google.protobuf.FieldOptions"),
+				},
+				{
+					Name:     proto.String("message_description"),
+					Number:   proto.Int32(60001),
+					Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
+					Type:     descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(),
+					TypeName: proto.String(".example.options.Description"),
+					Extendee: proto.String(".google.protobuf.MessageOptions"),
+				},
+			},
+		},
 	} {
-		file, err := protodesc.NewFile(descriptor, protoregistry.GlobalFiles)
+		file, err := protodesc.NewFile(descriptor, files)
 		require.NoError(t, err)
+		require.NoError(t, files.RegisterFile(file))
 		extensions := file.Extensions()
 		for i := range extensions.Len() {
 			require.NoError(t, types.RegisterExtension(dynamicpb.NewExtensionType(extensions.Get(i))))
@@ -118,7 +151,11 @@ package example.v1;
 import "example/common.pr";
 
 message Outer {
-  option (options.message_description) = { template: "outer" };
+  option (options.message_description) = {
+    template: "outer"
+    format: Inner
+    formats: [Outer, .example.common.Thing]
+  };
 
   repeated common.Thing things = 1;
   uint32 count = 2 [features.field_presence = EXPLICIT];
@@ -158,6 +195,18 @@ message Link {
 		require.Equal(t, "Outer", outer.GoIdent.GoName)
 		require.Len(t, outer.Options, 1)
 		require.Equal(t, "example.options.message_description", outer.Options[0].Name)
+		description := outer.Options[0].Value
+		descriptionFields := description.Descriptor().Fields()
+		require.Equal(t, "outer", description.Get(descriptionFields.ByName("template")).String())
+		formatName := func(v protoreflect.Value) string {
+			m := v.Message()
+			return m.Get(m.Descriptor().Fields().ByName("name")).String()
+		}
+		require.Equal(t, "example.v1.Outer.Inner", formatName(description.Get(descriptionFields.ByName("format"))))
+		formats := description.Get(descriptionFields.ByName("formats")).List()
+		require.Equal(t, 2, formats.Len())
+		require.Equal(t, "example.v1.Outer", formatName(formats.Get(0)))
+		require.Equal(t, "example.common.Thing", formatName(formats.Get(1)))
 
 		// The map entry is declared at the position of the map
 		// field, followed by the explicitly declared message.
@@ -244,9 +293,11 @@ message Link {
 			},
 			"InvalidOptionValue": {
 				"package example.v1;\nmessage Foo { option (options.message_description) = { foo: 1 }; }",
-				// Protobuf deliberately varies the spaces in its error
-				// messages, so only the prefix is compared.
-				"example/v1/v1.pr:2:54: invalid value of option example.options.message_description: proto:",
+				"example/v1/v1.pr:2:54: invalid value of option example.options.message_description: unknown field foo of message example.options.Description",
+			},
+			"UnknownTypeNameInOption": {
+				"package example.v1;\nmessage Foo { option (options.message_description) = { format: Bar }; }",
+				"example/v1/v1.pr:2:54: invalid value of option example.options.message_description: unknown message Bar",
 			},
 			"NonZeroFirstEnumValue": {
 				"package example.v1;\nenum Foo { A = 1; }",

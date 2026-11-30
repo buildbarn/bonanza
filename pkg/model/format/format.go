@@ -4,6 +4,7 @@ import (
 	"encoding"
 
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_format_pb "bonanza.build/pkg/proto/model/format"
 )
 
@@ -69,10 +70,10 @@ func NewFormatFromView(m model_format_pb.FormatView) Format {
 	switch m.WhichFormat() {
 	case model_format_pb.Format_Raw_case:
 		return RawFormat
-	case model_format_pb.Format_ProtoTypeName_case:
-		return NewProtoFormat(m.GetProtoTypeName())
-	case model_format_pb.Format_ProtoListTypeName_case:
-		return NewProtoListFormat(m.GetProtoListTypeName())
+	case model_format_pb.Format_Proto_case:
+		return NewProtoFormat(m.GetProto().GetName())
+	case model_format_pb.Format_ProtoList_case:
+		return NewProtoListFormat(m.GetProtoList().GetName())
 	default:
 		return Format{}
 	}
@@ -113,9 +114,9 @@ func (f Format) ToBuilder() *model_format_pb.FormatBuilder {
 	case formatKindRaw:
 		b.SetRaw((&wellknown.EmptyBuilder{}).Build())
 	case formatKindProto:
-		b.SetProtoTypeName(f.messageName)
+		b.SetProto((&messagetype_pb.TypeBuilder{}).SetName(f.messageName).Build())
 	case formatKindProtoList:
-		b.SetProtoListTypeName(f.messageName)
+		b.SetProtoList((&messagetype_pb.TypeBuilder{}).SetName(f.messageName).Build())
 	}
 	return b
 }

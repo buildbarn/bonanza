@@ -93,8 +93,10 @@ message Keys {
   message Parent {
     bonanza.model.core.DecodableReference reference = 1
         [(bonanza.model.core.object_format) = {
-          proto_list_type_name:
-            "bonanza.model.evaluation.Keys";
+          proto_list: {
+          name:
+            "bonanza.model.evaluation.Keys"
+          };
         }];
   }
 
@@ -137,8 +139,10 @@ message Graphlet {
     // Evaluation of the current key, stored in a separate object.
     bonanza.model.core.DecodableReference evaluation_external = 2
         [(bonanza.model.core.object_format) = {
-          proto_type_name:
-            "bonanza.model.evaluation.Evaluation";
+          proto: {
+          name:
+            "bonanza.model.evaluation.Evaluation"
+          };
         }];
   }
 
@@ -155,8 +159,10 @@ message Evaluations {
     // Reference of the object containing additional Evaluations objects.
     bonanza.model.core.DecodableReference reference = 1
         [(bonanza.model.core.object_format) = {
-          proto_list_type_name:
-            "bonanza.model.evaluation.Evaluations";
+          proto_list: {
+          name:
+            "bonanza.model.evaluation.Evaluations"
+          };
         }];
 
     // Reference of the key of the first leaf Evaluations object
@@ -198,8 +204,10 @@ message Action {
   // duplicates. Actions violating this requirement are rejected.
   bonanza.model.core.DecodableReference overrides_reference = 1
       [(bonanza.model.core.object_format) = {
-        proto_list_type_name:
-          "bonanza.model.evaluation.Evaluations";
+        proto_list: {
+        name:
+          "bonanza.model.evaluation.Evaluations"
+        };
       }];
 
   // Keys for which evaluation function should be invoked.
@@ -295,7 +303,9 @@ message Result {
   // they depend on keys for which overrides are provided).
   bonanza.model.core.DecodableReference outcomes_reference = 2
       [(bonanza.model.core.object_format) = {
-        proto_list_type_name:
-          "bonanza.model.evaluation.Evaluations";
+        proto_list: {
+        name:
+          "bonanza.model.evaluation.Evaluations"
+        };
       }];
 }

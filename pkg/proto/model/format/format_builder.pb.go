@@ -6,13 +6,13 @@ package format
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	bits "math/bits"
 )
 
 // FormatBuilder constructs message bonanza.model.format.Format.
 type FormatBuilder struct {
 	oneofFormatPayload protorecord.BuiltPayload
-	oneofFormatString  string
 	state              uint8
 }
 
@@ -30,19 +30,27 @@ func (b *FormatBuilder) SetRaw(value protorecord.Built[wellknown.EmptyView]) *Fo
 	return b
 }
 
-// SetProtoTypeName sets field proto_type_name.
-func (b *FormatBuilder) SetProtoTypeName(value string) *FormatBuilder {
+// SetProto sets field proto. Providing an unset value clears the field.
+func (b *FormatBuilder) SetProto(value protorecord.Built[messagetype.TypeView]) *FormatBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.oneofFormatString = value
-	b.state = b.state&^0x1c | 0x8
+	if value.IsSet() {
+		b.oneofFormatPayload = value.BuiltPayload
+		b.state = b.state&^0x1c | 0x8
+	} else {
+		b.state &^= 0x8
+	}
 	return b
 }
 
-// SetProtoListTypeName sets field proto_list_type_name.
-func (b *FormatBuilder) SetProtoListTypeName(value string) *FormatBuilder {
+// SetProtoList sets field proto_list. Providing an unset value clears the field.
+func (b *FormatBuilder) SetProtoList(value protorecord.Built[messagetype.TypeView]) *FormatBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.oneofFormatString = value
-	b.state = b.state&^0x1c | 0x10
+	if value.IsSet() {
+		b.oneofFormatPayload = value.BuiltPayload
+		b.state = b.state&^0x1c | 0x10
+	} else {
+		b.state &^= 0x10
+	}
 	return b
 }
 
@@ -51,22 +59,14 @@ func (b *FormatBuilder) HasRaw() bool {
 	return b.state&0x4 != 0
 }
 
-// GetProtoTypeName returns the value of field proto_type_name.
-func (b *FormatBuilder) GetProtoTypeName() string {
-	if b.state&0x8 == 0 {
-		var zero string
-		return zero
-	}
-	return b.oneofFormatString
+// HasProto returns whether field proto is set.
+func (b *FormatBuilder) HasProto() bool {
+	return b.state&0x8 != 0
 }
 
-// GetProtoListTypeName returns the value of field proto_list_type_name.
-func (b *FormatBuilder) GetProtoListTypeName() string {
-	if b.state&0x10 == 0 {
-		var zero string
-		return zero
-	}
-	return b.oneofFormatString
+// HasProtoList returns whether field proto_list is set.
+func (b *FormatBuilder) HasProtoList() bool {
+	return b.state&0x10 != 0
 }
 
 // WhichFormat returns which member of oneof format is set.
@@ -83,16 +83,12 @@ func (b *FormatBuilder) ComputeSize() (int, bool) {
 	var mask uint64
 	payloadsSize := 0
 	containsLinks := false
-	if b.state&0x4 != 0 {
-		mask |= 0x4
+	if members := b.state & 0x1c; members != 0 {
+		mask |= uint64(members)
 		payloadsSize += b.oneofFormatPayload.SizeBytes()
 		if b.oneofFormatPayload.ContainsLinks() {
 			containsLinks = true
 		}
-	}
-	if members := b.state & 0x18; members != 0 {
-		mask |= uint64(members)
-		payloadsSize += len(b.oneofFormatString)
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
 }
@@ -103,28 +99,20 @@ func (b *FormatBuilder) AppendTo(dst []byte) []byte {
 	var sizes [1]int
 	var kinds [1]protorecord.LinkKind
 	n := 0
-	if b.state&0x4 != 0 {
-		mask |= 0x4
+	if members := b.state & 0x1c; members != 0 {
+		mask |= uint64(members)
 		sizes[n] = b.oneofFormatPayload.SizeBytes()
 		if b.oneofFormatPayload.ContainsLinks() {
 			kinds[n] = protorecord.LinkKindSingle
 		}
 		n++
 	}
-	if members := b.state & 0x18; members != 0 {
-		mask |= uint64(members)
-		sizes[n] = len(b.oneofFormatString)
-		n++
-	}
 	if mask == 0 {
 		return dst
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
+	if mask&0x1c != 0 {
 		dst = b.oneofFormatPayload.AppendTo(dst)
-	}
-	if mask&0x18 != 0 {
-		dst = append(dst, b.oneofFormatString...)
 	}
 	return dst
 }

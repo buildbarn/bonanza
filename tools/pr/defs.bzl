@@ -11,6 +11,7 @@ load("@rules_go//go:def.bzl", "GoInfo", "go_context", "go_rule", "new_go_info")
 # //cmd/protoc-gen-go-view:go_view and
 # //cmd/protoc-gen-go-builder:go_builder.
 RECORD_LAYOUT_PACKAGES = [
+    "bonanza.build/pkg/proto/encoding/protorecord/messagetype",
     "bonanza.build/pkg/proto/encoding/protorecord/testmessages",
     "bonanza.build/pkg/proto/model/",
     "bonanza.build/pkg/proto/storage/object",

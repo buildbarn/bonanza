@@ -6,14 +6,15 @@ package format
 import (
 	reflection "bonanza.build/pkg/encoding/protorecord/reflection"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 )
 
 const rawFormatFileDescriptor = "" +
 	"\x04" +
-	"\fn\x00bonanza.model.format.Format\x04\x148" +
-	"\\\f\x10\x14raw\x01\x11\x01" +
-	"\x1c48protoTypeName\x02\x0e" +
-	"\x1cDHprotoListTypeName\x03\x0e"
+	"\fn\x00bonanza.model.format.Format\x04\x14," +
+	"\\\f\x10\x14raw\x01\x11\x02" +
+	"\\\x14\x18\x1cproto\x02\x11\x01" +
+	"\\$(,protoList\x03\x11\x01"
 
 // FormatFileDescriptor contains the schema of bonanza.build/pkg/proto/model/format/format.proto.
-var FormatFileDescriptor = reflection.NewFileDescriptor(rawFormatFileDescriptor, wellknown.EmptyFileDescriptor)
+var FormatFileDescriptor = reflection.NewFileDescriptor(rawFormatFileDescriptor, messagetype.MessagetypeFileDescriptor, wellknown.EmptyFileDescriptor)
