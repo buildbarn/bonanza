@@ -9,7 +9,7 @@ pr_library(
     deps = [
         "//pkg/proto/model/core:core_proto",
         "//pkg/proto/model/core/btree:btree_pr",
-        "//pkg/proto/model/filesystem:filesystem_proto",
+        "//pkg/proto/model/filesystem:filesystem_pr",
         "@googleapis//google/rpc:status_proto",
         "@protobuf//:any_proto",
         "@protobuf//:duration_proto",

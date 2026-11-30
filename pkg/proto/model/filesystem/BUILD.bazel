@@ -1,11 +1,10 @@
-load("@protobuf//bazel:proto_library.bzl", "proto_library")
-load("@rules_go//go:def.bzl", "go_library")
-load("@rules_go//proto:def.bzl", "go_proto_library")
+load("//tools/pr:defs.bzl", "go_pr_library", "pr_library")
 
-proto_library(
-    name = "filesystem_proto",
-    srcs = ["filesystem.proto"],
+pr_library(
+    name = "filesystem_pr",
+    src = "filesystem.pr",
     import_prefix = "bonanza.build",
+    importpath = "bonanza.build/pkg/proto/model/filesystem",
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/proto/model/chunking:chunking_proto",
@@ -15,25 +14,14 @@ proto_library(
     ],
 )
 
-go_proto_library(
-    name = "filesystem_go_proto",
-    compilers = [
-        "//cmd/protoc-gen-go-view:go_view_only",
-        "//cmd/protoc-gen-go-builder:go_builder_only",
-    ],
+go_pr_library(
+    name = "filesystem",
     importpath = "bonanza.build/pkg/proto/model/filesystem",
-    proto = ":filesystem_proto",
+    pr = ":filesystem_pr",
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/proto/model/chunking",
         "//pkg/proto/model/core",
         "//pkg/proto/model/encoding",
     ],
-)
-
-go_library(
-    name = "filesystem",
-    embed = [":filesystem_go_proto"],
-    importpath = "bonanza.build/pkg/proto/model/filesystem",
-    visibility = ["//visibility:public"],
 )

@@ -2,7 +2,7 @@ package bonanza.model.starlark;
 
 import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 import "bonanza.build/pkg/proto/model/core/core.proto";
-import "bonanza.build/pkg/proto/model/filesystem/filesystem.proto";
+import "bonanza.build/pkg/proto/model/filesystem/filesystem.pr";
 import "google/protobuf/empty.proto";
 import "google/protobuf/wrappers.proto";
 

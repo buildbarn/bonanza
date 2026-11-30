@@ -1,14 +1,9 @@
-edition = "2024";
-
 package bonanza.model.filesystem;
 
 import "bonanza.build/pkg/proto/model/chunking/chunking.proto";
 import "bonanza.build/pkg/proto/model/core/core.proto";
 import "bonanza.build/pkg/proto/model/encoding/encoding.proto";
 import "google/protobuf/empty.proto";
-
-option features.field_presence = IMPLICIT;
-option go_package = "bonanza.build/pkg/proto/model/filesystem";
 
 message FileProperties {
   // The contents of the file. If the file is empty (i.e., zero bytes in
@@ -66,15 +61,7 @@ message DirectoryEntry {
   message Parent {
     // Reference to an object containing additional entries.
     bonanza.model.core.DecodableReference reference = 1
-        [(bonanza.model.core.object_format) = {
-          proto_list: {
-          package:
-            "bonanza.model.filesystem" messages: {
-            name:
-              "DirectoryEntry"
-            }
-          };
-        }];
+        [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.filesystem.DirectoryEntry }];
 
     // The key of the first entry contained in this part of the B-tree.
     // This is the name of the first node, or the empty string if this
@@ -160,15 +147,7 @@ message DirectoryReference {
   // As objects cannot be empty, this field is left unset if the
   // directory is empty.
   bonanza.model.core.DecodableReference reference = 1
-      [(bonanza.model.core.object_format) = {
-        proto_list: {
-        package:
-          "bonanza.model.filesystem" messages: {
-          name:
-            "DirectoryEntry"
-          }
-        };
-      }];
+      [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.filesystem.DirectoryEntry }];
 
   // The number of subdirectories present in the directory. This value
   // needs to be provided to make the link count of directories accurate
@@ -204,15 +183,7 @@ message FileContents {
     // list MUST reference at least one chunk (directly or indirectly),
     // the height of the reference MUST have a height greater than zero.
     bonanza.model.core.DecodableReference reference = 1
-        [(bonanza.model.core.object_format) = {
-          proto_list: {
-          package:
-            "bonanza.model.filesystem" messages: {
-            name:
-              "FileContents"
-            }
-          };
-        }];
+        [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.filesystem.FileContents }];
 
     // If set, the FileContents list contains at least one hole, either
     // directly or indirectly. This information can be used to
