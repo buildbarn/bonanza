@@ -152,6 +152,21 @@ func (v ActionTagKeyDataView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ActionTagKeyDataView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x14, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return tag.CommonKeyDataView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return chunking.ParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // DependenciesHashRecordView is a read-only view of message bonanza.model.evaluation.cache.DependenciesHashRecord.
 type DependenciesHashRecordView struct {
 	protorecord.Message
@@ -232,6 +247,19 @@ func (v DependenciesHashRecordView) AppendLinkSlots(dst []protorecord.LinkSlot, 
 // including those contained in fields that are unknown to the schema.
 func (v DependenciesHashRecordView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DependenciesHashRecordView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return core.OpaqueView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // LookupTagKeyDataView is a read-only view of message bonanza.model.evaluation.cache.LookupTagKeyData.
@@ -323,6 +351,19 @@ func (v LookupTagKeyDataView) AppendLinkSlots(dst []protorecord.LinkSlot, offset
 // including those contained in fields that are unknown to the schema.
 func (v LookupTagKeyDataView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v LookupTagKeyDataView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x10, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 3:
+			return LookupTagKeyData_SubsequentLookupView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // LookupTagKeyData_SubsequentLookupView is a read-only view of message bonanza.model.evaluation.cache.LookupTagKeyData.SubsequentLookup.
@@ -422,6 +463,13 @@ func (v LookupTagKeyData_SubsequentLookupView) AppendLinkSlots(dst []protorecord
 // including those contained in fields that are unknown to the schema.
 func (v LookupTagKeyData_SubsequentLookupView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v LookupTagKeyData_SubsequentLookupView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
 }
 
 // LookupResultView is a read-only view of message bonanza.model.evaluation.cache.LookupResult.
@@ -559,6 +607,25 @@ func (v LookupResultView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v LookupResultView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x3c, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return LookupResult_InitialView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return LookupResult_MissingDependenciesView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return evaluation.GraphletView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 4:
+			return core.OpaqueView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // LookupResult_InitialView is a read-only view of message bonanza.model.evaluation.cache.LookupResult.Initial.
 type LookupResult_InitialView struct {
 	protorecord.Message
@@ -650,6 +717,23 @@ func (v LookupResult_InitialView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v LookupResult_InitialView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return evaluation.KeysView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return evaluation.KeysView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return wellknown.TimestampView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // LookupResult_MissingDependenciesView is a read-only view of message bonanza.model.evaluation.cache.LookupResult.MissingDependencies.
 type LookupResult_MissingDependenciesView struct {
 	protorecord.Message
@@ -721,4 +805,17 @@ func (v LookupResult_MissingDependenciesView) AppendLinkSlots(dst []protorecord.
 // including those contained in fields that are unknown to the schema.
 func (v LookupResult_MissingDependenciesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v LookupResult_MissingDependenciesView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return evaluation.KeysView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }

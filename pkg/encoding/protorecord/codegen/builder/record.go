@@ -173,22 +173,25 @@ func isListPresentExpr(field *schema.Field) string {
 
 func (gen *generator) generateRecordComputeSize(message *schema.Message, builderName string) error {
 	g := gen.g
-	g.P("// ComputeSize returns the size of the marshaled message, and whether")
-	g.P("// it contains any links.")
-	g.P("func (b *", builderName, ") ComputeSize() (int, bool) {")
+	g.P("// ComputeSize returns the size of the marshaled message, and its")
+	g.P("// flags.")
+	g.P("func (b *", builderName, ") ComputeSize() (int, ", gen.pv("PayloadFlags"), ") {")
 	switch {
 	case message.IsLink:
 		// Links are stored as plain 4-byte indices.
-		g.P("return 4, true")
+		g.P("return 4, ", gen.pv("PayloadContainsLinks"), "|", gen.pv("PayloadContainsLinksOrUnknownFields"))
 	case message.IsLinkSet:
 		// Sets of links are stored as plain 4-byte indices or
 		// packed lists of them.
-		g.P("return ", gen.pv("ComputeLinkSetSizeBytes"), "(len(b.indices)), len(b.indices) > 0")
+		g.P("if len(b.indices) == 0 {")
+		g.P("return 0, 0")
+		g.P("}")
+		g.P("return ", gen.pv("ComputeLinkSetSizeBytes"), "(len(b.indices)), ", gen.pv("PayloadContainsLinks"), "|", gen.pv("PayloadContainsLinksOrUnknownFields"))
 	default:
 		gen.generateRecordMapEntriesLocals(message)
 		g.P("var mask uint64")
 		g.P("payloadsSize := 0")
-		g.P("containsLinks := false")
+		g.P("var flags ", gen.pv("PayloadFlags"))
 		units, err := gen.recordUnits(message, true)
 		if err != nil {
 			return err
@@ -208,9 +211,9 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 				elements := recordListElements(field)
 				g.P("if len(", elements, ") > 0 {")
 				g.P("mask |= ", bit)
-				g.P("elementsSize, _, elementsContainLinks := ", gen.pv("RepeatedMessageFieldSize"), "(", elements, ")")
+				g.P("elementsSize, _, elementsFlags := ", gen.pv("RepeatedMessageFieldSize"), "(", elements, ")")
 				g.P("payloadsSize += elementsSize")
-				g.P("containsLinks = containsLinks || elementsContainLinks")
+				g.P("flags |= elementsFlags")
 				g.P("}")
 			case field.Kind == protoreflect.MessageKind:
 				present, err := gen.isPresentExpr(field)
@@ -220,9 +223,7 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 				g.P("if ", present, " {")
 				g.P("mask |= ", bit)
 				g.P("payloadsSize += ", name, ".SizeBytes()")
-				g.P("if ", name, ".ContainsLinks() {")
-				g.P("containsLinks = true")
-				g.P("}")
+				g.P("flags |= ", name, ".Flags()")
 				g.P("}")
 			case field.IsList:
 				s, err := gen.recordScalarOf(field)
@@ -259,7 +260,7 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 				g.P("}")
 			}
 		}
-		g.P("return ", gen.pv("ComputeRecordSizeBytes"), "(mask, payloadsSize), containsLinks")
+		g.P("return ", gen.pv("ComputeRecordSizeBytes"), "(mask, payloadsSize), flags")
 	}
 	g.P("}")
 	g.P()
@@ -580,9 +581,11 @@ func (gen *generator) generateMergedOneofComputeSize(unit recordUnit) error {
 	g := gen.g
 	g.P("if members := b.state & ", unit.mask(), "; members != 0 {")
 	g.P("mask |= uint64(members)")
-	if err := gen.generateMergedOneofSizeBody(unit, "payloadsSize +=", func() {
-		g.P("containsLinks = true")
-	}); err != nil {
+	if field := unit.fields[0]; field.Kind == protoreflect.MessageKind {
+		name := valueExpr(field)
+		g.P("payloadsSize += ", name, ".SizeBytes()")
+		g.P("flags |= ", name, ".Flags()")
+	} else if err := gen.generateMergedOneofSizeBody(unit, "payloadsSize +=", func() {}); err != nil {
 		return err
 	}
 	g.P("}")

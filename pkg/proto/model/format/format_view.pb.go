@@ -132,3 +132,20 @@ func (v FormatView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pr
 func (v FormatView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FormatView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return wellknown.EmptyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return messagetype.TypeView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return messagetype.TypeView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}

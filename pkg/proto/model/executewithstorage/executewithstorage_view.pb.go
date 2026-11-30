@@ -112,6 +112,25 @@ func (v ActionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ActionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x3c, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return object.NamespaceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return encoding.BinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return core.WeakDecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 4:
+			return format.FormatView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // EventView is a read-only view of message bonanza.model.executewithstorage.Event.
 type EventView struct {
 	protorecord.Message
@@ -185,6 +204,19 @@ func (v EventView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v EventView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.WeakDecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ResultView is a read-only view of message bonanza.model.executewithstorage.Result.
 type ResultView struct {
 	protorecord.Message
@@ -256,4 +288,17 @@ func (v ResultView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pr
 // including those contained in fields that are unknown to the schema.
 func (v ResultView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ResultView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.WeakDecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }

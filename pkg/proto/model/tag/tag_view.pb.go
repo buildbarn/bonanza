@@ -117,3 +117,16 @@ func (v CommonKeyDataView) AppendLinkSlots(dst []protorecord.LinkSlot, offset in
 func (v CommonKeyDataView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v CommonKeyDataView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x10, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 3:
+			return encoding.BinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}

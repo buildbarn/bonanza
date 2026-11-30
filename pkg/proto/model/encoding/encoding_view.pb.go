@@ -92,6 +92,13 @@ func (v EncryptingBinaryEncoderView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v EncryptingBinaryEncoderView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v EncryptingBinaryEncoderView) ToProto() *EncryptingBinaryEncoder {
@@ -191,6 +198,19 @@ func (v EncryptingBinaryEncoderAdditionalDataInputView) AppendLinkSlots(dst []pr
 // including those contained in fields that are unknown to the schema.
 func (v EncryptingBinaryEncoderAdditionalDataInputView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v EncryptingBinaryEncoderAdditionalDataInputView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return BinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -299,6 +319,21 @@ func (v BinaryEncoderView) AppendLinkSlots(dst []protorecord.LinkSlot, offset in
 // including those contained in fields that are unknown to the schema.
 func (v BinaryEncoderView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BinaryEncoderView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return wellknown.EmptyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return EncryptingBinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ToProto converts the view to a regular message, copying all data

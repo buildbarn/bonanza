@@ -91,6 +91,13 @@ func (v AnnotationView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v AnnotationView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v AnnotationView) ToProto() *Annotation {
@@ -161,6 +168,13 @@ func (v LinkView) ContainsLinks() bool {
 	return v.IsSet()
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v LinkView) HasUnknownFields() bool {
+	return false
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v LinkView) ToProto() *Link {
@@ -226,6 +240,13 @@ func (v LinkSetView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []p
 // including those contained in fields that are unknown to the schema.
 func (v LinkSetView) ContainsLinks() bool {
 	return len(v.Raw()) > 0
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v LinkSetView) HasUnknownFields() bool {
+	return false
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -576,6 +597,13 @@ func (v ScalarsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ScalarsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3fffc, 0, nil)
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v ScalarsView) ToProto() *Scalars {
@@ -799,6 +827,13 @@ func (v ExplicitPresenceView) AppendLinkSlots(dst []protorecord.LinkSlot, offset
 // including those contained in fields that are unknown to the schema.
 func (v ExplicitPresenceView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ExplicitPresenceView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1fc, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -1134,6 +1169,13 @@ func (v RepeatedScalarsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RepeatedScalarsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3fffc, 0, nil)
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v RepeatedScalarsView) ToProto() *RepeatedScalars {
@@ -1460,6 +1502,35 @@ func (v NestedView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v NestedView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1fffc, 0xbfc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ScalarsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return ExplicitPresenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return RepeatedScalarsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 4:
+			return NestedView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 5:
+			return NestedView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 6:
+			return Nested_CountsEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 7:
+			return Nested_NestedByIdEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 8:
+			return Nested_ColorsEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 10:
+			return ScalarsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v NestedView) ToProto() *Nested {
@@ -1643,6 +1714,13 @@ func (v Nested_CountsEntryView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Nested_CountsEntryView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // Nested_NestedByIdEntryView is a read-only view of message bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry.
 type Nested_NestedByIdEntryView struct {
 	protorecord.Message
@@ -1731,6 +1809,19 @@ func (v Nested_NestedByIdEntryView) AppendLinkSlots(dst []protorecord.LinkSlot, 
 // including those contained in fields that are unknown to the schema.
 func (v Nested_NestedByIdEntryView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Nested_NestedByIdEntryView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return NestedView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // Nested_ColorsEntryView is a read-only view of message bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry.
@@ -1829,4 +1920,11 @@ func (v Nested_ColorsEntryView) AppendLinkSlots(dst []protorecord.LinkSlot, offs
 // including those contained in fields that are unknown to the schema.
 func (v Nested_ColorsEntryView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Nested_ColorsEntryView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
 }

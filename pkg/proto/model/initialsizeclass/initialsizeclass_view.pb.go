@@ -135,6 +135,23 @@ func (v PreviousExecutionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v PreviousExecutionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return wellknown.EmptyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return wellknown.DurationView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return wellknown.DurationView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // PerSizeClassStatsView is a read-only view of message bonanza.model.initialsizeclass.PerSizeClassStats.
 type PerSizeClassStatsView struct {
 	protorecord.Message
@@ -223,6 +240,19 @@ func (v PerSizeClassStatsView) AppendLinkSlots(dst []protorecord.LinkSlot, offse
 // including those contained in fields that are unknown to the schema.
 func (v PerSizeClassStatsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v PerSizeClassStatsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return PreviousExecutionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // PreviousExecutionStatsView is a read-only view of message bonanza.model.initialsizeclass.PreviousExecutionStats.
@@ -317,6 +347,21 @@ func (v PreviousExecutionStatsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v PreviousExecutionStatsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return PreviousExecutionStats_SizeClassesEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return wellknown.TimestampView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // PreviousExecutionStats_SizeClassesEntryView is a read-only view of message bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry.
 type PreviousExecutionStats_SizeClassesEntryView struct {
 	protorecord.Message
@@ -405,6 +450,19 @@ func (v PreviousExecutionStats_SizeClassesEntryView) AppendLinkSlots(dst []proto
 // including those contained in fields that are unknown to the schema.
 func (v PreviousExecutionStats_SizeClassesEntryView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v PreviousExecutionStats_SizeClassesEntryView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return PerSizeClassStatsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // TagKeyDataView is a read-only view of message bonanza.model.initialsizeclass.TagKeyData.
@@ -514,4 +572,11 @@ func (v TagKeyDataView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) 
 // including those contained in fields that are unknown to the schema.
 func (v TagKeyDataView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TagKeyDataView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0, nil)
 }

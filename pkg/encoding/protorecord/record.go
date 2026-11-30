@@ -283,6 +283,43 @@ func RecordHasLinks(b []byte) bool {
 	return false
 }
 
+// RecordHasUnknownFields returns whether a validated record contains
+// fields that are unknown to the schema, either directly or in messages
+// nested in it. knownFields holds the bits of the fields declared in
+// the schema, of which messageFields holds the ones containing
+// messages. For each element of these fields, elementHasUnknownFields
+// is called to determine whether the element contains unknown fields.
+// It is used by generated code.
+func RecordHasUnknownFields(b []byte, knownFields, messageFields uint64, elementHasUnknownFields func(num Number, element []byte) bool) bool {
+	if len(b) == 0 {
+		return false
+	}
+	h := readRecordHeader(b)
+	if h.highFieldsCount > 0 || h.mask&^recordKindMask&^knownFields != 0 {
+		return true
+	}
+	if h.mask&messageFields == 0 {
+		return false
+	}
+	for i, num := range h.fieldNumbers() {
+		if h.mask&RecordFieldBit(num)&messageFields == 0 {
+			continue
+		}
+		payload := h.fieldPayload(b, i)
+		if h.fieldKind(b, i) == LinkKindList {
+			l := readList(payload)
+			for j := range l.count {
+				if elementHasUnknownFields(num, l.element(j)) {
+					return true
+				}
+			}
+		} else if elementHasUnknownFields(num, payload) {
+			return true
+		}
+	}
+	return false
+}
+
 // RecordFieldMask returns the bits in the presence mask of a record
 // that correspond to a set of fields. It is used by generated code to
 // compute masks of oneofs.

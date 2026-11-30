@@ -40,12 +40,12 @@ func (b *ParametersBuilder) GetHorizonSizeBytes() uint32 {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ParametersBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ParametersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
 		payloadsSize += protorecord.SizeUint(uint64(b.f1))
@@ -54,7 +54,7 @@ func (b *ParametersBuilder) ComputeSize() (int, bool) {
 		mask |= 0x8
 		payloadsSize += protorecord.SizeUint(uint64(b.f2))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.

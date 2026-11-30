@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "builder.go",
         "field.go",
+        "key.go",
         "links.go",
         "list.go",
         "packed.go",
@@ -23,6 +24,7 @@ go_test(
     srcs = [
         "export_test.go",
         "field_test.go",
+        "key_test.go",
         "list_test.go",
         "model_test.go",
         "presence_mask_internal_test.go",

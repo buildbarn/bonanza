@@ -56,12 +56,12 @@ func (b *StatusBuilder) GetMessage() string {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *StatusBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *StatusBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
 		payloadsSize += protorecord.SizeInt(int64(b.f1))
@@ -72,11 +72,11 @@ func (b *StatusBuilder) ComputeSize() (int, bool) {
 	}
 	if len(b.f3) > 0 {
 		mask |= 0x10
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f3)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f3)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.

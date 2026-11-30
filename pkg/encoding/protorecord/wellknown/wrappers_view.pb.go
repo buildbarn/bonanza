@@ -90,6 +90,13 @@ func (v DoubleValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DoubleValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v DoubleValueView) ToProto() *wrapperspb.DoubleValue {
@@ -180,6 +187,13 @@ func (v FloatValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) 
 // including those contained in fields that are unknown to the schema.
 func (v FloatValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FloatValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -274,6 +288,13 @@ func (v Int64ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Int64ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v Int64ValueView) ToProto() *wrapperspb.Int64Value {
@@ -364,6 +385,13 @@ func (v UInt64ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int)
 // including those contained in fields that are unknown to the schema.
 func (v UInt64ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v UInt64ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -458,6 +486,13 @@ func (v Int32ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Int32ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v Int32ValueView) ToProto() *wrapperspb.Int32Value {
@@ -550,6 +585,13 @@ func (v UInt32ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v UInt32ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v UInt32ValueView) ToProto() *wrapperspb.UInt32Value {
@@ -640,6 +682,13 @@ func (v BoolValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) [
 // including those contained in fields that are unknown to the schema.
 func (v BoolValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BoolValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -735,6 +784,13 @@ func (v StringValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v StringValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v StringValueView) ToProto() *wrapperspb.StringValue {
@@ -826,6 +882,13 @@ func (v BytesValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) 
 // including those contained in fields that are unknown to the schema.
 func (v BytesValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BytesValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data

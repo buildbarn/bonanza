@@ -11,7 +11,7 @@ import (
 func addViewsWithoutReferences[
 	TView interface {
 		protorecord.RepeatedElement[TView]
-		IsSet() bool
+		protorecord.VerbatimEmbeddable
 	},
 	TBuilder any,
 ](views protorecord.Repeated[TView], add func(protorecord.Built[TView]) TBuilder) {

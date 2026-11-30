@@ -88,3 +88,10 @@ func (v TypeView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []prot
 func (v TypeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TypeView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}

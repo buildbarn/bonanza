@@ -68,6 +68,13 @@ func (v ReferenceView) ContainsLinks() bool {
 	return v.IsSet()
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ReferenceView) HasUnknownFields() bool {
+	return false
+}
+
 // DecodableReferenceView is a read-only view of message bonanza.model.core.DecodableReference.
 type DecodableReferenceView struct {
 	protorecord.Message
@@ -157,6 +164,13 @@ func (v DecodableReferenceView) AppendLinkSlots(dst []protorecord.LinkSlot, offs
 // including those contained in fields that are unknown to the schema.
 func (v DecodableReferenceView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DecodableReferenceView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
 }
 
 // WeakDecodableReferenceView is a read-only view of message bonanza.model.core.WeakDecodableReference.
@@ -259,6 +273,13 @@ func (v WeakDecodableReferenceView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v WeakDecodableReferenceView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // ReferenceSetView is a read-only view of message bonanza.model.core.ReferenceSet.
 type ReferenceSetView struct {
 	protorecord.Message
@@ -314,6 +335,13 @@ func (v ReferenceSetView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int
 // including those contained in fields that are unknown to the schema.
 func (v ReferenceSetView) ContainsLinks() bool {
 	return len(v.Raw()) > 0
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ReferenceSetView) HasUnknownFields() bool {
+	return false
 }
 
 // TopLevelAnyView is a read-only view of message bonanza.model.core.TopLevelAny.
@@ -407,6 +435,19 @@ func (v TopLevelAnyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TopLevelAnyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return format.FormatView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // AnyView is a read-only view of message bonanza.model.core.Any.
 type AnyView struct {
 	protorecord.Message
@@ -495,6 +536,19 @@ func (v AnyView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []proto
 // including those contained in fields that are unknown to the schema.
 func (v AnyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v AnyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return TopLevelAnyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // OpaqueView is a read-only view of message bonanza.model.core.Opaque.
@@ -594,4 +648,11 @@ func (v OpaqueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pr
 // including those contained in fields that are unknown to the schema.
 func (v OpaqueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v OpaqueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
 }

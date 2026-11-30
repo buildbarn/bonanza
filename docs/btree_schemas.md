@@ -616,11 +616,19 @@ As `Type` is declared by `protorecord`, expansion substitutes type
 parameters in `object_format` options without knowing about them.
 
 The native `model_format.Format` remains comparable using `==`, by
-storing the canonical form of the type expression instead of a message
-name. The path form of formats used by `bonanza_browser` contains the
+holding the `Format` message as a `protorecord.Key`. A key holds the
+marshaled form of a message as a string. As the encoding of messages is
+canonical, keys are equal if and only if the messages are. Only messages
+without links and without fields unknown to the schema can be converted
+to keys: `BuiltPayload` tracks this using a flag that propagates from
+fields to the messages containing them, and views provide
+`HasUnknownFields()`. This means that no separate canonical string form
+of type expressions is needed to compare formats. Such a form is only
+used for display purposes.
+
+The path form of formats used by `bonanza_browser` contains the
 marshaled `Format` message in base64 form, so that it does not need to
 be extended to support type arguments.
-`NewFormatFromView()` converts `Type` messages to their canonical form.
 `pkg/model/render` and `TopLevelAny` decoding resolve types through the
 registry, which handles type expressions as described above.
 
@@ -1281,8 +1289,10 @@ own, as there is no need to retain compatibility with existing data.
   fields of today's non-generic views. This should be measured on
   heavily used B-trees, such as those of Starlark values.
 - **Canonical names in stored data.** Formats stored in data must
-  always use the canonical form of type expressions. Producing them
-  from `Type()` guarantees this for formats created by Go code.
+  always use the canonical form of type expressions, meaning type
+  arguments must be stored in resolved form, never mentioning aliases.
+  Producing them from `Type()` guarantees this for formats created by Go
+  code.
 - **Encoding domains.** Whether encoders should be declared in the
   schema or remain purely a runtime concern needs to be decided (see
   [Runtime context](#runtime-context)).

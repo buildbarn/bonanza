@@ -445,3 +445,44 @@ func (gen *generator) generateContainsLinks(message *schema.Message, viewName st
 	g.P("}")
 	g.P()
 }
+
+// generateHasUnknownFields generates a method that indicates whether a
+// message contains fields that are unknown to the schema, either
+// directly or in messages nested in it. Messages that are free of
+// unknown fields and links can be converted to keys.
+func (gen *generator) generateHasUnknownFields(message *schema.Message, viewName string) {
+	g := gen.g
+	g.P("// HasUnknownFields returns whether the message contains fields that")
+	g.P("// are unknown to the schema, either directly or in messages nested in")
+	g.P("// it.")
+	g.P("func (v ", viewName, ") HasUnknownFields() bool {")
+	if message.IsLink || message.IsLinkSet {
+		// Links and sets of links are opaque, and don't have
+		// any fields.
+		g.P("return false")
+		g.P("}")
+		g.P()
+		return
+	}
+	var messageFields []*schema.Field
+	for _, field := range message.Fields {
+		if field.Kind == protoreflect.MessageKind && !field.Message.IsLink && !field.Message.IsLinkSet {
+			messageFields = append(messageFields, field)
+		}
+	}
+	if len(messageFields) == 0 {
+		g.P("return ", gen.pv("RecordHasUnknownFields"), "(v.Raw(), ", codegen.RecordFieldsMask(message.Fields), ", 0, nil)")
+	} else {
+		g.P("return ", gen.pv("RecordHasUnknownFields"), "(v.Raw(), ", codegen.RecordFieldsMask(message.Fields), ", ", codegen.RecordFieldsMask(messageFields), ", func(num ", gen.pv("Number"), ", element []byte) bool {")
+		g.P("switch num {")
+		for _, field := range messageFields {
+			g.P("case ", field.Number, ":")
+			g.P("return ", g.QualifiedGoIdent(gen.viewIdent(field.Message)), "{Message: ", gen.pv("NewValidatedMessage"), "(element)}.HasUnknownFields()")
+		}
+		g.P("}")
+		g.P("return false")
+		g.P("})")
+	}
+	g.P("}")
+	g.P()
+}

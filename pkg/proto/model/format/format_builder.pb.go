@@ -77,20 +77,18 @@ func (b *FormatBuilder) WhichFormat() case_Format_Format {
 	return 0
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FormatBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FormatBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if members := b.state & 0x1c; members != 0 {
 		mask |= uint64(members)
 		payloadsSize += b.oneofFormatPayload.SizeBytes()
-		if b.oneofFormatPayload.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.oneofFormatPayload.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.

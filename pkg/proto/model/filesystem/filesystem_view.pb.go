@@ -103,6 +103,19 @@ func (v FilePropertiesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FilePropertiesView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return FileContentsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // SymlinkPropertiesView is a read-only view of message bonanza.model.filesystem.SymlinkProperties.
 type SymlinkPropertiesView struct {
 	protorecord.Message
@@ -185,6 +198,13 @@ func (v SymlinkPropertiesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v SymlinkPropertiesView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // DirectoryPropertiesView is a read-only view of message bonanza.model.filesystem.DirectoryProperties.
 type DirectoryPropertiesView struct {
 	protorecord.Message
@@ -264,6 +284,13 @@ func (v DirectoryPropertiesView) AppendLinkSlots(dst []protorecord.LinkSlot, off
 // including those contained in fields that are unknown to the schema.
 func (v DirectoryPropertiesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DirectoryPropertiesView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
 }
 
 // DirectoryEntryView is a read-only view of message bonanza.model.filesystem.DirectoryEntry.
@@ -389,6 +416,23 @@ func (v DirectoryEntryView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DirectoryEntryView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return DirectoryEntry_ParentView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return DirectoryEntry_NodeView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return DirectoryEntry_DirectoryContentsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // DirectoryEntry_DirectoryContentsView is a read-only view of message bonanza.model.filesystem.DirectoryEntry.DirectoryContents.
 type DirectoryEntry_DirectoryContentsView struct {
 	protorecord.Message
@@ -460,6 +504,19 @@ func (v DirectoryEntry_DirectoryContentsView) AppendLinkSlots(dst []protorecord.
 // including those contained in fields that are unknown to the schema.
 func (v DirectoryEntry_DirectoryContentsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DirectoryEntry_DirectoryContentsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return DirectoryEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // DirectoryEntry_ParentView is a read-only view of message bonanza.model.filesystem.DirectoryEntry.Parent.
@@ -623,6 +680,19 @@ func (v DirectoryEntry_ParentView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DirectoryEntry_ParentView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xfc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // DirectoryEntry_NodeView is a read-only view of message bonanza.model.filesystem.DirectoryEntry.Node.
 type DirectoryEntry_NodeView struct {
 	protorecord.Message
@@ -764,6 +834,23 @@ func (v DirectoryEntry_NodeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DirectoryEntry_NodeView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x38, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return FilePropertiesView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return SymlinkPropertiesView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 4:
+			return DirectoryPropertiesView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // DirectoryReferenceView is a read-only view of message bonanza.model.filesystem.DirectoryReference.
 type DirectoryReferenceView struct {
 	protorecord.Message
@@ -871,6 +958,19 @@ func (v DirectoryReferenceView) AppendLinkSlots(dst []protorecord.LinkSlot, offs
 // including those contained in fields that are unknown to the schema.
 func (v DirectoryReferenceView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DirectoryReferenceView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // FileContentsView is a read-only view of message bonanza.model.filesystem.FileContents.
@@ -1030,6 +1130,23 @@ func (v FileContentsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FileContentsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x7c, 0x1c, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return FileContents_ListView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return wellknown.EmptyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // FileContents_ListView is a read-only view of message bonanza.model.filesystem.FileContents.List.
 type FileContents_ListView struct {
 	protorecord.Message
@@ -1118,6 +1235,19 @@ func (v FileContents_ListView) AppendLinkSlots(dst []protorecord.LinkSlot, offse
 // including those contained in fields that are unknown to the schema.
 func (v FileContents_ListView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FileContents_ListView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // MaybeInlineFileContentsView is a read-only view of message bonanza.model.filesystem.MaybeInlineFileContents.
@@ -1237,6 +1367,19 @@ func (v MaybeInlineFileContentsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v MaybeInlineFileContentsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return FileContentsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // DirectoryAccessParametersView is a read-only view of message bonanza.model.filesystem.DirectoryAccessParameters.
 type DirectoryAccessParametersView struct {
 	protorecord.Message
@@ -1308,6 +1451,19 @@ func (v DirectoryAccessParametersView) AppendLinkSlots(dst []protorecord.LinkSlo
 // including those contained in fields that are unknown to the schema.
 func (v DirectoryAccessParametersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DirectoryAccessParametersView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return encoding.BinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // DirectoryCreationParametersView is a read-only view of message bonanza.model.filesystem.DirectoryCreationParameters.
@@ -1392,6 +1548,21 @@ func (v DirectoryCreationParametersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DirectoryCreationParametersView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return DirectoryAccessParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return chunking.ParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // FileAccessParametersView is a read-only view of message bonanza.model.filesystem.FileAccessParameters.
 type FileAccessParametersView struct {
 	protorecord.Message
@@ -1472,6 +1643,21 @@ func (v FileAccessParametersView) AppendLinkSlots(dst []protorecord.LinkSlot, of
 // including those contained in fields that are unknown to the schema.
 func (v FileAccessParametersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FileAccessParametersView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return encoding.BinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return encoding.BinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // FileCreationParametersView is a read-only view of message bonanza.model.filesystem.FileCreationParameters.
@@ -1581,4 +1767,21 @@ func (v FileCreationParametersView) AppendLinkSlots(dst []protorecord.LinkSlot, 
 // including those contained in fields that are unknown to the schema.
 func (v FileCreationParametersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FileCreationParametersView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x2c, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return FileAccessParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return chunking.ParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 4:
+			return chunking.ParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }

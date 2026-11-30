@@ -276,6 +276,7 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 
 	gen.generateRecordLinkSlots(message, viewName)
 	gen.generateContainsLinks(message, viewName)
+	gen.generateHasUnknownFields(message, viewName)
 
 	// Conversion to a regular message. Map entries are converted as
 	// part of the map field.

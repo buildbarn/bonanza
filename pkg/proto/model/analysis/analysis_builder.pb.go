@@ -22,13 +22,13 @@ type ActionEncodersBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ActionEncodersBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ActionEncodersBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ActionEncodersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -59,13 +59,13 @@ type ActionEncoders_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ActionEncoders_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ActionEncoders_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ActionEncoders_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -112,19 +112,19 @@ func (b *ActionEncoders_ValueBuilder) SetActionEncoders(values []protorecord.Bui
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ActionEncoders_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ActionEncoders_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -212,12 +212,12 @@ func (b *ExecuteRequestBuilder) HasExecutionTimeout() bool {
 	return b.f3.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ExecuteRequestBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ExecuteRequestBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -225,18 +225,14 @@ func (b *ExecuteRequestBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
 		payloadsSize += b.f3.SizeBytes()
-		if b.f3.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f3.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -306,13 +302,13 @@ type AnalysisEncodersBuilder struct {
 
 var _ protorecord.MessageBuilder = (*AnalysisEncodersBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *AnalysisEncodersBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *AnalysisEncodersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -343,13 +339,13 @@ type AnalysisEncoders_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*AnalysisEncoders_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *AnalysisEncoders_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *AnalysisEncoders_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -396,19 +392,19 @@ func (b *AnalysisEncoders_ValueBuilder) SetAnalysisEncoders(values []protorecord
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *AnalysisEncoders_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *AnalysisEncoders_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -456,13 +452,13 @@ type ActionResultBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ActionResultBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ActionResultBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ActionResultBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -507,20 +503,18 @@ func (b *ActionResult_KeyBuilder) HasExecuteRequest() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ActionResult_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ActionResult_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -598,12 +592,12 @@ func (b *ActionResult_ValueBuilder) HasOutputsReference() bool {
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ActionResult_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ActionResult_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
 		payloadsSize += protorecord.SizeInt(int64(b.f1))
@@ -611,11 +605,9 @@ func (b *ActionResult_ValueBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -674,13 +666,13 @@ type BuildSpecificationBuilder struct {
 
 var _ protorecord.MessageBuilder = (*BuildSpecificationBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *BuildSpecificationBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *BuildSpecificationBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -711,13 +703,13 @@ type BuildSpecification_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*BuildSpecification_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *BuildSpecification_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *BuildSpecification_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -972,17 +964,17 @@ func (b *BuildSpecification_ValueBuilder) GetFetchPlatformPkixPublicKey() []byte
 	return b.f15
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *BuildSpecification_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *BuildSpecification_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if !(len(b.f2) == 0) {
 		mask |= 0x8
@@ -991,23 +983,17 @@ func (b *BuildSpecification_ValueBuilder) ComputeSize() (int, bool) {
 	if b.f4.IsSet() {
 		mask |= 0x20
 		payloadsSize += b.f4.SizeBytes()
-		if b.f4.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f4.Flags()
 	}
 	if b.f5.IsSet() {
 		mask |= 0x40
 		payloadsSize += b.f5.SizeBytes()
-		if b.f5.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f5.Flags()
 	}
 	if b.f6.IsSet() {
 		mask |= 0x80
 		payloadsSize += b.f6.SizeBytes()
-		if b.f6.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f6.Flags()
 	}
 	if len(b.f7) > 0 {
 		mask |= 0x100
@@ -1029,9 +1015,9 @@ func (b *BuildSpecification_ValueBuilder) ComputeSize() (int, bool) {
 	}
 	if len(b.f11) > 0 {
 		mask |= 0x1000
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f11)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f11)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if !(len(b.f13) == 0) {
 		mask |= 0x4000
@@ -1047,21 +1033,21 @@ func (b *BuildSpecification_ValueBuilder) ComputeSize() (int, bool) {
 	}
 	if len(b.f16) > 0 {
 		mask |= 0x20000
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f16)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f16)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if len(b.f17) > 0 {
 		mask |= 0x40000
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f17)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f17)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if !(len(b.f18) == 0) {
 		mask |= 0x80000
 		payloadsSize += len(b.f18)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -1265,12 +1251,12 @@ func (b *BuildSpecification_Value_ModuleBuilder) HasRootDirectoryReference() boo
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *BuildSpecification_Value_ModuleBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *BuildSpecification_Value_ModuleBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -1278,11 +1264,9 @@ func (b *BuildSpecification_Value_ModuleBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -1371,12 +1355,12 @@ func (b *BuildSpecification_Value_UseLockfileBuilder) HasMaximumCacheDuration() 
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *BuildSpecification_Value_UseLockfileBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *BuildSpecification_Value_UseLockfileBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.state&0x4 != 0 {
 		mask |= 0x4
 		payloadsSize += protorecord.SizeBool((b.state&0x4 != 0))
@@ -1384,11 +1368,9 @@ func (b *BuildSpecification_Value_UseLockfileBuilder) ComputeSize() (int, bool) 
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -1447,13 +1429,13 @@ type BuiltinsModuleNamesBuilder struct {
 
 var _ protorecord.MessageBuilder = (*BuiltinsModuleNamesBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *BuiltinsModuleNamesBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *BuiltinsModuleNamesBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -1484,13 +1466,13 @@ type BuiltinsModuleNames_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*BuiltinsModuleNames_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *BuiltinsModuleNames_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *BuiltinsModuleNames_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -1537,18 +1519,18 @@ func (b *BuiltinsModuleNames_ValueBuilder) SetBuiltinsModuleNames(values []strin
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *BuiltinsModuleNames_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *BuiltinsModuleNames_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f1)
 		payloadsSize += elementsSize
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -1628,12 +1610,12 @@ func (b *OutputSelectionBuilder) GetDefaultInfoFiles() bool {
 	return (b.state&0x4 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *OutputSelectionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *OutputSelectionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.state&0x4 != 0 {
 		mask |= 0x4
 		payloadsSize += protorecord.SizeBool((b.state&0x4 != 0))
@@ -1643,7 +1625,7 @@ func (b *OutputSelectionBuilder) ComputeSize() (int, bool) {
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f2)
 		payloadsSize += elementsSize
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -1699,13 +1681,13 @@ type BuildResultBuilder struct {
 
 var _ protorecord.MessageBuilder = (*BuildResultBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *BuildResultBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *BuildResultBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -1823,17 +1805,17 @@ func (b *BuildResult_KeyBuilder) HasOutputs() bool {
 	return b.f5.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *BuildResult_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *BuildResult_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if !(len(b.f2) == 0) {
 		mask |= 0x8
@@ -1846,23 +1828,21 @@ func (b *BuildResult_KeyBuilder) ComputeSize() (int, bool) {
 	}
 	if len(b.f4) > 0 {
 		mask |= 0x20
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f4)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f4)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if b.f5.IsSet() {
 		mask |= 0x40
 		payloadsSize += b.f5.SizeBytes()
-		if b.f5.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f5.Flags()
 	}
 	if len(b.f6) > 0 {
 		mask |= 0x80
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f6)
 		payloadsSize += elementsSize
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -1980,12 +1960,12 @@ func (b *BuildResult_Key_BuildSettingOverrideBuilder) GetValue() string {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *BuildResult_Key_BuildSettingOverrideBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *BuildResult_Key_BuildSettingOverrideBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -1994,7 +1974,7 @@ func (b *BuildResult_Key_BuildSettingOverrideBuilder) ComputeSize() (int, bool) 
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -2066,19 +2046,19 @@ func (b *BuildResult_Key_ConfigurationBuilder) SetBuildSettingOverrides(values [
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *BuildResult_Key_ConfigurationBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *BuildResult_Key_ConfigurationBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -2153,12 +2133,12 @@ func (b *BuildResult_Key_AspectParameterBuilder) GetValue() string {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *BuildResult_Key_AspectParameterBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *BuildResult_Key_AspectParameterBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -2167,7 +2147,7 @@ func (b *BuildResult_Key_AspectParameterBuilder) ComputeSize() (int, bool) {
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -2223,13 +2203,13 @@ type BuildResult_ValueBuilder struct {
 
 var _ protorecord.MessageBuilder = (*BuildResult_ValueBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *BuildResult_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *BuildResult_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -2260,13 +2240,13 @@ type CanonicalRepoNameBuilder struct {
 
 var _ protorecord.MessageBuilder = (*CanonicalRepoNameBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *CanonicalRepoNameBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *CanonicalRepoNameBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -2324,12 +2304,12 @@ func (b *CanonicalRepoName_KeyBuilder) GetToApparentRepo() string {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *CanonicalRepoName_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *CanonicalRepoName_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -2338,7 +2318,7 @@ func (b *CanonicalRepoName_KeyBuilder) ComputeSize() (int, bool) {
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -2408,17 +2388,17 @@ func (b *CanonicalRepoName_ValueBuilder) GetToCanonicalRepo() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *CanonicalRepoName_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *CanonicalRepoName_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -2466,13 +2446,13 @@ type CompatibleExecutionPlatformsBuilder struct {
 
 var _ protorecord.MessageBuilder = (*CompatibleExecutionPlatformsBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *CompatibleExecutionPlatformsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *CompatibleExecutionPlatformsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -2519,19 +2499,19 @@ func (b *CompatibleExecutionPlatforms_KeyBuilder) SetConstraints(values []protor
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *CompatibleExecutionPlatforms_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *CompatibleExecutionPlatforms_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -2595,19 +2575,19 @@ func (b *CompatibleExecutionPlatforms_ValueBuilder) SetExecutionPlatforms(values
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *CompatibleExecutionPlatforms_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *CompatibleExecutionPlatforms_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -2655,13 +2635,13 @@ type CompatibleToolchainsForTypeBuilder struct {
 
 var _ protorecord.MessageBuilder = (*CompatibleToolchainsForTypeBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *CompatibleToolchainsForTypeBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *CompatibleToolchainsForTypeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -2719,12 +2699,12 @@ func (b *CompatibleToolchainsForType_KeyBuilder) HasConfigurationReference() boo
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *CompatibleToolchainsForType_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *CompatibleToolchainsForType_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -2732,11 +2712,9 @@ func (b *CompatibleToolchainsForType_KeyBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -2811,19 +2789,19 @@ func (b *CompatibleToolchainsForType_ValueBuilder) SetToolchains(values []protor
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *CompatibleToolchainsForType_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *CompatibleToolchainsForType_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f2) > 0 {
 		mask |= 0x8
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -2871,13 +2849,13 @@ type CompiledBzlFileBuilder struct {
 
 var _ protorecord.MessageBuilder = (*CompiledBzlFileBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *CompiledBzlFileBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *CompiledBzlFileBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -2937,12 +2915,12 @@ func (b *CompiledBzlFile_KeyBuilder) GetLabel() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *CompiledBzlFile_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *CompiledBzlFile_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -2952,7 +2930,7 @@ func (b *CompiledBzlFile_KeyBuilder) ComputeSize() (int, bool) {
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f2)
 		payloadsSize += elementsSize
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -3022,20 +3000,18 @@ func (b *CompiledBzlFile_ValueBuilder) HasCompiledProgram() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *CompiledBzlFile_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *CompiledBzlFile_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -3086,13 +3062,13 @@ type CompiledBzlFileGlobalBuilder struct {
 
 var _ protorecord.MessageBuilder = (*CompiledBzlFileGlobalBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *CompiledBzlFileGlobalBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *CompiledBzlFileGlobalBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -3137,17 +3113,17 @@ func (b *CompiledBzlFileGlobal_KeyBuilder) GetIdentifier() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *CompiledBzlFileGlobal_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *CompiledBzlFileGlobal_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -3209,20 +3185,18 @@ func (b *CompiledBzlFileGlobal_ValueBuilder) HasGlobal() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *CompiledBzlFileGlobal_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *CompiledBzlFileGlobal_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -3317,20 +3291,18 @@ func (b *ArgsBuilder) WhichLevel() case_Args_Level {
 	return 0
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ArgsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ArgsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
 		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.oneofLevelPayload.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -3395,20 +3367,18 @@ func (b *Args_ParentBuilder) HasReference() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Args_ParentBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Args_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -3488,26 +3458,24 @@ func (b *Args_LeafBuilder) HasUseParamFile() bool {
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Args_LeafBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Args_LeafBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -3610,20 +3578,18 @@ func (b *Args_Leaf_AddBuilder) WhichLevel() case_Args_Leaf_Add_Level {
 	return 0
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Args_Leaf_AddBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Args_Leaf_AddBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
 		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.oneofLevelPayload.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -3688,20 +3654,18 @@ func (b *Args_Leaf_Add_ParentBuilder) HasReference() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Args_Leaf_Add_ParentBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Args_Leaf_Add_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -3897,12 +3861,12 @@ func (b *Args_Leaf_Add_LeafBuilder) WhichStyle() case_Args_Leaf_Add_Leaf_Style {
 	return 0
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Args_Leaf_Add_LeafBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Args_Leaf_Add_LeafBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.state&0x4 != 0 {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -3910,9 +3874,7 @@ func (b *Args_Leaf_Add_LeafBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
 	if b.state&0x10 != 0 {
 		mask |= 0x10
@@ -3921,9 +3883,7 @@ func (b *Args_Leaf_Add_LeafBuilder) ComputeSize() (int, bool) {
 	if b.f4.IsSet() {
 		mask |= 0x20
 		payloadsSize += b.f4.SizeBytes()
-		if b.f4.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f4.Flags()
 	}
 	if !(len(b.f5) == 0) {
 		mask |= 0x40
@@ -3940,11 +3900,9 @@ func (b *Args_Leaf_Add_LeafBuilder) ComputeSize() (int, bool) {
 	if members := b.state & 0x600; members != 0 {
 		mask |= uint64(members)
 		payloadsSize += b.oneofStylePayload.SizeBytes()
-		if b.oneofStylePayload.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.oneofStylePayload.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -4086,12 +4044,12 @@ func (b *Args_Leaf_Add_Leaf_SeparateBuilder) GetTerminateWith() string {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Args_Leaf_Add_Leaf_SeparateBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Args_Leaf_Add_Leaf_SeparateBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.state&0x4 != 0 {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -4100,7 +4058,7 @@ func (b *Args_Leaf_Add_Leaf_SeparateBuilder) ComputeSize() (int, bool) {
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -4183,12 +4141,12 @@ func (b *Args_Leaf_Add_Leaf_JoinedBuilder) GetFormatJoined() string {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Args_Leaf_Add_Leaf_JoinedBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Args_Leaf_Add_Leaf_JoinedBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -4197,7 +4155,7 @@ func (b *Args_Leaf_Add_Leaf_JoinedBuilder) ComputeSize() (int, bool) {
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -4296,12 +4254,12 @@ func (b *Args_Leaf_UseParamFileBuilder) GetUseAlways() bool {
 	return (b.state&0x10 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Args_Leaf_UseParamFileBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Args_Leaf_UseParamFileBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
 		payloadsSize += protorecord.SizeInt(int64(b.f1))
@@ -4314,7 +4272,7 @@ func (b *Args_Leaf_UseParamFileBuilder) ComputeSize() (int, bool) {
 		mask |= 0x10
 		payloadsSize += protorecord.SizeBool((b.state&0x10 != 0))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -4422,20 +4380,18 @@ func (b *FilesToRunProviderBuilder) WhichLevel() case_FilesToRunProvider_Level {
 	return 0
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FilesToRunProviderBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FilesToRunProviderBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
 		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.oneofLevelPayload.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -4500,20 +4456,18 @@ func (b *FilesToRunProvider_ParentBuilder) HasReference() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FilesToRunProvider_ParentBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FilesToRunProvider_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -4623,38 +4577,36 @@ func (b *FilesToRunProvider_LeafBuilder) HasExecutable() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FilesToRunProvider_LeafBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FilesToRunProvider_LeafBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if len(b.f2) > 0 {
 		mask |= 0x8
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if len(b.f3) > 0 {
 		mask |= 0x10
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f3)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f3)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if len(b.f4) > 0 {
 		mask |= 0x20
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f4)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f4)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -4847,23 +4799,23 @@ func (b *TargetActionDefinitionBuilder) GetUseDefaultShellEnv() bool {
 	return (b.state&0x200 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetActionDefinitionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetActionDefinitionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if len(b.f2) > 0 {
 		mask |= 0x8
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if !(len(b.f3) == 0) {
 		mask |= 0x10
@@ -4871,34 +4823,32 @@ func (b *TargetActionDefinitionBuilder) ComputeSize() (int, bool) {
 	}
 	if len(b.f4) > 0 {
 		mask |= 0x20
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f4)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f4)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if b.f5.IsSet() {
 		mask |= 0x40
 		payloadsSize += b.f5.SizeBytes()
-		if b.f5.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f5.Flags()
 	}
 	if len(b.f6) > 0 {
 		mask |= 0x80
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f6)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f6)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if len(b.f7) > 0 {
 		mask |= 0x100
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f7)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f7)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if b.state&0x200 != 0 {
 		mask |= 0x200
 		payloadsSize += protorecord.SizeBool((b.state&0x200 != 0))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -5101,12 +5051,12 @@ func (b *TargetOutputDefinitionBuilder) WhichSource() case_TargetOutputDefinitio
 	return 0
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetOutputDefinitionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetOutputDefinitionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.state&0x8 != 0 {
 		mask |= 0x8
 		payloadsSize += len(b.oneofSourceBytes)
@@ -5114,11 +5064,9 @@ func (b *TargetOutputDefinitionBuilder) ComputeSize() (int, bool) {
 	if members := b.state & 0xf0; members != 0 {
 		mask |= uint64(members)
 		payloadsSize += b.oneofSourcePayload.SizeBytes()
-		if b.oneofSourcePayload.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.oneofSourcePayload.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -5193,19 +5141,19 @@ func (b *TargetOutputDefinition_StaticPackageDirectoryBuilder) SetEntries(values
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetOutputDefinition_StaticPackageDirectoryBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetOutputDefinition_StaticPackageDirectoryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -5298,18 +5246,16 @@ func (b *TargetOutputDefinition_ExpandTemplateBuilder) GetIsExecutable() bool {
 	return (b.state&0x8 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetOutputDefinition_ExpandTemplateBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetOutputDefinition_ExpandTemplateBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if b.state&0x8 != 0 {
 		mask |= 0x8
@@ -5317,11 +5263,11 @@ func (b *TargetOutputDefinition_ExpandTemplateBuilder) ComputeSize() (int, bool)
 	}
 	if len(b.f3) > 0 {
 		mask |= 0x10
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f3)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f3)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -5415,12 +5361,12 @@ func (b *TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder) GetReplaceme
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -5429,7 +5375,7 @@ func (b *TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder) ComputeSize(
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -5515,24 +5461,22 @@ func (b *TargetOutputDefinition_SymlinkBuilder) GetIsExecutable() bool {
 	return (b.state&0x8 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetOutputDefinition_SymlinkBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetOutputDefinition_SymlinkBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if b.state&0x8 != 0 {
 		mask |= 0x8
 		payloadsSize += protorecord.SizeBool((b.state&0x8 != 0))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -5621,24 +5565,22 @@ func (b *TargetOutputDefinition_WriteBuilder) GetIsExecutable() bool {
 	return (b.state&0x8 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetOutputDefinition_WriteBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetOutputDefinition_WriteBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if b.state&0x8 != 0 {
 		mask |= 0x8
 		payloadsSize += protorecord.SizeBool((b.state&0x8 != 0))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -5697,13 +5639,13 @@ type LabelAttrAspectsBuilder struct {
 
 var _ protorecord.MessageBuilder = (*LabelAttrAspectsBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *LabelAttrAspectsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *LabelAttrAspectsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -5750,18 +5692,18 @@ func (b *LabelAttrAspects_KeyBuilder) SetAspectIdentifiers(values []string) *Lab
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *LabelAttrAspects_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *LabelAttrAspects_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f1)
 		payloadsSize += elementsSize
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -5825,19 +5767,19 @@ func (b *LabelAttrAspects_ValueBuilder) SetAspects(values []protorecord.Built[La
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *LabelAttrAspects_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *LabelAttrAspects_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -5914,23 +5856,23 @@ func (b *LabelAttrAspects_Value_AspectBuilder) GetIdentifier() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *LabelAttrAspects_Value_AspectBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *LabelAttrAspects_Value_AspectBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
 	if len(b.f2) > 0 {
 		mask |= 0x8
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -5986,13 +5928,13 @@ type AspectChainBuilder struct {
 
 var _ protorecord.MessageBuilder = (*AspectChainBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *AspectChainBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *AspectChainBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -6039,18 +5981,18 @@ func (b *AspectChain_KeyBuilder) SetAspectIdentifiers(values []string) *AspectCh
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *AspectChain_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *AspectChain_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f1)
 		payloadsSize += elementsSize
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -6140,12 +6082,12 @@ func (b *AspectChain_ValueBuilder) HasToolchainPropagatingAspects() bool {
 	return b.f3.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *AspectChain_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *AspectChain_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) == 1 {
 		mask |= 0x4
 		payloadsSize += protorecord.SizeUint(uint64(b.f1[0]))
@@ -6160,18 +6102,14 @@ func (b *AspectChain_ValueBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
 		payloadsSize += b.f3.SizeBytes()
-		if b.f3.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f3.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -6292,12 +6230,12 @@ func (b *AspectChain_Value_PropagatingAspectsBuilder) SetEdges(values []protorec
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *AspectChain_Value_PropagatingAspectsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *AspectChain_Value_PropagatingAspectsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) == 1 {
 		mask |= 0x4
 		payloadsSize += protorecord.SizeUint(uint64(b.f1[0]))
@@ -6311,11 +6249,11 @@ func (b *AspectChain_Value_PropagatingAspectsBuilder) ComputeSize() (int, bool) 
 	}
 	if len(b.f2) > 0 {
 		mask |= 0x8
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -6420,12 +6358,12 @@ func (b *AspectChain_Value_PropagatingAspects_EdgeBuilder) GetName() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *AspectChain_Value_PropagatingAspects_EdgeBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *AspectChain_Value_PropagatingAspects_EdgeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -6441,7 +6379,7 @@ func (b *AspectChain_Value_PropagatingAspects_EdgeBuilder) ComputeSize() (int, b
 		}
 		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f2), valueSize)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -6517,13 +6455,13 @@ type GeneratingRuleAspectsBuilder struct {
 
 var _ protorecord.MessageBuilder = (*GeneratingRuleAspectsBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *GeneratingRuleAspectsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *GeneratingRuleAspectsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -6570,18 +6508,18 @@ func (b *GeneratingRuleAspects_KeyBuilder) SetAspectIdentifiers(values []string)
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *GeneratingRuleAspects_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *GeneratingRuleAspects_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f1)
 		payloadsSize += elementsSize
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -6645,12 +6583,12 @@ func (b *GeneratingRuleAspects_ValueBuilder) SetAspectIndices(values []uint32) *
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *GeneratingRuleAspects_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *GeneratingRuleAspects_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) == 1 {
 		mask |= 0x4
 		payloadsSize += protorecord.SizeUint(uint64(b.f1[0]))
@@ -6662,7 +6600,7 @@ func (b *GeneratingRuleAspects_ValueBuilder) ComputeSize() (int, bool) {
 		}
 		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f1), valueSize)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -6730,13 +6668,13 @@ type ConfiguredTargetBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ConfiguredTargetBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredTargetBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredTargetBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -6794,12 +6732,12 @@ func (b *ConfiguredTarget_KeyBuilder) HasVariant() bool {
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredTarget_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredTarget_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -6807,11 +6745,9 @@ func (b *ConfiguredTarget_KeyBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -6932,35 +6868,35 @@ func (b *ConfiguredTarget_ValueBuilder) GetIsFileTarget() bool {
 	return (b.state&0x20 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredTarget_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredTarget_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if len(b.f2) > 0 {
 		mask |= 0x8
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if len(b.f3) > 0 {
 		mask |= 0x10
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f3)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f3)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if b.state&0x20 != 0 {
 		mask |= 0x20
 		payloadsSize += protorecord.SizeBool((b.state&0x20 != 0))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -7076,20 +7012,18 @@ func (b *ConfiguredTarget_Value_OutputBuilder) WhichLevel() case_ConfiguredTarge
 	return 0
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredTarget_Value_OutputBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredTarget_Value_OutputBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
 		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.oneofLevelPayload.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -7167,24 +7101,22 @@ func (b *ConfiguredTarget_Value_Output_ParentBuilder) GetFirstPackageRelativePat
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredTarget_Value_Output_ParentBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredTarget_Value_Output_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if !(len(b.f2) == 0) {
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -7270,12 +7202,12 @@ func (b *ConfiguredTarget_Value_Output_LeafBuilder) HasDefinition() bool {
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredTarget_Value_Output_LeafBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredTarget_Value_Output_LeafBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -7283,11 +7215,9 @@ func (b *ConfiguredTarget_Value_Output_LeafBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -7390,20 +7320,18 @@ func (b *ConfiguredTarget_Value_ActionBuilder) WhichLevel() case_ConfiguredTarge
 	return 0
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredTarget_Value_ActionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredTarget_Value_ActionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
 		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.oneofLevelPayload.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -7481,24 +7409,22 @@ func (b *ConfiguredTarget_Value_Action_ParentBuilder) GetFirstId() []byte {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredTarget_Value_Action_ParentBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredTarget_Value_Action_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if !(len(b.f2) == 0) {
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -7584,12 +7510,12 @@ func (b *ConfiguredTarget_Value_Action_LeafBuilder) HasDefinition() bool {
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredTarget_Value_Action_LeafBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredTarget_Value_Action_LeafBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -7597,11 +7523,9 @@ func (b *ConfiguredTarget_Value_Action_LeafBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -7692,23 +7616,23 @@ func (b *ConfiguredLabelAttrBuilder) GetDefaultValueLabelsResolved() bool {
 	return (b.state&0x8 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredLabelAttrBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredLabelAttrBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if b.state&0x8 != 0 {
 		mask |= 0x8
 		payloadsSize += protorecord.SizeBool((b.state&0x8 != 0))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -7806,12 +7730,12 @@ func (b *ConfiguredLabelAttr_EntryBuilder) HasOutputConfigurationReference() boo
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredLabelAttr_EntryBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredLabelAttr_EntryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -7819,16 +7743,14 @@ func (b *ConfiguredLabelAttr_EntryBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
 	if len(b.f3) > 0 {
 		mask |= 0x10
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f3)
 		payloadsSize += elementsSize
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -7937,12 +7859,12 @@ func (b *ConfiguredExecGroupBuilder) GetPlatformPkixPublicKey() []byte {
 	return b.f3
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredExecGroupBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredExecGroupBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f1)
@@ -7956,7 +7878,7 @@ func (b *ConfiguredExecGroupBuilder) ComputeSize() (int, bool) {
 		mask |= 0x10
 		payloadsSize += len(b.f3)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -8049,23 +7971,23 @@ func (b *ConfiguredSubruleBuilder) GetIdentifier() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredSubruleBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredSubruleBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
 	if len(b.f2) > 0 {
 		mask |= 0x8
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -8148,12 +8070,12 @@ func (b *IndexedConfiguredLabelAttrBuilder) HasConfigured() bool {
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *IndexedConfiguredLabelAttrBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *IndexedConfiguredLabelAttrBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
 		payloadsSize += protorecord.SizeUint(uint64(b.f1))
@@ -8161,11 +8083,9 @@ func (b *IndexedConfiguredLabelAttrBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -8224,13 +8144,13 @@ type ConfiguredRuleBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ConfiguredRuleBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredRuleBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredRuleBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -8288,12 +8208,12 @@ func (b *ConfiguredRule_KeyBuilder) HasConfigurationReference() bool {
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredRule_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredRule_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -8301,11 +8221,9 @@ func (b *ConfiguredRule_KeyBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -8410,31 +8328,31 @@ func (b *ConfiguredRule_ValueBuilder) SetLabelAttrs(values []protorecord.Built[I
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredRule_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredRule_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if len(b.f2) > 0 {
 		mask |= 0x8
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if len(b.f3) > 0 {
 		mask |= 0x10
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f3)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f3)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -8498,13 +8416,13 @@ type ConfiguredRuleUsageBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ConfiguredRuleUsageBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredRuleUsageBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredRuleUsageBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -8577,12 +8495,12 @@ func (b *ConfiguredRuleUsage_KeyBuilder) HasConfigurationReference() bool {
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredRuleUsage_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredRuleUsage_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -8590,9 +8508,7 @@ func (b *ConfiguredRuleUsage_KeyBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
 	if len(b.f3) == 1 {
 		mask |= 0x10
@@ -8605,7 +8521,7 @@ func (b *ConfiguredRuleUsage_KeyBuilder) ComputeSize() (int, bool) {
 		}
 		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f3), valueSize)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -8708,19 +8624,19 @@ func (b *ConfiguredRuleUsage_ValueBuilder) SetLabelAttrs(values []protorecord.Bu
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredRuleUsage_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredRuleUsage_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -8768,13 +8684,13 @@ type ConfiguredAspectBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ConfiguredAspectBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredAspectBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredAspectBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -8832,12 +8748,12 @@ func (b *ConfiguredAspect_KeyBuilder) HasConfigurationReference() bool {
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredAspect_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredAspect_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -8845,11 +8761,9 @@ func (b *ConfiguredAspect_KeyBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -8954,31 +8868,31 @@ func (b *ConfiguredAspect_ValueBuilder) SetLabelAttrs(values []protorecord.Built
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConfiguredAspect_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConfiguredAspect_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if len(b.f2) > 0 {
 		mask |= 0x8
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if len(b.f3) > 0 {
 		mask |= 0x10
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f3)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f3)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -9042,13 +8956,13 @@ type RuleUsageIncomingEdgeTransitionBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RuleUsageIncomingEdgeTransitionBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RuleUsageIncomingEdgeTransitionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RuleUsageIncomingEdgeTransitionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -9121,12 +9035,12 @@ func (b *RuleUsageIncomingEdgeTransition_KeyBuilder) HasConfigurationReference()
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RuleUsageIncomingEdgeTransition_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RuleUsageIncomingEdgeTransition_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -9134,9 +9048,7 @@ func (b *RuleUsageIncomingEdgeTransition_KeyBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
 	if len(b.f3) == 1 {
 		mask |= 0x10
@@ -9149,7 +9061,7 @@ func (b *RuleUsageIncomingEdgeTransition_KeyBuilder) ComputeSize() (int, bool) {
 		}
 		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f3), valueSize)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -9280,20 +9192,18 @@ func (b *RuleUsageIncomingEdgeTransition_ValueBuilder) WhichResult() case_RuleUs
 	return 0
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RuleUsageIncomingEdgeTransition_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RuleUsageIncomingEdgeTransition_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
 		payloadsSize += b.oneofResultPayload.SizeBytes()
-		if b.oneofResultPayload.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.oneofResultPayload.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -9344,13 +9254,13 @@ type TargetIncomingEdgeTransitionBuilder struct {
 
 var _ protorecord.MessageBuilder = (*TargetIncomingEdgeTransitionBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetIncomingEdgeTransitionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetIncomingEdgeTransitionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -9408,12 +9318,12 @@ func (b *TargetIncomingEdgeTransition_KeyBuilder) HasConfigurationReference() bo
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetIncomingEdgeTransition_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetIncomingEdgeTransition_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -9421,11 +9331,9 @@ func (b *TargetIncomingEdgeTransition_KeyBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -9498,20 +9406,18 @@ func (b *TargetIncomingEdgeTransition_ValueBuilder) HasOutputConfigurationRefere
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetIncomingEdgeTransition_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetIncomingEdgeTransition_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -9562,13 +9468,13 @@ type TargetOutputBuilder struct {
 
 var _ protorecord.MessageBuilder = (*TargetOutputBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetOutputBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetOutputBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -9639,12 +9545,12 @@ func (b *TargetOutput_KeyBuilder) GetPackageRelativePath() string {
 	return b.f3
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetOutput_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetOutput_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -9652,15 +9558,13 @@ func (b *TargetOutput_KeyBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
 	if !(len(b.f3) == 0) {
 		mask |= 0x10
 		payloadsSize += len(b.f3)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -9741,20 +9645,18 @@ func (b *TargetOutput_ValueBuilder) HasDefinition() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetOutput_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetOutput_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -9805,13 +9707,13 @@ type DirectoryAccessParametersBuilder struct {
 
 var _ protorecord.MessageBuilder = (*DirectoryAccessParametersBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *DirectoryAccessParametersBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *DirectoryAccessParametersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -9842,13 +9744,13 @@ type DirectoryAccessParameters_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*DirectoryAccessParameters_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *DirectoryAccessParameters_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *DirectoryAccessParameters_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -9893,20 +9795,18 @@ func (b *DirectoryAccessParameters_ValueBuilder) HasDirectoryAccessParameters() 
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *DirectoryAccessParameters_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *DirectoryAccessParameters_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -9957,13 +9857,13 @@ type DirectoryCreationParametersBuilder struct {
 
 var _ protorecord.MessageBuilder = (*DirectoryCreationParametersBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *DirectoryCreationParametersBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *DirectoryCreationParametersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -9994,13 +9894,13 @@ type DirectoryCreationParameters_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*DirectoryCreationParameters_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *DirectoryCreationParameters_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *DirectoryCreationParameters_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -10045,20 +9945,18 @@ func (b *DirectoryCreationParameters_ValueBuilder) HasDirectoryCreationParameter
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *DirectoryCreationParameters_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *DirectoryCreationParameters_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -10109,13 +10007,13 @@ type EmptyDefaultInfoBuilder struct {
 
 var _ protorecord.MessageBuilder = (*EmptyDefaultInfoBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *EmptyDefaultInfoBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *EmptyDefaultInfoBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -10146,13 +10044,13 @@ type EmptyDefaultInfo_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*EmptyDefaultInfo_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *EmptyDefaultInfo_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *EmptyDefaultInfo_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -10197,20 +10095,18 @@ func (b *EmptyDefaultInfo_ValueBuilder) HasDefaultInfo() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *EmptyDefaultInfo_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *EmptyDefaultInfo_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -10261,13 +10157,13 @@ type ExecTransitionBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ExecTransitionBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ExecTransitionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ExecTransitionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -10325,12 +10221,12 @@ func (b *ExecTransition_KeyBuilder) HasInputConfigurationReference() bool {
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ExecTransition_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ExecTransition_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -10338,11 +10234,9 @@ func (b *ExecTransition_KeyBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -10415,20 +10309,18 @@ func (b *ExecTransition_ValueBuilder) HasOutputConfigurationReference() bool {
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ExecTransition_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ExecTransition_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -10479,13 +10371,13 @@ type FileAccessParametersBuilder struct {
 
 var _ protorecord.MessageBuilder = (*FileAccessParametersBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FileAccessParametersBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FileAccessParametersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -10516,13 +10408,13 @@ type FileAccessParameters_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*FileAccessParameters_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FileAccessParameters_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FileAccessParameters_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -10567,20 +10459,18 @@ func (b *FileAccessParameters_ValueBuilder) HasFileAccessParameters() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FileAccessParameters_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FileAccessParameters_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -10631,13 +10521,13 @@ type FileCreationParametersBuilder struct {
 
 var _ protorecord.MessageBuilder = (*FileCreationParametersBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FileCreationParametersBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FileCreationParametersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -10668,13 +10558,13 @@ type FileCreationParameters_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*FileCreationParameters_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FileCreationParameters_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FileCreationParameters_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -10719,20 +10609,18 @@ func (b *FileCreationParameters_ValueBuilder) HasFileCreationParameters() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FileCreationParameters_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FileCreationParameters_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -10783,13 +10671,13 @@ type FilePropertiesBuilder struct {
 
 var _ protorecord.MessageBuilder = (*FilePropertiesBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FilePropertiesBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FilePropertiesBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -10847,12 +10735,12 @@ func (b *FileProperties_KeyBuilder) GetPath() string {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FileProperties_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FileProperties_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -10861,7 +10749,7 @@ func (b *FileProperties_KeyBuilder) ComputeSize() (int, bool) {
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -10931,20 +10819,18 @@ func (b *FileProperties_ValueBuilder) HasExists() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FileProperties_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FileProperties_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -10995,13 +10881,13 @@ type FileRootBuilder struct {
 
 var _ protorecord.MessageBuilder = (*FileRootBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FileRootBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FileRootBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -11059,24 +10945,22 @@ func (b *FileRoot_KeyBuilder) GetDirectoryLayout() DirectoryLayout {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FileRoot_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FileRoot_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if !(b.f2 == 0) {
 		mask |= 0x8
 		payloadsSize += protorecord.SizeInt(int64(b.f2))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -11151,19 +11035,19 @@ func (b *FileRoot_ValueBuilder) SetRootDirectory(values []protorecord.Built[file
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FileRoot_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FileRoot_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -11211,13 +11095,13 @@ type FilesInPackageBuilder struct {
 
 var _ protorecord.MessageBuilder = (*FilesInPackageBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FilesInPackageBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FilesInPackageBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -11262,17 +11146,17 @@ func (b *FilesInPackage_KeyBuilder) GetPackage() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FilesInPackage_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FilesInPackage_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -11336,19 +11220,19 @@ func (b *FilesInPackage_ValueBuilder) SetDirectory(values []protorecord.Built[fi
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FilesInPackage_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FilesInPackage_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -11396,13 +11280,13 @@ type FilesRootBuilder struct {
 
 var _ protorecord.MessageBuilder = (*FilesRootBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FilesRootBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FilesRootBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -11460,24 +11344,22 @@ func (b *FilesRoot_KeyBuilder) GetDirectoryLayout() DirectoryLayout {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FilesRoot_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FilesRoot_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if !(b.f2 == 0) {
 		mask |= 0x8
 		payloadsSize += protorecord.SizeInt(int64(b.f2))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -11552,19 +11434,19 @@ func (b *FilesRoot_ValueBuilder) SetRootDirectory(values []protorecord.Built[fil
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FilesRoot_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FilesRoot_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -11612,13 +11494,13 @@ type GlobBuilder struct {
 
 var _ protorecord.MessageBuilder = (*GlobBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *GlobBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *GlobBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -11692,12 +11574,12 @@ func (b *Glob_KeyBuilder) GetIncludeDirectories() bool {
 	return (b.state&0x10 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Glob_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Glob_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -11710,7 +11592,7 @@ func (b *Glob_KeyBuilder) ComputeSize() (int, bool) {
 		mask |= 0x10
 		payloadsSize += protorecord.SizeBool((b.state&0x10 != 0))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -11790,18 +11672,18 @@ func (b *Glob_ValueBuilder) SetMatchedPaths(values []string) *Glob_ValueBuilder 
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Glob_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Glob_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f1)
 		payloadsSize += elementsSize
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -11879,24 +11761,22 @@ func (b *HttpFetchOptionsBuilder) GetAllowFail() bool {
 	return (b.state&0x8 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *HttpFetchOptionsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *HttpFetchOptionsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if b.state&0x8 != 0 {
 		mask |= 0x8
 		payloadsSize += protorecord.SizeBool((b.state&0x8 != 0))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -11955,13 +11835,13 @@ type HttpArchiveContentsBuilder struct {
 
 var _ protorecord.MessageBuilder = (*HttpArchiveContentsBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *HttpArchiveContentsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *HttpArchiveContentsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -12019,24 +11899,22 @@ func (b *HttpArchiveContents_KeyBuilder) GetFormat() HttpArchiveContents_Key_For
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *HttpArchiveContents_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *HttpArchiveContents_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if !(b.f2 == 0) {
 		mask |= 0x8
 		payloadsSize += protorecord.SizeInt(int64(b.f2))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -12109,20 +11987,18 @@ func (b *HttpArchiveContents_ProgressBuilder) HasExtracted() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *HttpArchiveContents_ProgressBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *HttpArchiveContents_ProgressBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -12187,20 +12063,18 @@ func (b *HttpArchiveContents_ValueBuilder) HasExists() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *HttpArchiveContents_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *HttpArchiveContents_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -12278,24 +12152,22 @@ func (b *HttpArchiveContents_Value_ExistsBuilder) GetSha256() []byte {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *HttpArchiveContents_Value_ExistsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *HttpArchiveContents_Value_ExistsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if !(len(b.f2) == 0) {
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -12354,13 +12226,13 @@ type HttpFileContentsBuilder struct {
 
 var _ protorecord.MessageBuilder = (*HttpFileContentsBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *HttpFileContentsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *HttpFileContentsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -12405,20 +12277,18 @@ func (b *HttpFileContents_KeyBuilder) HasFetchOptions() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *HttpFileContents_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *HttpFileContents_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -12483,20 +12353,18 @@ func (b *HttpFileContents_ProgressBuilder) HasDownloaded() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *HttpFileContents_ProgressBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *HttpFileContents_ProgressBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -12561,20 +12429,18 @@ func (b *HttpFileContents_ValueBuilder) HasExists() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *HttpFileContents_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *HttpFileContents_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -12625,13 +12491,13 @@ type MacroExpansionContextBuilder struct {
 
 var _ protorecord.MessageBuilder = (*MacroExpansionContextBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *MacroExpansionContextBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *MacroExpansionContextBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -12691,12 +12557,12 @@ func (b *MacroExpansionContext_KeyBuilder) GetPackage() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *MacroExpansionContext_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *MacroExpansionContext_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -12706,7 +12572,7 @@ func (b *MacroExpansionContext_KeyBuilder) ComputeSize() (int, bool) {
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f2)
 		payloadsSize += elementsSize
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -12776,20 +12642,18 @@ func (b *MacroExpansionContext_ValueBuilder) HasDefinition() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *MacroExpansionContext_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *MacroExpansionContext_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -12840,13 +12704,13 @@ type ModuleDotBazelContentsBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModuleDotBazelContentsBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleDotBazelContentsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleDotBazelContentsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -12891,17 +12755,17 @@ func (b *ModuleDotBazelContents_KeyBuilder) GetModuleInstance() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleDotBazelContents_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleDotBazelContents_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -12963,20 +12827,18 @@ func (b *ModuleDotBazelContents_ValueBuilder) HasContents() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleDotBazelContents_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleDotBazelContents_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -13027,13 +12889,13 @@ type ModuleRegistryUrlsBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModuleRegistryUrlsBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleRegistryUrlsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleRegistryUrlsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -13064,13 +12926,13 @@ type ModuleRegistryUrls_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModuleRegistryUrls_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleRegistryUrls_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleRegistryUrls_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -13117,18 +12979,18 @@ func (b *ModuleRegistryUrls_ValueBuilder) SetRegistryUrls(values []string) *Modu
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleRegistryUrls_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleRegistryUrls_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f1)
 		payloadsSize += elementsSize
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -13176,13 +13038,13 @@ type ModuleRepoMappingBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModuleRepoMappingBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleRepoMappingBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleRepoMappingBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -13227,17 +13089,17 @@ func (b *ModuleRepoMapping_KeyBuilder) GetModuleInstance() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleRepoMapping_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleRepoMapping_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -13301,19 +13163,19 @@ func (b *ModuleRepoMapping_ValueBuilder) SetMappings(values []protorecord.Built[
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleRepoMapping_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleRepoMapping_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -13361,13 +13223,13 @@ type ModuleExtensionRepoBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModuleExtensionRepoBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtensionRepoBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtensionRepoBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -13412,17 +13274,17 @@ func (b *ModuleExtensionRepo_KeyBuilder) GetCanonicalRepo() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtensionRepo_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtensionRepo_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -13484,20 +13346,18 @@ func (b *ModuleExtensionRepo_ValueBuilder) HasDefinition() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtensionRepo_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtensionRepo_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -13548,13 +13408,13 @@ type ModuleExtensionRepoMappingBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModuleExtensionRepoMappingBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtensionRepoMappingBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtensionRepoMappingBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -13599,17 +13459,17 @@ func (b *ModuleExtensionRepoMapping_KeyBuilder) GetModuleExtension() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtensionRepoMapping_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtensionRepoMapping_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -13673,19 +13533,19 @@ func (b *ModuleExtensionRepoMapping_ValueBuilder) SetMappings(values []protoreco
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtensionRepoMapping_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtensionRepoMapping_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -13777,20 +13637,18 @@ func (b *ModuleExtensionRepoMapping_Value_MappingBuilder) WhichLevel() case_Modu
 	return 0
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtensionRepoMapping_Value_MappingBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtensionRepoMapping_Value_MappingBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
 		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.oneofLevelPayload.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -13868,24 +13726,22 @@ func (b *ModuleExtensionRepoMapping_Value_Mapping_ParentBuilder) GetFirstFromApp
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtensionRepoMapping_Value_Mapping_ParentBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtensionRepoMapping_Value_Mapping_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if !(len(b.f2) == 0) {
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -13944,13 +13800,13 @@ type ModuleExtensionRepoOverridesBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModuleExtensionRepoOverridesBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtensionRepoOverridesBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtensionRepoOverridesBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -13995,17 +13851,17 @@ func (b *ModuleExtensionRepoOverrides_KeyBuilder) GetModuleExtension() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtensionRepoOverrides_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtensionRepoOverrides_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -14069,19 +13925,19 @@ func (b *ModuleExtensionRepoOverrides_ValueBuilder) SetOverrides(values []protor
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtensionRepoOverrides_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtensionRepoOverrides_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -14172,12 +14028,12 @@ func (b *ModuleExtensionRepoOverrides_Value_OverrideBuilder) GetMustExist() bool
 	return (b.state&0x10 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtensionRepoOverrides_Value_OverrideBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtensionRepoOverrides_Value_OverrideBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -14190,7 +14046,7 @@ func (b *ModuleExtensionRepoOverrides_Value_OverrideBuilder) ComputeSize() (int,
 		mask |= 0x10
 		payloadsSize += protorecord.SizeBool((b.state&0x10 != 0))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -14254,13 +14110,13 @@ type ModuleExtensionReposBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModuleExtensionReposBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtensionReposBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtensionReposBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -14305,17 +14161,17 @@ func (b *ModuleExtensionRepos_KeyBuilder) GetModuleExtension() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtensionRepos_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtensionRepos_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -14379,19 +14235,19 @@ func (b *ModuleExtensionRepos_ValueBuilder) SetRepos(values []protorecord.Built[
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtensionRepos_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtensionRepos_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -14483,20 +14339,18 @@ func (b *ModuleExtensionRepos_Value_RepoBuilder) WhichLevel() case_ModuleExtensi
 	return 0
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtensionRepos_Value_RepoBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtensionRepos_Value_RepoBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
 		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.oneofLevelPayload.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -14574,24 +14428,22 @@ func (b *ModuleExtensionRepos_Value_Repo_ParentBuilder) GetFirstName() string {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtensionRepos_Value_Repo_ParentBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtensionRepos_Value_Repo_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if !(len(b.f2) == 0) {
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -14677,12 +14529,12 @@ func (b *BuildListModuleBuilder) HasDefinition() bool {
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *BuildListModuleBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *BuildListModuleBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -14690,11 +14542,9 @@ func (b *BuildListModuleBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -14780,12 +14630,12 @@ func (b *BuildListModule_DefinitionBuilder) GetRegistryUrl() string {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *BuildListModule_DefinitionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *BuildListModule_DefinitionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -14794,7 +14644,7 @@ func (b *BuildListModule_DefinitionBuilder) ComputeSize() (int, bool) {
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -14850,13 +14700,13 @@ type ModuleFinalBuildListBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModuleFinalBuildListBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleFinalBuildListBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleFinalBuildListBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -14887,13 +14737,13 @@ type ModuleFinalBuildList_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModuleFinalBuildList_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleFinalBuildList_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleFinalBuildList_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -14940,19 +14790,19 @@ func (b *ModuleFinalBuildList_ValueBuilder) SetBuildList(values []protorecord.Bu
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleFinalBuildList_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleFinalBuildList_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -15000,13 +14850,13 @@ type FinalBuildListModuleDefinitionBuilder struct {
 
 var _ protorecord.MessageBuilder = (*FinalBuildListModuleDefinitionBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FinalBuildListModuleDefinitionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FinalBuildListModuleDefinitionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -15051,17 +14901,17 @@ func (b *FinalBuildListModuleDefinition_KeyBuilder) GetModuleName() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FinalBuildListModuleDefinition_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FinalBuildListModuleDefinition_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -15123,20 +14973,18 @@ func (b *FinalBuildListModuleDefinition_ValueBuilder) HasDefinition() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *FinalBuildListModuleDefinition_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FinalBuildListModuleDefinition_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -15187,13 +15035,13 @@ type ModuleRoughBuildListBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModuleRoughBuildListBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleRoughBuildListBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleRoughBuildListBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -15224,13 +15072,13 @@ type ModuleRoughBuildList_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModuleRoughBuildList_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleRoughBuildList_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleRoughBuildList_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -15277,19 +15125,19 @@ func (b *ModuleRoughBuildList_ValueBuilder) SetBuildList(values []protorecord.Bu
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleRoughBuildList_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleRoughBuildList_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -15366,12 +15214,12 @@ func (b *OverridesListModuleBuilder) GetName() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *OverridesListModuleBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *OverridesListModuleBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -15381,7 +15229,7 @@ func (b *OverridesListModuleBuilder) ComputeSize() (int, bool) {
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f2)
 		payloadsSize += elementsSize
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -15437,13 +15285,13 @@ type ModuleWithLocalOverrideRootDirectoryBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModuleWithLocalOverrideRootDirectoryBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleWithLocalOverrideRootDirectoryBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleWithLocalOverrideRootDirectoryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -15488,17 +15336,17 @@ func (b *ModuleWithLocalOverrideRootDirectory_KeyBuilder) GetModuleName() string
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleWithLocalOverrideRootDirectory_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleWithLocalOverrideRootDirectory_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -15560,20 +15408,18 @@ func (b *ModuleWithLocalOverrideRootDirectory_ValueBuilder) HasRootDirectoryRefe
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleWithLocalOverrideRootDirectory_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleWithLocalOverrideRootDirectory_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -15624,13 +15470,13 @@ type ModulesWithLocalOverridesBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModulesWithLocalOverridesBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModulesWithLocalOverridesBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModulesWithLocalOverridesBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -15661,13 +15507,13 @@ type ModulesWithLocalOverrides_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModulesWithLocalOverrides_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModulesWithLocalOverrides_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModulesWithLocalOverrides_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -15714,18 +15560,18 @@ func (b *ModulesWithLocalOverrides_ValueBuilder) SetModuleNames(values []string)
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModulesWithLocalOverrides_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModulesWithLocalOverrides_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f1)
 		payloadsSize += elementsSize
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -15773,13 +15619,13 @@ type ModulesWithMultipleVersionsBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModulesWithMultipleVersionsBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModulesWithMultipleVersionsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModulesWithMultipleVersionsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -15810,13 +15656,13 @@ type ModulesWithMultipleVersions_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModulesWithMultipleVersions_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModulesWithMultipleVersions_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModulesWithMultipleVersions_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -15863,19 +15709,19 @@ func (b *ModulesWithMultipleVersions_ValueBuilder) SetOverridesList(values []pro
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModulesWithMultipleVersions_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModulesWithMultipleVersions_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -15923,13 +15769,13 @@ type ModulesWithOverridesBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModulesWithOverridesBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModulesWithOverridesBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModulesWithOverridesBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -15960,13 +15806,13 @@ type ModulesWithOverrides_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModulesWithOverrides_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModulesWithOverrides_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModulesWithOverrides_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -16013,19 +15859,19 @@ func (b *ModulesWithOverrides_ValueBuilder) SetOverridesList(values []protorecor
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModulesWithOverrides_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModulesWithOverrides_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -16100,12 +15946,12 @@ func (b *ModuleOverrideBuilder) HasDefinition() bool {
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleOverrideBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleOverrideBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -16113,11 +15959,9 @@ func (b *ModuleOverrideBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -16246,12 +16090,12 @@ func (b *ModuleOverride_SingleVersionBuilder) GetPatchStrip() int64 {
 	return b.f6
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleOverride_SingleVersionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleOverride_SingleVersionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -16274,7 +16118,7 @@ func (b *ModuleOverride_SingleVersionBuilder) ComputeSize() (int, bool) {
 		mask |= 0x80
 		payloadsSize += protorecord.SizeInt(int64(b.f6))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -16383,12 +16227,12 @@ func (b *ModuleOverride_MultipleVersionsBuilder) GetRegistry() string {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleOverride_MultipleVersionsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleOverride_MultipleVersionsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f1)
@@ -16398,7 +16242,7 @@ func (b *ModuleOverride_MultipleVersionsBuilder) ComputeSize() (int, bool) {
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -16515,20 +16359,18 @@ func (b *ModuleOverride_DefinitionBuilder) WhichKind() case_ModuleOverride_Defin
 	return 0
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleOverride_DefinitionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleOverride_DefinitionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if members := b.state & 0x1c; members != 0 {
 		mask |= uint64(members)
 		payloadsSize += b.oneofKindPayload.SizeBytes()
-		if b.oneofKindPayload.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.oneofKindPayload.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -16579,13 +16421,13 @@ type ModulesWithRemoteOverridesBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModulesWithRemoteOverridesBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModulesWithRemoteOverridesBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModulesWithRemoteOverridesBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -16616,13 +16458,13 @@ type ModulesWithRemoteOverrides_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModulesWithRemoteOverrides_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModulesWithRemoteOverrides_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModulesWithRemoteOverrides_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -16669,19 +16511,19 @@ func (b *ModulesWithRemoteOverrides_ValueBuilder) SetModuleOverrides(values []pr
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModulesWithRemoteOverrides_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModulesWithRemoteOverrides_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -16729,13 +16571,13 @@ type ModuleOverrideDefinitionBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ModuleOverrideDefinitionBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleOverrideDefinitionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleOverrideDefinitionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -16780,17 +16622,17 @@ func (b *ModuleOverrideDefinition_KeyBuilder) GetModuleName() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleOverrideDefinition_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleOverrideDefinition_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -16852,20 +16694,18 @@ func (b *ModuleOverrideDefinition_ValueBuilder) HasDefinition() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleOverrideDefinition_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleOverrideDefinition_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -16916,13 +16756,13 @@ type PackageBuilder struct {
 
 var _ protorecord.MessageBuilder = (*PackageBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *PackageBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *PackageBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -16982,12 +16822,12 @@ func (b *Package_KeyBuilder) GetLabel() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Package_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Package_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -16997,7 +16837,7 @@ func (b *Package_KeyBuilder) ComputeSize() (int, bool) {
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f2)
 		payloadsSize += elementsSize
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -17084,25 +16924,25 @@ func (b *Package_ValueBuilder) SetMacroExpansionContexts(values []protorecord.Bu
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Package_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Package_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if len(b.f2) > 0 {
 		mask |= 0x8
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -17202,20 +17042,18 @@ func (b *Package_Value_TargetBuilder) WhichLevel() case_Package_Value_Target_Lev
 	return 0
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Package_Value_TargetBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Package_Value_TargetBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
 		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.oneofLevelPayload.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -17306,18 +17144,16 @@ func (b *Package_Value_Target_ParentBuilder) GetLastName() string {
 	return b.f3
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Package_Value_Target_ParentBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Package_Value_Target_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if !(len(b.f2) == 0) {
 		mask |= 0x8
@@ -17327,7 +17163,7 @@ func (b *Package_Value_Target_ParentBuilder) ComputeSize() (int, bool) {
 		mask |= 0x10
 		payloadsSize += len(b.f3)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -17394,13 +17230,13 @@ type PackageGroupContainsBuilder struct {
 
 var _ protorecord.MessageBuilder = (*PackageGroupContainsBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *PackageGroupContainsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *PackageGroupContainsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -17458,12 +17294,12 @@ func (b *PackageGroupContains_KeyBuilder) GetPackage() string {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *PackageGroupContains_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *PackageGroupContains_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -17472,7 +17308,7 @@ func (b *PackageGroupContains_KeyBuilder) ComputeSize() (int, bool) {
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -17545,17 +17381,17 @@ func (b *PackageGroupContains_ValueBuilder) GetContains() bool {
 	return (b.state&0x4 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *PackageGroupContains_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *PackageGroupContains_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.state&0x4 != 0 {
 		mask |= 0x4
 		payloadsSize += protorecord.SizeBool((b.state&0x4 != 0))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -17603,13 +17439,13 @@ type PackageTargetsBuilder struct {
 
 var _ protorecord.MessageBuilder = (*PackageTargetsBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *PackageTargetsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *PackageTargetsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -17685,12 +17521,12 @@ func (b *PackageTargets_KeyBuilder) GetExcludeFinalizers() bool {
 	return (b.state&0x10 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *PackageTargets_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *PackageTargets_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -17704,7 +17540,7 @@ func (b *PackageTargets_KeyBuilder) ComputeSize() (int, bool) {
 		mask |= 0x10
 		payloadsSize += protorecord.SizeBool((b.state&0x10 != 0))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -17784,19 +17620,19 @@ func (b *PackageTargets_ValueBuilder) SetTargets(values []protorecord.Built[Pack
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *PackageTargets_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *PackageTargets_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -17844,13 +17680,13 @@ type PackagesAtAndBelowBuilder struct {
 
 var _ protorecord.MessageBuilder = (*PackagesAtAndBelowBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *PackagesAtAndBelowBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *PackagesAtAndBelowBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -17908,12 +17744,12 @@ func (b *PackagesAtAndBelow_KeyBuilder) GetPattern() []byte {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *PackagesAtAndBelow_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *PackagesAtAndBelow_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -17922,7 +17758,7 @@ func (b *PackagesAtAndBelow_KeyBuilder) ComputeSize() (int, bool) {
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -18010,12 +17846,12 @@ func (b *PackagesAtAndBelow_ValueBuilder) GetPackageAtBasePackage() bool {
 	return (b.state&0x4 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *PackagesAtAndBelow_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *PackagesAtAndBelow_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.state&0x4 != 0 {
 		mask |= 0x4
 		payloadsSize += protorecord.SizeBool((b.state&0x4 != 0))
@@ -18025,7 +17861,7 @@ func (b *PackagesAtAndBelow_ValueBuilder) ComputeSize() (int, bool) {
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f2)
 		payloadsSize += elementsSize
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -18081,13 +17917,13 @@ type QueryExpansionBuilder struct {
 
 var _ protorecord.MessageBuilder = (*QueryExpansionBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *QueryExpansionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *QueryExpansionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -18148,12 +17984,12 @@ func (b *QueryExpansion_KeyBuilder) GetIncludeImplicitDeps() bool {
 	return (b.state&0x8 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *QueryExpansion_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *QueryExpansion_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -18162,7 +17998,7 @@ func (b *QueryExpansion_KeyBuilder) ComputeSize() (int, bool) {
 		mask |= 0x8
 		payloadsSize += protorecord.SizeBool((b.state&0x8 != 0))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -18234,19 +18070,19 @@ func (b *QueryExpansion_ValueBuilder) SetTargetLabels(values []protorecord.Built
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *QueryExpansion_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *QueryExpansion_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -18294,13 +18130,13 @@ type QueryResultBuilder struct {
 
 var _ protorecord.MessageBuilder = (*QueryResultBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *QueryResultBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *QueryResultBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -18374,12 +18210,12 @@ func (b *QueryResult_KeyBuilder) GetDefinitionDetail() QueryTarget_DefinitionDet
 	return b.f3
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *QueryResult_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *QueryResult_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -18392,7 +18228,7 @@ func (b *QueryResult_KeyBuilder) ComputeSize() (int, bool) {
 		mask |= 0x10
 		payloadsSize += protorecord.SizeInt(int64(b.f3))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -18472,19 +18308,19 @@ func (b *QueryResult_ValueBuilder) SetTargets(values []protorecord.Built[QueryTa
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *QueryResult_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *QueryResult_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -18576,20 +18412,18 @@ func (b *QueryTargetBuilder) WhichLevel() case_QueryTarget_Level {
 	return 0
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *QueryTargetBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *QueryTargetBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
 		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.oneofLevelPayload.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -18682,12 +18516,12 @@ func (b *QueryTarget_LeafBuilder) HasDefinition() bool {
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *QueryTarget_LeafBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *QueryTarget_LeafBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -18695,16 +18529,14 @@ func (b *QueryTarget_LeafBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
 	if len(b.f3) > 0 {
 		mask |= 0x10
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f3)
 		payloadsSize += elementsSize
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -18785,20 +18617,18 @@ func (b *QueryTarget_ParentBuilder) HasReference() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *QueryTarget_ParentBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *QueryTarget_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -18849,13 +18679,13 @@ type QueryTargetsBuilder struct {
 
 var _ protorecord.MessageBuilder = (*QueryTargetsBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *QueryTargetsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *QueryTargetsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -18913,24 +18743,22 @@ func (b *QueryTargets_KeyBuilder) GetDefinitionDetail() QueryTarget_DefinitionDe
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *QueryTargets_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *QueryTargets_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if !(b.f2 == 0) {
 		mask |= 0x8
 		payloadsSize += protorecord.SizeInt(int64(b.f2))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -19005,19 +18833,19 @@ func (b *QueryTargets_ValueBuilder) SetTargets(values []protorecord.Built[QueryT
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *QueryTargets_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *QueryTargets_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -19065,13 +18893,13 @@ type RawActionResultBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RawActionResultBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RawActionResultBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RawActionResultBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -19116,20 +18944,18 @@ func (b *RawActionResult_KeyBuilder) HasExecuteRequest() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RawActionResult_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RawActionResult_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -19194,17 +19020,17 @@ func (b *RawActionResult_ProgressBuilder) GetStage() RawActionResult_Progress_St
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RawActionResult_ProgressBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RawActionResult_ProgressBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
 		payloadsSize += protorecord.SizeInt(int64(b.f1))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -19266,20 +19092,18 @@ func (b *RawActionResult_ValueBuilder) HasResultReference() bool {
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RawActionResult_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RawActionResult_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -19357,12 +19181,12 @@ func (b *ConstraintBuilder) GetValue() string {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ConstraintBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ConstraintBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -19371,7 +19195,7 @@ func (b *ConstraintBuilder) ComputeSize() (int, bool) {
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -19469,27 +19293,27 @@ func (b *ExecutionPlatformBuilder) GetExecPkixPublicKey() []byte {
 	return b.f3
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ExecutionPlatformBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ExecutionPlatformBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
 	if len(b.f2) > 0 {
 		mask |= 0x8
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if !(len(b.f3) == 0) {
 		mask |= 0x10
 		payloadsSize += len(b.f3)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -19553,13 +19377,13 @@ type RegisteredExecutionPlatformsBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RegisteredExecutionPlatformsBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredExecutionPlatformsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredExecutionPlatformsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -19590,13 +19414,13 @@ type RegisteredExecutionPlatforms_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RegisteredExecutionPlatforms_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredExecutionPlatforms_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredExecutionPlatforms_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -19643,19 +19467,19 @@ func (b *RegisteredExecutionPlatforms_ValueBuilder) SetExecutionPlatforms(values
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredExecutionPlatforms_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredExecutionPlatforms_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -19703,13 +19527,13 @@ type RegisteredFetchPlatformBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RegisteredFetchPlatformBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredFetchPlatformBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredFetchPlatformBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -19740,13 +19564,13 @@ type RegisteredFetchPlatform_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RegisteredFetchPlatform_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredFetchPlatform_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredFetchPlatform_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -19791,17 +19615,17 @@ func (b *RegisteredFetchPlatform_ValueBuilder) GetFetchPlatformPkixPublicKey() [
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredFetchPlatform_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredFetchPlatform_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -19849,13 +19673,13 @@ type RegisteredRepoPlatformBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RegisteredRepoPlatformBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredRepoPlatformBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredRepoPlatformBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -19886,13 +19710,13 @@ type RegisteredRepoPlatform_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RegisteredRepoPlatform_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredRepoPlatform_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredRepoPlatform_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -19978,12 +19802,12 @@ func (b *RegisteredRepoPlatform_ValueBuilder) GetRepositoryOsName() string {
 	return b.f4
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredRepoPlatform_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredRepoPlatform_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -19994,15 +19818,15 @@ func (b *RegisteredRepoPlatform_ValueBuilder) ComputeSize() (int, bool) {
 	}
 	if len(b.f3) > 0 {
 		mask |= 0x10
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f3)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f3)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if !(len(b.f4) == 0) {
 		mask |= 0x20
 		payloadsSize += len(b.f4)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -20101,12 +19925,12 @@ func (b *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder) GetValue() str
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -20115,7 +19939,7 @@ func (b *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder) ComputeSize() 
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -20213,18 +20037,16 @@ func (b *RegisteredToolchainBuilder) GetToolchain() string {
 	return b.f3
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredToolchainBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredToolchainBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if len(b.f2) > 0 {
 		mask |= 0x8
@@ -20235,7 +20057,7 @@ func (b *RegisteredToolchainBuilder) ComputeSize() (int, bool) {
 		mask |= 0x10
 		payloadsSize += len(b.f3)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -20333,25 +20155,25 @@ func (b *RegisteredToolchain_CompatibleWithBuilder) SetTarget(values []protoreco
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredToolchain_CompatibleWithBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredToolchain_CompatibleWithBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if len(b.f2) > 0 {
 		mask |= 0x8
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -20407,13 +20229,13 @@ type RegisteredToolchainsBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RegisteredToolchainsBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredToolchainsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredToolchainsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -20444,13 +20266,13 @@ type RegisteredToolchains_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RegisteredToolchains_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredToolchains_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredToolchains_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -20497,19 +20319,19 @@ func (b *RegisteredToolchains_ValueBuilder) SetToolchainTypes(values []protoreco
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredToolchains_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredToolchains_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -20586,23 +20408,23 @@ func (b *RegisteredToolchains_Value_RegisteredToolchainTypeBuilder) GetToolchain
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredToolchains_Value_RegisteredToolchainTypeBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredToolchains_Value_RegisteredToolchainTypeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
 	if len(b.f2) > 0 {
 		mask |= 0x8
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -20658,13 +20480,13 @@ type RegisteredToolchainsForTypeBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RegisteredToolchainsForTypeBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredToolchainsForTypeBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredToolchainsForTypeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -20709,17 +20531,17 @@ func (b *RegisteredToolchainsForType_KeyBuilder) GetToolchainType() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredToolchainsForType_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredToolchainsForType_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -20783,19 +20605,19 @@ func (b *RegisteredToolchainsForType_ValueBuilder) SetToolchains(values []protor
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RegisteredToolchainsForType_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RegisteredToolchainsForType_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f2) > 0 {
 		mask |= 0x8
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -20843,13 +20665,13 @@ type RepoBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RepoBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RepoBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RepoBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -20894,17 +20716,17 @@ func (b *Repo_KeyBuilder) GetCanonicalRepo() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Repo_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Repo_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -20966,20 +20788,18 @@ func (b *Repo_ValueBuilder) HasRootDirectoryReference() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Repo_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Repo_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -21057,12 +20877,12 @@ func (b *RepoMappingBuilder) GetToCanonicalRepo() string {
 	return b.f2
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RepoMappingBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RepoMappingBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -21071,7 +20891,7 @@ func (b *RepoMappingBuilder) ComputeSize() (int, bool) {
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -21127,13 +20947,13 @@ type RepoDefaultAttrsBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RepoDefaultAttrsBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RepoDefaultAttrsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RepoDefaultAttrsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -21178,17 +20998,17 @@ func (b *RepoDefaultAttrs_KeyBuilder) GetCanonicalRepo() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RepoDefaultAttrs_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RepoDefaultAttrs_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -21250,20 +21070,18 @@ func (b *RepoDefaultAttrs_ValueBuilder) HasInheritableAttrs() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RepoDefaultAttrs_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RepoDefaultAttrs_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -21314,13 +21132,13 @@ type RepoPlatformHostPathBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RepoPlatformHostPathBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RepoPlatformHostPathBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RepoPlatformHostPathBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -21365,17 +21183,17 @@ func (b *RepoPlatformHostPath_KeyBuilder) GetAbsolutePath() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RepoPlatformHostPath_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RepoPlatformHostPath_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -21467,20 +21285,18 @@ func (b *RepoPlatformHostPath_ValueBuilder) WhichCapturedPath() case_RepoPlatfor
 	return 0
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RepoPlatformHostPath_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RepoPlatformHostPath_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
 		payloadsSize += b.oneofCapturedPathPayload.SizeBytes()
-		if b.oneofCapturedPathPayload.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.oneofCapturedPathPayload.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -21547,19 +21363,19 @@ func (b *RepoPlatformHostPath_Value_DirectoryBuilder) SetEntries(values []protor
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RepoPlatformHostPath_Value_DirectoryBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RepoPlatformHostPath_Value_DirectoryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -21607,13 +21423,13 @@ type RepoPlatformLabelBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RepoPlatformLabelBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RepoPlatformLabelBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RepoPlatformLabelBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -21644,13 +21460,13 @@ type RepoPlatformLabel_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RepoPlatformLabel_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RepoPlatformLabel_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RepoPlatformLabel_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -21695,17 +21511,17 @@ func (b *RepoPlatformLabel_ValueBuilder) GetApparentLabel() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RepoPlatformLabel_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RepoPlatformLabel_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -21753,13 +21569,13 @@ type ResolvedToolchainsBuilder struct {
 
 var _ protorecord.MessageBuilder = (*ResolvedToolchainsBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ResolvedToolchainsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ResolvedToolchainsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -21834,32 +21650,30 @@ func (b *ResolvedToolchains_KeyBuilder) HasConfigurationReference() bool {
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ResolvedToolchains_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ResolvedToolchains_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
 	if len(b.f3) > 0 {
 		mask |= 0x10
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f3)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f3)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -21968,12 +21782,12 @@ func (b *ResolvedToolchains_ValueBuilder) GetPlatformPkixPublicKey() []byte {
 	return b.f3
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ResolvedToolchains_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ResolvedToolchains_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f1)
@@ -21987,7 +21801,7 @@ func (b *ResolvedToolchains_ValueBuilder) ComputeSize() (int, bool) {
 		mask |= 0x10
 		payloadsSize += len(b.f3)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -22051,13 +21865,13 @@ type RootModuleBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RootModuleBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RootModuleBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RootModuleBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -22088,13 +21902,13 @@ type RootModule_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RootModule_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RootModule_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RootModule_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -22155,12 +21969,12 @@ func (b *RootModule_ValueBuilder) GetIgnoreRootModuleDevDependencies() bool {
 	return (b.state&0x8 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RootModule_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RootModule_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -22169,7 +21983,7 @@ func (b *RootModule_ValueBuilder) ComputeSize() (int, bool) {
 		mask |= 0x8
 		payloadsSize += protorecord.SizeBool((b.state&0x8 != 0))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -22225,13 +22039,13 @@ type RuleImplementationWrappersBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RuleImplementationWrappersBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RuleImplementationWrappersBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RuleImplementationWrappersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -22262,13 +22076,13 @@ type RuleImplementationWrappers_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RuleImplementationWrappers_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RuleImplementationWrappers_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RuleImplementationWrappers_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -22339,34 +22153,28 @@ func (b *RuleImplementationWrappers_ValueBuilder) HasAspect() bool {
 	return b.f3.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RuleImplementationWrappers_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RuleImplementationWrappers_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
 		payloadsSize += b.f3.SizeBytes()
-		if b.f3.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f3.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -22439,13 +22247,13 @@ type RuleImplementationWrappersIdentifiersBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RuleImplementationWrappersIdentifiersBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RuleImplementationWrappersIdentifiersBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RuleImplementationWrappersIdentifiersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -22476,13 +22284,13 @@ type RuleImplementationWrappersIdentifiers_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*RuleImplementationWrappersIdentifiers_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RuleImplementationWrappersIdentifiers_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RuleImplementationWrappersIdentifiers_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -22553,12 +22361,12 @@ func (b *RuleImplementationWrappersIdentifiers_ValueBuilder) GetAspectIdentifier
 	return b.f3
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *RuleImplementationWrappersIdentifiers_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *RuleImplementationWrappersIdentifiers_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -22571,7 +22379,7 @@ func (b *RuleImplementationWrappersIdentifiers_ValueBuilder) ComputeSize() (int,
 		mask |= 0x10
 		payloadsSize += len(b.f3)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -22635,13 +22443,13 @@ type SelectBuilder struct {
 
 var _ protorecord.MessageBuilder = (*SelectBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *SelectBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *SelectBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -22714,12 +22522,12 @@ func (b *Select_KeyBuilder) GetFromPackage() string {
 	return b.f3
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Select_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Select_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f1)
@@ -22728,15 +22536,13 @@ func (b *Select_KeyBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
 	if !(len(b.f3) == 0) {
 		mask |= 0x10
 		payloadsSize += len(b.f3)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -22819,12 +22625,12 @@ func (b *Select_ValueBuilder) SetConditionIndices(values []uint32) *Select_Value
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Select_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Select_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) == 1 {
 		mask |= 0x4
 		payloadsSize += protorecord.SizeUint(uint64(b.f1[0]))
@@ -22836,7 +22642,7 @@ func (b *Select_ValueBuilder) ComputeSize() (int, bool) {
 		}
 		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f1), valueSize)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -22904,13 +22710,13 @@ type StableInputRootPathBuilder struct {
 
 var _ protorecord.MessageBuilder = (*StableInputRootPathBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *StableInputRootPathBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *StableInputRootPathBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -22941,13 +22747,13 @@ type StableInputRootPath_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*StableInputRootPath_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *StableInputRootPath_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *StableInputRootPath_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -22992,17 +22798,17 @@ func (b *StableInputRootPath_ValueBuilder) GetInputRootPath() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *StableInputRootPath_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *StableInputRootPath_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -23050,13 +22856,13 @@ type StarlarkValueEncodersBuilder struct {
 
 var _ protorecord.MessageBuilder = (*StarlarkValueEncodersBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *StarlarkValueEncodersBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *StarlarkValueEncodersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -23087,13 +22893,13 @@ type StarlarkValueEncoders_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*StarlarkValueEncoders_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *StarlarkValueEncoders_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *StarlarkValueEncoders_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -23153,26 +22959,24 @@ func (b *StarlarkValueEncoders_ValueBuilder) HasFileAccessParameters() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *StarlarkValueEncoders_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *StarlarkValueEncoders_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if len(b.f2) > 0 {
 		mask |= 0x8
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -23231,13 +23035,13 @@ type SuccessfulActionResultBuilder struct {
 
 var _ protorecord.MessageBuilder = (*SuccessfulActionResultBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *SuccessfulActionResultBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *SuccessfulActionResultBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -23282,20 +23086,18 @@ func (b *SuccessfulActionResult_KeyBuilder) HasExecuteRequest() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *SuccessfulActionResult_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *SuccessfulActionResult_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -23360,20 +23162,18 @@ func (b *SuccessfulActionResult_ValueBuilder) HasOutputsReference() bool {
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *SuccessfulActionResult_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *SuccessfulActionResult_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -23424,13 +23224,13 @@ type TargetBuilder struct {
 
 var _ protorecord.MessageBuilder = (*TargetBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -23475,17 +23275,17 @@ func (b *Target_KeyBuilder) GetLabel() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Target_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Target_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -23547,20 +23347,18 @@ func (b *Target_ValueBuilder) HasDefinition() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *Target_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *Target_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -23651,12 +23449,12 @@ func (b *TargetActionIdBuilder) GetActionId() []byte {
 	return b.f3
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetActionIdBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetActionIdBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -23664,15 +23462,13 @@ func (b *TargetActionIdBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
 	if !(len(b.f3) == 0) {
 		mask |= 0x10
 		payloadsSize += len(b.f3)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -23739,13 +23535,13 @@ type TargetActionBuilder struct {
 
 var _ protorecord.MessageBuilder = (*TargetActionBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetActionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetActionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -23790,20 +23586,18 @@ func (b *TargetAction_KeyBuilder) HasId() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetAction_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetAction_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -23868,20 +23662,18 @@ func (b *TargetAction_ValueBuilder) HasDefinition() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetAction_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetAction_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -23932,13 +23724,13 @@ type TargetActionCommandBuilder struct {
 
 var _ protorecord.MessageBuilder = (*TargetActionCommandBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetActionCommandBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetActionCommandBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -23983,20 +23775,18 @@ func (b *TargetActionCommand_KeyBuilder) HasId() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetActionCommand_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetActionCommand_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -24061,20 +23851,18 @@ func (b *TargetActionCommand_ValueBuilder) HasCommandReference() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetActionCommand_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetActionCommand_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -24125,13 +23913,13 @@ type TargetActionInputRootBuilder struct {
 
 var _ protorecord.MessageBuilder = (*TargetActionInputRootBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetActionInputRootBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetActionInputRootBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -24176,20 +23964,18 @@ func (b *TargetActionInputRoot_KeyBuilder) HasId() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetActionInputRoot_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetActionInputRoot_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -24254,20 +24040,18 @@ func (b *TargetActionInputRoot_ValueBuilder) HasInputRootReference() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetActionInputRoot_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetActionInputRoot_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -24318,13 +24102,13 @@ type TargetActionResultBuilder struct {
 
 var _ protorecord.MessageBuilder = (*TargetActionResultBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetActionResultBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetActionResultBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -24369,20 +24153,18 @@ func (b *TargetActionResult_KeyBuilder) HasId() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetActionResult_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetActionResult_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -24449,19 +24231,19 @@ func (b *TargetActionResult_ValueBuilder) SetOutputRoot(values []protorecord.Bui
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetActionResult_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetActionResult_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -24509,13 +24291,13 @@ type TargetCompletionBuilder struct {
 
 var _ protorecord.MessageBuilder = (*TargetCompletionBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetCompletionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetCompletionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -24586,12 +24368,12 @@ func (b *TargetCompletion_KeyBuilder) HasOutputs() bool {
 	return b.f3.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetCompletion_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetCompletion_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -24599,18 +24381,14 @@ func (b *TargetCompletion_KeyBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
 		payloadsSize += b.f3.SizeBytes()
-		if b.f3.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f3.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -24696,18 +24474,18 @@ func (b *TargetCompletion_ValueBuilder) SetProvidedOutputGroups(values []string)
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetCompletion_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetCompletion_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
 		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f1)
 		payloadsSize += elementsSize
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -24755,13 +24533,13 @@ type TargetDirectDependenciesBuilder struct {
 
 var _ protorecord.MessageBuilder = (*TargetDirectDependenciesBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetDirectDependenciesBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetDirectDependenciesBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -24822,12 +24600,12 @@ func (b *TargetDirectDependencies_KeyBuilder) GetIncludeImplicitDeps() bool {
 	return (b.state&0x8 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetDirectDependencies_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetDirectDependencies_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -24836,7 +24614,7 @@ func (b *TargetDirectDependencies_KeyBuilder) ComputeSize() (int, bool) {
 		mask |= 0x8
 		payloadsSize += protorecord.SizeBool((b.state&0x8 != 0))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -24908,19 +24686,19 @@ func (b *TargetDirectDependencies_ValueBuilder) SetTargetLabels(values []protore
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetDirectDependencies_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetDirectDependencies_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -25013,12 +24791,12 @@ func (b *TargetLabelBuilder) WhichLevel() case_TargetLabel_Level {
 	return 0
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetLabelBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetLabelBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.state&0x4 != 0 {
 		mask |= 0x4
 		payloadsSize += len(b.oneofLevelString)
@@ -25026,11 +24804,9 @@ func (b *TargetLabelBuilder) ComputeSize() (int, bool) {
 	if b.state&0x8 != 0 {
 		mask |= 0x8
 		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.oneofLevelPayload.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -25129,18 +24905,16 @@ func (b *TargetLabel_ParentBuilder) GetLastLabel() string {
 	return b.f3
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetLabel_ParentBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetLabel_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if !(len(b.f2) == 0) {
 		mask |= 0x8
@@ -25150,7 +24924,7 @@ func (b *TargetLabel_ParentBuilder) ComputeSize() (int, bool) {
 		mask |= 0x10
 		payloadsSize += len(b.f3)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -25217,13 +24991,13 @@ type TargetProviderBuilder struct {
 
 var _ protorecord.MessageBuilder = (*TargetProviderBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetProviderBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetProviderBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -25294,12 +25068,12 @@ func (b *TargetProvider_KeyBuilder) GetProviderIdentifier() string {
 	return b.f3
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetProvider_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetProvider_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -25307,15 +25081,13 @@ func (b *TargetProvider_KeyBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
 	if !(len(b.f3) == 0) {
 		mask |= 0x10
 		payloadsSize += len(b.f3)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -25396,20 +25168,18 @@ func (b *TargetProvider_ValueBuilder) HasFields() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetProvider_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetProvider_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -25460,13 +25230,13 @@ type TargetProvidersBuilder struct {
 
 var _ protorecord.MessageBuilder = (*TargetProvidersBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetProvidersBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetProvidersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -25524,12 +25294,12 @@ func (b *TargetProviders_KeyBuilder) HasVariant() bool {
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetProviders_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetProviders_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -25537,11 +25307,9 @@ func (b *TargetProviders_KeyBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -25632,23 +25400,23 @@ func (b *TargetProviders_ValueBuilder) GetIsFileTarget() bool {
 	return (b.state&0x8 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TargetProviders_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TargetProviders_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if b.state&0x8 != 0 {
 		mask |= 0x8
 		payloadsSize += protorecord.SizeBool((b.state&0x8 != 0))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -25704,13 +25472,13 @@ type TestSuiteTestsBuilder struct {
 
 var _ protorecord.MessageBuilder = (*TestSuiteTestsBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TestSuiteTestsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TestSuiteTestsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -25755,17 +25523,17 @@ func (b *TestSuiteTests_KeyBuilder) GetLabel() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TestSuiteTests_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TestSuiteTests_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -25829,19 +25597,19 @@ func (b *TestSuiteTests_ValueBuilder) SetTargetLabels(values []protorecord.Built
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *TestSuiteTests_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TestSuiteTests_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -25934,27 +25702,27 @@ func (b *ModuleExtensionBuilder) GetRootModuleHasNonDevDependency() bool {
 	return (b.state&0x10 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtensionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtensionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
 	if len(b.f2) > 0 {
 		mask |= 0x8
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
 	if b.state&0x10 != 0 {
 		mask |= 0x10
 		payloadsSize += protorecord.SizeBool((b.state&0x10 != 0))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -26063,12 +25831,12 @@ func (b *ModuleExtension_UserBuilder) GetIsRoot() bool {
 	return (b.state&0x8 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtension_UserBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtension_UserBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -26079,11 +25847,11 @@ func (b *ModuleExtension_UserBuilder) ComputeSize() (int, bool) {
 	}
 	if len(b.f3) > 0 {
 		mask |= 0x10
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f3)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f3)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -26176,23 +25944,23 @@ func (b *ModuleExtension_TagClassBuilder) GetName() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtension_TagClassBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtension_TagClassBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
 	if len(b.f2) > 0 {
 		mask |= 0x8
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -26278,24 +26046,22 @@ func (b *ModuleExtension_TagBuilder) GetIsDevDependency() bool {
 	return (b.state&0x8 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *ModuleExtension_TagBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ModuleExtension_TagBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
 	if b.state&0x8 != 0 {
 		mask |= 0x8
 		payloadsSize += protorecord.SizeBool((b.state&0x8 != 0))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -26354,13 +26120,13 @@ type UsedModuleExtensionBuilder struct {
 
 var _ protorecord.MessageBuilder = (*UsedModuleExtensionBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *UsedModuleExtensionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *UsedModuleExtensionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -26405,17 +26171,17 @@ func (b *UsedModuleExtension_KeyBuilder) GetModuleExtension() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *UsedModuleExtension_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *UsedModuleExtension_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -26477,20 +26243,18 @@ func (b *UsedModuleExtension_ValueBuilder) HasModuleExtension() bool {
 	return b.f1.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *UsedModuleExtension_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *UsedModuleExtension_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		payloadsSize += b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f1.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -26541,13 +26305,13 @@ type UsedModuleExtensionsBuilder struct {
 
 var _ protorecord.MessageBuilder = (*UsedModuleExtensionsBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *UsedModuleExtensionsBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *UsedModuleExtensionsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -26578,13 +26342,13 @@ type UsedModuleExtensions_KeyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*UsedModuleExtensions_KeyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *UsedModuleExtensions_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *UsedModuleExtensions_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -26631,19 +26395,19 @@ func (b *UsedModuleExtensions_ValueBuilder) SetModuleExtensions(values []protore
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *UsedModuleExtensions_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *UsedModuleExtensions_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -26691,13 +26455,13 @@ type UserDefinedTransitionBuilder struct {
 
 var _ protorecord.MessageBuilder = (*UserDefinedTransitionBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *UserDefinedTransitionBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *UserDefinedTransitionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -26755,12 +26519,12 @@ func (b *UserDefinedTransition_KeyBuilder) HasInputConfigurationReference() bool
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *UserDefinedTransition_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *UserDefinedTransition_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -26768,11 +26532,9 @@ func (b *UserDefinedTransition_KeyBuilder) ComputeSize() (int, bool) {
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -26875,20 +26637,18 @@ func (b *UserDefinedTransition_ValueBuilder) WhichResult() case_UserDefinedTrans
 	return 0
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *UserDefinedTransition_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *UserDefinedTransition_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
 		payloadsSize += b.oneofResultPayload.SizeBytes()
-		if b.oneofResultPayload.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.oneofResultPayload.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -26955,19 +26715,19 @@ func (b *UserDefinedTransition_Value_SuccessBuilder) SetEntries(values []protore
 	return b
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *UserDefinedTransition_Value_SuccessBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *UserDefinedTransition_Value_SuccessBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsContainLinks := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
-		containsLinks = containsLinks || elementsContainLinks
+		flags |= elementsFlags
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -27042,12 +26802,12 @@ func (b *UserDefinedTransition_Value_Success_EntryBuilder) HasOutputConfiguratio
 	return b.f2.IsSet()
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *UserDefinedTransition_Value_Success_EntryBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *UserDefinedTransition_Value_Success_EntryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -27055,11 +26815,9 @@ func (b *UserDefinedTransition_Value_Success_EntryBuilder) ComputeSize() (int, b
 	if b.f2.IsSet() {
 		mask |= 0x8
 		payloadsSize += b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f2.Flags()
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -27118,13 +26876,13 @@ type VisibleTargetBuilder struct {
 
 var _ protorecord.MessageBuilder = (*VisibleTargetBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *VisibleTargetBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *VisibleTargetBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -27227,12 +26985,12 @@ func (b *VisibleTarget_KeyBuilder) GetStopAtLabelSetting() bool {
 	return (b.state&0x40 != 0)
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *VisibleTarget_KeyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *VisibleTarget_KeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
@@ -27248,15 +27006,13 @@ func (b *VisibleTarget_KeyBuilder) ComputeSize() (int, bool) {
 	if b.f4.IsSet() {
 		mask |= 0x20
 		payloadsSize += b.f4.SizeBytes()
-		if b.f4.ContainsLinks() {
-			containsLinks = true
-		}
+		flags |= b.f4.Flags()
 	}
 	if b.state&0x40 != 0 {
 		mask |= 0x40
 		payloadsSize += protorecord.SizeBool((b.state&0x40 != 0))
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
@@ -27353,17 +27109,17 @@ func (b *VisibleTarget_ValueBuilder) GetLabel() string {
 	return b.f1
 }
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *VisibleTarget_ValueBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *VisibleTarget_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
+	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.

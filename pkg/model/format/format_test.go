@@ -196,8 +196,8 @@ func TestType(t *testing.T) {
 
 			// Conversions to and from messages should
 			// preserve the type.
-			protorecordtest.RequireEqual(t, tc.builder, tc.t.ToBuilder())
-			require.Equal(t, tc.t, model_format.NewFormatFromView(util.Must(protorecord.Parse[model_format_pb.FormatView](protorecord.Marshal(tc.t.ToBuilder()), protorecord.UnknownLinkTableSize))))
+			protorecordtest.RequireEqual(t, tc.builder, tc.t.ToBuilt())
+			require.Equal(t, tc.t, model_format.NewFormatFromView(util.Must(protorecord.Parse[model_format_pb.FormatView](protorecord.Marshal(tc.t.ToBuilt()), protorecord.UnknownLinkTableSize))))
 		})
 	}
 
@@ -206,6 +206,22 @@ func TestType(t *testing.T) {
 		require.False(t, unknown.IsSet())
 		_, ok := unknown.ToPathSegment()
 		require.False(t, ok)
+	})
+
+	t.Run("UnknownFields", func(t *testing.T) {
+		// Formats containing fields that are unknown to the
+		// schema cannot be compared reliably, and are therefore
+		// rejected. A Format having field proto set is parsed
+		// as a Type, causing it to have unknown field 2.
+		unknownType := util.Must(protorecord.Parse[messagetype_pb.TypeView](
+			protorecord.Marshal(model_format.NewProtoFormat("foo.Bar").ToBuilt()),
+			0,
+		))
+		formatWithUnknownFields := util.Must(protorecord.Parse[model_format_pb.FormatView](
+			protorecord.Marshal((&model_format_pb.FormatBuilder{}).SetProto(protorecord.EmbedVerbatim(unknownType)).Build()),
+			0,
+		))
+		require.False(t, model_format.NewFormatFromView(formatWithUnknownFields).IsSet())
 	})
 
 	t.Run("InvalidPathSegment", func(t *testing.T) {

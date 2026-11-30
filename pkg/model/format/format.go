@@ -10,6 +10,8 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_format_pb "bonanza.build/pkg/proto/model/format"
+
+	"github.com/buildbarn/bb-storage/pkg/util"
 )
 
 // Marshaler converts values of a given type to a payload, such as the
@@ -34,26 +36,21 @@ type Unmarshaler[T any] interface {
 	Unmarshal(data []byte, degree int) (T, error)
 }
 
-type formatKind uint8
-
-const (
-	formatKindNone formatKind = iota
-	formatKindRaw
-	formatKindProto
-	formatKindProtoList
-)
-
 // Format describes the format of a payload, such as the contents of an
 // object. It is the native counterpart of message
-// bonanza.model.format.Format. Values of this type can be compared
-// using ==. The zero value does not describe any format.
+// bonanza.model.format.Format, which it holds in the form of a key.
+// Values of this type can therefore be compared using ==. The zero
+// value does not describe any format.
 type Format struct {
-	kind        formatKind
-	messageName string
+	key protorecord.Key[model_format_pb.FormatView]
+}
+
+func newFormat(b *model_format_pb.FormatBuilder) Format {
+	return Format{key: util.Must(protorecord.NewKey(b.Build()))}
 }
 
 // RawFormat is the Format of payloads containing arbitrary binary data.
-var RawFormat = Format{kind: formatKindRaw}
+var RawFormat = newFormat((&model_format_pb.FormatBuilder{}).SetRaw((&wellknown.EmptyBuilder{}).Build()))
 
 // TypeName returns the full name of the message type described by a
 // bonanza.encoding.protorecord.messagetype.Type message, such as the one
@@ -71,44 +68,44 @@ func NewType(name string) protorecord.Built[messagetype_pb.TypeView] {
 // NewProtoFormat returns a Format for payloads containing a single message
 // of a given type.
 func NewProtoFormat(messageName string) Format {
-	return Format{kind: formatKindProto, messageName: messageName}
+	return newFormat((&model_format_pb.FormatBuilder{}).SetProto(NewType(messageName)))
 }
 
 // NewProtoListFormat returns a Format for payloads containing a list of
 // messages of a given type.
 func NewProtoListFormat(messageName string) Format {
-	return Format{kind: formatKindProtoList, messageName: messageName}
+	return newFormat((&model_format_pb.FormatBuilder{}).SetProtoList(NewType(messageName)))
 }
 
 // NewFormatFromView converts a bonanza.model.format.Format message to a
-// Format. If the message does not describe a known format, the zero
-// value is returned.
+// Format. If the message does not describe a known format, or contains
+// fields that are unknown to the schema, the zero value is returned.
 func NewFormatFromView(m model_format_pb.FormatView) Format {
 	switch m.WhichFormat() {
-	case model_format_pb.Format_Raw_case:
-		return RawFormat
-	case model_format_pb.Format_Proto_case:
-		return NewProtoFormat(m.GetProto().GetName())
-	case model_format_pb.Format_ProtoList_case:
-		return NewProtoListFormat(m.GetProtoList().GetName())
+	case model_format_pb.Format_Raw_case, model_format_pb.Format_Proto_case, model_format_pb.Format_ProtoList_case:
+		key, err := protorecord.NewKey(protorecord.EmbedVerbatim(m))
+		if err != nil {
+			return Format{}
+		}
+		return Format{key: key}
 	default:
 		return Format{}
 	}
 }
 
 // IsSet returns whether the Format describes a format.
-func (f Format) IsSet() bool { return f.kind != formatKindNone }
+func (f Format) IsSet() bool { return f != Format{} }
 
 // IsRaw returns whether the Format describes payloads containing
 // arbitrary binary data.
-func (f Format) IsRaw() bool { return f.kind == formatKindRaw }
+func (f Format) IsRaw() bool { return f == RawFormat }
 
 // ProtoTypeName returns the full name of the message type, if the Format
 // describes payloads containing a single message. Otherwise, the empty
 // string is returned.
 func (f Format) ProtoTypeName() string {
-	if f.kind == formatKindProto {
-		return f.messageName
+	if v := f.key.View(); v.WhichFormat() == model_format_pb.Format_Proto_case {
+		return v.GetProto().GetName()
 	}
 	return ""
 }
@@ -117,25 +114,20 @@ func (f Format) ProtoTypeName() string {
 // Format describes payloads containing a list of messages. Otherwise, the
 // empty string is returned.
 func (f Format) ProtoListTypeName() string {
-	if f.kind == formatKindProtoList {
-		return f.messageName
+	if v := f.key.View(); v.WhichFormat() == model_format_pb.Format_ProtoList_case {
+		return v.GetProtoList().GetName()
 	}
 	return ""
 }
 
-// ToBuilder converts the Format to a bonanza.model.format.Format message
-// under construction.
-func (f Format) ToBuilder() *model_format_pb.FormatBuilder {
-	b := &model_format_pb.FormatBuilder{}
-	switch f.kind {
-	case formatKindRaw:
-		b.SetRaw((&wellknown.EmptyBuilder{}).Build())
-	case formatKindProto:
-		b.SetProto(NewType(f.messageName))
-	case formatKindProtoList:
-		b.SetProtoList(NewType(f.messageName))
+// ToBuilt converts the Format to a bonanza.model.format.Format message,
+// so that it can be stored in fields of messages under construction. If
+// the Format is not set, the message is unset as well.
+func (f Format) ToBuilt() protorecord.Built[model_format_pb.FormatView] {
+	if !f.IsSet() {
+		return protorecord.Built[model_format_pb.FormatView]{}
 	}
-	return b
+	return f.key.Built()
 }
 
 // ToPathSegment converts the Format to a pathname component, containing
@@ -145,7 +137,7 @@ func (f Format) ToPathSegment() (string, bool) {
 	if !f.IsSet() {
 		return "", false
 	}
-	return base64.RawURLEncoding.EncodeToString(protorecord.Marshal(f.ToBuilder())), true
+	return base64.RawURLEncoding.EncodeToString(protorecord.Marshal(f.key.Built())), true
 }
 
 // NewFormatFromPathSegment converts a pathname component created by

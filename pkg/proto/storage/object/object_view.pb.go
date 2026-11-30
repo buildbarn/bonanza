@@ -73,6 +73,13 @@ func (v ReferenceFormatView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ReferenceFormatView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v ReferenceFormatView) ToProto() *ReferenceFormat {
@@ -182,6 +189,13 @@ func (v NamespaceView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v NamespaceView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v NamespaceView) ToProto() *Namespace {
@@ -285,6 +299,19 @@ func (v DownloadObjectRequestView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DownloadObjectRequestView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return NamespaceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v DownloadObjectRequestView) ToProto() *DownloadObjectRequest {
@@ -379,6 +406,13 @@ func (v DownloadObjectResponseView) AppendLinkSlots(dst []protorecord.LinkSlot, 
 // including those contained in fields that are unknown to the schema.
 func (v DownloadObjectResponseView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DownloadObjectResponseView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -541,6 +575,21 @@ func (v UploadObjectRequestView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v UploadObjectRequestView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xfc, 0x84, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return NamespaceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 6:
+			return LeaseValidationContextView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v UploadObjectRequestView) ToProto() *UploadObjectRequest {
@@ -657,6 +706,21 @@ func (v UploadObjectResponseView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v UploadObjectResponseView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return UploadObjectResponse_CompleteView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return UploadObjectResponse_IncompleteView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v UploadObjectResponseView) ToProto() *UploadObjectResponse {
@@ -761,6 +825,13 @@ func (v UploadObjectResponse_CompleteView) AppendLinkSlots(dst []protorecord.Lin
 // including those contained in fields that are unknown to the schema.
 func (v UploadObjectResponse_CompleteView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v UploadObjectResponse_CompleteView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -871,6 +942,13 @@ func (v UploadObjectResponse_IncompleteView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v UploadObjectResponse_IncompleteView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v UploadObjectResponse_IncompleteView) ToProto() *UploadObjectResponse_Incomplete {
@@ -976,6 +1054,19 @@ func (v GetWatermarkResponseView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v GetWatermarkResponseView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return WatermarkView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v GetWatermarkResponseView) ToProto() *GetWatermarkResponse {
@@ -1070,6 +1161,21 @@ func (v WatermarkView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) [
 // including those contained in fields that are unknown to the schema.
 func (v WatermarkView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v WatermarkView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return wellknown.TimestampView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return wellknown.TimestampView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -1197,6 +1303,19 @@ func (v LeaseValidationContextView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v LeaseValidationContextView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return WatermarkView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v LeaseValidationContextView) ToProto() *LeaseValidationContext {
@@ -1283,6 +1402,19 @@ func (v IncarnationsHashInputView) AppendLinkSlots(dst []protorecord.LinkSlot, o
 // including those contained in fields that are unknown to the schema.
 func (v IncarnationsHashInputView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v IncarnationsHashInputView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return IncarnationsHashInput_ShardView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -1419,6 +1551,13 @@ func (v IncarnationsHashInput_ShardView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v IncarnationsHashInput_ShardView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0, nil)
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v IncarnationsHashInput_ShardView) ToProto() *IncarnationsHashInput_Shard {
@@ -1528,6 +1667,13 @@ func (v LimitView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pro
 // including those contained in fields that are unknown to the schema.
 func (v LimitView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v LimitView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data

@@ -77,7 +77,7 @@ func (c *client) RunAction(
 	actionMessage := (&model_executewithstorage_pb.ActionBuilder{}).
 		SetNamespace(action.Namespace.ToBuilder().Build()).
 		SetActionReference(model_core.OptionalDecodableLocalReferenceToWeakBuilder(action.Reference).Build()).
-		SetActionFormat(action.Format.ToBuilder().Build())
+		SetActionFormat(action.Format.ToBuilt())
 	for encoder := range action.Encoders.Values() {
 		actionMessage.AddActionEncoders(protorecord.EmbedVerbatim(encoder))
 	}

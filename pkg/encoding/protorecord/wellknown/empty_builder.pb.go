@@ -14,13 +14,13 @@ type EmptyBuilder struct {
 
 var _ protorecord.MessageBuilder = (*EmptyBuilder)(nil)
 
-// ComputeSize returns the size of the marshaled message, and whether
-// it contains any links.
-func (b *EmptyBuilder) ComputeSize() (int, bool) {
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *EmptyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
-	containsLinks := false
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), containsLinks
+	var flags protorecord.PayloadFlags
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.

@@ -25,7 +25,7 @@ type ReferenceSlotsAppender interface {
 // message under construction. For each distinct reference, a callback
 // is invoked to create metadata to associate with it.
 func EmbedView[
-	TView ReferenceSlotsAppender,
+	TView protorecord.Embeddable,
 	TMetadata ReferenceMetadata,
 	TReference object.BasicReference,
 ](
@@ -35,7 +35,7 @@ func EmbedView[
 ) protorecord.Built[TView] {
 	slots := view.Message.AppendLinkSlots(nil, 0)
 	newIndices := map[uint32]*uint32{}
-	return protorecord.NewEmbedded[TView](view.Message.Raw(), slots, func(oldIndex uint32) *uint32 {
+	return protorecord.NewEmbedded(view.Message, slots, func(oldIndex uint32) *uint32 {
 		if newIndex, ok := newIndices[oldIndex]; ok {
 			return newIndex
 		}
@@ -66,7 +66,7 @@ func EmbedViewWithoutReferences[TView protorecord.VerbatimEmbeddable](view TView
 // copied into a message under construction. References contained in
 // the message are captured using the provided ExistingObjectCapturer.
 func Patch[
-	TView ReferenceSlotsAppender,
+	TView protorecord.Embeddable,
 	TMetadata ReferenceMetadata,
 	TReference object.BasicReference,
 ](

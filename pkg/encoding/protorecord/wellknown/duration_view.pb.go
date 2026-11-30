@@ -107,6 +107,13 @@ func (v DurationView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DurationView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // ToProto converts the view to a regular message, copying all data
 // out of the view. If the view is not set, nil is returned.
 func (v DurationView) ToProto() *durationpb.Duration {

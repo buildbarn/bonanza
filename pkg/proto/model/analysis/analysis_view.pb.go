@@ -271,6 +271,13 @@ func (v ActionEncodersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ActionEncodersView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // ActionEncoders_KeyView is a read-only view of message bonanza.model.analysis.ActionEncoders.Key.
 type ActionEncoders_KeyView struct {
 	protorecord.Message
@@ -333,6 +340,13 @@ func (v ActionEncoders_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot, offs
 // including those contained in fields that are unknown to the schema.
 func (v ActionEncoders_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ActionEncoders_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ActionEncoders_ValueView is a read-only view of message bonanza.model.analysis.ActionEncoders.Value.
@@ -406,6 +420,19 @@ func (v ActionEncoders_ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, of
 // including those contained in fields that are unknown to the schema.
 func (v ActionEncoders_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ActionEncoders_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return encoding.BinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ExecuteRequestView is a read-only view of message bonanza.model.analysis.ExecuteRequest.
@@ -508,6 +535,21 @@ func (v ExecuteRequestView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ExecuteRequestView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x18, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return wellknown.DurationView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // AnalysisEncodersView is a read-only view of message bonanza.model.analysis.AnalysisEncoders.
 type AnalysisEncodersView struct {
 	protorecord.Message
@@ -572,6 +614,13 @@ func (v AnalysisEncodersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v AnalysisEncodersView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // AnalysisEncoders_KeyView is a read-only view of message bonanza.model.analysis.AnalysisEncoders.Key.
 type AnalysisEncoders_KeyView struct {
 	protorecord.Message
@@ -634,6 +683,13 @@ func (v AnalysisEncoders_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot, of
 // including those contained in fields that are unknown to the schema.
 func (v AnalysisEncoders_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v AnalysisEncoders_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // AnalysisEncoders_ValueView is a read-only view of message bonanza.model.analysis.AnalysisEncoders.Value.
@@ -709,6 +765,19 @@ func (v AnalysisEncoders_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v AnalysisEncoders_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return encoding.BinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ActionResultView is a read-only view of message bonanza.model.analysis.ActionResult.
 type ActionResultView struct {
 	protorecord.Message
@@ -771,6 +840,13 @@ func (v ActionResultView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int
 // including those contained in fields that are unknown to the schema.
 func (v ActionResultView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ActionResultView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ActionResult_KeyView is a read-only view of message bonanza.model.analysis.ActionResult.Key.
@@ -844,6 +920,19 @@ func (v ActionResult_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot, offset
 // including those contained in fields that are unknown to the schema.
 func (v ActionResult_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ActionResult_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ExecuteRequestView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ActionResult_ValueView is a read-only view of message bonanza.model.analysis.ActionResult.Value.
@@ -936,6 +1025,19 @@ func (v ActionResult_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ActionResult_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // BuildSpecificationView is a read-only view of message bonanza.model.analysis.BuildSpecification.
 type BuildSpecificationView struct {
 	protorecord.Message
@@ -1000,6 +1102,13 @@ func (v BuildSpecificationView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BuildSpecificationView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // BuildSpecification_KeyView is a read-only view of message bonanza.model.analysis.BuildSpecification.Key.
 type BuildSpecification_KeyView struct {
 	protorecord.Message
@@ -1062,6 +1171,13 @@ func (v BuildSpecification_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot, 
 // including those contained in fields that are unknown to the schema.
 func (v BuildSpecification_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BuildSpecification_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // BuildSpecification_ValueView is a read-only view of message bonanza.model.analysis.BuildSpecification.Value.
@@ -1344,6 +1460,31 @@ func (v BuildSpecification_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BuildSpecification_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xfdfec, 0x610e4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return BuildSpecification_Value_ModuleView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 4:
+			return filesystem.DirectoryCreationParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 5:
+			return filesystem.FileCreationParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 6:
+			return BuildSpecification_Value_UseLockfileView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 11:
+			return encoding.BinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 16:
+			return encoding.BinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 17:
+			return encoding.BinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // BuildSpecification_Value_ModuleView is a read-only view of message bonanza.model.analysis.BuildSpecification.Value.Module.
 type BuildSpecification_Value_ModuleView struct {
 	protorecord.Message
@@ -1433,6 +1574,19 @@ func (v BuildSpecification_Value_ModuleView) AppendLinkSlots(dst []protorecord.L
 // including those contained in fields that are unknown to the schema.
 func (v BuildSpecification_Value_ModuleView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BuildSpecification_Value_ModuleView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return filesystem.DirectoryReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // BuildSpecification_Value_UseLockfileView is a read-only view of message bonanza.model.analysis.BuildSpecification.Value.UseLockfile.
@@ -1525,6 +1679,19 @@ func (v BuildSpecification_Value_UseLockfileView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BuildSpecification_Value_UseLockfileView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return wellknown.DurationView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // BuiltinsModuleNamesView is a read-only view of message bonanza.model.analysis.BuiltinsModuleNames.
 type BuiltinsModuleNamesView struct {
 	protorecord.Message
@@ -1589,6 +1756,13 @@ func (v BuiltinsModuleNamesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BuiltinsModuleNamesView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // BuiltinsModuleNames_KeyView is a read-only view of message bonanza.model.analysis.BuiltinsModuleNames.Key.
 type BuiltinsModuleNames_KeyView struct {
 	protorecord.Message
@@ -1651,6 +1825,13 @@ func (v BuiltinsModuleNames_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot,
 // including those contained in fields that are unknown to the schema.
 func (v BuiltinsModuleNames_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BuiltinsModuleNames_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // BuiltinsModuleNames_ValueView is a read-only view of message bonanza.model.analysis.BuiltinsModuleNames.Value.
@@ -1729,6 +1910,13 @@ func (v BuiltinsModuleNames_ValueView) AppendLinkSlots(dst []protorecord.LinkSlo
 // including those contained in fields that are unknown to the schema.
 func (v BuiltinsModuleNames_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BuiltinsModuleNames_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
 }
 
 // OutputSelectionView is a read-only view of message bonanza.model.analysis.OutputSelection.
@@ -1826,6 +2014,13 @@ func (v OutputSelectionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v OutputSelectionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // BuildResultView is a read-only view of message bonanza.model.analysis.BuildResult.
 type BuildResultView struct {
 	protorecord.Message
@@ -1888,6 +2083,13 @@ func (v BuildResultView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int)
 // including those contained in fields that are unknown to the schema.
 func (v BuildResultView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BuildResultView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // BuildResult_KeyView is a read-only view of message bonanza.model.analysis.BuildResult.Key.
@@ -2027,6 +2229,23 @@ func (v BuildResult_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BuildResult_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xfc, 0x64, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return BuildResult_Key_ConfigurationView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 4:
+			return BuildResult_Key_AspectParameterView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 5:
+			return OutputSelectionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // BuildResult_Key_BuildSettingOverrideView is a read-only view of message bonanza.model.analysis.BuildResult.Key.BuildSettingOverride.
 type BuildResult_Key_BuildSettingOverrideView struct {
 	protorecord.Message
@@ -2127,6 +2346,13 @@ func (v BuildResult_Key_BuildSettingOverrideView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BuildResult_Key_BuildSettingOverrideView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // BuildResult_Key_ConfigurationView is a read-only view of message bonanza.model.analysis.BuildResult.Key.Configuration.
 type BuildResult_Key_ConfigurationView struct {
 	protorecord.Message
@@ -2198,6 +2424,19 @@ func (v BuildResult_Key_ConfigurationView) AppendLinkSlots(dst []protorecord.Lin
 // including those contained in fields that are unknown to the schema.
 func (v BuildResult_Key_ConfigurationView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BuildResult_Key_ConfigurationView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return BuildResult_Key_BuildSettingOverrideView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // BuildResult_Key_AspectParameterView is a read-only view of message bonanza.model.analysis.BuildResult.Key.AspectParameter.
@@ -2300,6 +2539,13 @@ func (v BuildResult_Key_AspectParameterView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BuildResult_Key_AspectParameterView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // BuildResult_ValueView is a read-only view of message bonanza.model.analysis.BuildResult.Value.
 type BuildResult_ValueView struct {
 	protorecord.Message
@@ -2364,6 +2610,13 @@ func (v BuildResult_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BuildResult_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // CanonicalRepoNameView is a read-only view of message bonanza.model.analysis.CanonicalRepoName.
 type CanonicalRepoNameView struct {
 	protorecord.Message
@@ -2426,6 +2679,13 @@ func (v CanonicalRepoNameView) AppendLinkSlots(dst []protorecord.LinkSlot, offse
 // including those contained in fields that are unknown to the schema.
 func (v CanonicalRepoNameView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v CanonicalRepoNameView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // CanonicalRepoName_KeyView is a read-only view of message bonanza.model.analysis.CanonicalRepoName.Key.
@@ -2528,6 +2788,13 @@ func (v CanonicalRepoName_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v CanonicalRepoName_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // CanonicalRepoName_ValueView is a read-only view of message bonanza.model.analysis.CanonicalRepoName.Value.
 type CanonicalRepoName_ValueView struct {
 	protorecord.Message
@@ -2610,6 +2877,13 @@ func (v CanonicalRepoName_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v CanonicalRepoName_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // CompatibleExecutionPlatformsView is a read-only view of message bonanza.model.analysis.CompatibleExecutionPlatforms.
 type CompatibleExecutionPlatformsView struct {
 	protorecord.Message
@@ -2672,6 +2946,13 @@ func (v CompatibleExecutionPlatformsView) AppendLinkSlots(dst []protorecord.Link
 // including those contained in fields that are unknown to the schema.
 func (v CompatibleExecutionPlatformsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v CompatibleExecutionPlatformsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // CompatibleExecutionPlatforms_KeyView is a read-only view of message bonanza.model.analysis.CompatibleExecutionPlatforms.Key.
@@ -2747,6 +3028,19 @@ func (v CompatibleExecutionPlatforms_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v CompatibleExecutionPlatforms_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ConstraintView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // CompatibleExecutionPlatforms_ValueView is a read-only view of message bonanza.model.analysis.CompatibleExecutionPlatforms.Value.
 type CompatibleExecutionPlatforms_ValueView struct {
 	protorecord.Message
@@ -2820,6 +3114,19 @@ func (v CompatibleExecutionPlatforms_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v CompatibleExecutionPlatforms_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ExecutionPlatformView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // CompatibleToolchainsForTypeView is a read-only view of message bonanza.model.analysis.CompatibleToolchainsForType.
 type CompatibleToolchainsForTypeView struct {
 	protorecord.Message
@@ -2882,6 +3189,13 @@ func (v CompatibleToolchainsForTypeView) AppendLinkSlots(dst []protorecord.LinkS
 // including those contained in fields that are unknown to the schema.
 func (v CompatibleToolchainsForTypeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v CompatibleToolchainsForTypeView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // CompatibleToolchainsForType_KeyView is a read-only view of message bonanza.model.analysis.CompatibleToolchainsForType.Key.
@@ -2975,6 +3289,19 @@ func (v CompatibleToolchainsForType_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v CompatibleToolchainsForType_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // CompatibleToolchainsForType_ValueView is a read-only view of message bonanza.model.analysis.CompatibleToolchainsForType.Value.
 type CompatibleToolchainsForType_ValueView struct {
 	protorecord.Message
@@ -3048,6 +3375,19 @@ func (v CompatibleToolchainsForType_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v CompatibleToolchainsForType_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x8, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return RegisteredToolchainView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // CompiledBzlFileView is a read-only view of message bonanza.model.analysis.CompiledBzlFile.
 type CompiledBzlFileView struct {
 	protorecord.Message
@@ -3110,6 +3450,13 @@ func (v CompiledBzlFileView) AppendLinkSlots(dst []protorecord.LinkSlot, offset 
 // including those contained in fields that are unknown to the schema.
 func (v CompiledBzlFileView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v CompiledBzlFileView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // CompiledBzlFile_KeyView is a read-only view of message bonanza.model.analysis.CompiledBzlFile.Key.
@@ -3208,6 +3555,13 @@ func (v CompiledBzlFile_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v CompiledBzlFile_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // CompiledBzlFile_ValueView is a read-only view of message bonanza.model.analysis.CompiledBzlFile.Value.
 type CompiledBzlFile_ValueView struct {
 	protorecord.Message
@@ -3281,6 +3635,19 @@ func (v CompiledBzlFile_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v CompiledBzlFile_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.CompiledProgramView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // CompiledBzlFileGlobalView is a read-only view of message bonanza.model.analysis.CompiledBzlFileGlobal.
 type CompiledBzlFileGlobalView struct {
 	protorecord.Message
@@ -3343,6 +3710,13 @@ func (v CompiledBzlFileGlobalView) AppendLinkSlots(dst []protorecord.LinkSlot, o
 // including those contained in fields that are unknown to the schema.
 func (v CompiledBzlFileGlobalView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v CompiledBzlFileGlobalView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // CompiledBzlFileGlobal_KeyView is a read-only view of message bonanza.model.analysis.CompiledBzlFileGlobal.Key.
@@ -3427,6 +3801,13 @@ func (v CompiledBzlFileGlobal_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v CompiledBzlFileGlobal_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // CompiledBzlFileGlobal_ValueView is a read-only view of message bonanza.model.analysis.CompiledBzlFileGlobal.Value.
 type CompiledBzlFileGlobal_ValueView struct {
 	protorecord.Message
@@ -3498,6 +3879,19 @@ func (v CompiledBzlFileGlobal_ValueView) AppendLinkSlots(dst []protorecord.LinkS
 // including those contained in fields that are unknown to the schema.
 func (v CompiledBzlFileGlobal_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v CompiledBzlFileGlobal_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.ValueView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ArgsView is a read-only view of message bonanza.model.analysis.Args.
@@ -3611,6 +4005,21 @@ func (v ArgsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ArgsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return Args_LeafView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return Args_ParentView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // Args_ParentView is a read-only view of message bonanza.model.analysis.Args.Parent.
 type Args_ParentView struct {
 	protorecord.Message
@@ -3682,6 +4091,19 @@ func (v Args_ParentView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int)
 // including those contained in fields that are unknown to the schema.
 func (v Args_ParentView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Args_ParentView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // Args_LeafView is a read-only view of message bonanza.model.analysis.Args.Leaf.
@@ -3764,6 +4186,21 @@ func (v Args_LeafView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) [
 // including those contained in fields that are unknown to the schema.
 func (v Args_LeafView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Args_LeafView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return Args_Leaf_AddView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return Args_Leaf_UseParamFileView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // Args_Leaf_AddView is a read-only view of message bonanza.model.analysis.Args.Leaf.Add.
@@ -3877,6 +4314,21 @@ func (v Args_Leaf_AddView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Args_Leaf_AddView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return Args_Leaf_Add_LeafView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return Args_Leaf_Add_ParentView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // Args_Leaf_Add_ParentView is a read-only view of message bonanza.model.analysis.Args.Leaf.Add.Parent.
 type Args_Leaf_Add_ParentView struct {
 	protorecord.Message
@@ -3948,6 +4400,19 @@ func (v Args_Leaf_Add_ParentView) AppendLinkSlots(dst []protorecord.LinkSlot, of
 // including those contained in fields that are unknown to the schema.
 func (v Args_Leaf_Add_ParentView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Args_Leaf_Add_ParentView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // Args_Leaf_Add_LeafView is a read-only view of message bonanza.model.analysis.Args.Leaf.Add.Leaf.
@@ -4168,6 +4633,25 @@ func (v Args_Leaf_Add_LeafView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Args_Leaf_Add_LeafView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x7fc, 0x628, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return starlark.ValueView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 4:
+			return starlark.FunctionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 8:
+			return Args_Leaf_Add_Leaf_SeparateView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 9:
+			return Args_Leaf_Add_Leaf_JoinedView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // Args_Leaf_Add_Leaf_SeparateView is a read-only view of message bonanza.model.analysis.Args.Leaf.Add.Leaf.Separate.
 type Args_Leaf_Add_Leaf_SeparateView struct {
 	protorecord.Message
@@ -4272,6 +4756,13 @@ func (v Args_Leaf_Add_Leaf_SeparateView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Args_Leaf_Add_Leaf_SeparateView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // Args_Leaf_Add_Leaf_JoinedView is a read-only view of message bonanza.model.analysis.Args.Leaf.Add.Leaf.Joined.
 type Args_Leaf_Add_Leaf_JoinedView struct {
 	protorecord.Message
@@ -4370,6 +4861,13 @@ func (v Args_Leaf_Add_Leaf_JoinedView) AppendLinkSlots(dst []protorecord.LinkSlo
 // including those contained in fields that are unknown to the schema.
 func (v Args_Leaf_Add_Leaf_JoinedView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Args_Leaf_Add_Leaf_JoinedView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
 }
 
 // Args_Leaf_UseParamFileView is a read-only view of message bonanza.model.analysis.Args.Leaf.UseParamFile.
@@ -4488,6 +4986,13 @@ func (v Args_Leaf_UseParamFileView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Args_Leaf_UseParamFileView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0, nil)
+}
+
 // FilesToRunProviderView is a read-only view of message bonanza.model.analysis.FilesToRunProvider.
 type FilesToRunProviderView struct {
 	protorecord.Message
@@ -4599,6 +5104,21 @@ func (v FilesToRunProviderView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FilesToRunProviderView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return FilesToRunProvider_LeafView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return FilesToRunProvider_ParentView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // FilesToRunProvider_ParentView is a read-only view of message bonanza.model.analysis.FilesToRunProvider.Parent.
 type FilesToRunProvider_ParentView struct {
 	protorecord.Message
@@ -4670,6 +5190,19 @@ func (v FilesToRunProvider_ParentView) AppendLinkSlots(dst []protorecord.LinkSlo
 // including those contained in fields that are unknown to the schema.
 func (v FilesToRunProvider_ParentView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FilesToRunProvider_ParentView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // FilesToRunProvider_LeafView is a read-only view of message bonanza.model.analysis.FilesToRunProvider.Leaf.
@@ -4770,6 +5303,25 @@ func (v FilesToRunProvider_LeafView) AppendLinkSlots(dst []protorecord.LinkSlot,
 // including those contained in fields that are unknown to the schema.
 func (v FilesToRunProvider_LeafView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FilesToRunProvider_LeafView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x3c, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.FileView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return starlark.List_ElementView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return starlark.List_ElementView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 4:
+			return starlark.List_ElementView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // TargetActionDefinitionView is a read-only view of message bonanza.model.analysis.TargetActionDefinition.
@@ -4925,6 +5477,29 @@ func (v TargetActionDefinitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetActionDefinitionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3fc, 0x1ec, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.List_ElementView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return FilesToRunProviderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 4:
+			return ArgsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 5:
+			return command.PathPatternView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 6:
+			return filesystem.DirectoryEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 7:
+			return command.EnvironmentVariableList_ElementView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetOutputDefinitionView is a read-only view of message bonanza.model.analysis.TargetOutputDefinition.
 type TargetOutputDefinitionView struct {
 	protorecord.Message
@@ -5078,6 +5653,25 @@ func (v TargetOutputDefinitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetOutputDefinitionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xf8, 0xf0, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 3:
+			return TargetOutputDefinition_ExpandTemplateView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 4:
+			return TargetOutputDefinition_StaticPackageDirectoryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 5:
+			return TargetOutputDefinition_SymlinkView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 6:
+			return TargetOutputDefinition_WriteView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetOutputDefinition_StaticPackageDirectoryView is a read-only view of message bonanza.model.analysis.TargetOutputDefinition.StaticPackageDirectory.
 type TargetOutputDefinition_StaticPackageDirectoryView struct {
 	protorecord.Message
@@ -5149,6 +5743,19 @@ func (v TargetOutputDefinition_StaticPackageDirectoryView) AppendLinkSlots(dst [
 // including those contained in fields that are unknown to the schema.
 func (v TargetOutputDefinition_StaticPackageDirectoryView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetOutputDefinition_StaticPackageDirectoryView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return filesystem.DirectoryEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // TargetOutputDefinition_ExpandTemplateView is a read-only view of message bonanza.model.analysis.TargetOutputDefinition.ExpandTemplate.
@@ -5248,6 +5855,21 @@ func (v TargetOutputDefinition_ExpandTemplateView) AppendLinkSlots(dst []protore
 // including those contained in fields that are unknown to the schema.
 func (v TargetOutputDefinition_ExpandTemplateView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetOutputDefinition_ExpandTemplateView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x14, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.FileView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return TargetOutputDefinition_ExpandTemplate_SubstitutionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // TargetOutputDefinition_ExpandTemplate_SubstitutionView is a read-only view of message bonanza.model.analysis.TargetOutputDefinition.ExpandTemplate.Substitution.
@@ -5350,6 +5972,13 @@ func (v TargetOutputDefinition_ExpandTemplate_SubstitutionView) ContainsLinks() 
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetOutputDefinition_ExpandTemplate_SubstitutionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // TargetOutputDefinition_SymlinkView is a read-only view of message bonanza.model.analysis.TargetOutputDefinition.Symlink.
 type TargetOutputDefinition_SymlinkView struct {
 	protorecord.Message
@@ -5438,6 +6067,19 @@ func (v TargetOutputDefinition_SymlinkView) AppendLinkSlots(dst []protorecord.Li
 // including those contained in fields that are unknown to the schema.
 func (v TargetOutputDefinition_SymlinkView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetOutputDefinition_SymlinkView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.FileView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // TargetOutputDefinition_WriteView is a read-only view of message bonanza.model.analysis.TargetOutputDefinition.Write.
@@ -5530,6 +6172,19 @@ func (v TargetOutputDefinition_WriteView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetOutputDefinition_WriteView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return Args_LeafView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // LabelAttrAspectsView is a read-only view of message bonanza.model.analysis.LabelAttrAspects.
 type LabelAttrAspectsView struct {
 	protorecord.Message
@@ -5592,6 +6247,13 @@ func (v LabelAttrAspectsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset
 // including those contained in fields that are unknown to the schema.
 func (v LabelAttrAspectsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v LabelAttrAspectsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // LabelAttrAspects_KeyView is a read-only view of message bonanza.model.analysis.LabelAttrAspects.Key.
@@ -5672,6 +6334,13 @@ func (v LabelAttrAspects_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v LabelAttrAspects_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // LabelAttrAspects_ValueView is a read-only view of message bonanza.model.analysis.LabelAttrAspects.Value.
 type LabelAttrAspects_ValueView struct {
 	protorecord.Message
@@ -5743,6 +6412,19 @@ func (v LabelAttrAspects_ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, 
 // including those contained in fields that are unknown to the schema.
 func (v LabelAttrAspects_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v LabelAttrAspects_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return LabelAttrAspects_Value_AspectView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // LabelAttrAspects_Value_AspectView is a read-only view of message bonanza.model.analysis.LabelAttrAspects.Value.Aspect.
@@ -5836,6 +6518,19 @@ func (v LabelAttrAspects_Value_AspectView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v LabelAttrAspects_Value_AspectView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return starlark.NamedAttrView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // AspectChainView is a read-only view of message bonanza.model.analysis.AspectChain.
 type AspectChainView struct {
 	protorecord.Message
@@ -5898,6 +6593,13 @@ func (v AspectChainView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int)
 // including those contained in fields that are unknown to the schema.
 func (v AspectChainView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v AspectChainView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // AspectChain_KeyView is a read-only view of message bonanza.model.analysis.AspectChain.Key.
@@ -5976,6 +6678,13 @@ func (v AspectChain_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot, offset 
 // including those contained in fields that are unknown to the schema.
 func (v AspectChain_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v AspectChain_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
 }
 
 // AspectChain_ValueView is a read-only view of message bonanza.model.analysis.AspectChain.Value.
@@ -6075,6 +6784,21 @@ func (v AspectChain_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v AspectChain_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x18, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return AspectChain_Value_PropagatingAspectsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return AspectChain_Value_PropagatingAspectsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // AspectChain_Value_PropagatingAspectsView is a read-only view of message bonanza.model.analysis.AspectChain.Value.PropagatingAspects.
 type AspectChain_Value_PropagatingAspectsView struct {
 	protorecord.Message
@@ -6161,6 +6885,19 @@ func (v AspectChain_Value_PropagatingAspectsView) AppendLinkSlots(dst []protorec
 // including those contained in fields that are unknown to the schema.
 func (v AspectChain_Value_PropagatingAspectsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v AspectChain_Value_PropagatingAspectsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return AspectChain_Value_PropagatingAspects_EdgeView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // AspectChain_Value_PropagatingAspects_EdgeView is a read-only view of message bonanza.model.analysis.AspectChain.Value.PropagatingAspects.Edge.
@@ -6260,6 +6997,13 @@ func (v AspectChain_Value_PropagatingAspects_EdgeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v AspectChain_Value_PropagatingAspects_EdgeView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // GeneratingRuleAspectsView is a read-only view of message bonanza.model.analysis.GeneratingRuleAspects.
 type GeneratingRuleAspectsView struct {
 	protorecord.Message
@@ -6322,6 +7066,13 @@ func (v GeneratingRuleAspectsView) AppendLinkSlots(dst []protorecord.LinkSlot, o
 // including those contained in fields that are unknown to the schema.
 func (v GeneratingRuleAspectsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v GeneratingRuleAspectsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // GeneratingRuleAspects_KeyView is a read-only view of message bonanza.model.analysis.GeneratingRuleAspects.Key.
@@ -6400,6 +7151,13 @@ func (v GeneratingRuleAspects_KeyView) AppendLinkSlots(dst []protorecord.LinkSlo
 // including those contained in fields that are unknown to the schema.
 func (v GeneratingRuleAspects_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v GeneratingRuleAspects_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
 }
 
 // GeneratingRuleAspects_ValueView is a read-only view of message bonanza.model.analysis.GeneratingRuleAspects.Value.
@@ -6481,6 +7239,13 @@ func (v GeneratingRuleAspects_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v GeneratingRuleAspects_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ConfiguredTargetView is a read-only view of message bonanza.model.analysis.ConfiguredTarget.
 type ConfiguredTargetView struct {
 	protorecord.Message
@@ -6543,6 +7308,13 @@ func (v ConfiguredTargetView) AppendLinkSlots(dst []protorecord.LinkSlot, offset
 // including those contained in fields that are unknown to the schema.
 func (v ConfiguredTargetView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredTargetView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ConfiguredTarget_KeyView is a read-only view of message bonanza.model.analysis.ConfiguredTarget.Key.
@@ -6634,6 +7406,19 @@ func (v ConfiguredTarget_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot, of
 // including those contained in fields that are unknown to the schema.
 func (v ConfiguredTarget_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredTarget_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return starlark.TargetVariantView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ConfiguredTarget_ValueView is a read-only view of message bonanza.model.analysis.ConfiguredTarget.Value.
@@ -6742,6 +7527,23 @@ func (v ConfiguredTarget_ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, 
 // including those contained in fields that are unknown to the schema.
 func (v ConfiguredTarget_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredTarget_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x1c, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.StructView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return ConfiguredTarget_Value_OutputView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return ConfiguredTarget_Value_ActionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ConfiguredTarget_Value_OutputView is a read-only view of message bonanza.model.analysis.ConfiguredTarget.Value.Output.
@@ -6855,6 +7657,21 @@ func (v ConfiguredTarget_Value_OutputView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredTarget_Value_OutputView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ConfiguredTarget_Value_Output_LeafView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return ConfiguredTarget_Value_Output_ParentView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ConfiguredTarget_Value_Output_ParentView is a read-only view of message bonanza.model.analysis.ConfiguredTarget.Value.Output.Parent.
 type ConfiguredTarget_Value_Output_ParentView struct {
 	protorecord.Message
@@ -6946,6 +7763,19 @@ func (v ConfiguredTarget_Value_Output_ParentView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredTarget_Value_Output_ParentView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ConfiguredTarget_Value_Output_LeafView is a read-only view of message bonanza.model.analysis.ConfiguredTarget.Value.Output.Leaf.
 type ConfiguredTarget_Value_Output_LeafView struct {
 	protorecord.Message
@@ -7035,6 +7865,19 @@ func (v ConfiguredTarget_Value_Output_LeafView) AppendLinkSlots(dst []protorecor
 // including those contained in fields that are unknown to the schema.
 func (v ConfiguredTarget_Value_Output_LeafView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredTarget_Value_Output_LeafView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return TargetOutputDefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ConfiguredTarget_Value_ActionView is a read-only view of message bonanza.model.analysis.ConfiguredTarget.Value.Action.
@@ -7148,6 +7991,21 @@ func (v ConfiguredTarget_Value_ActionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredTarget_Value_ActionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ConfiguredTarget_Value_Action_LeafView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return ConfiguredTarget_Value_Action_ParentView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ConfiguredTarget_Value_Action_ParentView is a read-only view of message bonanza.model.analysis.ConfiguredTarget.Value.Action.Parent.
 type ConfiguredTarget_Value_Action_ParentView struct {
 	protorecord.Message
@@ -7237,6 +8095,19 @@ func (v ConfiguredTarget_Value_Action_ParentView) AppendLinkSlots(dst []protorec
 // including those contained in fields that are unknown to the schema.
 func (v ConfiguredTarget_Value_Action_ParentView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredTarget_Value_Action_ParentView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ConfiguredTarget_Value_Action_LeafView is a read-only view of message bonanza.model.analysis.ConfiguredTarget.Value.Action.Leaf.
@@ -7330,6 +8201,19 @@ func (v ConfiguredTarget_Value_Action_LeafView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredTarget_Value_Action_LeafView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return TargetActionDefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ConfiguredLabelAttrView is a read-only view of message bonanza.model.analysis.ConfiguredLabelAttr.
 type ConfiguredLabelAttrView struct {
 	protorecord.Message
@@ -7418,6 +8302,19 @@ func (v ConfiguredLabelAttrView) AppendLinkSlots(dst []protorecord.LinkSlot, off
 // including those contained in fields that are unknown to the schema.
 func (v ConfiguredLabelAttrView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredLabelAttrView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ConfiguredLabelAttr_EntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ConfiguredLabelAttr_EntryView is a read-only view of message bonanza.model.analysis.ConfiguredLabelAttr.Entry.
@@ -7523,6 +8420,19 @@ func (v ConfiguredLabelAttr_EntryView) AppendLinkSlots(dst []protorecord.LinkSlo
 // including those contained in fields that are unknown to the schema.
 func (v ConfiguredLabelAttr_EntryView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredLabelAttr_EntryView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ConfiguredExecGroupView is a read-only view of message bonanza.model.analysis.ConfiguredExecGroup.
@@ -7639,6 +8549,13 @@ func (v ConfiguredExecGroupView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredExecGroupView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0, nil)
+}
+
 // ConfiguredSubruleView is a read-only view of message bonanza.model.analysis.ConfiguredSubrule.
 type ConfiguredSubruleView struct {
 	protorecord.Message
@@ -7728,6 +8645,19 @@ func (v ConfiguredSubruleView) AppendLinkSlots(dst []protorecord.LinkSlot, offse
 // including those contained in fields that are unknown to the schema.
 func (v ConfiguredSubruleView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredSubruleView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return ConfiguredLabelAttrView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // IndexedConfiguredLabelAttrView is a read-only view of message bonanza.model.analysis.IndexedConfiguredLabelAttr.
@@ -7820,6 +8750,19 @@ func (v IndexedConfiguredLabelAttrView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v IndexedConfiguredLabelAttrView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return ConfiguredLabelAttrView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ConfiguredRuleView is a read-only view of message bonanza.model.analysis.ConfiguredRule.
 type ConfiguredRuleView struct {
 	protorecord.Message
@@ -7882,6 +8825,13 @@ func (v ConfiguredRuleView) AppendLinkSlots(dst []protorecord.LinkSlot, offset i
 // including those contained in fields that are unknown to the schema.
 func (v ConfiguredRuleView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredRuleView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ConfiguredRule_KeyView is a read-only view of message bonanza.model.analysis.ConfiguredRule.Key.
@@ -7975,6 +8925,19 @@ func (v ConfiguredRule_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredRule_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ConfiguredRule_ValueView is a read-only view of message bonanza.model.analysis.ConfiguredRule.Value.
 type ConfiguredRule_ValueView struct {
 	protorecord.Message
@@ -8066,6 +9029,23 @@ func (v ConfiguredRule_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredRule_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ConfiguredExecGroupView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return ConfiguredSubruleView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return IndexedConfiguredLabelAttrView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ConfiguredRuleUsageView is a read-only view of message bonanza.model.analysis.ConfiguredRuleUsage.
 type ConfiguredRuleUsageView struct {
 	protorecord.Message
@@ -8128,6 +9108,13 @@ func (v ConfiguredRuleUsageView) AppendLinkSlots(dst []protorecord.LinkSlot, off
 // including those contained in fields that are unknown to the schema.
 func (v ConfiguredRuleUsageView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredRuleUsageView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ConfiguredRuleUsage_KeyView is a read-only view of message bonanza.model.analysis.ConfiguredRuleUsage.Key.
@@ -8236,6 +9223,19 @@ func (v ConfiguredRuleUsage_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredRuleUsage_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ConfiguredRuleUsage_ValueView is a read-only view of message bonanza.model.analysis.ConfiguredRuleUsage.Value.
 type ConfiguredRuleUsage_ValueView struct {
 	protorecord.Message
@@ -8309,6 +9309,19 @@ func (v ConfiguredRuleUsage_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredRuleUsage_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return IndexedConfiguredLabelAttrView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ConfiguredAspectView is a read-only view of message bonanza.model.analysis.ConfiguredAspect.
 type ConfiguredAspectView struct {
 	protorecord.Message
@@ -8371,6 +9384,13 @@ func (v ConfiguredAspectView) AppendLinkSlots(dst []protorecord.LinkSlot, offset
 // including those contained in fields that are unknown to the schema.
 func (v ConfiguredAspectView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredAspectView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ConfiguredAspect_KeyView is a read-only view of message bonanza.model.analysis.ConfiguredAspect.Key.
@@ -8464,6 +9484,19 @@ func (v ConfiguredAspect_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredAspect_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ConfiguredAspect_ValueView is a read-only view of message bonanza.model.analysis.ConfiguredAspect.Value.
 type ConfiguredAspect_ValueView struct {
 	protorecord.Message
@@ -8555,6 +9588,23 @@ func (v ConfiguredAspect_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConfiguredAspect_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ConfiguredExecGroupView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return ConfiguredSubruleView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return IndexedConfiguredLabelAttrView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // RuleUsageIncomingEdgeTransitionView is a read-only view of message bonanza.model.analysis.RuleUsageIncomingEdgeTransition.
 type RuleUsageIncomingEdgeTransitionView struct {
 	protorecord.Message
@@ -8617,6 +9667,13 @@ func (v RuleUsageIncomingEdgeTransitionView) AppendLinkSlots(dst []protorecord.L
 // including those contained in fields that are unknown to the schema.
 func (v RuleUsageIncomingEdgeTransitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RuleUsageIncomingEdgeTransitionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // RuleUsageIncomingEdgeTransition_KeyView is a read-only view of message bonanza.model.analysis.RuleUsageIncomingEdgeTransition.Key.
@@ -8723,6 +9780,19 @@ func (v RuleUsageIncomingEdgeTransition_KeyView) AppendLinkSlots(dst []protoreco
 // including those contained in fields that are unknown to the schema.
 func (v RuleUsageIncomingEdgeTransition_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RuleUsageIncomingEdgeTransition_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // RuleUsageIncomingEdgeTransition_ValueView is a read-only view of message bonanza.model.analysis.RuleUsageIncomingEdgeTransition.Value.
@@ -8836,6 +9906,21 @@ func (v RuleUsageIncomingEdgeTransition_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RuleUsageIncomingEdgeTransition_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return wellknown.EmptyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetIncomingEdgeTransitionView is a read-only view of message bonanza.model.analysis.TargetIncomingEdgeTransition.
 type TargetIncomingEdgeTransitionView struct {
 	protorecord.Message
@@ -8898,6 +9983,13 @@ func (v TargetIncomingEdgeTransitionView) AppendLinkSlots(dst []protorecord.Link
 // including those contained in fields that are unknown to the schema.
 func (v TargetIncomingEdgeTransitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetIncomingEdgeTransitionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // TargetIncomingEdgeTransition_KeyView is a read-only view of message bonanza.model.analysis.TargetIncomingEdgeTransition.Key.
@@ -8991,6 +10083,19 @@ func (v TargetIncomingEdgeTransition_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetIncomingEdgeTransition_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetIncomingEdgeTransition_ValueView is a read-only view of message bonanza.model.analysis.TargetIncomingEdgeTransition.Value.
 type TargetIncomingEdgeTransition_ValueView struct {
 	protorecord.Message
@@ -9064,6 +10169,19 @@ func (v TargetIncomingEdgeTransition_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetIncomingEdgeTransition_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetOutputView is a read-only view of message bonanza.model.analysis.TargetOutput.
 type TargetOutputView struct {
 	protorecord.Message
@@ -9126,6 +10244,13 @@ func (v TargetOutputView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int
 // including those contained in fields that are unknown to the schema.
 func (v TargetOutputView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetOutputView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // TargetOutput_KeyView is a read-only view of message bonanza.model.analysis.TargetOutput.Key.
@@ -9237,6 +10362,19 @@ func (v TargetOutput_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetOutput_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return starlark.TargetVariantView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetOutput_ValueView is a read-only view of message bonanza.model.analysis.TargetOutput.Value.
 type TargetOutput_ValueView struct {
 	protorecord.Message
@@ -9310,6 +10448,19 @@ func (v TargetOutput_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetOutput_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return TargetOutputDefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // DirectoryAccessParametersView is a read-only view of message bonanza.model.analysis.DirectoryAccessParameters.
 type DirectoryAccessParametersView struct {
 	protorecord.Message
@@ -9374,6 +10525,13 @@ func (v DirectoryAccessParametersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DirectoryAccessParametersView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // DirectoryAccessParameters_KeyView is a read-only view of message bonanza.model.analysis.DirectoryAccessParameters.Key.
 type DirectoryAccessParameters_KeyView struct {
 	protorecord.Message
@@ -9436,6 +10594,13 @@ func (v DirectoryAccessParameters_KeyView) AppendLinkSlots(dst []protorecord.Lin
 // including those contained in fields that are unknown to the schema.
 func (v DirectoryAccessParameters_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DirectoryAccessParameters_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // DirectoryAccessParameters_ValueView is a read-only view of message bonanza.model.analysis.DirectoryAccessParameters.Value.
@@ -9511,6 +10676,19 @@ func (v DirectoryAccessParameters_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DirectoryAccessParameters_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return filesystem.DirectoryAccessParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // DirectoryCreationParametersView is a read-only view of message bonanza.model.analysis.DirectoryCreationParameters.
 type DirectoryCreationParametersView struct {
 	protorecord.Message
@@ -9575,6 +10753,13 @@ func (v DirectoryCreationParametersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DirectoryCreationParametersView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // DirectoryCreationParameters_KeyView is a read-only view of message bonanza.model.analysis.DirectoryCreationParameters.Key.
 type DirectoryCreationParameters_KeyView struct {
 	protorecord.Message
@@ -9637,6 +10822,13 @@ func (v DirectoryCreationParameters_KeyView) AppendLinkSlots(dst []protorecord.L
 // including those contained in fields that are unknown to the schema.
 func (v DirectoryCreationParameters_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DirectoryCreationParameters_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // DirectoryCreationParameters_ValueView is a read-only view of message bonanza.model.analysis.DirectoryCreationParameters.Value.
@@ -9712,6 +10904,19 @@ func (v DirectoryCreationParameters_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v DirectoryCreationParameters_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return filesystem.DirectoryCreationParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // EmptyDefaultInfoView is a read-only view of message bonanza.model.analysis.EmptyDefaultInfo.
 type EmptyDefaultInfoView struct {
 	protorecord.Message
@@ -9776,6 +10981,13 @@ func (v EmptyDefaultInfoView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v EmptyDefaultInfoView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // EmptyDefaultInfo_KeyView is a read-only view of message bonanza.model.analysis.EmptyDefaultInfo.Key.
 type EmptyDefaultInfo_KeyView struct {
 	protorecord.Message
@@ -9838,6 +11050,13 @@ func (v EmptyDefaultInfo_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot, of
 // including those contained in fields that are unknown to the schema.
 func (v EmptyDefaultInfo_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v EmptyDefaultInfo_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // EmptyDefaultInfo_ValueView is a read-only view of message bonanza.model.analysis.EmptyDefaultInfo.Value.
@@ -9913,6 +11132,19 @@ func (v EmptyDefaultInfo_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v EmptyDefaultInfo_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.StructView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ExecTransitionView is a read-only view of message bonanza.model.analysis.ExecTransition.
 type ExecTransitionView struct {
 	protorecord.Message
@@ -9975,6 +11207,13 @@ func (v ExecTransitionView) AppendLinkSlots(dst []protorecord.LinkSlot, offset i
 // including those contained in fields that are unknown to the schema.
 func (v ExecTransitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ExecTransitionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ExecTransition_KeyView is a read-only view of message bonanza.model.analysis.ExecTransition.Key.
@@ -10068,6 +11307,19 @@ func (v ExecTransition_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ExecTransition_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ExecTransition_ValueView is a read-only view of message bonanza.model.analysis.ExecTransition.Value.
 type ExecTransition_ValueView struct {
 	protorecord.Message
@@ -10141,6 +11393,19 @@ func (v ExecTransition_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ExecTransition_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x8, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // FileAccessParametersView is a read-only view of message bonanza.model.analysis.FileAccessParameters.
 type FileAccessParametersView struct {
 	protorecord.Message
@@ -10205,6 +11470,13 @@ func (v FileAccessParametersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FileAccessParametersView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // FileAccessParameters_KeyView is a read-only view of message bonanza.model.analysis.FileAccessParameters.Key.
 type FileAccessParameters_KeyView struct {
 	protorecord.Message
@@ -10267,6 +11539,13 @@ func (v FileAccessParameters_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot
 // including those contained in fields that are unknown to the schema.
 func (v FileAccessParameters_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FileAccessParameters_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // FileAccessParameters_ValueView is a read-only view of message bonanza.model.analysis.FileAccessParameters.Value.
@@ -10342,6 +11621,19 @@ func (v FileAccessParameters_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FileAccessParameters_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return filesystem.FileAccessParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // FileCreationParametersView is a read-only view of message bonanza.model.analysis.FileCreationParameters.
 type FileCreationParametersView struct {
 	protorecord.Message
@@ -10406,6 +11698,13 @@ func (v FileCreationParametersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FileCreationParametersView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // FileCreationParameters_KeyView is a read-only view of message bonanza.model.analysis.FileCreationParameters.Key.
 type FileCreationParameters_KeyView struct {
 	protorecord.Message
@@ -10468,6 +11767,13 @@ func (v FileCreationParameters_KeyView) AppendLinkSlots(dst []protorecord.LinkSl
 // including those contained in fields that are unknown to the schema.
 func (v FileCreationParameters_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FileCreationParameters_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // FileCreationParameters_ValueView is a read-only view of message bonanza.model.analysis.FileCreationParameters.Value.
@@ -10543,6 +11849,19 @@ func (v FileCreationParameters_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FileCreationParameters_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return filesystem.FileCreationParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // FilePropertiesView is a read-only view of message bonanza.model.analysis.FileProperties.
 type FilePropertiesView struct {
 	protorecord.Message
@@ -10605,6 +11924,13 @@ func (v FilePropertiesView) AppendLinkSlots(dst []protorecord.LinkSlot, offset i
 // including those contained in fields that are unknown to the schema.
 func (v FilePropertiesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FilePropertiesView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // FileProperties_KeyView is a read-only view of message bonanza.model.analysis.FileProperties.Key.
@@ -10707,6 +12033,13 @@ func (v FileProperties_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FileProperties_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // FileProperties_ValueView is a read-only view of message bonanza.model.analysis.FileProperties.Value.
 type FileProperties_ValueView struct {
 	protorecord.Message
@@ -10780,6 +12113,19 @@ func (v FileProperties_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FileProperties_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return filesystem.FilePropertiesView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // FileRootView is a read-only view of message bonanza.model.analysis.FileRoot.
 type FileRootView struct {
 	protorecord.Message
@@ -10842,6 +12188,13 @@ func (v FileRootView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []
 // including those contained in fields that are unknown to the schema.
 func (v FileRootView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FileRootView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // FileRoot_KeyView is a read-only view of message bonanza.model.analysis.FileRoot.Key.
@@ -10934,6 +12287,19 @@ func (v FileRoot_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FileRoot_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.FileView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // FileRoot_ValueView is a read-only view of message bonanza.model.analysis.FileRoot.Value.
 type FileRoot_ValueView struct {
 	protorecord.Message
@@ -11007,6 +12373,19 @@ func (v FileRoot_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FileRoot_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return filesystem.DirectoryEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // FilesInPackageView is a read-only view of message bonanza.model.analysis.FilesInPackage.
 type FilesInPackageView struct {
 	protorecord.Message
@@ -11069,6 +12448,13 @@ func (v FilesInPackageView) AppendLinkSlots(dst []protorecord.LinkSlot, offset i
 // including those contained in fields that are unknown to the schema.
 func (v FilesInPackageView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FilesInPackageView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // FilesInPackage_KeyView is a read-only view of message bonanza.model.analysis.FilesInPackage.Key.
@@ -11153,6 +12539,13 @@ func (v FilesInPackage_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FilesInPackage_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // FilesInPackage_ValueView is a read-only view of message bonanza.model.analysis.FilesInPackage.Value.
 type FilesInPackage_ValueView struct {
 	protorecord.Message
@@ -11226,6 +12619,19 @@ func (v FilesInPackage_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FilesInPackage_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return filesystem.DirectoryEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // FilesRootView is a read-only view of message bonanza.model.analysis.FilesRoot.
 type FilesRootView struct {
 	protorecord.Message
@@ -11288,6 +12694,13 @@ func (v FilesRootView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) [
 // including those contained in fields that are unknown to the schema.
 func (v FilesRootView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FilesRootView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // FilesRoot_KeyView is a read-only view of message bonanza.model.analysis.FilesRoot.Key.
@@ -11380,6 +12793,19 @@ func (v FilesRoot_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FilesRoot_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // FilesRoot_ValueView is a read-only view of message bonanza.model.analysis.FilesRoot.Value.
 type FilesRoot_ValueView struct {
 	protorecord.Message
@@ -11453,6 +12879,19 @@ func (v FilesRoot_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FilesRoot_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return filesystem.DirectoryEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // GlobView is a read-only view of message bonanza.model.analysis.Glob.
 type GlobView struct {
 	protorecord.Message
@@ -11515,6 +12954,13 @@ func (v GlobView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []prot
 // including those contained in fields that are unknown to the schema.
 func (v GlobView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v GlobView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // Glob_KeyView is a read-only view of message bonanza.model.analysis.Glob.Key.
@@ -11634,6 +13080,13 @@ func (v Glob_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Glob_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0, nil)
+}
+
 // Glob_ValueView is a read-only view of message bonanza.model.analysis.Glob.Value.
 type Glob_ValueView struct {
 	protorecord.Message
@@ -11710,6 +13163,13 @@ func (v Glob_ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) 
 // including those contained in fields that are unknown to the schema.
 func (v Glob_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Glob_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
 }
 
 // HttpFetchOptionsView is a read-only view of message bonanza.model.analysis.HttpFetchOptions.
@@ -11802,6 +13262,19 @@ func (v HttpFetchOptionsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v HttpFetchOptionsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return fetch.TargetView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // HttpArchiveContentsView is a read-only view of message bonanza.model.analysis.HttpArchiveContents.
 type HttpArchiveContentsView struct {
 	protorecord.Message
@@ -11864,6 +13337,13 @@ func (v HttpArchiveContentsView) AppendLinkSlots(dst []protorecord.LinkSlot, off
 // including those contained in fields that are unknown to the schema.
 func (v HttpArchiveContentsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v HttpArchiveContentsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // HttpArchiveContents_KeyView is a read-only view of message bonanza.model.analysis.HttpArchiveContents.Key.
@@ -11956,6 +13436,19 @@ func (v HttpArchiveContents_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v HttpArchiveContents_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return HttpFetchOptionsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // HttpArchiveContents_ProgressView is a read-only view of message bonanza.model.analysis.HttpArchiveContents.Progress.
 type HttpArchiveContents_ProgressView struct {
 	protorecord.Message
@@ -12029,6 +13522,19 @@ func (v HttpArchiveContents_ProgressView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v HttpArchiveContents_ProgressView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return evaluation.ProgressCounterView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // HttpArchiveContents_ValueView is a read-only view of message bonanza.model.analysis.HttpArchiveContents.Value.
 type HttpArchiveContents_ValueView struct {
 	protorecord.Message
@@ -12100,6 +13606,19 @@ func (v HttpArchiveContents_ValueView) AppendLinkSlots(dst []protorecord.LinkSlo
 // including those contained in fields that are unknown to the schema.
 func (v HttpArchiveContents_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v HttpArchiveContents_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return HttpArchiveContents_Value_ExistsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // HttpArchiveContents_Value_ExistsView is a read-only view of message bonanza.model.analysis.HttpArchiveContents.Value.Exists.
@@ -12193,6 +13712,19 @@ func (v HttpArchiveContents_Value_ExistsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v HttpArchiveContents_Value_ExistsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return filesystem.DirectoryReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // HttpFileContentsView is a read-only view of message bonanza.model.analysis.HttpFileContents.
 type HttpFileContentsView struct {
 	protorecord.Message
@@ -12255,6 +13787,13 @@ func (v HttpFileContentsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset
 // including those contained in fields that are unknown to the schema.
 func (v HttpFileContentsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v HttpFileContentsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // HttpFileContents_KeyView is a read-only view of message bonanza.model.analysis.HttpFileContents.Key.
@@ -12330,6 +13869,19 @@ func (v HttpFileContents_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v HttpFileContents_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return HttpFetchOptionsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // HttpFileContents_ProgressView is a read-only view of message bonanza.model.analysis.HttpFileContents.Progress.
 type HttpFileContents_ProgressView struct {
 	protorecord.Message
@@ -12401,6 +13953,19 @@ func (v HttpFileContents_ProgressView) AppendLinkSlots(dst []protorecord.LinkSlo
 // including those contained in fields that are unknown to the schema.
 func (v HttpFileContents_ProgressView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v HttpFileContents_ProgressView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return evaluation.ProgressCounterView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // HttpFileContents_ValueView is a read-only view of message bonanza.model.analysis.HttpFileContents.Value.
@@ -12476,6 +14041,19 @@ func (v HttpFileContents_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v HttpFileContents_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return fetch.Result_SuccessView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // MacroExpansionContextView is a read-only view of message bonanza.model.analysis.MacroExpansionContext.
 type MacroExpansionContextView struct {
 	protorecord.Message
@@ -12538,6 +14116,13 @@ func (v MacroExpansionContextView) AppendLinkSlots(dst []protorecord.LinkSlot, o
 // including those contained in fields that are unknown to the schema.
 func (v MacroExpansionContextView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v MacroExpansionContextView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // MacroExpansionContext_KeyView is a read-only view of message bonanza.model.analysis.MacroExpansionContext.Key.
@@ -12636,6 +14221,13 @@ func (v MacroExpansionContext_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v MacroExpansionContext_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // MacroExpansionContext_ValueView is a read-only view of message bonanza.model.analysis.MacroExpansionContext.Value.
 type MacroExpansionContext_ValueView struct {
 	protorecord.Message
@@ -12709,6 +14301,19 @@ func (v MacroExpansionContext_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v MacroExpansionContext_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.MacroExpansionContext_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ModuleDotBazelContentsView is a read-only view of message bonanza.model.analysis.ModuleDotBazelContents.
 type ModuleDotBazelContentsView struct {
 	protorecord.Message
@@ -12771,6 +14376,13 @@ func (v ModuleDotBazelContentsView) AppendLinkSlots(dst []protorecord.LinkSlot, 
 // including those contained in fields that are unknown to the schema.
 func (v ModuleDotBazelContentsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleDotBazelContentsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ModuleDotBazelContents_KeyView is a read-only view of message bonanza.model.analysis.ModuleDotBazelContents.Key.
@@ -12855,6 +14467,13 @@ func (v ModuleDotBazelContents_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleDotBazelContents_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ModuleDotBazelContents_ValueView is a read-only view of message bonanza.model.analysis.ModuleDotBazelContents.Value.
 type ModuleDotBazelContents_ValueView struct {
 	protorecord.Message
@@ -12928,6 +14547,19 @@ func (v ModuleDotBazelContents_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleDotBazelContents_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return filesystem.FileContentsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ModuleRegistryUrlsView is a read-only view of message bonanza.model.analysis.ModuleRegistryUrls.
 type ModuleRegistryUrlsView struct {
 	protorecord.Message
@@ -12992,6 +14624,13 @@ func (v ModuleRegistryUrlsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleRegistryUrlsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // ModuleRegistryUrls_KeyView is a read-only view of message bonanza.model.analysis.ModuleRegistryUrls.Key.
 type ModuleRegistryUrls_KeyView struct {
 	protorecord.Message
@@ -13054,6 +14693,13 @@ func (v ModuleRegistryUrls_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot, 
 // including those contained in fields that are unknown to the schema.
 func (v ModuleRegistryUrls_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleRegistryUrls_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ModuleRegistryUrls_ValueView is a read-only view of message bonanza.model.analysis.ModuleRegistryUrls.Value.
@@ -13134,6 +14780,13 @@ func (v ModuleRegistryUrls_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleRegistryUrls_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ModuleRepoMappingView is a read-only view of message bonanza.model.analysis.ModuleRepoMapping.
 type ModuleRepoMappingView struct {
 	protorecord.Message
@@ -13196,6 +14849,13 @@ func (v ModuleRepoMappingView) AppendLinkSlots(dst []protorecord.LinkSlot, offse
 // including those contained in fields that are unknown to the schema.
 func (v ModuleRepoMappingView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleRepoMappingView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ModuleRepoMapping_KeyView is a read-only view of message bonanza.model.analysis.ModuleRepoMapping.Key.
@@ -13280,6 +14940,13 @@ func (v ModuleRepoMapping_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleRepoMapping_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ModuleRepoMapping_ValueView is a read-only view of message bonanza.model.analysis.ModuleRepoMapping.Value.
 type ModuleRepoMapping_ValueView struct {
 	protorecord.Message
@@ -13353,6 +15020,19 @@ func (v ModuleRepoMapping_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleRepoMapping_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return RepoMappingView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ModuleExtensionRepoView is a read-only view of message bonanza.model.analysis.ModuleExtensionRepo.
 type ModuleExtensionRepoView struct {
 	protorecord.Message
@@ -13415,6 +15095,13 @@ func (v ModuleExtensionRepoView) AppendLinkSlots(dst []protorecord.LinkSlot, off
 // including those contained in fields that are unknown to the schema.
 func (v ModuleExtensionRepoView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtensionRepoView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ModuleExtensionRepo_KeyView is a read-only view of message bonanza.model.analysis.ModuleExtensionRepo.Key.
@@ -13499,6 +15186,13 @@ func (v ModuleExtensionRepo_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtensionRepo_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ModuleExtensionRepo_ValueView is a read-only view of message bonanza.model.analysis.ModuleExtensionRepo.Value.
 type ModuleExtensionRepo_ValueView struct {
 	protorecord.Message
@@ -13572,6 +15266,19 @@ func (v ModuleExtensionRepo_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtensionRepo_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.Repo_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ModuleExtensionRepoMappingView is a read-only view of message bonanza.model.analysis.ModuleExtensionRepoMapping.
 type ModuleExtensionRepoMappingView struct {
 	protorecord.Message
@@ -13634,6 +15341,13 @@ func (v ModuleExtensionRepoMappingView) AppendLinkSlots(dst []protorecord.LinkSl
 // including those contained in fields that are unknown to the schema.
 func (v ModuleExtensionRepoMappingView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtensionRepoMappingView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ModuleExtensionRepoMapping_KeyView is a read-only view of message bonanza.model.analysis.ModuleExtensionRepoMapping.Key.
@@ -13718,6 +15432,13 @@ func (v ModuleExtensionRepoMapping_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtensionRepoMapping_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ModuleExtensionRepoMapping_ValueView is a read-only view of message bonanza.model.analysis.ModuleExtensionRepoMapping.Value.
 type ModuleExtensionRepoMapping_ValueView struct {
 	protorecord.Message
@@ -13789,6 +15510,19 @@ func (v ModuleExtensionRepoMapping_ValueView) AppendLinkSlots(dst []protorecord.
 // including those contained in fields that are unknown to the schema.
 func (v ModuleExtensionRepoMapping_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtensionRepoMapping_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ModuleExtensionRepoMapping_Value_MappingView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ModuleExtensionRepoMapping_Value_MappingView is a read-only view of message bonanza.model.analysis.ModuleExtensionRepoMapping.Value.Mapping.
@@ -13902,6 +15636,21 @@ func (v ModuleExtensionRepoMapping_Value_MappingView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtensionRepoMapping_Value_MappingView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return RepoMappingView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return ModuleExtensionRepoMapping_Value_Mapping_ParentView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ModuleExtensionRepoMapping_Value_Mapping_ParentView is a read-only view of message bonanza.model.analysis.ModuleExtensionRepoMapping.Value.Mapping.Parent.
 type ModuleExtensionRepoMapping_Value_Mapping_ParentView struct {
 	protorecord.Message
@@ -13993,6 +15742,19 @@ func (v ModuleExtensionRepoMapping_Value_Mapping_ParentView) ContainsLinks() boo
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtensionRepoMapping_Value_Mapping_ParentView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ModuleExtensionRepoOverridesView is a read-only view of message bonanza.model.analysis.ModuleExtensionRepoOverrides.
 type ModuleExtensionRepoOverridesView struct {
 	protorecord.Message
@@ -14055,6 +15817,13 @@ func (v ModuleExtensionRepoOverridesView) AppendLinkSlots(dst []protorecord.Link
 // including those contained in fields that are unknown to the schema.
 func (v ModuleExtensionRepoOverridesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtensionRepoOverridesView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ModuleExtensionRepoOverrides_KeyView is a read-only view of message bonanza.model.analysis.ModuleExtensionRepoOverrides.Key.
@@ -14139,6 +15908,13 @@ func (v ModuleExtensionRepoOverrides_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtensionRepoOverrides_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ModuleExtensionRepoOverrides_ValueView is a read-only view of message bonanza.model.analysis.ModuleExtensionRepoOverrides.Value.
 type ModuleExtensionRepoOverrides_ValueView struct {
 	protorecord.Message
@@ -14210,6 +15986,19 @@ func (v ModuleExtensionRepoOverrides_ValueView) AppendLinkSlots(dst []protorecor
 // including those contained in fields that are unknown to the schema.
 func (v ModuleExtensionRepoOverrides_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtensionRepoOverrides_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ModuleExtensionRepoOverrides_Value_OverrideView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ModuleExtensionRepoOverrides_Value_OverrideView is a read-only view of message bonanza.model.analysis.ModuleExtensionRepoOverrides.Value.Override.
@@ -14329,6 +16118,13 @@ func (v ModuleExtensionRepoOverrides_Value_OverrideView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtensionRepoOverrides_Value_OverrideView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0, nil)
+}
+
 // ModuleExtensionReposView is a read-only view of message bonanza.model.analysis.ModuleExtensionRepos.
 type ModuleExtensionReposView struct {
 	protorecord.Message
@@ -14391,6 +16187,13 @@ func (v ModuleExtensionReposView) AppendLinkSlots(dst []protorecord.LinkSlot, of
 // including those contained in fields that are unknown to the schema.
 func (v ModuleExtensionReposView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtensionReposView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ModuleExtensionRepos_KeyView is a read-only view of message bonanza.model.analysis.ModuleExtensionRepos.Key.
@@ -14475,6 +16278,13 @@ func (v ModuleExtensionRepos_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtensionRepos_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ModuleExtensionRepos_ValueView is a read-only view of message bonanza.model.analysis.ModuleExtensionRepos.Value.
 type ModuleExtensionRepos_ValueView struct {
 	protorecord.Message
@@ -14546,6 +16356,19 @@ func (v ModuleExtensionRepos_ValueView) AppendLinkSlots(dst []protorecord.LinkSl
 // including those contained in fields that are unknown to the schema.
 func (v ModuleExtensionRepos_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtensionRepos_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ModuleExtensionRepos_Value_RepoView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ModuleExtensionRepos_Value_RepoView is a read-only view of message bonanza.model.analysis.ModuleExtensionRepos.Value.Repo.
@@ -14659,6 +16482,21 @@ func (v ModuleExtensionRepos_Value_RepoView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtensionRepos_Value_RepoView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.RepoView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return ModuleExtensionRepos_Value_Repo_ParentView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ModuleExtensionRepos_Value_Repo_ParentView is a read-only view of message bonanza.model.analysis.ModuleExtensionRepos.Value.Repo.Parent.
 type ModuleExtensionRepos_Value_Repo_ParentView struct {
 	protorecord.Message
@@ -14750,6 +16588,19 @@ func (v ModuleExtensionRepos_Value_Repo_ParentView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtensionRepos_Value_Repo_ParentView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // BuildListModuleView is a read-only view of message bonanza.model.analysis.BuildListModule.
 type BuildListModuleView struct {
 	protorecord.Message
@@ -14839,6 +16690,19 @@ func (v BuildListModuleView) AppendLinkSlots(dst []protorecord.LinkSlot, offset 
 // including those contained in fields that are unknown to the schema.
 func (v BuildListModuleView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BuildListModuleView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return BuildListModule_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // BuildListModule_DefinitionView is a read-only view of message bonanza.model.analysis.BuildListModule.Definition.
@@ -14941,6 +16805,13 @@ func (v BuildListModule_DefinitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v BuildListModule_DefinitionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // ModuleFinalBuildListView is a read-only view of message bonanza.model.analysis.ModuleFinalBuildList.
 type ModuleFinalBuildListView struct {
 	protorecord.Message
@@ -15005,6 +16876,13 @@ func (v ModuleFinalBuildListView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleFinalBuildListView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // ModuleFinalBuildList_KeyView is a read-only view of message bonanza.model.analysis.ModuleFinalBuildList.Key.
 type ModuleFinalBuildList_KeyView struct {
 	protorecord.Message
@@ -15067,6 +16945,13 @@ func (v ModuleFinalBuildList_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot
 // including those contained in fields that are unknown to the schema.
 func (v ModuleFinalBuildList_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleFinalBuildList_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ModuleFinalBuildList_ValueView is a read-only view of message bonanza.model.analysis.ModuleFinalBuildList.Value.
@@ -15142,6 +17027,19 @@ func (v ModuleFinalBuildList_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleFinalBuildList_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return BuildListModuleView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // FinalBuildListModuleDefinitionView is a read-only view of message bonanza.model.analysis.FinalBuildListModuleDefinition.
 type FinalBuildListModuleDefinitionView struct {
 	protorecord.Message
@@ -15204,6 +17102,13 @@ func (v FinalBuildListModuleDefinitionView) AppendLinkSlots(dst []protorecord.Li
 // including those contained in fields that are unknown to the schema.
 func (v FinalBuildListModuleDefinitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FinalBuildListModuleDefinitionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // FinalBuildListModuleDefinition_KeyView is a read-only view of message bonanza.model.analysis.FinalBuildListModuleDefinition.Key.
@@ -15288,6 +17193,13 @@ func (v FinalBuildListModuleDefinition_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FinalBuildListModuleDefinition_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // FinalBuildListModuleDefinition_ValueView is a read-only view of message bonanza.model.analysis.FinalBuildListModuleDefinition.Value.
 type FinalBuildListModuleDefinition_ValueView struct {
 	protorecord.Message
@@ -15361,6 +17273,19 @@ func (v FinalBuildListModuleDefinition_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FinalBuildListModuleDefinition_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return BuildListModule_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ModuleRoughBuildListView is a read-only view of message bonanza.model.analysis.ModuleRoughBuildList.
 type ModuleRoughBuildListView struct {
 	protorecord.Message
@@ -15425,6 +17350,13 @@ func (v ModuleRoughBuildListView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleRoughBuildListView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // ModuleRoughBuildList_KeyView is a read-only view of message bonanza.model.analysis.ModuleRoughBuildList.Key.
 type ModuleRoughBuildList_KeyView struct {
 	protorecord.Message
@@ -15487,6 +17419,13 @@ func (v ModuleRoughBuildList_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot
 // including those contained in fields that are unknown to the schema.
 func (v ModuleRoughBuildList_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleRoughBuildList_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ModuleRoughBuildList_ValueView is a read-only view of message bonanza.model.analysis.ModuleRoughBuildList.Value.
@@ -15560,6 +17499,19 @@ func (v ModuleRoughBuildList_ValueView) AppendLinkSlots(dst []protorecord.LinkSl
 // including those contained in fields that are unknown to the schema.
 func (v ModuleRoughBuildList_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleRoughBuildList_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return BuildListModuleView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // OverridesListModuleView is a read-only view of message bonanza.model.analysis.OverridesListModule.
@@ -15658,6 +17610,13 @@ func (v OverridesListModuleView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v OverridesListModuleView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // ModuleWithLocalOverrideRootDirectoryView is a read-only view of message bonanza.model.analysis.ModuleWithLocalOverrideRootDirectory.
 type ModuleWithLocalOverrideRootDirectoryView struct {
 	protorecord.Message
@@ -15720,6 +17679,13 @@ func (v ModuleWithLocalOverrideRootDirectoryView) AppendLinkSlots(dst []protorec
 // including those contained in fields that are unknown to the schema.
 func (v ModuleWithLocalOverrideRootDirectoryView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleWithLocalOverrideRootDirectoryView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ModuleWithLocalOverrideRootDirectory_KeyView is a read-only view of message bonanza.model.analysis.ModuleWithLocalOverrideRootDirectory.Key.
@@ -15804,6 +17770,13 @@ func (v ModuleWithLocalOverrideRootDirectory_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleWithLocalOverrideRootDirectory_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ModuleWithLocalOverrideRootDirectory_ValueView is a read-only view of message bonanza.model.analysis.ModuleWithLocalOverrideRootDirectory.Value.
 type ModuleWithLocalOverrideRootDirectory_ValueView struct {
 	protorecord.Message
@@ -15877,6 +17850,19 @@ func (v ModuleWithLocalOverrideRootDirectory_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleWithLocalOverrideRootDirectory_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return filesystem.DirectoryReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ModulesWithLocalOverridesView is a read-only view of message bonanza.model.analysis.ModulesWithLocalOverrides.
 type ModulesWithLocalOverridesView struct {
 	protorecord.Message
@@ -15941,6 +17927,13 @@ func (v ModulesWithLocalOverridesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModulesWithLocalOverridesView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // ModulesWithLocalOverrides_KeyView is a read-only view of message bonanza.model.analysis.ModulesWithLocalOverrides.Key.
 type ModulesWithLocalOverrides_KeyView struct {
 	protorecord.Message
@@ -16003,6 +17996,13 @@ func (v ModulesWithLocalOverrides_KeyView) AppendLinkSlots(dst []protorecord.Lin
 // including those contained in fields that are unknown to the schema.
 func (v ModulesWithLocalOverrides_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModulesWithLocalOverrides_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ModulesWithLocalOverrides_ValueView is a read-only view of message bonanza.model.analysis.ModulesWithLocalOverrides.Value.
@@ -16083,6 +18083,13 @@ func (v ModulesWithLocalOverrides_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModulesWithLocalOverrides_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ModulesWithMultipleVersionsView is a read-only view of message bonanza.model.analysis.ModulesWithMultipleVersions.
 type ModulesWithMultipleVersionsView struct {
 	protorecord.Message
@@ -16147,6 +18154,13 @@ func (v ModulesWithMultipleVersionsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModulesWithMultipleVersionsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // ModulesWithMultipleVersions_KeyView is a read-only view of message bonanza.model.analysis.ModulesWithMultipleVersions.Key.
 type ModulesWithMultipleVersions_KeyView struct {
 	protorecord.Message
@@ -16209,6 +18223,13 @@ func (v ModulesWithMultipleVersions_KeyView) AppendLinkSlots(dst []protorecord.L
 // including those contained in fields that are unknown to the schema.
 func (v ModulesWithMultipleVersions_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModulesWithMultipleVersions_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ModulesWithMultipleVersions_ValueView is a read-only view of message bonanza.model.analysis.ModulesWithMultipleVersions.Value.
@@ -16284,6 +18305,19 @@ func (v ModulesWithMultipleVersions_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModulesWithMultipleVersions_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return OverridesListModuleView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ModulesWithOverridesView is a read-only view of message bonanza.model.analysis.ModulesWithOverrides.
 type ModulesWithOverridesView struct {
 	protorecord.Message
@@ -16348,6 +18382,13 @@ func (v ModulesWithOverridesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModulesWithOverridesView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // ModulesWithOverrides_KeyView is a read-only view of message bonanza.model.analysis.ModulesWithOverrides.Key.
 type ModulesWithOverrides_KeyView struct {
 	protorecord.Message
@@ -16410,6 +18451,13 @@ func (v ModulesWithOverrides_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot
 // including those contained in fields that are unknown to the schema.
 func (v ModulesWithOverrides_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModulesWithOverrides_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ModulesWithOverrides_ValueView is a read-only view of message bonanza.model.analysis.ModulesWithOverrides.Value.
@@ -16483,6 +18531,19 @@ func (v ModulesWithOverrides_ValueView) AppendLinkSlots(dst []protorecord.LinkSl
 // including those contained in fields that are unknown to the schema.
 func (v ModulesWithOverrides_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModulesWithOverrides_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return OverridesListModuleView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ModuleOverrideView is a read-only view of message bonanza.model.analysis.ModuleOverride.
@@ -16574,6 +18635,19 @@ func (v ModuleOverrideView) AppendLinkSlots(dst []protorecord.LinkSlot, offset i
 // including those contained in fields that are unknown to the schema.
 func (v ModuleOverrideView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleOverrideView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return ModuleOverride_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ModuleOverride_SingleVersionView is a read-only view of message bonanza.model.analysis.ModuleOverride.SingleVersion.
@@ -16721,6 +18795,13 @@ func (v ModuleOverride_SingleVersionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleOverride_SingleVersionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xec, 0, nil)
+}
+
 // ModuleOverride_MultipleVersionsView is a read-only view of message bonanza.model.analysis.ModuleOverride.MultipleVersions.
 type ModuleOverride_MultipleVersionsView struct {
 	protorecord.Message
@@ -16815,6 +18896,13 @@ func (v ModuleOverride_MultipleVersionsView) AppendLinkSlots(dst []protorecord.L
 // including those contained in fields that are unknown to the schema.
 func (v ModuleOverride_MultipleVersionsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleOverride_MultipleVersionsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
 }
 
 // ModuleOverride_DefinitionView is a read-only view of message bonanza.model.analysis.ModuleOverride.Definition.
@@ -16940,6 +19028,23 @@ func (v ModuleOverride_DefinitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleOverride_DefinitionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ModuleOverride_SingleVersionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return ModuleOverride_MultipleVersionsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return starlark.Repo_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ModulesWithRemoteOverridesView is a read-only view of message bonanza.model.analysis.ModulesWithRemoteOverrides.
 type ModulesWithRemoteOverridesView struct {
 	protorecord.Message
@@ -17004,6 +19109,13 @@ func (v ModulesWithRemoteOverridesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModulesWithRemoteOverridesView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // ModulesWithRemoteOverrides_KeyView is a read-only view of message bonanza.model.analysis.ModulesWithRemoteOverrides.Key.
 type ModulesWithRemoteOverrides_KeyView struct {
 	protorecord.Message
@@ -17066,6 +19178,13 @@ func (v ModulesWithRemoteOverrides_KeyView) AppendLinkSlots(dst []protorecord.Li
 // including those contained in fields that are unknown to the schema.
 func (v ModulesWithRemoteOverrides_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModulesWithRemoteOverrides_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ModulesWithRemoteOverrides_ValueView is a read-only view of message bonanza.model.analysis.ModulesWithRemoteOverrides.Value.
@@ -17141,6 +19260,19 @@ func (v ModulesWithRemoteOverrides_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModulesWithRemoteOverrides_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ModuleOverrideView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ModuleOverrideDefinitionView is a read-only view of message bonanza.model.analysis.ModuleOverrideDefinition.
 type ModuleOverrideDefinitionView struct {
 	protorecord.Message
@@ -17203,6 +19335,13 @@ func (v ModuleOverrideDefinitionView) AppendLinkSlots(dst []protorecord.LinkSlot
 // including those contained in fields that are unknown to the schema.
 func (v ModuleOverrideDefinitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleOverrideDefinitionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ModuleOverrideDefinition_KeyView is a read-only view of message bonanza.model.analysis.ModuleOverrideDefinition.Key.
@@ -17287,6 +19426,13 @@ func (v ModuleOverrideDefinition_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleOverrideDefinition_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ModuleOverrideDefinition_ValueView is a read-only view of message bonanza.model.analysis.ModuleOverrideDefinition.Value.
 type ModuleOverrideDefinition_ValueView struct {
 	protorecord.Message
@@ -17360,6 +19506,19 @@ func (v ModuleOverrideDefinition_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleOverrideDefinition_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ModuleOverride_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // PackageView is a read-only view of message bonanza.model.analysis.Package.
 type PackageView struct {
 	protorecord.Message
@@ -17422,6 +19581,13 @@ func (v PackageView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []p
 // including those contained in fields that are unknown to the schema.
 func (v PackageView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v PackageView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // Package_KeyView is a read-only view of message bonanza.model.analysis.Package.Key.
@@ -17520,6 +19686,13 @@ func (v Package_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Package_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // Package_ValueView is a read-only view of message bonanza.model.analysis.Package.Value.
 type Package_ValueView struct {
 	protorecord.Message
@@ -17600,6 +19773,21 @@ func (v Package_ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset in
 // including those contained in fields that are unknown to the schema.
 func (v Package_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Package_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return Package_Value_TargetView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return starlark.MacroExpansionContext_EntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // Package_Value_TargetView is a read-only view of message bonanza.model.analysis.Package.Value.Target.
@@ -17713,6 +19901,21 @@ func (v Package_Value_TargetView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Package_Value_TargetView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.TargetView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return Package_Value_Target_ParentView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // Package_Value_Target_ParentView is a read-only view of message bonanza.model.analysis.Package.Value.Target.Parent.
 type Package_Value_Target_ParentView struct {
 	protorecord.Message
@@ -17822,6 +20025,19 @@ func (v Package_Value_Target_ParentView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Package_Value_Target_ParentView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // PackageGroupContainsView is a read-only view of message bonanza.model.analysis.PackageGroupContains.
 type PackageGroupContainsView struct {
 	protorecord.Message
@@ -17884,6 +20100,13 @@ func (v PackageGroupContainsView) AppendLinkSlots(dst []protorecord.LinkSlot, of
 // including those contained in fields that are unknown to the schema.
 func (v PackageGroupContainsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v PackageGroupContainsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // PackageGroupContains_KeyView is a read-only view of message bonanza.model.analysis.PackageGroupContains.Key.
@@ -17986,6 +20209,13 @@ func (v PackageGroupContains_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v PackageGroupContains_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // PackageGroupContains_ValueView is a read-only view of message bonanza.model.analysis.PackageGroupContains.Value.
 type PackageGroupContains_ValueView struct {
 	protorecord.Message
@@ -18067,6 +20297,13 @@ func (v PackageGroupContains_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v PackageGroupContains_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // PackageTargetsView is a read-only view of message bonanza.model.analysis.PackageTargets.
 type PackageTargetsView struct {
 	protorecord.Message
@@ -18129,6 +20366,13 @@ func (v PackageTargetsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset i
 // including those contained in fields that are unknown to the schema.
 func (v PackageTargetsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v PackageTargetsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // PackageTargets_KeyView is a read-only view of message bonanza.model.analysis.PackageTargets.Key.
@@ -18244,6 +20488,13 @@ func (v PackageTargets_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v PackageTargets_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0, nil)
+}
+
 // PackageTargets_ValueView is a read-only view of message bonanza.model.analysis.PackageTargets.Value.
 type PackageTargets_ValueView struct {
 	protorecord.Message
@@ -18317,6 +20568,19 @@ func (v PackageTargets_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v PackageTargets_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return Package_Value_TargetView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // PackagesAtAndBelowView is a read-only view of message bonanza.model.analysis.PackagesAtAndBelow.
 type PackagesAtAndBelowView struct {
 	protorecord.Message
@@ -18379,6 +20643,13 @@ func (v PackagesAtAndBelowView) AppendLinkSlots(dst []protorecord.LinkSlot, offs
 // including those contained in fields that are unknown to the schema.
 func (v PackagesAtAndBelowView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v PackagesAtAndBelowView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // PackagesAtAndBelow_KeyView is a read-only view of message bonanza.model.analysis.PackagesAtAndBelow.Key.
@@ -18481,6 +20752,13 @@ func (v PackagesAtAndBelow_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v PackagesAtAndBelow_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // PackagesAtAndBelow_ValueView is a read-only view of message bonanza.model.analysis.PackagesAtAndBelow.Value.
 type PackagesAtAndBelow_ValueView struct {
 	protorecord.Message
@@ -18576,6 +20854,13 @@ func (v PackagesAtAndBelow_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v PackagesAtAndBelow_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // QueryExpansionView is a read-only view of message bonanza.model.analysis.QueryExpansion.
 type QueryExpansionView struct {
 	protorecord.Message
@@ -18638,6 +20923,13 @@ func (v QueryExpansionView) AppendLinkSlots(dst []protorecord.LinkSlot, offset i
 // including those contained in fields that are unknown to the schema.
 func (v QueryExpansionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v QueryExpansionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // QueryExpansion_KeyView is a read-only view of message bonanza.model.analysis.QueryExpansion.Key.
@@ -18739,6 +21031,13 @@ func (v QueryExpansion_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v QueryExpansion_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // QueryExpansion_ValueView is a read-only view of message bonanza.model.analysis.QueryExpansion.Value.
 type QueryExpansion_ValueView struct {
 	protorecord.Message
@@ -18812,6 +21111,19 @@ func (v QueryExpansion_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v QueryExpansion_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return TargetLabelView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // QueryResultView is a read-only view of message bonanza.model.analysis.QueryResult.
 type QueryResultView struct {
 	protorecord.Message
@@ -18874,6 +21186,13 @@ func (v QueryResultView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int)
 // including those contained in fields that are unknown to the schema.
 func (v QueryResultView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v QueryResultView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // QueryResult_KeyView is a read-only view of message bonanza.model.analysis.QueryResult.Key.
@@ -18992,6 +21311,13 @@ func (v QueryResult_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v QueryResult_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0, nil)
+}
+
 // QueryResult_ValueView is a read-only view of message bonanza.model.analysis.QueryResult.Value.
 type QueryResult_ValueView struct {
 	protorecord.Message
@@ -19063,6 +21389,19 @@ func (v QueryResult_ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offse
 // including those contained in fields that are unknown to the schema.
 func (v QueryResult_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v QueryResult_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return QueryTargetView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // QueryTargetView is a read-only view of message bonanza.model.analysis.QueryTarget.
@@ -19176,6 +21515,21 @@ func (v QueryTargetView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v QueryTargetView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return QueryTarget_LeafView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return QueryTarget_ParentView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // QueryTarget_LeafView is a read-only view of message bonanza.model.analysis.QueryTarget.Leaf.
 type QueryTarget_LeafView struct {
 	protorecord.Message
@@ -19281,6 +21635,19 @@ func (v QueryTarget_LeafView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v QueryTarget_LeafView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return starlark.Target_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // QueryTarget_ParentView is a read-only view of message bonanza.model.analysis.QueryTarget.Parent.
 type QueryTarget_ParentView struct {
 	protorecord.Message
@@ -19354,6 +21721,19 @@ func (v QueryTarget_ParentView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v QueryTarget_ParentView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // QueryTargetsView is a read-only view of message bonanza.model.analysis.QueryTargets.
 type QueryTargetsView struct {
 	protorecord.Message
@@ -19416,6 +21796,13 @@ func (v QueryTargetsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int
 // including those contained in fields that are unknown to the schema.
 func (v QueryTargetsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v QueryTargetsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // QueryTargets_KeyView is a read-only view of message bonanza.model.analysis.QueryTargets.Key.
@@ -19508,6 +21895,19 @@ func (v QueryTargets_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v QueryTargets_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // QueryTargets_ValueView is a read-only view of message bonanza.model.analysis.QueryTargets.Value.
 type QueryTargets_ValueView struct {
 	protorecord.Message
@@ -19581,6 +21981,19 @@ func (v QueryTargets_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v QueryTargets_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return QueryTargetView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // RawActionResultView is a read-only view of message bonanza.model.analysis.RawActionResult.
 type RawActionResultView struct {
 	protorecord.Message
@@ -19643,6 +22056,13 @@ func (v RawActionResultView) AppendLinkSlots(dst []protorecord.LinkSlot, offset 
 // including those contained in fields that are unknown to the schema.
 func (v RawActionResultView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RawActionResultView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // RawActionResult_KeyView is a read-only view of message bonanza.model.analysis.RawActionResult.Key.
@@ -19716,6 +22136,19 @@ func (v RawActionResult_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot, off
 // including those contained in fields that are unknown to the schema.
 func (v RawActionResult_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RawActionResult_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ExecuteRequestView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // RawActionResult_ProgressView is a read-only view of message bonanza.model.analysis.RawActionResult.Progress.
@@ -19799,6 +22232,13 @@ func (v RawActionResult_ProgressView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RawActionResult_ProgressView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // RawActionResult_ValueView is a read-only view of message bonanza.model.analysis.RawActionResult.Value.
 type RawActionResult_ValueView struct {
 	protorecord.Message
@@ -19870,6 +22310,19 @@ func (v RawActionResult_ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, o
 // including those contained in fields that are unknown to the schema.
 func (v RawActionResult_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RawActionResult_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x8, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ConstraintView is a read-only view of message bonanza.model.analysis.Constraint.
@@ -19970,6 +22423,13 @@ func (v ConstraintView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) 
 // including those contained in fields that are unknown to the schema.
 func (v ConstraintView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ConstraintView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
 }
 
 // ExecutionPlatformView is a read-only view of message bonanza.model.analysis.ExecutionPlatform.
@@ -20081,6 +22541,19 @@ func (v ExecutionPlatformView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ExecutionPlatformView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return ConstraintView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // RegisteredExecutionPlatformsView is a read-only view of message bonanza.model.analysis.RegisteredExecutionPlatforms.
 type RegisteredExecutionPlatformsView struct {
 	protorecord.Message
@@ -20145,6 +22618,13 @@ func (v RegisteredExecutionPlatformsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredExecutionPlatformsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // RegisteredExecutionPlatforms_KeyView is a read-only view of message bonanza.model.analysis.RegisteredExecutionPlatforms.Key.
 type RegisteredExecutionPlatforms_KeyView struct {
 	protorecord.Message
@@ -20207,6 +22687,13 @@ func (v RegisteredExecutionPlatforms_KeyView) AppendLinkSlots(dst []protorecord.
 // including those contained in fields that are unknown to the schema.
 func (v RegisteredExecutionPlatforms_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredExecutionPlatforms_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // RegisteredExecutionPlatforms_ValueView is a read-only view of message bonanza.model.analysis.RegisteredExecutionPlatforms.Value.
@@ -20282,6 +22769,19 @@ func (v RegisteredExecutionPlatforms_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredExecutionPlatforms_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ExecutionPlatformView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // RegisteredFetchPlatformView is a read-only view of message bonanza.model.analysis.RegisteredFetchPlatform.
 type RegisteredFetchPlatformView struct {
 	protorecord.Message
@@ -20346,6 +22846,13 @@ func (v RegisteredFetchPlatformView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredFetchPlatformView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // RegisteredFetchPlatform_KeyView is a read-only view of message bonanza.model.analysis.RegisteredFetchPlatform.Key.
 type RegisteredFetchPlatform_KeyView struct {
 	protorecord.Message
@@ -20408,6 +22915,13 @@ func (v RegisteredFetchPlatform_KeyView) AppendLinkSlots(dst []protorecord.LinkS
 // including those contained in fields that are unknown to the schema.
 func (v RegisteredFetchPlatform_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredFetchPlatform_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // RegisteredFetchPlatform_ValueView is a read-only view of message bonanza.model.analysis.RegisteredFetchPlatform.Value.
@@ -20492,6 +23006,13 @@ func (v RegisteredFetchPlatform_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredFetchPlatform_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // RegisteredRepoPlatformView is a read-only view of message bonanza.model.analysis.RegisteredRepoPlatform.
 type RegisteredRepoPlatformView struct {
 	protorecord.Message
@@ -20556,6 +23077,13 @@ func (v RegisteredRepoPlatformView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredRepoPlatformView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // RegisteredRepoPlatform_KeyView is a read-only view of message bonanza.model.analysis.RegisteredRepoPlatform.Key.
 type RegisteredRepoPlatform_KeyView struct {
 	protorecord.Message
@@ -20618,6 +23146,13 @@ func (v RegisteredRepoPlatform_KeyView) AppendLinkSlots(dst []protorecord.LinkSl
 // including those contained in fields that are unknown to the schema.
 func (v RegisteredRepoPlatform_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredRepoPlatform_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // RegisteredRepoPlatform_ValueView is a read-only view of message bonanza.model.analysis.RegisteredRepoPlatform.Value.
@@ -20747,6 +23282,19 @@ func (v RegisteredRepoPlatform_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredRepoPlatform_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x10, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 3:
+			return RegisteredRepoPlatform_Value_EnvironmentVariableView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // RegisteredRepoPlatform_Value_EnvironmentVariableView is a read-only view of message bonanza.model.analysis.RegisteredRepoPlatform.Value.EnvironmentVariable.
 type RegisteredRepoPlatform_Value_EnvironmentVariableView struct {
 	protorecord.Message
@@ -20845,6 +23393,13 @@ func (v RegisteredRepoPlatform_Value_EnvironmentVariableView) AppendLinkSlots(ds
 // including those contained in fields that are unknown to the schema.
 func (v RegisteredRepoPlatform_Value_EnvironmentVariableView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredRepoPlatform_Value_EnvironmentVariableView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
 }
 
 // RegisteredToolchainView is a read-only view of message bonanza.model.analysis.RegisteredToolchain.
@@ -20952,6 +23507,19 @@ func (v RegisteredToolchainView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredToolchainView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return RegisteredToolchain_CompatibleWithView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // RegisteredToolchain_CompatibleWithView is a read-only view of message bonanza.model.analysis.RegisteredToolchain.CompatibleWith.
 type RegisteredToolchain_CompatibleWithView struct {
 	protorecord.Message
@@ -21034,6 +23602,21 @@ func (v RegisteredToolchain_CompatibleWithView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredToolchain_CompatibleWithView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ConstraintView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return ConstraintView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // RegisteredToolchainsView is a read-only view of message bonanza.model.analysis.RegisteredToolchains.
 type RegisteredToolchainsView struct {
 	protorecord.Message
@@ -21098,6 +23681,13 @@ func (v RegisteredToolchainsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredToolchainsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // RegisteredToolchains_KeyView is a read-only view of message bonanza.model.analysis.RegisteredToolchains.Key.
 type RegisteredToolchains_KeyView struct {
 	protorecord.Message
@@ -21160,6 +23750,13 @@ func (v RegisteredToolchains_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot
 // including those contained in fields that are unknown to the schema.
 func (v RegisteredToolchains_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredToolchains_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // RegisteredToolchains_ValueView is a read-only view of message bonanza.model.analysis.RegisteredToolchains.Value.
@@ -21233,6 +23830,19 @@ func (v RegisteredToolchains_ValueView) AppendLinkSlots(dst []protorecord.LinkSl
 // including those contained in fields that are unknown to the schema.
 func (v RegisteredToolchains_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredToolchains_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return RegisteredToolchains_Value_RegisteredToolchainTypeView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // RegisteredToolchains_Value_RegisteredToolchainTypeView is a read-only view of message bonanza.model.analysis.RegisteredToolchains.Value.RegisteredToolchainType.
@@ -21326,6 +23936,19 @@ func (v RegisteredToolchains_Value_RegisteredToolchainTypeView) ContainsLinks() 
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredToolchains_Value_RegisteredToolchainTypeView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return RegisteredToolchainView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // RegisteredToolchainsForTypeView is a read-only view of message bonanza.model.analysis.RegisteredToolchainsForType.
 type RegisteredToolchainsForTypeView struct {
 	protorecord.Message
@@ -21388,6 +24011,13 @@ func (v RegisteredToolchainsForTypeView) AppendLinkSlots(dst []protorecord.LinkS
 // including those contained in fields that are unknown to the schema.
 func (v RegisteredToolchainsForTypeView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredToolchainsForTypeView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // RegisteredToolchainsForType_KeyView is a read-only view of message bonanza.model.analysis.RegisteredToolchainsForType.Key.
@@ -21472,6 +24102,13 @@ func (v RegisteredToolchainsForType_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredToolchainsForType_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // RegisteredToolchainsForType_ValueView is a read-only view of message bonanza.model.analysis.RegisteredToolchainsForType.Value.
 type RegisteredToolchainsForType_ValueView struct {
 	protorecord.Message
@@ -21545,6 +24182,19 @@ func (v RegisteredToolchainsForType_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RegisteredToolchainsForType_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x8, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return RegisteredToolchainView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // RepoView is a read-only view of message bonanza.model.analysis.Repo.
 type RepoView struct {
 	protorecord.Message
@@ -21607,6 +24257,13 @@ func (v RepoView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []prot
 // including those contained in fields that are unknown to the schema.
 func (v RepoView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RepoView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // Repo_KeyView is a read-only view of message bonanza.model.analysis.Repo.Key.
@@ -21691,6 +24348,13 @@ func (v Repo_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Repo_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // Repo_ValueView is a read-only view of message bonanza.model.analysis.Repo.Value.
 type Repo_ValueView struct {
 	protorecord.Message
@@ -21762,6 +24426,19 @@ func (v Repo_ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) 
 // including those contained in fields that are unknown to the schema.
 func (v Repo_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Repo_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return filesystem.DirectoryReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // RepoMappingView is a read-only view of message bonanza.model.analysis.RepoMapping.
@@ -21864,6 +24541,13 @@ func (v RepoMappingView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RepoMappingView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // RepoDefaultAttrsView is a read-only view of message bonanza.model.analysis.RepoDefaultAttrs.
 type RepoDefaultAttrsView struct {
 	protorecord.Message
@@ -21926,6 +24610,13 @@ func (v RepoDefaultAttrsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset
 // including those contained in fields that are unknown to the schema.
 func (v RepoDefaultAttrsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RepoDefaultAttrsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // RepoDefaultAttrs_KeyView is a read-only view of message bonanza.model.analysis.RepoDefaultAttrs.Key.
@@ -22010,6 +24701,13 @@ func (v RepoDefaultAttrs_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RepoDefaultAttrs_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // RepoDefaultAttrs_ValueView is a read-only view of message bonanza.model.analysis.RepoDefaultAttrs.Value.
 type RepoDefaultAttrs_ValueView struct {
 	protorecord.Message
@@ -22083,6 +24781,19 @@ func (v RepoDefaultAttrs_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RepoDefaultAttrs_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.InheritableAttrsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // RepoPlatformHostPathView is a read-only view of message bonanza.model.analysis.RepoPlatformHostPath.
 type RepoPlatformHostPathView struct {
 	protorecord.Message
@@ -22145,6 +24856,13 @@ func (v RepoPlatformHostPathView) AppendLinkSlots(dst []protorecord.LinkSlot, of
 // including those contained in fields that are unknown to the schema.
 func (v RepoPlatformHostPathView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RepoPlatformHostPathView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // RepoPlatformHostPath_KeyView is a read-only view of message bonanza.model.analysis.RepoPlatformHostPath.Key.
@@ -22227,6 +24945,13 @@ func (v RepoPlatformHostPath_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot
 // including those contained in fields that are unknown to the schema.
 func (v RepoPlatformHostPath_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RepoPlatformHostPath_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
 }
 
 // RepoPlatformHostPath_ValueView is a read-only view of message bonanza.model.analysis.RepoPlatformHostPath.Value.
@@ -22340,6 +25065,21 @@ func (v RepoPlatformHostPath_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RepoPlatformHostPath_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return filesystem.FilePropertiesView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return RepoPlatformHostPath_Value_DirectoryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // RepoPlatformHostPath_Value_DirectoryView is a read-only view of message bonanza.model.analysis.RepoPlatformHostPath.Value.Directory.
 type RepoPlatformHostPath_Value_DirectoryView struct {
 	protorecord.Message
@@ -22413,6 +25153,19 @@ func (v RepoPlatformHostPath_Value_DirectoryView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RepoPlatformHostPath_Value_DirectoryView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return filesystem.DirectoryEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // RepoPlatformLabelView is a read-only view of message bonanza.model.analysis.RepoPlatformLabel.
 type RepoPlatformLabelView struct {
 	protorecord.Message
@@ -22477,6 +25230,13 @@ func (v RepoPlatformLabelView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RepoPlatformLabelView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // RepoPlatformLabel_KeyView is a read-only view of message bonanza.model.analysis.RepoPlatformLabel.Key.
 type RepoPlatformLabel_KeyView struct {
 	protorecord.Message
@@ -22539,6 +25299,13 @@ func (v RepoPlatformLabel_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot, o
 // including those contained in fields that are unknown to the schema.
 func (v RepoPlatformLabel_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RepoPlatformLabel_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // RepoPlatformLabel_ValueView is a read-only view of message bonanza.model.analysis.RepoPlatformLabel.Value.
@@ -22623,6 +25390,13 @@ func (v RepoPlatformLabel_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RepoPlatformLabel_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // ResolvedToolchainsView is a read-only view of message bonanza.model.analysis.ResolvedToolchains.
 type ResolvedToolchainsView struct {
 	protorecord.Message
@@ -22685,6 +25459,13 @@ func (v ResolvedToolchainsView) AppendLinkSlots(dst []protorecord.LinkSlot, offs
 // including those contained in fields that are unknown to the schema.
 func (v ResolvedToolchainsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ResolvedToolchainsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // ResolvedToolchains_KeyView is a read-only view of message bonanza.model.analysis.ResolvedToolchains.Key.
@@ -22776,6 +25557,23 @@ func (v ResolvedToolchains_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot, 
 // including those contained in fields that are unknown to the schema.
 func (v ResolvedToolchains_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ResolvedToolchains_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ConstraintView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return starlark.ToolchainTypeView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ResolvedToolchains_ValueView is a read-only view of message bonanza.model.analysis.ResolvedToolchains.Value.
@@ -22892,6 +25690,13 @@ func (v ResolvedToolchains_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ResolvedToolchains_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0, nil)
+}
+
 // RootModuleView is a read-only view of message bonanza.model.analysis.RootModule.
 type RootModuleView struct {
 	protorecord.Message
@@ -22956,6 +25761,13 @@ func (v RootModuleView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RootModuleView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // RootModule_KeyView is a read-only view of message bonanza.model.analysis.RootModule.Key.
 type RootModule_KeyView struct {
 	protorecord.Message
@@ -23018,6 +25830,13 @@ func (v RootModule_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot, offset i
 // including those contained in fields that are unknown to the schema.
 func (v RootModule_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RootModule_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // RootModule_ValueView is a read-only view of message bonanza.model.analysis.RootModule.Value.
@@ -23119,6 +25938,13 @@ func (v RootModule_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RootModule_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // RuleImplementationWrappersView is a read-only view of message bonanza.model.analysis.RuleImplementationWrappers.
 type RuleImplementationWrappersView struct {
 	protorecord.Message
@@ -23183,6 +26009,13 @@ func (v RuleImplementationWrappersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RuleImplementationWrappersView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // RuleImplementationWrappers_KeyView is a read-only view of message bonanza.model.analysis.RuleImplementationWrappers.Key.
 type RuleImplementationWrappers_KeyView struct {
 	protorecord.Message
@@ -23245,6 +26078,13 @@ func (v RuleImplementationWrappers_KeyView) AppendLinkSlots(dst []protorecord.Li
 // including those contained in fields that are unknown to the schema.
 func (v RuleImplementationWrappers_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RuleImplementationWrappers_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // RuleImplementationWrappers_ValueView is a read-only view of message bonanza.model.analysis.RuleImplementationWrappers.Value.
@@ -23338,6 +26178,23 @@ func (v RuleImplementationWrappers_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RuleImplementationWrappers_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.FunctionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return starlark.FunctionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return starlark.FunctionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // RuleImplementationWrappersIdentifiersView is a read-only view of message bonanza.model.analysis.RuleImplementationWrappersIdentifiers.
 type RuleImplementationWrappersIdentifiersView struct {
 	protorecord.Message
@@ -23402,6 +26259,13 @@ func (v RuleImplementationWrappersIdentifiersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RuleImplementationWrappersIdentifiersView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // RuleImplementationWrappersIdentifiers_KeyView is a read-only view of message bonanza.model.analysis.RuleImplementationWrappersIdentifiers.Key.
 type RuleImplementationWrappersIdentifiers_KeyView struct {
 	protorecord.Message
@@ -23464,6 +26328,13 @@ func (v RuleImplementationWrappersIdentifiers_KeyView) AppendLinkSlots(dst []pro
 // including those contained in fields that are unknown to the schema.
 func (v RuleImplementationWrappersIdentifiers_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RuleImplementationWrappersIdentifiers_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // RuleImplementationWrappersIdentifiers_ValueView is a read-only view of message bonanza.model.analysis.RuleImplementationWrappersIdentifiers.Value.
@@ -23584,6 +26455,13 @@ func (v RuleImplementationWrappersIdentifiers_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RuleImplementationWrappersIdentifiers_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0, nil)
+}
+
 // SelectView is a read-only view of message bonanza.model.analysis.Select.
 type SelectView struct {
 	protorecord.Message
@@ -23646,6 +26524,13 @@ func (v SelectView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pr
 // including those contained in fields that are unknown to the schema.
 func (v SelectView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v SelectView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // Select_KeyView is a read-only view of message bonanza.model.analysis.Select.Key.
@@ -23753,6 +26638,19 @@ func (v Select_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Select_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // Select_ValueView is a read-only view of message bonanza.model.analysis.Select.Value.
 type Select_ValueView struct {
 	protorecord.Message
@@ -23832,6 +26730,13 @@ func (v Select_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Select_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // StableInputRootPathView is a read-only view of message bonanza.model.analysis.StableInputRootPath.
 type StableInputRootPathView struct {
 	protorecord.Message
@@ -23896,6 +26801,13 @@ func (v StableInputRootPathView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v StableInputRootPathView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // StableInputRootPath_KeyView is a read-only view of message bonanza.model.analysis.StableInputRootPath.Key.
 type StableInputRootPath_KeyView struct {
 	protorecord.Message
@@ -23958,6 +26870,13 @@ func (v StableInputRootPath_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot,
 // including those contained in fields that are unknown to the schema.
 func (v StableInputRootPath_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v StableInputRootPath_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // StableInputRootPath_ValueView is a read-only view of message bonanza.model.analysis.StableInputRootPath.Value.
@@ -24042,6 +26961,13 @@ func (v StableInputRootPath_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v StableInputRootPath_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // StarlarkValueEncodersView is a read-only view of message bonanza.model.analysis.StarlarkValueEncoders.
 type StarlarkValueEncodersView struct {
 	protorecord.Message
@@ -24106,6 +27032,13 @@ func (v StarlarkValueEncodersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v StarlarkValueEncodersView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // StarlarkValueEncoders_KeyView is a read-only view of message bonanza.model.analysis.StarlarkValueEncoders.Key.
 type StarlarkValueEncoders_KeyView struct {
 	protorecord.Message
@@ -24168,6 +27101,13 @@ func (v StarlarkValueEncoders_KeyView) AppendLinkSlots(dst []protorecord.LinkSlo
 // including those contained in fields that are unknown to the schema.
 func (v StarlarkValueEncoders_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v StarlarkValueEncoders_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // StarlarkValueEncoders_ValueView is a read-only view of message bonanza.model.analysis.StarlarkValueEncoders.Value.
@@ -24252,6 +27192,21 @@ func (v StarlarkValueEncoders_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v StarlarkValueEncoders_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return filesystem.FileAccessParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return encoding.BinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // SuccessfulActionResultView is a read-only view of message bonanza.model.analysis.SuccessfulActionResult.
 type SuccessfulActionResultView struct {
 	protorecord.Message
@@ -24314,6 +27269,13 @@ func (v SuccessfulActionResultView) AppendLinkSlots(dst []protorecord.LinkSlot, 
 // including those contained in fields that are unknown to the schema.
 func (v SuccessfulActionResultView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v SuccessfulActionResultView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // SuccessfulActionResult_KeyView is a read-only view of message bonanza.model.analysis.SuccessfulActionResult.Key.
@@ -24389,6 +27351,19 @@ func (v SuccessfulActionResult_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v SuccessfulActionResult_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ExecuteRequestView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // SuccessfulActionResult_ValueView is a read-only view of message bonanza.model.analysis.SuccessfulActionResult.Value.
 type SuccessfulActionResult_ValueView struct {
 	protorecord.Message
@@ -24462,6 +27437,19 @@ func (v SuccessfulActionResult_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v SuccessfulActionResult_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x8, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetView is a read-only view of message bonanza.model.analysis.Target.
 type TargetView struct {
 	protorecord.Message
@@ -24524,6 +27512,13 @@ func (v TargetView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []pr
 // including those contained in fields that are unknown to the schema.
 func (v TargetView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // Target_KeyView is a read-only view of message bonanza.model.analysis.Target.Key.
@@ -24608,6 +27603,13 @@ func (v Target_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Target_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // Target_ValueView is a read-only view of message bonanza.model.analysis.Target.Value.
 type Target_ValueView struct {
 	protorecord.Message
@@ -24679,6 +27681,19 @@ func (v Target_ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int
 // including those contained in fields that are unknown to the schema.
 func (v Target_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Target_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.Target_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // TargetActionIdView is a read-only view of message bonanza.model.analysis.TargetActionId.
@@ -24790,6 +27805,19 @@ func (v TargetActionIdView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetActionIdView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return starlark.TargetVariantView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetActionView is a read-only view of message bonanza.model.analysis.TargetAction.
 type TargetActionView struct {
 	protorecord.Message
@@ -24852,6 +27880,13 @@ func (v TargetActionView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int
 // including those contained in fields that are unknown to the schema.
 func (v TargetActionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetActionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // TargetAction_KeyView is a read-only view of message bonanza.model.analysis.TargetAction.Key.
@@ -24927,6 +27962,19 @@ func (v TargetAction_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetAction_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return TargetActionIdView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetAction_ValueView is a read-only view of message bonanza.model.analysis.TargetAction.Value.
 type TargetAction_ValueView struct {
 	protorecord.Message
@@ -25000,6 +28048,19 @@ func (v TargetAction_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetAction_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return TargetActionDefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetActionCommandView is a read-only view of message bonanza.model.analysis.TargetActionCommand.
 type TargetActionCommandView struct {
 	protorecord.Message
@@ -25062,6 +28123,13 @@ func (v TargetActionCommandView) AppendLinkSlots(dst []protorecord.LinkSlot, off
 // including those contained in fields that are unknown to the schema.
 func (v TargetActionCommandView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetActionCommandView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // TargetActionCommand_KeyView is a read-only view of message bonanza.model.analysis.TargetActionCommand.Key.
@@ -25137,6 +28205,19 @@ func (v TargetActionCommand_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetActionCommand_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return TargetActionIdView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetActionCommand_ValueView is a read-only view of message bonanza.model.analysis.TargetActionCommand.Value.
 type TargetActionCommand_ValueView struct {
 	protorecord.Message
@@ -25210,6 +28291,19 @@ func (v TargetActionCommand_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetActionCommand_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetActionInputRootView is a read-only view of message bonanza.model.analysis.TargetActionInputRoot.
 type TargetActionInputRootView struct {
 	protorecord.Message
@@ -25272,6 +28366,13 @@ func (v TargetActionInputRootView) AppendLinkSlots(dst []protorecord.LinkSlot, o
 // including those contained in fields that are unknown to the schema.
 func (v TargetActionInputRootView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetActionInputRootView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // TargetActionInputRoot_KeyView is a read-only view of message bonanza.model.analysis.TargetActionInputRoot.Key.
@@ -25347,6 +28448,19 @@ func (v TargetActionInputRoot_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetActionInputRoot_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return TargetActionIdView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetActionInputRoot_ValueView is a read-only view of message bonanza.model.analysis.TargetActionInputRoot.Value.
 type TargetActionInputRoot_ValueView struct {
 	protorecord.Message
@@ -25420,6 +28534,19 @@ func (v TargetActionInputRoot_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetActionInputRoot_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return filesystem.DirectoryReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetActionResultView is a read-only view of message bonanza.model.analysis.TargetActionResult.
 type TargetActionResultView struct {
 	protorecord.Message
@@ -25482,6 +28609,13 @@ func (v TargetActionResultView) AppendLinkSlots(dst []protorecord.LinkSlot, offs
 // including those contained in fields that are unknown to the schema.
 func (v TargetActionResultView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetActionResultView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // TargetActionResult_KeyView is a read-only view of message bonanza.model.analysis.TargetActionResult.Key.
@@ -25557,6 +28691,19 @@ func (v TargetActionResult_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetActionResult_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return TargetActionIdView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetActionResult_ValueView is a read-only view of message bonanza.model.analysis.TargetActionResult.Value.
 type TargetActionResult_ValueView struct {
 	protorecord.Message
@@ -25630,6 +28777,19 @@ func (v TargetActionResult_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetActionResult_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return filesystem.DirectoryEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetCompletionView is a read-only view of message bonanza.model.analysis.TargetCompletion.
 type TargetCompletionView struct {
 	protorecord.Message
@@ -25692,6 +28852,13 @@ func (v TargetCompletionView) AppendLinkSlots(dst []protorecord.LinkSlot, offset
 // including those contained in fields that are unknown to the schema.
 func (v TargetCompletionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetCompletionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // TargetCompletion_KeyView is a read-only view of message bonanza.model.analysis.TargetCompletion.Key.
@@ -25794,6 +28961,21 @@ func (v TargetCompletion_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetCompletion_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x18, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return starlark.TargetVariantView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return OutputSelectionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetCompletion_ValueView is a read-only view of message bonanza.model.analysis.TargetCompletion.Value.
 type TargetCompletion_ValueView struct {
 	protorecord.Message
@@ -25872,6 +29054,13 @@ func (v TargetCompletion_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetCompletion_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // TargetDirectDependenciesView is a read-only view of message bonanza.model.analysis.TargetDirectDependencies.
 type TargetDirectDependenciesView struct {
 	protorecord.Message
@@ -25934,6 +29123,13 @@ func (v TargetDirectDependenciesView) AppendLinkSlots(dst []protorecord.LinkSlot
 // including those contained in fields that are unknown to the schema.
 func (v TargetDirectDependenciesView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetDirectDependenciesView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // TargetDirectDependencies_KeyView is a read-only view of message bonanza.model.analysis.TargetDirectDependencies.Key.
@@ -26035,6 +29231,13 @@ func (v TargetDirectDependencies_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetDirectDependencies_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // TargetDirectDependencies_ValueView is a read-only view of message bonanza.model.analysis.TargetDirectDependencies.Value.
 type TargetDirectDependencies_ValueView struct {
 	protorecord.Message
@@ -26106,6 +29309,19 @@ func (v TargetDirectDependencies_ValueView) AppendLinkSlots(dst []protorecord.Li
 // including those contained in fields that are unknown to the schema.
 func (v TargetDirectDependencies_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetDirectDependencies_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return TargetLabelView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // TargetLabelView is a read-only view of message bonanza.model.analysis.TargetLabel.
@@ -26225,6 +29441,19 @@ func (v TargetLabelView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetLabelView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return TargetLabel_ParentView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetLabel_ParentView is a read-only view of message bonanza.model.analysis.TargetLabel.Parent.
 type TargetLabel_ParentView struct {
 	protorecord.Message
@@ -26334,6 +29563,19 @@ func (v TargetLabel_ParentView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetLabel_ParentView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetProviderView is a read-only view of message bonanza.model.analysis.TargetProvider.
 type TargetProviderView struct {
 	protorecord.Message
@@ -26396,6 +29638,13 @@ func (v TargetProviderView) AppendLinkSlots(dst []protorecord.LinkSlot, offset i
 // including those contained in fields that are unknown to the schema.
 func (v TargetProviderView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetProviderView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // TargetProvider_KeyView is a read-only view of message bonanza.model.analysis.TargetProvider.Key.
@@ -26507,6 +29756,19 @@ func (v TargetProvider_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetProvider_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return starlark.TargetVariantView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetProvider_ValueView is a read-only view of message bonanza.model.analysis.TargetProvider.Value.
 type TargetProvider_ValueView struct {
 	protorecord.Message
@@ -26580,6 +29842,19 @@ func (v TargetProvider_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetProvider_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.Struct_FieldsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetProvidersView is a read-only view of message bonanza.model.analysis.TargetProviders.
 type TargetProvidersView struct {
 	protorecord.Message
@@ -26642,6 +29917,13 @@ func (v TargetProvidersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset 
 // including those contained in fields that are unknown to the schema.
 func (v TargetProvidersView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetProvidersView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // TargetProviders_KeyView is a read-only view of message bonanza.model.analysis.TargetProviders.Key.
@@ -26735,6 +30017,19 @@ func (v TargetProviders_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetProviders_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return starlark.TargetVariantView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TargetProviders_ValueView is a read-only view of message bonanza.model.analysis.TargetProviders.Value.
 type TargetProviders_ValueView struct {
 	protorecord.Message
@@ -26825,6 +30120,19 @@ func (v TargetProviders_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TargetProviders_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.StructView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // TestSuiteTestsView is a read-only view of message bonanza.model.analysis.TestSuiteTests.
 type TestSuiteTestsView struct {
 	protorecord.Message
@@ -26887,6 +30195,13 @@ func (v TestSuiteTestsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset i
 // including those contained in fields that are unknown to the schema.
 func (v TestSuiteTestsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TestSuiteTestsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // TestSuiteTests_KeyView is a read-only view of message bonanza.model.analysis.TestSuiteTests.Key.
@@ -26971,6 +30286,13 @@ func (v TestSuiteTests_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TestSuiteTests_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // TestSuiteTests_ValueView is a read-only view of message bonanza.model.analysis.TestSuiteTests.Value.
 type TestSuiteTests_ValueView struct {
 	protorecord.Message
@@ -27042,6 +30364,19 @@ func (v TestSuiteTests_ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, of
 // including those contained in fields that are unknown to the schema.
 func (v TestSuiteTests_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TestSuiteTests_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return TargetLabelView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ModuleExtensionView is a read-only view of message bonanza.model.analysis.ModuleExtension.
@@ -27152,6 +30487,19 @@ func (v ModuleExtensionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtensionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return ModuleExtension_UserView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ModuleExtension_UserView is a read-only view of message bonanza.model.analysis.ModuleExtension.User.
 type ModuleExtension_UserView struct {
 	protorecord.Message
@@ -27260,6 +30608,19 @@ func (v ModuleExtension_UserView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtension_UserView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x10, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 3:
+			return ModuleExtension_TagClassView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // ModuleExtension_TagClassView is a read-only view of message bonanza.model.analysis.ModuleExtension.TagClass.
 type ModuleExtension_TagClassView struct {
 	protorecord.Message
@@ -27349,6 +30710,19 @@ func (v ModuleExtension_TagClassView) AppendLinkSlots(dst []protorecord.LinkSlot
 // including those contained in fields that are unknown to the schema.
 func (v ModuleExtension_TagClassView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtension_TagClassView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return ModuleExtension_TagView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // ModuleExtension_TagView is a read-only view of message bonanza.model.analysis.ModuleExtension.Tag.
@@ -27441,6 +30815,19 @@ func (v ModuleExtension_TagView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ModuleExtension_TagView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return starlark.Struct_FieldsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // UsedModuleExtensionView is a read-only view of message bonanza.model.analysis.UsedModuleExtension.
 type UsedModuleExtensionView struct {
 	protorecord.Message
@@ -27503,6 +30890,13 @@ func (v UsedModuleExtensionView) AppendLinkSlots(dst []protorecord.LinkSlot, off
 // including those contained in fields that are unknown to the schema.
 func (v UsedModuleExtensionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v UsedModuleExtensionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // UsedModuleExtension_KeyView is a read-only view of message bonanza.model.analysis.UsedModuleExtension.Key.
@@ -27587,6 +30981,13 @@ func (v UsedModuleExtension_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v UsedModuleExtension_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // UsedModuleExtension_ValueView is a read-only view of message bonanza.model.analysis.UsedModuleExtension.Value.
 type UsedModuleExtension_ValueView struct {
 	protorecord.Message
@@ -27660,6 +31061,19 @@ func (v UsedModuleExtension_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v UsedModuleExtension_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ModuleExtensionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // UsedModuleExtensionsView is a read-only view of message bonanza.model.analysis.UsedModuleExtensions.
 type UsedModuleExtensionsView struct {
 	protorecord.Message
@@ -27724,6 +31138,13 @@ func (v UsedModuleExtensionsView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v UsedModuleExtensionsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+}
+
 // UsedModuleExtensions_KeyView is a read-only view of message bonanza.model.analysis.UsedModuleExtensions.Key.
 type UsedModuleExtensions_KeyView struct {
 	protorecord.Message
@@ -27786,6 +31207,13 @@ func (v UsedModuleExtensions_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot
 // including those contained in fields that are unknown to the schema.
 func (v UsedModuleExtensions_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v UsedModuleExtensions_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // UsedModuleExtensions_ValueView is a read-only view of message bonanza.model.analysis.UsedModuleExtensions.Value.
@@ -27861,6 +31289,19 @@ func (v UsedModuleExtensions_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v UsedModuleExtensions_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return ModuleExtensionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // UserDefinedTransitionView is a read-only view of message bonanza.model.analysis.UserDefinedTransition.
 type UserDefinedTransitionView struct {
 	protorecord.Message
@@ -27923,6 +31364,13 @@ func (v UserDefinedTransitionView) AppendLinkSlots(dst []protorecord.LinkSlot, o
 // including those contained in fields that are unknown to the schema.
 func (v UserDefinedTransitionView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v UserDefinedTransitionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // UserDefinedTransition_KeyView is a read-only view of message bonanza.model.analysis.UserDefinedTransition.Key.
@@ -28014,6 +31462,19 @@ func (v UserDefinedTransition_KeyView) AppendLinkSlots(dst []protorecord.LinkSlo
 // including those contained in fields that are unknown to the schema.
 func (v UserDefinedTransition_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v UserDefinedTransition_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // UserDefinedTransition_ValueView is a read-only view of message bonanza.model.analysis.UserDefinedTransition.Value.
@@ -28127,6 +31588,21 @@ func (v UserDefinedTransition_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v UserDefinedTransition_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return wellknown.EmptyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 2:
+			return UserDefinedTransition_Value_SuccessView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // UserDefinedTransition_Value_SuccessView is a read-only view of message bonanza.model.analysis.UserDefinedTransition.Value.Success.
 type UserDefinedTransition_Value_SuccessView struct {
 	protorecord.Message
@@ -28198,6 +31674,19 @@ func (v UserDefinedTransition_Value_SuccessView) AppendLinkSlots(dst []protoreco
 // including those contained in fields that are unknown to the schema.
 func (v UserDefinedTransition_Value_SuccessView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v UserDefinedTransition_Value_SuccessView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return UserDefinedTransition_Value_Success_EntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }
 
 // UserDefinedTransition_Value_Success_EntryView is a read-only view of message bonanza.model.analysis.UserDefinedTransition.Value.Success.Entry.
@@ -28291,6 +31780,19 @@ func (v UserDefinedTransition_Value_Success_EntryView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v UserDefinedTransition_Value_Success_EntryView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // VisibleTargetView is a read-only view of message bonanza.model.analysis.VisibleTarget.
 type VisibleTargetView struct {
 	protorecord.Message
@@ -28353,6 +31855,13 @@ func (v VisibleTargetView) AppendLinkSlots(dst []protorecord.LinkSlot, offset in
 // including those contained in fields that are unknown to the schema.
 func (v VisibleTargetView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v VisibleTargetView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
 }
 
 // VisibleTarget_KeyView is a read-only view of message bonanza.model.analysis.VisibleTarget.Key.
@@ -28498,6 +32007,19 @@ func (v VisibleTarget_KeyView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v VisibleTarget_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x7c, 0x20, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 4:
+			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
 // VisibleTarget_ValueView is a read-only view of message bonanza.model.analysis.VisibleTarget.Value.
 type VisibleTarget_ValueView struct {
 	protorecord.Message
@@ -28578,4 +32100,11 @@ func (v VisibleTarget_ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, off
 // including those contained in fields that are unknown to the schema.
 func (v VisibleTarget_ValueView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v VisibleTarget_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
 }
