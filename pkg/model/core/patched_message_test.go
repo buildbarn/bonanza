@@ -52,11 +52,9 @@ func TestEmbedViewPatching(t *testing.T) {
 				model_core.MustBuildView[model_filesystem_pb.DirectoryLeaf_NodeView]((&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
 					SetName("a").
 					SetFile((&model_filesystem_pb.FilePropertiesBuilder{}).
-						SetContents((&model_filesystem_pb.FileContentsBuilder{}).
-							SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-								SetReference((&model_core_pb.ReferenceBuilder{}).
-									SetIndex(1).Build()).Build()).
-							SetTotalSizeBytes(23).Build()).Build())),
+						SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+							SetReference((&model_core_pb.ReferenceBuilder{}).
+								SetIndex(1).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(23).Build()).Build()).Build()).Build())),
 				object.OutgoingReferencesList[object.LocalReference]{
 					object.MustNewSHA256V1LocalReference("31233528b0ccc08d56724b2f132154967a89c4fb79de65fc65e3eeb42d9f89e4", 4828, 0, 0, 0),
 					object.MustNewSHA256V1LocalReference("46d71098267fa33992257c061ba8fc48017e2bcac8f9ac3be8853c8337ec896e", 58511, 0, 0, 0),
@@ -75,11 +73,9 @@ func TestEmbedViewPatching(t *testing.T) {
 		protorecordtest.RequireEqual(t, (&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
 			SetName("a").
 			SetFile((&model_filesystem_pb.FilePropertiesBuilder{}).
-				SetContents((&model_filesystem_pb.FileContentsBuilder{}).
-					SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-						SetReference((&model_core_pb.ReferenceBuilder{}).
-							SetIndex(0).Build()).Build()).
-					SetTotalSizeBytes(23).Build()).Build()), embedded)
+				SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+					SetReference((&model_core_pb.ReferenceBuilder{}).
+						SetIndex(0).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(23).Build()).Build()).Build()).Build()), embedded)
 	})
 
 	t.Run("InvalidReference", func(t *testing.T) {
@@ -96,11 +92,9 @@ func TestEmbedViewPatching(t *testing.T) {
 					model_core.MustBuildView[model_filesystem_pb.DirectoryLeaf_NodeView]((&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
 						SetName("hello").
 						SetFile((&model_filesystem_pb.FilePropertiesBuilder{}).
-							SetContents((&model_filesystem_pb.FileContentsBuilder{}).
-								SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-									SetReference((&model_core_pb.ReferenceBuilder{}).
-										SetIndex(41).Build()).Build()).
-								SetTotalSizeBytes(583).Build()).Build())),
+							SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+								SetReference((&model_core_pb.ReferenceBuilder{}).
+									SetIndex(41).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(583).Build()).Build()).Build()).Build())),
 					object.OutgoingReferencesList[object.LocalReference]{
 						object.MustNewSHA256V1LocalReference("31233528b0ccc08d56724b2f132154967a89c4fb79de65fc65e3eeb42d9f89e4", 4828, 0, 0, 0),
 					},
@@ -124,11 +118,9 @@ func TestMarshalOpaqueBuilder(t *testing.T) {
 		embedded := model_core.EmbedView(
 			patcher,
 			model_core.NewMessage(
-				model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).
-					SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-						SetReference((&model_core_pb.ReferenceBuilder{}).
-							SetIndex(2).Build()).Build()).
-					SetTotalSizeBytes(23)),
+				model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+					SetReference((&model_core_pb.ReferenceBuilder{}).
+						SetIndex(2).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(23).Build()).Build())),
 				object.OutgoingReferencesList[object.LocalReference]{
 					object.MustNewSHA256V1LocalReference("31233528b0ccc08d56724b2f132154967a89c4fb79de65fc65e3eeb42d9f89e4", 4828, 0, 0, 0),
 					object.MustNewSHA256V1LocalReference("46d71098267fa33992257c061ba8fc48017e2bcac8f9ac3be8853c8337ec896e", 58511, 0, 0, 0),
@@ -158,11 +150,9 @@ func TestMarshalOpaqueBuilder(t *testing.T) {
 			model_format.NewProto[model_filesystem_pb.FileContentsView](),
 		)
 		require.NoError(t, err)
-		protorecordtest.RequireEqual(t, (&model_filesystem_pb.FileContentsBuilder{}).
-			SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).
-					SetIndex(0).Build()).Build()).
-			SetTotalSizeBytes(23), m3.Message)
+		protorecordtest.RequireEqual(t, (&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+			SetReference((&model_core_pb.ReferenceBuilder{}).
+				SetIndex(0).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(23).Build()).Build()), m3.Message)
 		require.Equal(t, 1, m3.OutgoingReferences.GetDegree())
 		require.Equal(
 			t,

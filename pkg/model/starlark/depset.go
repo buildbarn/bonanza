@@ -197,7 +197,7 @@ type depsetChildrenEncoder[TReference object.BasicReference, TMetadata model_cor
 	thread       *eval.Thread
 	path         []eval.Value
 	options      *ValueEncodingOptions[TReference, TMetadata]
-	treeBuilder  btree.Builder[ListElement, TMetadata]
+	treeBuilder  btree.Builder[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64, TMetadata]
 	elementsSeen map[object.LocalReference]struct{}
 	depsetsSeen  map[*any]struct{}
 }

@@ -235,21 +235,8 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 		var errIterOverrideKeys error
 		keyReferencesWithOverridesHasher := sha256.New()
 		var previousKeyReferenceWithOverride []byte
-		for override := range btree.AllLeaves(
-			ctx,
-			evaluationsReader,
-			overrides,
-			/* traverser = */ func(evaluation model_core.Message[model_evaluation_pb.EvaluationsView, buffered.Reference]) (model_core_pb.DecodableReferenceView, error) {
-				return evaluation.Message.GetParent().GetReference(), nil
-			},
-			&errIterOverrideKeys,
-		) {
-			overrideLeaf := override.Message.GetLeaf()
-			if !overrideLeaf.IsSet() {
-				setFailure(status.New(codes.InvalidArgument, "Override is not a valid leaf"))
-				return result
-			}
-			keyReference, err := referenceFormat.NewLocalReference(overrideLeaf.GetKeyReference())
+		for override := range btree.Leaves(ctx, evaluationsReader, overrides, &errIterOverrideKeys) {
+			keyReference, err := referenceFormat.NewLocalReference(override.Message.GetKeyReference())
 			if err != nil {
 				setFailure(status.Convert(err))
 				return result
@@ -358,26 +345,13 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 
 		// Create KeyState for keys for which overrides are present.
 		var errIterRegisterOverrides error
-		for override := range btree.AllLeaves(
-			ctx,
-			evaluationsReader,
-			overrides,
-			/* traverser = */ func(evaluation model_core.Message[model_evaluation_pb.EvaluationsView, buffered.Reference]) (model_core_pb.DecodableReferenceView, error) {
-				return evaluation.Message.GetParent().GetReference(), nil
-			},
-			&errIterRegisterOverrides,
-		) {
-			overrideLeaf := override.Message.GetLeaf()
-			if !overrideLeaf.IsSet() {
-				setFailure(status.New(codes.InvalidArgument, "Override is not a valid leaf"))
-				return result
-			}
-			keyReference, err := referenceFormat.NewLocalReference(overrideLeaf.GetKeyReference())
+		for override := range btree.Leaves(ctx, evaluationsReader, overrides, &errIterRegisterOverrides) {
+			keyReference, err := referenceFormat.NewLocalReference(override.Message.GetKeyReference())
 			if err != nil {
 				setFailure(status.Convert(err))
 				return result
 			}
-			evaluation, err := GraphletGetEvaluation(ctx, evaluationReader, model_core.Nested(override, overrideLeaf.GetGraphlet()))
+			evaluation, err := GraphletGetEvaluation(ctx, evaluationReader, model_core.Nested(override, override.Message.GetGraphlet()))
 			if err != nil {
 				setFailure(status.Convert(err))
 				return result
@@ -402,22 +376,8 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 		var errIterRequestedKeys error
 		var requestedKeys []model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, buffered.Reference]
 		var requestedKeyReferences []object.LocalReference
-		for requestedKeyNode := range btree.AllLeaves(
-			ctx,
-			keysReader,
-			model_core.Nested(actionMessage, actionMessage.Message.GetRequestedKeys()),
-			/* traverser = */ func(evaluation model_core.Message[model_evaluation_pb.KeysView, buffered.Reference]) (model_core_pb.DecodableReferenceView, error) {
-				return evaluation.Message.GetParent().GetReference(), nil
-			},
-			&errIterRequestedKeys,
-		) {
-			requestedKeyLeaf := requestedKeyNode.Message.GetLeaf()
-			if !requestedKeyLeaf.IsSet() {
-				setFailure(status.New(codes.InvalidArgument, "Key is not a valid leaf"))
-				return result
-			}
-
-			requestedKey, err := model_core.FlattenAny(model_core.Nested(requestedKeyNode, requestedKeyLeaf))
+		for requestedKeyNode := range btree.Leaves(ctx, keysReader, model_core.Nested(actionMessage, actionMessage.Message.GetRequestedKeys()), &errIterRequestedKeys) {
+			requestedKey, err := model_core.FlattenAny(requestedKeyNode)
 			if err != nil {
 				setFailure(status.Convert(err))
 				return result

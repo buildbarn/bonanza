@@ -9,8 +9,6 @@ import (
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
-	model_core_pb "bonanza.build/pkg/proto/model/core"
-	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/storage/object"
 
@@ -27,11 +25,8 @@ func TestProllyChunkerFactory(t *testing.T) {
 		// If we don't push any children into the level builder,
 		// PopMultiple() should always return a nil node, even
 		// when finalizing.
-		chunkerFactory := btree.NewProllyChunkerFactory[*MockReferenceMetadata](
+		chunkerFactory := btree.NewProllyChunkerFactory[btree.NodeForTesting, *MockReferenceMetadata](
 			util.Must(chunking.NewParameters(1024, 8*1024, util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
-			/* isParent = */ func(contents *model_filesystem_pb.FileContentsBuilder) bool {
-				return contents.HasList()
-			},
 		)
 		chunker := chunkerFactory.NewChunker()
 
@@ -47,11 +42,8 @@ func TestProllyChunkerFactory(t *testing.T) {
 		// possible to split them into two objects that both
 		// respect the minimum size.
 		const minimumSizeBytes = 1024
-		chunkerFactory := btree.NewProllyChunkerFactory[*MockReferenceMetadata](
+		chunkerFactory := btree.NewProllyChunkerFactory[btree.NodeForTesting, *MockReferenceMetadata](
 			util.Must(chunking.NewParameters(minimumSizeBytes, 8*minimumSizeBytes, util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
-			/* isParent = */ func(contents *model_filesystem_pb.FileContentsBuilder) bool {
-				return contents.HasList()
-			},
 		)
 
 		for _, repeatedPercentage := range []int{0, 50, 95, 99} {
@@ -74,17 +66,13 @@ func TestProllyChunkerFactory(t *testing.T) {
 						symbols = append(symbols, i)
 					}
 				}
-				newNode := func(i int) model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, *MockReferenceMetadata] {
+				newNode := func(i int) model_core.PatchedMessage[btree.NodeForTesting, *MockReferenceMetadata] {
 					i = symbols[i]
-					return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[*MockReferenceMetadata]) *model_filesystem_pb.FileContentsBuilder {
-						return (&model_filesystem_pb.FileContentsBuilder{}).
-							SetTotalSizeBytes(totalSizesBytes[i]).
-							SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-								SetReference(patcher.AddReference(model_core.MetadataEntry[*MockReferenceMetadata]{
-									LocalReference: object.MustNewSHA256V1LocalReference("5b2484693d5051be0fae63f4f862ce606cdc30ffbcd8a8a44b5b1b226b459262", uint32(i+1), 0, 0, 0),
-									Metadata:       NewMockReferenceMetadata(ctrl),
-								}).Build()).Build())
-					})
+					return newTestNode(
+						object.MustNewSHA256V1LocalReference("5b2484693d5051be0fae63f4f862ce606cdc30ffbcd8a8a44b5b1b226b459262", uint32(i+1), 0, 0, 0),
+						NewMockReferenceMetadata(ctrl),
+						totalSizesBytes[i],
+					)
 				}
 
 				getObjectSizes := func(popInBetween bool) [][]int {

@@ -93,7 +93,7 @@ func (ValueListSummarizer) ParentFromView(summary model_starlark_pb.ValueListSum
 
 // ListElement is an element of a Starlark list that is under
 // construction, as created by NewListBuilder().
-type ListElement = btree.SchemaNode[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64]
+type ListElement = btree.Node[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64]
 
 // NewListElementLeaf creates a leaf element of a Starlark list under
 // construction, containing a single encoded value.
@@ -111,7 +111,7 @@ func newListElementFromProto[TReference object.BasicReference, TMetadata model_c
 // NewListElementParentNodeComputer creates a ParentNodeComputer for
 // Starlark lists under construction that are stored in a B-tree.
 func NewListElementParentNodeComputer[TMetadata model_core.ReferenceMetadata](ctx context.Context, capturer model_core.CreatedObjectCapturer[TMetadata]) btree.ParentNodeComputer[ListElement, TMetadata] {
-	return btree.NewSummarizingParentNodeComputer[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64, TMetadata](ctx, capturer, ValueListSummarizer{})
+	return btree.NewParentNodeComputer[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64, TMetadata](ctx, capturer, ValueListSummarizer{})
 }
 
 // btreeContext returns the context that is needed to construct B-trees
@@ -128,8 +128,8 @@ func (o *ValueEncodingOptions[TReference, TMetadata]) btreeContext() btree.Conte
 
 // NewListBuilder creates a B-tree builder for writing Starlark lists to
 // storage.
-func NewListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.SchemaBuilder[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64, TMetadata] {
-	return btree.NewSchemaBuilder(options.btreeContext(), btree.Summarizer[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64](ValueListSummarizer{}))
+func NewListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.Builder[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64, TMetadata] {
+	return btree.NewBuilder(options.btreeContext(), btree.Summarizer[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64](ValueListSummarizer{}))
 }
 
 // AddListElements adds the elements of a Starlark list under
@@ -316,7 +316,7 @@ func EncodeListElements[TReference any, TMetadata model_core.ReferenceMetadata](
 // encodeDict encodes a dict to a B-tree of Protobuf messages,
 // preserving insertion order.
 func encodeDict[TReference any, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, d eval.Dict, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
-	treeBuilder := btree.NewSchemaBuilder(
+	treeBuilder := btree.NewBuilder(
 		options.btreeContext(),
 		btree.Summarizer[model_starlark_pb.Dict_EntryView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_starlark_pb.Dict_EntryView]{}),
 	)

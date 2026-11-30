@@ -6,6 +6,7 @@ package fetch
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	btree "bonanza.build/pkg/proto/model/core/btree"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
 	bits "math/bits"
 )
@@ -672,7 +673,7 @@ func (b *ResultBuilder) MarshalBinary() ([]byte, error) {
 
 // Result_SuccessBuilder constructs message bonanza.model.fetch.Result.Success.
 type Result_SuccessBuilder struct {
-	f1    protorecord.Built[filesystem.FileContentsView]
+	f1    protorecord.Built[btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]]
 	f2    []byte
 	state uint8
 }
@@ -680,7 +681,7 @@ type Result_SuccessBuilder struct {
 var _ protorecord.MessageBuilder = (*Result_SuccessBuilder)(nil)
 
 // SetContents sets field contents. Providing an unset value clears the field.
-func (b *Result_SuccessBuilder) SetContents(value protorecord.Built[filesystem.FileContentsView]) *Result_SuccessBuilder {
+func (b *Result_SuccessBuilder) SetContents(value protorecord.Built[btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]]) *Result_SuccessBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b

@@ -270,11 +270,11 @@ func TestSuiteMatchesTest[TTestSuite interface {
 
 // StringListEntry is a node of a B-tree of type StringList under
 // construction.
-type StringListEntry = btree.SchemaNode[wellknown.StringValueView, wellknown.EmptyView, struct{}]
+type StringListEntry = btree.Node[wellknown.StringValueView, wellknown.EmptyView, struct{}]
 
 // NewStringListBuilder creates a B-tree builder for lists of strings.
-func NewStringListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.SchemaBuilder[wellknown.StringValueView, wellknown.EmptyView, struct{}, TMetadata] {
-	return btree.NewSchemaBuilder(
+func NewStringListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.Builder[wellknown.StringValueView, wellknown.EmptyView, struct{}, TMetadata] {
+	return btree.NewBuilder(
 		options.btreeContext(),
 		btree.Summarizer[wellknown.StringValueView, wellknown.EmptyView, struct{}](btree.NoSummarizer[wellknown.StringValueView]{}),
 	)

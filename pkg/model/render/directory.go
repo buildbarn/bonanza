@@ -8,6 +8,7 @@ import (
 
 	"bonanza.build/pkg/encoding/utf8stat"
 	model_core "bonanza.build/pkg/model/core"
+	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_format "bonanza.build/pkg/model/format"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -195,22 +196,22 @@ func renderDirectoryRows(dirMessage model_core.Message[[]model_filesystem_pb.Dir
 				// any lines.
 				linesDoc := Text("0")
 				if contents := node.GetFile().GetContents(); contents.IsSet() {
-					switch contents.WhichLevel() {
-					case model_filesystem_pb.FileContents_ChunkReference_case:
+					switch leaf := contents.GetLeaf(); {
+					case leaf.WhichKind() == model_filesystem_pb.FilePart_ChunkReference_case:
 						pathDoc = fieldReferenceLink(
-							model_core.Nested(dirMessage, contents.GetChunkReference()),
+							model_core.Nested(dirMessage, leaf.GetChunkReference()),
 							model_format.TypeName((model_filesystem_pb.FileContentsView{}).Type()), "chunkReference",
 							pathDoc,
 						)
-					case model_filesystem_pb.FileContents_List_case:
+					case contents.WhichLevel() == model_core_btree_pb.Node_Parent_case:
 						pathDoc = fieldReferenceLink(
-							model_core.Nested(dirMessage, contents.GetList().GetReference()),
-							model_format.TypeName((model_filesystem_pb.FileContents_ListView{}).Type()), "reference",
+							model_core.Nested(dirMessage, contents.GetParent().GetReference()),
+							model_format.TypeName((model_filesystem_pb.FileContents_ParentView{}).Type()), "reference",
 							pathDoc,
 						)
 					}
-					totalSizeBytes = contents.GetTotalSizeBytes()
-					linesDoc = renderLines(utf8stat.Stat(contents.GetUtf8Stat()))
+					totalSizeBytes = model_filesystem.GetFileContentsStats(contents).GetTotalSizeBytes()
+					linesDoc = renderLines(utf8stat.Stat(model_filesystem.GetFileContentsStats(contents).GetUtf8Stat()))
 				}
 				rows = append(rows, []Doc{
 					Text(mode),

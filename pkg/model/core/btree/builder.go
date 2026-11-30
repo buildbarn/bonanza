@@ -3,10 +3,12 @@ package btree
 import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
+	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 )
 
-// Builder of B-trees.
-type Builder[TNode protorecord.MessageBuilder, TMetadata model_core.ReferenceMetadata] interface {
+// treeBuilder is the interface of the algorithm that is used by Builder
+// to construct B-trees.
+type treeBuilder[TNode builderNode, TMetadata model_core.ReferenceMetadata] interface {
 	PushChild(node model_core.PatchedMessage[TNode, TMetadata]) error
 
 	// FinalizeList returns the nodes of the root of the B-tree.
@@ -25,4 +27,44 @@ type Builder[TNode protorecord.MessageBuilder, TMetadata model_core.ReferenceMet
 	FinalizeSingle() (model_core.PatchedMessage[TNode, TMetadata], error)
 
 	Discard()
+}
+
+// Builder of B-trees whose nodes are instances of the
+// bonanza.model.core.btree.Node template. Summaries of parent nodes are
+// computed using a Summarizer.
+type Builder[
+	TLeafView messagetype.MessageView[TLeafView],
+	TSummaryView messagetype.MessageView[TSummaryView],
+	TSummary any,
+	TMetadata model_core.ReferenceMetadata,
+] struct {
+	treeBuilder[Node[TLeafView, TSummaryView, TSummary], TMetadata]
+}
+
+// NewBuilder creates a Builder that is in the initial state (i.e., does
+// not contain any nodes).
+func NewBuilder[
+	TLeafView messagetype.MessageView[TLeafView],
+	TSummaryView messagetype.MessageView[TSummaryView],
+	TSummary any,
+	TMetadata model_core.ReferenceMetadata,
+](
+	btreeContext Context[TMetadata],
+	summarizer Summarizer[TLeafView, TSummaryView, TSummary],
+) Builder[TLeafView, TSummaryView, TSummary, TMetadata] {
+	return Builder[TLeafView, TSummaryView, TSummary, TMetadata]{
+		treeBuilder: NewHeightAwareBuilder(
+			NewProllyChunkerFactory[Node[TLeafView, TSummaryView, TSummary], TMetadata](btreeContext.ChunkingParameters),
+			newObjectCreatingNodeMerger(
+				btreeContext.Encoder,
+				btreeContext.ReferenceFormat,
+				NewParentNodeComputer(btreeContext.Context, btreeContext.Capturer, summarizer),
+			),
+		),
+	}
+}
+
+// PushLeaf inserts a leaf at the very end of the B-tree.
+func (b Builder[TLeafView, TSummaryView, TSummary, TMetadata]) PushLeaf(leaf model_core.PatchedMessage[protorecord.Built[TLeafView], TMetadata], summary TSummary) error {
+	return b.PushChild(model_core.NewPatchedMessage(NewLeaf[TLeafView, TSummaryView](leaf.Message, summary), leaf.Patcher))
 }

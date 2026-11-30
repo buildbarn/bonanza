@@ -15,7 +15,6 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_parser "bonanza.build/pkg/model/parser"
-	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
@@ -524,30 +523,17 @@ func AllStructFields[TReference any](
 		return func(yield func(string, model_core.Message[model_starlark_pb.ValueView, TReference]) bool) {}
 	}
 
-	allLeaves := btree.AllLeaves(
-		ctx,
-		reader,
-		model_core.Nested(structFields, structFields.Message.GetValues()),
-		func(element model_core.Message[model_starlark_pb.ValueListView, TReference]) (model_core_pb.DecodableReferenceView, error) {
-			return element.Message.GetParent().GetReference(), nil
-		},
-		errOut,
-	)
-
+	leaves := btree.Leaves(ctx, reader, model_core.Nested(structFields, structFields.Message.GetValues()), errOut)
 	keys := structFields.Message.GetKeys()
 	return func(yield func(string, model_core.Message[model_starlark_pb.ValueView, TReference]) bool) {
-		allLeaves(func(entry model_core.Message[model_starlark_pb.ValueListView, TReference]) bool {
-			if entry.Message.WhichLevel() != model_core_btree_pb.Node_Leaf_case {
-				*errOut = errors.New("not a valid leaf entry")
-				return false
-			}
+		leaves(func(value model_core.Message[model_starlark_pb.ValueView, TReference]) bool {
 			if len(keys) == 0 {
 				*errOut = errors.New("struct has fewer keys than values")
 				return false
 			}
 			key := keys[0]
 			keys = keys[1:]
-			return yield(key, model_core.Nested(entry, entry.Message.GetLeaf()))
+			return yield(key, value)
 		})
 	}
 }

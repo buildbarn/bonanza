@@ -9,9 +9,11 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/reflection"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
+	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -141,7 +143,7 @@ func (sr *StarlarkRenderer) ValueView(value model_core.Message[model_starlark_pb
 		return sr.renderListViews(model_core.Nested(value, value.Message.GetList().GetElements()))
 	case model_starlark_pb.Value_Dict_case:
 		return Sequence(Text("{"), Text("}"), renderStarlarkViews(sr.Context, sr.DictReader,
-			model_core.Nested(value, value.Message.GetDict().GetEntries()), dictEntryReference, sr.renderDictEntry, "dict entries"), true, false)
+			model_core.Nested(value, value.Message.GetDict().GetEntries()), sr.renderDictEntry, "dict entries"), true, false)
 	case model_starlark_pb.Value_Select_case:
 		selected := value.Message.GetSelect()
 		operator := "+"
@@ -206,22 +208,17 @@ func (*StarlarkRenderer) renderMaybeInlineFileContents(contents model_core.Messa
 		return starlarkLiteral(prefix + syntax.Quote(string(contents.Message.GetContentsInline())))
 	case model_filesystem_pb.MaybeInlineFileContents_ContentsExternal_case:
 		file := contents.Message.GetContentsExternal()
-		description = fmt.Sprintf("%s of %d bytes", description, file.GetTotalSizeBytes())
-		switch file.WhichLevel() {
-		case model_filesystem_pb.FileContents_ChunkReference_case:
-			return starlarkViewReferenceLink(model_core.Nested(contents, file.GetChunkReference()), model_format.TypeName((model_filesystem_pb.FileContentsView{}).Type()), "chunkReference", description)
-		case model_filesystem_pb.FileContents_List_case:
-			return starlarkViewReferenceLink(model_core.Nested(contents, file.GetList().GetReference()), model_format.TypeName((model_filesystem_pb.FileContents_ListView{}).Type()), "reference", description)
-		default:
-			return starlarkOpaque(description)
+		description = fmt.Sprintf("%s of %d bytes", description, model_filesystem.GetFileContentsStats(file).GetTotalSizeBytes())
+		if file.WhichLevel() == model_core_btree_pb.Node_Parent_case {
+			return starlarkViewReferenceLink(model_core.Nested(contents, file.GetParent().GetReference()), model_format.TypeName((model_filesystem_pb.FileContents_ParentView{}).Type()), "reference", description)
 		}
+		if part := file.GetLeaf(); part.WhichKind() == model_filesystem_pb.FilePart_ChunkReference_case {
+			return starlarkViewReferenceLink(model_core.Nested(contents, part.GetChunkReference()), model_format.TypeName((model_filesystem_pb.FilePartView{}).Type()), "chunkReference", description)
+		}
+		return starlarkOpaque(description)
 	default:
 		return starlarkErrorf("invalid %s contents", description)
 	}
-}
-
-func dictEntryReference(entry model_core.Message[model_starlark_pb.DictEntryListView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
-	return entry.Message.GetParent().GetReference(), nil
 }
 
 func (sr *StarlarkRenderer) renderDictEntry(entry model_core.Message[model_starlark_pb.DictEntryListView, object.LocalReference]) Doc {
@@ -234,10 +231,6 @@ func (sr *StarlarkRenderer) renderDictEntry(entry model_core.Message[model_starl
 	default:
 		return starlarkErrorf("Unknown dict entry level")
 	}
-}
-
-func listElementReference(entry model_core.Message[model_starlark_pb.ValueListView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
-	return entry.Message.GetParent().GetReference(), nil
 }
 
 func (sr *StarlarkRenderer) renderListElement(entry model_core.Message[model_starlark_pb.ValueListView, object.LocalReference]) Doc {
@@ -257,15 +250,17 @@ func (sr *StarlarkRenderer) renderListElement(entry model_core.Message[model_sta
 }
 
 func (sr *StarlarkRenderer) renderListViews(elements model_core.Message[protorecord.Repeated[model_starlark_pb.ValueListView], object.LocalReference]) Doc {
-	return Sequence(Text("["), Text("]"), renderStarlarkViews(sr.Context, sr.ListReader, elements, listElementReference, sr.renderListElement, "list elements"), true, false)
+	return Sequence(Text("["), Text("]"), renderStarlarkViews(sr.Context, sr.ListReader, elements, sr.renderListElement, "list elements"), true, false)
 }
 
-func renderStarlarkViews[TView protorecord.RepeatedElement[TView]](
+func renderStarlarkViews[
+	TLeafView messagetype.MessageView[TLeafView],
+	TSummaryView messagetype.MessageView[TSummaryView],
+](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[TView]],
-	nodes model_core.Message[protorecord.Repeated[TView], object.LocalReference],
-	traverser btree.Traverser[TView, object.LocalReference],
-	render func(model_core.Message[TView, object.LocalReference]) Doc,
+	reader model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
+	nodes model_core.Message[protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], object.LocalReference],
+	render func(model_core.Message[model_core_btree_pb.NodeView[TLeafView, TSummaryView], object.LocalReference]) Doc,
 	description string,
 ) []Doc {
 	docs := make([]Doc, 0, nodes.Message.Len())
@@ -276,7 +271,7 @@ func renderStarlarkViews[TView protorecord.RepeatedElement[TView]](
 		return docs
 	}
 	var err error
-	for node := range btree.AllLeaves(ctx, reader, nodes, traverser, &err) {
+	for node := range btree.LeafNodes(ctx, reader, nodes, &err) {
 		docs = append(docs, render(node))
 	}
 	if err != nil {
@@ -460,9 +455,6 @@ func (*StarlarkRenderer) renderInt(v []byte) Doc {
 
 func (sr *StarlarkRenderer) renderTestSuiteTestViews(tests model_core.Message[protorecord.Repeated[model_starlark_pb.StringListView], object.LocalReference]) Doc {
 	docs := renderStarlarkViews(sr.Context, sr.TestSuiteTestReader, tests,
-		func(test model_core.Message[model_starlark_pb.StringListView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
-			return test.Message.GetParent().GetReference(), nil
-		},
 		func(test model_core.Message[model_starlark_pb.StringListView, object.LocalReference]) Doc {
 			switch test.Message.WhichLevel() {
 			case model_core_btree_pb.Node_Leaf_case:

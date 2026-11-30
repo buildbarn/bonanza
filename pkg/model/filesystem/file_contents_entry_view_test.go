@@ -44,10 +44,7 @@ func TestNewFileContentsEntryFromView(t *testing.T) {
 	})
 
 	t.Run("Chunk", func(t *testing.T) {
-		entry, err := newEntry((&model_filesystem_pb.FileContentsBuilder{}).
-			SetChunkReference(decodableReference(0).Build()).
-			SetTotalSizeBytes(100).
-			SetUtf8Stat(3))
+		entry, err := newEntry((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(decodableReference(0).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(100).SetUtf8Stat(3).Build()).Build()))
 		require.NoError(t, err)
 		require.Equal(t, uint64(100), entry.GetEndBytes())
 		require.Equal(t, uint64(3), uint64(entry.GetUTF8Stat()))
@@ -55,19 +52,14 @@ func TestNewFileContentsEntryFromView(t *testing.T) {
 	})
 
 	t.Run("List", func(t *testing.T) {
-		entry, err := newEntry((&model_filesystem_pb.FileContentsBuilder{}).
-			SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
-				SetReference(decodableReference(1).Build()).Build()).
-			SetTotalSizeBytes(300))
+		entry, err := newEntry((&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference(decodableReference(1).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(300).Build()).Build()).Build()))
 		require.NoError(t, err)
 		require.Equal(t, uint64(300), entry.GetEndBytes())
 		require.Equal(t, util.Must(model_core.NewDecodable(outgoingReferences[1], []byte("params"))), *entry.GetReference())
 	})
 
 	t.Run("Hole", func(t *testing.T) {
-		entry, err := newEntry((&model_filesystem_pb.FileContentsBuilder{}).
-			SetHole((&wellknown.EmptyBuilder{}).Build()).
-			SetTotalSizeBytes(1000))
+		entry, err := newEntry((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetHole((&wellknown.EmptyBuilder{}).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(1000).Build()).Build()))
 		require.NoError(t, err)
 		require.Equal(t, uint64(1000), entry.GetEndBytes())
 		require.Nil(t, entry.GetReference())
@@ -75,15 +67,10 @@ func TestNewFileContentsEntryFromView(t *testing.T) {
 
 	t.Run("Invalid", func(t *testing.T) {
 		for name, fileContents := range map[string]*model_filesystem_pb.FileContentsBuilder{
-			"NoData":  {},
-			"NoLevel": (&model_filesystem_pb.FileContentsBuilder{}).SetTotalSizeBytes(100),
-			"ChunkWithHeight": (&model_filesystem_pb.FileContentsBuilder{}).
-				SetChunkReference(decodableReference(1).Build()).
-				SetTotalSizeBytes(100),
-			"ListWithoutHeight": (&model_filesystem_pb.FileContentsBuilder{}).
-				SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
-					SetReference(decodableReference(0).Build()).Build()).
-				SetTotalSizeBytes(300),
+			"NoData":            {},
+			"NoLevel":           (&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(100).Build()).Build()),
+			"ChunkWithHeight":   (&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(decodableReference(1).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(100).Build()).Build()),
+			"ListWithoutHeight": (&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference(decodableReference(0).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(300).Build()).Build()).Build()),
 		} {
 			t.Run(name, func(t *testing.T) {
 				_, err := newEntry(fileContents)

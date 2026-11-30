@@ -772,7 +772,7 @@ func (b *OutputsBuilder) MarshalBinary() ([]byte, error) {
 // LogBuilder constructs message bonanza.model.command.Log.
 type LogBuilder struct {
 	f1    string
-	f2    protorecord.Built[filesystem.FileContentsView]
+	f2    protorecord.Built[btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]]
 	state uint8
 }
 
@@ -786,7 +786,7 @@ func (b *LogBuilder) SetName(value string) *LogBuilder {
 }
 
 // SetContents sets field contents. Providing an unset value clears the field.
-func (b *LogBuilder) SetContents(value protorecord.Built[filesystem.FileContentsView]) *LogBuilder {
+func (b *LogBuilder) SetContents(value protorecord.Built[btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]]) *LogBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = value
 	return b

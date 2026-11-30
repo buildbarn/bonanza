@@ -26,7 +26,6 @@ import (
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
-	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
@@ -1170,7 +1169,7 @@ func (c *baseComputer[TReference, TMetadata]) encodeTargetOutputsAndActions(
 ) error {
 	// Construct list of outputs of the target.
 	btreeContext := c.btreeContext(ctx, e, analysisEncoders)
-	outputsTreeBuilder := btree.NewSchemaBuilder(
+	outputsTreeBuilder := btree.NewBuilder(
 		btreeContext,
 		btree.Summarizer[model_analysis_pb.ConfiguredTarget_Value_OutputView, model_analysis_pb.ConfiguredTargetOutputListSummaryView, string](configuredTargetOutputListSummarizer),
 	)
@@ -1204,7 +1203,7 @@ func (c *baseComputer[TReference, TMetadata]) encodeTargetOutputsAndActions(
 	value.Patcher.Merge(outputsList.Patcher)
 
 	// Construct list of actions of the target.
-	actionsTreeBuilder := btree.NewSchemaBuilder(
+	actionsTreeBuilder := btree.NewBuilder(
 		btreeContext,
 		btree.Summarizer[model_analysis_pb.ConfiguredTarget_Value_ActionView, model_analysis_pb.ConfiguredTargetActionListSummaryView, []byte](configuredTargetActionListSummarizer),
 	)
@@ -1692,20 +1691,16 @@ func (rc *ruleContext[TReference, TMetadata]) Attr(thread *eval.Thread, name str
 			}
 
 			targetLabelStr := rc.targetLabel.String()
-			override, err := btree.Find(
+			override, err := btree.FindBySummary(
 				rc.context,
 				rc.analysisEncoders.Readers.BuildSettingOverride,
 				getBuildSettingOverridesFromReference(rc.configurationReference),
-				func(entry model_core.Message[model_starlark_pb.BuildSettingOverrideListView, TReference]) (int, model_core_pb.DecodableReferenceView) {
-					switch entry.Message.WhichLevel() {
-					case model_core_btree_pb.Node_Leaf_case:
-						return strings.Compare(targetLabelStr, entry.Message.GetLeaf().GetLabel()), model_core_pb.DecodableReferenceView{}
-					case model_core_btree_pb.Node_Parent_case:
-						parent := entry.Message.GetParent()
-						return strings.Compare(targetLabelStr, parent.GetSummary().GetFirstLabel()), parent.GetReference()
-					default:
-						return 0, model_core_pb.DecodableReferenceView{}
-					}
+				buildSettingOverrideListSummarizer,
+				func(leaf model_starlark_pb.BuildSettingOverrideView) int {
+					return strings.Compare(targetLabelStr, leaf.GetLabel())
+				},
+				func(firstKey string) int {
+					return strings.Compare(targetLabelStr, firstKey)
 				},
 			)
 			if err != nil {
@@ -1714,11 +1709,7 @@ func (rc *ruleContext[TReference, TMetadata]) Attr(thread *eval.Thread, name str
 
 			var encodedValue model_core.Message[model_starlark_pb.ValueView, TReference]
 			if override.IsSet() {
-				overrideLeaf := override.Message.GetLeaf()
-				if !overrideLeaf.IsSet() {
-					return nil, errors.New("build setting override is not a valid leaf")
-				}
-				encodedValue = model_core.Nested(override, override.Message.GetLeaf().GetValue())
+				encodedValue = model_core.Nested(override, override.Message.GetValue())
 			} else {
 				encodedValue = model_core.Nested(rc.ruleTarget, buildSetting.GetDefault())
 			}
@@ -2034,20 +2025,20 @@ func (rca *targetContextActions[TReference, TMetadata]) doExpandTemplate(thread 
 type (
 	// argsListNode is a node of a B-tree of type ArgsList that is
 	// under construction.
-	argsListNode = btree.SchemaNode[model_analysis_pb.ArgsView, wellknown.EmptyView, struct{}]
+	argsListNode = btree.Node[model_analysis_pb.ArgsView, wellknown.EmptyView, struct{}]
 	// argsAddListNode is a node of a B-tree of type ArgsAddList
 	// that is under construction.
-	argsAddListNode = btree.SchemaNode[model_analysis_pb.Args_AddView, wellknown.EmptyView, struct{}]
+	argsAddListNode = btree.Node[model_analysis_pb.Args_AddView, wellknown.EmptyView, struct{}]
 	// filesToRunProviderListNode is a node of a B-tree of type
 	// FilesToRunProviderList that is under construction.
-	filesToRunProviderListNode = btree.SchemaNode[model_analysis_pb.FilesToRunProviderView, wellknown.EmptyView, struct{}]
+	filesToRunProviderListNode = btree.Node[model_analysis_pb.FilesToRunProviderView, wellknown.EmptyView, struct{}]
 )
 
 // promoteStringArgumentsToArgs promotes a non-empty list of strings to
 // an Args object that when evaluated expands to the same values.
 func promoteStringArgumentsToArgs[TMetadata model_core.ReferenceMetadata](
-	stringArgumentsListBuilder btree.Builder[model_starlark.ListElement, TMetadata],
-	argsList btree.SchemaBuilder[model_analysis_pb.ArgsView, wellknown.EmptyView, struct{}, TMetadata],
+	stringArgumentsListBuilder btree.Builder[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64, TMetadata],
+	argsList btree.Builder[model_analysis_pb.ArgsView, wellknown.EmptyView, struct{}, TMetadata],
 ) error {
 	elements, err := stringArgumentsListBuilder.FinalizeList()
 	if err != nil {
@@ -2256,8 +2247,8 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 		ChunkingParameters: valueEncodingOptions.ObjectChunkingParameters,
 	}
 	toolsSummarizer := btree.NoSummarizer[model_analysis_pb.FilesToRunProviderView]{}
-	toolsParentNodeComputer := btree.NewSummarizingParentNodeComputer[model_analysis_pb.FilesToRunProviderView, wellknown.EmptyView, struct{}, TMetadata](rc.context, valueEncodingOptions.ObjectCapturer, toolsSummarizer)
-	toolsBuilder := btree.NewSchemaBuilder(
+	toolsParentNodeComputer := btree.NewParentNodeComputer[model_analysis_pb.FilesToRunProviderView, wellknown.EmptyView, struct{}, TMetadata](rc.context, valueEncodingOptions.ObjectCapturer, toolsSummarizer)
+	toolsBuilder := btree.NewBuilder(
 		btreeContext,
 		btree.Summarizer[model_analysis_pb.FilesToRunProviderView, wellknown.EmptyView, struct{}](toolsSummarizer),
 	)
@@ -2328,8 +2319,8 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 	}
 
 	argsSummarizer := btree.NoSummarizer[model_analysis_pb.ArgsView]{}
-	argsParentNodeComputer := btree.NewSummarizingParentNodeComputer[model_analysis_pb.ArgsView, wellknown.EmptyView, struct{}, TMetadata](rc.context, valueEncodingOptions.ObjectCapturer, argsSummarizer)
-	argsListBuilder := btree.NewSchemaBuilder(
+	argsParentNodeComputer := btree.NewParentNodeComputer[model_analysis_pb.ArgsView, wellknown.EmptyView, struct{}, TMetadata](rc.context, valueEncodingOptions.ObjectCapturer, argsSummarizer)
+	argsListBuilder := btree.NewBuilder(
 		btreeContext,
 		btree.Summarizer[model_analysis_pb.ArgsView, wellknown.EmptyView, struct{}](argsSummarizer),
 	)
@@ -2887,7 +2878,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doWrite(thread *eval.Thr
 			&singleFileDirectory[TMetadata, TMetadata]{
 				components:   output.packageRelativePath.ToComponents(),
 				isExecutable: isExecutable,
-				file:         model_filesystem.NewSimpleCapturableFile(model_filesystem.EmbedFileContentsBuilder(fileContents)),
+				file:         model_filesystem.NewSimpleCapturableFile(fileContents),
 			},
 		)
 	default:
@@ -3109,7 +3100,7 @@ func (a *args[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Va
 			SetUseAlways(u.useAlways).Build())
 	}
 
-	addsListBuilder := btree.NewSchemaBuilder(
+	addsListBuilder := btree.NewBuilder(
 		btree.Context[TMetadata]{
 			Context:            options.Context,
 			Capturer:           options.ObjectCapturer,

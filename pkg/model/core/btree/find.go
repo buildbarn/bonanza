@@ -11,24 +11,24 @@ import (
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 )
 
-// Find an entry contained in a B-tree.
-func Find[TNode protorecord.RepeatedElement[TNode], TReference any](
+// find an entry contained in a B-tree.
+func find[TNode protorecord.RepeatedElement[TNode], TReference any](
 	ctx context.Context,
 	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[TNode]],
 	list model_core.Message[protorecord.Repeated[TNode], TReference],
 	cmp func(model_core.Message[TNode, TReference]) (int, model_core_pb.DecodableReferenceView),
 ) (model_core.Message[TNode, TReference], error) {
-	return FindWithPredecessors(ctx, reader, list, cmp, func(model_core.Message[protorecord.Repeated[TNode], TReference], int) {})
+	return findWithPredecessors(ctx, reader, list, cmp, func(model_core.Message[protorecord.Repeated[TNode], TReference], int) {})
 }
 
-// FindWithPredecessors finds an entry contained in a B-tree, similar to
-// Find(). While descending into the B-tree, it also calls a function
+// findWithPredecessors finds an entry contained in a B-tree, similar to
+// find(). While descending into the B-tree, it also calls a function
 // exactly once for every level, providing the list of entries at that
 // level and the number of entries at the start of that list that
 // precede the one that was selected. This can be used to compute
 // properties of everything ordered before the entry that is found, such
 // as its index.
-func FindWithPredecessors[TNode protorecord.RepeatedElement[TNode], TReference any](
+func findWithPredecessors[TNode protorecord.RepeatedElement[TNode], TReference any](
 	ctx context.Context,
 	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[TNode]],
 	list model_core.Message[protorecord.Repeated[TNode], TReference],
@@ -102,8 +102,49 @@ func FindBySummary[
 	compareLeaf func(TLeafView) int,
 	compareSummary func(TSummary) int,
 ) (model_core.Message[TLeafView, TReference], error) {
+	return FindBySummaryWithPredecessors(ctx, reader, root, summarizer, compareLeaf, compareSummary, func(TSummary) {})
+}
+
+// FindBySummaryWithPredecessors finds a leaf contained in a B-tree,
+// similar to FindBySummary(). In addition, it calls a function for each
+// node that precedes the leaf, providing its summary. This can be used
+// to compute properties of everything ordered before the leaf, such as
+// its index.
+func FindBySummaryWithPredecessors[
+	TLeafView messagetype.MessageView[TLeafView],
+	TSummaryView messagetype.MessageView[TSummaryView],
+	TSummary any,
+	TReference any,
+](
+	ctx context.Context,
+	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
+	root model_core.Message[protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
+	summarizer Summarizer[TLeafView, TSummaryView, TSummary],
+	compareLeaf func(TLeafView) int,
+	compareSummary func(TSummary) int,
+	predecessor func(TSummary),
+) (model_core.Message[TLeafView, TReference], error) {
 	var errSummary error
-	node, err := Find(
+	getSummary := func(node model_core_btree_pb.NodeView[TLeafView, TSummaryView]) (TSummary, bool) {
+		var summary TSummary
+		var err error
+		switch node.WhichLevel() {
+		case model_core_btree_pb.Node_Leaf_case:
+			summary, err = summarizer.LeafFromView(node.GetLeaf())
+		case model_core_btree_pb.Node_Parent_case:
+			summary, err = summarizer.ParentFromView(node.GetParent().GetSummary())
+		default:
+			err = errInvalidNode
+		}
+		if err != nil {
+			if errSummary == nil {
+				errSummary = err
+			}
+			return summary, false
+		}
+		return summary, true
+	}
+	node, err := findWithPredecessors(
 		ctx,
 		reader,
 		root,
@@ -113,11 +154,8 @@ func FindBySummary[
 				return compareLeaf(node.Message.GetLeaf()), model_core_pb.DecodableReferenceView{}
 			case model_core_btree_pb.Node_Parent_case:
 				parent := node.Message.GetParent()
-				summary, err := summarizer.ParentFromView(parent.GetSummary())
-				if err != nil {
-					if errSummary == nil {
-						errSummary = err
-					}
+				summary, ok := getSummary(node.Message)
+				if !ok {
 					return -1, model_core_pb.DecodableReferenceView{}
 				}
 				return compareSummary(summary), parent.GetReference()
@@ -126,6 +164,13 @@ func FindBySummary[
 					errSummary = errInvalidNode
 				}
 				return -1, model_core_pb.DecodableReferenceView{}
+			}
+		},
+		func(list model_core.Message[protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference], count int) {
+			for i := range count {
+				if summary, ok := getSummary(list.Message.At(i)); ok {
+					predecessor(summary)
+				}
 			}
 		},
 	)

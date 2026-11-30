@@ -10,6 +10,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
@@ -111,7 +112,7 @@ func decodeString[TReference object.BasicReference, TMetadata model_core.Referen
 	case model_filesystem_pb.MaybeInlineFileContents_ContentsInline_case:
 		return eval.String(contents.GetContentsInline()), nil
 	case model_filesystem_pb.MaybeInlineFileContents_ContentsExternal_case:
-		sizeBytes := contents.GetContentsExternal().GetTotalSizeBytes()
+		sizeBytes := model_filesystem.GetFileContentsStats(contents.GetContentsExternal()).GetTotalSizeBytes()
 		if sizeBytes == 0 || sizeBytes > uint64(int(^uint(0)>>1)) {
 			return nil, errors.New("invalid string size")
 		}
@@ -213,11 +214,11 @@ func (storedStringFileContentsUnpackerInto[TReference, TMetadata]) GetConcatenat
 func (s *storedStringSource[TReference, TMetadata]) getRootReference() (model_core.Decodable[object.LocalReference], bool) {
 	external := s.contents.Message.GetContentsExternal()
 	var root model_core_pb.DecodableReferenceView
-	switch external.WhichLevel() {
-	case model_filesystem_pb.FileContents_ChunkReference_case:
-		root = external.GetChunkReference()
-	case model_filesystem_pb.FileContents_List_case:
-		root = external.GetList().GetReference()
+	switch leaf := external.GetLeaf(); {
+	case leaf.WhichKind() == model_filesystem_pb.FilePart_ChunkReference_case:
+		root = leaf.GetChunkReference()
+	case external.WhichLevel() == model_core_btree_pb.Node_Parent_case:
+		root = external.GetParent().GetReference()
 	default:
 		return model_core.Decodable[object.LocalReference]{}, false
 	}

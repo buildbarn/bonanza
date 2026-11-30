@@ -3,11 +3,13 @@ package filesystem
 import (
 	"io"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/encoding/utf8stat"
 	"bonanza.build/pkg/encoding/varint"
 	model_core "bonanza.build/pkg/model/core"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/storage/dag"
@@ -61,40 +63,46 @@ func NewFileContentsEntry[TReference object.BasicReference](fileContents model_c
 		}, nil
 	}
 
-	totalSizeBytes := fileContents.Message.GetTotalSizeBytes()
+	stats := GetFileContentsStats(fileContents.Message)
+	totalSizeBytes := stats.GetTotalSizeBytes()
 	if totalSizeBytes < 1 {
 		return FileContentsEntry[TReference]{}, status.Error(codes.InvalidArgument, "File contents does not have any data")
 	}
 	var reference model_core.Decodable[TReference]
 	var contiguousCount int
 	switch fileContents.Message.WhichLevel() {
-	case model_filesystem_pb.FileContents_List_case:
-		list := fileContents.Message.GetList()
+	case model_core_btree_pb.Node_Parent_case:
+		parent := fileContents.Message.GetParent()
 		var err error
-		reference, err = model_core.FlattenDecodableReference(model_core.Nested(fileContents, list.GetReference()))
+		reference, err = model_core.FlattenDecodableReference(model_core.Nested(fileContents, parent.GetReference()))
 		if err != nil {
 			return FileContentsEntry[TReference]{}, err
 		}
 		if reference.Value.GetHeight() == 0 {
 			return FileContentsEntry[TReference]{}, status.Error(codes.InvalidArgument, "File contents list reference cannot have height 0")
 		}
-		if list.GetSparse() {
+		if parent.GetSummary().GetSparse() {
 			contiguousCount = 0
 		} else {
 			contiguousCount = 1
 		}
-	case model_filesystem_pb.FileContents_ChunkReference_case:
-		var err error
-		reference, err = model_core.FlattenDecodableReference(model_core.Nested(fileContents, fileContents.Message.GetChunkReference()))
-		if err != nil {
-			return FileContentsEntry[TReference]{}, err
+	case model_core_btree_pb.Node_Leaf_case:
+		switch part := fileContents.Message.GetLeaf(); part.WhichKind() {
+		case model_filesystem_pb.FilePart_ChunkReference_case:
+			var err error
+			reference, err = model_core.FlattenDecodableReference(model_core.Nested(fileContents, part.GetChunkReference()))
+			if err != nil {
+				return FileContentsEntry[TReference]{}, err
+			}
+			if reference.Value.GetHeight() != 0 {
+				return FileContentsEntry[TReference]{}, status.Error(codes.InvalidArgument, "Chunk reference must have height 0")
+			}
+			contiguousCount = 1
+		case model_filesystem_pb.FilePart_Hole_case:
+			contiguousCount = -1
+		default:
+			return FileContentsEntry[TReference]{}, status.Error(codes.InvalidArgument, "Unknown file contents part kind")
 		}
-		if reference.Value.GetHeight() != 0 {
-			return FileContentsEntry[TReference]{}, status.Error(codes.InvalidArgument, "Chunk reference must have height 0")
-		}
-		contiguousCount = 1
-	case model_filesystem_pb.FileContents_Hole_case:
-		contiguousCount = -1
 	default:
 		return FileContentsEntry[TReference]{}, status.Error(codes.InvalidArgument, "Unknown file contents level")
 	}
@@ -102,7 +110,7 @@ func NewFileContentsEntry[TReference object.BasicReference](fileContents model_c
 		endBytes:        totalSizeBytes,
 		contiguousCount: contiguousCount,
 		reference:       reference,
-		utf8Stat:        utf8stat.Stat(fileContents.Message.GetUtf8Stat()),
+		utf8Stat:        utf8stat.Stat(stats.GetUtf8Stat()),
 	}, nil
 }
 
@@ -237,32 +245,52 @@ func (fce *FileContentsEntry[TReference]) AppendBinary(b []byte) []byte {
 	return b
 }
 
-// FileContentsEntryToBuilder reconstructs file contents for inclusion in an output tree.
+// FileContentsEntryToBuilder reconstructs file contents for inclusion
+// in an output tree. If the file is empty, the file contents are left
+// unset.
 func FileContentsEntryToBuilder[TReference object.BasicReference](
 	entry *FileContentsEntry[TReference],
-) model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, dag.ObjectContentsWalker] {
+) model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], dag.ObjectContentsWalker] {
 	if entry.endBytes == 0 {
-		return model_core.NewSimplePatchedMessage[dag.ObjectContentsWalker]((*model_filesystem_pb.FileContentsBuilder)(nil))
+		return model_core.NewSimplePatchedMessage[dag.ObjectContentsWalker](protorecord.Built[model_filesystem_pb.FileContentsView]{})
 	}
 
-	builder := (&model_filesystem_pb.FileContentsBuilder{}).SetTotalSizeBytes(entry.endBytes)
 	if entry.contiguousCount < 0 {
-		return model_core.NewSimplePatchedMessage[dag.ObjectContentsWalker](builder.SetHole((&wellknown.EmptyBuilder{}).Build()))
+		return model_core.NewSimplePatchedMessage[dag.ObjectContentsWalker](
+			(&model_filesystem_pb.FileContentsBuilder{}).
+				SetLeaf((&model_filesystem_pb.FilePartBuilder{}).
+					SetHole((&wellknown.EmptyBuilder{}).Build()).
+					SetStats(newFileContentsStats(entry.endBytes, 0)).
+					Build()).
+				Build(),
+		)
 	}
 
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) *model_filesystem_pb.FileContentsBuilder {
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) protorecord.Built[model_filesystem_pb.FileContentsView] {
 		reference := (&model_core_pb.DecodableReferenceBuilder{}).
 			SetReference(patcher.AddReference(model_core.MetadataEntry[dag.ObjectContentsWalker]{
 				LocalReference: entry.reference.Value.GetLocalReference(),
 				Metadata:       dag.ExistingObjectContentsWalker,
 			}).Build()).
-			SetDecodingParameters(entry.reference.GetDecodingParameters())
-		builder.SetUtf8Stat(uint64(entry.utf8Stat))
+			SetDecodingParameters(entry.reference.GetDecodingParameters()).
+			Build()
+		stats := newFileContentsStats(entry.endBytes, entry.utf8Stat)
 		if entry.reference.Value.GetHeight() > 0 {
-			return builder.SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
-				SetReference(reference.Build()).
-				SetSparse(entry.contiguousCount == 0).Build())
+			return (&model_filesystem_pb.FileContentsBuilder{}).
+				SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).
+					SetReference(reference).
+					SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).
+						SetStats(stats).
+						SetSparse(entry.contiguousCount == 0).
+						Build()).
+					Build()).
+				Build()
 		}
-		return builder.SetChunkReference(reference.Build())
+		return (&model_filesystem_pb.FileContentsBuilder{}).
+			SetLeaf((&model_filesystem_pb.FilePartBuilder{}).
+				SetChunkReference(reference).
+				SetStats(stats).
+				Build()).
+			Build()
 	})
 }

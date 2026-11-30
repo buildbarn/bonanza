@@ -2,7 +2,6 @@ package analysis
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -12,8 +11,6 @@ import (
 	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/evaluation"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
-	model_core_pb "bonanza.build/pkg/proto/model/core"
-	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 )
 
 func (baseComputer[TReference, TMetadata]) ComputeCanonicalRepoNameValue(ctx context.Context, key model_analysis_pb.CanonicalRepoName_KeyView, e CanonicalRepoNameEnvironment[TReference, TMetadata]) (PatchedCanonicalRepoNameValue[TMetadata], error) {
@@ -34,30 +31,23 @@ func (baseComputer[TReference, TMetadata]) ComputeCanonicalRepoNameValue(ctx con
 		if !gotAnalysisReaders || !moduleExtensionRepoMappingValue.IsSet() {
 			return PatchedCanonicalRepoNameValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
-		mapping, err := btree.Find(
+		mapping, err := btree.FindBySummary(
 			ctx,
 			analysisReaders.ModuleExtensionRepoMappingValueMapping,
 			model_core.Nested(moduleExtensionRepoMappingValue, moduleExtensionRepoMappingValue.Message.GetMappings()),
-			func(entry model_core.Message[model_analysis_pb.RepoMappingListView, TReference]) (int, model_core_pb.DecodableReferenceView) {
-				switch entry.Message.WhichLevel() {
-				case model_core_btree_pb.Node_Leaf_case:
-					return strings.Compare(toApparentRepo, entry.Message.GetLeaf().GetFromApparentRepo()), model_core_pb.DecodableReferenceView{}
-				case model_core_btree_pb.Node_Parent_case:
-					parent := entry.Message.GetParent()
-					return strings.Compare(toApparentRepo, parent.GetSummary().GetFirstFromApparentRepo()), parent.GetReference()
-				default:
-					return 0, model_core_pb.DecodableReferenceView{}
-				}
+			repoMappingListSummarizer,
+			func(leaf model_analysis_pb.RepoMappingView) int {
+				return strings.Compare(toApparentRepo, leaf.GetFromApparentRepo())
+			},
+			func(firstKey string) int {
+				return strings.Compare(toApparentRepo, firstKey)
 			},
 		)
 		if err != nil {
 			return PatchedCanonicalRepoNameValue[TMetadata]{}, err
 		}
 		if mapping.IsSet() {
-			leaf := mapping.Message.GetLeaf()
-			if !leaf.IsSet() {
-				return PatchedCanonicalRepoNameValue[TMetadata]{}, errors.New("repo mapping has an unknown level type")
-			}
+			leaf := mapping.Message
 			return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.CanonicalRepoName_ValueBuilder{}).
 				SetToCanonicalRepo(getRepoMappingCanonicalRepo(
 					leaf,

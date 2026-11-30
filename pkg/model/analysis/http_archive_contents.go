@@ -321,9 +321,9 @@ func (*baseComputer[TReference, TMetadata]) ComputeHTTPArchiveContentsValue(ctx 
 		if err != nil {
 			return model_core.Message[model_filesystem_pb.FileContentsView, TReference]{}, err
 		}
-		// Builder is nil for empty files, in which case the
-		// resulting view is unset.
-		return model_core.Unpatch(e, model_core.BuildPatched(fileContents)).Decay(), nil
+		// The file contents are unset for empty files, in
+		// which case the resulting view is unset.
+		return model_core.Unpatch(e, fileContents).Decay(), nil
 	}
 
 	var rootDirectory archiveDirectory[TReference]

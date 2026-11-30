@@ -550,13 +550,13 @@ var MacroExpansionContextListSummarizer = btree.FirstKeySummarizer[model_starlar
 // MacroExpansionContextEntry is a node of a B-tree of macro expansion
 // contexts under construction. Its summary is the name suffix of the
 // first macro expansion context contained in it.
-type MacroExpansionContextEntry = btree.SchemaNode[model_starlark_pb.MacroExpansionContextView, model_starlark_pb.MacroExpansionContextListSummaryView, string]
+type MacroExpansionContextEntry = btree.Node[model_starlark_pb.MacroExpansionContextView, model_starlark_pb.MacroExpansionContextListSummaryView, string]
 
 // NewMacroExpansionContextListBuilder creates a B-tree builder for
 // lists of macro expansion contexts. Macro expansion contexts need to
 // be provided in the order of CompareMacroInstanceNames().
-func NewMacroExpansionContextListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.SchemaBuilder[model_starlark_pb.MacroExpansionContextView, model_starlark_pb.MacroExpansionContextListSummaryView, string, TMetadata] {
-	return btree.NewSchemaBuilder(
+func NewMacroExpansionContextListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.Builder[model_starlark_pb.MacroExpansionContextView, model_starlark_pb.MacroExpansionContextListSummaryView, string, TMetadata] {
+	return btree.NewBuilder(
 		options.btreeContext(),
 		btree.Summarizer[model_starlark_pb.MacroExpansionContextView, model_starlark_pb.MacroExpansionContextListSummaryView, string](MacroExpansionContextListSummarizer),
 	)
@@ -564,12 +564,12 @@ func NewMacroExpansionContextListBuilder[TReference any, TMetadata model_core.Re
 
 // MacroInstanceListEntry is a node of a B-tree of type
 // MacroInstanceList under construction.
-type MacroInstanceListEntry = btree.SchemaNode[model_starlark_pb.MacroInstanceView, wellknown.EmptyView, struct{}]
+type MacroInstanceListEntry = btree.Node[model_starlark_pb.MacroInstanceView, wellknown.EmptyView, struct{}]
 
 // NewMacroInstanceListBuilder creates a B-tree builder for lists of
 // macro instances, sorted by name suffix.
-func NewMacroInstanceListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.SchemaBuilder[model_starlark_pb.MacroInstanceView, wellknown.EmptyView, struct{}, TMetadata] {
-	return btree.NewSchemaBuilder(
+func NewMacroInstanceListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.Builder[model_starlark_pb.MacroInstanceView, wellknown.EmptyView, struct{}, TMetadata] {
+	return btree.NewBuilder(
 		options.btreeContext(),
 		btree.Summarizer[model_starlark_pb.MacroInstanceView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_starlark_pb.MacroInstanceView]{}),
 	)

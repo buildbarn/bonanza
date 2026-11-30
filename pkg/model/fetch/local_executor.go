@@ -323,7 +323,7 @@ func (e *localExecutor) Execute(ctx context.Context, namespacedAction *model_exe
 				return result
 			}
 			result.SetSuccess((&model_fetch_pb.Result_SuccessBuilder{}).
-				SetContents(fileMerkleTree.Merge(patcher).Build()).
+				SetContents(fileMerkleTree.Merge(patcher)).
 				SetSha256(sha256).Build())
 			return result
 		}

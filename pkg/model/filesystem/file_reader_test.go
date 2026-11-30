@@ -49,12 +49,10 @@ func TestFileReader(t *testing.T) {
 			util.Must(
 				model_filesystem.NewFileContentsEntry(
 					model_core.NewMessage(
-						model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).
-							SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-								SetReference((&model_core_pb.ReferenceBuilder{}).
-									SetIndex(0).Build()).
-								SetDecodingParameters([]byte{0x15, 0x0d, 0x94, 0xec, 0x02, 0xee, 0x19, 0xbd}).Build()).
-							SetTotalSizeBytes(1337)),
+						model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+							SetReference((&model_core_pb.ReferenceBuilder{}).
+								SetIndex(0).Build()).
+							SetDecodingParameters([]byte{0x15, 0x0d, 0x94, 0xec, 0x02, 0xee, 0x19, 0xbd}).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(1337).Build()).Build())),
 						object.OutgoingReferencesList[object.LocalReference]{
 							object.MustNewSHA256V1LocalReference("629db2c2c2a8ae9445ffed22cbf2f3b5a89d7062a7eb4cbdf369217b10e99838", 1337, 0, 0, 0),
 						},
@@ -87,12 +85,10 @@ func TestFileReader(t *testing.T) {
 			util.Must(
 				model_filesystem.NewFileContentsEntry(
 					model_core.NewMessage(
-						model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).
-							SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-								SetReference((&model_core_pb.ReferenceBuilder{}).
-									SetIndex(0).Build()).
-								SetDecodingParameters([]byte{0x8e, 0x4f, 0xe8, 0x3a, 0x40, 0xc3, 0xd6, 0x14}).Build()).
-							SetTotalSizeBytes(100)),
+						model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+							SetReference((&model_core_pb.ReferenceBuilder{}).
+								SetIndex(0).Build()).
+							SetDecodingParameters([]byte{0x8e, 0x4f, 0xe8, 0x3a, 0x40, 0xc3, 0xd6, 0x14}).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(100).Build()).Build())),
 						object.OutgoingReferencesList[object.LocalReference]{
 							object.MustNewSHA256V1LocalReference("2b6082b00a6f0bfc5f766b1a94dcb7f1597d0e101ac45ad4500f1e7afa8c2b2c", 100, 0, 0, 0),
 						},
@@ -120,12 +116,10 @@ func TestFileReader(t *testing.T) {
 			util.Must(
 				model_filesystem.NewFileContentsEntry(
 					model_core.NewMessage(
-						model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).
-							SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-								SetReference((&model_core_pb.ReferenceBuilder{}).
-									SetIndex(0).Build()).
-								SetDecodingParameters([]byte{0xd3, 0x87, 0xbe, 0x10, 0x4d, 0x70, 0x1d, 0x76}).Build()).
-							SetTotalSizeBytes(11)),
+						model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+							SetReference((&model_core_pb.ReferenceBuilder{}).
+								SetIndex(0).Build()).
+							SetDecodingParameters([]byte{0xd3, 0x87, 0xbe, 0x10, 0x4d, 0x70, 0x1d, 0x76}).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(11).Build()).Build())),
 						object.OutgoingReferencesList[object.LocalReference]{
 							object.MustNewSHA256V1LocalReference("820a668d28c9d9180aee73b05cdc29241aa7693da205826186fd9c6f01de9c4c", 20, 0, 0, 0),
 						},
@@ -154,13 +148,10 @@ func TestFileReader(t *testing.T) {
 			util.Must(
 				model_filesystem.NewFileContentsEntry(
 					model_core.NewMessage(
-						model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).
-							SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
-								SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-									SetReference((&model_core_pb.ReferenceBuilder{}).
-										SetIndex(0).Build()).
-									SetDecodingParameters([]byte{0x8c, 0xf5, 0x2b, 0x6e, 0x9b, 0xaf, 0xa7, 0x86}).Build()).Build()).
-							SetTotalSizeBytes(2000)),
+						model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference((&model_core_pb.DecodableReferenceBuilder{}).
+							SetReference((&model_core_pb.ReferenceBuilder{}).
+								SetIndex(0).Build()).
+							SetDecodingParameters([]byte{0x8c, 0xf5, 0x2b, 0x6e, 0x9b, 0xaf, 0xa7, 0x86}).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(2000).Build()).Build()).Build())),
 						object.OutgoingReferencesList[object.LocalReference]{
 							object.MustNewSHA256V1LocalReference("c7b9eaba808f3583711c385e0cf959b11e78a6e076bbe3b292e4e118aca4c2e0", 2000, 1, 2, 0),
 						},
@@ -188,25 +179,17 @@ func TestFileReaderFileSeek(t *testing.T) {
 
 	// Helpers for constructing FileContents messages.
 	newChunk := func(sizeBytes uint64) *model_filesystem_pb.FileContentsBuilder {
-		return (&model_filesystem_pb.FileContentsBuilder{}).
-			SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).
-					SetIndex(0).Build()).Build()).
-			SetTotalSizeBytes(sizeBytes)
+		return (&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+			SetReference((&model_core_pb.ReferenceBuilder{}).
+				SetIndex(0).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(sizeBytes).Build()).Build())
 	}
 	newHole := func(sizeBytes uint64) *model_filesystem_pb.FileContentsBuilder {
-		return (&model_filesystem_pb.FileContentsBuilder{}).
-			SetHole((&wellknown.EmptyBuilder{}).Build()).
-			SetTotalSizeBytes(sizeBytes)
+		return (&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetHole((&wellknown.EmptyBuilder{}).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(sizeBytes).Build()).Build())
 	}
 	newList := func(sizeBytes uint64, index uint32, sparse bool) *model_filesystem_pb.FileContentsBuilder {
-		return (&model_filesystem_pb.FileContentsBuilder{}).
-			SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
-				SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-					SetReference((&model_core_pb.ReferenceBuilder{}).
-						SetIndex(index).Build()).Build()).
-				SetSparse(sparse).Build()).
-			SetTotalSizeBytes(sizeBytes)
+		return (&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference((&model_core_pb.DecodableReferenceBuilder{}).
+			SetReference((&model_core_pb.ReferenceBuilder{}).
+				SetIndex(index).Build()).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(sizeBytes).Build()).SetSparse(sparse).Build()).Build())
 	}
 	chunkReference := object.MustNewSHA256V1LocalReference("8e2c2ef4fd0f1d5e1bd7ad5d65c4f6e2a6c3a3e9b4f4e9d2b5f0e1f7a3c2d1b0", 10, 0, 0, 0)
 	sparseListReference := object.MustNewSHA256V1LocalReference("1b5d7c8a3e2f4d6b9a0c1e3f5d7b9a2c4e6f8a0b2d4f6a8c0e2a4c6e8a0c2e4f", 200, 1, 3, 0)

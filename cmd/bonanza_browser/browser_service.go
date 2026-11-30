@@ -33,7 +33,6 @@ import (
 	browser_pb "bonanza.build/pkg/proto/browser"
 	buildqueuestate_pb "bonanza.build/pkg/proto/buildqueuestate"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
-	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	model_executewithstorage_pb "bonanza.build/pkg/proto/model/executewithstorage"
@@ -936,19 +935,16 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	// If the key to display is contained within a graphlet, we must
 	// first look up the graphlet.
 	for _, parentKeyReference := range parentKeyReferences {
-		evaluations, err := btree.Find(
+		evaluations, err := btree.FindBySummary(
 			ctx,
 			evaluationsReader,
 			evaluationsList,
-			func(entry model_core.Message[model_evaluation_pb.EvaluationsView, object.LocalReference]) (int, model_core_pb.DecodableReferenceView) {
-				switch entry.Message.WhichLevel() {
-				case model_core_btree_pb.Node_Leaf_case:
-					return bytes.Compare(parentKeyReference.GetRawReference(), entry.Message.GetLeaf().GetKeyReference()), model_core_pb.DecodableReferenceView{}
-				case model_core_btree_pb.Node_Parent_case:
-					return bytes.Compare(parentKeyReference.GetRawReference(), entry.Message.GetParent().GetSummary().GetFirstKeyReference()), entry.Message.GetParent().GetReference()
-				default:
-					return 0, model_core_pb.DecodableReferenceView{}
-				}
+			model_evaluation.EvaluationsSummarizer,
+			func(leaf model_evaluation_pb.EvaluatedKeyView) int {
+				return bytes.Compare(parentKeyReference.GetRawReference(), leaf.GetKeyReference())
+			},
+			func(firstKey []byte) int {
+				return bytes.Compare(parentKeyReference.GetRawReference(), firstKey)
 			},
 		)
 		if err != nil {
@@ -980,7 +976,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 				cookie,
 			), nil
 		}
-		evaluationsLeaf := evaluations.Message.GetLeaf()
+		evaluationsLeaf := evaluations.Message
 		if !evaluationsLeaf.IsSet() {
 			errNodes := renderErrorAlert(errors.New("evaluations list entry is not a valid leaf"))
 			return s.renderEvaluationPage(
@@ -998,19 +994,16 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 		evaluationsList = model_core.Nested(evaluations, evaluationsLeaf.GetGraphlet().GetDependencyEvaluations())
 	}
 
-	evaluations, err := btree.Find(
+	evaluations, err := btree.FindBySummary(
 		ctx,
 		evaluationsReader,
 		evaluationsList,
-		func(entry model_core.Message[model_evaluation_pb.EvaluationsView, object.LocalReference]) (int, model_core_pb.DecodableReferenceView) {
-			switch entry.Message.WhichLevel() {
-			case model_core_btree_pb.Node_Leaf_case:
-				return bytes.Compare(keyReference.GetRawReference(), entry.Message.GetLeaf().GetKeyReference()), model_core_pb.DecodableReferenceView{}
-			case model_core_btree_pb.Node_Parent_case:
-				return bytes.Compare(keyReference.GetRawReference(), entry.Message.GetParent().GetSummary().GetFirstKeyReference()), entry.Message.GetParent().GetReference()
-			default:
-				return 0, model_core_pb.DecodableReferenceView{}
-			}
+		model_evaluation.EvaluationsSummarizer,
+		func(leaf model_evaluation_pb.EvaluatedKeyView) int {
+			return bytes.Compare(keyReference.GetRawReference(), leaf.GetKeyReference())
+		},
+		func(firstKey []byte) int {
+			return bytes.Compare(keyReference.GetRawReference(), firstKey)
 		},
 	)
 	if err != nil {
@@ -1031,7 +1024,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	valueNodes := renderWarningAlert("Evaluation failed to yield a value.")
 	dependenciesNodes := renderWarningAlert("This key has no dependencies, or evaluation failed to yield a list of dependencies.")
 	if evaluations.IsSet() {
-		evaluationsLeaf := evaluations.Message.GetLeaf()
+		evaluationsLeaf := evaluations.Message
 		if !evaluationsLeaf.IsSet() {
 			errNodes := renderErrorAlert(errors.New("evaluations list entry is not a valid leaf"))
 			return s.renderEvaluationPage(
@@ -1088,16 +1081,8 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 
 		var errIter error
 		var nodes []g.Node
-		for dependency := range btree.AllLeaves(
-			ctx,
-			keysReader,
-			model_core.Nested(evaluation, evaluation.Message.GetDirectVariableDependencyKeys()),
-			func(element model_core.Message[model_evaluation_pb.KeysView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
-				return element.Message.GetParent().GetReference(), nil
-			},
-			&errIter,
-		) {
-			if dependencyLeaf := dependency.Message.GetLeaf(); dependencyLeaf.IsSet() {
+		for dependency := range btree.Leaves(ctx, keysReader, model_core.Nested(evaluation, evaluation.Message.GetDirectVariableDependencyKeys()), &errIter) {
+			if dependencyLeaf := dependency.Message; dependencyLeaf.IsSet() {
 				cardNodes := []g.Node{
 					h.Class("block card my-2 p-4 bg-neutral text-neutral-content font-mono h-auto! overflow-x-auto"),
 				}

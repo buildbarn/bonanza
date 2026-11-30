@@ -54,9 +54,7 @@ func newTestFileProperties(patcher *model_core.ReferenceMessagePatcher[model_cor
 	properties := (&model_filesystem_pb.FilePropertiesBuilder{}).
 		SetIsExecutable(isExecutable)
 	if data != "" {
-		properties.SetContents((&model_filesystem_pb.FileContentsBuilder{}).
-			SetChunkReference(newTestChunkReference(patcher, data).Build()).
-			SetTotalSizeBytes(uint64(len(data))).Build())
+		properties.SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(newTestChunkReference(patcher, data).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(uint64(len(data))).Build()).Build()).Build())
 	}
 	return properties
 }

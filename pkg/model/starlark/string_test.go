@@ -14,6 +14,7 @@ import (
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	object_pb "bonanza.build/pkg/proto/storage/object"
@@ -175,7 +176,7 @@ func TestStringStorage(t *testing.T) {
 		decoded, message := roundTrip(t, thread, eval.String(data))
 		largeString, ok := decoded.(*eval.LargeString)
 		require.True(t, ok)
-		require.Equal(t, model_filesystem_pb.FileContents_List_case, message.Message.GetStr().GetContentsExternal().WhichLevel())
+		require.Equal(t, model_core_btree_pb.Node_Parent_case, message.Message.GetStr().GetContentsExternal().WhichLevel())
 
 		// The large string should behave identically to the
 		// original.
@@ -243,7 +244,7 @@ func TestStringStorage(t *testing.T) {
 			model_filesystem.NewSimpleFileMerkleTreeCapturer[model_core.NoopReferenceMetadata](store),
 		)
 		require.NoError(t, err)
-		expectedTopLevel, _ := model_core.SortAndSetReferences(model_core.BuildPatched(expected))
+		expectedTopLevel, _ := model_core.SortAndSetReferences(expected)
 		protorecordtest.RequireEqual(t, expectedTopLevel.Message, fileContents.Message)
 		actualEntry := util.Must(model_filesystem.NewFileContentsEntry(fileContents))
 		expectedEntry := util.Must(model_filesystem.NewFileContentsEntry(expectedTopLevel.Decay()))

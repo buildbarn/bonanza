@@ -127,10 +127,6 @@ messages.
 
 - Changing the B-tree algorithms themselves. The prolly chunker and the
   height-aware builder in `pkg/model/core/btree` are reused as is.
-- Supporting every existing B-tree. Some B-trees have properties that
-  don't fit the general model (see
-  [B-trees that remain hand-written](#b-trees-that-remain-hand-written)).
-  They can be migrated later, or stay as they are.
 - Backward compatibility of stored data. Migrating a B-tree may change
   its encoding.
 - Compatibility of the schema language with `.proto`. It stays close to
@@ -836,10 +832,10 @@ func Leaves[TLeafView, TSummaryView any, TReference any](
 ) iter.Seq[model_core.Message[TLeafView, TReference]]
 ```
 
-B-trees that don't fit the `Node` template (see
-[B-trees that remain hand-written](#b-trees-that-remain-hand-written))
-can provide a tree type that is written by hand, next to their
-summarizer.
+All B-trees fit the `Node` template, including the ones whose
+structure is less regular (see
+[B-trees with an irregular structure](#b-trees-with-an-irregular-structure)).
+`pkg/model/core/btree` therefore only supports B-trees of this kind.
 
 ### Nodes and summarizers
 
@@ -924,13 +920,13 @@ entry, err := btree.FindBySummary(
 )
 
 // Writing.
-builder := btree.NewSchemaBuilder[model_starlark_pb.ValueView](btreeContext, valueListSummarizer{})
+builder := btree.NewBuilder(btreeContext, valueListSummarizer{})
 builder.PushLeaf(leaf, 1)
 root, err := builder.FinalizeList()
 ```
 
 The examples use the generic types that are available once templates
-exist. For hand-written B-trees, a tree type is passed in addition.
+exist.
 
 As before, comparison functions are written in Go. They no longer need
 to switch on the `level` oneof, as leaves and summaries of parents are
@@ -1204,15 +1200,14 @@ number of holes exceeds that of the current entry, which can also be
 found using a binary search. This replaces the boolean `sparse` field
 of `FileContents.List` by a count.
 
-### Applying this to hand-written B-trees
+### Applying this to file contents
 
-`NewCumulativeListObjectParser()` only depends on a tree type, a
-summarizer and a positioner, all of which can be written by hand. This
-means that `FileContents` can switch to `CumulativeList`, removing
+As `FileContents` is an instance of `Node` (see
+[B-trees with an irregular structure](#b-trees-with-an-irregular-structure)),
+it can switch to `CumulativeList` like any other B-tree, removing
 `FileContentsList`, `FileContentsEntry`'s cumulative fields and
-`NewFileContentsListObjectParser()`, even though the B-tree of
-`FileContents` itself remains hand-written (see
-[B-trees that remain hand-written](#b-trees-that-remain-hand-written)).
+`NewFileContentsListObjectParser()`. Only its positioner needs to be
+written by hand.
 
 ## Fitting messages into objects
 
@@ -1260,28 +1255,27 @@ are few, so the effect on height is expected to be limited.
 Once all callers of `inlinedtree.Build()` have been migrated,
 `pkg/model/core/inlinedtree` can be removed.
 
-## B-trees that remain hand-written
+## B-trees with an irregular structure
 
-The following B-trees have structural properties that don't fit the
-`Node` template. They stay hand-written initially, and may be
-migrated later if the structural differences can be accommodated:
+The following B-trees have structural properties that set them apart
+from the others. They were initially expected to remain hand-written,
+but fit the `Node` template as well:
 
 - **Directories** (`DirectoryEntry`). The B-tree consists of two
   sections: the contents of subdirectories, followed by the nodes.
-  Lookups need to relate the position of a node among the
-  subdirectories to the position of its contents in the first
-  section.
-- **File contents** (`FileContents`). Leaves are chunks that reside at
-  different heights, and the B-tree is constructed by a dedicated
-  chunker in `pkg/model/filesystem`. Summaries are stored in every
-  node, as opposed to only in parents.
+  Both are leaves of the B-tree, distinguished by a oneof in the
+  leaf message. The summary holds the counts that are needed to relate
+  the position of a node among the subdirectories to the position of
+  its contents in the first section.
+- **File contents** (`FileContents`). Leaves are chunks or holes, both
+  carrying their size and a summary of their data, while parent nodes
+  carry the same information for all leaves contained in them. Whether
+  a parent node contains holes is derived from its leaves.
 - **Depsets**. Their B-trees share parent nodes with other depsets, and
-  are traversed using `btree.AllLeavesSkippingDuplicateParents()`. As
-  they use `ValueList`, they benefit from the template, but their
-  traversal remains specific.
+  are traversed using `btree.LeavesSkippingDuplicateParents()`.
 
-As tree types, summarizers and positioners can be written by hand,
-these B-trees can still use `btree.Node`, `CumulativeList` and `Seek()`.
+As a result, all B-trees are instances of `Node`, and
+`pkg/model/core/btree` only supports B-trees of this kind.
 
 ## Migration plan
 
@@ -1303,7 +1297,7 @@ own, as there is no need to retain compatibility with existing data.
    lower templates to generic Go types, and add support for templates
    and expansion to runtime descriptors and `reflection.Registry`.
 3. **B-trees.** Add the `Node` template, and add `btree.Node`, `Summarizer`,
-   `NewSchemaBuilder()` and the generic reader constructor to
+   `NewBuilder()` and the generic reader constructor to
    `pkg/model/core/btree`. Migrate `List.Element` (a count) and
    `Package.Value.Target` (first and last keys) first, turning their
    `ParentNodeComputer`s into summarizers and converting the affected
@@ -1316,11 +1310,10 @@ own, as there is no need to retain compatibility with existing data.
    `NewCumulativeListObjectParser()` and `Seek()`, computing cumulative
    values eagerly. Use them for indexing Starlark lists and structs,
    and for the line numbers of functions.
-6. **Hand-written B-trees.** Migrate the B-trees listed in
-   [B-trees that remain hand-written](#b-trees-that-remain-hand-written),
-   using hand-written tree types where they don't fit the `Node`
-   template. This includes switching `FileContents` over to
-   `CumulativeList`, and removing `FileContentsList`.
+6. **File contents.** Switch `FileContents` over to `CumulativeList`,
+   and remove `FileContentsList`. The B-trees listed in
+   [B-trees with an irregular structure](#b-trees-with-an-irregular-structure)
+   are already migrated as part of step 3.
 
 ## Risks and open questions
 

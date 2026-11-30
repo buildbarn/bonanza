@@ -20,6 +20,7 @@ go_library(
         "file_contents_iterator.go",
         "file_contents_list.go",
         "file_contents_list_object_parser.go",
+        "file_contents_summarizer.go",
         "file_creation_parameters.go",
         "file_merkle_tree_capturer.go",
         "file_reader.go",

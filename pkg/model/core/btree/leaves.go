@@ -16,9 +16,9 @@ import (
 
 var errInvalidNode = errors.New("node is neither a leaf nor a parent")
 
-// ParentReference is a Traverser for B-trees whose nodes are instances
+// parentReference is a traverser for B-trees whose nodes are instances
 // of the bonanza.model.core.btree.Node template.
-func ParentReference[
+func parentReference[
 	TLeafView messagetype.MessageView[TLeafView],
 	TSummaryView messagetype.MessageView[TSummaryView],
 	TReference any,
@@ -49,10 +49,32 @@ func mapNodesToLeaves[
 	}
 }
 
+// LeafNodes can be used to iterate all leaf nodes contained in a
+// B-tree. As opposed to Leaves(), it yields the nodes containing the
+// leaves, which can be used to copy them into other B-trees.
+//
+// If an error occurs during iteration, it is stored in errOut. errOut is
+// not modified otherwise, not even when iteration is stopped early. This
+// allows callers to wrap the resulting iterator, and store errors in
+// errOut that are raised while processing leaves. Callers should
+// therefore initialize errOut to nil prior to iteration.
+func LeafNodes[
+	TLeafView messagetype.MessageView[TLeafView],
+	TSummaryView messagetype.MessageView[TSummaryView],
+	TReference any,
+](
+	ctx context.Context,
+	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
+	root model_core.Message[protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
+	errOut *error,
+) iter.Seq[model_core.Message[model_core_btree_pb.NodeView[TLeafView, TSummaryView], TReference]] {
+	return allLeaves(ctx, reader, root, parentReference, errOut)
+}
+
 // Leaves can be used to iterate all leaves contained in a B-tree whose
 // nodes are instances of the bonanza.model.core.btree.Node template.
 //
-// Errors are reported in the same way as AllLeaves().
+// Errors are reported in the same way as LeafNodes().
 func Leaves[
 	TLeafView messagetype.MessageView[TLeafView],
 	TSummaryView messagetype.MessageView[TSummaryView],
@@ -64,14 +86,18 @@ func Leaves[
 	errOut *error,
 ) iter.Seq[model_core.Message[TLeafView, TReference]] {
 	return mapNodesToLeaves(
-		AllLeaves(ctx, reader, root, ParentReference, errOut),
+		allLeaves(ctx, reader, root, parentReference, errOut),
 		errOut,
 	)
 }
 
 // LeavesSkippingDuplicateParents is identical to Leaves(), except that
-// it only traverses the first occurrence of a parent object. See
-// AllLeavesSkippingDuplicateParents() for details.
+// it only traverses the first occurrence of a parent object. This can
+// be used to traverse structures that contain a large amount of
+// redundancy, such as depsets.
+//
+// Note that this function does not perform deduplication of leaves.
+// Only parents are deduplicated.
 func LeavesSkippingDuplicateParents[
 	TLeafView messagetype.MessageView[TLeafView],
 	TSummaryView messagetype.MessageView[TSummaryView],
@@ -84,7 +110,7 @@ func LeavesSkippingDuplicateParents[
 	errOut *error,
 ) iter.Seq[model_core.Message[TLeafView, TReference]] {
 	return mapNodesToLeaves(
-		AllLeavesSkippingDuplicateParents(ctx, reader, root, ParentReference, parentsSeen, errOut),
+		allLeavesSkippingDuplicateParents(ctx, reader, root, parentReference, parentsSeen, errOut),
 		errOut,
 	)
 }

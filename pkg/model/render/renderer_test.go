@@ -557,19 +557,26 @@ func directoryEntriesToProtoReflect(entries []*model_filesystem_pb.DirectoryEntr
 	return list
 }
 
+// testFileContents creates file contents that only have a size and a
+// summary of their data.
+func testFileContents(totalSizeBytes, utf8Stat uint64) protorecord.Built[model_filesystem_pb.FileContentsView] {
+	return (&model_filesystem_pb.FileContentsBuilder{}).
+		SetLeaf((&model_filesystem_pb.FilePartBuilder{}).
+			SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).
+				SetTotalSizeBytes(totalSizeBytes).
+				SetUtf8Stat(utf8Stat).Build()).Build()).Build()
+}
+
 func TestRendererDirectory(t *testing.T) {
 	directory := []*model_filesystem_pb.DirectoryEntryBuilder{
 		directoryContentsEntry(symlinkEntry("link", "../file").Build()),
 		fileEntry("empty", &model_filesystem_pb.FilePropertiesBuilder{}),
 		fileEntry("file", (&model_filesystem_pb.FilePropertiesBuilder{}).
 			SetIsExecutable(true).
-			SetContents((&model_filesystem_pb.FileContentsBuilder{}).
-				SetTotalSizeBytes(1843200).Build())),
+			SetContents(testFileContents(1843200, 0))),
 		fileEntry("small", (&model_filesystem_pb.FilePropertiesBuilder{}).
-			SetContents((&model_filesystem_pb.FileContentsBuilder{}).
-				SetTotalSizeBytes(412).
-				// 1,233 line breaks, ending with a newline.
-				SetUtf8Stat(1233<<2|1<<1|1).Build())),
+			// 1,233 line breaks, ending with a newline.
+			SetContents(testFileContents(412, 1233<<2|1<<1|1))),
 		directoryNodeEntry("sub"),
 	}
 

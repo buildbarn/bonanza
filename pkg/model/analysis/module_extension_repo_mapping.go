@@ -2,7 +2,6 @@ package analysis
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"bonanza.build/pkg/encoding/protorecord"
@@ -11,7 +10,6 @@ import (
 	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/evaluation"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
-	model_core_pb "bonanza.build/pkg/proto/model/core"
 )
 
 func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoMappingValue(ctx context.Context, key model_analysis_pb.ModuleExtensionRepoMapping_KeyView, e ModuleExtensionRepoMappingEnvironment[TReference, TMetadata]) (PatchedModuleExtensionRepoMappingValue[TMetadata], error) {
@@ -45,20 +43,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoMappingV
 
 	var repoNames []string
 	var errIter error
-	for entry := range btree.AllLeaves(
-		ctx,
-		analysisEncoders.Readers.ModuleExtensionReposValueRepo,
-		model_core.Nested(moduleExtensionReposValue, moduleExtensionReposValue.Message.GetRepos()),
-		func(entry model_core.Message[model_analysis_pb.RepoListView, TReference]) (model_core_pb.DecodableReferenceView, error) {
-			return entry.Message.GetParent().GetReference(), nil
-		},
-		&errIter,
-	) {
-		leaf := entry.Message.GetLeaf()
-		if !leaf.IsSet() {
-			return PatchedModuleExtensionRepoMappingValue[TMetadata]{}, errors.New("not a valid leaf entry")
-		}
-		repoNames = append(repoNames, leaf.GetName())
+	for entry := range btree.Leaves(ctx, analysisEncoders.Readers.ModuleExtensionReposValueRepo, model_core.Nested(moduleExtensionReposValue, moduleExtensionReposValue.Message.GetRepos()), &errIter) {
+		repoNames = append(repoNames, entry.Message.GetName())
 	}
 	if errIter != nil {
 		return PatchedModuleExtensionRepoMappingValue[TMetadata]{}, errIter
@@ -71,7 +57,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoMappingV
 
 	// Store all mappings in a B-tree, as module extensions may
 	// declare many repos.
-	treeBuilder := btree.NewSchemaBuilder(
+	treeBuilder := btree.NewBuilder(
 		c.btreeContext(ctx, e, analysisEncoders),
 		btree.Summarizer[model_analysis_pb.RepoMappingView, model_analysis_pb.RepoMappingListSummaryView, string](repoMappingListSummarizer),
 	)

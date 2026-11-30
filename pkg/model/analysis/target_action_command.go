@@ -20,8 +20,6 @@ import (
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
-	model_core_pb "bonanza.build/pkg/proto/model/core"
-	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
@@ -313,35 +311,11 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 		return PatchedTargetActionCommandValue[TMetadata]{}, err
 	}
 	var errIterArgs error
-	for argsView := range btree.AllLeaves(
-		ctx,
-		analysisReaders.Args,
-		model_core.Nested(action, actionDefinition.GetArguments()),
-		/* traverser = */ func(element model_core.Message[model_analysis_pb.ArgsListView, TReference]) (model_core_pb.DecodableReferenceView, error) {
-			return element.Message.GetParent().GetReference(), nil
-		},
-		&errIterArgs,
-	) {
-		if argsView.Message.WhichLevel() != model_core_btree_pb.Node_Leaf_case {
-			return PatchedTargetActionCommandValue[TMetadata]{}, errors.New("args entry is not a leaf")
-		}
+	for argsView := range btree.Leaves(ctx, analysisReaders.Args, model_core.Nested(action, actionDefinition.GetArguments()), &errIterArgs) {
 		var errIterAdd error
-		for addView := range btree.AllLeaves(
-			ctx,
-			analysisReaders.ArgsAdd,
-			model_core.Nested(argsView, argsView.Message.GetLeaf().GetAdds()),
-			/* traverser = */ func(element model_core.Message[model_analysis_pb.ArgsAddListView, TReference]) (model_core_pb.DecodableReferenceView, error) {
-				return element.Message.GetParent().GetReference(), nil
-			},
-			&errIterAdd,
-		) {
-			if addView.Message.WhichLevel() != model_core_btree_pb.Node_Leaf_case {
-				return PatchedTargetActionCommandValue[TMetadata]{}, errors.New("args.add*() entry is not a leaf")
-			}
-			addLeaf := addView.Message.GetLeaf()
-
+		for addView := range btree.Leaves(ctx, analysisReaders.ArgsAdd, model_core.Nested(argsView, argsView.Message.GetAdds()), &errIterAdd) {
 			values, err := model_starlark.DecodeValue[TReference, TMetadata](
-				thread, model_core.Nested(addView, addLeaf.GetValues()),
+				thread, model_core.Nested(addView, addView.Message.GetValues()),
 				/* currentIdentifier = */ nil,
 			)
 			if err != nil {
@@ -370,7 +344,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 
 			// Step 1: Each directory File item is replaced by all
 			// Files recursively contained in that directory.
-			if addLeaf.GetExpandDirectories() {
+			if addView.Message.GetExpandDirectories() {
 				var expandedValues []eval.Value
 				for v := range valuesIter {
 					if f, ok := v.(*model_starlark.File[TReference, TMetadata]); ok {
@@ -395,7 +369,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 			// argument list is the result of applying the
 			// standard conversion to each item.
 			var stringValues []string
-			if mapEach := addLeaf.GetMapEach(); mapEach.IsSet() {
+			if mapEach := addView.Message.GetMapEach(); mapEach.IsSet() {
 				mapEachFunc := model_starlark.DecodeFunction[TReference, TMetadata](model_core.Nested(addView, mapEach))
 
 				// The map_each function is allowed to have
@@ -463,7 +437,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 				}
 			}
 
-			if len(stringValues) == 0 && addLeaf.GetOmitIfEmpty() {
+			if len(stringValues) == 0 && addView.Message.GetOmitIfEmpty() {
 				continue
 			}
 
@@ -471,8 +445,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 			// list is empty and omit_if_empty is true,
 			// start_with is inserted as the first argument,
 			// if it is given.
-			if addLeaf.HasStartWith() {
-				startWith := addLeaf.GetStartWith()
+			if addView.Message.HasStartWith() {
+				startWith := addView.Message.GetStartWith()
 				if err := argumentsBuilder.PushChild(
 					model_core.NewSimplePatchedMessage[TMetadata](
 						newArgumentListLeaf(startWith),
@@ -482,19 +456,19 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 				}
 			}
 
-			formatEach := addLeaf.GetFormatEach()
+			formatEach := addView.Message.GetFormatEach()
 			formatEachPrefix, formatEachSuffix, err := splitArgsTemplate(formatEach)
 			if err != nil {
 				return PatchedTargetActionCommandValue[TMetadata]{}, fmt.Errorf("invalid value for args.add_*(format_each=%#v): %w", formatEach, err)
 			}
 			var seen map[string]struct{}
-			if addLeaf.GetUniquify() {
+			if addView.Message.GetUniquify() {
 				seen = make(map[string]struct{}, len(stringValues))
 			}
 
-			switch addLeaf.WhichStyle() {
+			switch addView.Message.WhichStyle() {
 			case model_analysis_pb.Args_Add_Separate_case:
-				separate := addLeaf.GetSeparate()
+				separate := addView.Message.GetSeparate()
 				for _, v := range stringValues {
 					// Step 4: If uniquify is true,
 					// duplicate arguments are removed.
@@ -548,7 +522,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 					}
 				}
 			case model_analysis_pb.Args_Add_Joined_case:
-				joined := addLeaf.GetJoined()
+				joined := addView.Message.GetJoined()
 				formatJoined := joined.GetFormatJoined()
 				formatJoinedPrefix, formatJoinedSuffix, err := splitArgsTemplate(formatJoined)
 				if err != nil {

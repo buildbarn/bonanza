@@ -13,8 +13,6 @@ import (
 	"bonanza.build/pkg/model/evaluation"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
-	model_core_pb "bonanza.build/pkg/proto/model/core"
-	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 )
 
@@ -101,25 +99,21 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetValue(ctx context.Con
 
 		nameSuffix := targetNameStr[macroInstanceNameLength:]
 		var precedingNameSuffix *string
-		if _, err := btree.Find(
+		if _, err := btree.FindBySummary(
 			ctx,
 			analysisReaders.MacroExpansionContextEntry,
 			model_core.Nested(packageValue, packageValue.Message.GetMacroExpansionContexts()),
-			func(entry model_core.Message[model_starlark_pb.MacroExpansionContextListView, TReference]) (int, model_core_pb.DecodableReferenceView) {
-				switch entry.Message.WhichLevel() {
-				case model_core_btree_pb.Node_Leaf_case:
-					leafNameSuffix := entry.Message.GetLeaf().GetNameSuffix()
-					r := model_starlark.CompareMacroInstanceNames(nameSuffix, leafNameSuffix)
-					if r >= 0 {
-						precedingNameSuffix = &leafNameSuffix
-					}
-					return r, model_core_pb.DecodableReferenceView{}
-				case model_core_btree_pb.Node_Parent_case:
-					parent := entry.Message.GetParent()
-					return model_starlark.CompareMacroInstanceNames(nameSuffix, parent.GetSummary().GetFirstNameSuffix()), parent.GetReference()
-				default:
-					return 0, model_core_pb.DecodableReferenceView{}
+			model_starlark.MacroExpansionContextListSummarizer,
+			func(leaf model_starlark_pb.MacroExpansionContextView) int {
+				leafNameSuffix := leaf.GetNameSuffix()
+				r := model_starlark.CompareMacroInstanceNames(nameSuffix, leafNameSuffix)
+				if r >= 0 {
+					precedingNameSuffix = &leafNameSuffix
 				}
+				return r
+			},
+			func(firstKey string) int {
+				return model_starlark.CompareMacroInstanceNames(nameSuffix, firstKey)
 			},
 		); err != nil {
 			return PatchedTargetValue[TMetadata]{}, err

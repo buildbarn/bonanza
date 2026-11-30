@@ -41,7 +41,7 @@ func CreateMaybeInlineFileContents[T model_core.ReferenceMetadata](
 	if err != nil {
 		return model_core.PatchedMessage[*model_filesystem_pb.MaybeInlineFileContentsBuilder, T]{}, err
 	}
-	return model_core.NewPatchedMessage(builder.SetContentsExternal(fileContents.Message.Build()), fileContents.Patcher), nil
+	return model_core.NewPatchedMessage(builder.SetContentsExternal(fileContents.Message), fileContents.Patcher), nil
 }
 
 // GetMaybeInlineFileContentsSizeBytes returns the size of the data
@@ -52,7 +52,7 @@ func GetMaybeInlineFileContentsSizeBytes(m model_filesystem_pb.MaybeInlineFileCo
 	case model_filesystem_pb.MaybeInlineFileContents_ContentsInline_case:
 		return uint64(len(m.GetContentsInline()))
 	case model_filesystem_pb.MaybeInlineFileContents_ContentsExternal_case:
-		return m.GetContentsExternal().GetTotalSizeBytes()
+		return GetFileContentsStats(m.GetContentsExternal()).GetTotalSizeBytes()
 	default:
 		return 0
 	}

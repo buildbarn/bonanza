@@ -55,7 +55,7 @@ func (targetLabelListSummarizer) ParentFromView(summary model_analysis_pb.Target
 
 // targetLabelNode is a node of a B-tree of type TargetLabelList that
 // is under construction.
-type targetLabelNode = btree.SchemaNode[wellknown.StringValueView, model_analysis_pb.TargetLabelListSummaryView, targetLabelListSummary]
+type targetLabelNode = btree.Node[wellknown.StringValueView, model_analysis_pb.TargetLabelListSummaryView, targetLabelListSummary]
 
 // newTargetLabelValue creates the leaf of a B-tree of type
 // TargetLabelList containing a label.
@@ -84,16 +84,16 @@ func newTargetLabelLeafViews[TReference any](labels []label.CanonicalLabel) mode
 // newTargetLabelTreeBuilder creates a B-tree builder for storing lists
 // of labels, as used by the values of QueryExpansion and
 // TargetDirectDependencies.
-func (c *baseComputer[TReference, TMetadata]) newTargetLabelTreeBuilder(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata]) btree.Builder[targetLabelNode, TMetadata] {
-	return btree.NewSchemaBuilder(
+func (c *baseComputer[TReference, TMetadata]) newTargetLabelTreeBuilder(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata]) btree.Builder[wellknown.StringValueView, model_analysis_pb.TargetLabelListSummaryView, targetLabelListSummary, TMetadata] {
+	return btree.NewBuilder(
 		c.btreeContext(ctx, capturer, analysisEncoders),
 		btree.Summarizer[wellknown.StringValueView, model_analysis_pb.TargetLabelListSummaryView, targetLabelListSummary](targetLabelListSummarizer{}),
-	).Builder
+	)
 }
 
 // pushTargetLabel adds a single label to a B-tree of type
 // TargetLabelList.
-func pushTargetLabel[TMetadata model_core.ReferenceMetadata](treeBuilder btree.Builder[targetLabelNode, TMetadata], l label.CanonicalLabel) error {
+func pushTargetLabel[TMetadata model_core.ReferenceMetadata](treeBuilder btree.Builder[wellknown.StringValueView, model_analysis_pb.TargetLabelListSummaryView, targetLabelListSummary, TMetadata], l label.CanonicalLabel) error {
 	labelStr := l.String()
 	return treeBuilder.PushChild(model_core.NewSimplePatchedMessage[TMetadata](
 		btree.NewLeaf[wellknown.StringValueView, model_analysis_pb.TargetLabelListSummaryView](
@@ -105,7 +105,7 @@ func pushTargetLabel[TMetadata model_core.ReferenceMetadata](treeBuilder btree.B
 
 // pushTargetLabelNodes adds existing nodes of a B-tree of TargetLabel
 // messages to a B-tree that is under construction.
-func pushTargetLabelNodes[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](treeBuilder btree.Builder[targetLabelNode, TMetadata], capturer model_core.ExistingObjectCapturer[TReference, TMetadata], nodes model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference]) error {
+func pushTargetLabelNodes[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](treeBuilder btree.Builder[wellknown.StringValueView, model_analysis_pb.TargetLabelListSummaryView, targetLabelListSummary, TMetadata], capturer model_core.ExistingObjectCapturer[TReference, TMetadata], nodes model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference]) error {
 	for node := range nodes.Message.Values() {
 		patchedNode, err := newTargetLabelNodeFromProto(capturer, model_core.Nested(nodes, node))
 		if err != nil {

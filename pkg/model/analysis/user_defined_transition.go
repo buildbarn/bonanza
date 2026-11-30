@@ -20,7 +20,6 @@ import (
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
-	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/starlark/unpack"
@@ -237,7 +236,7 @@ var buildSettingOverrideListSummarizer = btree.FirstKeySummarizer[model_starlark
 
 // buildSettingOverrideNode is a node of a B-tree of type
 // BuildSettingOverrideList under construction.
-type buildSettingOverrideNode = btree.SchemaNode[model_starlark_pb.BuildSettingOverrideView, model_starlark_pb.BuildSettingOverrideListSummaryView, string]
+type buildSettingOverrideNode = btree.Node[model_starlark_pb.BuildSettingOverrideView, model_starlark_pb.BuildSettingOverrideListSummaryView, string]
 
 func (c *baseComputer[TReference, TMetadata]) applyTransition(
 	ctx context.Context,
@@ -258,7 +257,7 @@ func (c *baseComputer[TReference, TMetadata]) applyTransition(
 	))
 	defer existingIterStop()
 
-	treeBuilder := btree.NewSchemaBuilder(
+	treeBuilder := btree.NewBuilder(
 		c.btreeContext(ctx, e, analysisEncoders),
 		btree.Summarizer[model_starlark_pb.BuildSettingOverrideView, model_starlark_pb.BuildSettingOverrideListSummaryView, string](buildSettingOverrideListSummarizer),
 	)
@@ -380,20 +379,16 @@ func (*baseComputer[TReference, TMetadata]) getBuildSettingValue(ctx context.Con
 	visibleBuildSettingLabel := visibleTargetValue.Message.GetLabel()
 
 	// Determine the current value of the build setting.
-	if buildSettingOverride, err := btree.Find(
+	if buildSettingOverride, err := btree.FindBySummary(
 		ctx,
 		analysisReaders.BuildSettingOverride,
 		getBuildSettingOverridesFromReference(configurationReference),
-		func(entry model_core.Message[model_starlark_pb.BuildSettingOverrideListView, TReference]) (int, model_core_pb.DecodableReferenceView) {
-			switch entry.Message.WhichLevel() {
-			case model_core_btree_pb.Node_Leaf_case:
-				return strings.Compare(visibleBuildSettingLabel, entry.Message.GetLeaf().GetLabel()), model_core_pb.DecodableReferenceView{}
-			case model_core_btree_pb.Node_Parent_case:
-				parent := entry.Message.GetParent()
-				return strings.Compare(visibleBuildSettingLabel, parent.GetSummary().GetFirstLabel()), parent.GetReference()
-			default:
-				return 0, model_core_pb.DecodableReferenceView{}
-			}
+		buildSettingOverrideListSummarizer,
+		func(leaf model_starlark_pb.BuildSettingOverrideView) int {
+			return strings.Compare(visibleBuildSettingLabel, leaf.GetLabel())
+		},
+		func(firstKey string) int {
+			return strings.Compare(visibleBuildSettingLabel, firstKey)
 		},
 	); err != nil {
 		return model_core.Message[model_starlark_pb.ValueView, TReference]{}, err
@@ -401,10 +396,7 @@ func (*baseComputer[TReference, TMetadata]) getBuildSettingValue(ctx context.Con
 		// Configuration contains an override for the
 		// build setting. Use the value contained in the
 		// configuration.
-		level := buildSettingOverride.Message.GetLeaf()
-		if !level.IsSet() {
-			return model_core.Message[model_starlark_pb.ValueView, TReference]{}, fmt.Errorf("build setting override for label setting %#v is not a valid leaf", visibleBuildSettingLabel)
-		}
+		level := buildSettingOverride.Message
 		return model_core.Nested(buildSettingOverride, level.GetValue()), nil
 	}
 

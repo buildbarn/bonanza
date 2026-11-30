@@ -149,7 +149,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 	if !gotAnalysisEncoders {
 		return PatchedModuleExtensionReposValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	treeBuilder := btree.NewSchemaBuilder(
+	treeBuilder := btree.NewBuilder(
 		c.btreeContext(ctx, e, analysisEncoders),
 		btree.Summarizer[model_starlark_pb.RepoView, model_analysis_pb.RepoListSummaryView, string](repoListSummarizer),
 	)

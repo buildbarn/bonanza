@@ -112,12 +112,9 @@ func TestMaybeInlineFileContents(t *testing.T) {
 		require.NoError(t, err)
 		references, metadata := builder.Patcher.SortAndSetReferences()
 		protorecordtest.RequireEqualBuilders(t, (&model_filesystem_pb.MaybeInlineFileContentsBuilder{}).
-			SetContentsExternal((&model_filesystem_pb.FileContentsBuilder{}).
-				SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-					SetReference((&model_core_pb.ReferenceBuilder{}).
-						SetIndex(0).Build()).Build()).
-				SetTotalSizeBytes(5).
-				SetUtf8Stat(1).Build()), builder.Message)
+			SetContentsExternal((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+				SetReference((&model_core_pb.ReferenceBuilder{}).
+					SetIndex(0).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(5).SetUtf8Stat(1).Build()).Build()).Build()), builder.Message)
 		require.Equal(t, object.OutgoingReferencesList[object.LocalReference]{chunkReference}, references)
 		require.Equal(t, []model_core.ReferenceMetadata{metadata1}, metadata)
 		require.Equal(t, uint64(5), model_filesystem.GetMaybeInlineFileContentsSizeBytes(model_core.MustBuildView[model_filesystem_pb.MaybeInlineFileContentsView](builder.Message)))

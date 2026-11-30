@@ -13,7 +13,6 @@ import (
 	"bonanza.build/pkg/model/evaluation"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
-	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 )
@@ -140,25 +139,13 @@ func (c *baseComputer[TReference, TMetadata]) ComputePackageTargetsValue(ctx con
 	// parallel.
 	missingDependencies := false
 	var errIter error
-	for entry := range btree.AllLeaves(
-		ctx,
-		analysisReaders.MacroExpansionContextEntry,
-		model_core.Nested(packageValue, packageValue.Message.GetMacroExpansionContexts()),
-		func(entry model_core.Message[model_starlark_pb.MacroExpansionContextListView, TReference]) (model_core_pb.DecodableReferenceView, error) {
-			return entry.Message.GetParent().GetReference(), nil
-		},
-		&errIter,
-	) {
-		level := entry.Message.GetLeaf()
-		if !level.IsSet() {
-			return PatchedPackageTargetsValue[TMetadata]{}, errors.New("not a valid leaf entry")
-		}
-		if key.GetExcludeFinalizers() && level.GetDefinition().GetRootMacroInstanceDefinition().GetFinalizer() == model_starlark_pb.MacroInstance_FINALIZER {
+	for entry := range btree.Leaves(ctx, analysisReaders.MacroExpansionContextEntry, model_core.Nested(packageValue, packageValue.Message.GetMacroExpansionContexts()), &errIter) {
+		if key.GetExcludeFinalizers() && entry.Message.GetDefinition().GetRootMacroInstanceDefinition().GetFinalizer() == model_starlark_pb.MacroInstance_FINALIZER {
 			continue
 		}
 		macroInstanceTargets := e.GetPackageTargetsValue((&model_analysis_pb.PackageTargets_KeyBuilder{}).
 			SetPackage(key.GetPackage()).
-			SetMacroInstanceName(append(slices.Clip(key.GetMacroInstanceName()), level.GetNameSuffix())).
+			SetMacroInstanceName(append(slices.Clip(key.GetMacroInstanceName()), entry.Message.GetNameSuffix())).
 			SetExcludeFinalizers(key.GetExcludeFinalizers()))
 		if !macroInstanceTargets.IsSet() {
 			missingDependencies = true

@@ -63,7 +63,7 @@ func (FilePropertiesView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[FileContentsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[FilePartView, FileSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FileProperties", "contents", err)
 			}
 		case 2:
@@ -89,8 +89,8 @@ func (FilePropertiesView) validate(b []byte, depth, linkTableSize int) error {
 }
 
 // GetContents returns the value of field contents.
-func (v FilePropertiesView) GetContents() FileContentsView {
-	return FileContentsView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+func (v FilePropertiesView) GetContents() btree.NodeView[FilePartView, FileSummaryView] {
+	return btree.NodeView[FilePartView, FileSummaryView]{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
 }
 
 // GetIsExecutable returns the value of field is_executable.
@@ -119,7 +119,7 @@ func (v FilePropertiesView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return FileContentsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[FilePartView, FileSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
@@ -1009,26 +1009,26 @@ func (v DirectoryReferenceView) HasUnknownFields() bool {
 	})
 }
 
-// FileContentsView is a read-only view of message bonanza.model.filesystem.FileContents.
-type FileContentsView struct {
+// FileContentsStatsView is a read-only view of message bonanza.model.filesystem.FileContentsStats.
+type FileContentsStatsView struct {
 	protorecord.Message
 }
 
 // FromValidatedMessage creates a view of a message that has already
 // been validated. It is provided, so that generic code can create
 // views of a given type.
-func (FileContentsView) FromValidatedMessage(m protorecord.Message) FileContentsView {
-	return FileContentsView{Message: m}
+func (FileContentsStatsView) FromValidatedMessage(m protorecord.Message) FileContentsStatsView {
+	return FileContentsStatsView{Message: m}
 }
 
-// Type returns the type of message bonanza.model.filesystem.FileContents. It is provided,
+// Type returns the type of message bonanza.model.filesystem.FileContentsStats. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
-func (FileContentsView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FileContents").Build()).Build()
+func (FileContentsStatsView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FileContentsStats").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.filesystem.FileContents,
+// Parse validates the marshaled form of message bonanza.model.filesystem.FileContentsStats,
 // and returns a view of it. The view refers to the data provided,
 // which must therefore not be modified while the view is in use. As
 // it has a value receiver, it can be called against the zero value of
@@ -1038,15 +1038,15 @@ func (FileContentsView) Type() protorecord.Built[messagetype.TypeView] {
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v FileContentsView) Parse(b []byte, depth, linkTableSize int) (FileContentsView, error) {
+func (v FileContentsStatsView) Parse(b []byte, depth, linkTableSize int) (FileContentsStatsView, error) {
 	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return FileContentsView{}, err
+		return FileContentsStatsView{}, err
 	}
-	return FileContentsView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return FileContentsStatsView{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
-// validate validates the marshaled form of message bonanza.model.filesystem.FileContents.
-func (FileContentsView) validate(b []byte, depth, linkTableSize int) error {
+// validate validates the marshaled form of message bonanza.model.filesystem.FileContentsStats.
+func (FileContentsStatsView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -1058,38 +1058,26 @@ func (FileContentsView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[FileContents_ListView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.filesystem.FileContents", "list", err)
+			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
+				return protorecord.FieldError("bonanza.model.filesystem.FileContentsStats", "total_size_bytes", protorecord.ErrImplicitZeroPresent)
+			}
+			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateUint(value, 64)
+			}, func(value []byte) error {
+				return protorecord.ValidatePackedUint(value, 64)
+			}); err != nil {
+				return protorecord.FieldError("bonanza.model.filesystem.FileContentsStats", "total_size_bytes", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.filesystem.FileContents", "chunk_reference", err)
-			}
-		case 3:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.filesystem.FileContents", "hole", err)
-			}
-		case 4:
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.filesystem.FileContents", "total_size_bytes", protorecord.ErrImplicitZeroPresent)
+				return protorecord.FieldError("bonanza.model.filesystem.FileContentsStats", "utf8_stat", protorecord.ErrImplicitZeroPresent)
 			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 64)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 64)
 			}); err != nil {
-				return protorecord.FieldError("bonanza.model.filesystem.FileContents", "total_size_bytes", err)
-			}
-		case 5:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.filesystem.FileContents", "utf8_stat", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateUint(value, 64)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 64)
-			}); err != nil {
-				return protorecord.FieldError("bonanza.model.filesystem.FileContents", "utf8_stat", err)
+				return protorecord.FieldError("bonanza.model.filesystem.FileContentsStats", "utf8_stat", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
@@ -1099,118 +1087,206 @@ func (FileContentsView) validate(b []byte, depth, linkTableSize int) error {
 			}
 		}
 	}
-	if err := r.CheckOneof(0x1c); err != nil {
-		return protorecord.FieldError("bonanza.model.filesystem.FileContents", "level", err)
+	return nil
+}
+
+// GetTotalSizeBytes returns the value of field total_size_bytes.
+func (v FileContentsStatsView) GetTotalSizeBytes() uint64 {
+	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	return uint64(protorecord.DecodeUint(payload))
+}
+
+// GetUtf8Stat returns the value of field utf8_stat.
+func (v FileContentsStatsView) GetUtf8Stat() uint64 {
+	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+	return uint64(protorecord.DecodeUint(payload))
+}
+
+// AppendLinkSlots appends the locations of the indices of all links
+// contained in the message.
+func (v FileContentsStatsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	return dst
+}
+
+// ContainsLinks returns whether the message contains any links,
+// including those contained in fields that are unknown to the schema.
+func (v FileContentsStatsView) ContainsLinks() bool {
+	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v FileContentsStatsView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
+// FilePartView is a read-only view of message bonanza.model.filesystem.FilePart.
+type FilePartView struct {
+	protorecord.Message
+}
+
+// FromValidatedMessage creates a view of a message that has already
+// been validated. It is provided, so that generic code can create
+// views of a given type.
+func (FilePartView) FromValidatedMessage(m protorecord.Message) FilePartView {
+	return FilePartView{Message: m}
+}
+
+// Type returns the type of message bonanza.model.filesystem.FilePart. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (FilePartView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FilePart").Build()).Build()
+}
+
+// Parse validates the marshaled form of message bonanza.model.filesystem.FilePart,
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
+//
+// The depth is the nesting depth of the message, which is zero for
+// top-level messages. All links contained in the message must have
+// an index below linkTableSize, which is the number of entries in the
+// table that links refer to.
+func (v FilePartView) Parse(b []byte, depth, linkTableSize int) (FilePartView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return FilePartView{}, err
+	}
+	return FilePartView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.filesystem.FilePart.
+func (FilePartView) validate(b []byte, depth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(depth); err != nil {
+		return err
+	}
+	r, err := protorecord.ParseRecord(b)
+	if err != nil {
+		return err
+	}
+	for num, field := range r.Fields() {
+		payload := field.Payload
+		switch num {
+		case 1:
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.model.filesystem.FilePart", "chunk_reference", err)
+			}
+		case 2:
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.model.filesystem.FilePart", "hole", err)
+			}
+		case 3:
+			if err := protorecord.ValidateMessageField[FileContentsStatsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.model.filesystem.FilePart", "stats", err)
+			}
+		default:
+			// Unknown fields can only be validated to the extent needed to locate
+			// the links contained in them.
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+				return err
+			}
+		}
+	}
+	if err := r.CheckOneof(0xc); err != nil {
+		return protorecord.FieldError("bonanza.model.filesystem.FilePart", "kind", err)
 	}
 	return nil
 }
 
-// case_FileContents_Level indicates which member of oneof bonanza.model.filesystem.FileContents.level is set.
-type case_FileContents_Level protorecord.Number
+// case_FilePart_Kind indicates which member of oneof bonanza.model.filesystem.FilePart.kind is set.
+type case_FilePart_Kind protorecord.Number
 
-const FileContents_Level_not_set_case case_FileContents_Level = 0
-const FileContents_List_case case_FileContents_Level = 1
-const FileContents_ChunkReference_case case_FileContents_Level = 2
-const FileContents_Hole_case case_FileContents_Level = 3
+const FilePart_Kind_not_set_case case_FilePart_Kind = 0
+const FilePart_ChunkReference_case case_FilePart_Kind = 1
+const FilePart_Hole_case case_FilePart_Kind = 2
 
 // String returns the name of the member of the oneof.
-func (x case_FileContents_Level) String() string {
+func (x case_FilePart_Kind) String() string {
 	switch x {
-	case FileContents_Level_not_set_case:
+	case FilePart_Kind_not_set_case:
 		return "not set"
-	case FileContents_List_case:
-		return "list"
-	case FileContents_ChunkReference_case:
+	case FilePart_ChunkReference_case:
 		return "chunk_reference"
-	case FileContents_Hole_case:
+	case FilePart_Hole_case:
 		return "hole"
 	default:
 		return strconv.Itoa(int(x))
 	}
 }
 
-// WhichLevel returns which member of oneof level is set.
-func (v FileContentsView) WhichLevel() case_FileContents_Level {
-	return case_FileContents_Level(protorecord.WhichRecordField(v.Raw(), 0x1c))
-}
-
-// GetList returns the value of field list.
-func (v FileContentsView) GetList() FileContents_ListView {
-	return FileContents_ListView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+// WhichKind returns which member of oneof kind is set.
+func (v FilePartView) WhichKind() case_FilePart_Kind {
+	return case_FilePart_Kind(protorecord.WhichRecordField(v.Raw(), 0xc))
 }
 
 // GetChunkReference returns the value of field chunk_reference.
-func (v FileContentsView) GetChunkReference() core.DecodableReferenceView {
-	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+func (v FilePartView) GetChunkReference() core.DecodableReferenceView {
+	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
 }
 
 // GetHole returns the value of field hole.
-func (v FileContentsView) GetHole() wellknown.EmptyView {
-	return wellknown.EmptyView{Message: protorecord.GetRecordMessage(v.Raw(), 3)}
+func (v FilePartView) GetHole() wellknown.EmptyView {
+	return wellknown.EmptyView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
-// GetTotalSizeBytes returns the value of field total_size_bytes.
-func (v FileContentsView) GetTotalSizeBytes() uint64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 4)
-	return uint64(protorecord.DecodeUint(payload))
-}
-
-// GetUtf8Stat returns the value of field utf8_stat.
-func (v FileContentsView) GetUtf8Stat() uint64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 5)
-	return uint64(protorecord.DecodeUint(payload))
+// GetStats returns the value of field stats.
+func (v FilePartView) GetStats() FileContentsStatsView {
+	return FileContentsStatsView{Message: protorecord.GetRecordMessage(v.Raw(), 3)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
-func (v FileContentsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
+func (v FilePartView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
 	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
-func (v FileContentsView) ContainsLinks() bool {
+func (v FilePartView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
-func (v FileContentsView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x7c, 0x1c, func(num protorecord.Number, element []byte) bool {
+func (v FilePartView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return FileContents_ListView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		case 2:
 			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		case 3:
+		case 2:
 			return wellknown.EmptyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return FileContentsStatsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
 }
 
-// FileContents_ListView is a read-only view of message bonanza.model.filesystem.FileContents.List.
-type FileContents_ListView struct {
+// FileSummaryView is a read-only view of message bonanza.model.filesystem.FileSummary.
+type FileSummaryView struct {
 	protorecord.Message
 }
 
 // FromValidatedMessage creates a view of a message that has already
 // been validated. It is provided, so that generic code can create
 // views of a given type.
-func (FileContents_ListView) FromValidatedMessage(m protorecord.Message) FileContents_ListView {
-	return FileContents_ListView{Message: m}
+func (FileSummaryView) FromValidatedMessage(m protorecord.Message) FileSummaryView {
+	return FileSummaryView{Message: m}
 }
 
-// Type returns the type of message bonanza.model.filesystem.FileContents.List. It is provided,
+// Type returns the type of message bonanza.model.filesystem.FileSummary. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
-func (FileContents_ListView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FileContents").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("List").Build()).Build()
+func (FileSummaryView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FileSummary").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.filesystem.FileContents.List,
+// Parse validates the marshaled form of message bonanza.model.filesystem.FileSummary,
 // and returns a view of it. The view refers to the data provided,
 // which must therefore not be modified while the view is in use. As
 // it has a value receiver, it can be called against the zero value of
@@ -1220,15 +1296,15 @@ func (FileContents_ListView) Type() protorecord.Built[messagetype.TypeView] {
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v FileContents_ListView) Parse(b []byte, depth, linkTableSize int) (FileContents_ListView, error) {
+func (v FileSummaryView) Parse(b []byte, depth, linkTableSize int) (FileSummaryView, error) {
 	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return FileContents_ListView{}, err
+		return FileSummaryView{}, err
 	}
-	return FileContents_ListView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return FileSummaryView{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
-// validate validates the marshaled form of message bonanza.model.filesystem.FileContents.List.
-func (FileContents_ListView) validate(b []byte, depth, linkTableSize int) error {
+// validate validates the marshaled form of message bonanza.model.filesystem.FileSummary.
+func (FileSummaryView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -1240,19 +1316,19 @@ func (FileContents_ListView) validate(b []byte, depth, linkTableSize int) error 
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.filesystem.FileContents.List", "reference", err)
+			if err := protorecord.ValidateMessageField[FileContentsStatsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.model.filesystem.FileSummary", "stats", err)
 			}
 		case 2:
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.filesystem.FileContents.List", "sparse", protorecord.ErrImplicitZeroPresent)
+				return protorecord.FieldError("bonanza.model.filesystem.FileSummary", "sparse", protorecord.ErrImplicitZeroPresent)
 			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateBool(value)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 1)
 			}); err != nil {
-				return protorecord.FieldError("bonanza.model.filesystem.FileContents.List", "sparse", err)
+				return protorecord.FieldError("bonanza.model.filesystem.FileSummary", "sparse", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
@@ -1265,38 +1341,38 @@ func (FileContents_ListView) validate(b []byte, depth, linkTableSize int) error 
 	return nil
 }
 
-// GetReference returns the value of field reference.
-func (v FileContents_ListView) GetReference() core.DecodableReferenceView {
-	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+// GetStats returns the value of field stats.
+func (v FileSummaryView) GetStats() FileContentsStatsView {
+	return FileContentsStatsView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
 }
 
 // GetSparse returns the value of field sparse.
-func (v FileContents_ListView) GetSparse() bool {
+func (v FileSummaryView) GetSparse() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
 	return protorecord.DecodeUint(payload) != 0
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
-func (v FileContents_ListView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
+func (v FileSummaryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
 	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
-func (v FileContents_ListView) ContainsLinks() bool {
+func (v FileSummaryView) ContainsLinks() bool {
 	return protorecord.RecordHasLinks(v.Raw())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
-func (v FileContents_ListView) HasUnknownFields() bool {
+func (v FileSummaryView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return FileContentsStatsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
@@ -1360,7 +1436,7 @@ func (MaybeInlineFileContentsView) validate(b []byte, depth, linkTableSize int) 
 				return protorecord.FieldError("bonanza.model.filesystem.MaybeInlineFileContents", "contents_inline", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[FileContentsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[FilePartView, FileSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.MaybeInlineFileContents", "contents_external", err)
 			}
 		default:
@@ -1410,8 +1486,8 @@ func (v MaybeInlineFileContentsView) GetContentsInline() []byte {
 }
 
 // GetContentsExternal returns the value of field contents_external.
-func (v MaybeInlineFileContentsView) GetContentsExternal() FileContentsView {
-	return FileContentsView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+func (v MaybeInlineFileContentsView) GetContentsExternal() btree.NodeView[FilePartView, FileSummaryView] {
+	return btree.NodeView[FilePartView, FileSummaryView]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -1434,7 +1510,7 @@ func (v MaybeInlineFileContentsView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 2:
-			return FileContentsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[FilePartView, FileSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
@@ -1883,3 +1959,9 @@ type DirectoryEntryView = btree.NodeView[DirectoryLeafView, DirectorySummaryView
 
 // DirectoryEntry_ParentView is an alias of bonanza.model.core.btree.Node<bonanza.model.filesystem.DirectoryLeaf,bonanza.model.filesystem.DirectorySummary>.Parent.
 type DirectoryEntry_ParentView = btree.Node_ParentView[DirectoryLeafView, DirectorySummaryView]
+
+// FileContentsView is an alias of bonanza.model.core.btree.Node<bonanza.model.filesystem.FilePart,bonanza.model.filesystem.FileSummary>.
+type FileContentsView = btree.NodeView[FilePartView, FileSummaryView]
+
+// FileContents_ParentView is an alias of bonanza.model.core.btree.Node<bonanza.model.filesystem.FilePart,bonanza.model.filesystem.FileSummary>.Parent.
+type FileContents_ParentView = btree.Node_ParentView[FilePartView, FileSummaryView]

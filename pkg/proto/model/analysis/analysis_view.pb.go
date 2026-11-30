@@ -14750,7 +14750,7 @@ func (ModuleDotBazelContents_ValueView) validate(b []byte, depth, linkTableSize 
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[filesystem.FileContentsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.ModuleDotBazelContents.Value", "contents", err)
 			}
 		default:
@@ -14765,8 +14765,8 @@ func (ModuleDotBazelContents_ValueView) validate(b []byte, depth, linkTableSize 
 }
 
 // GetContents returns the value of field contents.
-func (v ModuleDotBazelContents_ValueView) GetContents() filesystem.FileContentsView {
-	return filesystem.FileContentsView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+func (v ModuleDotBazelContents_ValueView) GetContents() btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView] {
+	return btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -14789,7 +14789,7 @@ func (v ModuleDotBazelContents_ValueView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return filesystem.FileContentsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

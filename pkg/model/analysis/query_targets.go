@@ -46,7 +46,7 @@ func pruneQueryTargetDefinition(definition model_starlark_pb.Target_DefinitionVi
 
 // queryTargetNode is a node of a B-tree of type QueryTargetList that
 // is under construction.
-type queryTargetNode = btree.SchemaNode[model_analysis_pb.QueryTargetView, wellknown.EmptyView, struct{}]
+type queryTargetNode = btree.Node[model_analysis_pb.QueryTargetView, wellknown.EmptyView, struct{}]
 
 // newQueryTargetNode creates a leaf node of a B-tree of type
 // QueryTargetList that is under construction.
@@ -57,11 +57,11 @@ func newQueryTargetNode(queryTarget protorecord.Built[model_analysis_pb.QueryTar
 // newQueryTargetTreeBuilder creates a B-tree builder for storing lists
 // of QueryTarget messages, as used by the values of QueryResult and
 // QueryTargets.
-func (c *baseComputer[TReference, TMetadata]) newQueryTargetTreeBuilder(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata]) btree.Builder[queryTargetNode, TMetadata] {
-	return btree.NewSchemaBuilder(
+func (c *baseComputer[TReference, TMetadata]) newQueryTargetTreeBuilder(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata]) btree.Builder[model_analysis_pb.QueryTargetView, wellknown.EmptyView, struct{}, TMetadata] {
+	return btree.NewBuilder(
 		c.btreeContext(ctx, capturer, analysisEncoders),
 		btree.Summarizer[model_analysis_pb.QueryTargetView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_analysis_pb.QueryTargetView]{}),
-	).Builder
+	)
 }
 
 type newQueryTargetLeafEnvironment[TReference any, TMetadata model_core.ReferenceMetadata] interface {

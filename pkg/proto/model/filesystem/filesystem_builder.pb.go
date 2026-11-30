@@ -15,14 +15,14 @@ import (
 
 // FilePropertiesBuilder constructs message bonanza.model.filesystem.FileProperties.
 type FilePropertiesBuilder struct {
-	f1    protorecord.Built[FileContentsView]
+	f1    protorecord.Built[btree.NodeView[FilePartView, FileSummaryView]]
 	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*FilePropertiesBuilder)(nil)
 
 // SetContents sets field contents. Providing an unset value clears the field.
-func (b *FilePropertiesBuilder) SetContents(value protorecord.Built[FileContentsView]) *FilePropertiesBuilder {
+func (b *FilePropertiesBuilder) SetContents(value protorecord.Built[btree.NodeView[FilePartView, FileSummaryView]]) *FilePropertiesBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
@@ -891,157 +891,81 @@ func (b *DirectoryReferenceBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// FileContentsBuilder constructs message bonanza.model.filesystem.FileContents.
-type FileContentsBuilder struct {
-	f4                uint64
-	f5                uint64
-	oneofLevelPayload protorecord.BuiltPayload
-	state             uint8
+// FileContentsStatsBuilder constructs message bonanza.model.filesystem.FileContentsStats.
+type FileContentsStatsBuilder struct {
+	f1    uint64
+	f2    uint64
+	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FileContentsBuilder)(nil)
-
-// SetList sets field list. Providing an unset value clears the field.
-func (b *FileContentsBuilder) SetList(value protorecord.Built[FileContents_ListView]) *FileContentsBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0x1c | 0x4
-	} else {
-		b.state &^= 0x4
-	}
-	return b
-}
-
-// SetChunkReference sets field chunk_reference. Providing an unset value clears the field.
-func (b *FileContentsBuilder) SetChunkReference(value protorecord.Built[core.DecodableReferenceView]) *FileContentsBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0x1c | 0x8
-	} else {
-		b.state &^= 0x8
-	}
-	return b
-}
-
-// SetHole sets field hole. Providing an unset value clears the field.
-func (b *FileContentsBuilder) SetHole(value protorecord.Built[wellknown.EmptyView]) *FileContentsBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0x1c | 0x10
-	} else {
-		b.state &^= 0x10
-	}
-	return b
-}
+var _ protorecord.MessageBuilder = (*FileContentsStatsBuilder)(nil)
 
 // SetTotalSizeBytes sets field total_size_bytes.
-func (b *FileContentsBuilder) SetTotalSizeBytes(value uint64) *FileContentsBuilder {
+func (b *FileContentsStatsBuilder) SetTotalSizeBytes(value uint64) *FileContentsStatsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f4 = value
+	b.f1 = value
 	return b
 }
 
 // SetUtf8Stat sets field utf8_stat.
-func (b *FileContentsBuilder) SetUtf8Stat(value uint64) *FileContentsBuilder {
+func (b *FileContentsStatsBuilder) SetUtf8Stat(value uint64) *FileContentsStatsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f5 = value
+	b.f2 = value
 	return b
 }
 
-// HasList returns whether field list is set.
-func (b *FileContentsBuilder) HasList() bool {
-	return b.state&0x4 != 0
-}
-
-// HasChunkReference returns whether field chunk_reference is set.
-func (b *FileContentsBuilder) HasChunkReference() bool {
-	return b.state&0x8 != 0
-}
-
-// HasHole returns whether field hole is set.
-func (b *FileContentsBuilder) HasHole() bool {
-	return b.state&0x10 != 0
-}
-
 // GetTotalSizeBytes returns the value of field total_size_bytes.
-func (b *FileContentsBuilder) GetTotalSizeBytes() uint64 {
-	return b.f4
+func (b *FileContentsStatsBuilder) GetTotalSizeBytes() uint64 {
+	return b.f1
 }
 
 // GetUtf8Stat returns the value of field utf8_stat.
-func (b *FileContentsBuilder) GetUtf8Stat() uint64 {
-	return b.f5
-}
-
-// WhichLevel returns which member of oneof level is set.
-func (b *FileContentsBuilder) WhichLevel() case_FileContents_Level {
-	if members := uint64(b.state & 0x1c); members != 0 {
-		return case_FileContents_Level(bits.TrailingZeros64(members) - 1)
-	}
-	return 0
+func (b *FileContentsStatsBuilder) GetUtf8Stat() uint64 {
+	return b.f2
 }
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *FileContentsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *FileContentsStatsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if members := b.state & 0x1c; members != 0 {
-		mask |= uint64(members)
-		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		flags |= b.oneofLevelPayload.Flags()
+	if !(b.f1 == 0) {
+		mask |= 0x4
+		payloadsSize += protorecord.SizeUint(uint64(b.f1))
 	}
-	if !(b.f4 == 0) {
-		mask |= 0x20
-		payloadsSize += protorecord.SizeUint(uint64(b.f4))
-	}
-	if !(b.f5 == 0) {
-		mask |= 0x40
-		payloadsSize += protorecord.SizeUint(uint64(b.f5))
+	if !(b.f2 == 0) {
+		mask |= 0x8
+		payloadsSize += protorecord.SizeUint(uint64(b.f2))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
-func (b *FileContentsBuilder) AppendTo(dst []byte) []byte {
+func (b *FileContentsStatsBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
-	var sizes [3]int
-	var kinds [3]protorecord.LinkKind
+	var sizes [2]int
+	var kinds [2]protorecord.LinkKind
 	n := 0
-	if members := b.state & 0x1c; members != 0 {
-		mask |= uint64(members)
-		sizes[n] = b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
+	if !(b.f1 == 0) {
+		mask |= 0x4
+		sizes[n] = protorecord.SizeUint(uint64(b.f1))
 		n++
 	}
-	if !(b.f4 == 0) {
-		mask |= 0x20
-		sizes[n] = protorecord.SizeUint(uint64(b.f4))
-		n++
-	}
-	if !(b.f5 == 0) {
-		mask |= 0x40
-		sizes[n] = protorecord.SizeUint(uint64(b.f5))
+	if !(b.f2 == 0) {
+		mask |= 0x8
+		sizes[n] = protorecord.SizeUint(uint64(b.f2))
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x1c != 0 {
-		dst = b.oneofLevelPayload.AppendTo(dst)
+	if mask&0x4 != 0 {
+		dst = protorecord.AppendUint(dst, uint64(b.f1))
 	}
-	if mask&0x20 != 0 {
-		dst = protorecord.AppendUint(dst, uint64(b.f4))
-	}
-	if mask&0x40 != 0 {
-		dst = protorecord.AppendUint(dst, uint64(b.f5))
+	if mask&0x8 != 0 {
+		dst = protorecord.AppendUint(dst, uint64(b.f2))
 	}
 	return dst
 }
@@ -1051,36 +975,171 @@ func (b *FileContentsBuilder) AppendTo(dst []byte) []byte {
 // may no longer be modified afterwards. Calling Build() on a nil
 // builder yields an unset message, so that fields set to it are
 // cleared.
-func (b *FileContentsBuilder) Build() protorecord.Built[FileContentsView] {
+func (b *FileContentsStatsBuilder) Build() protorecord.Built[FileContentsStatsView] {
 	if b == nil {
-		return protorecord.Built[FileContentsView]{}
+		return protorecord.Built[FileContentsStatsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FileContentsView](b)
+	return protorecord.NewBuilt[FileContentsStatsView](b)
 }
 
 // MarshalBinary marshals the message.
-func (b *FileContentsBuilder) MarshalBinary() ([]byte, error) {
+func (b *FileContentsStatsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// FileContents_ListBuilder constructs message bonanza.model.filesystem.FileContents.List.
-type FileContents_ListBuilder struct {
-	f1    protorecord.Built[core.DecodableReferenceView]
+// FilePartBuilder constructs message bonanza.model.filesystem.FilePart.
+type FilePartBuilder struct {
+	f3               protorecord.Built[FileContentsStatsView]
+	oneofKindPayload protorecord.BuiltPayload
+	state            uint8
+}
+
+var _ protorecord.MessageBuilder = (*FilePartBuilder)(nil)
+
+// SetChunkReference sets field chunk_reference. Providing an unset value clears the field.
+func (b *FilePartBuilder) SetChunkReference(value protorecord.Built[core.DecodableReferenceView]) *FilePartBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	if value.IsSet() {
+		b.oneofKindPayload = value.BuiltPayload
+		b.state = b.state&^0xc | 0x4
+	} else {
+		b.state &^= 0x4
+	}
+	return b
+}
+
+// SetHole sets field hole. Providing an unset value clears the field.
+func (b *FilePartBuilder) SetHole(value protorecord.Built[wellknown.EmptyView]) *FilePartBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	if value.IsSet() {
+		b.oneofKindPayload = value.BuiltPayload
+		b.state = b.state&^0xc | 0x8
+	} else {
+		b.state &^= 0x8
+	}
+	return b
+}
+
+// SetStats sets field stats. Providing an unset value clears the field.
+func (b *FilePartBuilder) SetStats(value protorecord.Built[FileContentsStatsView]) *FilePartBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f3 = value
+	return b
+}
+
+// HasChunkReference returns whether field chunk_reference is set.
+func (b *FilePartBuilder) HasChunkReference() bool {
+	return b.state&0x4 != 0
+}
+
+// HasHole returns whether field hole is set.
+func (b *FilePartBuilder) HasHole() bool {
+	return b.state&0x8 != 0
+}
+
+// HasStats returns whether field stats is set.
+func (b *FilePartBuilder) HasStats() bool {
+	return b.f3.IsSet()
+}
+
+// WhichKind returns which member of oneof kind is set.
+func (b *FilePartBuilder) WhichKind() case_FilePart_Kind {
+	if members := uint64(b.state & 0xc); members != 0 {
+		return case_FilePart_Kind(bits.TrailingZeros64(members) - 1)
+	}
+	return 0
+}
+
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *FilePartBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+	var mask uint64
+	payloadsSize := 0
+	var flags protorecord.PayloadFlags
+	if members := b.state & 0xc; members != 0 {
+		mask |= uint64(members)
+		payloadsSize += b.oneofKindPayload.SizeBytes()
+		flags |= b.oneofKindPayload.Flags()
+	}
+	if b.f3.IsSet() {
+		mask |= 0x10
+		payloadsSize += b.f3.SizeBytes()
+		flags |= b.f3.Flags()
+	}
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
+}
+
+// AppendTo appends the marshaled message to a buffer.
+func (b *FilePartBuilder) AppendTo(dst []byte) []byte {
+	var mask uint64
+	var sizes [2]int
+	var kinds [2]protorecord.LinkKind
+	n := 0
+	if members := b.state & 0xc; members != 0 {
+		mask |= uint64(members)
+		sizes[n] = b.oneofKindPayload.SizeBytes()
+		if b.oneofKindPayload.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
+		n++
+	}
+	if b.f3.IsSet() {
+		mask |= 0x10
+		sizes[n] = b.f3.SizeBytes()
+		if b.f3.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
+		n++
+	}
+	if mask == 0 {
+		return dst
+	}
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	if mask&0xc != 0 {
+		dst = b.oneofKindPayload.AppendTo(dst)
+	}
+	if mask&0x10 != 0 {
+		dst = b.f3.AppendTo(dst)
+	}
+	return dst
+}
+
+// Build freezes the message, so that it can be stored in fields of
+// other messages under construction, or be marshaled. The builder
+// may no longer be modified afterwards. Calling Build() on a nil
+// builder yields an unset message, so that fields set to it are
+// cleared.
+func (b *FilePartBuilder) Build() protorecord.Built[FilePartView] {
+	if b == nil {
+		return protorecord.Built[FilePartView]{}
+	}
+	b.state |= 0x1
+	return protorecord.NewBuilt[FilePartView](b)
+}
+
+// MarshalBinary marshals the message.
+func (b *FilePartBuilder) MarshalBinary() ([]byte, error) {
+	return protorecord.Marshal(b), nil
+}
+
+// FileSummaryBuilder constructs message bonanza.model.filesystem.FileSummary.
+type FileSummaryBuilder struct {
+	f1    protorecord.Built[FileContentsStatsView]
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FileContents_ListBuilder)(nil)
+var _ protorecord.MessageBuilder = (*FileSummaryBuilder)(nil)
 
-// SetReference sets field reference. Providing an unset value clears the field.
-func (b *FileContents_ListBuilder) SetReference(value protorecord.Built[core.DecodableReferenceView]) *FileContents_ListBuilder {
+// SetStats sets field stats. Providing an unset value clears the field.
+func (b *FileSummaryBuilder) SetStats(value protorecord.Built[FileContentsStatsView]) *FileSummaryBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
 }
 
 // SetSparse sets field sparse.
-func (b *FileContents_ListBuilder) SetSparse(value bool) *FileContents_ListBuilder {
+func (b *FileSummaryBuilder) SetSparse(value bool) *FileSummaryBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value {
 		b.state |= 0x8
@@ -1090,19 +1149,19 @@ func (b *FileContents_ListBuilder) SetSparse(value bool) *FileContents_ListBuild
 	return b
 }
 
-// HasReference returns whether field reference is set.
-func (b *FileContents_ListBuilder) HasReference() bool {
+// HasStats returns whether field stats is set.
+func (b *FileSummaryBuilder) HasStats() bool {
 	return b.f1.IsSet()
 }
 
 // GetSparse returns the value of field sparse.
-func (b *FileContents_ListBuilder) GetSparse() bool {
+func (b *FileSummaryBuilder) GetSparse() bool {
 	return (b.state&0x8 != 0)
 }
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *FileContents_ListBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *FileSummaryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
@@ -1119,7 +1178,7 @@ func (b *FileContents_ListBuilder) ComputeSize() (int, protorecord.PayloadFlags)
 }
 
 // AppendTo appends the marshaled message to a buffer.
-func (b *FileContents_ListBuilder) AppendTo(dst []byte) []byte {
+func (b *FileSummaryBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
 	var kinds [2]protorecord.LinkKind
@@ -1155,16 +1214,16 @@ func (b *FileContents_ListBuilder) AppendTo(dst []byte) []byte {
 // may no longer be modified afterwards. Calling Build() on a nil
 // builder yields an unset message, so that fields set to it are
 // cleared.
-func (b *FileContents_ListBuilder) Build() protorecord.Built[FileContents_ListView] {
+func (b *FileSummaryBuilder) Build() protorecord.Built[FileSummaryView] {
 	if b == nil {
-		return protorecord.Built[FileContents_ListView]{}
+		return protorecord.Built[FileSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FileContents_ListView](b)
+	return protorecord.NewBuilt[FileSummaryView](b)
 }
 
 // MarshalBinary marshals the message.
-func (b *FileContents_ListBuilder) MarshalBinary() ([]byte, error) {
+func (b *FileSummaryBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
@@ -1186,7 +1245,7 @@ func (b *MaybeInlineFileContentsBuilder) SetContentsInline(value []byte) *MaybeI
 }
 
 // SetContentsExternal sets field contents_external. Providing an unset value clears the field.
-func (b *MaybeInlineFileContentsBuilder) SetContentsExternal(value protorecord.Built[FileContentsView]) *MaybeInlineFileContentsBuilder {
+func (b *MaybeInlineFileContentsBuilder) SetContentsExternal(value protorecord.Built[btree.NodeView[FilePartView, FileSummaryView]]) *MaybeInlineFileContentsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
 		b.oneofLevelPayload = value.BuiltPayload
@@ -1737,3 +1796,9 @@ type DirectoryEntryBuilder = btree.NodeBuilder[DirectoryLeafView, DirectorySumma
 
 // DirectoryEntry_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.filesystem.DirectoryLeaf,bonanza.model.filesystem.DirectorySummary>.Parent.
 type DirectoryEntry_ParentBuilder = btree.Node_ParentBuilder[DirectoryLeafView, DirectorySummaryView]
+
+// FileContentsBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.filesystem.FilePart,bonanza.model.filesystem.FileSummary>.
+type FileContentsBuilder = btree.NodeBuilder[FilePartView, FileSummaryView]
+
+// FileContents_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.filesystem.FilePart,bonanza.model.filesystem.FileSummary>.Parent.
+type FileContents_ParentBuilder = btree.Node_ParentBuilder[FilePartView, FileSummaryView]

@@ -576,12 +576,9 @@ func TestFileRoot(t *testing.T) {
 												{
 													Name: "foo.o",
 													Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
-														SetContents((&model_filesystem_pb.FileContentsBuilder{}).
-															SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-																return model_format.Raw{}.NewMarshaler([]byte("File contents go here"))
-															})).Build()).
-															SetTotalSizeBytes(21).
-															SetUtf8Stat(1).Build()),
+														SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+															return model_format.Raw{}.NewMarshaler([]byte("File contents go here"))
+														})).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(21).SetUtf8Stat(1).Build()).Build()).Build()),
 												},
 											},
 										}),
@@ -628,12 +625,9 @@ func TestFileRoot(t *testing.T) {
 											Files: []*testFileNode{{
 												Name: "foo.o",
 												Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
-													SetContents((&model_filesystem_pb.FileContentsBuilder{}).
-														SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-															return model_format.Raw{}.NewMarshaler([]byte("File contents go here"))
-														})).Build()).
-														SetTotalSizeBytes(21).
-														SetUtf8Stat(1).Build()),
+													SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+														return model_format.Raw{}.NewMarshaler([]byte("File contents go here"))
+													})).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(21).SetUtf8Stat(1).Build()).Build()).Build()),
 											}},
 										}),
 									),
@@ -655,12 +649,9 @@ func TestFileRoot(t *testing.T) {
 								{
 									Name: "foo.o",
 									Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
-										SetContents((&model_filesystem_pb.FileContentsBuilder{}).
-											SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-												return model_format.Raw{}.NewMarshaler([]byte("File contents go here"))
-											})).Build()).
-											SetTotalSizeBytes(21).
-											SetUtf8Stat(1).Build()),
+										SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+											return model_format.Raw{}.NewMarshaler([]byte("File contents go here"))
+										})).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(21).SetUtf8Stat(1).Build()).Build()).Build()),
 								},
 							},
 						}),
@@ -1369,12 +1360,9 @@ func TestFileRoot(t *testing.T) {
 									{
 										Name: "template",
 										Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
-											SetContents((&model_filesystem_pb.FileContentsBuilder{}).
-												SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-													return model_format.Raw{}.NewMarshaler([]byte("{{first_name}} {{last_name}}"))
-												})).Build()).
-												SetTotalSizeBytes(28).
-												SetUtf8Stat(1).Build()),
+											SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+												return model_format.Raw{}.NewMarshaler([]byte("{{first_name}} {{last_name}}"))
+											})).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(28).SetUtf8Stat(1).Build()).Build()).Build()),
 									},
 								},
 							}),
@@ -1420,12 +1408,9 @@ func TestFileRoot(t *testing.T) {
 												{
 													Name: "output",
 													Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
-														SetContents((&model_filesystem_pb.FileContentsBuilder{}).
-															SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-																return model_format.Raw{}.NewMarshaler([]byte("Albert Einstein"))
-															})).Build()).
-															SetTotalSizeBytes(15).
-															SetUtf8Stat(1).Build()).
+														SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+															return model_format.Raw{}.NewMarshaler([]byte("Albert Einstein"))
+														})).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(15).SetUtf8Stat(1).Build()).Build()).Build()).
 														SetIsExecutable(true),
 												},
 											},
@@ -1449,12 +1434,9 @@ func TestFileRoot(t *testing.T) {
 								{
 									Name: "output",
 									Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
-										SetContents((&model_filesystem_pb.FileContentsBuilder{}).
-											SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-												return model_format.Raw{}.NewMarshaler([]byte("Albert Einstein"))
-											})).Build()).
-											SetTotalSizeBytes(15).
-											SetUtf8Stat(1).Build()).
+										SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+											return model_format.Raw{}.NewMarshaler([]byte("Albert Einstein"))
+										})).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(15).SetUtf8Stat(1).Build()).Build()).Build()).
 										SetIsExecutable(true),
 								},
 							},

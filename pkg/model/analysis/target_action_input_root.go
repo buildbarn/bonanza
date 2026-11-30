@@ -12,7 +12,6 @@ import (
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
-	model_core_pb "bonanza.build/pkg/proto/model/core"
 
 	"github.com/buildbarn/bb-storage/pkg/filesystem/path"
 )
@@ -88,20 +87,8 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetActionInputRootValue(ct
 
 	// Add tools.
 	var errIter error
-	for tool := range btree.AllLeaves(
-		ctx,
-		analysisReaders.FilesToRunProvider,
-		model_core.Nested(action, actionDefinition.GetTools()),
-		func(element model_core.Message[model_analysis_pb.FilesToRunProviderListView, TReference]) (model_core_pb.DecodableReferenceView, error) {
-			return element.Message.GetParent().GetReference(), nil
-		},
-		&errIter,
-	) {
-		toolLevel := tool.Message.GetLeaf()
-		if !toolLevel.IsSet() {
-			return PatchedTargetActionInputRootValue[TMetadata]{}, errors.New("not a valid leaf entry for tool")
-		}
-		toolLeaf := toolLevel
+	for tool := range btree.Leaves(ctx, analysisReaders.FilesToRunProvider, model_core.Nested(action, actionDefinition.GetTools()), &errIter) {
+		toolLeaf := tool.Message
 
 		// Add the tool's executable to the input root.
 		executable := model_core.Nested(tool, toolLeaf.GetExecutable())

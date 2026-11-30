@@ -11,8 +11,7 @@ import (
 	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/evaluation"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
-	model_core_pb "bonanza.build/pkg/proto/model/core"
-	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
+	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 )
 
 func (*baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoValue(ctx context.Context, key model_analysis_pb.ModuleExtensionRepo_KeyView, e ModuleExtensionRepoEnvironment[TReference, TMetadata]) (PatchedModuleExtensionRepoValue[TMetadata], error) {
@@ -33,20 +32,16 @@ func (*baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoValue(ctx 
 	}
 
 	repoName := apparentRepo.String()
-	repo, err := btree.Find(
+	repo, err := btree.FindBySummary(
 		ctx,
 		analysisReaders.ModuleExtensionReposValueRepo,
 		model_core.Nested(moduleExtensionReposValue, moduleExtensionReposValue.Message.GetRepos()),
-		func(entry model_core.Message[model_analysis_pb.RepoListView, TReference]) (int, model_core_pb.DecodableReferenceView) {
-			switch entry.Message.WhichLevel() {
-			case model_core_btree_pb.Node_Leaf_case:
-				return strings.Compare(repoName, entry.Message.GetLeaf().GetName()), model_core_pb.DecodableReferenceView{}
-			case model_core_btree_pb.Node_Parent_case:
-				parent := entry.Message.GetParent()
-				return strings.Compare(repoName, parent.GetSummary().GetFirstName()), parent.GetReference()
-			default:
-				return 0, model_core_pb.DecodableReferenceView{}
-			}
+		repoListSummarizer,
+		func(leaf model_starlark_pb.RepoView) int {
+			return strings.Compare(repoName, leaf.GetName())
+		},
+		func(firstKey string) int {
+			return strings.Compare(repoName, firstKey)
 		},
 	)
 	if err != nil {
@@ -56,10 +51,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoValue(ctx 
 		return PatchedModuleExtensionRepoValue[TMetadata]{}, errors.New("repo does not exist")
 	}
 
-	level := repo.Message.GetLeaf()
-	if !level.IsSet() {
-		return PatchedModuleExtensionRepoValue[TMetadata]{}, errors.New("repo has an unknown level type")
-	}
+	level := repo.Message
 	definition := level.GetDefinition()
 	if !definition.IsSet() {
 		return PatchedModuleExtensionRepoValue[TMetadata]{}, errors.New("repo does not have a definition")

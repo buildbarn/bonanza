@@ -31,7 +31,7 @@ func TestAllDictLeafEntries(t *testing.T) {
 			keys = append(keys, mustGetString(key.Message))
 		}
 		require.Equal(t, []string{"a"}, keys)
-		require.EqualError(t, errIter, "not a valid leaf entry")
+		require.EqualError(t, errIter, "node is neither a leaf nor a parent")
 	})
 
 	t.Run("StopEarly", func(t *testing.T) {

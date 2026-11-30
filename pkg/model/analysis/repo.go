@@ -544,7 +544,7 @@ func (fc patchedFileContents[TReference, TMetadata]) createFileMerkleTree(ctx co
 		options.fileCreationParameters.NewChunkingReader(io.NewSectionReader(options.patchedFiles, fc.offsetBytes, fc.sizeBytes)),
 		options.fileMerkleTreeCapturer,
 	)
-	return model_filesystem.EmbedFileContentsBuilder(contents), err
+	return contents, err
 }
 
 func (fc patchedFileContents[TReference, TMetadata]) openRead(ctx context.Context, fileReader *model_filesystem.FileReader[TReference], patchedFiles io.ReaderAt) (io.Reader, error) {
@@ -1969,10 +1969,10 @@ func bytesToValidString(p []byte) (string, bool) {
 type (
 	// argumentListNode is a node of a B-tree of type
 	// ArgumentList that is under construction.
-	argumentListNode = btree.SchemaNode[wellknown.StringValueView, wellknown.EmptyView, struct{}]
+	argumentListNode = btree.Node[wellknown.StringValueView, wellknown.EmptyView, struct{}]
 	// environmentVariableListNode is a node of a B-tree of type
 	// EnvironmentVariableList that is under construction.
-	environmentVariableListNode = btree.SchemaNode[model_command_pb.EnvironmentVariableView, wellknown.EmptyView, struct{}]
+	environmentVariableListNode = btree.Node[model_command_pb.EnvironmentVariableView, wellknown.EmptyView, struct{}]
 )
 
 // newActionBTreeContext returns the context that is needed to
@@ -1994,13 +1994,13 @@ func newArgumentListLeaf(argument string) argumentListNode {
 	return btree.NewLeaf[wellknown.StringValueView, wellknown.EmptyView](wellknown.NewStringValue(argument), struct{}{})
 }
 
-func newArgumentsBuilder[TMetadata model_core.ReferenceMetadata](ctx context.Context, actionEncoder model_encoding.DeterministicBinaryEncoder, referenceFormat object.ReferenceFormat, objectCapturer model_core.CreatedObjectCapturer[TMetadata]) (btree.Builder[argumentListNode, TMetadata], btree.ParentNodeComputer[argumentListNode, TMetadata]) {
+func newArgumentsBuilder[TMetadata model_core.ReferenceMetadata](ctx context.Context, actionEncoder model_encoding.DeterministicBinaryEncoder, referenceFormat object.ReferenceFormat, objectCapturer model_core.CreatedObjectCapturer[TMetadata]) (btree.Builder[wellknown.StringValueView, wellknown.EmptyView, struct{}, TMetadata], btree.ParentNodeComputer[argumentListNode, TMetadata]) {
 	summarizer := btree.NoSummarizer[wellknown.StringValueView]{}
-	return btree.NewSchemaBuilder(
+	return btree.NewBuilder(
 			newActionBTreeContext(ctx, actionEncoder, referenceFormat, objectCapturer),
 			btree.Summarizer[wellknown.StringValueView, wellknown.EmptyView, struct{}](summarizer),
-		).Builder,
-		btree.NewSummarizingParentNodeComputer[wellknown.StringValueView, wellknown.EmptyView, struct{}, TMetadata](ctx, objectCapturer, summarizer)
+		),
+		btree.NewParentNodeComputer[wellknown.StringValueView, wellknown.EmptyView, struct{}, TMetadata](ctx, objectCapturer, summarizer)
 }
 
 func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *eval.Thread, b *eval.Builtin, args eval.Args) (eval.Value, error) {

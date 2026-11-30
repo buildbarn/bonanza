@@ -6,11 +6,12 @@ package fetch
 import (
 	reflection "bonanza.build/pkg/encoding/protorecord/reflection"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	btree "bonanza.build/pkg/proto/model/core/btree"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
 )
 
 const rawFetchFileDescriptor = "" +
-	"\x1e\xd8\aL\b\f\x00\x90\x00$\x01\x94\x01.\x02\xd2\x02H\x03" +
+	"\x1e\xfc\ap\b\f\x00\x90\x00$\x01\x94\x01.\x02\xd2\x02H\x03" +
 	"\f\xa2\x00bonanza.model.fetch.SubresourceIntegrity\x02$" +
 	"\x1c48hashAlgorithm\x01\x10" +
 	"\x1c\x10\x14hash\x02\x0f" +
@@ -22,17 +23,19 @@ const rawFetchFileDescriptor = "" +
 	"\x1c\x10\x14name\x01\x0e" +
 	"\x1c\x14\x18value\x02\x0e" +
 	"\fj\x00bonanza.model.fetch.Action\x02@" +
-	"\xdc\x01X\\`dfileCreationParameters\x01\x11\x01\x0e" +
+	"\xdc\x01X\\`dfileCreationParameters\x01\x11\x02\x0f" +
 	"\x9c\x01\x18\x1c target\x02\x11\x01" +
 	"\ff\x00bonanza.model.fetch.Event\x04\x10@" +
 	"\x1c\f\x10url\x01\x0e" +
 	"\x1cLPdownloadedSizeBytes\x02\a" +
 	"\x1c8<totalSizeBytes\x03\a" +
 	"\fjbonanza.model.fetch.Result\x02\x1c" +
-	"\\\x1c $failure\x01\x11\x02" +
+	"\\\x1c $failure\x01\x11\x04" +
 	"\x9c\x01\x1c $success\x02\x11\x06" +
-	"\f\x8a\x00bonanza.model.fetch.Result.Success\x02$" +
-	"\xdc\x01 $(,contents\x01\x11\x01\b" +
+	"\f\x8a\x00bonanza.model.fetch.Result.Success\x026" +
+	"\xdc\b $(.contents\x01\x11\x01\x02\b" +
+	"\f\x04\x02\t" +
+	"\f\x04\x02\n" +
 	"\x1c\x18\x1csha256\x02\x0f" +
 	"\x06\x04\x0e " +
 	"\x04SHA256" +
@@ -40,4 +43,4 @@ const rawFetchFileDescriptor = "" +
 	"\f\x18SHA512\x02bonanza.model.fetch"
 
 // FetchFileDescriptor contains the schema of bonanza.build/pkg/proto/model/fetch/fetch.pr.
-var FetchFileDescriptor = reflection.NewFileDescriptor(rawFetchFileDescriptor, filesystem.FilesystemFileDescriptor, wellknown.StatusFileDescriptor)
+var FetchFileDescriptor = reflection.NewFileDescriptor(rawFetchFileDescriptor, btree.BtreeFileDescriptor, filesystem.FilesystemFileDescriptor, wellknown.EmptyFileDescriptor, wellknown.StatusFileDescriptor)

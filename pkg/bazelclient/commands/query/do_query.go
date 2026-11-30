@@ -3,7 +3,6 @@ package query
 import (
 	"bufio"
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -179,20 +178,8 @@ func printQueryResult(ctx context.Context, evaluation *build.Evaluation, output 
 
 	count := 0
 	var errIter error
-	for entry := range btree.AllLeaves(
-		ctx,
-		targetReader,
-		model_core.Nested(queryResult.Decay(), queryResult.Message.GetTargets()),
-		func(entry model_core.Message[model_analysis_pb.QueryTargetListView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
-			return entry.Message.GetParent().GetReference(), nil
-		},
-		&errIter,
-	) {
-		leaf := entry.Message.GetLeaf()
-		if !leaf.IsSet() {
-			return count, errors.New("not a valid leaf entry")
-		}
-		labelString := leaf.GetLabel()
+	for entry := range btree.Leaves(ctx, targetReader, model_core.Nested(queryResult.Decay(), queryResult.Message.GetTargets()), &errIter) {
+		labelString := entry.Message.GetLabel()
 		targetLabel, err := label.NewCanonicalLabel(labelString)
 		if err != nil {
 			return count, fmt.Errorf("invalid label %#v: %w", labelString, err)
@@ -201,7 +188,7 @@ func printQueryResult(ctx context.Context, evaluation *build.Evaluation, output 
 		case arguments.QueryOutput_Label:
 			_, err = fmt.Fprintln(w, targetLabel.String())
 		case arguments.QueryOutput_LabelKind:
-			kind, errKind := model_starlark.GetTargetKind(leaf.GetDefinition())
+			kind, errKind := model_starlark.GetTargetKind(entry.Message.GetDefinition())
 			if errKind != nil {
 				return count, fmt.Errorf("failed to obtain kind of target %#v: %w", labelString, errKind)
 			}
@@ -211,8 +198,8 @@ func printQueryResult(ctx context.Context, evaluation *build.Evaluation, output 
 			// done in BUILD files.
 			doc := starlarkRenderer.TargetView(
 				targetLabel,
-				model_core.Nested(entry, leaf.GetDefinition()),
-				leaf.GetPublicAttrNames(),
+				model_core.Nested(entry, entry.Message.GetDefinition()),
+				entry.Message.GetPublicAttrNames(),
 			)
 			if _, err = writeFormatted(build.FormatDoc(doc, width, "    "), w); err == nil {
 				_, err = w.WriteString("\n")

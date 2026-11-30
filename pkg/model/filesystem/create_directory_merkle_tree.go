@@ -383,7 +383,7 @@ func NewDirectoryNodeFromView[TReference object.BasicReference, TDirectory model
 // directoryEntry is an entry in a page of the B-tree of a directory
 // that is under construction. Its summary holds the properties of the
 // entry that are needed to compute the parent nodes of the B-tree.
-type directoryEntry = btree.SchemaNode[model_filesystem_pb.DirectoryLeafView, model_filesystem_pb.DirectorySummaryView, directoryEntrySummary]
+type directoryEntry = btree.Node[model_filesystem_pb.DirectoryLeafView, model_filesystem_pb.DirectorySummaryView, directoryEntrySummary]
 
 // newDirectoryEntryLeaf creates a leaf of the B-tree of a directory
 // that is under construction.
@@ -534,7 +534,7 @@ func newDirectoryEntryBuilderParentNodeComputer[TMetadata model_core.ReferenceMe
 	ctx context.Context,
 	capturer model_core.CreatedObjectCapturer[TMetadata],
 ) btree.ParentNodeComputer[directoryEntry, TMetadata] {
-	return btree.NewSummarizingParentNodeComputer[model_filesystem_pb.DirectoryLeafView, model_filesystem_pb.DirectorySummaryView, directoryEntrySummary, TMetadata](ctx, capturer, directoryEntrySummarizer{})
+	return btree.NewParentNodeComputer[model_filesystem_pb.DirectoryLeafView, model_filesystem_pb.DirectorySummaryView, directoryEntrySummary, TMetadata](ctx, capturer, directoryEntrySummarizer{})
 }
 
 // newDirectoryEntriesBTreeBuilder creates a B-tree builder that is
@@ -543,8 +543,8 @@ func newDirectoryEntriesBTreeBuilder[TMetadata model_core.ReferenceMetadata](
 	ctx context.Context,
 	parameters *DirectoryCreationParameters,
 	capturer model_core.CreatedObjectCapturer[TMetadata],
-) btree.Builder[directoryEntry, TMetadata] {
-	return btree.NewSchemaBuilder(
+) btree.Builder[model_filesystem_pb.DirectoryLeafView, model_filesystem_pb.DirectorySummaryView, directoryEntrySummary, TMetadata] {
+	return btree.NewBuilder(
 		btree.Context[TMetadata]{
 			Context:            ctx,
 			Capturer:           capturer,
@@ -553,7 +553,7 @@ func newDirectoryEntriesBTreeBuilder[TMetadata model_core.ReferenceMetadata](
 			ChunkingParameters: parameters.directoriesParameters,
 		},
 		btree.Summarizer[model_filesystem_pb.DirectoryLeafView, model_filesystem_pb.DirectorySummaryView, directoryEntrySummary](directoryEntrySummarizer{}),
-	).Builder
+	)
 }
 
 // CreatedDirectory contains the message of the root directory of the

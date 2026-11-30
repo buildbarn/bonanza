@@ -11,24 +11,24 @@ import (
 	"bonanza.build/pkg/storage/object"
 )
 
-// Traverser is called by AllLeaves() to extract references of nested
+// traverser is called by allLeaves() to extract references of nested
 // parent objects from B-tree entries. If the entry is a parent, it
 // returns the reference to the child object. Otherwise, it returns a
 // reference view that is not set.
-type Traverser[TNode, TReference any] func(model_core.Message[TNode, TReference]) (model_core_pb.DecodableReferenceView, error)
+type traverser[TNode, TReference any] func(model_core.Message[TNode, TReference]) (model_core_pb.DecodableReferenceView, error)
 
-// AllLeaves can be used to iterate all leaf entries contained in a B-tree.
+// allLeaves can be used to iterate all leaf entries contained in a B-tree.
 //
 // If an error occurs during iteration, it is stored in errOut. errOut is
 // not modified otherwise, not even when iteration is stopped early. This
 // allows callers to wrap the resulting iterator, and store errors in
 // errOut that are raised while processing leaf entries. Callers should
 // therefore initialize errOut to nil prior to iteration.
-func AllLeaves[TNode protorecord.RepeatedElement[TNode], TReference any](
+func allLeaves[TNode protorecord.RepeatedElement[TNode], TReference any](
 	ctx context.Context,
 	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[TNode]],
 	root model_core.Message[protorecord.Repeated[TNode], TReference],
-	traverser Traverser[TNode, TReference],
+	traverser traverser[TNode, TReference],
 	errOut *error,
 ) iter.Seq[model_core.Message[TNode, TReference]] {
 	type position struct {
@@ -51,13 +51,13 @@ func AllLeaves[TNode protorecord.RepeatedElement[TNode], TReference any](
 				return
 			}
 			if !childReference.IsSet() {
-				// Traverser wants us to yield a leaf.
+				// traverser wants us to yield a leaf.
 				if !yield(entry) {
 					return
 				}
 				continue
 			}
-			// Traverser wants us to enter a child.
+			// traverser wants us to enter a child.
 			child, err := model_parser.Dereference(ctx, reader, model_core.Nested(entry, childReference))
 			if err != nil {
 				*errOut = err
@@ -68,24 +68,24 @@ func AllLeaves[TNode protorecord.RepeatedElement[TNode], TReference any](
 	}
 }
 
-// AllLeavesSkippingDuplicateParents is identical to AllLeaves(), except
+// allLeavesSkippingDuplicateParents is identical to allLeaves(), except
 // that it only traverses the first occurrence of a parent object. This
 // can be used to traverse structures that contain a large amount of
 // redundancy, such as depsets.
 //
 // Note that this function does not perform deduplication of leaves.
 // Only parents are deduplicated.
-func AllLeavesSkippingDuplicateParents[TNode protorecord.RepeatedElement[TNode], TReference object.BasicReference](
+func allLeavesSkippingDuplicateParents[TNode protorecord.RepeatedElement[TNode], TReference object.BasicReference](
 	ctx context.Context,
 	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[TNode]],
 	root model_core.Message[protorecord.Repeated[TNode], TReference],
-	traverser Traverser[TNode, TReference],
+	traverser traverser[TNode, TReference],
 	parentsSeen map[model_core.Decodable[object.LocalReference]]struct{},
 	errOut *error,
 ) iter.Seq[model_core.Message[TNode, TReference]] {
 	return func(yield func(model_core.Message[TNode, TReference]) bool) {
 		var errIter error
-		for entry := range AllLeaves(
+		for entry := range allLeaves(
 			ctx,
 			reader,
 			root,

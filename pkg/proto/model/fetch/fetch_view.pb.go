@@ -7,6 +7,7 @@ import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
 	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
+	btree "bonanza.build/pkg/proto/model/core/btree"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
 	strconv "strconv"
 )
@@ -816,7 +817,7 @@ func (Result_SuccessView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[filesystem.FileContentsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.fetch.Result.Success", "contents", err)
 			}
 		case 2:
@@ -843,8 +844,8 @@ func (Result_SuccessView) validate(b []byte, depth, linkTableSize int) error {
 }
 
 // GetContents returns the value of field contents.
-func (v Result_SuccessView) GetContents() filesystem.FileContentsView {
-	return filesystem.FileContentsView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+func (v Result_SuccessView) GetContents() btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView] {
+	return btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
 }
 
 // GetSha256 returns the value of field sha256.
@@ -873,7 +874,7 @@ func (v Result_SuccessView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return filesystem.FileContentsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

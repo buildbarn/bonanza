@@ -219,7 +219,7 @@ func (f *localCapturableFile[TFile]) CreateFileMerkleTree(ctx context.Context) (
 		f.options.fileParameters.NewChunkingReader(io.NewSectionReader(f.file, 0, math.MaxInt64)),
 		f.options.capturer,
 	)
-	return model_filesystem.EmbedFileContentsBuilder(contents), err
+	return contents, err
 }
 
 func (f *localCapturableFile[TFile]) Discard() {

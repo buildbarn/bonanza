@@ -699,7 +699,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 			// Perform substitutions and create a new Merkle tree
 			// for the resulting output file.
 			pipeReader, pipeWriter := io.Pipe()
-			var outputFileContents model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, TMetadata]
+			var outputFileContents model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], TMetadata]
 			group, groupCtx := errgroup.WithContext(ctx)
 			group.Go(func() error {
 				err := searchAndReplacer.SearchAndReplace(
@@ -742,7 +742,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 					&singleFileDirectory[TMetadata, TMetadata]{
 						components:   append(components, fileLabel.GetTargetName().ToComponents()...),
 						isExecutable: source.GetExpandTemplate().GetIsExecutable(),
-						file:         model_filesystem.NewSimpleCapturableFile(model_filesystem.EmbedFileContentsBuilder(outputFileContents)),
+						file:         model_filesystem.NewSimpleCapturableFile(outputFileContents),
 					},
 					model_filesystem.NewSimpleDirectoryMerkleTreeCapturer(e),
 					&createdDirectory,

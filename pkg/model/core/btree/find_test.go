@@ -1,11 +1,10 @@
-package btree_test
+package btree
 
 import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
-	"bonanza.build/pkg/model/core/btree"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	"bonanza.build/pkg/storage/object"
 
@@ -23,7 +22,7 @@ func TestFindWithPredecessors(t *testing.T) {
 	}
 	find := func(value byte) (model_core_pb.DecodableReferenceView, []int) {
 		var predecessorCounts []int
-		entry, err := btree.FindWithPredecessors(
+		entry, err := findWithPredecessors(
 			t.Context(),
 			nil,
 			model_core.NewSimpleMessage[object.LocalReference](protorecord.NewRepeatedFromSlice(list)),

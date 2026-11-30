@@ -174,58 +174,69 @@ message DirectoryReference {
       [features.field_presence = EXPLICIT];
 }
 
-message FileContents {
-  message List {
-    // Reference to a list of FileContents messages. As the FileContents
-    // list MUST reference at least one chunk (directly or indirectly),
-    // the height of the reference MUST have a height greater than zero.
-    bonanza.model.core.DecodableReference reference = 1
-        [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.filesystem.FileContents }];
+// The size of a part of a file, and a summary of its data.
+message FileContentsStats {
+  // The total size of all chunks of data and holes in this part of the
+  // file. The size has to be greater than zero.
+  uint64 total_size_bytes = 1;
 
-    // If set, the FileContents list contains at least one hole, either
-    // directly or indirectly. This information can be used to
-    // efficiently implement lseek()'s SEEK_HOLE.
-    bool sparse = 2;
-  }
-
-  oneof level {
-    // The file containing at least one non-null byte that is large
-    // enough, that it could not be expressed as a single chunk. The
-    // contents of the file may be obtained by concatenating chunks and
-    // holes.
-    List list = 1;
-
-    // A small file containing at least one non-null byte. The reference
-    // points to an object of height zero, containing the literal
-    // contents of the file.
-    bonanza.model.core.DecodableReference chunk_reference = 2
-        [(bonanza.model.core.object_format) = { raw: {} }];
-
-    // A file consisting entirely of null bytes. When stored in lists,
-    // holes cannot be succeeded/preceded by other holes. In other
-    // words, adjoining holes MUST be merged.
-    google.protobuf.Empty hole = 3;
-  }
-
-  // The total size of all chunks of data and holes in this file. The
-  // size has to be greater than zero.
-  uint64 total_size_bytes = 4;
-
-  // Summary of the data covered by this node, as computed by package
-  // bonanza.build/pkg/encoding/utf8stat. It indicates whether the data
-  // is valid UTF-8 without any NUL bytes, the number of line breaks it
-  // contains, whether it ends with a newline, and any partial runes at
-  // its start or end. This allows obtaining the line count of a file,
-  // or translating offsets to line numbers, without reading chunks.
+  // Summary of the data covered by this part of the file, as computed
+  // by package bonanza.build/pkg/encoding/utf8stat. It indicates whether
+  // the data is valid UTF-8 without any NUL bytes, the number of line
+  // breaks it contains, whether it ends with a newline, and any partial
+  // runes at its start or end. This allows obtaining the line count of
+  // a file, or translating offsets to line numbers, without reading
+  // chunks.
   //
   // - For chunk_reference, it is equal to utf8stat.Compute() of the
   //   chunk's data.
-  // - For list, it is equal to utf8stat.Combine() of all parts in the
-  //   list, in order.
   // - For hole, it is always zero (i.e., invalid), as holes consist of
   //   NUL bytes.
-  uint64 utf8_stat = 5;
+  // - For parent nodes, it is equal to utf8stat.Combine() of all parts
+  //   contained in it, in order.
+  uint64 utf8_stat = 2;
 }
+
+// A leaf of the B-tree containing the contents of a file.
+message FilePart {
+  oneof kind {
+    // A part of the file containing at least one non-null byte. The
+    // reference points to an object of height zero, containing the
+    // literal contents of the part.
+    bonanza.model.core.DecodableReference chunk_reference = 1
+        [(bonanza.model.core.object_format) = { raw: {} }];
+
+    // A part of the file consisting entirely of null bytes. Holes
+    // cannot be succeeded/preceded by other holes. In other words,
+    // adjoining holes MUST be merged.
+    google.protobuf.Empty hole = 2;
+  }
+
+  // The size of the part, and a summary of its data.
+  FileContentsStats stats = 3;
+}
+
+// Summary of the parts contained in parent nodes of FileContents.
+message FileSummary {
+  // The size of the parts, and a summary of their data.
+  FileContentsStats stats = 1;
+
+  // If set, one or more of the parts are holes. This information can
+  // be used to efficiently implement lseek()'s SEEK_HOLE.
+  bool sparse = 2;
+}
+
+// The contents of a file, stored as a B-tree. Fields of this type
+// contain the root of the B-tree as a single node. If a file is empty,
+// the field is left unset.
+//
+// Small files containing at least one non-null byte are stored as a
+// single chunk_reference, while files consisting entirely of null bytes
+// are stored as a single hole. Larger files are stored as a parent
+// node, referring to an object containing the parts of the file. As
+// parent nodes MUST reference at least one chunk (directly or
+// indirectly), their references MUST have a height greater than zero.
+alias FileContents = bonanza.model.core.btree.Node<FilePart, FileSummary>;
 
 // Data that is stored inline if it is small enough, and as file
 // contents in separate objects otherwise. Empty data is represented by

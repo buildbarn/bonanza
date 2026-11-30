@@ -72,9 +72,9 @@ func (o *capturedDirectoryWalkerOptions) gatherWalkersForFile(object *model_core
 		return status.Errorf(codes.InvalidArgument, "File %#v does not have any properties", pathTrace.GetUNIXString())
 	}
 	if contents := properties.GetContents(); contents.IsSet() {
-		switch contents.WhichLevel() {
-		case model_filesystem_pb.FileContents_List_case:
-			reference := contents.GetList().GetReference()
+		switch leaf := contents.GetLeaf(); {
+		case contents.WhichLevel() == model_core_btree_pb.Node_Parent_case:
+			reference := contents.GetParent().GetReference()
 			index, err := model_core.GetIndexFromReference(reference.GetReference())
 			if err != nil {
 				return util.StatusWrapf(err, "Invalid file contents list reference index for file %#v", pathTrace.GetUNIXString())
@@ -84,8 +84,8 @@ func (o *capturedDirectoryWalkerOptions) gatherWalkersForFile(object *model_core
 				reference: object.Contents.GetOutgoingReference(index),
 				pathTrace: pathTrace,
 			}
-		case model_filesystem_pb.FileContents_ChunkReference_case:
-			reference := contents.GetChunkReference()
+		case leaf.WhichKind() == model_filesystem_pb.FilePart_ChunkReference_case:
+			reference := leaf.GetChunkReference()
 			index, err := model_core.GetIndexFromReference(reference.GetReference())
 			if err != nil {
 				return util.StatusWrapf(err, "Invalid chunk reference index for file %#v", pathTrace.GetUNIXString())
@@ -94,9 +94,9 @@ func (o *capturedDirectoryWalkerOptions) gatherWalkersForFile(object *model_core
 				options:   o,
 				reference: object.Contents.GetOutgoingReference(index),
 				pathTrace: pathTrace,
-				sizeBytes: uint32(contents.GetTotalSizeBytes()),
+				sizeBytes: uint32(GetFileContentsStats(contents).GetTotalSizeBytes()),
 			}
-		case model_filesystem_pb.FileContents_Hole_case:
+		case leaf.WhichKind() == model_filesystem_pb.FilePart_Hole_case:
 		default:
 			return status.Errorf(codes.InvalidArgument, "File %#v has an unknown file contents type", pathTrace.GetUNIXString())
 		}
@@ -356,18 +356,18 @@ func (w *recomputingConcatenatedFileWalker) GetContents(ctx context.Context) (*o
 		return nil, nil, err
 	}
 
-	if fileContents.Message == nil {
+	if !fileContents.Message.IsSet() {
 		r.Close()
 		return nil, nil, status.Errorf(codes.InvalidArgument, "File %#v no longer has any contents", w.pathTrace.GetUNIXString())
 	}
-	if !fileContents.Message.HasList() {
+	contents := protorecord.ToView(fileContents.Message)
+	if contents.WhichLevel() != model_core_btree_pb.Node_Parent_case {
 		r.Close()
 		fileContents.Discard()
 		return nil, nil, status.Errorf(codes.InvalidArgument, "File %#v no longer has a contents list", w.pathTrace.GetUNIXString())
 	}
 
 	references, objects := fileContents.Patcher.SortAndSetReferences()
-	contents := fileContentsView(fileContents.Message)
 	if references[0] != w.reference {
 		r.Close()
 		return nil, nil, status.Errorf(codes.InvalidArgument, "File %#v has reference %s, while %s was expected", w.pathTrace.GetUNIXString(), references[0], w.reference)
@@ -378,7 +378,7 @@ func (w *recomputingConcatenatedFileWalker) GetContents(ctx context.Context) (*o
 	wComputed := &computedConcatenatedFileWalker{
 		options:            options,
 		object:             &objects[0],
-		decodingParameters: contents.GetList().GetReference().GetDecodingParameters(),
+		decodingParameters: contents.GetParent().GetReference().GetDecodingParameters(),
 	}
 	return wComputed.GetContents(ctx)
 }
@@ -456,9 +456,9 @@ func (w *computedConcatenatedFileWalker) GetContents(ctx context.Context) (*obje
 	walkers := make([]dag.ObjectContentsWalker, w.object.GetDegree())
 	offsetBytes := w.offsetBytes
 	for part := range fileContentsList.Message.Values() {
-		switch part.WhichLevel() {
-		case model_filesystem_pb.FileContents_List_case:
-			reference := part.GetList().GetReference()
+		switch leaf := part.GetLeaf(); {
+		case part.WhichLevel() == model_core_btree_pb.Node_Parent_case:
+			reference := part.GetParent().GetReference()
 			index, err := model_core.GetIndexFromReference(reference.GetReference())
 			if err != nil {
 				return nil, nil, util.StatusWrapf(err, "Invalid file contents list reference index for part of file %#v at offset %d", w.options.pathTrace.GetUNIXString(), offsetBytes)
@@ -469,8 +469,8 @@ func (w *computedConcatenatedFileWalker) GetContents(ctx context.Context) (*obje
 				decodingParameters: reference.GetDecodingParameters(),
 				offsetBytes:        offsetBytes,
 			}
-		case model_filesystem_pb.FileContents_ChunkReference_case:
-			reference := part.GetChunkReference()
+		case leaf.WhichKind() == model_filesystem_pb.FilePart_ChunkReference_case:
+			reference := leaf.GetChunkReference()
 			index, err := model_core.GetIndexFromReference(reference.GetReference())
 			if err != nil {
 				return nil, nil, util.StatusWrapf(err, "Invalid chunk reference index for part of file %#v at offset %d", w.options.pathTrace.GetUNIXString(), offsetBytes)
@@ -480,13 +480,13 @@ func (w *computedConcatenatedFileWalker) GetContents(ctx context.Context) (*obje
 				reference:          w.object.GetOutgoingReference(index),
 				decodingParameters: reference.GetDecodingParameters(),
 				offsetBytes:        offsetBytes,
-				sizeBytes:          uint32(part.GetTotalSizeBytes()),
+				sizeBytes:          uint32(GetFileContentsStats(part).GetTotalSizeBytes()),
 			}
-		case model_filesystem_pb.FileContents_Hole_case:
+		case leaf.WhichKind() == model_filesystem_pb.FilePart_Hole_case:
 		default:
 			return nil, nil, status.Errorf(codes.InvalidArgument, "Part of %#v at offset %d has an unknown file contents type", w.options.pathTrace.GetUNIXString(), offsetBytes)
 		}
-		offsetBytes += part.GetTotalSizeBytes()
+		offsetBytes += GetFileContentsStats(part).GetTotalSizeBytes()
 	}
 	w.options.referenceCount.Add(uint64(len(walkers) - 1))
 	return w.object.Contents, walkers, nil

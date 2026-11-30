@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -19,7 +20,6 @@ import (
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
-	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -2416,7 +2416,7 @@ func (c *baseComputer[TReference, TMetadata]) expandQuerySet(ctx context.Context
 
 // expandTargetPattern adds the labels of the targets matched by a
 // single target pattern to a B-tree.
-func (c *baseComputer[TReference, TMetadata]) expandTargetPattern(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisReaders *Readers[TReference], targetPattern label.CanonicalTargetPattern, treeBuilder btree.Builder[targetLabelNode, TMetadata]) error {
+func (c *baseComputer[TReference, TMetadata]) expandTargetPattern(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisReaders *Readers[TReference], targetPattern label.CanonicalTargetPattern, treeBuilder btree.Builder[wellknown.StringValueView, model_analysis_pb.TargetLabelListSummaryView, targetLabelListSummary, TMetadata]) error {
 	if l, ok := targetPattern.AsCanonicalLabel(); ok {
 		// Target pattern refers to a single target. Ensure that
 		// it actually exists.
@@ -2528,20 +2528,8 @@ func (*baseComputer[TReference, TMetadata]) forEachPackageTargetLabel(
 	yield func(label.CanonicalLabel) error,
 ) error {
 	var errIter error
-	for entry := range btree.AllLeaves(
-		ctx,
-		analysisReaders.PackageValueTarget,
-		targets,
-		func(entry model_core.Message[model_analysis_pb.TargetListView, TReference]) (model_core_pb.DecodableReferenceView, error) {
-			return entry.Message.GetParent().GetReference(), nil
-		},
-		&errIter,
-	) {
-		level := entry.Message.GetLeaf()
-		if !level.IsSet() {
-			return errors.New("not a valid leaf entry")
-		}
-		definition := level.GetDefinition()
+	for entry := range btree.Leaves(ctx, analysisReaders.PackageValueTarget, targets, &errIter) {
+		definition := entry.Message.GetDefinition()
 		kind := definition.WhichKind()
 		reportTarget := isQueryRuleTargetKind(definition)
 		if includeFileTargets {
@@ -2552,9 +2540,9 @@ func (*baseComputer[TReference, TMetadata]) forEachPackageTargetLabel(
 			}
 		}
 		if reportTarget {
-			targetName, err := label.NewTargetName(level.GetName())
+			targetName, err := label.NewTargetName(entry.Message.GetName())
 			if err != nil {
-				return fmt.Errorf("invalid target name %#v: %w", level.GetName(), err)
+				return fmt.Errorf("invalid target name %#v: %w", entry.Message.GetName(), err)
 			}
 			if err := yield(canonicalPackage.AppendTargetName(targetName)); err != nil {
 				return err

@@ -118,7 +118,7 @@ func (bct *baseComputerTester) computeHTTPArchiveContents(ctx context.Context, t
 		model_filesystem.NewSimpleFileMerkleTreeCapturer[model_core.CreatedObjectTree](capturer),
 	)
 	require.NoError(t, err)
-	archiveContentsMessage := model_core.Unpatch(capturer, model_core.BuildPatched(archiveContents)).Decay()
+	archiveContentsMessage := model_core.Unpatch(capturer, archiveContents).Decay()
 
 	e := NewMockHTTPArchiveContentsEnvironmentForTesting(ctrl)
 	e.EXPECT().GetFileAccessParametersObject(

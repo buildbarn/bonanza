@@ -199,19 +199,19 @@ func (e *localExecutor) CheckReadiness(ctx context.Context) error {
 // captureLog captures the contents of a file in the server logs
 // directory, so that it can be stored as a log in the outputs of the
 // command. If the file is not a regular file, false is returned.
-func captureLog(ctx context.Context, file virtual.LinkableLeaf, writableFileUploadDelay <-chan struct{}, fileCreationParameters *model_filesystem.FileCreationParameters) (model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, dag.ObjectContentsWalker], bool, error) {
+func captureLog(ctx context.Context, file virtual.LinkableLeaf, writableFileUploadDelay <-chan struct{}, fileCreationParameters *model_filesystem.FileCreationParameters) (model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], dag.ObjectContentsWalker], bool, error) {
 	openReadFrozen := virtual.ApplyOpenReadFrozen{
 		WritableFileDelay: writableFileUploadDelay,
 	}
 	if !file.VirtualApply(&openReadFrozen) {
-		return model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, dag.ObjectContentsWalker]{}, false, nil
+		return model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], dag.ObjectContentsWalker]{}, false, nil
 	}
 	if openReadFrozen.Err != nil {
-		return model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, dag.ObjectContentsWalker]{}, false, util.StatusWrap(openReadFrozen.Err, "Failed to open file")
+		return model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], dag.ObjectContentsWalker]{}, false, util.StatusWrap(openReadFrozen.Err, "Failed to open file")
 	}
 	fileContents, err := model_filesystem.CreateChunkDiscardingFileMerkleTree(ctx, fileCreationParameters, openReadFrozen.Reader)
 	if err != nil {
-		return model_core.PatchedMessage[*model_filesystem_pb.FileContentsBuilder, dag.ObjectContentsWalker]{}, false, util.StatusWrap(err, "Failed to create file Merkle tree")
+		return model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], dag.ObjectContentsWalker]{}, false, util.StatusWrap(err, "Failed to create file Merkle tree")
 	}
 	return fileContents, true, nil
 }
@@ -594,9 +594,9 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 				}
 				log := (&model_command_pb.LogBuilder{}).SetName(name)
 				var sizeBytes uint64
-				if contents.Message != nil {
-					sizeBytes = contents.Message.GetTotalSizeBytes()
-					log.SetContents(contents.Merge(outputsPatcher).Build())
+				if contents.Message.IsSet() {
+					sizeBytes = model_filesystem.GetFileContentsStats(protorecord.ToView(contents.Message)).GetTotalSizeBytes()
+					log.SetContents(contents.Merge(outputsPatcher))
 				} else {
 					contents.Discard()
 				}
@@ -902,7 +902,7 @@ func (f *prepopulatedCapturableFile) CreateFileMerkleTree(ctx context.Context) (
 	// Read-only object store backed files.
 	var getFileContents model_filesystem_virtual.ApplyGetFileContents
 	if f.node.VirtualApply(&getFileContents) {
-		return model_filesystem.EmbedFileContentsBuilder(model_filesystem.FileContentsEntryToBuilder(&getFileContents.FileContents)), nil
+		return model_filesystem.FileContentsEntryToBuilder(&getFileContents.FileContents), nil
 	}
 
 	// Mutable files created during execution.
@@ -917,7 +917,7 @@ func (f *prepopulatedCapturableFile) CreateFileMerkleTree(ctx context.Context) (
 		if err != nil {
 			return model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], dag.ObjectContentsWalker]{}, util.StatusWrap(err, "Failed to create file Merkle tree")
 		}
-		return model_filesystem.EmbedFileContentsBuilder(fileContents), nil
+		return fileContents, nil
 	}
 
 	return model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], dag.ObjectContentsWalker]{}, status.Error(codes.InvalidArgument, "File is of an incorrect type")

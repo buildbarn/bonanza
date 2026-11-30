@@ -826,7 +826,7 @@ func (LogView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.command.Log", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[filesystem.FileContentsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Log", "contents", err)
 			}
 		default:
@@ -847,8 +847,8 @@ func (v LogView) GetName() string {
 }
 
 // GetContents returns the value of field contents.
-func (v LogView) GetContents() filesystem.FileContentsView {
-	return filesystem.FileContentsView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+func (v LogView) GetContents() btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView] {
+	return btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -871,7 +871,7 @@ func (v LogView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 2:
-			return filesystem.FileContentsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

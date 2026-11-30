@@ -9,11 +9,10 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 )
 
-type prollyChunkerFactory[TNode protorecord.MessageBuilder, TMetadata model_core.ReferenceMetadata] struct {
+type prollyChunkerFactory[TNode builderNode, TMetadata model_core.ReferenceMetadata] struct {
 	minimumSizeBytes     int
 	horizonSizeBytes     int
 	elementOverheadBytes int
-	isParent             func(TNode) bool
 }
 
 // NewProllyChunkerFactory returns a ChunkerFactory that is capable of
@@ -60,15 +59,13 @@ type prollyChunkerFactory[TNode protorecord.MessageBuilder, TMetadata model_core
 // on the size of the object as a whole. As objects are generally at
 // most twice the minimum size, the overhead of an object of that size
 // is used.
-func NewProllyChunkerFactory[TMetadata model_core.ReferenceMetadata, TNode protorecord.MessageBuilder](
+func NewProllyChunkerFactory[TNode builderNode, TMetadata model_core.ReferenceMetadata](
 	parameters chunking.Parameters,
-	isParent func(TNode) bool,
 ) ChunkerFactory[TNode, TMetadata] {
 	return &prollyChunkerFactory[TNode, TMetadata]{
 		minimumSizeBytes:     parameters.GetMinimumSizeBytes(),
 		horizonSizeBytes:     parameters.GetHorizonSizeBytes(),
 		elementOverheadBytes: protorecord.ListWidthBytes(2 * parameters.GetMinimumSizeBytes()),
-		isParent:             isParent,
 	}
 }
 
@@ -79,7 +76,7 @@ func (cf *prollyChunkerFactory[TNode, TMetadata]) NewChunker() Chunker[TNode, TM
 	}
 }
 
-type prollyChunker[TNode protorecord.MessageBuilder, TMetadata model_core.ReferenceMetadata] struct {
+type prollyChunker[TNode builderNode, TMetadata model_core.ReferenceMetadata] struct {
 	factory *prollyChunkerFactory[TNode, TMetadata]
 
 	// Nodes that have been pushed, but not popped yet.
@@ -113,7 +110,7 @@ func (c *prollyChunker[TNode, TMetadata]) isLargeEnough(start, end int) bool {
 	cf := c.factory
 	count := end - start
 	return c.cumulativeSizesBytes[end]-c.cumulativeSizesBytes[start] >= cf.minimumSizeBytes &&
-		(count >= 2 || (count == 1 && !cf.isParent(c.nodes[start].Message)))
+		(count >= 2 || (count == 1 && !c.nodes[start].Message.IsParent()))
 }
 
 // getFirstCutPoint returns the first position at which a cut may be
@@ -125,7 +122,7 @@ func (c *prollyChunker[TNode, TMetadata]) getFirstCutPoint() (int, bool) {
 		sort.SearchInts(c.cumulativeSizesBytes, cf.minimumSizeBytes),
 		1,
 	)
-	if firstCutPoint == 1 && len(c.nodes) > 0 && cf.isParent(c.nodes[0].Message) {
+	if firstCutPoint == 1 && len(c.nodes) > 0 && c.nodes[0].Message.IsParent() {
 		firstCutPoint = 2
 	}
 	return firstCutPoint, firstCutPoint <= len(c.nodes)

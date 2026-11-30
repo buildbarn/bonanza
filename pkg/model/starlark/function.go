@@ -10,8 +10,6 @@ import (
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
-	model_core_pb "bonanza.build/pkg/proto/model/core"
-	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/compile"
 	"bonanza.build/pkg/starlark/eval"
@@ -218,35 +216,25 @@ func getTopLevelFuncode[TReference object.BasicReference](thread *eval.Thread, f
 	}
 
 	index := uint64(0)
-	entry, err := btree.FindWithPredecessors(
+	entry, err := btree.FindBySummaryWithPredecessors(
 		thread.Context(),
 		options.Readers.CompiledProgramFunctions,
 		model_core.Nested(compiledProgram, compiledProgram.Message.GetFunctions()),
-		func(entry model_core.Message[model_starlark_pb.CompiledProgramFunctionListView, TReference]) (int, model_core_pb.DecodableReferenceView) {
-			switch entry.Message.WhichLevel() {
-			case model_core_btree_pb.Node_Leaf_case:
-				return name.Compare(decodeFunctionName(entry.Message.GetLeaf().GetName())), model_core_pb.DecodableReferenceView{}
-			case model_core_btree_pb.Node_Parent_case:
-				parent := entry.Message.GetParent()
-				return name.Compare(decodeFunctionName(parent.GetSummary().GetFirstName())), parent.GetReference()
-			default:
-				return 0, model_core_pb.DecodableReferenceView{}
-			}
+		compiledFunctionSummarizer{},
+		func(entry model_starlark_pb.CompiledProgram_FunctionEntryView) int {
+			return name.Compare(decodeFunctionName(entry.GetName()))
 		},
-		func(entries model_core.Message[protorecord.Repeated[model_starlark_pb.CompiledProgramFunctionListView], TReference], predecessorsCount int) {
-			for i := range predecessorsCount {
-				if parent := entries.Message.At(i).GetParent(); parent.IsSet() {
-					index += uint64(parent.GetSummary().GetFunctionCount())
-				} else {
-					index++
-				}
-			}
+		func(summary compiledFunctionSummary) int {
+			return name.Compare(decodeFunctionName(protorecord.ToView(summary.firstName)))
+		},
+		func(summary compiledFunctionSummary) {
+			index += uint64(summary.count)
 		},
 	)
 	if err != nil {
 		return nil, err
 	}
-	code := entry.Message.GetLeaf().GetCode()
+	code := entry.Message.GetCode()
 	if !code.IsSet() {
 		return nil, fmt.Errorf("code of function does not exist in file %#v", filename.String())
 	}

@@ -137,7 +137,7 @@ func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadat
 						functions.Message,
 						externalObject,
 						compiledProgram.Patcher,
-						btree.NewSummarizingParentNodeComputer[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView, compiledFunctionSummary, TMetadata](options.Context, options.ObjectCapturer, compiledFunctionSummarizer{}),
+						btree.NewParentNodeComputer[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView, compiledFunctionSummary, TMetadata](options.Context, options.ObjectCapturer, compiledFunctionSummarizer{}),
 					)
 					if err != nil {
 						return err
@@ -195,7 +195,7 @@ func (compiledFunctionSummarizer) ParentFromView(summary model_starlark_pb.Compi
 
 // compiledFunctionEntry is a node of a B-tree of type
 // CompiledProgramFunctionList under construction.
-type compiledFunctionEntry = btree.SchemaNode[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView, compiledFunctionSummary]
+type compiledFunctionEntry = btree.Node[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView, compiledFunctionSummary]
 
 // encodeCompiledProgramFunctions creates a B-tree containing the code
 // of all functions and lambdas declared at the top level of a program.
@@ -203,7 +203,7 @@ type compiledFunctionEntry = btree.SchemaNode[model_starlark_pb.CompiledProgram_
 // containing them. It also returns the lines at which the functions
 // are declared, in the same order as the B-tree.
 func encodeCompiledProgramFunctions[TReference any, TMetadata model_core.ReferenceMetadata](program *compile.Program, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[[]compiledFunctionEntry, TMetadata], []uint32, error) {
-	treeBuilder := btree.NewSchemaBuilder(
+	treeBuilder := btree.NewBuilder(
 		options.btreeContext(),
 		btree.Summarizer[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView, compiledFunctionSummary](compiledFunctionSummarizer{}),
 	)

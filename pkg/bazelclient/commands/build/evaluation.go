@@ -14,7 +14,6 @@ import (
 	model_evaluation "bonanza.build/pkg/model/evaluation"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
-	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	"bonanza.build/pkg/storage/object"
 )
@@ -100,20 +99,16 @@ func (e *Evaluation) GetRequestedValue(ctx context.Context) (model_core.Message[
 	if err != nil {
 		return model_core.Message[model_core_pb.OpaqueView, object.LocalReference]{}, fmt.Errorf("failed to read outcomes: %w", err)
 	}
-	evaluations, err := btree.Find(
+	evaluations, err := btree.FindBySummary(
 		ctx,
 		evaluationsReader,
 		outcomes,
-		func(entry model_core.Message[model_evaluation_pb.EvaluationsView, object.LocalReference]) (int, model_core_pb.DecodableReferenceView) {
-			switch entry.Message.WhichLevel() {
-			case model_core_btree_pb.Node_Leaf_case:
-				return bytes.Compare(keyReference.GetRawReference(), entry.Message.GetLeaf().GetKeyReference()), model_core_pb.DecodableReferenceView{}
-			case model_core_btree_pb.Node_Parent_case:
-				parent := entry.Message.GetParent()
-				return bytes.Compare(keyReference.GetRawReference(), parent.GetSummary().GetFirstKeyReference()), parent.GetReference()
-			default:
-				return 0, model_core_pb.DecodableReferenceView{}
-			}
+		model_evaluation.EvaluationsSummarizer,
+		func(leaf model_evaluation_pb.EvaluatedKeyView) int {
+			return bytes.Compare(keyReference.GetRawReference(), leaf.GetKeyReference())
+		},
+		func(firstKey []byte) int {
+			return bytes.Compare(keyReference.GetRawReference(), firstKey)
 		},
 	)
 	if err != nil {
@@ -122,10 +117,7 @@ func (e *Evaluation) GetRequestedValue(ctx context.Context) (model_core.Message[
 	if !evaluations.IsSet() {
 		return model_core.Message[model_core_pb.OpaqueView, object.LocalReference]{}, errors.New("requested key is not present in outcomes")
 	}
-	leaf := evaluations.Message.GetLeaf()
-	if !leaf.IsSet() {
-		return model_core.Message[model_core_pb.OpaqueView, object.LocalReference]{}, errors.New("outcomes entry of requested key is not a valid leaf")
-	}
+	leaf := evaluations.Message
 
 	evaluation, err := model_evaluation.GraphletGetEvaluation(
 		ctx,

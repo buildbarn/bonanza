@@ -11994,14 +11994,14 @@ func (b *ModuleDotBazelContents_KeyBuilder) MarshalBinary() ([]byte, error) {
 
 // ModuleDotBazelContents_ValueBuilder constructs message bonanza.model.analysis.ModuleDotBazelContents.Value.
 type ModuleDotBazelContents_ValueBuilder struct {
-	f1    protorecord.Built[filesystem.FileContentsView]
+	f1    protorecord.Built[btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]]
 	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ModuleDotBazelContents_ValueBuilder)(nil)
 
 // SetContents sets field contents. Providing an unset value clears the field.
-func (b *ModuleDotBazelContents_ValueBuilder) SetContents(value protorecord.Built[filesystem.FileContentsView]) *ModuleDotBazelContents_ValueBuilder {
+func (b *ModuleDotBazelContents_ValueBuilder) SetContents(value protorecord.Built[btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]]) *ModuleDotBazelContents_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b

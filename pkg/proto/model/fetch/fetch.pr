@@ -1,6 +1,8 @@
 package bonanza.model.fetch;
 
+import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 import "bonanza.build/pkg/proto/model/filesystem/filesystem.pr";
+import "google/protobuf/empty.proto";
 import "google/rpc/status.proto";
 
 // Action and result messages for "fetch" workers.

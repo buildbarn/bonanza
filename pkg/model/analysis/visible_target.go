@@ -13,7 +13,6 @@ import (
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
-	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
 )
@@ -286,20 +285,16 @@ func (c *baseComputer[TReference, TMetadata]) ComputeVisibleTargetValue(ctx cont
 		// Determine if there is an override in place for this
 		// label setting.
 		toLabelStr := toLabel.String()
-		override, err := btree.Find(
+		override, err := btree.FindBySummary(
 			ctx,
 			analysisReaders.BuildSettingOverride,
 			getBuildSettingOverridesFromReference(model_core.Nested(key, key.Message.GetConfigurationReference())),
-			func(entry model_core.Message[model_starlark_pb.BuildSettingOverrideListView, TReference]) (int, model_core_pb.DecodableReferenceView) {
-				switch entry.Message.WhichLevel() {
-				case model_core_btree_pb.Node_Leaf_case:
-					return strings.Compare(toLabelStr, entry.Message.GetLeaf().GetLabel()), model_core_pb.DecodableReferenceView{}
-				case model_core_btree_pb.Node_Parent_case:
-					parent := entry.Message.GetParent()
-					return strings.Compare(toLabelStr, parent.GetSummary().GetFirstLabel()), parent.GetReference()
-				default:
-					return 0, model_core_pb.DecodableReferenceView{}
-				}
+			buildSettingOverrideListSummarizer,
+			func(leaf model_starlark_pb.BuildSettingOverrideView) int {
+				return strings.Compare(toLabelStr, leaf.GetLabel())
+			},
+			func(firstKey string) int {
+				return strings.Compare(toLabelStr, firstKey)
 			},
 		)
 		if err != nil {
@@ -314,10 +309,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeVisibleTargetValue(ctx cont
 			// visibility checking, as the user is free to
 			// specify a target that is not visible from the
 			// label setting's perspective.
-			leaf := override.Message.GetLeaf()
-			if !leaf.IsSet() {
-				return PatchedVisibleTargetValue[TMetadata]{}, errors.New("build setting override is not a valid leaf")
-			}
+			leaf := override.Message
 			value := leaf.GetValue()
 			if listValue := value.GetList(); listValue.IsSet() {
 				elements := listValue.GetElements()

@@ -602,10 +602,10 @@ func (rc *RecursiveComputer[TReference, TMetadata]) enqueueForEvaluation(ks *Key
 	rceq.queuedKeysWait.Broadcast()
 }
 
-// evaluationsSummarizer is the summarizer of B-trees of type
+// EvaluationsSummarizer is the summarizer of B-trees of type
 // Evaluations, whose parent nodes hold the reference of the first key
 // contained in them.
-var evaluationsSummarizer = btree.FirstKeySummarizer[model_evaluation_pb.EvaluatedKeyView, model_evaluation_pb.EvaluationsSummaryView, []byte]{
+var EvaluationsSummarizer = btree.FirstKeySummarizer[model_evaluation_pb.EvaluatedKeyView, model_evaluation_pb.EvaluationsSummaryView, []byte]{
 	LeafKey:   model_evaluation_pb.EvaluatedKeyView.GetKeyReference,
 	ParentKey: model_evaluation_pb.EvaluationsSummaryView.GetFirstKeyReference,
 	BuildKey: func(firstKeyReference []byte) protorecord.Built[model_evaluation_pb.EvaluationsSummaryView] {
@@ -615,11 +615,11 @@ var evaluationsSummarizer = btree.FirstKeySummarizer[model_evaluation_pb.Evaluat
 
 // evaluationsNode is a node of a B-tree of type Evaluations that is
 // under construction.
-type evaluationsNode = btree.SchemaNode[model_evaluation_pb.EvaluatedKeyView, model_evaluation_pb.EvaluationsSummaryView, []byte]
+type evaluationsNode = btree.Node[model_evaluation_pb.EvaluatedKeyView, model_evaluation_pb.EvaluationsSummaryView, []byte]
 
 // keysNode is a node of a B-tree of type Keys that is under
 // construction.
-type keysNode = btree.SchemaNode[model_core_pb.AnyView, wellknown.EmptyView, struct{}]
+type keysNode = btree.Node[model_core_pb.AnyView, wellknown.EmptyView, struct{}]
 
 // btreeContext returns the context that is needed to construct B-trees
 // that are stored in evaluation results.
@@ -634,7 +634,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) btreeContext(ctx context.Con
 }
 
 func (rc *RecursiveComputer[TReference, TMetadata]) getEvaluationsParentNodeComputer(ctx context.Context) btree.ParentNodeComputer[evaluationsNode, TMetadata] {
-	return btree.NewSummarizingParentNodeComputer[model_evaluation_pb.EvaluatedKeyView, model_evaluation_pb.EvaluationsSummaryView, []byte, TMetadata](ctx, rc.objectManager, evaluationsSummarizer)
+	return btree.NewParentNodeComputer[model_evaluation_pb.EvaluatedKeyView, model_evaluation_pb.EvaluationsSummaryView, []byte, TMetadata](ctx, rc.objectManager, EvaluationsSummarizer)
 }
 
 // getEvaluationsForSortedList creates a B-tree of evaluations for a
@@ -646,9 +646,9 @@ func (rc *RecursiveComputer[TReference, TMetadata]) getEvaluationsParentNodeComp
 // states of the keys, and to store new value states that were computed
 // along the way.
 func (rc *RecursiveComputer[TReference, TMetadata]) getEvaluationsForSortedList(ctx context.Context, sortedKeyStates []*KeyState[TReference, TMetadata]) (model_core.PatchedMessage[[]evaluationsNode, TMetadata], error) {
-	evaluationsBuilder := btree.NewSchemaBuilder(
+	evaluationsBuilder := btree.NewBuilder(
 		rc.btreeContext(ctx),
-		btree.Summarizer[model_evaluation_pb.EvaluatedKeyView, model_evaluation_pb.EvaluationsSummaryView, []byte](evaluationsSummarizer),
+		btree.Summarizer[model_evaluation_pb.EvaluatedKeyView, model_evaluation_pb.EvaluationsSummaryView, []byte](EvaluationsSummarizer),
 	)
 	defer evaluationsBuilder.Discard()
 
@@ -696,11 +696,11 @@ func (rc *RecursiveComputer[TReference, TMetadata]) getEvaluationsForSortedList(
 }
 
 func (rc *RecursiveComputer[TReference, TMetadata]) getKeysParentNodeComputer(ctx context.Context) btree.ParentNodeComputer[keysNode, TMetadata] {
-	return btree.NewSummarizingParentNodeComputer[model_core_pb.AnyView, wellknown.EmptyView, struct{}, TMetadata](ctx, rc.objectManager, btree.NoSummarizer[model_core_pb.AnyView]{})
+	return btree.NewParentNodeComputer[model_core_pb.AnyView, wellknown.EmptyView, struct{}, TMetadata](ctx, rc.objectManager, btree.NoSummarizer[model_core_pb.AnyView]{})
 }
 
 func (rc *RecursiveComputer[TReference, TMetadata]) getKeysForSortedList(ctx context.Context, sortedKeyStates []*KeyState[TReference, TMetadata]) (model_core.PatchedMessage[[]keysNode, TMetadata], error) {
-	keysBuilder := btree.NewSchemaBuilder(
+	keysBuilder := btree.NewBuilder(
 		rc.btreeContext(ctx),
 		btree.Summarizer[model_core_pb.AnyView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_core_pb.AnyView]{}),
 	)
@@ -834,20 +834,8 @@ func (rc *RecursiveComputer[TReference, TMetadata]) forEachCachedKey(
 ) (bool, error) {
 	var previousKeyReference []byte
 	var errIter error
-	for key := range btree.AllLeaves(
-		ctx,
-		rc.keysReader,
-		keys,
-		/* traverser = */ func(keys model_core.Message[model_evaluation_pb.KeysView, TReference]) (model_core_pb.DecodableReferenceView, error) {
-			return keys.Message.GetParent().GetReference(), nil
-		},
-		&errIter,
-	) {
-		leaf := key.Message.GetLeaf()
-		if !leaf.IsSet() {
-			return false, nil
-		}
-		keyMessage, err := model_core.FlattenAny(model_core.Nested(key, leaf))
+	for key := range btree.Leaves(ctx, rc.keysReader, keys, &errIter) {
+		keyMessage, err := model_core.FlattenAny(key)
 		if err != nil {
 			return false, nil
 		}

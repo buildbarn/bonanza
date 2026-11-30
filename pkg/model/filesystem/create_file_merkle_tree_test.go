@@ -60,7 +60,7 @@ func TestCreateFileMerkleTree(t *testing.T) {
 		)
 		require.NoError(t, err)
 		require.True(t, rootFileContents.IsSet())
-		require.Nil(t, rootFileContents.Message)
+		require.False(t, rootFileContents.Message.IsSet())
 	})
 
 	t.Run("Hello", func(t *testing.T) {
@@ -84,12 +84,9 @@ func TestCreateFileMerkleTree(t *testing.T) {
 		require.NoError(t, err)
 
 		references, metadata := rootFileContents.Patcher.SortAndSetReferences()
-		protorecordtest.RequireEqualBuilders(t, (&model_filesystem_pb.FileContentsBuilder{}).
-			SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).
-					SetIndex(0).Build()).Build()).
-			SetTotalSizeBytes(5).
-			SetUtf8Stat(1), rootFileContents.Message)
+		protorecordtest.RequireEqualBuilders(t, (&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+			SetReference((&model_core_pb.ReferenceBuilder{}).
+				SetIndex(0).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(5).SetUtf8Stat(1).Build()).Build()), rootFileContents.Message)
 		require.Equal(t, object.OutgoingReferencesList[object.LocalReference]{
 			object.MustNewSHA256V1LocalReference("185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969", 5, 0, 0, 0),
 		}, references)
@@ -111,7 +108,7 @@ func TestCreateFileMerkleTree(t *testing.T) {
 			files = append(files, data)
 		}
 
-		createFileMerkleTree := func(f cdc.Peeker) (*model_filesystem_pb.FileContentsBuilder, object.OutgoingReferencesList[object.LocalReference]) {
+		createFileMerkleTree := func(f cdc.Peeker) (protorecord.Built[model_filesystem_pb.FileContentsView], object.OutgoingReferencesList[object.LocalReference]) {
 			fileContents, err := model_filesystem.CreateFileMerkleTree(
 				ctx,
 				fileCreationParameters,
@@ -152,15 +149,11 @@ func TestCreateFileMerkleTree(t *testing.T) {
 		require.NoError(t, err)
 
 		references, _ := rootFileContents.Patcher.SortAndSetReferences()
-		protorecordtest.RequireEqualBuilders(t, (&model_filesystem_pb.FileContentsBuilder{}).
-			SetList((&model_filesystem_pb.FileContents_ListBuilder{}).
-				SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-					SetReference((&model_core_pb.ReferenceBuilder{}).
-						SetIndex(0).Build()).Build()).
-				SetSparse(false).Build()).
-			SetTotalSizeBytes(1<<30), rootFileContents.Message)
+		protorecordtest.RequireEqualBuilders(t, (&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference((&model_core_pb.DecodableReferenceBuilder{}).
+			SetReference((&model_core_pb.ReferenceBuilder{}).
+				SetIndex(0).Build()).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(1<<30).Build()).SetSparse(false).Build()).Build()), rootFileContents.Message)
 		require.Equal(t, object.OutgoingReferencesList[object.LocalReference]{
-			object.MustNewSHA256V1LocalReference("3ca46e0d5071561bd9f1870eaa077ce879881e05d1b844cffc0a74fd5ad206a5", 6372, 2, 119, 8164),
+			object.MustNewSHA256V1LocalReference("00ddf1baf0310a35f82eaf2e69cbbda1137396e0102e13cd0a64301f78c4a884", 6822, 2, 123, 8100),
 		}, references)
 	})
 
@@ -191,6 +184,6 @@ func TestCreateFileMerkleTree(t *testing.T) {
 		references, _ := rootFileContents.Patcher.SortAndSetReferences()
 		require.Len(t, references, 1)
 		require.Greater(t, references[0].GetHeight(), 1)
-		require.Equal(t, uint64(expectedStat), rootFileContents.Message.GetUtf8Stat())
+		require.Equal(t, uint64(expectedStat), model_filesystem.GetFileContentsStats(protorecord.ToView(rootFileContents.Message)).GetUtf8Stat())
 	})
 }

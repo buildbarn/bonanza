@@ -19,7 +19,6 @@ import (
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
-	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/starlark/resolve"
@@ -218,13 +217,13 @@ func (targetListSummarizer) ParentFromView(summary model_analysis_pb.TargetListS
 // packageTargetNode is a node of a B-tree of targets in a package
 // under construction, as stored in the values of Package and
 // PackageTargets.
-type packageTargetNode = btree.SchemaNode[model_starlark_pb.TargetView, model_analysis_pb.TargetListSummaryView, targetListSummary]
+type packageTargetNode = btree.Node[model_starlark_pb.TargetView, model_analysis_pb.TargetListSummaryView, targetListSummary]
 
 // newPackageTargetsTreeBuilder creates a B-tree builder for lists of
 // targets, as stored in the values of Package and PackageTargets.
-func (c *baseComputer[TReference, TMetadata]) newPackageTargetsTreeBuilder(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata]) btree.SchemaBuilder[model_starlark_pb.TargetView, model_analysis_pb.TargetListSummaryView, targetListSummary, TMetadata] {
+func (c *baseComputer[TReference, TMetadata]) newPackageTargetsTreeBuilder(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata]) btree.Builder[model_starlark_pb.TargetView, model_analysis_pb.TargetListSummaryView, targetListSummary, TMetadata] {
 	// TODO: Use a proper encoder!
-	return btree.NewSchemaBuilder(
+	return btree.NewBuilder(
 		c.btreeContext(ctx, capturer, analysisEncoders),
 		btree.Summarizer[model_starlark_pb.TargetView, model_analysis_pb.TargetListSummaryView, targetListSummary](targetListSummarizer{}),
 	)
@@ -513,20 +512,8 @@ func (c *baseComputer[TReference, TMetadata]) computeMacroInstancePackageValue(c
 	// namespace is contained within the namespace of this macro
 	// instance are treated as if this macro instance declared them.
 	var errIter error
-	for entry := range btree.AllLeaves(
-		ctx,
-		analysisReaders.MacroInstanceEntry,
-		model_core.Nested(macroExpansionContextDefinition, macroExpansionContextDefinition.Message.GetNestedMacroInstances()),
-		func(entry model_core.Message[model_starlark_pb.MacroInstanceListView, TReference]) (model_core_pb.DecodableReferenceView, error) {
-			return entry.Message.GetParent().GetReference(), nil
-		},
-		&errIter,
-	) {
-		level := entry.Message.GetLeaf()
-		if !level.IsSet() {
-			return PatchedPackageValue[TMetadata]{}, errors.New("not a valid leaf entry")
-		}
-		if err := targetRegistrar.RegisterNestedMacroInstance(model_core.Nested(entry, level)); err != nil {
+	for entry := range btree.Leaves(ctx, analysisReaders.MacroInstanceEntry, model_core.Nested(macroExpansionContextDefinition, macroExpansionContextDefinition.Message.GetNestedMacroInstances()), &errIter) {
+		if err := targetRegistrar.RegisterNestedMacroInstance(entry); err != nil {
 			return PatchedPackageValue[TMetadata]{}, err
 		}
 	}

@@ -7,8 +7,10 @@ pr_library(
     importpath = "bonanza.build/pkg/proto/model/fetch",
     visibility = ["//visibility:public"],
     deps = [
+        "//pkg/proto/model/core/btree:btree_pr",
         "//pkg/proto/model/filesystem:filesystem_pr",
         "@googleapis//google/rpc:status_proto",
+        "@protobuf//:empty_proto",
     ],
 )
 
@@ -17,5 +19,8 @@ go_pr_library(
     importpath = "bonanza.build/pkg/proto/model/fetch",
     pr = ":fetch_pr",
     visibility = ["//visibility:public"],
-    deps = ["//pkg/proto/model/filesystem"],
+    deps = [
+        "//pkg/proto/model/core/btree",
+        "//pkg/proto/model/filesystem",
+    ],
 )

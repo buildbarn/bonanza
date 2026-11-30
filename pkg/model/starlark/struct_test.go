@@ -54,7 +54,7 @@ func TestAllStructFields(t *testing.T) {
 			AddValues((&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf(strValue("1").Build()).Build()).
 			AddValues((&model_starlark_pb.ValueListBuilder{}).Build()), &errIter))
-		require.EqualError(t, errIter, "not a valid leaf entry")
+		require.EqualError(t, errIter, "node is neither a leaf nor a parent")
 	})
 
 	t.Run("FewerKeysThanValues", func(t *testing.T) {
