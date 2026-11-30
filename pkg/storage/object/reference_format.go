@@ -165,27 +165,38 @@ func (ReferenceFormat) GetPlaceholderContents() *Contents {
 }
 
 // NewContents creates a new object having the provided set of outgoing
-// references and data payload. It is assumed that outgoing references
-// are provided in sorted order.
-func (ReferenceFormat) NewContents(outgoingReferences []LocalReference, payload []byte) (*Contents, error) {
-	sizeBytes := len(outgoingReferences)*SHA256V1ReferenceSizeBytes + len(payload)
+// references and data payload. The buffer must start with space for the
+// outgoing references, which are written into it, followed by the
+// payload. This permits callers to marshal and encode the payload in
+// place, using a single buffer for the entire object.
+//
+// It is assumed that outgoing references are provided in sorted order.
+// Ownership of the buffer is transferred to the object, meaning that
+// it must not be modified afterwards.
+func (ReferenceFormat) NewContents(outgoingReferences []LocalReference, data []byte) (*Contents, error) {
+	referencesSizeBytes := len(outgoingReferences) * SHA256V1ReferenceSizeBytes
+	if len(data) < referencesSizeBytes {
+		return nil, status.Errorf(
+			codes.InvalidArgument,
+			"Buffer is %d bytes in size, which is too small to hold %d outgoing references",
+			len(data),
+			len(outgoingReferences),
+		)
+	}
+	sizeBytes := len(data)
 	if err := validateObjectSizeBytes(sizeBytes); err != nil {
 		return nil, err
 	}
+	// Prevent the spare capacity of the buffer from being written
+	// through slices of the object's data.
+	data = data[:sizeBytes:sizeBytes]
 
-	var data []byte
 	var rcs referenceStatsComputer
-	if len(outgoingReferences) == 0 {
-		data = payload
-	} else {
-		data = make([]byte, 0, sizeBytes)
-		for _, outgoingReference := range outgoingReferences {
-			if err := rcs.addChildReference(outgoingReference); err != nil {
-				return nil, err
-			}
-			data = append(data, outgoingReference.GetRawReference()...)
+	for i, outgoingReference := range outgoingReferences {
+		if err := rcs.addChildReference(outgoingReference); err != nil {
+			return nil, err
 		}
-		data = append(data, payload...)
+		copy(data[i*SHA256V1ReferenceSizeBytes:], outgoingReference.GetRawReference())
 	}
 
 	var rawReference [SHA256V1ReferenceSizeBytes]byte

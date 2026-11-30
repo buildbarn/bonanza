@@ -65,16 +65,22 @@ func (be *encryptingKeyedBinaryEncoder) validateNonce(nonce []byte) error {
 	return nil
 }
 
-func (be *encryptingKeyedBinaryEncoder) EncodeBinary(in, nonce []byte) ([]byte, error) {
+func (be *encryptingKeyedBinaryEncoder) EncodeBinary(buf []byte, offset int, nonce []byte) ([]byte, error) {
 	if err := be.validateNonce(nonce); err != nil {
 		return nil, err
 	}
-	if len(in) == 0 {
-		return []byte{}, nil
+	if len(buf) == offset {
+		return buf, nil
 	}
 
-	paddedPlaintext := pad(in, be.overheadSizeBytes)
-	return be.aead.Seal(paddedPlaintext[:0], nonce, paddedPlaintext, be.additionalData), nil
+	buf = pad(buf, offset, be.overheadSizeBytes)
+	paddedPlaintext := buf[offset:]
+	ciphertext := be.aead.Seal(paddedPlaintext[:0], nonce, paddedPlaintext, be.additionalData)
+	return buf[:offset+len(ciphertext)], nil
+}
+
+func (be *encryptingKeyedBinaryEncoder) GetEncodingCapacityBytes(sizeBytes int) int {
+	return getEncryptionCapacityBytes(sizeBytes, be.overheadSizeBytes)
 }
 
 func (be *encryptingKeyedBinaryEncoder) DecodeBinary(in, nonce []byte) ([]byte, error) {

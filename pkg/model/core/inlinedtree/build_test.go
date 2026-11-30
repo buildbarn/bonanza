@@ -96,9 +96,11 @@ func TestBuild(t *testing.T) {
 		// emit a reference.
 		encoder := NewMockDeterministicBinaryEncoder(ctrl)
 		encoder.EXPECT().GetDecodingParametersSizeBytes().Return(4)
-		encoder.EXPECT().EncodeBinary(gomock.Any()).
-			DoAndReturn(func(in []byte) ([]byte, []byte, error) {
-				return in, []byte{1, 2, 3, 4}, nil
+		encoder.EXPECT().GetEncodingCapacityBytes(gomock.Any()).
+			DoAndReturn(func(sizeBytes int) int { return sizeBytes })
+		encoder.EXPECT().EncodeBinary(gomock.Any(), 0).
+			DoAndReturn(func(buf []byte, offset int) ([]byte, []byte, error) {
+				return buf, []byte{1, 2, 3, 4}, nil
 			})
 
 		leaves := (&model_command_pb.PathPattern_ChildrenBuilder{}).

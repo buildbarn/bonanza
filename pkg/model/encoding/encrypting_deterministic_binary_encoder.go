@@ -3,6 +3,7 @@ package encoding
 import (
 	"crypto/cipher"
 	"math/bits"
+	"slices"
 	"unique"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
@@ -69,15 +70,27 @@ func getPaddedSizeBytes(dataSizeBytes int) int {
 	return (dataSizeBytes>>bitsToClear + 1) << bitsToClear
 }
 
-// Pad the plaintext data according to the PADMÉ algorithm. Also ensure
-// that enough space is present after the plaintext to store any
-// overhead induced by the AEAD.
-func pad(plaintext []byte, overheadSizeBytes int) []byte {
-	paddedPlaintextSize := getPaddedSizeBytes(len(plaintext))
-	paddedPlaintext := make([]byte, paddedPlaintextSize, paddedPlaintextSize+overheadSizeBytes)
-	copy(paddedPlaintext, plaintext)
-	paddedPlaintext[len(plaintext)] = 0x80
-	return paddedPlaintext
+// getEncryptionCapacityBytes returns the capacity that is needed to
+// pad and encrypt plaintext of a given size in place.
+func getEncryptionCapacityBytes(plaintextSizeBytes, overheadSizeBytes int) int {
+	if plaintextSizeBytes == 0 {
+		return 0
+	}
+	return getPaddedSizeBytes(plaintextSizeBytes) + overheadSizeBytes
+}
+
+// pad the plaintext data stored in buf[offset:] in place, according to
+// the PADMÉ algorithm. Also ensure that enough capacity is present after
+// the padded plaintext to store any overhead induced by the AEAD. The
+// buffer is only reallocated if its capacity is insufficient.
+func pad(buf []byte, offset, overheadSizeBytes int) []byte {
+	plaintextSizeBytes := len(buf) - offset
+	paddedPlaintextSizeBytes := getPaddedSizeBytes(plaintextSizeBytes)
+	buf = slices.Grow(buf, paddedPlaintextSizeBytes-plaintextSizeBytes+overheadSizeBytes)
+	buf = buf[:offset+paddedPlaintextSizeBytes]
+	buf[offset+plaintextSizeBytes] = 0x80
+	clear(buf[offset+plaintextSizeBytes+1:])
+	return buf
 }
 
 // Unpad removes padding that was previously added by the pad() function.
@@ -105,19 +118,26 @@ func unpad(paddedPlaintext []byte) ([]byte, error) {
 	return nil, status.Error(codes.InvalidArgument, "No data remains after removing padding")
 }
 
-func (be *encryptingDeterministicBinaryEncoder) EncodeBinary(in []byte) ([]byte, []byte, error) {
-	if len(in) == 0 {
-		return []byte{}, make([]byte, be.tagSizeBytes), nil
+func (be *encryptingDeterministicBinaryEncoder) EncodeBinary(buf []byte, offset int) ([]byte, []byte, error) {
+	if len(buf) == offset {
+		return buf, make([]byte, be.tagSizeBytes), nil
 	}
 
-	paddedPlaintext := pad(in, be.tagSizeBytes)
+	buf = pad(buf, offset, be.tagSizeBytes)
+	paddedPlaintext := buf[offset:]
 	ciphertext := be.aead.Seal(paddedPlaintext[:0], be.nonce, paddedPlaintext, be.additionalData)
 
 	// As AEAD.Seal() concatenates the ciphertext and the tag, split
 	// it up again. We want to store the tag separately, so that
 	// divulging the key does not permit immediate decryption of all
-	// objects.
-	return ciphertext[:len(paddedPlaintext)], ciphertext[len(paddedPlaintext):], nil
+	// objects. The tag is stored in the spare capacity of the
+	// buffer, which is clipped to prevent it from being
+	// overwritten.
+	return buf[:len(buf):len(buf)], ciphertext[len(paddedPlaintext):], nil
+}
+
+func (be *encryptingDeterministicBinaryEncoder) GetEncodingCapacityBytes(sizeBytes int) int {
+	return getEncryptionCapacityBytes(sizeBytes, be.tagSizeBytes)
 }
 
 func (be *encryptingDeterministicBinaryEncoder) DecodeBinary(in, tag []byte) ([]byte, error) {

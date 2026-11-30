@@ -29,6 +29,7 @@ go_test(
         "binary_encoder_test.go",
         "chained_binary_encoder_test.go",
         "encrypting_deterministic_binary_encoder_test.go",
+        "encrypting_keyed_binary_encoder_test.go",
         "mocks_encoding_test.go",
         "zstd_compressing_binary_encoder_test.go",
     ],

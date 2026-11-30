@@ -1,6 +1,7 @@
 package encoding_test
 
 import (
+	"strings"
 	"testing"
 	"unique"
 
@@ -20,10 +21,14 @@ func TestChainedDeterministicBinaryEncoder(t *testing.T) {
 		binaryEncoder := model_encoding.NewChainedDeterministicBinaryEncoder(nil)
 
 		t.Run("Encode", func(t *testing.T) {
-			encodedData, decodingParameters, err := binaryEncoder.EncodeBinary([]byte("Hello"))
+			encodedData, decodingParameters, err := binaryEncoder.EncodeBinary([]byte("PrefixHello"), 6)
 			require.NoError(t, err)
-			require.Equal(t, []byte("Hello"), encodedData)
+			require.Equal(t, []byte("PrefixHello"), encodedData)
 			require.Empty(t, decodingParameters)
+		})
+
+		t.Run("GetEncodingCapacityBytes", func(t *testing.T) {
+			require.Equal(t, 5, binaryEncoder.GetEncodingCapacityBytes(5))
 		})
 
 		t.Run("Decode", func(t *testing.T) {
@@ -53,12 +58,12 @@ func TestChainedDeterministicBinaryEncoder(t *testing.T) {
 		})
 
 		t.Run("Encode", func(t *testing.T) {
-			binaryEncoder1.EXPECT().EncodeBinary([]byte("Hello")).
-				Return([]byte("World"), []byte("Parameters"), nil)
+			binaryEncoder1.EXPECT().EncodeBinary([]byte("PrefixHello"), 6).
+				Return([]byte("PrefixWorld"), []byte("Parameters"), nil)
 
-			encodedData, decodingParameters, err := binaryEncoder.EncodeBinary([]byte("Hello"))
+			encodedData, decodingParameters, err := binaryEncoder.EncodeBinary([]byte("PrefixHello"), 6)
 			require.NoError(t, err)
-			require.Equal(t, []byte("World"), encodedData)
+			require.Equal(t, []byte("PrefixWorld"), encodedData)
 			require.Equal(t, []byte("Parameters"), decodingParameters)
 		})
 
@@ -100,16 +105,24 @@ func TestChainedDeterministicBinaryEncoder(t *testing.T) {
 			// from first to last (e.g., compress and
 			// encrypt).
 			gomock.InOrder(
-				binaryEncoder1.EXPECT().EncodeBinary([]byte("Foo")).
-					Return([]byte("Bar"), nil, nil),
-				binaryEncoder2.EXPECT().EncodeBinary([]byte("Bar")).
-					Return([]byte("Baz"), []byte("Parameters"), nil),
+				binaryEncoder1.EXPECT().EncodeBinary([]byte("PrefixFoo"), 6).
+					Return([]byte("PrefixBar"), nil, nil),
+				binaryEncoder2.EXPECT().EncodeBinary([]byte("PrefixBar"), 6).
+					Return([]byte("PrefixBaz"), []byte("Parameters"), nil),
 			)
 
-			encodedData, decodingParameters, err := binaryEncoder.EncodeBinary([]byte("Foo"))
+			encodedData, decodingParameters, err := binaryEncoder.EncodeBinary([]byte("PrefixFoo"), 6)
 			require.NoError(t, err)
-			require.Equal(t, []byte("Baz"), encodedData)
+			require.Equal(t, []byte("PrefixBaz"), encodedData)
 			require.Equal(t, []byte("Parameters"), decodingParameters)
+		})
+
+		t.Run("GetEncodingCapacityBytes", func(t *testing.T) {
+			// Only the first encoder operates on the buffer
+			// provided by the caller.
+			binaryEncoder1.EXPECT().GetEncodingCapacityBytes(100).Return(120)
+
+			require.Equal(t, 120, binaryEncoder.GetEncodingCapacityBytes(100))
 		})
 
 		t.Run("Decode", func(t *testing.T) {
@@ -169,4 +182,34 @@ func TestChainedDeterministicBinaryEncoder(t *testing.T) {
 			require.True(t, binaryEncoder.IsAutoDetecting())
 		})
 	})
+}
+
+func TestChainedDeterministicBinaryEncoderCompressingAndEncrypting(t *testing.T) {
+	// Compression stores its output in a newly allocated buffer,
+	// after which it is encrypted. The prefix of the buffer
+	// provided by the caller should be preserved.
+	compressingEncoder := model_encoding.NewZstdCompressingDeterministicBinaryEncoder(1 << 20)
+	encryptingEncoder, err := model_encoding.NewEncryptingDeterministicBinaryEncoder(
+		[]byte{
+			0x2d, 0x5c, 0x8c, 0x27, 0x96, 0x23, 0x24, 0x34,
+			0x8c, 0x24, 0x1b, 0x5e, 0x30, 0x58, 0x1e, 0x2b,
+		},
+		[]byte("Additional data"),
+	)
+	require.NoError(t, err)
+	binaryEncoder := model_encoding.NewChainedDeterministicBinaryEncoder([]model_encoding.DeterministicBinaryEncoder{
+		compressingEncoder,
+		encryptingEncoder,
+	})
+
+	data := []byte(strings.Repeat("Hello world. ", 1000))
+	buf := append([]byte("Prefix"), data...)
+	encodedData, decodingParameters, err := binaryEncoder.EncodeBinary(buf, 6)
+	require.NoError(t, err)
+	require.Equal(t, []byte("Prefix"), encodedData[:6])
+	require.Less(t, len(encodedData), len(data))
+
+	decodedData, err := binaryEncoder.DecodeBinary(encodedData[6:], decodingParameters)
+	require.NoError(t, err)
+	require.Equal(t, data, decodedData)
 }

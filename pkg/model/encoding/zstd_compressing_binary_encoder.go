@@ -42,6 +42,26 @@ func (zstdCompressingBinaryEncoder) GetDecodingParametersSizeBytes() int {
 	return 0
 }
 
+// GetEncodingCapacityBytes returns the size of the data, as compressed
+// data is written into a newly allocated buffer.
+func (zstdCompressingBinaryEncoder) GetEncodingCapacityBytes(sizeBytes int) int {
+	return sizeBytes
+}
+
+// compressWithPrefix compresses the data stored in buf[offset:] into a
+// newly allocated buffer, which starts with a copy of buf[:offset].
+func compressWithPrefix(buf []byte, offset int) []byte {
+	if len(buf) == offset {
+		return buf
+	}
+	c := canonicalzstd.GetCompressor()
+	defer c.Release()
+	compressed := c.Compress(buf[offset:])
+	newBuf := make([]byte, offset, offset+len(compressed))
+	copy(newBuf, buf[:offset])
+	return append(newBuf, compressed...)
+}
+
 type zstdCompressingDeterministicBinaryEncoder struct {
 	zstdCompressingBinaryEncoder
 }
@@ -57,8 +77,8 @@ func NewZstdCompressingDeterministicBinaryEncoder(maximumDecodedSizeBytes uint32
 	}
 }
 
-func (zstdCompressingDeterministicBinaryEncoder) EncodeBinary(in []byte) ([]byte, []byte, error) {
-	return canonicalzstd.Compress(in), nil, nil
+func (zstdCompressingDeterministicBinaryEncoder) EncodeBinary(buf []byte, offset int) ([]byte, []byte, error) {
+	return compressWithPrefix(buf, offset), nil, nil
 }
 
 type zstdCompressingKeyedBinaryEncoder struct {
@@ -75,9 +95,9 @@ func NewZstdCompressingKeyedBinaryEncoder(maximumDecodedSizeBytes uint32) KeyedB
 	}
 }
 
-func (zstdCompressingKeyedBinaryEncoder) EncodeBinary(in, parameters []byte) ([]byte, error) {
+func (zstdCompressingKeyedBinaryEncoder) EncodeBinary(buf []byte, offset int, parameters []byte) ([]byte, error) {
 	if len(parameters) > 0 {
 		return nil, status.Error(codes.InvalidArgument, "Unexpected decoding parameters")
 	}
-	return canonicalzstd.Compress(in), nil
+	return compressWithPrefix(buf, offset), nil
 }

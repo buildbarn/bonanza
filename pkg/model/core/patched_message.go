@@ -149,6 +149,28 @@ func PatchedMessagesEqual[
 		bytes.Equal(protorecord.Marshal(m1.Message), protorecord.Marshal(m2.Message))
 }
 
+// marshalIntoObjectBuffer marshals a message into a newly allocated
+// buffer, preceded by space for the outgoing references of the object.
+// The buffer has enough capacity to encode the message in place,
+// meaning that a single buffer is used for the entire object.
+//
+// Messages that are built using protorecord are appended to the buffer
+// directly. Other messages are marshaled into a separate buffer first.
+func marshalIntoObjectBuffer(m encoding.BinaryMarshaler, referencesSizeBytes int, encoder model_encoding.BinaryEncoder) ([]byte, error) {
+	newBuffer := func(sizeBytes int) []byte {
+		return make([]byte, referencesSizeBytes, referencesSizeBytes+max(sizeBytes, encoder.GetEncodingCapacityBytes(sizeBytes)))
+	}
+	if builder, ok := m.(protorecord.MessageBuilder); ok {
+		built := protorecord.BuildPayload(builder)
+		return built.AppendTo(newBuffer(built.SizeBytes())), nil
+	}
+	data, err := m.MarshalBinary()
+	if err != nil {
+		return nil, err
+	}
+	return append(newBuffer(len(data)), data...), nil
+}
+
 // MarshalAndEncodeDeterministic marshals a patched message, encodes it
 // deterministically, and converts it to an object that can be written
 // to storage.
@@ -158,12 +180,13 @@ func MarshalAndEncodeDeterministic[TMetadata ReferenceMetadata](
 	encoder model_encoding.DeterministicBinaryEncoder,
 ) (Decodable[CreatedObject[TMetadata]], error) {
 	references, metadata := m.Patcher.SortAndSetReferences()
-	data, err := m.Message.MarshalBinary()
+	referencesSizeBytes := len(references) * referenceFormat.GetReferenceSizeBytes()
+	buf, err := marshalIntoObjectBuffer(m.Message, referencesSizeBytes, encoder)
 	if err != nil {
 		m.Discard()
 		return Decodable[CreatedObject[TMetadata]]{}, err
 	}
-	encodedData, decodingParameters, err := encoder.EncodeBinary(data)
+	encodedData, decodingParameters, err := encoder.EncodeBinary(buf, referencesSizeBytes)
 	if err != nil {
 		m.Discard()
 		return Decodable[CreatedObject[TMetadata]]{}, err
@@ -192,12 +215,13 @@ func MarshalAndEncodeKeyed[TMetadata ReferenceMetadata](
 	decodingParameters []byte,
 ) (CreatedObject[TMetadata], error) {
 	references, metadata := m.Patcher.SortAndSetReferences()
-	data, err := m.Message.MarshalBinary()
+	referencesSizeBytes := len(references) * referenceFormat.GetReferenceSizeBytes()
+	buf, err := marshalIntoObjectBuffer(m.Message, referencesSizeBytes, encoder)
 	if err != nil {
 		m.Discard()
 		return CreatedObject[TMetadata]{}, err
 	}
-	encodedData, err := encoder.EncodeBinary(data, decodingParameters)
+	encodedData, err := encoder.EncodeBinary(buf, referencesSizeBytes, decodingParameters)
 	if err != nil {
 		m.Discard()
 		return CreatedObject[TMetadata]{}, err

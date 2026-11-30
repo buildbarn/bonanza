@@ -128,6 +128,18 @@ func newBinaryEncoder[T any](
 	return newChainedBinaryEncoder(encoders), nil
 }
 
+// BinaryEncoder contains the operations that are provided by both
+// DeterministicBinaryEncoder and KeyedBinaryEncoder.
+type BinaryEncoder interface {
+	BinaryDecoder
+
+	// GetEncodingCapacityBytes returns the capacity that a buffer
+	// provided to EncodeBinary() needs to have after the offset to
+	// encode data of a given size without allocating another
+	// buffer.
+	GetEncodingCapacityBytes(sizeBytes int) int
+}
+
 // DeterministicBinaryEncoder can be used to encode binary data.
 // Examples of encoding steps include compression and encryption. These
 // encoding steps must be reversible. Furthermore, they must be
@@ -138,9 +150,18 @@ func newBinaryEncoder[T any](
 // of that, implementations of DeterministicBinaryEncoder should ensure
 // that empty data should remain empty when encoded.
 type DeterministicBinaryEncoder interface {
-	BinaryDecoder
+	BinaryEncoder
 
-	EncodeBinary(in []byte) ([]byte, []byte, error)
+	// EncodeBinary encodes the data stored in buf[offset:],
+	// returning the encoded data and the parameters needed to
+	// decode it. The first offset bytes of buf are preserved, and
+	// are also present at the start of the returned buffer. This
+	// permits callers to reserve space in front of the encoded
+	// data.
+	//
+	// Ownership of buf is transferred to the encoder. It may modify
+	// buf, and use its spare capacity to encode data in place.
+	EncodeBinary(buf []byte, offset int) ([]byte, []byte, error)
 }
 
 // NewDeterministicBinaryEncoderFromProto creates a
@@ -185,9 +206,17 @@ func (f BinaryEncoderFactory) NewDeterministicBinaryEncoder(configurations proto
 // decoding parameters be based on a part of a tag's key that is never
 // written to storage.
 type KeyedBinaryEncoder interface {
-	BinaryDecoder
+	BinaryEncoder
 
-	EncodeBinary(in, parameters []byte) ([]byte, error)
+	// EncodeBinary encodes the data stored in buf[offset:] using
+	// the provided decoding parameters. The first offset bytes of
+	// buf are preserved, and are also present at the start of the
+	// returned buffer. This permits callers to reserve space in
+	// front of the encoded data.
+	//
+	// Ownership of buf is transferred to the encoder. It may modify
+	// buf, and use its spare capacity to encode data in place.
+	EncodeBinary(buf []byte, offset int, parameters []byte) ([]byte, error)
 }
 
 // NewKeyedBinaryEncoderFromProto creates a KeyedBinaryEncoder that

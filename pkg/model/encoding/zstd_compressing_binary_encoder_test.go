@@ -14,10 +14,23 @@ func TestZstdCompressingDeterministicBinaryEncoder(t *testing.T) {
 
 	t.Run("EncodeBinary", func(t *testing.T) {
 		t.Run("Empty", func(t *testing.T) {
-			encodedData, decodingState, err := binaryEncoder.EncodeBinary(nil)
+			encodedData, decodingState, err := binaryEncoder.EncodeBinary([]byte("Prefix"), 6)
 			require.NoError(t, err)
-			require.Empty(t, encodedData)
+			require.Equal(t, []byte("Prefix"), encodedData)
 			require.Empty(t, decodingState)
+		})
+
+		t.Run("Prefix", func(t *testing.T) {
+			// Compressed data is written into a new buffer,
+			// which should start with a copy of the prefix.
+			encodedData, decodingState, err := binaryEncoder.EncodeBinary([]byte("PrefixHello"), 6)
+			require.NoError(t, err)
+			require.Equal(t, []byte("Prefix"), encodedData[:6])
+			require.Empty(t, decodingState)
+
+			decodedData, err := binaryEncoder.DecodeBinary(encodedData[6:], nil)
+			require.NoError(t, err)
+			require.Equal(t, []byte("Hello"), decodedData)
 		})
 	})
 
@@ -36,7 +49,7 @@ func TestZstdCompressingDeterministicBinaryEncoder(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, length, n)
 
-			encoded, decodingState, err := binaryEncoder.EncodeBinary(original[:length])
+			encoded, decodingState, err := binaryEncoder.EncodeBinary(original[:length], 0)
 			require.NoError(t, err)
 			require.Empty(t, decodingState)
 

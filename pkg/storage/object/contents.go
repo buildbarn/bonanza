@@ -54,7 +54,9 @@ func NewContentsFromFullData(reference LocalReference, data []byte) (*Contents, 
 // references and a payload. This function may be used as part of tests.
 func MustNewContents(referenceFormatValue object.ReferenceFormat_Value, references []LocalReference, payload []byte) *Contents {
 	referenceFormat := util.Must(NewReferenceFormat(referenceFormatValue))
-	contents, err := referenceFormat.NewContents(references, payload)
+	referencesSizeBytes := len(references) * referenceFormat.GetReferenceSizeBytes()
+	data := make([]byte, referencesSizeBytes, referencesSizeBytes+len(payload))
+	contents, err := referenceFormat.NewContents(references, append(data, payload...))
 	if err != nil {
 		panic(err)
 	}

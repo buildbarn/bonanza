@@ -10,7 +10,6 @@ package canonicalzstd
 
 import (
 	"encoding/binary"
-	"slices"
 	"sync"
 )
 
@@ -22,7 +21,7 @@ const (
 	blockTypeCompressed = 2
 )
 
-// MagicNumber of Zstandard frames, which Compress() emits at the start
+// MagicNumber of Zstandard frames, which Compressor.Compress() emits at the start
 // of every non-empty output.
 var MagicNumber = [...]byte{0x28, 0xb5, 0x2f, 0xfd}
 
@@ -50,7 +49,8 @@ func appendBlockHeader(out []byte, last bool, blockType, size int) []byte {
 	return append(out, byte(v), byte(v>>8), byte(v>>16))
 }
 
-// encoder holds memory that is reused across calls to Compress().
+// encoder holds memory that is reused across calls to
+// Compressor.Compress().
 type encoder struct {
 	mf        matchFinder
 	sequences []sequence
@@ -64,17 +64,42 @@ var encoderPool = sync.Pool{
 	New: func() any { return &encoder{} },
 }
 
-// Compress data, returning a canonical Zstandard frame. Empty input
-// yields empty output.
-func Compress(uncompressed []byte) []byte {
-	if len(uncompressed) == 0 {
-		return []byte{}
-	}
-	e := encoderPool.Get().(*encoder)
-	defer encoderPool.Put(e)
-	return e.compress(uncompressed)
+// Compressor holds the state needed to compress data. Instances are
+// obtained from a pool by calling GetCompressor(), and must be returned
+// by calling Release().
+//
+// Compressor permits callers to copy compressed frames into buffers of
+// their choosing, such as buffers that have space reserved in front of
+// or after the frame, without the frame being copied twice.
+type Compressor struct {
+	e *encoder
 }
 
+// GetCompressor obtains a Compressor from a pool.
+func GetCompressor() Compressor {
+	return Compressor{e: encoderPool.Get().(*encoder)}
+}
+
+// Compress data, returning a canonical Zstandard frame. Empty input
+// yields empty output. The frame is stored in a buffer that is owned
+// by the Compressor, meaning it only remains valid until Compress() or
+// Release() is called.
+func (c Compressor) Compress(uncompressed []byte) []byte {
+	if len(uncompressed) == 0 {
+		return nil
+	}
+	return c.e.compress(uncompressed)
+}
+
+// Release returns the Compressor to the pool. The Compressor and any
+// frames returned by it may no longer be used.
+func (c Compressor) Release() {
+	encoderPool.Put(c.e)
+}
+
+// compress data into a canonical Zstandard frame. The frame is stored
+// in a buffer owned by the encoder, meaning it must be copied before
+// the encoder is reused.
 func (e *encoder) compress(uncompressed []byte) []byte {
 	out := appendFrameHeader(append(e.out[:0], MagicNumber[:]...), len(uncompressed))
 	mf := &e.mf
@@ -126,5 +151,5 @@ func (e *encoder) compress(uncompressed []byte) []byte {
 		}
 	}
 	e.out = out
-	return slices.Clone(out)
+	return out
 }

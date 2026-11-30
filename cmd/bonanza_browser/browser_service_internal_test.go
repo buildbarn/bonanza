@@ -35,7 +35,7 @@ func TestDecodeObject(t *testing.T) {
 	// Create an object that is encrypted using a given key.
 	binaryEncoder, err := browserBinaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(newEncryptingConfiguration(1), 1<<20)
 	require.NoError(t, err)
-	encodedPayload, decodingParameters, err := binaryEncoder.EncodeBinary([]byte("Hello"))
+	encodedPayload, decodingParameters, err := binaryEncoder.EncodeBinary([]byte("Hello"), 0)
 	require.NoError(t, err)
 	encryptedObject, err := model_core.NewDecodable(
 		object.MustNewContents(object_pb.ReferenceFormat_SHA256_V1, nil, encodedPayload),

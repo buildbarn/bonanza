@@ -59,6 +59,9 @@ func TestStorageBackedMutableProtoStore(t *testing.T) {
 	)
 
 	objectEncoder.EXPECT().GetDecodingParametersSizeBytes().Return(12).AnyTimes()
+	objectEncoder.EXPECT().GetEncodingCapacityBytes(gomock.Any()).
+		DoAndReturn(func(sizeBytes int) int { return sizeBytes }).
+		AnyTimes()
 
 	if false {
 		t.Run("InitialStorageGetFailure", func(t *testing.T) {
@@ -407,6 +410,7 @@ func TestStorageBackedMutableProtoStore(t *testing.T) {
 		).Return(tag.SignedValue{}, false, status.Error(codes.Internal, "Storage failure"))
 		objectEncoder.EXPECT().EncodeBinary(
 			/* input = */ []byte{0x08, 0x04, 0x3f, 0xbc, 0x9b, 0x60},
+			/* offset = */ 0,
 			/* decodingParameters = */ []byte{0x3e, 0x35, 0x08, 0x78, 0x24, 0x44, 0x6c, 0x1a, 0x57, 0xe3, 0xd9, 0x06},
 		).Return([]byte{0xa6, 0xed, 0x16, 0xdd, 0x82, 0x27, 0xc5, 0x4d}, nil)
 		clock.EXPECT().Now().Return(time.Unix(1620819007, 0))
@@ -496,6 +500,7 @@ func TestStorageBackedMutableProtoStore(t *testing.T) {
 		})
 		objectEncoder.EXPECT().EncodeBinary(
 			/* input = */ []byte{0x08, 0x04, 0x3f, 0xbc, 0x9b, 0x60},
+			/* offset = */ 0,
 			/* decodingParameters = */ []byte{0x3e, 0x35, 0x08, 0x78, 0x24, 0x44, 0x6c, 0x1a, 0x57, 0xe3, 0xd9, 0x06},
 		).Return([]byte{0xa6, 0xed, 0x16, 0xdd, 0x82, 0x27, 0xc5, 0x4d}, nil)
 		clock.EXPECT().Now().Return(time.Unix(1620819007, 0))
@@ -579,6 +584,7 @@ func TestStorageBackedMutableProtoStore(t *testing.T) {
 		).Return(tag.SignedValue{}, false, status.Error(codes.NotFound, "Tag does not exist"))
 		objectEncoder.EXPECT().EncodeBinary(
 			/* input = */ []byte{0x08, 0x04, 0x3f, 0xbc, 0x9b, 0x60},
+			/* offset = */ 0,
 			/* decodingParameters = */ []byte{0x3e, 0x35, 0x08, 0x78, 0x24, 0x44, 0x6c, 0x1a, 0x57, 0xe3, 0xd9, 0x06},
 		).Return([]byte{0xa6, 0xed, 0x16, 0xdd, 0x82, 0x27, 0xc5, 0x4d}, nil)
 		clock.EXPECT().Now().Return(time.Unix(1620819007, 0))

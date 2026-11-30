@@ -2,7 +2,6 @@ package filesystem
 
 import (
 	"bufio"
-	"bytes"
 	"io"
 
 	"bonanza.build/pkg/model/chunking"
@@ -79,17 +78,15 @@ func (p *FileCreationParameters) NewChunkingReader(r io.Reader) *bufio.Reader {
 // EncodeChunk encodes the data of a small file, or a region of a large
 // file into an object that can be written to storage.
 func (p *FileCreationParameters) EncodeChunk(data []byte) (model_core.Decodable[*object.Contents], error) {
-	encodedChunk, decodingParameters, err := p.chunkEncoder.EncodeBinary(data)
+	// Callers like CreateFileMerkleTree() reuse the buffer
+	// containing the data, while encoders take ownership of the
+	// buffer provided to them, and the resulting object may outlive
+	// this call. Copy the data into a buffer that has enough
+	// capacity to encode it in place.
+	buf := make([]byte, 0, max(len(data), p.chunkEncoder.GetEncodingCapacityBytes(len(data))))
+	encodedChunk, decodingParameters, err := p.chunkEncoder.EncodeBinary(append(buf, data...), 0)
 	if err != nil {
 		return model_core.Decodable[*object.Contents]{}, err
-	}
-	if len(encodedChunk) > 0 && len(data) > 0 && &encodedChunk[0] == &data[0] {
-		// No encoders are configured, meaning the encoded
-		// chunk refers to the data provided by the caller.
-		// Callers like CreateFileMerkleTree() reuse that
-		// buffer, while the resulting object may outlive this
-		// call. Make a copy.
-		encodedChunk = bytes.Clone(encodedChunk)
 	}
 	contents, err := p.referenceFormat.NewContents(nil, encodedChunk)
 	if err != nil {

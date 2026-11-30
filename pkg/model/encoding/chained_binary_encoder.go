@@ -7,8 +7,25 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-type chainedBinaryEncoder[TBinaryEncoder BinaryDecoder] struct {
+type chainedBinaryEncoder[TBinaryEncoder BinaryEncoder] struct {
 	encoders []TBinaryEncoder
+}
+
+// GetEncodingCapacityBytes returns the capacity needed by the first
+// encoding step, as it is the only one that operates on the buffer
+// provided by the caller.
+//
+// This is only sufficient to perform all encoding steps in place if
+// the steps that follow the first one store their output in a newly
+// allocated buffer. This is the case for chains that consist of zero
+// or more compression steps, followed by an optional encryption step.
+// Other chains are still encoded correctly, but cause buffers to be
+// reallocated.
+func (be *chainedBinaryEncoder[TBinaryEncoder]) GetEncodingCapacityBytes(sizeBytes int) int {
+	if len(be.encoders) == 0 {
+		return sizeBytes
+	}
+	return be.encoders[0].GetEncodingCapacityBytes(sizeBytes)
 }
 
 func (be *chainedBinaryEncoder[TBinaryEncoder]) DecodeBinary(in, parameters []byte) ([]byte, error) {
@@ -73,7 +90,7 @@ func NewChainedDeterministicBinaryEncoder(encoders []DeterministicBinaryEncoder)
 	}
 }
 
-func (be *chainedDeterministicBinaryEncoder) EncodeBinary(in []byte) ([]byte, []byte, error) {
+func (be *chainedDeterministicBinaryEncoder) EncodeBinary(buf []byte, offset int) ([]byte, []byte, error) {
 	// Invoke encoders in forward order.
 	var parameters []byte
 	for _, encoder := range be.encoders {
@@ -81,12 +98,12 @@ func (be *chainedDeterministicBinaryEncoder) EncodeBinary(in []byte) ([]byte, []
 			return nil, nil, status.Error(codes.InvalidArgument, "Binary encoders that yield decoding parameters must be the last in the chain")
 		}
 		var err error
-		in, parameters, err = encoder.EncodeBinary(in)
+		buf, parameters, err = encoder.EncodeBinary(buf, offset)
 		if err != nil {
 			return nil, nil, err
 		}
 	}
-	return in, parameters, nil
+	return buf, parameters, nil
 }
 
 type chainedKeyedBinaryEncoder struct {
@@ -107,15 +124,19 @@ func NewChainedKeyedBinaryEncoder(encoders []KeyedBinaryEncoder) KeyedBinaryEnco
 	}
 }
 
-func (be *chainedKeyedBinaryEncoder) EncodeBinary(in, parameters []byte) ([]byte, error) {
+func (be *chainedKeyedBinaryEncoder) EncodeBinary(buf []byte, offset int, parameters []byte) ([]byte, error) {
 	// Invoke encoders in forward order, providing the decoding
 	// parameters to the last encoding step.
-	for _, encoder := range be.encoders[:len(be.encoders)-1] {
+	for i, encoder := range be.encoders {
+		var stepParameters []byte
+		if i == len(be.encoders)-1 {
+			stepParameters = parameters
+		}
 		var err error
-		in, err = encoder.EncodeBinary(in, nil)
+		buf, err = encoder.EncodeBinary(buf, offset, stepParameters)
 		if err != nil {
 			return nil, err
 		}
 	}
-	return be.encoders[len(be.encoders)-1].EncodeBinary(in, parameters)
+	return buf, nil
 }

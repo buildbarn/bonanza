@@ -113,7 +113,7 @@ func validateBlocks(blocks []byte, contentSize uint64) error {
 	}
 }
 
-// Decompress data that was compressed using Compress().
+// Decompress data that was compressed using Compressor.Compress().
 //
 // This function accepts empty input, which decompresses to empty
 // output, and any valid single segment Zstandard frame. Input must

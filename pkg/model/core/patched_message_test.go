@@ -1,15 +1,21 @@
 package core_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"strconv"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	model_core "bonanza.build/pkg/model/core"
+	model_encoding "bonanza.build/pkg/model/encoding"
 	model_format "bonanza.build/pkg/model/format"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 
 	"go.uber.org/mock/gomock"
@@ -160,4 +166,88 @@ func TestMarshalOpaqueBuilder(t *testing.T) {
 			m3.OutgoingReferences.GetOutgoingReference(0),
 		)
 	})
+}
+
+// newReferenceListForTesting creates a message for testing
+// MarshalAndEncodeDeterministic(), containing a list of references.
+func newReferenceListForTesting(referencesCount int) model_core.PatchedMessage[[]protorecord.Built[model_core_pb.ReferenceView], model_core.NoopReferenceMetadata] {
+	patcher := model_core.NewReferenceMessagePatcher[model_core.NoopReferenceMetadata]()
+	references := make([]protorecord.Built[model_core_pb.ReferenceView], 0, referencesCount)
+	for i := range referencesCount {
+		hash := sha256.Sum256([]byte{byte(i), byte(i >> 8)})
+		references = append(references, patcher.AddReference(model_core.MetadataEntry[model_core.NoopReferenceMetadata]{
+			LocalReference: object.MustNewSHA256V1LocalReference(hex.EncodeToString(hash[:]), 1000, 0, 0, 0),
+		}).Build())
+	}
+	return model_core.NewPatchedMessage(references, patcher)
+}
+
+var referenceListMarshalerForTesting model_format.MessageListMarshaler[protorecord.Built[model_core_pb.ReferenceView]]
+
+func TestMarshalAndEncodeDeterministic(t *testing.T) {
+	encryptingEncoder := util.Must(model_encoding.NewEncryptingDeterministicBinaryEncoder(
+		/* key = */ []byte{
+			0x10, 0xc2, 0xfe, 0xfd, 0x4b, 0x11, 0x43, 0x9b,
+			0x1e, 0x73, 0xda, 0x12, 0xef, 0x53, 0xd1, 0x31,
+			0xf7, 0x7e, 0x6c, 0xb8, 0x2f, 0xdf, 0x79, 0xb0,
+			0x90, 0x6b, 0x23, 0x3c, 0x4a, 0x32, 0xa0, 0x14,
+		},
+		/* additionalData = */ []byte("Additional data"),
+	))
+	encoders := map[string]model_encoding.DeterministicBinaryEncoder{
+		"None":       model_encoding.NewChainedDeterministicBinaryEncoder(nil),
+		"Encrypting": encryptingEncoder,
+		"CompressingAndEncrypting": model_encoding.NewChainedDeterministicBinaryEncoder([]model_encoding.DeterministicBinaryEncoder{
+			model_encoding.NewZstdCompressingDeterministicBinaryEncoder(1 << 20),
+			encryptingEncoder,
+		}),
+	}
+	referenceFormat := object.SHA256V1ReferenceFormat
+
+	for name, encoder := range encoders {
+		t.Run(name, func(t *testing.T) {
+			for _, referencesCount := range []int{1, 2, 10, 100, 1000} {
+				// The object should be identical to one
+				// that is created by marshaling, encoding,
+				// and adding outgoing references in
+				// separate steps.
+				expectedMessage := newReferenceListForTesting(referencesCount)
+				expectedReferences, _ := expectedMessage.Patcher.SortAndSetReferences()
+				data, err := referenceListMarshalerForTesting.NewMarshaler(expectedMessage.Message).MarshalBinary()
+				require.NoError(t, err)
+				encodedData, expectedDecodingParameters, err := encoder.EncodeBinary(data, 0)
+				require.NoError(t, err)
+				expectedContents := object.MustNewContents(referenceFormat.ToProto(), expectedReferences, encodedData)
+
+				createdObject, err := model_core.MarshalAndEncodeDeterministic(
+					newReferenceListForTesting(referencesCount).ToMarshaler(referenceListMarshalerForTesting),
+					referenceFormat,
+					encoder,
+				)
+				require.NoError(t, err)
+				require.Equal(t, expectedContents, createdObject.Value.Contents)
+				require.Equal(t, expectedDecodingParameters, createdObject.GetDecodingParameters())
+			}
+		})
+	}
+}
+
+func BenchmarkMarshalAndEncodeDeterministic(b *testing.B) {
+	encoder := util.Must(model_encoding.NewEncryptingDeterministicBinaryEncoder(
+		/* key = */ make([]byte, 32),
+		/* additionalData = */ nil,
+	))
+	for _, referencesCount := range []int{10, 1000} {
+		b.Run(strconv.Itoa(referencesCount), func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				b.StopTimer()
+				m := newReferenceListForTesting(referencesCount)
+				b.StartTimer()
+				if _, err := model_core.MarshalAndEncodeDeterministic(m.ToMarshaler(referenceListMarshalerForTesting), object.SHA256V1ReferenceFormat, encoder); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
 }

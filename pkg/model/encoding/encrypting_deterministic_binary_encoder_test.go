@@ -1,7 +1,9 @@
 package encoding_test
 
 import (
+	"bytes"
 	"crypto/rand"
+	"slices"
 	"testing"
 
 	model_encoding "bonanza.build/pkg/model/encoding"
@@ -33,9 +35,9 @@ func TestEncryptingDeterministicBinaryEncoder(t *testing.T) {
 
 	t.Run("EncodeBinary", func(t *testing.T) {
 		t.Run("Empty", func(t *testing.T) {
-			encodedData, tag, err := binaryEncoder.EncodeBinary(nil)
+			encodedData, tag, err := binaryEncoder.EncodeBinary([]byte("Prefix"), 6)
 			require.NoError(t, err)
-			require.Empty(t, encodedData)
+			require.Equal(t, []byte("Prefix"), encodedData)
 			require.Equal(t, []byte{
 				0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 				0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -43,7 +45,7 @@ func TestEncryptingDeterministicBinaryEncoder(t *testing.T) {
 		})
 
 		t.Run("HelloWorld", func(t *testing.T) {
-			encodedData, tag, err := binaryEncoder.EncodeBinary([]byte("Hello world"))
+			encodedData, tag, err := binaryEncoder.EncodeBinary([]byte("Hello world"), 0)
 			require.NoError(t, err)
 			require.Equal(t, []byte{
 				// Encrypted payload.
@@ -56,6 +58,65 @@ func TestEncryptingDeterministicBinaryEncoder(t *testing.T) {
 				0x8e, 0xe3, 0xc3, 0xff, 0xce, 0x1e, 0x6c, 0x5a,
 				0xd5, 0x87, 0x8b, 0xf1, 0xde, 0x23, 0x5e, 0xf9,
 			}, tag)
+		})
+
+		t.Run("InPlace", func(t *testing.T) {
+			// If the buffer has sufficient capacity, data
+			// should be encrypted in place, while leaving the
+			// prefix intact. Any garbage stored in the spare
+			// capacity of the buffer should not end up in the
+			// padding.
+			require.Equal(t, 28, binaryEncoder.GetEncodingCapacityBytes(11))
+			newBuffer := func() []byte {
+				buf := bytes.Repeat([]byte{0xff}, 6+28)
+				return append(buf[:0], "PrefixHello world"...)
+			}
+
+			buffers := [][]byte{newBuffer(), newBuffer()}
+			allocations := testing.AllocsPerRun(1, func() {
+				_, _, err := binaryEncoder.EncodeBinary(buffers[0], 6)
+				require.NoError(t, err)
+				buffers = buffers[1:]
+			})
+			require.Equal(t, 0.0, allocations)
+
+			buf := newBuffer()
+			encodedData, tag, err := binaryEncoder.EncodeBinary(buf, 6)
+			require.NoError(t, err)
+			require.Equal(t, &buf[0], &encodedData[0])
+			require.Equal(t, []byte{
+				// Prefix.
+				'P', 'r', 'e', 'f', 'i', 'x',
+				// Encrypted payload.
+				0x84, 0x3e, 0x2b, 0xb2, 0xde, 0x7a, 0x97, 0x63,
+				0x4c, 0x35, 0x8a,
+				// Padding.
+				0x6a,
+			}, encodedData)
+			require.Equal(t, []byte{
+				0x8e, 0xe3, 0xc3, 0xff, 0xce, 0x1e, 0x6c, 0x5a,
+				0xd5, 0x87, 0x8b, 0xf1, 0xde, 0x23, 0x5e, 0xf9,
+			}, tag)
+		})
+
+		t.Run("Garbage", func(t *testing.T) {
+			// Garbage stored in the spare capacity of the
+			// buffer should not end up in the padding. Use
+			// data whose size requires multiple bytes of
+			// padding (1000 → 1024).
+			data := bytes.Repeat([]byte("Hello world"), 91)[:1000]
+			capacityBytes := binaryEncoder.GetEncodingCapacityBytes(len(data))
+			newBuffer := func(garbage byte) []byte {
+				buf := bytes.Repeat([]byte{garbage}, 6+capacityBytes)
+				return append(append(buf[:0], "Prefix"...), data...)
+			}
+
+			encodedData1, tag1, err := binaryEncoder.EncodeBinary(newBuffer(0x00), 6)
+			require.NoError(t, err)
+			encodedData2, tag2, err := binaryEncoder.EncodeBinary(newBuffer(0xff), 6)
+			require.NoError(t, err)
+			require.Equal(t, encodedData1, encodedData2)
+			require.Equal(t, tag1, tag2)
 		})
 	})
 
@@ -158,7 +219,7 @@ func TestEncryptingDeterministicBinaryEncoder(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, length, n)
 
-			encoded, tag, err := binaryEncoder.EncodeBinary(original[:length])
+			encoded, tag, err := binaryEncoder.EncodeBinary(slices.Clone(original[:length]), 0)
 			require.NoError(t, err)
 
 			decoded, err := binaryEncoder.DecodeBinary(encoded, tag)

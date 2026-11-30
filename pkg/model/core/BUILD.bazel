@@ -52,6 +52,7 @@ go_test(
     deps = [
         "//pkg/encoding/protorecord",
         "//pkg/encoding/protorecord/protorecordtest",
+        "//pkg/model/encoding",
         "//pkg/model/format",
         "//pkg/proto/model/core",
         "//pkg/proto/model/filesystem",

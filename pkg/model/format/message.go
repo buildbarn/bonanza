@@ -14,21 +14,16 @@ type MessageListMarshaler[T protorecord.MessageBuilder] struct{}
 
 var _ Marshaler[[]protorecord.MessageBuilder] = MessageListMarshaler[protorecord.MessageBuilder]{}
 
-// NewMarshaler creates a BinaryMarshaler for a list of messages.
+// NewMarshaler creates a BinaryMarshaler for a list of messages. The
+// list is returned in built form, meaning that its size is known
+// without marshaling it. This permits it to be marshaled directly into
+// the buffer of an object (see model_core.MarshalAndEncodeDeterministic()).
 func (MessageListMarshaler[T]) NewMarshaler(messages []T) encoding.BinaryMarshaler {
-	return messageListBinaryMarshaler[T]{messages: messages}
-}
-
-type messageListBinaryMarshaler[T protorecord.MessageBuilder] struct {
-	messages []T
-}
-
-func (mlm messageListBinaryMarshaler[T]) MarshalBinary() ([]byte, error) {
-	built := make([]protorecord.BuiltPayload, 0, len(mlm.messages))
-	for _, message := range mlm.messages {
+	built := make([]protorecord.BuiltPayload, 0, len(messages))
+	for _, message := range messages {
 		built = append(built, protorecord.BuildPayload(message))
 	}
-	return protorecord.BuildPayloadList(built).MarshalBinary()
+	return protorecord.BuildPayloadList(built)
 }
 
 // Builder is a Marshaler for payloads containing a single Protobuf
