@@ -123,6 +123,15 @@ func (v *ActionTagKeyDataView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ActionTagKeyDataView) ParseView(b []byte, depth, linkTableSize int) (ActionTagKeyDataView, error) {
+	var v ActionTagKeyDataView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetCommonTagKeyData returns the value of field common_tag_key_data.
 func (v ActionTagKeyDataView) GetCommonTagKeyData() tag.CommonKeyDataView {
 	return tag.CommonKeyDataView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -226,6 +235,15 @@ func (v *DependenciesHashRecordView) Parse(b []byte, depth, linkTableSize int) e
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DependenciesHashRecordView) ParseView(b []byte, depth, linkTableSize int) (DependenciesHashRecordView, error) {
+	var v DependenciesHashRecordView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetKeyReference returns the value of field key_reference.
 func (v DependenciesHashRecordView) GetKeyReference() core.ReferenceView {
 	return core.ReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -323,6 +341,15 @@ func (v *LookupTagKeyDataView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (LookupTagKeyDataView) ParseView(b []byte, depth, linkTableSize int) (LookupTagKeyDataView, error) {
+	var v LookupTagKeyDataView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetActionTagKeyReference returns the value of field action_tag_key_reference.
@@ -440,6 +467,15 @@ func (v *LookupTagKeyData_SubsequentLookupView) Parse(b []byte, depth, linkTable
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (LookupTagKeyData_SubsequentLookupView) ParseView(b []byte, depth, linkTableSize int) (LookupTagKeyData_SubsequentLookupView, error) {
+	var v LookupTagKeyData_SubsequentLookupView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetScope returns the value of field scope.
 func (v LookupTagKeyData_SubsequentLookupView) GetScope() LookupTagKeyData_SubsequentLookup_Scope {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -540,6 +576,15 @@ func (v *LookupResultView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (LookupResultView) ParseView(b []byte, depth, linkTableSize int) (LookupResultView, error) {
+	var v LookupResultView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_LookupResult_Result indicates which member of oneof bonanza.model.evaluation.cache.LookupResult.result is set.
@@ -689,6 +734,15 @@ func (v *LookupResult_InitialView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (LookupResult_InitialView) ParseView(b []byte, depth, linkTableSize int) (LookupResult_InitialView, error) {
+	var v LookupResult_InitialView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetGraphletVariableDependencyKeys returns the value of field graphlet_variable_dependency_keys.
 func (v LookupResult_InitialView) GetGraphletVariableDependencyKeys() protorecord.Repeated[evaluation.KeysView] {
 	return protorecord.NewRepeatedFromValidatedField[evaluation.KeysView](v.Raw(), 1)
@@ -787,6 +841,15 @@ func (v *LookupResult_MissingDependenciesView) Parse(b []byte, depth, linkTableS
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (LookupResult_MissingDependenciesView) ParseView(b []byte, depth, linkTableSize int) (LookupResult_MissingDependenciesView, error) {
+	var v LookupResult_MissingDependenciesView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetAdditionalVariableDependencyKeys returns the value of field additional_variable_dependency_keys.

@@ -84,6 +84,15 @@ func (v *AnyView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (AnyView) ParseView(b []byte, depth, linkTableSize int) (AnyView, error) {
+	var v AnyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetTypeUrl returns the value of field type_url.
 func (v AnyView) GetTypeUrl() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)

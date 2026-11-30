@@ -42,7 +42,7 @@ func (*generator) newFileDescriptorData(file *schema.File, dependencies []*schem
 	messageReferences := map[*schema.Message]typeReference{}
 	enumReferences := map[*schema.Enum]typeReference{}
 	for fileIndex, f := range append([]*schema.File{file}, dependencies...) {
-		for index, message := range codegen.AllMessages(f) {
+		for index, message := range codegen.DescribedMessages(f) {
 			messageReferences[message] = typeReference{file: uint32(fileIndex), index: uint32(index)}
 		}
 		for index, enum := range codegen.AllEnums(f) {
@@ -50,7 +50,7 @@ func (*generator) newFileDescriptorData(file *schema.File, dependencies []*schem
 		}
 	}
 	data := &codegen.FileDescriptorData{}
-	for _, message := range codegen.AllMessages(file) {
+	for _, message := range codegen.DescribedMessages(file) {
 		// Entries of maps can't be referenced by name, so there
 		// is no need to store their names.
 		messageData := codegen.MessageDescriptorData{
@@ -62,6 +62,9 @@ func (*generator) newFileDescriptorData(file *schema.File, dependencies []*schem
 			messageData.FullName = message.FullName
 		}
 		for _, field := range message.Fields {
+			if field.Kind == protoreflect.MessageKind && field.IsGeneric() {
+				continue
+			}
 			fieldData := codegen.FieldDescriptorData{
 				JSONName:    field.JSONName,
 				Number:      protorecord.Number(field.Number),

@@ -258,6 +258,15 @@ func (v *ActionEncodersView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ActionEncodersView) ParseView(b []byte, depth, linkTableSize int) (ActionEncodersView, error) {
+	var v ActionEncodersView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ActionEncodersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -327,6 +336,15 @@ func (v *ActionEncoders_KeyView) Parse(b []byte, depth, linkTableSize int) error
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ActionEncoders_KeyView) ParseView(b []byte, depth, linkTableSize int) (ActionEncoders_KeyView, error) {
+	var v ActionEncoders_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -402,6 +420,15 @@ func (v *ActionEncoders_ValueView) Parse(b []byte, depth, linkTableSize int) err
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ActionEncoders_ValueView) ParseView(b []byte, depth, linkTableSize int) (ActionEncoders_ValueView, error) {
+	var v ActionEncoders_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetActionEncoders returns the value of field action_encoders.
@@ -506,6 +533,15 @@ func (v *ExecuteRequestView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ExecuteRequestView) ParseView(b []byte, depth, linkTableSize int) (ExecuteRequestView, error) {
+	var v ExecuteRequestView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetPlatformPkixPublicKey returns the value of field platform_pkix_public_key.
 func (v ExecuteRequestView) GetPlatformPkixPublicKey() []byte {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -601,6 +637,15 @@ func (v *AnalysisEncodersView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (AnalysisEncodersView) ParseView(b []byte, depth, linkTableSize int) (AnalysisEncodersView, error) {
+	var v AnalysisEncodersView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v AnalysisEncodersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -670,6 +715,15 @@ func (v *AnalysisEncoders_KeyView) Parse(b []byte, depth, linkTableSize int) err
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (AnalysisEncoders_KeyView) ParseView(b []byte, depth, linkTableSize int) (AnalysisEncoders_KeyView, error) {
+	var v AnalysisEncoders_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -745,6 +799,15 @@ func (v *AnalysisEncoders_ValueView) Parse(b []byte, depth, linkTableSize int) e
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (AnalysisEncoders_ValueView) ParseView(b []byte, depth, linkTableSize int) (AnalysisEncoders_ValueView, error) {
+	var v AnalysisEncoders_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetAnalysisEncoders returns the value of field analysis_encoders.
@@ -829,6 +892,15 @@ func (v *ActionResultView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ActionResultView) ParseView(b []byte, depth, linkTableSize int) (ActionResultView, error) {
+	var v ActionResultView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ActionResultView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -902,6 +974,15 @@ func (v *ActionResult_KeyView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ActionResult_KeyView) ParseView(b []byte, depth, linkTableSize int) (ActionResult_KeyView, error) {
+	var v ActionResult_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetExecuteRequest returns the value of field execute_request.
@@ -1001,6 +1082,15 @@ func (v *ActionResult_ValueView) Parse(b []byte, depth, linkTableSize int) error
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ActionResult_ValueView) ParseView(b []byte, depth, linkTableSize int) (ActionResult_ValueView, error) {
+	var v ActionResult_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetExitCode returns the value of field exit_code.
 func (v ActionResult_ValueView) GetExitCode() int64 {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -1089,6 +1179,15 @@ func (v *BuildSpecificationView) Parse(b []byte, depth, linkTableSize int) error
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BuildSpecificationView) ParseView(b []byte, depth, linkTableSize int) (BuildSpecificationView, error) {
+	var v BuildSpecificationView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v BuildSpecificationView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -1158,6 +1257,15 @@ func (v *BuildSpecification_KeyView) Parse(b []byte, depth, linkTableSize int) e
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BuildSpecification_KeyView) ParseView(b []byte, depth, linkTableSize int) (BuildSpecification_KeyView, error) {
+	var v BuildSpecification_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -1360,6 +1468,15 @@ func (v *BuildSpecification_ValueView) Parse(b []byte, depth, linkTableSize int)
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BuildSpecification_ValueView) ParseView(b []byte, depth, linkTableSize int) (BuildSpecification_ValueView, error) {
+	var v BuildSpecification_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetModules returns the value of field modules.
 func (v BuildSpecification_ValueView) GetModules() protorecord.Repeated[BuildSpecification_Value_ModuleView] {
 	return protorecord.NewRepeatedFromValidatedField[BuildSpecification_Value_ModuleView](v.Raw(), 1)
@@ -1552,6 +1669,15 @@ func (v *BuildSpecification_Value_ModuleView) Parse(b []byte, depth, linkTableSi
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BuildSpecification_Value_ModuleView) ParseView(b []byte, depth, linkTableSize int) (BuildSpecification_Value_ModuleView, error) {
+	var v BuildSpecification_Value_ModuleView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetName returns the value of field name.
 func (v BuildSpecification_Value_ModuleView) GetName() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -1655,6 +1781,15 @@ func (v *BuildSpecification_Value_UseLockfileView) Parse(b []byte, depth, linkTa
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BuildSpecification_Value_UseLockfileView) ParseView(b []byte, depth, linkTableSize int) (BuildSpecification_Value_UseLockfileView, error) {
+	var v BuildSpecification_Value_UseLockfileView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetError returns the value of field error.
 func (v BuildSpecification_Value_UseLockfileView) GetError() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -1743,6 +1878,15 @@ func (v *BuiltinsModuleNamesView) Parse(b []byte, depth, linkTableSize int) erro
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BuiltinsModuleNamesView) ParseView(b []byte, depth, linkTableSize int) (BuiltinsModuleNamesView, error) {
+	var v BuiltinsModuleNamesView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v BuiltinsModuleNamesView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -1812,6 +1956,15 @@ func (v *BuiltinsModuleNames_KeyView) Parse(b []byte, depth, linkTableSize int) 
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BuiltinsModuleNames_KeyView) ParseView(b []byte, depth, linkTableSize int) (BuiltinsModuleNames_KeyView, error) {
+	var v BuiltinsModuleNames_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -1892,6 +2045,15 @@ func (v *BuiltinsModuleNames_ValueView) Parse(b []byte, depth, linkTableSize int
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BuiltinsModuleNames_ValueView) ParseView(b []byte, depth, linkTableSize int) (BuiltinsModuleNames_ValueView, error) {
+	var v BuiltinsModuleNames_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetBuiltinsModuleNames returns the value of field builtins_module_names.
@@ -1990,6 +2152,15 @@ func (v *OutputSelectionView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (OutputSelectionView) ParseView(b []byte, depth, linkTableSize int) (OutputSelectionView, error) {
+	var v OutputSelectionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetDefaultInfoFiles returns the value of field default_info_files.
 func (v OutputSelectionView) GetDefaultInfoFiles() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -2070,6 +2241,15 @@ func (v *BuildResultView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BuildResultView) ParseView(b []byte, depth, linkTableSize int) (BuildResultView, error) {
+	var v BuildResultView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -2183,6 +2363,15 @@ func (v *BuildResult_KeyView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BuildResult_KeyView) ParseView(b []byte, depth, linkTableSize int) (BuildResult_KeyView, error) {
+	var v BuildResult_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetConfigurations returns the value of field configurations.
@@ -2321,6 +2510,15 @@ func (v *BuildResult_Key_BuildSettingOverrideView) Parse(b []byte, depth, linkTa
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BuildResult_Key_BuildSettingOverrideView) ParseView(b []byte, depth, linkTableSize int) (BuildResult_Key_BuildSettingOverrideView, error) {
+	var v BuildResult_Key_BuildSettingOverrideView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetLabel returns the value of field label.
 func (v BuildResult_Key_BuildSettingOverrideView) GetLabel() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -2406,6 +2604,15 @@ func (v *BuildResult_Key_ConfigurationView) Parse(b []byte, depth, linkTableSize
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BuildResult_Key_ConfigurationView) ParseView(b []byte, depth, linkTableSize int) (BuildResult_Key_ConfigurationView, error) {
+	var v BuildResult_Key_ConfigurationView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetBuildSettingOverrides returns the value of field build_setting_overrides.
@@ -2514,6 +2721,15 @@ func (v *BuildResult_Key_AspectParameterView) Parse(b []byte, depth, linkTableSi
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BuildResult_Key_AspectParameterView) ParseView(b []byte, depth, linkTableSize int) (BuildResult_Key_AspectParameterView, error) {
+	var v BuildResult_Key_AspectParameterView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetName returns the value of field name.
 func (v BuildResult_Key_AspectParameterView) GetName() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -2597,6 +2813,15 @@ func (v *BuildResult_ValueView) Parse(b []byte, depth, linkTableSize int) error 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BuildResult_ValueView) ParseView(b []byte, depth, linkTableSize int) (BuildResult_ValueView, error) {
+	var v BuildResult_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v BuildResult_ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -2666,6 +2891,15 @@ func (v *CanonicalRepoNameView) Parse(b []byte, depth, linkTableSize int) error 
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (CanonicalRepoNameView) ParseView(b []byte, depth, linkTableSize int) (CanonicalRepoNameView, error) {
+	var v CanonicalRepoNameView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -2763,6 +2997,15 @@ func (v *CanonicalRepoName_KeyView) Parse(b []byte, depth, linkTableSize int) er
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (CanonicalRepoName_KeyView) ParseView(b []byte, depth, linkTableSize int) (CanonicalRepoName_KeyView, error) {
+	var v CanonicalRepoName_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetFromCanonicalRepo returns the value of field from_canonical_repo.
 func (v CanonicalRepoName_KeyView) GetFromCanonicalRepo() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -2858,6 +3101,15 @@ func (v *CanonicalRepoName_ValueView) Parse(b []byte, depth, linkTableSize int) 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (CanonicalRepoName_ValueView) ParseView(b []byte, depth, linkTableSize int) (CanonicalRepoName_ValueView, error) {
+	var v CanonicalRepoName_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetToCanonicalRepo returns the value of field to_canonical_repo.
 func (v CanonicalRepoName_ValueView) GetToCanonicalRepo() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -2935,6 +3187,15 @@ func (v *CompatibleExecutionPlatformsView) Parse(b []byte, depth, linkTableSize 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (CompatibleExecutionPlatformsView) ParseView(b []byte, depth, linkTableSize int) (CompatibleExecutionPlatformsView, error) {
+	var v CompatibleExecutionPlatformsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v CompatibleExecutionPlatformsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -3008,6 +3269,15 @@ func (v *CompatibleExecutionPlatforms_KeyView) Parse(b []byte, depth, linkTableS
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (CompatibleExecutionPlatforms_KeyView) ParseView(b []byte, depth, linkTableSize int) (CompatibleExecutionPlatforms_KeyView, error) {
+	var v CompatibleExecutionPlatforms_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetConstraints returns the value of field constraints.
@@ -3096,6 +3366,15 @@ func (v *CompatibleExecutionPlatforms_ValueView) Parse(b []byte, depth, linkTabl
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (CompatibleExecutionPlatforms_ValueView) ParseView(b []byte, depth, linkTableSize int) (CompatibleExecutionPlatforms_ValueView, error) {
+	var v CompatibleExecutionPlatforms_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetExecutionPlatforms returns the value of field execution_platforms.
 func (v CompatibleExecutionPlatforms_ValueView) GetExecutionPlatforms() protorecord.Repeated[ExecutionPlatformView] {
 	return protorecord.NewRepeatedFromValidatedField[ExecutionPlatformView](v.Raw(), 1)
@@ -3176,6 +3455,15 @@ func (v *CompatibleToolchainsForTypeView) Parse(b []byte, depth, linkTableSize i
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (CompatibleToolchainsForTypeView) ParseView(b []byte, depth, linkTableSize int) (CompatibleToolchainsForTypeView, error) {
+	var v CompatibleToolchainsForTypeView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -3263,6 +3551,15 @@ func (v *CompatibleToolchainsForType_KeyView) Parse(b []byte, depth, linkTableSi
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (CompatibleToolchainsForType_KeyView) ParseView(b []byte, depth, linkTableSize int) (CompatibleToolchainsForType_KeyView, error) {
+	var v CompatibleToolchainsForType_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetToolchainType returns the value of field toolchain_type.
@@ -3357,6 +3654,15 @@ func (v *CompatibleToolchainsForType_ValueView) Parse(b []byte, depth, linkTable
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (CompatibleToolchainsForType_ValueView) ParseView(b []byte, depth, linkTableSize int) (CompatibleToolchainsForType_ValueView, error) {
+	var v CompatibleToolchainsForType_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetToolchains returns the value of field toolchains.
 func (v CompatibleToolchainsForType_ValueView) GetToolchains() protorecord.Repeated[RegisteredToolchainView] {
 	return protorecord.NewRepeatedFromValidatedField[RegisteredToolchainView](v.Raw(), 2)
@@ -3437,6 +3743,15 @@ func (v *CompiledBzlFileView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (CompiledBzlFileView) ParseView(b []byte, depth, linkTableSize int) (CompiledBzlFileView, error) {
+	var v CompiledBzlFileView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -3531,6 +3846,15 @@ func (v *CompiledBzlFile_KeyView) Parse(b []byte, depth, linkTableSize int) erro
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (CompiledBzlFile_KeyView) ParseView(b []byte, depth, linkTableSize int) (CompiledBzlFile_KeyView, error) {
+	var v CompiledBzlFile_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetLabel returns the value of field label.
 func (v CompiledBzlFile_KeyView) GetLabel() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -3617,6 +3941,15 @@ func (v *CompiledBzlFile_ValueView) Parse(b []byte, depth, linkTableSize int) er
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (CompiledBzlFile_ValueView) ParseView(b []byte, depth, linkTableSize int) (CompiledBzlFile_ValueView, error) {
+	var v CompiledBzlFile_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetCompiledProgram returns the value of field compiled_program.
 func (v CompiledBzlFile_ValueView) GetCompiledProgram() starlark.CompiledProgramView {
 	return starlark.CompiledProgramView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -3697,6 +4030,15 @@ func (v *CompiledBzlFileGlobalView) Parse(b []byte, depth, linkTableSize int) er
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (CompiledBzlFileGlobalView) ParseView(b []byte, depth, linkTableSize int) (CompiledBzlFileGlobalView, error) {
+	var v CompiledBzlFileGlobalView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -3782,6 +4124,15 @@ func (v *CompiledBzlFileGlobal_KeyView) Parse(b []byte, depth, linkTableSize int
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (CompiledBzlFileGlobal_KeyView) ParseView(b []byte, depth, linkTableSize int) (CompiledBzlFileGlobal_KeyView, error) {
+	var v CompiledBzlFileGlobal_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetIdentifier returns the value of field identifier.
 func (v CompiledBzlFileGlobal_KeyView) GetIdentifier() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -3861,6 +4212,15 @@ func (v *CompiledBzlFileGlobal_ValueView) Parse(b []byte, depth, linkTableSize i
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (CompiledBzlFileGlobal_ValueView) ParseView(b []byte, depth, linkTableSize int) (CompiledBzlFileGlobal_ValueView, error) {
+	var v CompiledBzlFileGlobal_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetGlobal returns the value of field global.
@@ -3954,6 +4314,15 @@ func (v *ArgsView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ArgsView) ParseView(b []byte, depth, linkTableSize int) (ArgsView, error) {
+	var v ArgsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_Args_Level indicates which member of oneof bonanza.model.analysis.Args.level is set.
@@ -4075,6 +4444,15 @@ func (v *Args_ParentView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Args_ParentView) ParseView(b []byte, depth, linkTableSize int) (Args_ParentView, error) {
+	var v Args_ParentView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetReference returns the value of field reference.
 func (v Args_ParentView) GetReference() core.DecodableReferenceView {
 	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -4163,6 +4541,15 @@ func (v *Args_LeafView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Args_LeafView) ParseView(b []byte, depth, linkTableSize int) (Args_LeafView, error) {
+	var v Args_LeafView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetAdds returns the value of field adds.
@@ -4263,6 +4650,15 @@ func (v *Args_Leaf_AddView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Args_Leaf_AddView) ParseView(b []byte, depth, linkTableSize int) (Args_Leaf_AddView, error) {
+	var v Args_Leaf_AddView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_Args_Leaf_Add_Level indicates which member of oneof bonanza.model.analysis.Args.Leaf.Add.level is set.
@@ -4382,6 +4778,15 @@ func (v *Args_Leaf_Add_ParentView) Parse(b []byte, depth, linkTableSize int) err
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Args_Leaf_Add_ParentView) ParseView(b []byte, depth, linkTableSize int) (Args_Leaf_Add_ParentView, error) {
+	var v Args_Leaf_Add_ParentView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetReference returns the value of field reference.
@@ -4537,6 +4942,15 @@ func (v *Args_Leaf_Add_LeafView) Parse(b []byte, depth, linkTableSize int) error
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Args_Leaf_Add_LeafView) ParseView(b []byte, depth, linkTableSize int) (Args_Leaf_Add_LeafView, error) {
+	var v Args_Leaf_Add_LeafView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_Args_Leaf_Add_Leaf_Style indicates which member of oneof bonanza.model.analysis.Args.Leaf.Add.Leaf.style is set.
@@ -4721,6 +5135,15 @@ func (v *Args_Leaf_Add_Leaf_SeparateView) Parse(b []byte, depth, linkTableSize i
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Args_Leaf_Add_Leaf_SeparateView) ParseView(b []byte, depth, linkTableSize int) (Args_Leaf_Add_Leaf_SeparateView, error) {
+	var v Args_Leaf_Add_Leaf_SeparateView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetBeforeEach returns the value of field before_each.
 func (v Args_Leaf_Add_Leaf_SeparateView) GetBeforeEach() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -4836,6 +5259,15 @@ func (v *Args_Leaf_Add_Leaf_JoinedView) Parse(b []byte, depth, linkTableSize int
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Args_Leaf_Add_Leaf_JoinedView) ParseView(b []byte, depth, linkTableSize int) (Args_Leaf_Add_Leaf_JoinedView, error) {
+	var v Args_Leaf_Add_Leaf_JoinedView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetJoinWith returns the value of field join_with.
@@ -4955,6 +5387,15 @@ func (v *Args_Leaf_UseParamFileView) Parse(b []byte, depth, linkTableSize int) e
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Args_Leaf_UseParamFileView) ParseView(b []byte, depth, linkTableSize int) (Args_Leaf_UseParamFileView, error) {
+	var v Args_Leaf_UseParamFileView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetFormat returns the value of field format.
 func (v Args_Leaf_UseParamFileView) GetFormat() Args_Leaf_UseParamFile_Format {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -5053,6 +5494,15 @@ func (v *FilesToRunProviderView) Parse(b []byte, depth, linkTableSize int) error
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FilesToRunProviderView) ParseView(b []byte, depth, linkTableSize int) (FilesToRunProviderView, error) {
+	var v FilesToRunProviderView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_FilesToRunProvider_Level indicates which member of oneof bonanza.model.analysis.FilesToRunProvider.level is set.
@@ -5174,6 +5624,15 @@ func (v *FilesToRunProvider_ParentView) Parse(b []byte, depth, linkTableSize int
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FilesToRunProvider_ParentView) ParseView(b []byte, depth, linkTableSize int) (FilesToRunProvider_ParentView, error) {
+	var v FilesToRunProvider_ParentView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetReference returns the value of field reference.
 func (v FilesToRunProvider_ParentView) GetReference() core.DecodableReferenceView {
 	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -5270,6 +5729,15 @@ func (v *FilesToRunProvider_LeafView) Parse(b []byte, depth, linkTableSize int) 
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FilesToRunProvider_LeafView) ParseView(b []byte, depth, linkTableSize int) (FilesToRunProvider_LeafView, error) {
+	var v FilesToRunProvider_LeafView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetExecutable returns the value of field executable.
@@ -5420,6 +5888,15 @@ func (v *TargetActionDefinitionView) Parse(b []byte, depth, linkTableSize int) e
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetActionDefinitionView) ParseView(b []byte, depth, linkTableSize int) (TargetActionDefinitionView, error) {
+	var v TargetActionDefinitionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetInputs returns the value of field inputs.
@@ -5579,6 +6056,15 @@ func (v *TargetOutputDefinitionView) Parse(b []byte, depth, linkTableSize int) e
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetOutputDefinitionView) ParseView(b []byte, depth, linkTableSize int) (TargetOutputDefinitionView, error) {
+	var v TargetOutputDefinitionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // case_TargetOutputDefinition_Source indicates which member of oneof bonanza.model.analysis.TargetOutputDefinition.source is set.
 type case_TargetOutputDefinition_Source protorecord.Number
 
@@ -5727,6 +6213,15 @@ func (v *TargetOutputDefinition_StaticPackageDirectoryView) Parse(b []byte, dept
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetOutputDefinition_StaticPackageDirectoryView) ParseView(b []byte, depth, linkTableSize int) (TargetOutputDefinition_StaticPackageDirectoryView, error) {
+	var v TargetOutputDefinition_StaticPackageDirectoryView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetEntries returns the value of field entries.
 func (v TargetOutputDefinition_StaticPackageDirectoryView) GetEntries() protorecord.Repeated[filesystem.DirectoryEntryView] {
 	return protorecord.NewRepeatedFromValidatedField[filesystem.DirectoryEntryView](v.Raw(), 1)
@@ -5826,6 +6321,15 @@ func (v *TargetOutputDefinition_ExpandTemplateView) Parse(b []byte, depth, linkT
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetOutputDefinition_ExpandTemplateView) ParseView(b []byte, depth, linkTableSize int) (TargetOutputDefinition_ExpandTemplateView, error) {
+	var v TargetOutputDefinition_ExpandTemplateView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetTemplate returns the value of field template.
@@ -5947,6 +6451,15 @@ func (v *TargetOutputDefinition_ExpandTemplate_SubstitutionView) Parse(b []byte,
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetOutputDefinition_ExpandTemplate_SubstitutionView) ParseView(b []byte, depth, linkTableSize int) (TargetOutputDefinition_ExpandTemplate_SubstitutionView, error) {
+	var v TargetOutputDefinition_ExpandTemplate_SubstitutionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetNeedle returns the value of field needle.
 func (v TargetOutputDefinition_ExpandTemplate_SubstitutionView) GetNeedle() []byte {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -6043,6 +6556,15 @@ func (v *TargetOutputDefinition_SymlinkView) Parse(b []byte, depth, linkTableSiz
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetOutputDefinition_SymlinkView) ParseView(b []byte, depth, linkTableSize int) (TargetOutputDefinition_SymlinkView, error) {
+	var v TargetOutputDefinition_SymlinkView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetTarget returns the value of field target.
@@ -6148,6 +6670,15 @@ func (v *TargetOutputDefinition_WriteView) Parse(b []byte, depth, linkTableSize 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetOutputDefinition_WriteView) ParseView(b []byte, depth, linkTableSize int) (TargetOutputDefinition_WriteView, error) {
+	var v TargetOutputDefinition_WriteView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetContent returns the value of field content.
 func (v TargetOutputDefinition_WriteView) GetContent() Args_LeafView {
 	return Args_LeafView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -6236,6 +6767,15 @@ func (v *LabelAttrAspectsView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (LabelAttrAspectsView) ParseView(b []byte, depth, linkTableSize int) (LabelAttrAspectsView, error) {
+	var v LabelAttrAspectsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v LabelAttrAspectsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -6316,6 +6856,15 @@ func (v *LabelAttrAspects_KeyView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (LabelAttrAspects_KeyView) ParseView(b []byte, depth, linkTableSize int) (LabelAttrAspects_KeyView, error) {
+	var v LabelAttrAspects_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetAspectIdentifiers returns the value of field aspect_identifiers.
 func (v LabelAttrAspects_KeyView) GetAspectIdentifiers() []string {
 	return protorecord.GetValidatedFieldElements(v.Raw(), 1, protorecord.StringFromBytes)
@@ -6394,6 +6943,15 @@ func (v *LabelAttrAspects_ValueView) Parse(b []byte, depth, linkTableSize int) e
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (LabelAttrAspects_ValueView) ParseView(b []byte, depth, linkTableSize int) (LabelAttrAspects_ValueView, error) {
+	var v LabelAttrAspects_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetAspects returns the value of field aspects.
@@ -6494,6 +7052,15 @@ func (v *LabelAttrAspects_Value_AspectView) Parse(b []byte, depth, linkTableSize
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (LabelAttrAspects_Value_AspectView) ParseView(b []byte, depth, linkTableSize int) (LabelAttrAspects_Value_AspectView, error) {
+	var v LabelAttrAspects_Value_AspectView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetIdentifier returns the value of field identifier.
 func (v LabelAttrAspects_Value_AspectView) GetIdentifier() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -6582,6 +7149,15 @@ func (v *AspectChainView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (AspectChainView) ParseView(b []byte, depth, linkTableSize int) (AspectChainView, error) {
+	var v AspectChainView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v AspectChainView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -6660,6 +7236,15 @@ func (v *AspectChain_KeyView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (AspectChain_KeyView) ParseView(b []byte, depth, linkTableSize int) (AspectChain_KeyView, error) {
+	var v AspectChain_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetAspectIdentifiers returns the value of field aspect_identifiers.
@@ -6752,6 +7337,15 @@ func (v *AspectChain_ValueView) Parse(b []byte, depth, linkTableSize int) error 
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (AspectChain_ValueView) ParseView(b []byte, depth, linkTableSize int) (AspectChain_ValueView, error) {
+	var v AspectChain_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetVisibleAspectIndices returns the value of field visible_aspect_indices.
@@ -6860,6 +7454,15 @@ func (v *AspectChain_Value_PropagatingAspectsView) Parse(b []byte, depth, linkTa
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (AspectChain_Value_PropagatingAspectsView) ParseView(b []byte, depth, linkTableSize int) (AspectChain_Value_PropagatingAspectsView, error) {
+	var v AspectChain_Value_PropagatingAspectsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetAllAspectIndices returns the value of field all_aspect_indices.
@@ -6971,6 +7574,15 @@ func (v *AspectChain_Value_PropagatingAspects_EdgeView) Parse(b []byte, depth, l
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (AspectChain_Value_PropagatingAspects_EdgeView) ParseView(b []byte, depth, linkTableSize int) (AspectChain_Value_PropagatingAspects_EdgeView, error) {
+	var v AspectChain_Value_PropagatingAspects_EdgeView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetName returns the value of field name.
 func (v AspectChain_Value_PropagatingAspects_EdgeView) GetName() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -7055,6 +7667,15 @@ func (v *GeneratingRuleAspectsView) Parse(b []byte, depth, linkTableSize int) er
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (GeneratingRuleAspectsView) ParseView(b []byte, depth, linkTableSize int) (GeneratingRuleAspectsView, error) {
+	var v GeneratingRuleAspectsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v GeneratingRuleAspectsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -7133,6 +7754,15 @@ func (v *GeneratingRuleAspects_KeyView) Parse(b []byte, depth, linkTableSize int
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (GeneratingRuleAspects_KeyView) ParseView(b []byte, depth, linkTableSize int) (GeneratingRuleAspects_KeyView, error) {
+	var v GeneratingRuleAspects_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetAspectIdentifiers returns the value of field aspect_identifiers.
@@ -7219,6 +7849,15 @@ func (v *GeneratingRuleAspects_ValueView) Parse(b []byte, depth, linkTableSize i
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (GeneratingRuleAspects_ValueView) ParseView(b []byte, depth, linkTableSize int) (GeneratingRuleAspects_ValueView, error) {
+	var v GeneratingRuleAspects_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetAspectIndices returns the value of field aspect_indices.
 func (v GeneratingRuleAspects_ValueView) GetAspectIndices() []uint32 {
 	return protorecord.DecodePackedField(v.Raw(), 1, func(value []byte) uint32 {
@@ -7295,6 +7934,15 @@ func (v *ConfiguredTargetView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredTargetView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredTargetView, error) {
+	var v ConfiguredTargetView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -7382,6 +8030,15 @@ func (v *ConfiguredTarget_KeyView) Parse(b []byte, depth, linkTableSize int) err
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredTarget_KeyView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredTarget_KeyView, error) {
+	var v ConfiguredTarget_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetLabel returns the value of field label.
@@ -7495,6 +8152,15 @@ func (v *ConfiguredTarget_ValueView) Parse(b []byte, depth, linkTableSize int) e
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredTarget_ValueView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredTarget_ValueView, error) {
+	var v ConfiguredTarget_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetProviderInstances returns the value of field provider_instances.
 func (v ConfiguredTarget_ValueView) GetProviderInstances() protorecord.Repeated[starlark.StructView] {
 	return protorecord.NewRepeatedFromValidatedField[starlark.StructView](v.Raw(), 1)
@@ -7606,6 +8272,15 @@ func (v *ConfiguredTarget_Value_OutputView) Parse(b []byte, depth, linkTableSize
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredTarget_Value_OutputView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredTarget_Value_OutputView, error) {
+	var v ConfiguredTarget_Value_OutputView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_ConfiguredTarget_Value_Output_Level indicates which member of oneof bonanza.model.analysis.ConfiguredTarget.Value.Output.level is set.
@@ -7739,6 +8414,15 @@ func (v *ConfiguredTarget_Value_Output_ParentView) Parse(b []byte, depth, linkTa
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredTarget_Value_Output_ParentView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredTarget_Value_Output_ParentView, error) {
+	var v ConfiguredTarget_Value_Output_ParentView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetReference returns the value of field reference.
 func (v ConfiguredTarget_Value_Output_ParentView) GetReference() core.DecodableReferenceView {
 	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -7843,6 +8527,15 @@ func (v *ConfiguredTarget_Value_Output_LeafView) Parse(b []byte, depth, linkTabl
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredTarget_Value_Output_LeafView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredTarget_Value_Output_LeafView, error) {
+	var v ConfiguredTarget_Value_Output_LeafView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetPackageRelativePath returns the value of field package_relative_path.
 func (v ConfiguredTarget_Value_Output_LeafView) GetPackageRelativePath() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -7940,6 +8633,15 @@ func (v *ConfiguredTarget_Value_ActionView) Parse(b []byte, depth, linkTableSize
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredTarget_Value_ActionView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredTarget_Value_ActionView, error) {
+	var v ConfiguredTarget_Value_ActionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_ConfiguredTarget_Value_Action_Level indicates which member of oneof bonanza.model.analysis.ConfiguredTarget.Value.Action.level is set.
@@ -8073,6 +8775,15 @@ func (v *ConfiguredTarget_Value_Action_ParentView) Parse(b []byte, depth, linkTa
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredTarget_Value_Action_ParentView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredTarget_Value_Action_ParentView, error) {
+	var v ConfiguredTarget_Value_Action_ParentView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetReference returns the value of field reference.
 func (v ConfiguredTarget_Value_Action_ParentView) GetReference() core.DecodableReferenceView {
 	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -8177,6 +8888,15 @@ func (v *ConfiguredTarget_Value_Action_LeafView) Parse(b []byte, depth, linkTabl
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredTarget_Value_Action_LeafView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredTarget_Value_Action_LeafView, error) {
+	var v ConfiguredTarget_Value_Action_LeafView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetId returns the value of field id.
 func (v ConfiguredTarget_Value_Action_LeafView) GetId() []byte {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -8278,6 +8998,15 @@ func (v *ConfiguredLabelAttrView) Parse(b []byte, depth, linkTableSize int) erro
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredLabelAttrView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredLabelAttrView, error) {
+	var v ConfiguredLabelAttrView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetEntries returns the value of field entries.
@@ -8391,6 +9120,15 @@ func (v *ConfiguredLabelAttr_EntryView) Parse(b []byte, depth, linkTableSize int
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredLabelAttr_EntryView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredLabelAttr_EntryView, error) {
+	var v ConfiguredLabelAttr_EntryView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetKey returns the value of field key.
@@ -8519,6 +9257,15 @@ func (v *ConfiguredExecGroupView) Parse(b []byte, depth, linkTableSize int) erro
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredExecGroupView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredExecGroupView, error) {
+	var v ConfiguredExecGroupView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetToolchainIdentifiers returns the value of field toolchain_identifiers.
 func (v ConfiguredExecGroupView) GetToolchainIdentifiers() []string {
 	return protorecord.GetValidatedFieldElements(v.Raw(), 1, protorecord.StringFromBytes)
@@ -8621,6 +9368,15 @@ func (v *ConfiguredSubruleView) Parse(b []byte, depth, linkTableSize int) error 
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredSubruleView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredSubruleView, error) {
+	var v ConfiguredSubruleView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetIdentifier returns the value of field identifier.
@@ -8726,6 +9482,15 @@ func (v *IndexedConfiguredLabelAttrView) Parse(b []byte, depth, linkTableSize in
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (IndexedConfiguredLabelAttrView) ParseView(b []byte, depth, linkTableSize int) (IndexedConfiguredLabelAttrView, error) {
+	var v IndexedConfiguredLabelAttrView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetAttrIndex returns the value of field attr_index.
 func (v IndexedConfiguredLabelAttrView) GetAttrIndex() uint32 {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -8814,6 +9579,15 @@ func (v *ConfiguredRuleView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredRuleView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredRuleView, error) {
+	var v ConfiguredRuleView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ConfiguredRuleView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -8899,6 +9673,15 @@ func (v *ConfiguredRule_KeyView) Parse(b []byte, depth, linkTableSize int) error
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredRule_KeyView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredRule_KeyView, error) {
+	var v ConfiguredRule_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetIdentifier returns the value of field identifier.
@@ -9001,6 +9784,15 @@ func (v *ConfiguredRule_ValueView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredRule_ValueView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredRule_ValueView, error) {
+	var v ConfiguredRule_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetExecGroups returns the value of field exec_groups.
 func (v ConfiguredRule_ValueView) GetExecGroups() protorecord.Repeated[ConfiguredExecGroupView] {
 	return protorecord.NewRepeatedFromValidatedField[ConfiguredExecGroupView](v.Raw(), 1)
@@ -9097,6 +9889,15 @@ func (v *ConfiguredRuleUsageView) Parse(b []byte, depth, linkTableSize int) erro
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredRuleUsageView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredRuleUsageView, error) {
+	var v ConfiguredRuleUsageView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ConfiguredRuleUsageView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -9190,6 +9991,15 @@ func (v *ConfiguredRuleUsage_KeyView) Parse(b []byte, depth, linkTableSize int) 
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredRuleUsage_KeyView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredRuleUsage_KeyView, error) {
+	var v ConfiguredRuleUsage_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetIdentifier returns the value of field identifier.
@@ -9291,6 +10101,15 @@ func (v *ConfiguredRuleUsage_ValueView) Parse(b []byte, depth, linkTableSize int
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredRuleUsage_ValueView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredRuleUsage_ValueView, error) {
+	var v ConfiguredRuleUsage_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetLabelAttrs returns the value of field label_attrs.
 func (v ConfiguredRuleUsage_ValueView) GetLabelAttrs() protorecord.Repeated[IndexedConfiguredLabelAttrView] {
 	return protorecord.NewRepeatedFromValidatedField[IndexedConfiguredLabelAttrView](v.Raw(), 1)
@@ -9371,6 +10190,15 @@ func (v *ConfiguredAspectView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredAspectView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredAspectView, error) {
+	var v ConfiguredAspectView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -9458,6 +10286,15 @@ func (v *ConfiguredAspect_KeyView) Parse(b []byte, depth, linkTableSize int) err
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredAspect_KeyView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredAspect_KeyView, error) {
+	var v ConfiguredAspect_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetIdentifier returns the value of field identifier.
@@ -9560,6 +10397,15 @@ func (v *ConfiguredAspect_ValueView) Parse(b []byte, depth, linkTableSize int) e
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConfiguredAspect_ValueView) ParseView(b []byte, depth, linkTableSize int) (ConfiguredAspect_ValueView, error) {
+	var v ConfiguredAspect_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetExecGroups returns the value of field exec_groups.
 func (v ConfiguredAspect_ValueView) GetExecGroups() protorecord.Repeated[ConfiguredExecGroupView] {
 	return protorecord.NewRepeatedFromValidatedField[ConfiguredExecGroupView](v.Raw(), 1)
@@ -9656,6 +10502,15 @@ func (v *RuleUsageIncomingEdgeTransitionView) Parse(b []byte, depth, linkTableSi
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RuleUsageIncomingEdgeTransitionView) ParseView(b []byte, depth, linkTableSize int) (RuleUsageIncomingEdgeTransitionView, error) {
+	var v RuleUsageIncomingEdgeTransitionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v RuleUsageIncomingEdgeTransitionView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -9749,6 +10604,15 @@ func (v *RuleUsageIncomingEdgeTransition_KeyView) Parse(b []byte, depth, linkTab
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RuleUsageIncomingEdgeTransition_KeyView) ParseView(b []byte, depth, linkTableSize int) (RuleUsageIncomingEdgeTransition_KeyView, error) {
+	var v RuleUsageIncomingEdgeTransition_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetIdentifier returns the value of field identifier.
@@ -9855,6 +10719,15 @@ func (v *RuleUsageIncomingEdgeTransition_ValueView) Parse(b []byte, depth, linkT
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RuleUsageIncomingEdgeTransition_ValueView) ParseView(b []byte, depth, linkTableSize int) (RuleUsageIncomingEdgeTransition_ValueView, error) {
+	var v RuleUsageIncomingEdgeTransition_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_RuleUsageIncomingEdgeTransition_Value_Result indicates which member of oneof bonanza.model.analysis.RuleUsageIncomingEdgeTransition.Value.result is set.
@@ -9972,6 +10845,15 @@ func (v *TargetIncomingEdgeTransitionView) Parse(b []byte, depth, linkTableSize 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetIncomingEdgeTransitionView) ParseView(b []byte, depth, linkTableSize int) (TargetIncomingEdgeTransitionView, error) {
+	var v TargetIncomingEdgeTransitionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v TargetIncomingEdgeTransitionView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -10057,6 +10939,15 @@ func (v *TargetIncomingEdgeTransition_KeyView) Parse(b []byte, depth, linkTableS
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetIncomingEdgeTransition_KeyView) ParseView(b []byte, depth, linkTableSize int) (TargetIncomingEdgeTransition_KeyView, error) {
+	var v TargetIncomingEdgeTransition_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetLabel returns the value of field label.
@@ -10151,6 +11042,15 @@ func (v *TargetIncomingEdgeTransition_ValueView) Parse(b []byte, depth, linkTabl
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetIncomingEdgeTransition_ValueView) ParseView(b []byte, depth, linkTableSize int) (TargetIncomingEdgeTransition_ValueView, error) {
+	var v TargetIncomingEdgeTransition_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetOutputConfigurationReference returns the value of field output_configuration_reference.
 func (v TargetIncomingEdgeTransition_ValueView) GetOutputConfigurationReference() core.DecodableReferenceView {
 	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -10231,6 +11131,15 @@ func (v *TargetOutputView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetOutputView) ParseView(b []byte, depth, linkTableSize int) (TargetOutputView, error) {
+	var v TargetOutputView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -10332,6 +11241,15 @@ func (v *TargetOutput_KeyView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetOutput_KeyView) ParseView(b []byte, depth, linkTableSize int) (TargetOutput_KeyView, error) {
+	var v TargetOutput_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetLabel returns the value of field label.
 func (v TargetOutput_KeyView) GetLabel() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -10430,6 +11348,15 @@ func (v *TargetOutput_ValueView) Parse(b []byte, depth, linkTableSize int) error
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetOutput_ValueView) ParseView(b []byte, depth, linkTableSize int) (TargetOutput_ValueView, error) {
+	var v TargetOutput_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetDefinition returns the value of field definition.
 func (v TargetOutput_ValueView) GetDefinition() TargetOutputDefinitionView {
 	return TargetOutputDefinitionView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -10512,6 +11439,15 @@ func (v *DirectoryAccessParametersView) Parse(b []byte, depth, linkTableSize int
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DirectoryAccessParametersView) ParseView(b []byte, depth, linkTableSize int) (DirectoryAccessParametersView, error) {
+	var v DirectoryAccessParametersView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DirectoryAccessParametersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -10581,6 +11517,15 @@ func (v *DirectoryAccessParameters_KeyView) Parse(b []byte, depth, linkTableSize
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DirectoryAccessParameters_KeyView) ParseView(b []byte, depth, linkTableSize int) (DirectoryAccessParameters_KeyView, error) {
+	var v DirectoryAccessParameters_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -10656,6 +11601,15 @@ func (v *DirectoryAccessParameters_ValueView) Parse(b []byte, depth, linkTableSi
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DirectoryAccessParameters_ValueView) ParseView(b []byte, depth, linkTableSize int) (DirectoryAccessParameters_ValueView, error) {
+	var v DirectoryAccessParameters_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetDirectoryAccessParameters returns the value of field directory_access_parameters.
@@ -10740,6 +11694,15 @@ func (v *DirectoryCreationParametersView) Parse(b []byte, depth, linkTableSize i
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DirectoryCreationParametersView) ParseView(b []byte, depth, linkTableSize int) (DirectoryCreationParametersView, error) {
+	var v DirectoryCreationParametersView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DirectoryCreationParametersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -10809,6 +11772,15 @@ func (v *DirectoryCreationParameters_KeyView) Parse(b []byte, depth, linkTableSi
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DirectoryCreationParameters_KeyView) ParseView(b []byte, depth, linkTableSize int) (DirectoryCreationParameters_KeyView, error) {
+	var v DirectoryCreationParameters_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -10884,6 +11856,15 @@ func (v *DirectoryCreationParameters_ValueView) Parse(b []byte, depth, linkTable
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DirectoryCreationParameters_ValueView) ParseView(b []byte, depth, linkTableSize int) (DirectoryCreationParameters_ValueView, error) {
+	var v DirectoryCreationParameters_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetDirectoryCreationParameters returns the value of field directory_creation_parameters.
@@ -10968,6 +11949,15 @@ func (v *EmptyDefaultInfoView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (EmptyDefaultInfoView) ParseView(b []byte, depth, linkTableSize int) (EmptyDefaultInfoView, error) {
+	var v EmptyDefaultInfoView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v EmptyDefaultInfoView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -11037,6 +12027,15 @@ func (v *EmptyDefaultInfo_KeyView) Parse(b []byte, depth, linkTableSize int) err
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (EmptyDefaultInfo_KeyView) ParseView(b []byte, depth, linkTableSize int) (EmptyDefaultInfo_KeyView, error) {
+	var v EmptyDefaultInfo_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -11112,6 +12111,15 @@ func (v *EmptyDefaultInfo_ValueView) Parse(b []byte, depth, linkTableSize int) e
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (EmptyDefaultInfo_ValueView) ParseView(b []byte, depth, linkTableSize int) (EmptyDefaultInfo_ValueView, error) {
+	var v EmptyDefaultInfo_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetDefaultInfo returns the value of field default_info.
@@ -11194,6 +12202,15 @@ func (v *ExecTransitionView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ExecTransitionView) ParseView(b []byte, depth, linkTableSize int) (ExecTransitionView, error) {
+	var v ExecTransitionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -11281,6 +12298,15 @@ func (v *ExecTransition_KeyView) Parse(b []byte, depth, linkTableSize int) error
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ExecTransition_KeyView) ParseView(b []byte, depth, linkTableSize int) (ExecTransition_KeyView, error) {
+	var v ExecTransition_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetPlatformLabel returns the value of field platform_label.
@@ -11375,6 +12401,15 @@ func (v *ExecTransition_ValueView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ExecTransition_ValueView) ParseView(b []byte, depth, linkTableSize int) (ExecTransition_ValueView, error) {
+	var v ExecTransition_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetOutputConfigurationReference returns the value of field output_configuration_reference.
 func (v ExecTransition_ValueView) GetOutputConfigurationReference() core.DecodableReferenceView {
 	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
@@ -11457,6 +12492,15 @@ func (v *FileAccessParametersView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FileAccessParametersView) ParseView(b []byte, depth, linkTableSize int) (FileAccessParametersView, error) {
+	var v FileAccessParametersView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v FileAccessParametersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -11526,6 +12570,15 @@ func (v *FileAccessParameters_KeyView) Parse(b []byte, depth, linkTableSize int)
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FileAccessParameters_KeyView) ParseView(b []byte, depth, linkTableSize int) (FileAccessParameters_KeyView, error) {
+	var v FileAccessParameters_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -11601,6 +12654,15 @@ func (v *FileAccessParameters_ValueView) Parse(b []byte, depth, linkTableSize in
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FileAccessParameters_ValueView) ParseView(b []byte, depth, linkTableSize int) (FileAccessParameters_ValueView, error) {
+	var v FileAccessParameters_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetFileAccessParameters returns the value of field file_access_parameters.
@@ -11685,6 +12747,15 @@ func (v *FileCreationParametersView) Parse(b []byte, depth, linkTableSize int) e
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FileCreationParametersView) ParseView(b []byte, depth, linkTableSize int) (FileCreationParametersView, error) {
+	var v FileCreationParametersView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v FileCreationParametersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -11754,6 +12825,15 @@ func (v *FileCreationParameters_KeyView) Parse(b []byte, depth, linkTableSize in
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FileCreationParameters_KeyView) ParseView(b []byte, depth, linkTableSize int) (FileCreationParameters_KeyView, error) {
+	var v FileCreationParameters_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -11829,6 +12909,15 @@ func (v *FileCreationParameters_ValueView) Parse(b []byte, depth, linkTableSize 
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FileCreationParameters_ValueView) ParseView(b []byte, depth, linkTableSize int) (FileCreationParameters_ValueView, error) {
+	var v FileCreationParameters_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetFileCreationParameters returns the value of field file_creation_parameters.
@@ -11911,6 +13000,15 @@ func (v *FilePropertiesView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FilePropertiesView) ParseView(b []byte, depth, linkTableSize int) (FilePropertiesView, error) {
+	var v FilePropertiesView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -12008,6 +13106,15 @@ func (v *FileProperties_KeyView) Parse(b []byte, depth, linkTableSize int) error
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FileProperties_KeyView) ParseView(b []byte, depth, linkTableSize int) (FileProperties_KeyView, error) {
+	var v FileProperties_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetCanonicalRepo returns the value of field canonical_repo.
 func (v FileProperties_KeyView) GetCanonicalRepo() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -12095,6 +13202,15 @@ func (v *FileProperties_ValueView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FileProperties_ValueView) ParseView(b []byte, depth, linkTableSize int) (FileProperties_ValueView, error) {
+	var v FileProperties_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetExists returns the value of field exists.
 func (v FileProperties_ValueView) GetExists() filesystem.FilePropertiesView {
 	return filesystem.FilePropertiesView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -12175,6 +13291,15 @@ func (v *FileRootView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FileRootView) ParseView(b []byte, depth, linkTableSize int) (FileRootView, error) {
+	var v FileRootView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -12261,6 +13386,15 @@ func (v *FileRoot_KeyView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FileRoot_KeyView) ParseView(b []byte, depth, linkTableSize int) (FileRoot_KeyView, error) {
+	var v FileRoot_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetFile returns the value of field file.
@@ -12355,6 +13489,15 @@ func (v *FileRoot_ValueView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FileRoot_ValueView) ParseView(b []byte, depth, linkTableSize int) (FileRoot_ValueView, error) {
+	var v FileRoot_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetRootDirectory returns the value of field root_directory.
 func (v FileRoot_ValueView) GetRootDirectory() protorecord.Repeated[filesystem.DirectoryEntryView] {
 	return protorecord.NewRepeatedFromValidatedField[filesystem.DirectoryEntryView](v.Raw(), 1)
@@ -12435,6 +13578,15 @@ func (v *FilesInPackageView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FilesInPackageView) ParseView(b []byte, depth, linkTableSize int) (FilesInPackageView, error) {
+	var v FilesInPackageView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -12520,6 +13672,15 @@ func (v *FilesInPackage_KeyView) Parse(b []byte, depth, linkTableSize int) error
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FilesInPackage_KeyView) ParseView(b []byte, depth, linkTableSize int) (FilesInPackage_KeyView, error) {
+	var v FilesInPackage_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetPackage returns the value of field package.
 func (v FilesInPackage_KeyView) GetPackage() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -12599,6 +13760,15 @@ func (v *FilesInPackage_ValueView) Parse(b []byte, depth, linkTableSize int) err
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FilesInPackage_ValueView) ParseView(b []byte, depth, linkTableSize int) (FilesInPackage_ValueView, error) {
+	var v FilesInPackage_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetDirectory returns the value of field directory.
@@ -12681,6 +13851,15 @@ func (v *FilesRootView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FilesRootView) ParseView(b []byte, depth, linkTableSize int) (FilesRootView, error) {
+	var v FilesRootView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -12767,6 +13946,15 @@ func (v *FilesRoot_KeyView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FilesRoot_KeyView) ParseView(b []byte, depth, linkTableSize int) (FilesRoot_KeyView, error) {
+	var v FilesRoot_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetListReference returns the value of field list_reference.
@@ -12861,6 +14049,15 @@ func (v *FilesRoot_ValueView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FilesRoot_ValueView) ParseView(b []byte, depth, linkTableSize int) (FilesRoot_ValueView, error) {
+	var v FilesRoot_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetRootDirectory returns the value of field root_directory.
 func (v FilesRoot_ValueView) GetRootDirectory() protorecord.Repeated[filesystem.DirectoryEntryView] {
 	return protorecord.NewRepeatedFromValidatedField[filesystem.DirectoryEntryView](v.Raw(), 1)
@@ -12941,6 +14138,15 @@ func (v *GlobView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (GlobView) ParseView(b []byte, depth, linkTableSize int) (GlobView, error) {
+	var v GlobView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -13049,6 +14255,15 @@ func (v *Glob_KeyView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Glob_KeyView) ParseView(b []byte, depth, linkTableSize int) (Glob_KeyView, error) {
+	var v Glob_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetPackage returns the value of field package.
 func (v Glob_KeyView) GetPackage() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -13147,6 +14362,15 @@ func (v *Glob_ValueView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Glob_ValueView) ParseView(b []byte, depth, linkTableSize int) (Glob_ValueView, error) {
+	var v Glob_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetMatchedPaths returns the value of field matched_paths.
 func (v Glob_ValueView) GetMatchedPaths() []string {
 	return protorecord.GetValidatedFieldElements(v.Raw(), 1, protorecord.StringFromBytes)
@@ -13238,6 +14462,15 @@ func (v *HttpFetchOptionsView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (HttpFetchOptionsView) ParseView(b []byte, depth, linkTableSize int) (HttpFetchOptionsView, error) {
+	var v HttpFetchOptionsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetTarget returns the value of field target.
 func (v HttpFetchOptionsView) GetTarget() fetch.TargetView {
 	return fetch.TargetView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -13326,6 +14559,15 @@ func (v *HttpArchiveContentsView) Parse(b []byte, depth, linkTableSize int) erro
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (HttpArchiveContentsView) ParseView(b []byte, depth, linkTableSize int) (HttpArchiveContentsView, error) {
+	var v HttpArchiveContentsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v HttpArchiveContentsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -13410,6 +14652,15 @@ func (v *HttpArchiveContents_KeyView) Parse(b []byte, depth, linkTableSize int) 
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (HttpArchiveContents_KeyView) ParseView(b []byte, depth, linkTableSize int) (HttpArchiveContents_KeyView, error) {
+	var v HttpArchiveContents_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetFetchOptions returns the value of field fetch_options.
@@ -13504,6 +14755,15 @@ func (v *HttpArchiveContents_ProgressView) Parse(b []byte, depth, linkTableSize 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (HttpArchiveContents_ProgressView) ParseView(b []byte, depth, linkTableSize int) (HttpArchiveContents_ProgressView, error) {
+	var v HttpArchiveContents_ProgressView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetExtracted returns the value of field extracted.
 func (v HttpArchiveContents_ProgressView) GetExtracted() evaluation.ProgressCounterView {
 	return evaluation.ProgressCounterView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -13588,6 +14848,15 @@ func (v *HttpArchiveContents_ValueView) Parse(b []byte, depth, linkTableSize int
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (HttpArchiveContents_ValueView) ParseView(b []byte, depth, linkTableSize int) (HttpArchiveContents_ValueView, error) {
+	var v HttpArchiveContents_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetExists returns the value of field exists.
@@ -13688,6 +14957,15 @@ func (v *HttpArchiveContents_Value_ExistsView) Parse(b []byte, depth, linkTableS
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (HttpArchiveContents_Value_ExistsView) ParseView(b []byte, depth, linkTableSize int) (HttpArchiveContents_Value_ExistsView, error) {
+	var v HttpArchiveContents_Value_ExistsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetContents returns the value of field contents.
 func (v HttpArchiveContents_Value_ExistsView) GetContents() filesystem.DirectoryReferenceView {
 	return filesystem.DirectoryReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -13776,6 +15054,15 @@ func (v *HttpFileContentsView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (HttpFileContentsView) ParseView(b []byte, depth, linkTableSize int) (HttpFileContentsView, error) {
+	var v HttpFileContentsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v HttpFileContentsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -13849,6 +15136,15 @@ func (v *HttpFileContents_KeyView) Parse(b []byte, depth, linkTableSize int) err
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (HttpFileContents_KeyView) ParseView(b []byte, depth, linkTableSize int) (HttpFileContents_KeyView, error) {
+	var v HttpFileContents_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetFetchOptions returns the value of field fetch_options.
@@ -13937,6 +15233,15 @@ func (v *HttpFileContents_ProgressView) Parse(b []byte, depth, linkTableSize int
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (HttpFileContents_ProgressView) ParseView(b []byte, depth, linkTableSize int) (HttpFileContents_ProgressView, error) {
+	var v HttpFileContents_ProgressView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetDownloaded returns the value of field downloaded.
 func (v HttpFileContents_ProgressView) GetDownloaded() evaluation.ProgressCounterView {
 	return evaluation.ProgressCounterView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -14023,6 +15328,15 @@ func (v *HttpFileContents_ValueView) Parse(b []byte, depth, linkTableSize int) e
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (HttpFileContents_ValueView) ParseView(b []byte, depth, linkTableSize int) (HttpFileContents_ValueView, error) {
+	var v HttpFileContents_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetExists returns the value of field exists.
 func (v HttpFileContents_ValueView) GetExists() fetch.Result_SuccessView {
 	return fetch.Result_SuccessView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -14103,6 +15417,15 @@ func (v *MacroExpansionContextView) Parse(b []byte, depth, linkTableSize int) er
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (MacroExpansionContextView) ParseView(b []byte, depth, linkTableSize int) (MacroExpansionContextView, error) {
+	var v MacroExpansionContextView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -14197,6 +15520,15 @@ func (v *MacroExpansionContext_KeyView) Parse(b []byte, depth, linkTableSize int
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (MacroExpansionContext_KeyView) ParseView(b []byte, depth, linkTableSize int) (MacroExpansionContext_KeyView, error) {
+	var v MacroExpansionContext_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetPackage returns the value of field package.
 func (v MacroExpansionContext_KeyView) GetPackage() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -14283,6 +15615,15 @@ func (v *MacroExpansionContext_ValueView) Parse(b []byte, depth, linkTableSize i
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (MacroExpansionContext_ValueView) ParseView(b []byte, depth, linkTableSize int) (MacroExpansionContext_ValueView, error) {
+	var v MacroExpansionContext_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetDefinition returns the value of field definition.
 func (v MacroExpansionContext_ValueView) GetDefinition() starlark.MacroExpansionContext_DefinitionView {
 	return starlark.MacroExpansionContext_DefinitionView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -14363,6 +15704,15 @@ func (v *ModuleDotBazelContentsView) Parse(b []byte, depth, linkTableSize int) e
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleDotBazelContentsView) ParseView(b []byte, depth, linkTableSize int) (ModuleDotBazelContentsView, error) {
+	var v ModuleDotBazelContentsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -14448,6 +15798,15 @@ func (v *ModuleDotBazelContents_KeyView) Parse(b []byte, depth, linkTableSize in
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleDotBazelContents_KeyView) ParseView(b []byte, depth, linkTableSize int) (ModuleDotBazelContents_KeyView, error) {
+	var v ModuleDotBazelContents_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetModuleInstance returns the value of field module_instance.
 func (v ModuleDotBazelContents_KeyView) GetModuleInstance() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -14527,6 +15886,15 @@ func (v *ModuleDotBazelContents_ValueView) Parse(b []byte, depth, linkTableSize 
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleDotBazelContents_ValueView) ParseView(b []byte, depth, linkTableSize int) (ModuleDotBazelContents_ValueView, error) {
+	var v ModuleDotBazelContents_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetContents returns the value of field contents.
@@ -14611,6 +15979,15 @@ func (v *ModuleRegistryUrlsView) Parse(b []byte, depth, linkTableSize int) error
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleRegistryUrlsView) ParseView(b []byte, depth, linkTableSize int) (ModuleRegistryUrlsView, error) {
+	var v ModuleRegistryUrlsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ModuleRegistryUrlsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -14680,6 +16057,15 @@ func (v *ModuleRegistryUrls_KeyView) Parse(b []byte, depth, linkTableSize int) e
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleRegistryUrls_KeyView) ParseView(b []byte, depth, linkTableSize int) (ModuleRegistryUrls_KeyView, error) {
+	var v ModuleRegistryUrls_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -14762,6 +16148,15 @@ func (v *ModuleRegistryUrls_ValueView) Parse(b []byte, depth, linkTableSize int)
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleRegistryUrls_ValueView) ParseView(b []byte, depth, linkTableSize int) (ModuleRegistryUrls_ValueView, error) {
+	var v ModuleRegistryUrls_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetRegistryUrls returns the value of field registry_urls.
 func (v ModuleRegistryUrls_ValueView) GetRegistryUrls() []string {
 	return protorecord.GetValidatedFieldElements(v.Raw(), 1, protorecord.StringFromBytes)
@@ -14836,6 +16231,15 @@ func (v *ModuleRepoMappingView) Parse(b []byte, depth, linkTableSize int) error 
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleRepoMappingView) ParseView(b []byte, depth, linkTableSize int) (ModuleRepoMappingView, error) {
+	var v ModuleRepoMappingView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -14921,6 +16325,15 @@ func (v *ModuleRepoMapping_KeyView) Parse(b []byte, depth, linkTableSize int) er
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleRepoMapping_KeyView) ParseView(b []byte, depth, linkTableSize int) (ModuleRepoMapping_KeyView, error) {
+	var v ModuleRepoMapping_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetModuleInstance returns the value of field module_instance.
 func (v ModuleRepoMapping_KeyView) GetModuleInstance() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -15000,6 +16413,15 @@ func (v *ModuleRepoMapping_ValueView) Parse(b []byte, depth, linkTableSize int) 
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleRepoMapping_ValueView) ParseView(b []byte, depth, linkTableSize int) (ModuleRepoMapping_ValueView, error) {
+	var v ModuleRepoMapping_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetMappings returns the value of field mappings.
@@ -15082,6 +16504,15 @@ func (v *ModuleExtensionRepoView) Parse(b []byte, depth, linkTableSize int) erro
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtensionRepoView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtensionRepoView, error) {
+	var v ModuleExtensionRepoView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -15167,6 +16598,15 @@ func (v *ModuleExtensionRepo_KeyView) Parse(b []byte, depth, linkTableSize int) 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtensionRepo_KeyView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtensionRepo_KeyView, error) {
+	var v ModuleExtensionRepo_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetCanonicalRepo returns the value of field canonical_repo.
 func (v ModuleExtensionRepo_KeyView) GetCanonicalRepo() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -15246,6 +16686,15 @@ func (v *ModuleExtensionRepo_ValueView) Parse(b []byte, depth, linkTableSize int
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtensionRepo_ValueView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtensionRepo_ValueView, error) {
+	var v ModuleExtensionRepo_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetDefinition returns the value of field definition.
@@ -15328,6 +16777,15 @@ func (v *ModuleExtensionRepoMappingView) Parse(b []byte, depth, linkTableSize in
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtensionRepoMappingView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtensionRepoMappingView, error) {
+	var v ModuleExtensionRepoMappingView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -15413,6 +16871,15 @@ func (v *ModuleExtensionRepoMapping_KeyView) Parse(b []byte, depth, linkTableSiz
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtensionRepoMapping_KeyView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtensionRepoMapping_KeyView, error) {
+	var v ModuleExtensionRepoMapping_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetModuleExtension returns the value of field module_extension.
 func (v ModuleExtensionRepoMapping_KeyView) GetModuleExtension() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -15492,6 +16959,15 @@ func (v *ModuleExtensionRepoMapping_ValueView) Parse(b []byte, depth, linkTableS
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtensionRepoMapping_ValueView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtensionRepoMapping_ValueView, error) {
+	var v ModuleExtensionRepoMapping_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetMappings returns the value of field mappings.
@@ -15585,6 +17061,15 @@ func (v *ModuleExtensionRepoMapping_Value_MappingView) Parse(b []byte, depth, li
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtensionRepoMapping_Value_MappingView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtensionRepoMapping_Value_MappingView, error) {
+	var v ModuleExtensionRepoMapping_Value_MappingView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_ModuleExtensionRepoMapping_Value_Mapping_Level indicates which member of oneof bonanza.model.analysis.ModuleExtensionRepoMapping.Value.Mapping.level is set.
@@ -15718,6 +17203,15 @@ func (v *ModuleExtensionRepoMapping_Value_Mapping_ParentView) Parse(b []byte, de
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtensionRepoMapping_Value_Mapping_ParentView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtensionRepoMapping_Value_Mapping_ParentView, error) {
+	var v ModuleExtensionRepoMapping_Value_Mapping_ParentView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetReference returns the value of field reference.
 func (v ModuleExtensionRepoMapping_Value_Mapping_ParentView) GetReference() core.DecodableReferenceView {
 	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -15806,6 +17300,15 @@ func (v *ModuleExtensionRepoOverridesView) Parse(b []byte, depth, linkTableSize 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtensionRepoOverridesView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtensionRepoOverridesView, error) {
+	var v ModuleExtensionRepoOverridesView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ModuleExtensionRepoOverridesView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -15889,6 +17392,15 @@ func (v *ModuleExtensionRepoOverrides_KeyView) Parse(b []byte, depth, linkTableS
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtensionRepoOverrides_KeyView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtensionRepoOverrides_KeyView, error) {
+	var v ModuleExtensionRepoOverrides_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetModuleExtension returns the value of field module_extension.
 func (v ModuleExtensionRepoOverrides_KeyView) GetModuleExtension() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -15968,6 +17480,15 @@ func (v *ModuleExtensionRepoOverrides_ValueView) Parse(b []byte, depth, linkTabl
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtensionRepoOverrides_ValueView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtensionRepoOverrides_ValueView, error) {
+	var v ModuleExtensionRepoOverrides_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetOverrides returns the value of field overrides.
@@ -16087,6 +17608,15 @@ func (v *ModuleExtensionRepoOverrides_Value_OverrideView) Parse(b []byte, depth,
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtensionRepoOverrides_Value_OverrideView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtensionRepoOverrides_Value_OverrideView, error) {
+	var v ModuleExtensionRepoOverrides_Value_OverrideView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetFromApparentRepo returns the value of field from_apparent_repo.
 func (v ModuleExtensionRepoOverrides_Value_OverrideView) GetFromApparentRepo() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -16176,6 +17706,15 @@ func (v *ModuleExtensionReposView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtensionReposView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtensionReposView, error) {
+	var v ModuleExtensionReposView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ModuleExtensionReposView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -16259,6 +17798,15 @@ func (v *ModuleExtensionRepos_KeyView) Parse(b []byte, depth, linkTableSize int)
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtensionRepos_KeyView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtensionRepos_KeyView, error) {
+	var v ModuleExtensionRepos_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetModuleExtension returns the value of field module_extension.
 func (v ModuleExtensionRepos_KeyView) GetModuleExtension() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -16338,6 +17886,15 @@ func (v *ModuleExtensionRepos_ValueView) Parse(b []byte, depth, linkTableSize in
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtensionRepos_ValueView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtensionRepos_ValueView, error) {
+	var v ModuleExtensionRepos_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetRepos returns the value of field repos.
@@ -16431,6 +17988,15 @@ func (v *ModuleExtensionRepos_Value_RepoView) Parse(b []byte, depth, linkTableSi
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtensionRepos_Value_RepoView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtensionRepos_Value_RepoView, error) {
+	var v ModuleExtensionRepos_Value_RepoView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_ModuleExtensionRepos_Value_Repo_Level indicates which member of oneof bonanza.model.analysis.ModuleExtensionRepos.Value.Repo.level is set.
@@ -16564,6 +18130,15 @@ func (v *ModuleExtensionRepos_Value_Repo_ParentView) Parse(b []byte, depth, link
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtensionRepos_Value_Repo_ParentView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtensionRepos_Value_Repo_ParentView, error) {
+	var v ModuleExtensionRepos_Value_Repo_ParentView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetReference returns the value of field reference.
 func (v ModuleExtensionRepos_Value_Repo_ParentView) GetReference() core.DecodableReferenceView {
 	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -16666,6 +18241,15 @@ func (v *BuildListModuleView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BuildListModuleView) ParseView(b []byte, depth, linkTableSize int) (BuildListModuleView, error) {
+	var v BuildListModuleView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetName returns the value of field name.
@@ -16780,6 +18364,15 @@ func (v *BuildListModule_DefinitionView) Parse(b []byte, depth, linkTableSize in
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BuildListModule_DefinitionView) ParseView(b []byte, depth, linkTableSize int) (BuildListModule_DefinitionView, error) {
+	var v BuildListModule_DefinitionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetVersion returns the value of field version.
 func (v BuildListModule_DefinitionView) GetVersion() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -16863,6 +18456,15 @@ func (v *ModuleFinalBuildListView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleFinalBuildListView) ParseView(b []byte, depth, linkTableSize int) (ModuleFinalBuildListView, error) {
+	var v ModuleFinalBuildListView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ModuleFinalBuildListView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -16932,6 +18534,15 @@ func (v *ModuleFinalBuildList_KeyView) Parse(b []byte, depth, linkTableSize int)
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleFinalBuildList_KeyView) ParseView(b []byte, depth, linkTableSize int) (ModuleFinalBuildList_KeyView, error) {
+	var v ModuleFinalBuildList_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -17007,6 +18618,15 @@ func (v *ModuleFinalBuildList_ValueView) Parse(b []byte, depth, linkTableSize in
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleFinalBuildList_ValueView) ParseView(b []byte, depth, linkTableSize int) (ModuleFinalBuildList_ValueView, error) {
+	var v ModuleFinalBuildList_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetBuildList returns the value of field build_list.
@@ -17089,6 +18709,15 @@ func (v *FinalBuildListModuleDefinitionView) Parse(b []byte, depth, linkTableSiz
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FinalBuildListModuleDefinitionView) ParseView(b []byte, depth, linkTableSize int) (FinalBuildListModuleDefinitionView, error) {
+	var v FinalBuildListModuleDefinitionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -17174,6 +18803,15 @@ func (v *FinalBuildListModuleDefinition_KeyView) Parse(b []byte, depth, linkTabl
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FinalBuildListModuleDefinition_KeyView) ParseView(b []byte, depth, linkTableSize int) (FinalBuildListModuleDefinition_KeyView, error) {
+	var v FinalBuildListModuleDefinition_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetModuleName returns the value of field module_name.
 func (v FinalBuildListModuleDefinition_KeyView) GetModuleName() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -17253,6 +18891,15 @@ func (v *FinalBuildListModuleDefinition_ValueView) Parse(b []byte, depth, linkTa
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FinalBuildListModuleDefinition_ValueView) ParseView(b []byte, depth, linkTableSize int) (FinalBuildListModuleDefinition_ValueView, error) {
+	var v FinalBuildListModuleDefinition_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetDefinition returns the value of field definition.
@@ -17337,6 +18984,15 @@ func (v *ModuleRoughBuildListView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleRoughBuildListView) ParseView(b []byte, depth, linkTableSize int) (ModuleRoughBuildListView, error) {
+	var v ModuleRoughBuildListView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ModuleRoughBuildListView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -17406,6 +19062,15 @@ func (v *ModuleRoughBuildList_KeyView) Parse(b []byte, depth, linkTableSize int)
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleRoughBuildList_KeyView) ParseView(b []byte, depth, linkTableSize int) (ModuleRoughBuildList_KeyView, error) {
+	var v ModuleRoughBuildList_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -17481,6 +19146,15 @@ func (v *ModuleRoughBuildList_ValueView) Parse(b []byte, depth, linkTableSize in
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleRoughBuildList_ValueView) ParseView(b []byte, depth, linkTableSize int) (ModuleRoughBuildList_ValueView, error) {
+	var v ModuleRoughBuildList_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetBuildList returns the value of field build_list.
@@ -17586,6 +19260,15 @@ func (v *OverridesListModuleView) Parse(b []byte, depth, linkTableSize int) erro
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (OverridesListModuleView) ParseView(b []byte, depth, linkTableSize int) (OverridesListModuleView, error) {
+	var v OverridesListModuleView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetName returns the value of field name.
 func (v OverridesListModuleView) GetName() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -17666,6 +19349,15 @@ func (v *ModuleWithLocalOverrideRootDirectoryView) Parse(b []byte, depth, linkTa
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleWithLocalOverrideRootDirectoryView) ParseView(b []byte, depth, linkTableSize int) (ModuleWithLocalOverrideRootDirectoryView, error) {
+	var v ModuleWithLocalOverrideRootDirectoryView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -17751,6 +19443,15 @@ func (v *ModuleWithLocalOverrideRootDirectory_KeyView) Parse(b []byte, depth, li
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleWithLocalOverrideRootDirectory_KeyView) ParseView(b []byte, depth, linkTableSize int) (ModuleWithLocalOverrideRootDirectory_KeyView, error) {
+	var v ModuleWithLocalOverrideRootDirectory_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetModuleName returns the value of field module_name.
 func (v ModuleWithLocalOverrideRootDirectory_KeyView) GetModuleName() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -17830,6 +19531,15 @@ func (v *ModuleWithLocalOverrideRootDirectory_ValueView) Parse(b []byte, depth, 
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleWithLocalOverrideRootDirectory_ValueView) ParseView(b []byte, depth, linkTableSize int) (ModuleWithLocalOverrideRootDirectory_ValueView, error) {
+	var v ModuleWithLocalOverrideRootDirectory_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetRootDirectoryReference returns the value of field root_directory_reference.
@@ -17914,6 +19624,15 @@ func (v *ModulesWithLocalOverridesView) Parse(b []byte, depth, linkTableSize int
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModulesWithLocalOverridesView) ParseView(b []byte, depth, linkTableSize int) (ModulesWithLocalOverridesView, error) {
+	var v ModulesWithLocalOverridesView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ModulesWithLocalOverridesView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -17983,6 +19702,15 @@ func (v *ModulesWithLocalOverrides_KeyView) Parse(b []byte, depth, linkTableSize
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModulesWithLocalOverrides_KeyView) ParseView(b []byte, depth, linkTableSize int) (ModulesWithLocalOverrides_KeyView, error) {
+	var v ModulesWithLocalOverrides_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -18065,6 +19793,15 @@ func (v *ModulesWithLocalOverrides_ValueView) Parse(b []byte, depth, linkTableSi
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModulesWithLocalOverrides_ValueView) ParseView(b []byte, depth, linkTableSize int) (ModulesWithLocalOverrides_ValueView, error) {
+	var v ModulesWithLocalOverrides_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetModuleNames returns the value of field module_names.
 func (v ModulesWithLocalOverrides_ValueView) GetModuleNames() []string {
 	return protorecord.GetValidatedFieldElements(v.Raw(), 1, protorecord.StringFromBytes)
@@ -18141,6 +19878,15 @@ func (v *ModulesWithMultipleVersionsView) Parse(b []byte, depth, linkTableSize i
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModulesWithMultipleVersionsView) ParseView(b []byte, depth, linkTableSize int) (ModulesWithMultipleVersionsView, error) {
+	var v ModulesWithMultipleVersionsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ModulesWithMultipleVersionsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -18210,6 +19956,15 @@ func (v *ModulesWithMultipleVersions_KeyView) Parse(b []byte, depth, linkTableSi
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModulesWithMultipleVersions_KeyView) ParseView(b []byte, depth, linkTableSize int) (ModulesWithMultipleVersions_KeyView, error) {
+	var v ModulesWithMultipleVersions_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -18285,6 +20040,15 @@ func (v *ModulesWithMultipleVersions_ValueView) Parse(b []byte, depth, linkTable
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModulesWithMultipleVersions_ValueView) ParseView(b []byte, depth, linkTableSize int) (ModulesWithMultipleVersions_ValueView, error) {
+	var v ModulesWithMultipleVersions_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetOverridesList returns the value of field overrides_list.
@@ -18369,6 +20133,15 @@ func (v *ModulesWithOverridesView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModulesWithOverridesView) ParseView(b []byte, depth, linkTableSize int) (ModulesWithOverridesView, error) {
+	var v ModulesWithOverridesView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ModulesWithOverridesView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -18438,6 +20211,15 @@ func (v *ModulesWithOverrides_KeyView) Parse(b []byte, depth, linkTableSize int)
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModulesWithOverrides_KeyView) ParseView(b []byte, depth, linkTableSize int) (ModulesWithOverrides_KeyView, error) {
+	var v ModulesWithOverrides_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -18513,6 +20295,15 @@ func (v *ModulesWithOverrides_ValueView) Parse(b []byte, depth, linkTableSize in
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModulesWithOverrides_ValueView) ParseView(b []byte, depth, linkTableSize int) (ModulesWithOverrides_ValueView, error) {
+	var v ModulesWithOverrides_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetOverridesList returns the value of field overrides_list.
@@ -18611,6 +20402,15 @@ func (v *ModuleOverrideView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleOverrideView) ParseView(b []byte, depth, linkTableSize int) (ModuleOverrideView, error) {
+	var v ModuleOverrideView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetName returns the value of field name.
@@ -18754,6 +20554,15 @@ func (v *ModuleOverride_SingleVersionView) Parse(b []byte, depth, linkTableSize 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleOverride_SingleVersionView) ParseView(b []byte, depth, linkTableSize int) (ModuleOverride_SingleVersionView, error) {
+	var v ModuleOverride_SingleVersionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetVersion returns the value of field version.
 func (v ModuleOverride_SingleVersionView) GetVersion() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -18874,6 +20683,15 @@ func (v *ModuleOverride_MultipleVersionsView) Parse(b []byte, depth, linkTableSi
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleOverride_MultipleVersionsView) ParseView(b []byte, depth, linkTableSize int) (ModuleOverride_MultipleVersionsView, error) {
+	var v ModuleOverride_MultipleVersionsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetVersions returns the value of field versions.
 func (v ModuleOverride_MultipleVersionsView) GetVersions() []string {
 	return protorecord.GetValidatedFieldElements(v.Raw(), 1, protorecord.StringFromBytes)
@@ -18969,6 +20787,15 @@ func (v *ModuleOverride_DefinitionView) Parse(b []byte, depth, linkTableSize int
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleOverride_DefinitionView) ParseView(b []byte, depth, linkTableSize int) (ModuleOverride_DefinitionView, error) {
+	var v ModuleOverride_DefinitionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_ModuleOverride_Definition_Kind indicates which member of oneof bonanza.model.analysis.ModuleOverride.Definition.kind is set.
@@ -19096,6 +20923,15 @@ func (v *ModulesWithRemoteOverridesView) Parse(b []byte, depth, linkTableSize in
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModulesWithRemoteOverridesView) ParseView(b []byte, depth, linkTableSize int) (ModulesWithRemoteOverridesView, error) {
+	var v ModulesWithRemoteOverridesView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ModulesWithRemoteOverridesView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -19165,6 +21001,15 @@ func (v *ModulesWithRemoteOverrides_KeyView) Parse(b []byte, depth, linkTableSiz
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModulesWithRemoteOverrides_KeyView) ParseView(b []byte, depth, linkTableSize int) (ModulesWithRemoteOverrides_KeyView, error) {
+	var v ModulesWithRemoteOverrides_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -19240,6 +21085,15 @@ func (v *ModulesWithRemoteOverrides_ValueView) Parse(b []byte, depth, linkTableS
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModulesWithRemoteOverrides_ValueView) ParseView(b []byte, depth, linkTableSize int) (ModulesWithRemoteOverrides_ValueView, error) {
+	var v ModulesWithRemoteOverrides_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetModuleOverrides returns the value of field module_overrides.
@@ -19322,6 +21176,15 @@ func (v *ModuleOverrideDefinitionView) Parse(b []byte, depth, linkTableSize int)
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleOverrideDefinitionView) ParseView(b []byte, depth, linkTableSize int) (ModuleOverrideDefinitionView, error) {
+	var v ModuleOverrideDefinitionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -19407,6 +21270,15 @@ func (v *ModuleOverrideDefinition_KeyView) Parse(b []byte, depth, linkTableSize 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleOverrideDefinition_KeyView) ParseView(b []byte, depth, linkTableSize int) (ModuleOverrideDefinition_KeyView, error) {
+	var v ModuleOverrideDefinition_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetModuleName returns the value of field module_name.
 func (v ModuleOverrideDefinition_KeyView) GetModuleName() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -19486,6 +21358,15 @@ func (v *ModuleOverrideDefinition_ValueView) Parse(b []byte, depth, linkTableSiz
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleOverrideDefinition_ValueView) ParseView(b []byte, depth, linkTableSize int) (ModuleOverrideDefinition_ValueView, error) {
+	var v ModuleOverrideDefinition_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetDefinition returns the value of field definition.
@@ -19568,6 +21449,15 @@ func (v *PackageView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (PackageView) ParseView(b []byte, depth, linkTableSize int) (PackageView, error) {
+	var v PackageView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -19662,6 +21552,15 @@ func (v *Package_KeyView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Package_KeyView) ParseView(b []byte, depth, linkTableSize int) (Package_KeyView, error) {
+	var v Package_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetLabel returns the value of field label.
 func (v Package_KeyView) GetLabel() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -19750,6 +21649,15 @@ func (v *Package_ValueView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Package_ValueView) ParseView(b []byte, depth, linkTableSize int) (Package_ValueView, error) {
+	var v Package_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetTargets returns the value of field targets.
@@ -19850,6 +21758,15 @@ func (v *Package_Value_TargetView) Parse(b []byte, depth, linkTableSize int) err
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Package_Value_TargetView) ParseView(b []byte, depth, linkTableSize int) (Package_Value_TargetView, error) {
+	var v Package_Value_TargetView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_Package_Value_Target_Level indicates which member of oneof bonanza.model.analysis.Package.Value.Target.level is set.
@@ -19995,6 +21912,15 @@ func (v *Package_Value_Target_ParentView) Parse(b []byte, depth, linkTableSize i
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Package_Value_Target_ParentView) ParseView(b []byte, depth, linkTableSize int) (Package_Value_Target_ParentView, error) {
+	var v Package_Value_Target_ParentView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetReference returns the value of field reference.
 func (v Package_Value_Target_ParentView) GetReference() core.DecodableReferenceView {
 	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -20087,6 +22013,15 @@ func (v *PackageGroupContainsView) Parse(b []byte, depth, linkTableSize int) err
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (PackageGroupContainsView) ParseView(b []byte, depth, linkTableSize int) (PackageGroupContainsView, error) {
+	var v PackageGroupContainsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -20184,6 +22119,15 @@ func (v *PackageGroupContains_KeyView) Parse(b []byte, depth, linkTableSize int)
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (PackageGroupContains_KeyView) ParseView(b []byte, depth, linkTableSize int) (PackageGroupContains_KeyView, error) {
+	var v PackageGroupContains_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetPackageGroupLabel returns the value of field package_group_label.
 func (v PackageGroupContains_KeyView) GetPackageGroupLabel() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -20278,6 +22222,15 @@ func (v *PackageGroupContains_ValueView) Parse(b []byte, depth, linkTableSize in
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (PackageGroupContains_ValueView) ParseView(b []byte, depth, linkTableSize int) (PackageGroupContains_ValueView, error) {
+	var v PackageGroupContains_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetContains returns the value of field contains.
 func (v PackageGroupContains_ValueView) GetContains() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -20353,6 +22306,15 @@ func (v *PackageTargetsView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (PackageTargetsView) ParseView(b []byte, depth, linkTableSize int) (PackageTargetsView, error) {
+	var v PackageTargetsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -20458,6 +22420,15 @@ func (v *PackageTargets_KeyView) Parse(b []byte, depth, linkTableSize int) error
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (PackageTargets_KeyView) ParseView(b []byte, depth, linkTableSize int) (PackageTargets_KeyView, error) {
+	var v PackageTargets_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetPackage returns the value of field package.
 func (v PackageTargets_KeyView) GetPackage() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -20550,6 +22521,15 @@ func (v *PackageTargets_ValueView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (PackageTargets_ValueView) ParseView(b []byte, depth, linkTableSize int) (PackageTargets_ValueView, error) {
+	var v PackageTargets_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetTargets returns the value of field targets.
 func (v PackageTargets_ValueView) GetTargets() protorecord.Repeated[Package_Value_TargetView] {
 	return protorecord.NewRepeatedFromValidatedField[Package_Value_TargetView](v.Raw(), 1)
@@ -20630,6 +22610,15 @@ func (v *PackagesAtAndBelowView) Parse(b []byte, depth, linkTableSize int) error
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (PackagesAtAndBelowView) ParseView(b []byte, depth, linkTableSize int) (PackagesAtAndBelowView, error) {
+	var v PackagesAtAndBelowView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -20725,6 +22714,15 @@ func (v *PackagesAtAndBelow_KeyView) Parse(b []byte, depth, linkTableSize int) e
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (PackagesAtAndBelow_KeyView) ParseView(b []byte, depth, linkTableSize int) (PackagesAtAndBelow_KeyView, error) {
+	var v PackagesAtAndBelow_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetBasePackage returns the value of field base_package.
@@ -20830,6 +22828,15 @@ func (v *PackagesAtAndBelow_ValueView) Parse(b []byte, depth, linkTableSize int)
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (PackagesAtAndBelow_ValueView) ParseView(b []byte, depth, linkTableSize int) (PackagesAtAndBelow_ValueView, error) {
+	var v PackagesAtAndBelow_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetPackageAtBasePackage returns the value of field package_at_base_package.
 func (v PackagesAtAndBelow_ValueView) GetPackageAtBasePackage() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -20910,6 +22917,15 @@ func (v *QueryExpansionView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (QueryExpansionView) ParseView(b []byte, depth, linkTableSize int) (QueryExpansionView, error) {
+	var v QueryExpansionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -21006,6 +23022,15 @@ func (v *QueryExpansion_KeyView) Parse(b []byte, depth, linkTableSize int) error
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (QueryExpansion_KeyView) ParseView(b []byte, depth, linkTableSize int) (QueryExpansion_KeyView, error) {
+	var v QueryExpansion_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetQuery returns the value of field query.
 func (v QueryExpansion_KeyView) GetQuery() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -21093,6 +23118,15 @@ func (v *QueryExpansion_ValueView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (QueryExpansion_ValueView) ParseView(b []byte, depth, linkTableSize int) (QueryExpansion_ValueView, error) {
+	var v QueryExpansion_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetTargetLabels returns the value of field target_labels.
 func (v QueryExpansion_ValueView) GetTargetLabels() protorecord.Repeated[TargetLabelView] {
 	return protorecord.NewRepeatedFromValidatedField[TargetLabelView](v.Raw(), 1)
@@ -21173,6 +23207,15 @@ func (v *QueryResultView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (QueryResultView) ParseView(b []byte, depth, linkTableSize int) (QueryResultView, error) {
+	var v QueryResultView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -21280,6 +23323,15 @@ func (v *QueryResult_KeyView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (QueryResult_KeyView) ParseView(b []byte, depth, linkTableSize int) (QueryResult_KeyView, error) {
+	var v QueryResult_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetQuery returns the value of field query.
 func (v QueryResult_KeyView) GetQuery() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -21373,6 +23425,15 @@ func (v *QueryResult_ValueView) Parse(b []byte, depth, linkTableSize int) error 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (QueryResult_ValueView) ParseView(b []byte, depth, linkTableSize int) (QueryResult_ValueView, error) {
+	var v QueryResult_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetTargets returns the value of field targets.
 func (v QueryResult_ValueView) GetTargets() protorecord.Repeated[QueryTargetView] {
 	return protorecord.NewRepeatedFromValidatedField[QueryTargetView](v.Raw(), 1)
@@ -21464,6 +23525,15 @@ func (v *QueryTargetView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (QueryTargetView) ParseView(b []byte, depth, linkTableSize int) (QueryTargetView, error) {
+	var v QueryTargetView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_QueryTarget_Level indicates which member of oneof bonanza.model.analysis.QueryTarget.level is set.
@@ -21606,6 +23676,15 @@ func (v *QueryTarget_LeafView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (QueryTarget_LeafView) ParseView(b []byte, depth, linkTableSize int) (QueryTarget_LeafView, error) {
+	var v QueryTarget_LeafView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetLabel returns the value of field label.
 func (v QueryTarget_LeafView) GetLabel() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -21703,6 +23782,15 @@ func (v *QueryTarget_ParentView) Parse(b []byte, depth, linkTableSize int) error
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (QueryTarget_ParentView) ParseView(b []byte, depth, linkTableSize int) (QueryTarget_ParentView, error) {
+	var v QueryTarget_ParentView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetReference returns the value of field reference.
 func (v QueryTarget_ParentView) GetReference() core.DecodableReferenceView {
 	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -21783,6 +23871,15 @@ func (v *QueryTargetsView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (QueryTargetsView) ParseView(b []byte, depth, linkTableSize int) (QueryTargetsView, error) {
+	var v QueryTargetsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -21869,6 +23966,15 @@ func (v *QueryTargets_KeyView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (QueryTargets_KeyView) ParseView(b []byte, depth, linkTableSize int) (QueryTargets_KeyView, error) {
+	var v QueryTargets_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetTargetLabelsReference returns the value of field target_labels_reference.
@@ -21963,6 +24069,15 @@ func (v *QueryTargets_ValueView) Parse(b []byte, depth, linkTableSize int) error
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (QueryTargets_ValueView) ParseView(b []byte, depth, linkTableSize int) (QueryTargets_ValueView, error) {
+	var v QueryTargets_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetTargets returns the value of field targets.
 func (v QueryTargets_ValueView) GetTargets() protorecord.Repeated[QueryTargetView] {
 	return protorecord.NewRepeatedFromValidatedField[QueryTargetView](v.Raw(), 1)
@@ -22045,6 +24160,15 @@ func (v *RawActionResultView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RawActionResultView) ParseView(b []byte, depth, linkTableSize int) (RawActionResultView, error) {
+	var v RawActionResultView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v RawActionResultView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -22118,6 +24242,15 @@ func (v *RawActionResult_KeyView) Parse(b []byte, depth, linkTableSize int) erro
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RawActionResult_KeyView) ParseView(b []byte, depth, linkTableSize int) (RawActionResult_KeyView, error) {
+	var v RawActionResult_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetExecuteRequest returns the value of field execute_request.
@@ -22213,6 +24346,15 @@ func (v *RawActionResult_ProgressView) Parse(b []byte, depth, linkTableSize int)
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RawActionResult_ProgressView) ParseView(b []byte, depth, linkTableSize int) (RawActionResult_ProgressView, error) {
+	var v RawActionResult_ProgressView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetStage returns the value of field stage.
 func (v RawActionResult_ProgressView) GetStage() RawActionResult_Progress_Stage {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -22292,6 +24434,15 @@ func (v *RawActionResult_ValueView) Parse(b []byte, depth, linkTableSize int) er
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RawActionResult_ValueView) ParseView(b []byte, depth, linkTableSize int) (RawActionResult_ValueView, error) {
+	var v RawActionResult_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetResultReference returns the value of field result_reference.
@@ -22398,6 +24549,15 @@ func (v *ConstraintView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ConstraintView) ParseView(b []byte, depth, linkTableSize int) (ConstraintView, error) {
+	var v ConstraintView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetSetting returns the value of field setting.
@@ -22511,6 +24671,15 @@ func (v *ExecutionPlatformView) Parse(b []byte, depth, linkTableSize int) error 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ExecutionPlatformView) ParseView(b []byte, depth, linkTableSize int) (ExecutionPlatformView, error) {
+	var v ExecutionPlatformView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetLabel returns the value of field label.
 func (v ExecutionPlatformView) GetLabel() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -22605,6 +24774,15 @@ func (v *RegisteredExecutionPlatformsView) Parse(b []byte, depth, linkTableSize 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredExecutionPlatformsView) ParseView(b []byte, depth, linkTableSize int) (RegisteredExecutionPlatformsView, error) {
+	var v RegisteredExecutionPlatformsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v RegisteredExecutionPlatformsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -22674,6 +24852,15 @@ func (v *RegisteredExecutionPlatforms_KeyView) Parse(b []byte, depth, linkTableS
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredExecutionPlatforms_KeyView) ParseView(b []byte, depth, linkTableSize int) (RegisteredExecutionPlatforms_KeyView, error) {
+	var v RegisteredExecutionPlatforms_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -22749,6 +24936,15 @@ func (v *RegisteredExecutionPlatforms_ValueView) Parse(b []byte, depth, linkTabl
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredExecutionPlatforms_ValueView) ParseView(b []byte, depth, linkTableSize int) (RegisteredExecutionPlatforms_ValueView, error) {
+	var v RegisteredExecutionPlatforms_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetExecutionPlatforms returns the value of field execution_platforms.
@@ -22833,6 +25029,15 @@ func (v *RegisteredFetchPlatformView) Parse(b []byte, depth, linkTableSize int) 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredFetchPlatformView) ParseView(b []byte, depth, linkTableSize int) (RegisteredFetchPlatformView, error) {
+	var v RegisteredFetchPlatformView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v RegisteredFetchPlatformView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -22902,6 +25107,15 @@ func (v *RegisteredFetchPlatform_KeyView) Parse(b []byte, depth, linkTableSize i
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredFetchPlatform_KeyView) ParseView(b []byte, depth, linkTableSize int) (RegisteredFetchPlatform_KeyView, error) {
+	var v RegisteredFetchPlatform_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -22987,6 +25201,15 @@ func (v *RegisteredFetchPlatform_ValueView) Parse(b []byte, depth, linkTableSize
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredFetchPlatform_ValueView) ParseView(b []byte, depth, linkTableSize int) (RegisteredFetchPlatform_ValueView, error) {
+	var v RegisteredFetchPlatform_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetFetchPlatformPkixPublicKey returns the value of field fetch_platform_pkix_public_key.
 func (v RegisteredFetchPlatform_ValueView) GetFetchPlatformPkixPublicKey() []byte {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -23064,6 +25287,15 @@ func (v *RegisteredRepoPlatformView) Parse(b []byte, depth, linkTableSize int) e
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredRepoPlatformView) ParseView(b []byte, depth, linkTableSize int) (RegisteredRepoPlatformView, error) {
+	var v RegisteredRepoPlatformView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v RegisteredRepoPlatformView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -23133,6 +25365,15 @@ func (v *RegisteredRepoPlatform_KeyView) Parse(b []byte, depth, linkTableSize in
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredRepoPlatform_KeyView) ParseView(b []byte, depth, linkTableSize int) (RegisteredRepoPlatform_KeyView, error) {
+	var v RegisteredRepoPlatform_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -23244,6 +25485,15 @@ func (v *RegisteredRepoPlatform_ValueView) Parse(b []byte, depth, linkTableSize 
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredRepoPlatform_ValueView) ParseView(b []byte, depth, linkTableSize int) (RegisteredRepoPlatform_ValueView, error) {
+	var v RegisteredRepoPlatform_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetExecPkixPublicKey returns the value of field exec_pkix_public_key.
@@ -23370,6 +25620,15 @@ func (v *RegisteredRepoPlatform_Value_EnvironmentVariableView) Parse(b []byte, d
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredRepoPlatform_Value_EnvironmentVariableView) ParseView(b []byte, depth, linkTableSize int) (RegisteredRepoPlatform_Value_EnvironmentVariableView, error) {
+	var v RegisteredRepoPlatform_Value_EnvironmentVariableView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetName returns the value of field name.
 func (v RegisteredRepoPlatform_Value_EnvironmentVariableView) GetName() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -23478,6 +25737,15 @@ func (v *RegisteredToolchainView) Parse(b []byte, depth, linkTableSize int) erro
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredToolchainView) ParseView(b []byte, depth, linkTableSize int) (RegisteredToolchainView, error) {
+	var v RegisteredToolchainView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetCompatibleWith returns the value of field compatible_with.
 func (v RegisteredToolchainView) GetCompatibleWith() RegisteredToolchain_CompatibleWithView {
 	return RegisteredToolchain_CompatibleWithView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -23579,6 +25847,15 @@ func (v *RegisteredToolchain_CompatibleWithView) Parse(b []byte, depth, linkTabl
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredToolchain_CompatibleWithView) ParseView(b []byte, depth, linkTableSize int) (RegisteredToolchain_CompatibleWithView, error) {
+	var v RegisteredToolchain_CompatibleWithView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetExec returns the value of field exec.
 func (v RegisteredToolchain_CompatibleWithView) GetExec() protorecord.Repeated[ConstraintView] {
 	return protorecord.NewRepeatedFromValidatedField[ConstraintView](v.Raw(), 1)
@@ -23668,6 +25945,15 @@ func (v *RegisteredToolchainsView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredToolchainsView) ParseView(b []byte, depth, linkTableSize int) (RegisteredToolchainsView, error) {
+	var v RegisteredToolchainsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v RegisteredToolchainsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -23737,6 +26023,15 @@ func (v *RegisteredToolchains_KeyView) Parse(b []byte, depth, linkTableSize int)
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredToolchains_KeyView) ParseView(b []byte, depth, linkTableSize int) (RegisteredToolchains_KeyView, error) {
+	var v RegisteredToolchains_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -23812,6 +26107,15 @@ func (v *RegisteredToolchains_ValueView) Parse(b []byte, depth, linkTableSize in
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredToolchains_ValueView) ParseView(b []byte, depth, linkTableSize int) (RegisteredToolchains_ValueView, error) {
+	var v RegisteredToolchains_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetToolchainTypes returns the value of field toolchain_types.
@@ -23912,6 +26216,15 @@ func (v *RegisteredToolchains_Value_RegisteredToolchainTypeView) Parse(b []byte,
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredToolchains_Value_RegisteredToolchainTypeView) ParseView(b []byte, depth, linkTableSize int) (RegisteredToolchains_Value_RegisteredToolchainTypeView, error) {
+	var v RegisteredToolchains_Value_RegisteredToolchainTypeView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetToolchainType returns the value of field toolchain_type.
 func (v RegisteredToolchains_Value_RegisteredToolchainTypeView) GetToolchainType() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -24000,6 +26313,15 @@ func (v *RegisteredToolchainsForTypeView) Parse(b []byte, depth, linkTableSize i
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredToolchainsForTypeView) ParseView(b []byte, depth, linkTableSize int) (RegisteredToolchainsForTypeView, error) {
+	var v RegisteredToolchainsForTypeView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v RegisteredToolchainsForTypeView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -24083,6 +26405,15 @@ func (v *RegisteredToolchainsForType_KeyView) Parse(b []byte, depth, linkTableSi
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredToolchainsForType_KeyView) ParseView(b []byte, depth, linkTableSize int) (RegisteredToolchainsForType_KeyView, error) {
+	var v RegisteredToolchainsForType_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetToolchainType returns the value of field toolchain_type.
 func (v RegisteredToolchainsForType_KeyView) GetToolchainType() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -24162,6 +26493,15 @@ func (v *RegisteredToolchainsForType_ValueView) Parse(b []byte, depth, linkTable
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RegisteredToolchainsForType_ValueView) ParseView(b []byte, depth, linkTableSize int) (RegisteredToolchainsForType_ValueView, error) {
+	var v RegisteredToolchainsForType_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetToolchains returns the value of field toolchains.
@@ -24244,6 +26584,15 @@ func (v *RepoView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RepoView) ParseView(b []byte, depth, linkTableSize int) (RepoView, error) {
+	var v RepoView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -24329,6 +26678,15 @@ func (v *Repo_KeyView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Repo_KeyView) ParseView(b []byte, depth, linkTableSize int) (Repo_KeyView, error) {
+	var v Repo_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetCanonicalRepo returns the value of field canonical_repo.
 func (v Repo_KeyView) GetCanonicalRepo() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -24408,6 +26766,15 @@ func (v *Repo_ValueView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Repo_ValueView) ParseView(b []byte, depth, linkTableSize int) (Repo_ValueView, error) {
+	var v Repo_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetRootDirectoryReference returns the value of field root_directory_reference.
@@ -24516,6 +26883,15 @@ func (v *RepoMappingView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RepoMappingView) ParseView(b []byte, depth, linkTableSize int) (RepoMappingView, error) {
+	var v RepoMappingView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetFromApparentRepo returns the value of field from_apparent_repo.
 func (v RepoMappingView) GetFromApparentRepo() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -24597,6 +26973,15 @@ func (v *RepoDefaultAttrsView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RepoDefaultAttrsView) ParseView(b []byte, depth, linkTableSize int) (RepoDefaultAttrsView, error) {
+	var v RepoDefaultAttrsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -24682,6 +27067,15 @@ func (v *RepoDefaultAttrs_KeyView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RepoDefaultAttrs_KeyView) ParseView(b []byte, depth, linkTableSize int) (RepoDefaultAttrs_KeyView, error) {
+	var v RepoDefaultAttrs_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetCanonicalRepo returns the value of field canonical_repo.
 func (v RepoDefaultAttrs_KeyView) GetCanonicalRepo() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -24761,6 +27155,15 @@ func (v *RepoDefaultAttrs_ValueView) Parse(b []byte, depth, linkTableSize int) e
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RepoDefaultAttrs_ValueView) ParseView(b []byte, depth, linkTableSize int) (RepoDefaultAttrs_ValueView, error) {
+	var v RepoDefaultAttrs_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetInheritableAttrs returns the value of field inheritable_attrs.
@@ -24845,6 +27248,15 @@ func (v *RepoPlatformHostPathView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RepoPlatformHostPathView) ParseView(b []byte, depth, linkTableSize int) (RepoPlatformHostPathView, error) {
+	var v RepoPlatformHostPathView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v RepoPlatformHostPathView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -24926,6 +27338,15 @@ func (v *RepoPlatformHostPath_KeyView) Parse(b []byte, depth, linkTableSize int)
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RepoPlatformHostPath_KeyView) ParseView(b []byte, depth, linkTableSize int) (RepoPlatformHostPath_KeyView, error) {
+	var v RepoPlatformHostPath_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetAbsolutePath returns the value of field absolute_path.
@@ -25014,6 +27435,15 @@ func (v *RepoPlatformHostPath_ValueView) Parse(b []byte, depth, linkTableSize in
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RepoPlatformHostPath_ValueView) ParseView(b []byte, depth, linkTableSize int) (RepoPlatformHostPath_ValueView, error) {
+	var v RepoPlatformHostPath_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_RepoPlatformHostPath_Value_CapturedPath indicates which member of oneof bonanza.model.analysis.RepoPlatformHostPath.Value.captured_path is set.
@@ -25135,6 +27565,15 @@ func (v *RepoPlatformHostPath_Value_DirectoryView) Parse(b []byte, depth, linkTa
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RepoPlatformHostPath_Value_DirectoryView) ParseView(b []byte, depth, linkTableSize int) (RepoPlatformHostPath_Value_DirectoryView, error) {
+	var v RepoPlatformHostPath_Value_DirectoryView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetEntries returns the value of field entries.
 func (v RepoPlatformHostPath_Value_DirectoryView) GetEntries() protorecord.Repeated[filesystem.DirectoryEntryView] {
 	return protorecord.NewRepeatedFromValidatedField[filesystem.DirectoryEntryView](v.Raw(), 1)
@@ -25217,6 +27656,15 @@ func (v *RepoPlatformLabelView) Parse(b []byte, depth, linkTableSize int) error 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RepoPlatformLabelView) ParseView(b []byte, depth, linkTableSize int) (RepoPlatformLabelView, error) {
+	var v RepoPlatformLabelView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v RepoPlatformLabelView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -25286,6 +27734,15 @@ func (v *RepoPlatformLabel_KeyView) Parse(b []byte, depth, linkTableSize int) er
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RepoPlatformLabel_KeyView) ParseView(b []byte, depth, linkTableSize int) (RepoPlatformLabel_KeyView, error) {
+	var v RepoPlatformLabel_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -25371,6 +27828,15 @@ func (v *RepoPlatformLabel_ValueView) Parse(b []byte, depth, linkTableSize int) 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RepoPlatformLabel_ValueView) ParseView(b []byte, depth, linkTableSize int) (RepoPlatformLabel_ValueView, error) {
+	var v RepoPlatformLabel_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetApparentLabel returns the value of field apparent_label.
 func (v RepoPlatformLabel_ValueView) GetApparentLabel() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -25446,6 +27912,15 @@ func (v *ResolvedToolchainsView) Parse(b []byte, depth, linkTableSize int) error
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ResolvedToolchainsView) ParseView(b []byte, depth, linkTableSize int) (ResolvedToolchainsView, error) {
+	var v ResolvedToolchainsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -25529,6 +28004,15 @@ func (v *ResolvedToolchains_KeyView) Parse(b []byte, depth, linkTableSize int) e
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ResolvedToolchains_KeyView) ParseView(b []byte, depth, linkTableSize int) (ResolvedToolchains_KeyView, error) {
+	var v ResolvedToolchains_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetExecCompatibleWith returns the value of field exec_compatible_with.
@@ -25660,6 +28144,15 @@ func (v *ResolvedToolchains_ValueView) Parse(b []byte, depth, linkTableSize int)
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ResolvedToolchains_ValueView) ParseView(b []byte, depth, linkTableSize int) (ResolvedToolchains_ValueView, error) {
+	var v ResolvedToolchains_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetToolchainIdentifiers returns the value of field toolchain_identifiers.
 func (v ResolvedToolchains_ValueView) GetToolchainIdentifiers() []string {
 	return protorecord.GetValidatedFieldElements(v.Raw(), 1, protorecord.StringFromBytes)
@@ -25748,6 +28241,15 @@ func (v *RootModuleView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RootModuleView) ParseView(b []byte, depth, linkTableSize int) (RootModuleView, error) {
+	var v RootModuleView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v RootModuleView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -25817,6 +28319,15 @@ func (v *RootModule_KeyView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RootModule_KeyView) ParseView(b []byte, depth, linkTableSize int) (RootModule_KeyView, error) {
+	var v RootModule_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -25913,6 +28424,15 @@ func (v *RootModule_ValueView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RootModule_ValueView) ParseView(b []byte, depth, linkTableSize int) (RootModule_ValueView, error) {
+	var v RootModule_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetRootModuleName returns the value of field root_module_name.
 func (v RootModule_ValueView) GetRootModuleName() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -25996,6 +28516,15 @@ func (v *RuleImplementationWrappersView) Parse(b []byte, depth, linkTableSize in
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RuleImplementationWrappersView) ParseView(b []byte, depth, linkTableSize int) (RuleImplementationWrappersView, error) {
+	var v RuleImplementationWrappersView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v RuleImplementationWrappersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -26065,6 +28594,15 @@ func (v *RuleImplementationWrappers_KeyView) Parse(b []byte, depth, linkTableSiz
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RuleImplementationWrappers_KeyView) ParseView(b []byte, depth, linkTableSize int) (RuleImplementationWrappers_KeyView, error) {
+	var v RuleImplementationWrappers_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -26148,6 +28686,15 @@ func (v *RuleImplementationWrappers_ValueView) Parse(b []byte, depth, linkTableS
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RuleImplementationWrappers_ValueView) ParseView(b []byte, depth, linkTableSize int) (RuleImplementationWrappers_ValueView, error) {
+	var v RuleImplementationWrappers_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetRule returns the value of field rule.
@@ -26246,6 +28793,15 @@ func (v *RuleImplementationWrappersIdentifiersView) Parse(b []byte, depth, linkT
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RuleImplementationWrappersIdentifiersView) ParseView(b []byte, depth, linkTableSize int) (RuleImplementationWrappersIdentifiersView, error) {
+	var v RuleImplementationWrappersIdentifiersView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v RuleImplementationWrappersIdentifiersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -26315,6 +28871,15 @@ func (v *RuleImplementationWrappersIdentifiers_KeyView) Parse(b []byte, depth, l
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RuleImplementationWrappersIdentifiers_KeyView) ParseView(b []byte, depth, linkTableSize int) (RuleImplementationWrappersIdentifiers_KeyView, error) {
+	var v RuleImplementationWrappersIdentifiers_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -26424,6 +28989,15 @@ func (v *RuleImplementationWrappersIdentifiers_ValueView) Parse(b []byte, depth,
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RuleImplementationWrappersIdentifiers_ValueView) ParseView(b []byte, depth, linkTableSize int) (RuleImplementationWrappersIdentifiers_ValueView, error) {
+	var v RuleImplementationWrappersIdentifiers_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetRuleIdentifier returns the value of field rule_identifier.
 func (v RuleImplementationWrappersIdentifiers_ValueView) GetRuleIdentifier() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -26511,6 +29085,15 @@ func (v *SelectView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (SelectView) ParseView(b []byte, depth, linkTableSize int) (SelectView, error) {
+	var v SelectView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -26607,6 +29190,15 @@ func (v *Select_KeyView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Select_KeyView) ParseView(b []byte, depth, linkTableSize int) (Select_KeyView, error) {
+	var v Select_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetConditionIdentifiers returns the value of field condition_identifiers.
@@ -26710,6 +29302,15 @@ func (v *Select_ValueView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Select_ValueView) ParseView(b []byte, depth, linkTableSize int) (Select_ValueView, error) {
+	var v Select_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetConditionIndices returns the value of field condition_indices.
 func (v Select_ValueView) GetConditionIndices() []uint32 {
 	return protorecord.DecodePackedField(v.Raw(), 1, func(value []byte) uint32 {
@@ -26788,6 +29389,15 @@ func (v *StableInputRootPathView) Parse(b []byte, depth, linkTableSize int) erro
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (StableInputRootPathView) ParseView(b []byte, depth, linkTableSize int) (StableInputRootPathView, error) {
+	var v StableInputRootPathView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v StableInputRootPathView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -26857,6 +29467,15 @@ func (v *StableInputRootPath_KeyView) Parse(b []byte, depth, linkTableSize int) 
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (StableInputRootPath_KeyView) ParseView(b []byte, depth, linkTableSize int) (StableInputRootPath_KeyView, error) {
+	var v StableInputRootPath_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -26942,6 +29561,15 @@ func (v *StableInputRootPath_ValueView) Parse(b []byte, depth, linkTableSize int
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (StableInputRootPath_ValueView) ParseView(b []byte, depth, linkTableSize int) (StableInputRootPath_ValueView, error) {
+	var v StableInputRootPath_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetInputRootPath returns the value of field input_root_path.
 func (v StableInputRootPath_ValueView) GetInputRootPath() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -27019,6 +29647,15 @@ func (v *StarlarkValueEncodersView) Parse(b []byte, depth, linkTableSize int) er
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (StarlarkValueEncodersView) ParseView(b []byte, depth, linkTableSize int) (StarlarkValueEncodersView, error) {
+	var v StarlarkValueEncodersView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v StarlarkValueEncodersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -27088,6 +29725,15 @@ func (v *StarlarkValueEncoders_KeyView) Parse(b []byte, depth, linkTableSize int
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (StarlarkValueEncoders_KeyView) ParseView(b []byte, depth, linkTableSize int) (StarlarkValueEncoders_KeyView, error) {
+	var v StarlarkValueEncoders_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -27167,6 +29813,15 @@ func (v *StarlarkValueEncoders_ValueView) Parse(b []byte, depth, linkTableSize i
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (StarlarkValueEncoders_ValueView) ParseView(b []byte, depth, linkTableSize int) (StarlarkValueEncoders_ValueView, error) {
+	var v StarlarkValueEncoders_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetFileAccessParameters returns the value of field file_access_parameters.
@@ -27258,6 +29913,15 @@ func (v *SuccessfulActionResultView) Parse(b []byte, depth, linkTableSize int) e
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (SuccessfulActionResultView) ParseView(b []byte, depth, linkTableSize int) (SuccessfulActionResultView, error) {
+	var v SuccessfulActionResultView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v SuccessfulActionResultView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -27331,6 +29995,15 @@ func (v *SuccessfulActionResult_KeyView) Parse(b []byte, depth, linkTableSize in
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (SuccessfulActionResult_KeyView) ParseView(b []byte, depth, linkTableSize int) (SuccessfulActionResult_KeyView, error) {
+	var v SuccessfulActionResult_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetExecuteRequest returns the value of field execute_request.
@@ -27419,6 +30092,15 @@ func (v *SuccessfulActionResult_ValueView) Parse(b []byte, depth, linkTableSize 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (SuccessfulActionResult_ValueView) ParseView(b []byte, depth, linkTableSize int) (SuccessfulActionResult_ValueView, error) {
+	var v SuccessfulActionResult_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetOutputsReference returns the value of field outputs_reference.
 func (v SuccessfulActionResult_ValueView) GetOutputsReference() core.DecodableReferenceView {
 	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
@@ -27499,6 +30181,15 @@ func (v *TargetView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetView) ParseView(b []byte, depth, linkTableSize int) (TargetView, error) {
+	var v TargetView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -27584,6 +30275,15 @@ func (v *Target_KeyView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Target_KeyView) ParseView(b []byte, depth, linkTableSize int) (Target_KeyView, error) {
+	var v Target_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetLabel returns the value of field label.
 func (v Target_KeyView) GetLabel() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -27663,6 +30363,15 @@ func (v *Target_ValueView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Target_ValueView) ParseView(b []byte, depth, linkTableSize int) (Target_ValueView, error) {
+	var v Target_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetDefinition returns the value of field definition.
@@ -27775,6 +30484,15 @@ func (v *TargetActionIdView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetActionIdView) ParseView(b []byte, depth, linkTableSize int) (TargetActionIdView, error) {
+	var v TargetActionIdView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetLabel returns the value of field label.
 func (v TargetActionIdView) GetLabel() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -27869,6 +30587,15 @@ func (v *TargetActionView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetActionView) ParseView(b []byte, depth, linkTableSize int) (TargetActionView, error) {
+	var v TargetActionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v TargetActionView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -27942,6 +30669,15 @@ func (v *TargetAction_KeyView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetAction_KeyView) ParseView(b []byte, depth, linkTableSize int) (TargetAction_KeyView, error) {
+	var v TargetAction_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetId returns the value of field id.
@@ -28030,6 +30766,15 @@ func (v *TargetAction_ValueView) Parse(b []byte, depth, linkTableSize int) error
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetAction_ValueView) ParseView(b []byte, depth, linkTableSize int) (TargetAction_ValueView, error) {
+	var v TargetAction_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetDefinition returns the value of field definition.
 func (v TargetAction_ValueView) GetDefinition() TargetActionDefinitionView {
 	return TargetActionDefinitionView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -28112,6 +30857,15 @@ func (v *TargetActionCommandView) Parse(b []byte, depth, linkTableSize int) erro
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetActionCommandView) ParseView(b []byte, depth, linkTableSize int) (TargetActionCommandView, error) {
+	var v TargetActionCommandView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v TargetActionCommandView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -28185,6 +30939,15 @@ func (v *TargetActionCommand_KeyView) Parse(b []byte, depth, linkTableSize int) 
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetActionCommand_KeyView) ParseView(b []byte, depth, linkTableSize int) (TargetActionCommand_KeyView, error) {
+	var v TargetActionCommand_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetId returns the value of field id.
@@ -28273,6 +31036,15 @@ func (v *TargetActionCommand_ValueView) Parse(b []byte, depth, linkTableSize int
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetActionCommand_ValueView) ParseView(b []byte, depth, linkTableSize int) (TargetActionCommand_ValueView, error) {
+	var v TargetActionCommand_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetCommandReference returns the value of field command_reference.
 func (v TargetActionCommand_ValueView) GetCommandReference() core.DecodableReferenceView {
 	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -28355,6 +31127,15 @@ func (v *TargetActionInputRootView) Parse(b []byte, depth, linkTableSize int) er
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetActionInputRootView) ParseView(b []byte, depth, linkTableSize int) (TargetActionInputRootView, error) {
+	var v TargetActionInputRootView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v TargetActionInputRootView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -28428,6 +31209,15 @@ func (v *TargetActionInputRoot_KeyView) Parse(b []byte, depth, linkTableSize int
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetActionInputRoot_KeyView) ParseView(b []byte, depth, linkTableSize int) (TargetActionInputRoot_KeyView, error) {
+	var v TargetActionInputRoot_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetId returns the value of field id.
@@ -28516,6 +31306,15 @@ func (v *TargetActionInputRoot_ValueView) Parse(b []byte, depth, linkTableSize i
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetActionInputRoot_ValueView) ParseView(b []byte, depth, linkTableSize int) (TargetActionInputRoot_ValueView, error) {
+	var v TargetActionInputRoot_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetInputRootReference returns the value of field input_root_reference.
 func (v TargetActionInputRoot_ValueView) GetInputRootReference() filesystem.DirectoryReferenceView {
 	return filesystem.DirectoryReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -28598,6 +31397,15 @@ func (v *TargetActionResultView) Parse(b []byte, depth, linkTableSize int) error
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetActionResultView) ParseView(b []byte, depth, linkTableSize int) (TargetActionResultView, error) {
+	var v TargetActionResultView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v TargetActionResultView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -28671,6 +31479,15 @@ func (v *TargetActionResult_KeyView) Parse(b []byte, depth, linkTableSize int) e
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetActionResult_KeyView) ParseView(b []byte, depth, linkTableSize int) (TargetActionResult_KeyView, error) {
+	var v TargetActionResult_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetId returns the value of field id.
@@ -28759,6 +31576,15 @@ func (v *TargetActionResult_ValueView) Parse(b []byte, depth, linkTableSize int)
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetActionResult_ValueView) ParseView(b []byte, depth, linkTableSize int) (TargetActionResult_ValueView, error) {
+	var v TargetActionResult_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetOutputRoot returns the value of field output_root.
 func (v TargetActionResult_ValueView) GetOutputRoot() protorecord.Repeated[filesystem.DirectoryEntryView] {
 	return protorecord.NewRepeatedFromValidatedField[filesystem.DirectoryEntryView](v.Raw(), 1)
@@ -28839,6 +31665,15 @@ func (v *TargetCompletionView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetCompletionView) ParseView(b []byte, depth, linkTableSize int) (TargetCompletionView, error) {
+	var v TargetCompletionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -28930,6 +31765,15 @@ func (v *TargetCompletion_KeyView) Parse(b []byte, depth, linkTableSize int) err
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetCompletion_KeyView) ParseView(b []byte, depth, linkTableSize int) (TargetCompletion_KeyView, error) {
+	var v TargetCompletion_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetLabel returns the value of field label.
@@ -29036,6 +31880,15 @@ func (v *TargetCompletion_ValueView) Parse(b []byte, depth, linkTableSize int) e
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetCompletion_ValueView) ParseView(b []byte, depth, linkTableSize int) (TargetCompletion_ValueView, error) {
+	var v TargetCompletion_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetProvidedOutputGroups returns the value of field provided_output_groups.
 func (v TargetCompletion_ValueView) GetProvidedOutputGroups() []string {
 	return protorecord.GetValidatedFieldElements(v.Raw(), 1, protorecord.StringFromBytes)
@@ -29110,6 +31963,15 @@ func (v *TargetDirectDependenciesView) Parse(b []byte, depth, linkTableSize int)
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetDirectDependenciesView) ParseView(b []byte, depth, linkTableSize int) (TargetDirectDependenciesView, error) {
+	var v TargetDirectDependenciesView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -29206,6 +32068,15 @@ func (v *TargetDirectDependencies_KeyView) Parse(b []byte, depth, linkTableSize 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetDirectDependencies_KeyView) ParseView(b []byte, depth, linkTableSize int) (TargetDirectDependencies_KeyView, error) {
+	var v TargetDirectDependencies_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetLabel returns the value of field label.
 func (v TargetDirectDependencies_KeyView) GetLabel() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -29291,6 +32162,15 @@ func (v *TargetDirectDependencies_ValueView) Parse(b []byte, depth, linkTableSiz
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetDirectDependencies_ValueView) ParseView(b []byte, depth, linkTableSize int) (TargetDirectDependencies_ValueView, error) {
+	var v TargetDirectDependencies_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetTargetLabels returns the value of field target_labels.
@@ -29389,6 +32269,15 @@ func (v *TargetLabelView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetLabelView) ParseView(b []byte, depth, linkTableSize int) (TargetLabelView, error) {
+	var v TargetLabelView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_TargetLabel_Level indicates which member of oneof bonanza.model.analysis.TargetLabel.level is set.
@@ -29533,6 +32422,15 @@ func (v *TargetLabel_ParentView) Parse(b []byte, depth, linkTableSize int) error
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetLabel_ParentView) ParseView(b []byte, depth, linkTableSize int) (TargetLabel_ParentView, error) {
+	var v TargetLabel_ParentView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetReference returns the value of field reference.
 func (v TargetLabel_ParentView) GetReference() core.DecodableReferenceView {
 	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -29625,6 +32523,15 @@ func (v *TargetProviderView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetProviderView) ParseView(b []byte, depth, linkTableSize int) (TargetProviderView, error) {
+	var v TargetProviderView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -29726,6 +32633,15 @@ func (v *TargetProvider_KeyView) Parse(b []byte, depth, linkTableSize int) error
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetProvider_KeyView) ParseView(b []byte, depth, linkTableSize int) (TargetProvider_KeyView, error) {
+	var v TargetProvider_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetLabel returns the value of field label.
 func (v TargetProvider_KeyView) GetLabel() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -29824,6 +32740,15 @@ func (v *TargetProvider_ValueView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetProvider_ValueView) ParseView(b []byte, depth, linkTableSize int) (TargetProvider_ValueView, error) {
+	var v TargetProvider_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetFields returns the value of field fields.
 func (v TargetProvider_ValueView) GetFields() starlark.Struct_FieldsView {
 	return starlark.Struct_FieldsView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -29904,6 +32829,15 @@ func (v *TargetProvidersView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetProvidersView) ParseView(b []byte, depth, linkTableSize int) (TargetProvidersView, error) {
+	var v TargetProvidersView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -29991,6 +32925,15 @@ func (v *TargetProviders_KeyView) Parse(b []byte, depth, linkTableSize int) erro
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetProviders_KeyView) ParseView(b []byte, depth, linkTableSize int) (TargetProviders_KeyView, error) {
+	var v TargetProviders_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetLabel returns the value of field label.
@@ -30096,6 +33039,15 @@ func (v *TargetProviders_ValueView) Parse(b []byte, depth, linkTableSize int) er
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetProviders_ValueView) ParseView(b []byte, depth, linkTableSize int) (TargetProviders_ValueView, error) {
+	var v TargetProviders_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetProviderInstances returns the value of field provider_instances.
 func (v TargetProviders_ValueView) GetProviderInstances() protorecord.Repeated[starlark.StructView] {
 	return protorecord.NewRepeatedFromValidatedField[starlark.StructView](v.Raw(), 1)
@@ -30184,6 +33136,15 @@ func (v *TestSuiteTestsView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TestSuiteTestsView) ParseView(b []byte, depth, linkTableSize int) (TestSuiteTestsView, error) {
+	var v TestSuiteTestsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v TestSuiteTestsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -30267,6 +33228,15 @@ func (v *TestSuiteTests_KeyView) Parse(b []byte, depth, linkTableSize int) error
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TestSuiteTests_KeyView) ParseView(b []byte, depth, linkTableSize int) (TestSuiteTests_KeyView, error) {
+	var v TestSuiteTests_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetLabel returns the value of field label.
 func (v TestSuiteTests_KeyView) GetLabel() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -30346,6 +33316,15 @@ func (v *TestSuiteTests_ValueView) Parse(b []byte, depth, linkTableSize int) err
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TestSuiteTests_ValueView) ParseView(b []byte, depth, linkTableSize int) (TestSuiteTests_ValueView, error) {
+	var v TestSuiteTests_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetTargetLabels returns the value of field target_labels.
@@ -30455,6 +33434,15 @@ func (v *ModuleExtensionView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtensionView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtensionView, error) {
+	var v ModuleExtensionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetIdentifier returns the value of field identifier.
@@ -30578,6 +33566,15 @@ func (v *ModuleExtension_UserView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtension_UserView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtension_UserView, error) {
+	var v ModuleExtension_UserView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetModuleInstance returns the value of field module_instance.
 func (v ModuleExtension_UserView) GetModuleInstance() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -30688,6 +33685,15 @@ func (v *ModuleExtension_TagClassView) Parse(b []byte, depth, linkTableSize int)
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtension_TagClassView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtension_TagClassView, error) {
+	var v ModuleExtension_TagClassView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetName returns the value of field name.
 func (v ModuleExtension_TagClassView) GetName() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -30791,6 +33797,15 @@ func (v *ModuleExtension_TagView) Parse(b []byte, depth, linkTableSize int) erro
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ModuleExtension_TagView) ParseView(b []byte, depth, linkTableSize int) (ModuleExtension_TagView, error) {
+	var v ModuleExtension_TagView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetAttrs returns the value of field attrs.
 func (v ModuleExtension_TagView) GetAttrs() starlark.Struct_FieldsView {
 	return starlark.Struct_FieldsView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -30879,6 +33894,15 @@ func (v *UsedModuleExtensionView) Parse(b []byte, depth, linkTableSize int) erro
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (UsedModuleExtensionView) ParseView(b []byte, depth, linkTableSize int) (UsedModuleExtensionView, error) {
+	var v UsedModuleExtensionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v UsedModuleExtensionView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -30962,6 +33986,15 @@ func (v *UsedModuleExtension_KeyView) Parse(b []byte, depth, linkTableSize int) 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (UsedModuleExtension_KeyView) ParseView(b []byte, depth, linkTableSize int) (UsedModuleExtension_KeyView, error) {
+	var v UsedModuleExtension_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetModuleExtension returns the value of field module_extension.
 func (v UsedModuleExtension_KeyView) GetModuleExtension() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -31041,6 +34074,15 @@ func (v *UsedModuleExtension_ValueView) Parse(b []byte, depth, linkTableSize int
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (UsedModuleExtension_ValueView) ParseView(b []byte, depth, linkTableSize int) (UsedModuleExtension_ValueView, error) {
+	var v UsedModuleExtension_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetModuleExtension returns the value of field module_extension.
@@ -31125,6 +34167,15 @@ func (v *UsedModuleExtensionsView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (UsedModuleExtensionsView) ParseView(b []byte, depth, linkTableSize int) (UsedModuleExtensionsView, error) {
+	var v UsedModuleExtensionsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v UsedModuleExtensionsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -31194,6 +34245,15 @@ func (v *UsedModuleExtensions_KeyView) Parse(b []byte, depth, linkTableSize int)
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (UsedModuleExtensions_KeyView) ParseView(b []byte, depth, linkTableSize int) (UsedModuleExtensions_KeyView, error) {
+	var v UsedModuleExtensions_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -31269,6 +34329,15 @@ func (v *UsedModuleExtensions_ValueView) Parse(b []byte, depth, linkTableSize in
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (UsedModuleExtensions_ValueView) ParseView(b []byte, depth, linkTableSize int) (UsedModuleExtensions_ValueView, error) {
+	var v UsedModuleExtensions_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetModuleExtensions returns the value of field module_extensions.
@@ -31351,6 +34420,15 @@ func (v *UserDefinedTransitionView) Parse(b []byte, depth, linkTableSize int) er
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (UserDefinedTransitionView) ParseView(b []byte, depth, linkTableSize int) (UserDefinedTransitionView, error) {
+	var v UserDefinedTransitionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -31438,6 +34516,15 @@ func (v *UserDefinedTransition_KeyView) Parse(b []byte, depth, linkTableSize int
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (UserDefinedTransition_KeyView) ParseView(b []byte, depth, linkTableSize int) (UserDefinedTransition_KeyView, error) {
+	var v UserDefinedTransition_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetTransitionIdentifier returns the value of field transition_identifier.
@@ -31537,6 +34624,15 @@ func (v *UserDefinedTransition_ValueView) Parse(b []byte, depth, linkTableSize i
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (UserDefinedTransition_ValueView) ParseView(b []byte, depth, linkTableSize int) (UserDefinedTransition_ValueView, error) {
+	var v UserDefinedTransition_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_UserDefinedTransition_Value_Result indicates which member of oneof bonanza.model.analysis.UserDefinedTransition.Value.result is set.
@@ -31658,6 +34754,15 @@ func (v *UserDefinedTransition_Value_SuccessView) Parse(b []byte, depth, linkTab
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (UserDefinedTransition_Value_SuccessView) ParseView(b []byte, depth, linkTableSize int) (UserDefinedTransition_Value_SuccessView, error) {
+	var v UserDefinedTransition_Value_SuccessView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetEntries returns the value of field entries.
 func (v UserDefinedTransition_Value_SuccessView) GetEntries() protorecord.Repeated[UserDefinedTransition_Value_Success_EntryView] {
 	return protorecord.NewRepeatedFromValidatedField[UserDefinedTransition_Value_Success_EntryView](v.Raw(), 1)
@@ -31756,6 +34861,15 @@ func (v *UserDefinedTransition_Value_Success_EntryView) Parse(b []byte, depth, l
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (UserDefinedTransition_Value_Success_EntryView) ParseView(b []byte, depth, linkTableSize int) (UserDefinedTransition_Value_Success_EntryView, error) {
+	var v UserDefinedTransition_Value_Success_EntryView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetKey returns the value of field key.
 func (v UserDefinedTransition_Value_Success_EntryView) GetKey() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -31842,6 +34956,15 @@ func (v *VisibleTargetView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (VisibleTargetView) ParseView(b []byte, depth, linkTableSize int) (VisibleTargetView, error) {
+	var v VisibleTargetView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -31965,6 +35088,15 @@ func (v *VisibleTarget_KeyView) Parse(b []byte, depth, linkTableSize int) error 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (VisibleTarget_KeyView) ParseView(b []byte, depth, linkTableSize int) (VisibleTarget_KeyView, error) {
+	var v VisibleTarget_KeyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetFromPackage returns the value of field from_package.
 func (v VisibleTarget_KeyView) GetFromPackage() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -32081,6 +35213,15 @@ func (v *VisibleTarget_ValueView) Parse(b []byte, depth, linkTableSize int) erro
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (VisibleTarget_ValueView) ParseView(b []byte, depth, linkTableSize int) (VisibleTarget_ValueView, error) {
+	var v VisibleTarget_ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetLabel returns the value of field label.

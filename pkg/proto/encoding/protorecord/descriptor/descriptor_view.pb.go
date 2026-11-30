@@ -143,6 +143,15 @@ func (v *FileRecordView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FileRecordView) ParseView(b []byte, depth, linkTableSize int) (FileRecordView, error) {
+	var v FileRecordView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetMessages returns the value of field messages.
 func (v FileRecordView) GetMessages() protorecord.Repeated[MessageRecordView] {
 	return protorecord.NewRepeatedFromValidatedField[MessageRecordView](v.Raw(), 1)
@@ -276,6 +285,15 @@ func (v *MessageRecordView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (MessageRecordView) ParseView(b []byte, depth, linkTableSize int) (MessageRecordView, error) {
+	var v MessageRecordView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetFullName returns the value of field full_name.
@@ -455,6 +473,15 @@ func (v *FieldRecordView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FieldRecordView) ParseView(b []byte, depth, linkTableSize int) (FieldRecordView, error) {
+	var v FieldRecordView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetJsonName returns the value of field json_name.
 func (v FieldRecordView) GetJsonName() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -570,6 +597,15 @@ func (v *EnumRecordView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (EnumRecordView) ParseView(b []byte, depth, linkTableSize int) (EnumRecordView, error) {
+	var v EnumRecordView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetValues returns the value of field values.
 func (v EnumRecordView) GetValues() protorecord.Repeated[EnumValueRecordView] {
 	return protorecord.NewRepeatedFromValidatedField[EnumValueRecordView](v.Raw(), 1)
@@ -666,6 +702,15 @@ func (v *EnumValueRecordView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (EnumValueRecordView) ParseView(b []byte, depth, linkTableSize int) (EnumValueRecordView, error) {
+	var v EnumValueRecordView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetName returns the value of field name.
@@ -766,6 +811,15 @@ func (v *OptionRecordView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (OptionRecordView) ParseView(b []byte, depth, linkTableSize int) (OptionRecordView, error) {
+	var v OptionRecordView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetName returns the value of field name.

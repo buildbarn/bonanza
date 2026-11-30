@@ -78,6 +78,15 @@ func (v *PreviousExecutionView) Parse(b []byte, depth, linkTableSize int) error 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (PreviousExecutionView) ParseView(b []byte, depth, linkTableSize int) (PreviousExecutionView, error) {
+	var v PreviousExecutionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // case_PreviousExecution_Outcome indicates which member of oneof bonanza.model.initialsizeclass.PreviousExecution.outcome is set.
 type case_PreviousExecution_Outcome protorecord.Number
 
@@ -218,6 +227,15 @@ func (v *PerSizeClassStatsView) Parse(b []byte, depth, linkTableSize int) error 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (PerSizeClassStatsView) ParseView(b []byte, depth, linkTableSize int) (PerSizeClassStatsView, error) {
+	var v PerSizeClassStatsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetPreviousExecutions returns the value of field previous_executions.
 func (v PerSizeClassStatsView) GetPreviousExecutions() protorecord.Repeated[PreviousExecutionView] {
 	return protorecord.NewRepeatedFromValidatedField[PreviousExecutionView](v.Raw(), 1)
@@ -320,6 +338,15 @@ func (v *PreviousExecutionStatsView) Parse(b []byte, depth, linkTableSize int) e
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (PreviousExecutionStatsView) ParseView(b []byte, depth, linkTableSize int) (PreviousExecutionStatsView, error) {
+	var v PreviousExecutionStatsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetSizeClasses returns the value of field size_classes.
@@ -426,6 +453,15 @@ func (v *PreviousExecutionStats_SizeClassesEntryView) Parse(b []byte, depth, lin
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (PreviousExecutionStats_SizeClassesEntryView) ParseView(b []byte, depth, linkTableSize int) (PreviousExecutionStats_SizeClassesEntryView, error) {
+	var v PreviousExecutionStats_SizeClassesEntryView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetKey returns the value of field key.
@@ -542,6 +578,15 @@ func (v *TagKeyDataView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TagKeyDataView) ParseView(b []byte, depth, linkTableSize int) (TagKeyDataView, error) {
+	var v TagKeyDataView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetCommonKeyDataReference returns the value of field common_key_data_reference.

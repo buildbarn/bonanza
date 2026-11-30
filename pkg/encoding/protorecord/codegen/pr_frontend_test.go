@@ -254,6 +254,72 @@ message Link {
 		require.Empty(t, file.Messages[1].Options)
 	})
 
+	t.Run("Templates", func(t *testing.T) {
+		file, err := convert(t, frontend, "example/v1/v1.pr", `package example.v1;
+
+message Pair<TFirst, TSecond> {
+  TFirst first = 1;
+  TSecond second = 2;
+}
+
+message Tree<TLeaf> {
+  message Parent {
+    repeated Tree<TLeaf> children = 1;
+  }
+  oneof level {
+    TLeaf leaf = 1;
+    Parent parent = 2;
+  }
+  map<string, TLeaf> by_name = 3;
+}
+
+alias StringTree = Tree<Leaf>;
+
+message Leaf {}
+
+message Container {
+  StringTree tree = 1;
+  StringTree.Parent parent = 2;
+  Pair<Leaf, Tree<Leaf>> pair = 3;
+}
+`, map[string]*schema.File{})
+		require.NoError(t, err)
+
+		pair, tree, leaf, container := file.Messages[0], file.Messages[1], file.Messages[2], file.Messages[3]
+		require.Len(t, pair.TypeParameters, 2)
+		require.Equal(t, pair.TypeParameters[1], pair.Fields[1].TypeParameter)
+		require.Nil(t, pair.Fields[1].Message)
+		require.Equal(t, protoreflect.MessageKind, pair.Fields[1].Kind)
+
+		// Messages nested in templates share their type
+		// parameters. References to them from within the
+		// template have the template's type parameters as
+		// arguments.
+		parent, entry := tree.Messages[0], tree.Messages[1]
+		require.Equal(t, "example.v1.Tree.Parent", parent.FullName)
+		require.Equal(t, tree, parent.Template())
+		parentField := tree.Fields[1]
+		require.Equal(t, parent, parentField.Message)
+		require.Equal(t, []*schema.TypeExpression{{Parameter: tree.TypeParameters[0]}}, parentField.TypeArguments)
+		require.Equal(t, tree, parent.Fields[0].Message)
+		require.Equal(t, tree, entry.Template())
+		require.Equal(t, tree.TypeParameters[0], entry.Fields[1].TypeParameter)
+		require.Equal(t, parentField.TypeArguments, tree.Fields[2].TypeArguments)
+
+		// Aliases are resolved to the type expression they
+		// stand for.
+		require.Len(t, file.Aliases, 1)
+		require.Equal(t, "example.v1.StringTree", file.Aliases[0].FullName)
+		leafArguments := []*schema.TypeExpression{{Message: leaf}}
+		require.Equal(t, &schema.TypeExpression{Message: tree, Arguments: leafArguments}, file.Aliases[0].Type)
+		require.Equal(t, tree, container.Fields[0].Message)
+		require.Equal(t, leafArguments, container.Fields[0].TypeArguments)
+		require.Equal(t, parent, container.Fields[1].Message)
+		require.Equal(t, leafArguments, container.Fields[1].TypeArguments)
+		require.Equal(t, "example.v1.Pair<example.v1.Leaf,example.v1.Tree<example.v1.Leaf>>", codegen.TypeExpressionString(container.Fields[2].Type()))
+		require.Equal(t, "example.v1.Tree<example.v1.Leaf>.Parent", codegen.TypeExpressionString(container.Fields[1].Type()))
+	})
+
 	t.Run("Errors", func(t *testing.T) {
 		for name, test := range map[string]struct {
 			source string
@@ -306,6 +372,54 @@ message Link {
 			"DuplicateDeclaration": {
 				"package example.v1;\nmessage Foo {}\nenum Foo { A = 0; }",
 				"example/v1/v1.pr:3:1: example.v1.Foo is already declared",
+			},
+			"MissingTypeArguments": {
+				"package example.v1;\nmessage Pair<T> { T a = 1; }\nmessage Foo { Pair a = 1; }",
+				"example/v1/v1.pr:3:15: template example.v1.Pair requires type arguments",
+			},
+			"TooFewTypeArguments": {
+				"package example.v1;\nmessage Pair<T, U> { T a = 1; }\nmessage Foo { Pair<Foo> a = 1; }",
+				"example/v1/v1.pr:3:15: template example.v1.Pair has 2 type parameters, while 1 type arguments are provided",
+			},
+			"TypeArgumentsOfNonTemplate": {
+				"package example.v1;\nmessage Foo { Foo<Foo> a = 1; }",
+				"example/v1/v1.pr:2:15: message example.v1.Foo is not a template, meaning it cannot have type arguments",
+			},
+			"ScalarTypeArgument": {
+				"package example.v1;\nmessage Pair<T> { T a = 1; }\nmessage Foo { Pair<string> a = 1; }",
+				"example/v1/v1.pr:3:20: unknown type string",
+			},
+			"NestedTemplate": {
+				"package example.v1;\nmessage Pair<T> { T a = 1; message Inner<U> { U b = 1; } }",
+				"example/v1/v1.pr:2:28: message example.v1.Pair.Inner is nested in template example.v1.Pair, meaning it cannot declare type parameters of its own",
+			},
+			"LowerCaseTypeParameter": {
+				"package example.v1;\nmessage Pair<t> { t a = 1; }",
+				"example/v1/v1.pr:2:14: type parameter t of template example.v1.Pair must start with an upper case letter",
+			},
+			"EnumInTemplate": {
+				"package example.v1;\nmessage Pair<T> { T a = 1; enum Kind { A = 0; } }",
+				"example/v1/v1.pr:2:28: enum example.v1.Pair.Kind cannot be nested in template example.v1.Pair",
+			},
+			"NestedMessageNotDependingOnTypeParameters": {
+				"package example.v1;\nmessage Pair<T> { T a = 1; message Inner { string b = 1; } }",
+				"example/v1/v1.pr:2:28: message example.v1.Pair.Inner is nested in template example.v1.Pair, but does not depend on its type parameters",
+			},
+			"NestedMessageOutsideTemplate": {
+				"package example.v1;\nmessage Pair<T> { message Inner { T b = 1; } Inner a = 1; }\nmessage Foo { Pair.Inner a = 1; }",
+				"example/v1/v1.pr:3:15: message example.v1.Pair.Inner is nested in template example.v1.Pair, meaning it can only be referred to through an instance of the template",
+			},
+			"AliasOfPlainMessage": {
+				"package example.v1;\nmessage Foo {}\nalias Bar = Foo;",
+				"example/v1/v1.pr:3:13: alias example.v1.Bar refers to example.v1.Foo, while aliases can only be declared for instances of templates",
+			},
+			"AliasCycle": {
+				"package example.v1;\nalias A = B;\nalias B = A;",
+				"example/v1/v1.pr:2:1: alias example.v1.A refers to itself",
+			},
+			"TemplateInOption": {
+				"package example.v1;\nmessage Pair<T> { T a = 1; }\nmessage Foo { option (options.message_description) = { format: Pair }; }",
+				"example/v1/v1.pr:3:54: invalid value of option example.options.message_description: message example.v1.Pair is a template or is nested in one, which is not supported in option values yet",
 			},
 			"FloatMapKey": {
 				"package example.v1;\nmessage Foo { map<double, string> a = 1; }",

@@ -89,6 +89,32 @@ enum TopLevel {
 		require.Nil(t, topLevel.Values[0].Doc)
 	})
 
+	t.Run("Templates", func(t *testing.T) {
+		file, err := pr.Parse("example.pr", []byte(`package example.v1;
+
+message Node<TLeaf, TSummary> {
+  map<string, Pair<TLeaf, .example.v1.Pair<TSummary, TLeaf>>> by_name = 1;
+}
+
+alias ValueList = btree.Node<Value, ValueListSummary>.Parent;
+`))
+		require.NoError(t, err)
+		require.Len(t, file.Declarations, 2)
+
+		btree := file.Declarations[0].(*pr.Message)
+		require.Len(t, btree.TypeParameters, 2)
+		require.Equal(t, "TSummary", btree.TypeParameters[1].Name)
+		byName := btree.Elements[0].(*pr.MapField)
+		require.Equal(t, "Pair<TLeaf, .example.v1.Pair<TSummary, TLeaf>>", byName.ValueType.String())
+		require.Equal(t, ".example.v1.Pair", byName.ValueType.Arguments[1].Name)
+
+		alias := file.Declarations[1].(*pr.Alias)
+		require.Equal(t, "ValueList", alias.Name)
+		require.Equal(t, "btree.Node", alias.Type.Name)
+		require.Len(t, alias.Type.Arguments, 2)
+		require.Equal(t, "Parent", alias.Type.Suffix)
+	})
+
 	t.Run("Errors", func(t *testing.T) {
 		for name, test := range map[string]struct {
 			source string
@@ -100,11 +126,14 @@ enum TopLevel {
 			"UnterminatedLiteral":  {"package foo;\nmessage Foo { option (a) = { b: 1 ", `example.pr:2:28: unterminated message literal`},
 			"RepeatedOneofMember":  {"package foo;\nmessage Foo { oneof a { repeated string b = 1; } }", `example.pr:2:25: members of oneofs cannot be repeated fields or maps`},
 			"UnexpectedCharacter":  {"package foo;\nmessage Foo { string a = 1 @ }", `example.pr:2:28: unexpected character '@'`},
-			"TopLevelField":        {"package foo;\nstring a = 1;", `example.pr:2:1: expected message or enum declaration, got "string"`},
+			"TopLevelField":        {"package foo;\nstring a = 1;", `example.pr:2:1: expected message, enum or alias declaration, got "string"`},
 			"MissingFieldNumber":   {"package foo;\nmessage Foo { string a; }", `example.pr:2:23: expected "=", got ";"`},
 			"FieldNumberTooLarge":  {"package foo;\nmessage Foo { string a = 99999999999; }", `example.pr:2:26: invalid integer 99999999999`},
 			"MissingImportedPath":  {"package foo;\nimport foo;", `example.pr:2:8: expected pathname of imported file, got "foo"`},
 			"MissingOptionValue":   {"package foo;\nmessage Foo { option (a) = ; }", `example.pr:2:28: expected option value, got ";"`},
+			"EmptyTypeParameters":  {"package foo;\nmessage Foo<> {}", `example.pr:2:13: expected identifier, got ">"`},
+			"UnterminatedTypeArgs": {"package foo;\nmessage Foo { Bar<Baz a = 1; }", `example.pr:2:23: expected ">", got "a"`},
+			"AliasWithoutType":     {"package foo;\nalias Foo = ;", `example.pr:2:13: expected identifier, got ";"`},
 			"MissingClosingParens": {"package foo;\nmessage Foo { option (a = {}; }", `example.pr:2:25: expected ")", got "="`},
 		} {
 			t.Run(name, func(t *testing.T) {

@@ -82,6 +82,15 @@ func (v *DurationView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DurationView) ParseView(b []byte, depth, linkTableSize int) (DurationView, error) {
+	var v DurationView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetSeconds returns the value of field seconds.
 func (v DurationView) GetSeconds() int64 {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)

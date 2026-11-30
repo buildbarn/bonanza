@@ -122,10 +122,9 @@ func (gen *generator) fieldRecordScalar(field *schema.Field) (recordScalar, erro
 	return gen.recordScalarOf(field, enumIdent)
 }
 
-func (gen *generator) generateRecordValidate(message *schema.Message) error {
+func (gen *generator) generateRecordValidate(message *schema.Message, viewName string) error {
 	g := gen.g
 	fullName := string(message.FullName)
-	viewName := gen.viewIdent(message).GoName
 	// Parsing and validation. protorecord.Parse() can be used to
 	// obtain views of top-level messages in a single expression.
 	g.P("// Parse validates the marshaled form of message ", fullName, ",")
@@ -144,6 +143,18 @@ func (gen *generator) generateRecordValidate(message *schema.Message) error {
 	setMessage := func() {
 		g.P("v.Message = ", gen.pv("NewValidatedMessage"), "(b)")
 		g.P("return nil")
+		g.P("}")
+		g.P()
+
+		// Generic code can only call methods against values of
+		// type parameters, as opposed to pointers to them.
+		g.P("// ParseView is identical to Parse, except that it returns a new view")
+		g.P("// instead of modifying an existing one. As it has a value receiver,")
+		g.P("// it can be called by generic code.")
+		g.P("func (", viewName, ") ParseView(b []byte, depth, linkTableSize int) (", viewName, ", error) {")
+		g.P("var v ", viewName)
+		g.P("err := v.Parse(b, depth, linkTableSize)")
+		g.P("return v, err")
 		g.P("}")
 		g.P()
 	}
@@ -224,7 +235,7 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 	}
 
 	switch {
-	case field.Kind == protoreflect.MessageKind && field.Message.IsLinkSet:
+	case field.Kind == protoreflect.MessageKind && field.IsLinkSet():
 		// Sets of links have an encoding of their own, which
 		// may use the packed layout.
 		g.P("var linkSet ", g.QualifiedGoIdent(gen.viewIdent(field.Message)))
@@ -248,8 +259,12 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 			keyGoType = keyScalar.goType
 			g.P("var previousKey ", keyGoType)
 		}
-		childView := g.QualifiedGoIdent(gen.viewIdent(field.Message))
-		if field.IsMap {
+		childView := gen.fieldViewType(field)
+		if field.TypeParameter != nil {
+			// Views whose type is a type parameter can only
+			// be parsed using ParseView().
+			g.P("if err := ", gen.pv("ValidateMessageViewField"), "[", childView, "](payload, field.LinkKind, depth+1, linkTableSize); err != nil {")
+		} else if field.IsMap {
 			// Entries of maps need to be sorted by key.
 			g.P("if err := ", gen.pv("ValidateMessageField"), "(payload, field.LinkKind, depth+1, linkTableSize, func(i int, entry ", childView, ") error {")
 			g.P("key := entry.GetKey()")
@@ -307,12 +322,12 @@ func (gen *generator) generateRecordAccessor(viewName string, field *schema.Fiel
 	g.P("// ", getter, " returns the value of field ", field.Name, ".")
 	switch {
 	case field.IsList && field.Kind == protoreflect.MessageKind:
-		elementType := g.QualifiedGoIdent(gen.viewIdent(field.Message))
+		elementType := gen.fieldViewType(field)
 		g.P("func (v ", viewName, ") ", getter, "() ", gen.pv("Repeated"), "[", elementType, "] {")
 		g.P("return ", gen.pv("NewRepeatedFromValidatedField"), "[", elementType, "](v.Raw(), ", num, ")")
 		g.P("}")
 	case field.IsMap:
-		elementType := g.QualifiedGoIdent(gen.viewIdent(field.Message))
+		elementType := gen.fieldViewType(field)
 		g.P("func (v ", viewName, ") ", getter, "() []", elementType, " {")
 		g.P("return ", gen.pv("GetValidatedFieldElements"), "(v.Raw(), ", num, ", func(element []byte) ", elementType, " {")
 		g.P("return ", elementType, "{Message: ", gen.pv("NewValidatedMessage"), "(element)}")
@@ -336,9 +351,9 @@ func (gen *generator) generateRecordAccessor(viewName string, field *schema.Fiel
 		}
 		g.P("}")
 	case field.Kind == protoreflect.MessageKind:
-		viewType := g.QualifiedGoIdent(gen.viewIdent(field.Message))
+		viewType := gen.fieldViewType(field)
 		g.P("func (v ", viewName, ") ", getter, "() ", viewType, " {")
-		if field.Message.IsLinkSet {
+		if field.IsLinkSet() {
 			// Sets of links may use the packed layout,
 			// which is not to be interpreted as multiple
 			// values.
@@ -348,7 +363,7 @@ func (gen *generator) generateRecordAccessor(viewName string, field *schema.Fiel
 			g.P("}")
 			g.P("return ", viewType, "{Message: ", gen.pv("NewValidatedMessage"), "(payload)}")
 		} else {
-			g.P("return ", viewType, "{Message: ", gen.pv("GetRecordMessage"), "(v.Raw(), ", num, ")}")
+			g.P("return ", gen.newFieldView(field, gen.pv("GetRecordMessage")+"(v.Raw(), "+strconv.Itoa(int(num))+")"))
 		}
 		g.P("}")
 	default:
@@ -466,7 +481,7 @@ func (gen *generator) generateHasUnknownFields(message *schema.Message, viewName
 	}
 	var messageFields []*schema.Field
 	for _, field := range message.Fields {
-		if field.Kind == protoreflect.MessageKind && !field.Message.IsLink && !field.Message.IsLinkSet {
+		if field.Kind == protoreflect.MessageKind && !field.IsLinkSet() && (field.Message == nil || !field.Message.IsLink) {
 			messageFields = append(messageFields, field)
 		}
 	}
@@ -477,7 +492,7 @@ func (gen *generator) generateHasUnknownFields(message *schema.Message, viewName
 		g.P("switch num {")
 		for _, field := range messageFields {
 			g.P("case ", field.Number, ":")
-			g.P("return ", g.QualifiedGoIdent(gen.viewIdent(field.Message)), "{Message: ", gen.pv("NewValidatedMessage"), "(element)}.HasUnknownFields()")
+			g.P("return ", gen.newFieldView(field, gen.pv("NewValidatedMessage")+"(element)"), ".HasUnknownFields()")
 		}
 		g.P("}")
 		g.P("return false")

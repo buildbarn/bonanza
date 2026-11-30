@@ -71,6 +71,15 @@ func (v *DoubleValueView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DoubleValueView) ParseView(b []byte, depth, linkTableSize int) (DoubleValueView, error) {
+	var v DoubleValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetValue returns the value of field value.
 func (v DoubleValueView) GetValue() float64 {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -168,6 +177,15 @@ func (v *FloatValueView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FloatValueView) ParseView(b []byte, depth, linkTableSize int) (FloatValueView, error) {
+	var v FloatValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetValue returns the value of field value.
@@ -269,6 +287,15 @@ func (v *Int64ValueView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Int64ValueView) ParseView(b []byte, depth, linkTableSize int) (Int64ValueView, error) {
+	var v Int64ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetValue returns the value of field value.
 func (v Int64ValueView) GetValue() int64 {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -366,6 +393,15 @@ func (v *UInt64ValueView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (UInt64ValueView) ParseView(b []byte, depth, linkTableSize int) (UInt64ValueView, error) {
+	var v UInt64ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetValue returns the value of field value.
@@ -467,6 +503,15 @@ func (v *Int32ValueView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Int32ValueView) ParseView(b []byte, depth, linkTableSize int) (Int32ValueView, error) {
+	var v Int32ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetValue returns the value of field value.
 func (v Int32ValueView) GetValue() int32 {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -566,6 +611,15 @@ func (v *UInt32ValueView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (UInt32ValueView) ParseView(b []byte, depth, linkTableSize int) (UInt32ValueView, error) {
+	var v UInt32ValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetValue returns the value of field value.
 func (v UInt32ValueView) GetValue() uint32 {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -663,6 +717,15 @@ func (v *BoolValueView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BoolValueView) ParseView(b []byte, depth, linkTableSize int) (BoolValueView, error) {
+	var v BoolValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetValue returns the value of field value.
@@ -765,6 +828,15 @@ func (v *StringValueView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (StringValueView) ParseView(b []byte, depth, linkTableSize int) (StringValueView, error) {
+	var v StringValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetValue returns the value of field value.
 func (v StringValueView) GetValue() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -863,6 +935,15 @@ func (v *BytesValueView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BytesValueView) ParseView(b []byte, depth, linkTableSize int) (BytesValueView, error) {
+	var v BytesValueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetValue returns the value of field value.

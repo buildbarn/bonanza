@@ -79,6 +79,15 @@ func (v *FilePropertiesView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FilePropertiesView) ParseView(b []byte, depth, linkTableSize int) (FilePropertiesView, error) {
+	var v FilePropertiesView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetContents returns the value of field contents.
 func (v FilePropertiesView) GetContents() FileContentsView {
 	return FileContentsView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -179,6 +188,15 @@ func (v *SymlinkPropertiesView) Parse(b []byte, depth, linkTableSize int) error 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (SymlinkPropertiesView) ParseView(b []byte, depth, linkTableSize int) (SymlinkPropertiesView, error) {
+	var v SymlinkPropertiesView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetTarget returns the value of field target.
 func (v SymlinkPropertiesView) GetTarget() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -265,6 +283,15 @@ func (v *DirectoryPropertiesView) Parse(b []byte, depth, linkTableSize int) erro
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DirectoryPropertiesView) ParseView(b []byte, depth, linkTableSize int) (DirectoryPropertiesView, error) {
+	var v DirectoryPropertiesView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetDirectoriesCount returns the value of field directories_count.
@@ -357,6 +384,15 @@ func (v *DirectoryEntryView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DirectoryEntryView) ParseView(b []byte, depth, linkTableSize int) (DirectoryEntryView, error) {
+	var v DirectoryEntryView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_DirectoryEntry_Level indicates which member of oneof bonanza.model.filesystem.DirectoryEntry.level is set.
@@ -486,6 +522,15 @@ func (v *DirectoryEntry_DirectoryContentsView) Parse(b []byte, depth, linkTableS
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DirectoryEntry_DirectoryContentsView) ParseView(b []byte, depth, linkTableSize int) (DirectoryEntry_DirectoryContentsView, error) {
+	var v DirectoryEntry_DirectoryContentsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetEntries returns the value of field entries.
@@ -625,6 +670,15 @@ func (v *DirectoryEntry_ParentView) Parse(b []byte, depth, linkTableSize int) er
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DirectoryEntry_ParentView) ParseView(b []byte, depth, linkTableSize int) (DirectoryEntry_ParentView, error) {
+	var v DirectoryEntry_ParentView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetReference returns the value of field reference.
@@ -769,6 +823,15 @@ func (v *DirectoryEntry_NodeView) Parse(b []byte, depth, linkTableSize int) erro
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DirectoryEntry_NodeView) ParseView(b []byte, depth, linkTableSize int) (DirectoryEntry_NodeView, error) {
+	var v DirectoryEntry_NodeView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_DirectoryEntry_Node_Kind indicates which member of oneof bonanza.model.filesystem.DirectoryEntry.Node.kind is set.
@@ -925,6 +988,15 @@ func (v *DirectoryReferenceView) Parse(b []byte, depth, linkTableSize int) error
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DirectoryReferenceView) ParseView(b []byte, depth, linkTableSize int) (DirectoryReferenceView, error) {
+	var v DirectoryReferenceView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetReference returns the value of field reference.
 func (v DirectoryReferenceView) GetReference() core.DecodableReferenceView {
 	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -1059,6 +1131,15 @@ func (v *FileContentsView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FileContentsView) ParseView(b []byte, depth, linkTableSize int) (FileContentsView, error) {
+	var v FileContentsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_FileContents_Level indicates which member of oneof bonanza.model.filesystem.FileContents.level is set.
@@ -1213,6 +1294,15 @@ func (v *FileContents_ListView) Parse(b []byte, depth, linkTableSize int) error 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FileContents_ListView) ParseView(b []byte, depth, linkTableSize int) (FileContents_ListView, error) {
+	var v FileContents_ListView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetReference returns the value of field reference.
 func (v FileContents_ListView) GetReference() core.DecodableReferenceView {
 	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -1315,6 +1405,15 @@ func (v *MaybeInlineFileContentsView) Parse(b []byte, depth, linkTableSize int) 
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (MaybeInlineFileContentsView) ParseView(b []byte, depth, linkTableSize int) (MaybeInlineFileContentsView, error) {
+	var v MaybeInlineFileContentsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_MaybeInlineFileContents_Level indicates which member of oneof bonanza.model.filesystem.MaybeInlineFileContents.level is set.
@@ -1435,6 +1534,15 @@ func (v *DirectoryAccessParametersView) Parse(b []byte, depth, linkTableSize int
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DirectoryAccessParametersView) ParseView(b []byte, depth, linkTableSize int) (DirectoryAccessParametersView, error) {
+	var v DirectoryAccessParametersView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetEncoders returns the value of field encoders.
 func (v DirectoryAccessParametersView) GetEncoders() protorecord.Repeated[encoding.BinaryEncoderView] {
 	return protorecord.NewRepeatedFromValidatedField[encoding.BinaryEncoderView](v.Raw(), 1)
@@ -1523,6 +1631,15 @@ func (v *DirectoryCreationParametersView) Parse(b []byte, depth, linkTableSize i
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DirectoryCreationParametersView) ParseView(b []byte, depth, linkTableSize int) (DirectoryCreationParametersView, error) {
+	var v DirectoryCreationParametersView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetAccess returns the value of field access.
@@ -1620,6 +1737,15 @@ func (v *FileAccessParametersView) Parse(b []byte, depth, linkTableSize int) err
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FileAccessParametersView) ParseView(b []byte, depth, linkTableSize int) (FileAccessParametersView, error) {
+	var v FileAccessParametersView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetChunkEncoders returns the value of field chunk_encoders.
@@ -1733,6 +1859,15 @@ func (v *FileCreationParametersView) Parse(b []byte, depth, linkTableSize int) e
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FileCreationParametersView) ParseView(b []byte, depth, linkTableSize int) (FileCreationParametersView, error) {
+	var v FileCreationParametersView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetAccess returns the value of field access.

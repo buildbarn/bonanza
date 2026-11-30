@@ -72,6 +72,15 @@ func (v *AnnotationView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (AnnotationView) ParseView(b []byte, depth, linkTableSize int) (AnnotationView, error) {
+	var v AnnotationView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetText returns the value of field text.
 func (v AnnotationView) GetText() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -148,6 +157,15 @@ func (v *LinkView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (LinkView) ParseView(b []byte, depth, linkTableSize int) (LinkView, error) {
+	var v LinkView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetIndex returns the index of the link.
 func (v LinkView) GetIndex() uint32 {
 	return uint32(protorecord.DecodeFixed(v.Raw()))
@@ -222,6 +240,15 @@ func (v *LinkSetView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (LinkSetView) ParseView(b []byte, depth, linkTableSize int) (LinkSetView, error) {
+	var v LinkSetView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetIndices returns the indices of the links contained in the set.
@@ -488,6 +515,15 @@ func (v *ScalarsView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ScalarsView) ParseView(b []byte, depth, linkTableSize int) (ScalarsView, error) {
+	var v ScalarsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetBool returns the value of field bool.
 func (v ScalarsView) GetBool() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -737,6 +773,15 @@ func (v *ExplicitPresenceView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ExplicitPresenceView) ParseView(b []byte, depth, linkTableSize int) (ExplicitPresenceView, error) {
+	var v ExplicitPresenceView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetBool returns the value of field bool.
@@ -1046,6 +1091,15 @@ func (v *RepeatedScalarsView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (RepeatedScalarsView) ParseView(b []byte, depth, linkTableSize int) (RepeatedScalarsView, error) {
+	var v RepeatedScalarsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetBool returns the value of field bool.
@@ -1397,6 +1451,15 @@ func (v *NestedView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (NestedView) ParseView(b []byte, depth, linkTableSize int) (NestedView, error) {
+	var v NestedView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // WhichChoice returns which member of oneof choice is set.
 func (v NestedView) WhichChoice() case_Nested_Choice {
 	return case_Nested_Choice(protorecord.WhichRecordField(v.Raw(), 0x1c00))
@@ -1689,6 +1752,15 @@ func (v *Nested_CountsEntryView) Parse(b []byte, depth, linkTableSize int) error
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Nested_CountsEntryView) ParseView(b []byte, depth, linkTableSize int) (Nested_CountsEntryView, error) {
+	var v Nested_CountsEntryView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetKey returns the value of field key.
 func (v Nested_CountsEntryView) GetKey() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -1785,6 +1857,15 @@ func (v *Nested_NestedByIdEntryView) Parse(b []byte, depth, linkTableSize int) e
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Nested_NestedByIdEntryView) ParseView(b []byte, depth, linkTableSize int) (Nested_NestedByIdEntryView, error) {
+	var v Nested_NestedByIdEntryView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetKey returns the value of field key.
@@ -1895,6 +1976,15 @@ func (v *Nested_ColorsEntryView) Parse(b []byte, depth, linkTableSize int) error
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Nested_ColorsEntryView) ParseView(b []byte, depth, linkTableSize int) (Nested_ColorsEntryView, error) {
+	var v Nested_ColorsEntryView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetKey returns the value of field key.

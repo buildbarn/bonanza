@@ -100,7 +100,7 @@ The sections below describe each part of the language.
   permitted for enum values.
 - **String literals** are enclosed in double quotes, and use the same
   escape sequences as Go's interpreted string literals.
-- **Keywords** are `package`, `import`, `message`, `enum`,
+- **Keywords** are `package`, `import`, `message`, `enum`, `alias`,
   `oneof`, `repeated`, `map`, `option`, `true` and `false`,
   together with the names of the scalar types. Keywords can't be used
   as identifiers, except as names of fields.
@@ -262,9 +262,9 @@ supported, as storage schemas don't use them.
 
 ## Templates and aliases
 
-Templates and aliases are added in a later step (see
-[Message templates](btree_schemas.md#message-templates)). Their
-syntax is:
+Templates and aliases are described in
+[Message templates](btree_schemas.md#message-templates). Their syntax
+is:
 
 ```
 message Node<TLeaf, TSummary> {
@@ -284,8 +284,31 @@ message Node<TLeaf, TSummary> {
 alias ValueList = btree.Node<Value, ValueListSummary>;
 ```
 
+Type parameters are declared between angle brackets after the name of
+a template, and must start with an upper case letter, as they are
+lowered to Go type parameters. Instances are written as the name of a
+template followed by type arguments between angle brackets. Messages
+nested in an instance are referred to by appending their names (e.g.,
+`btree.Node<Value, ValueListSummary>.Parent`, or `ValueList.Parent`
+if an alias is declared for the instance). From within a template,
+messages nested in it can be referred to by name, in which case the
+template's own type parameters are used as arguments. Aliases can only
+be declared at the top level of a file, and only for instances.
+
 In option values, fields of type `bonanza.encoding.protorecord.messagetype.Type` are
 written as type expressions, as opposed to text format literals.
+
+The following parts are not supported yet:
+
+- Type expressions referring to templates, aliases or type parameters
+  in option values. This means that `object_format` can't be used in
+  templates, and can't refer to instances of templates.
+- `Type()` of the views of templates, meaning that instances of
+  templates can't be used with `model_format.NewProto[...]()`.
+- Descriptors of templates. Templates and messages nested in them are
+  left out of the descriptors that are generated for reflection, and so
+  are fields whose types depend on templates. Reflection treats these
+  fields as unknown fields.
 
 ## Formatting
 

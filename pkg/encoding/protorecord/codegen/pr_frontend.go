@@ -63,15 +63,28 @@ type prFileConverter struct {
 	frontend *PrFrontend
 	file     *schema.File
 
-	// Messages and enums that are visible from the file, keyed by
-	// full name: those declared in the file and its direct imports.
+	// Messages, enums and aliases that are visible from the file,
+	// keyed by full name: those declared in the file and its direct
+	// imports.
 	messages map[string]*schema.Message
 	enums    map[string]*schema.Enum
+	aliases  map[string]*aliasState
 
 	// Messages declared in the file, together with their syntax
 	// trees, so that their contents can be converted after all
 	// declarations are known.
 	pending []pendingMessage
+	// Positions of messages declared in the file, used to report
+	// errors that are detected after conversion.
+	positions map[*schema.Message]pr.Position
+}
+
+// aliasState tracks the resolution of an alias. Aliases are resolved on
+// demand, as they may refer to other aliases declared later on.
+type aliasState struct {
+	alias     *schema.Alias
+	syntax    *pr.Alias
+	resolving bool
 }
 
 type pendingMessage struct {
@@ -95,8 +108,10 @@ func (f *PrFrontend) ConvertFile(syntax *pr.File, filePath string, goImportPath 
 			GoPackageName:           protogen.GoPackageName(path.Base(string(goImportPath))),
 			GeneratedFilenamePrefix: strings.TrimSuffix(filePath, path.Ext(filePath)),
 		},
-		messages: map[string]*schema.Message{},
-		enums:    map[string]*schema.Enum{},
+		messages:  map[string]*schema.Message{},
+		enums:     map[string]*schema.Enum{},
+		aliases:   map[string]*aliasState{},
+		positions: map[*schema.Message]pr.Position{},
 	}
 	for _, imp := range syntax.Imports {
 		imported, ok := imports[imp.Path]
@@ -109,6 +124,9 @@ func (f *PrFrontend) ConvertFile(syntax *pr.File, filePath string, goImportPath 
 		}
 		for _, enum := range AllEnums(imported) {
 			c.enums[enum.FullName] = enum
+		}
+		for _, alias := range imported.Aliases {
+			c.aliases[alias.FullName] = &aliasState{alias: alias}
 		}
 	}
 
@@ -127,10 +145,27 @@ func (f *PrFrontend) ConvertFile(syntax *pr.File, filePath string, goImportPath 
 				return nil, err
 			}
 			c.file.Enums = append(c.file.Enums, enum)
+		case *pr.Alias:
+			fullName := c.fullName(nil, d.Name)
+			if err := c.checkUnique(d.Position, fullName); err != nil {
+				return nil, err
+			}
+			alias := &schema.Alias{
+				File:     c.file,
+				FullName: fullName,
+				GoIdent:  c.goIdent(fullName),
+			}
+			c.aliases[fullName] = &aliasState{alias: alias, syntax: d}
+			c.file.Aliases = append(c.file.Aliases, alias)
 		}
 	}
 
-	// Second pass: convert fields, oneofs and options.
+	// Second pass: convert aliases, fields, oneofs and options.
+	for _, alias := range c.file.Aliases {
+		if _, err := c.resolveAlias(c.aliases[alias.FullName]); err != nil {
+			return nil, err
+		}
+	}
 	for _, pending := range c.pending {
 		var err error
 		if pending.mapField != nil {
@@ -140,6 +175,13 @@ func (f *PrFrontend) ConvertFile(syntax *pr.File, filePath string, goImportPath 
 		}
 		if err != nil {
 			return nil, err
+		}
+	}
+	for _, message := range AllMessages(c.file) {
+		if len(message.TypeParameters) > 0 {
+			if err := c.checkNestedMessagesDependOnTypeParameters(message); err != nil {
+				return nil, err
+			}
 		}
 	}
 	return c.file, nil
@@ -170,6 +212,9 @@ func (c *prFileConverter) checkUnique(position pr.Position, fullName string) err
 	if _, ok := c.enums[fullName]; ok {
 		return position.Errorf("%s is already declared", fullName)
 	}
+	if _, ok := c.aliases[fullName]; ok {
+		return position.Errorf("%s is already declared", fullName)
+	}
 	return nil
 }
 
@@ -184,7 +229,32 @@ func (c *prFileConverter) declareMessage(syntax *pr.Message, parent *schema.Mess
 		FullName: fullName,
 		GoIdent:  c.goIdent(fullName),
 	}
+	if len(syntax.TypeParameters) > 0 {
+		if template := parent.Template(); template != nil {
+			return nil, syntax.Position.Errorf("message %s is nested in template %s, meaning it cannot declare type parameters of its own", fullName, template.FullName)
+		}
+		names := map[string]struct{}{}
+		for _, parameter := range syntax.TypeParameters {
+			// Type parameters are lowered to Go type
+			// parameters. Requiring them to start with an
+			// upper case letter prevents them from
+			// colliding with identifiers used by generated
+			// code.
+			if c := parameter.Name[0]; c < 'A' || c > 'Z' {
+				return nil, parameter.Position.Errorf("type parameter %s of template %s must start with an upper case letter", parameter.Name, fullName)
+			}
+			if _, ok := names[parameter.Name]; ok {
+				return nil, parameter.Position.Errorf("template %s already has a type parameter named %s", fullName, parameter.Name)
+			}
+			names[parameter.Name] = struct{}{}
+			message.TypeParameters = append(message.TypeParameters, &schema.TypeParameter{
+				Template: message,
+				Name:     parameter.Name,
+			})
+		}
+	}
 	c.messages[fullName] = message
+	c.positions[message] = syntax.Position
 	c.pending = append(c.pending, pendingMessage{message: message, syntax: syntax})
 
 	// Nested declarations. Entry messages of maps are declared at
@@ -216,6 +286,7 @@ func (c *prFileConverter) declareMessage(syntax *pr.Message, parent *schema.Mess
 				IsMapEntry: true,
 			}
 			c.messages[entryFullName] = entry
+			c.positions[entry] = e.Position
 			c.pending = append(c.pending, pendingMessage{message: entry, mapField: e})
 			message.Messages = append(message.Messages, entry)
 		}
@@ -227,6 +298,11 @@ func (c *prFileConverter) declareEnum(syntax *pr.Enum, parent *schema.Message) (
 	fullName := c.fullName(parent, syntax.Name)
 	if err := c.checkUnique(syntax.Position, fullName); err != nil {
 		return nil, err
+	}
+	if template := parent.Template(); template != nil {
+		// Enums can't depend on type parameters, meaning they
+		// would be duplicated for every instance.
+		return nil, syntax.Position.Errorf("enum %s cannot be nested in template %s, and needs to be declared outside of it", fullName, template.FullName)
 	}
 	enum := &schema.Enum{
 		File:     c.file,
@@ -268,27 +344,28 @@ func (c *prFileConverter) declareEnum(syntax *pr.Enum, parent *schema.Message) (
 	return enum, nil
 }
 
-// resolveType resolves the name of a message or enum, using the same
-// scoping rules as .proto: the name is looked up in the scope
-// containing the reference and all scopes enclosing it.
-func (c *prFileConverter) resolveType(scope string, reference pr.TypeReference) (*schema.Message, *schema.Enum, error) {
-	if message, enum, ok := c.lookupType(scope, reference.Name); ok {
-		return message, enum, nil
-	}
-	return nil, nil, reference.Position.Errorf("unknown type %s", reference.Name)
+// lookupResult is the declaration to which a name refers.
+type lookupResult struct {
+	message *schema.Message
+	enum    *schema.Enum
+	alias   *aliasState
 }
 
-// lookupType looks up the name of a message or enum, using the same
-// scoping rules as .proto.
-func (c *prFileConverter) lookupType(scope, name string) (*schema.Message, *schema.Enum, bool) {
-	lookup := func(fullName string) (*schema.Message, *schema.Enum, bool) {
+// lookupType looks up the name of a message, enum or alias, using the
+// same scoping rules as .proto: the name is looked up in the scope
+// containing the reference and all scopes enclosing it.
+func (c *prFileConverter) lookupType(scope, name string) (lookupResult, bool) {
+	lookup := func(fullName string) (lookupResult, bool) {
 		if message, ok := c.messages[fullName]; ok {
-			return message, nil, true
+			return lookupResult{message: message}, true
 		}
 		if enum, ok := c.enums[fullName]; ok && enum != nil {
-			return nil, enum, true
+			return lookupResult{enum: enum}, true
 		}
-		return nil, nil, false
+		if alias, ok := c.aliases[fullName]; ok {
+			return lookupResult{alias: alias}, true
+		}
+		return lookupResult{}, false
 	}
 	if fullName, ok := strings.CutPrefix(name, "."); ok {
 		return lookup(fullName)
@@ -298,11 +375,11 @@ func (c *prFileConverter) lookupType(scope, name string) (*schema.Message, *sche
 		if scope != "" {
 			candidate = scope + "." + name
 		}
-		if message, enum, ok := lookup(candidate); ok {
-			return message, enum, true
+		if result, ok := lookup(candidate); ok {
+			return result, true
 		}
 		if scope == "" {
-			return nil, nil, false
+			return lookupResult{}, false
 		}
 		if i := strings.LastIndexByte(scope, '.'); i >= 0 {
 			scope = scope[:i]
@@ -310,6 +387,213 @@ func (c *prFileConverter) lookupType(scope, name string) (*schema.Message, *sche
 			scope = ""
 		}
 	}
+}
+
+// typeContext describes where a type reference occurs: the scope in
+// which names are resolved, and the template containing the reference,
+// whose type parameters are in scope.
+type typeContext struct {
+	scope    string
+	template *schema.Message
+}
+
+func messageTypeContext(message *schema.Message) typeContext {
+	return typeContext{scope: message.FullName, template: message.Template()}
+}
+
+// typeParameterExpressions returns type expressions referring to the
+// type parameters of a template, in declaration order. These are the
+// arguments of the template if it, or a message nested in it, is
+// referred to from within the template.
+func typeParameterExpressions(template *schema.Message) []*schema.TypeExpression {
+	expressions := make([]*schema.TypeExpression, 0, len(template.TypeParameters))
+	for _, parameter := range template.TypeParameters {
+		expressions = append(expressions, &schema.TypeExpression{Parameter: parameter})
+	}
+	return expressions
+}
+
+// resolveAlias returns the type expression for which an alias is
+// declared.
+func (c *prFileConverter) resolveAlias(state *aliasState) (*schema.TypeExpression, error) {
+	if state.alias.Type != nil {
+		return state.alias.Type, nil
+	}
+	if state.resolving {
+		return nil, state.syntax.Position.Errorf("alias %s refers to itself", state.alias.FullName)
+	}
+	state.resolving = true
+	expression, err := c.resolveMessageType(typeContext{scope: c.file.Package}, state.syntax.Type)
+	if err != nil {
+		return nil, err
+	}
+	if expression.Parameter == nil && len(expression.Arguments) == 0 {
+		return nil, state.syntax.Type.Position.Errorf("alias %s refers to %s, while aliases can only be declared for instances of templates", state.alias.FullName, expression.Message.FullName)
+	}
+	state.alias.Type = expression
+	state.resolving = false
+	return expression, nil
+}
+
+// resolveNested resolves a message nested in an instance of a template,
+// such as "Parent" in "Node<A, B>.Parent".
+func (c *prFileConverter) resolveNested(reference pr.TypeReference, instance *schema.TypeExpression, suffix string) (*schema.TypeExpression, error) {
+	if instance.Parameter != nil || len(instance.Arguments) == 0 {
+		return nil, reference.Position.Errorf("%s does not refer to an instance of a template, meaning no messages nested in it can be referred to", reference.String())
+	}
+	nested, ok := c.messages[instance.Message.FullName+"."+suffix]
+	if !ok {
+		return nil, reference.Position.Errorf("%s does not contain a message named %s", instance.Message.FullName, suffix)
+	}
+	return &schema.TypeExpression{Message: nested, Arguments: instance.Arguments}, nil
+}
+
+// resolveMessageType resolves a reference to a message type, which may
+// be a type parameter, a message, an alias, or an instance of a
+// template.
+func (c *prFileConverter) resolveMessageType(context typeContext, reference pr.TypeReference) (*schema.TypeExpression, error) {
+	// Type parameters of the enclosing template take precedence
+	// over other declarations.
+	if context.template != nil && !strings.Contains(reference.Name, ".") {
+		for _, parameter := range context.template.TypeParameters {
+			if parameter.Name == reference.Name {
+				if !reference.IsPlainName() {
+					return nil, reference.Position.Errorf("type parameter %s cannot have type arguments", reference.Name)
+				}
+				return &schema.TypeExpression{Parameter: parameter}, nil
+			}
+		}
+	}
+
+	result, ok := c.lookupType(context.scope, reference.Name)
+	suffix := ""
+	if !ok {
+		// The name may refer to a message nested in an instance
+		// that is named by an alias (e.g., "ValueList.Parent").
+		for i := strings.LastIndexByte(reference.Name, '.'); i > 0; i = strings.LastIndexByte(reference.Name[:i], '.') {
+			if prefix, ok := c.lookupType(context.scope, reference.Name[:i]); ok && prefix.alias != nil {
+				result, suffix = prefix, reference.Name[i+1:]
+				break
+			}
+		}
+		if result.alias == nil {
+			return nil, reference.Position.Errorf("unknown type %s", reference.Name)
+		}
+	}
+
+	switch {
+	case result.enum != nil:
+		return nil, reference.Position.Errorf("%s is an enum, while a message is expected", reference.Name)
+	case result.alias != nil:
+		if !reference.IsPlainName() {
+			return nil, reference.Position.Errorf("alias %s cannot have type arguments", reference.Name)
+		}
+		expression, err := c.resolveAlias(result.alias)
+		if err != nil {
+			return nil, err
+		}
+		if suffix != "" {
+			return c.resolveNested(reference, expression, suffix)
+		}
+		return expression, nil
+	}
+
+	message := result.message
+	if reference.IsPlainName() {
+		if len(message.TypeParameters) > 0 {
+			return nil, reference.Position.Errorf("template %s requires type arguments", message.FullName)
+		}
+		if template := message.Template(); template != nil {
+			// Messages nested in a template can be referred
+			// to from within the template, in which case
+			// the instance is the one having the template's
+			// own type parameters as arguments.
+			if template != context.template {
+				return nil, reference.Position.Errorf("message %s is nested in template %s, meaning it can only be referred to through an instance of the template", message.FullName, template.FullName)
+			}
+			return &schema.TypeExpression{Message: message, Arguments: typeParameterExpressions(template)}, nil
+		}
+		return &schema.TypeExpression{Message: message}, nil
+	}
+
+	if len(message.TypeParameters) == 0 {
+		return nil, reference.Position.Errorf("message %s is not a template, meaning it cannot have type arguments", message.FullName)
+	}
+	if len(reference.Arguments) != len(message.TypeParameters) {
+		return nil, reference.Position.Errorf("template %s has %d type parameters, while %d type arguments are provided", message.FullName, len(message.TypeParameters), len(reference.Arguments))
+	}
+	expression := &schema.TypeExpression{Message: message}
+	for _, argumentReference := range reference.Arguments {
+		argument, err := c.resolveMessageType(context, argumentReference)
+		if err != nil {
+			return nil, err
+		}
+		expression.Arguments = append(expression.Arguments, argument)
+	}
+	if reference.Suffix != "" {
+		return c.resolveNested(reference, expression, reference.Suffix)
+	}
+	return expression, nil
+}
+
+// checkNestedMessagesDependOnTypeParameters returns an error if a
+// template contains nested messages that don't depend on its type
+// parameters. As nested messages are copied into every instance, these
+// would be duplicated, and need to be declared outside of the template.
+func (c *prFileConverter) checkNestedMessagesDependOnTypeParameters(template *schema.Message) error {
+	var nested []*schema.Message
+	var walk func(messages []*schema.Message)
+	walk = func(messages []*schema.Message) {
+		for _, message := range messages {
+			nested = append(nested, message)
+			walk(message.Messages)
+		}
+	}
+	walk(template.Messages)
+
+	// Determine which nested messages depend on the type
+	// parameters, by propagating dependencies until a fixed point
+	// is reached.
+	depends := map[*schema.Message]bool{}
+	var expressionDepends func(expression *schema.TypeExpression) bool
+	expressionDepends = func(expression *schema.TypeExpression) bool {
+		switch {
+		case expression.Parameter != nil, expression.Message == template:
+			return true
+		case expression.Message != nil && expression.Message.Template() == template:
+			return depends[expression.Message]
+		}
+		for _, argument := range expression.Arguments {
+			if expressionDepends(argument) {
+				return true
+			}
+		}
+		return false
+	}
+	for changed := true; changed; {
+		changed = false
+		for _, message := range nested {
+			if depends[message] {
+				continue
+			}
+			for _, field := range message.Fields {
+				if field.Kind == protoreflect.MessageKind && expressionDepends(field.Type()) {
+					depends[message] = true
+					changed = true
+					break
+				}
+			}
+		}
+	}
+
+	for _, message := range nested {
+		// Entries of maps are synthesized, meaning they can't
+		// be moved. Their values may be of any type.
+		if !depends[message] && !message.IsMapEntry {
+			return c.positions[message].Errorf("message %s is nested in template %s, but does not depend on its type parameters, meaning it needs to be declared outside of the template", message.FullName, template.FullName)
+		}
+	}
+	return nil
 }
 
 // newField creates a field of a message, whose type is resolved
@@ -327,22 +611,27 @@ func (c *prFileConverter) newField(message *schema.Message, position pr.Position
 		GoName:        goCamelCase(name),
 		AccessorNames: map[string]string{},
 	}
-	if kind, ok := scalarKinds[typeReference.Name]; ok {
-		field.Kind = kind
-		return field, nil
+	context := messageTypeContext(message)
+	if typeReference.IsPlainName() {
+		if kind, ok := scalarKinds[typeReference.Name]; ok {
+			field.Kind = kind
+			return field, nil
+		}
+		if result, ok := c.lookupType(context.scope, typeReference.Name); ok && result.enum != nil {
+			field.Kind = protoreflect.EnumKind
+			field.Enum = result.enum
+			return field, nil
+		}
 	}
-	fieldMessage, fieldEnum, err := c.resolveType(message.FullName, typeReference)
+	expression, err := c.resolveMessageType(context, typeReference)
 	if err != nil {
 		return nil, err
 	}
-	if fieldMessage != nil {
-		field.Kind = protoreflect.MessageKind
-		field.Message = fieldMessage
-		field.HasPresence = true
-	} else {
-		field.Kind = protoreflect.EnumKind
-		field.Enum = fieldEnum
-	}
+	field.Kind = protoreflect.MessageKind
+	field.TypeParameter = expression.Parameter
+	field.Message = expression.Message
+	field.TypeArguments = expression.Arguments
+	field.HasPresence = true
 	return field, nil
 }
 
@@ -408,6 +697,7 @@ func (c *prFileConverter) convertMessageContents(message *schema.Message, syntax
 				Kind:          protoreflect.MessageKind,
 				IsMap:         true,
 				Message:       entry,
+				TypeArguments: c.mapEntryTypeArguments(entry),
 				GoName:        goCamelCase(e.Name),
 				AccessorNames: map[string]string{},
 			}
@@ -454,6 +744,17 @@ func (c *prFileConverter) convertMessageContents(message *schema.Message, syntax
 		return err
 	}
 	assignGoNames(message)
+	return nil
+}
+
+// mapEntryTypeArguments returns the type arguments of the entry message
+// of a map field. If the map field is declared in a template, its entry
+// message is nested in the template, and has the template's type
+// parameters as arguments.
+func (*prFileConverter) mapEntryTypeArguments(entry *schema.Message) []*schema.TypeExpression {
+	if template := entry.Template(); template != nil {
+		return typeParameterExpressions(template)
+	}
 	return nil
 }
 
@@ -505,11 +806,18 @@ func (c *prFileConverter) parseOptionValue(scope string, option *pr.Option, exte
 		return nil, option.Value.Position.Errorf("value of option %s must be a message literal", descriptor.FullName())
 	}
 	text, err := rewriteTypeNames(option.Value.Text, descriptor.Message(), func(name string) (string, error) {
-		message, _, ok := c.lookupType(scope, name)
-		if !ok {
+		result, ok := c.lookupType(scope, name)
+		switch {
+		case !ok:
 			return "", fmt.Errorf("unknown message %s", name)
+		case result.alias != nil:
+			return "", fmt.Errorf("%s is an alias, which is not supported in option values yet", name)
+		case result.message == nil:
+			return "", fmt.Errorf("%s is not a message", name)
+		case result.message.Template() != nil:
+			return "", fmt.Errorf("message %s is a template or is nested in one, which is not supported in option values yet", result.message.FullName)
 		}
-		return message.FullName, nil
+		return result.message.FullName, nil
 	})
 	if err != nil {
 		return nil, option.Value.Position.Errorf("invalid value of option %s: %s", descriptor.FullName(), err)

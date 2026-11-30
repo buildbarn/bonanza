@@ -81,6 +81,15 @@ func (v *ParametersView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ParametersView) ParseView(b []byte, depth, linkTableSize int) (ParametersView, error) {
+	var v ParametersView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetMinimumSizeBytes returns the value of field minimum_size_bytes.
 func (v ParametersView) GetMinimumSizeBytes() uint32 {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)

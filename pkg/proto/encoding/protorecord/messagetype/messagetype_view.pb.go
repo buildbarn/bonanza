@@ -70,6 +70,15 @@ func (v *TypeView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TypeView) ParseView(b []byte, depth, linkTableSize int) (TypeView, error) {
+	var v TypeView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetName returns the value of field name.
 func (v TypeView) GetName() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)

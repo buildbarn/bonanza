@@ -76,6 +76,15 @@ func (v *FormatView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (FormatView) ParseView(b []byte, depth, linkTableSize int) (FormatView, error) {
+	var v FormatView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // case_Format_Format indicates which member of oneof bonanza.model.format.Format.format is set.
 type case_Format_Format protorecord.Number
 

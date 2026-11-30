@@ -50,7 +50,11 @@ func GenerateFile(plugin *protogen.Plugin, file *schema.File, packages *codegen.
 		}
 		return nil
 	}
-	return walk(file.Messages)
+	if err := walk(file.Messages); err != nil {
+		return err
+	}
+	packages.GenerateAliases(g, file, "Builder")
+	return nil
 }
 
 func (gen *generator) pv(name string) string {
@@ -65,10 +69,10 @@ func (gen *generator) viewIdent(message *schema.Message) protogen.GoIdent {
 	return gen.packages.GeneratedIdent(message, "", "View")
 }
 
-// builtType returns the type in which messages of a given type are
-// stored after they have been built.
-func (gen *generator) builtType(message *schema.Message) string {
-	return gen.pv("Built") + "[" + gen.g.QualifiedGoIdent(gen.viewIdent(message)) + "]"
+// builtType returns the type in which the messages stored in a field
+// whose kind is MessageKind are stored after they have been built.
+func (gen *generator) builtType(field *schema.Field) string {
+	return gen.pv("Built") + "[" + gen.packages.GeneratedType(gen.g, field.Type(), "View") + "]"
 }
 
 // checkMutable emits code that panics if a setter is called after
@@ -347,15 +351,25 @@ func (gen *generator) fieldScalar(field *schema.Field) (scalar, error) {
 
 func (gen *generator) generateMessage(message *schema.Message) error {
 	g := gen.g
+	// Templates and messages nested in them are lowered to generic
+	// types. builderName is the name of the type, while builderType
+	// is the type instantiated with its own type parameters, as used
+	// by methods.
 	builderName := gen.builderIdent(message).GoName
+	typeParametersDeclaration, typeParametersUse := codegen.TypeParameterLists(g, message)
+	builderType := builderName + typeParametersUse
+	isGeneric := typeParametersUse != ""
 	fullName := message.FullName
+	if isGeneric && !gen.packages.OmitRegularMessages() {
+		return fmt.Errorf("message %s is a template or nested in one, meaning no regular messages can be generated for it", fullName)
+	}
 
 	// Type declaration.
 	g.P("// ", builderName, " constructs message ", fullName, ".")
 	if err := gen.packages.CheckRecordFields(message); err != nil {
 		return err
 	}
-	g.P("type ", builderName, " struct {")
+	g.P("type ", builderName, typeParametersDeclaration, " struct {")
 	// Builders don't cache any state derived from their fields.
 	// Build() freezes the builder, so that the size of the message
 	// remains valid while it is embedded into other messages.
@@ -416,29 +430,31 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	}
 	g.P("}")
 	g.P()
-	g.P("var _ ", gen.pv("MessageBuilder"), " = (*", builderName, ")(nil)")
-	g.P()
+	if !isGeneric {
+		g.P("var _ ", gen.pv("MessageBuilder"), " = (*", builderName, ")(nil)")
+		g.P()
+	}
 
-	if err := gen.generateSetters(message, builderName); err != nil {
+	if err := gen.generateSetters(message, builderType); err != nil {
 		return err
 	}
-	if err := gen.generateGetters(message, builderName); err != nil {
+	if err := gen.generateGetters(message, builderType); err != nil {
 		return err
 	}
-	gen.generateLinkAccessors(message, builderName)
-	if err := gen.generateRecordComputeSize(message, builderName); err != nil {
+	gen.generateLinkAccessors(message, builderType)
+	if err := gen.generateRecordComputeSize(message, builderType); err != nil {
 		return err
 	}
-	if err := gen.generateRecordAppendTo(message, builderName); err != nil {
+	if err := gen.generateRecordAppendTo(message, builderType); err != nil {
 		return err
 	}
-	viewType := g.QualifiedGoIdent(gen.viewIdent(message))
+	viewType := g.QualifiedGoIdent(gen.viewIdent(message)) + typeParametersUse
 	g.P("// Build freezes the message, so that it can be stored in fields of")
 	g.P("// other messages under construction, or be marshaled. The builder")
 	g.P("// may no longer be modified afterwards. Calling Build() on a nil")
 	g.P("// builder yields an unset message, so that fields set to it are")
 	g.P("// cleared.")
-	g.P("func (b *", builderName, ") Build() ", gen.pv("Built"), "[", viewType, "] {")
+	g.P("func (b *", builderType, ") Build() ", gen.pv("Built"), "[", viewType, "] {")
 	g.P("if b == nil {")
 	g.P("return ", gen.pv("Built"), "[", viewType, "]{}")
 	g.P("}")
@@ -449,7 +465,7 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	g.P("}")
 	g.P()
 	g.P("// MarshalBinary marshals the message.")
-	g.P("func (b *", builderName, ") MarshalBinary() ([]byte, error) {")
+	g.P("func (b *", builderType, ") MarshalBinary() ([]byte, error) {")
 	g.P("return ", gen.pv("Marshal"), "(b), nil")
 	g.P("}")
 	g.P()
@@ -528,9 +544,9 @@ func (gen *generator) storageType(field *schema.Field) (string, error) {
 	}
 	if field.Kind == protoreflect.MessageKind {
 		if field.IsList {
-			return "[]" + gen.builtType(field.Message), nil
+			return "[]" + gen.builtType(field), nil
 		}
-		return gen.builtType(field.Message), nil
+		return gen.builtType(field), nil
 	}
 	s, err := gen.fieldScalar(field)
 	if err != nil {
@@ -544,7 +560,7 @@ func (gen *generator) storageType(field *schema.Field) (string, error) {
 
 func (gen *generator) mapElementType(field *schema.Field) (string, error) {
 	if field.Kind == protoreflect.MessageKind {
-		return gen.builtType(field.Message), nil
+		return gen.builtType(field), nil
 	}
 	s, err := gen.fieldScalar(field)
 	return s.goType, err
@@ -580,7 +596,7 @@ func (gen *generator) generateSetters(message *schema.Message, builderName strin
 			g.P("}")
 			g.P()
 		case field.Kind == protoreflect.MessageKind:
-			builtType := gen.builtType(field.Message)
+			builtType := gen.builtType(field)
 			if field.IsList {
 				g.P("// Add", field.GoName, " appends an element to repeated field ", field.Name, ".")
 				g.P("func (b *", builderName, ") Add", field.GoName, "(value ", builtType, ") *", builderName, " {")

@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "builder.go",
         "field.go",
+        "generic.go",
         "key.go",
         "links.go",
         "list.go",
@@ -33,6 +34,7 @@ go_test(
         "record_test.go",
         "repeated_test.go",
         "scalar_test.go",
+        "template_test.go",
     ],
     embed = [":protorecord"],
     deps = [
@@ -41,6 +43,7 @@ go_test(
         "//pkg/encoding/protorecord/reflection",
         "//pkg/encoding/protorecord/wellknown",
         "//pkg/proto/encoding/protorecord/testmessages",
+        "//pkg/proto/encoding/protorecord/testtemplates",
         "//pkg/proto/model/core",
         "//pkg/proto/model/filesystem",
         "//pkg/proto/model/initialsizeclass",

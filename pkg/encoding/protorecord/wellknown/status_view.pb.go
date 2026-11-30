@@ -87,6 +87,15 @@ func (v *StatusView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (StatusView) ParseView(b []byte, depth, linkTableSize int) (StatusView, error) {
+	var v StatusView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetCode returns the value of field code.
 func (v StatusView) GetCode() int32 {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)

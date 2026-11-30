@@ -123,6 +123,15 @@ func (v *SubresourceIntegrityView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (SubresourceIntegrityView) ParseView(b []byte, depth, linkTableSize int) (SubresourceIntegrityView, error) {
+	var v SubresourceIntegrityView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetHashAlgorithm returns the value of field hash_algorithm.
 func (v SubresourceIntegrityView) GetHashAlgorithm() SubresourceIntegrity_HashAlgorithm {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -221,6 +230,15 @@ func (v *TargetView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TargetView) ParseView(b []byte, depth, linkTableSize int) (TargetView, error) {
+	var v TargetView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetUrls returns the value of field urls.
@@ -341,6 +359,15 @@ func (v *Target_HeaderView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Target_HeaderView) ParseView(b []byte, depth, linkTableSize int) (Target_HeaderView, error) {
+	var v Target_HeaderView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetName returns the value of field name.
 func (v Target_HeaderView) GetName() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -430,6 +457,15 @@ func (v *ActionView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ActionView) ParseView(b []byte, depth, linkTableSize int) (ActionView, error) {
+	var v ActionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetFileCreationParameters returns the value of field file_creation_parameters.
@@ -555,6 +591,15 @@ func (v *EventView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (EventView) ParseView(b []byte, depth, linkTableSize int) (EventView, error) {
+	var v EventView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetUrl returns the value of field url.
 func (v EventView) GetUrl() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -653,6 +698,15 @@ func (v *ResultView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ResultView) ParseView(b []byte, depth, linkTableSize int) (ResultView, error) {
+	var v ResultView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_Result_Outcome indicates which member of oneof bonanza.model.fetch.Result.outcome is set.
@@ -784,6 +838,15 @@ func (v *Result_SuccessView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Result_SuccessView) ParseView(b []byte, depth, linkTableSize int) (Result_SuccessView, error) {
+	var v Result_SuccessView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetContents returns the value of field contents.

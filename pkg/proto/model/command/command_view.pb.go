@@ -119,6 +119,15 @@ func (v *CommandView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (CommandView) ParseView(b []byte, depth, linkTableSize int) (CommandView, error) {
+	var v CommandView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetArguments returns the value of field arguments.
 func (v CommandView) GetArguments() protorecord.Repeated[ArgumentList_ElementView] {
 	return protorecord.NewRepeatedFromValidatedField[ArgumentList_ElementView](v.Raw(), 1)
@@ -258,6 +267,15 @@ func (v *PathPatternView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (PathPatternView) ParseView(b []byte, depth, linkTableSize int) (PathPatternView, error) {
+	var v PathPatternView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // case_PathPattern_Children indicates which member of oneof bonanza.model.command.PathPattern.children is set.
 type case_PathPattern_Children protorecord.Number
 
@@ -389,6 +407,15 @@ func (v *PathPattern_ChildView) Parse(b []byte, depth, linkTableSize int) error 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (PathPattern_ChildView) ParseView(b []byte, depth, linkTableSize int) (PathPattern_ChildView, error) {
+	var v PathPattern_ChildView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetName returns the value of field name.
 func (v PathPattern_ChildView) GetName() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -481,6 +508,15 @@ func (v *PathPattern_ChildrenView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (PathPattern_ChildrenView) ParseView(b []byte, depth, linkTableSize int) (PathPattern_ChildrenView, error) {
+	var v PathPattern_ChildrenView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetChildren returns the value of field children.
 func (v PathPattern_ChildrenView) GetChildren() protorecord.Repeated[PathPattern_ChildView] {
 	return protorecord.NewRepeatedFromValidatedField[PathPattern_ChildView](v.Raw(), 1)
@@ -565,6 +601,15 @@ func (v *ArgumentListView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ArgumentListView) ParseView(b []byte, depth, linkTableSize int) (ArgumentListView, error) {
+	var v ArgumentListView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetElements returns the value of field elements.
@@ -663,6 +708,15 @@ func (v *ArgumentList_ElementView) Parse(b []byte, depth, linkTableSize int) err
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ArgumentList_ElementView) ParseView(b []byte, depth, linkTableSize int) (ArgumentList_ElementView, error) {
+	var v ArgumentList_ElementView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_ArgumentList_Element_Level indicates which member of oneof bonanza.model.command.ArgumentList.Element.level is set.
@@ -783,6 +837,15 @@ func (v *EnvironmentVariableListView) Parse(b []byte, depth, linkTableSize int) 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (EnvironmentVariableListView) ParseView(b []byte, depth, linkTableSize int) (EnvironmentVariableListView, error) {
+	var v EnvironmentVariableListView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetElements returns the value of field elements.
 func (v EnvironmentVariableListView) GetElements() protorecord.Repeated[EnvironmentVariableList_ElementView] {
 	return protorecord.NewRepeatedFromValidatedField[EnvironmentVariableList_ElementView](v.Raw(), 1)
@@ -874,6 +937,15 @@ func (v *EnvironmentVariableList_ElementView) Parse(b []byte, depth, linkTableSi
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (EnvironmentVariableList_ElementView) ParseView(b []byte, depth, linkTableSize int) (EnvironmentVariableList_ElementView, error) {
+	var v EnvironmentVariableList_ElementView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // case_EnvironmentVariableList_Element_Level indicates which member of oneof bonanza.model.command.EnvironmentVariableList.Element.level is set.
@@ -1015,6 +1087,15 @@ func (v *EnvironmentVariableList_Element_LeafView) Parse(b []byte, depth, linkTa
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (EnvironmentVariableList_Element_LeafView) ParseView(b []byte, depth, linkTableSize int) (EnvironmentVariableList_Element_LeafView, error) {
+	var v EnvironmentVariableList_Element_LeafView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetName returns the value of field name.
 func (v EnvironmentVariableList_Element_LeafView) GetName() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -1104,6 +1185,15 @@ func (v *OutputsView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (OutputsView) ParseView(b []byte, depth, linkTableSize int) (OutputsView, error) {
+	var v OutputsView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetLogs returns the value of field logs.
@@ -1211,6 +1301,15 @@ func (v *LogView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (LogView) ParseView(b []byte, depth, linkTableSize int) (LogView, error) {
+	var v LogView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetName returns the value of field name.
 func (v LogView) GetName() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -1315,6 +1414,15 @@ func (v *LogTimingView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (LogTimingView) ParseView(b []byte, depth, linkTableSize int) (LogTimingView, error) {
+	var v LogTimingView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetTotalDelay returns the value of field total_delay.
 func (v LogTimingView) GetTotalDelay() wellknown.DurationView {
 	return wellknown.DurationView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -1417,6 +1525,15 @@ func (v *ActionView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ActionView) ParseView(b []byte, depth, linkTableSize int) (ActionView, error) {
+	var v ActionView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetCommandReference returns the value of field command_reference.
@@ -1545,6 +1662,15 @@ func (v *ResultView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ResultView) ParseView(b []byte, depth, linkTableSize int) (ResultView, error) {
+	var v ResultView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetStatus returns the value of field status.
@@ -1687,6 +1813,15 @@ func (v *Result_WorkerIdEntryView) Parse(b []byte, depth, linkTableSize int) err
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Result_WorkerIdEntryView) ParseView(b []byte, depth, linkTableSize int) (Result_WorkerIdEntryView, error) {
+	var v Result_WorkerIdEntryView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetKey returns the value of field key.

@@ -60,6 +60,15 @@ func (v *ReferenceFormatView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ReferenceFormatView) ParseView(b []byte, depth, linkTableSize int) (ReferenceFormatView, error) {
+	var v ReferenceFormatView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ReferenceFormatView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -162,6 +171,15 @@ func (v *NamespaceView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (NamespaceView) ParseView(b []byte, depth, linkTableSize int) (NamespaceView, error) {
+	var v NamespaceView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetInstanceName returns the value of field instance_name.
@@ -273,6 +291,15 @@ func (v *DownloadObjectRequestView) Parse(b []byte, depth, linkTableSize int) er
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DownloadObjectRequestView) ParseView(b []byte, depth, linkTableSize int) (DownloadObjectRequestView, error) {
+	var v DownloadObjectRequestView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetNamespace returns the value of field namespace.
@@ -387,6 +414,15 @@ func (v *DownloadObjectResponseView) Parse(b []byte, depth, linkTableSize int) e
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DownloadObjectResponseView) ParseView(b []byte, depth, linkTableSize int) (DownloadObjectResponseView, error) {
+	var v DownloadObjectResponseView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetContents returns the value of field contents.
@@ -527,6 +563,15 @@ func (v *UploadObjectRequestView) Parse(b []byte, depth, linkTableSize int) erro
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (UploadObjectRequestView) ParseView(b []byte, depth, linkTableSize int) (UploadObjectRequestView, error) {
+	var v UploadObjectRequestView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetNamespace returns the value of field namespace.
@@ -678,6 +723,15 @@ func (v *UploadObjectResponseView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (UploadObjectResponseView) ParseView(b []byte, depth, linkTableSize int) (UploadObjectResponseView, error) {
+	var v UploadObjectResponseView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // WhichType returns which member of oneof type is set.
 func (v UploadObjectResponseView) WhichType() case_UploadObjectResponse_Type {
 	return case_UploadObjectResponse_Type(protorecord.WhichRecordField(v.Raw(), 0xc))
@@ -808,6 +862,15 @@ func (v *UploadObjectResponse_CompleteView) Parse(b []byte, depth, linkTableSize
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (UploadObjectResponse_CompleteView) ParseView(b []byte, depth, linkTableSize int) (UploadObjectResponse_CompleteView, error) {
+	var v UploadObjectResponse_CompleteView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetLease returns the value of field lease.
 func (v UploadObjectResponse_CompleteView) GetLease() []byte {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -914,6 +977,15 @@ func (v *UploadObjectResponse_IncompleteView) Parse(b []byte, depth, linkTableSi
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (UploadObjectResponse_IncompleteView) ParseView(b []byte, depth, linkTableSize int) (UploadObjectResponse_IncompleteView, error) {
+	var v UploadObjectResponse_IncompleteView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetContents returns the value of field contents.
@@ -1030,6 +1102,15 @@ func (v *GetWatermarkResponseView) Parse(b []byte, depth, linkTableSize int) err
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (GetWatermarkResponseView) ParseView(b []byte, depth, linkTableSize int) (GetWatermarkResponseView, error) {
+	var v GetWatermarkResponseView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetWatermark returns the value of field watermark.
 func (v GetWatermarkResponseView) GetWatermark() WatermarkView {
 	return WatermarkView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -1138,6 +1219,15 @@ func (v *WatermarkView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (WatermarkView) ParseView(b []byte, depth, linkTableSize int) (WatermarkView, error) {
+	var v WatermarkView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetWatermark returns the value of field watermark.
@@ -1273,6 +1363,15 @@ func (v *LeaseValidationContextView) Parse(b []byte, depth, linkTableSize int) e
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (LeaseValidationContextView) ParseView(b []byte, depth, linkTableSize int) (LeaseValidationContextView, error) {
+	var v LeaseValidationContextView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetWatermark returns the value of field watermark.
 func (v LeaseValidationContextView) GetWatermark() WatermarkView {
 	return WatermarkView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
@@ -1384,6 +1483,15 @@ func (v *IncarnationsHashInputView) Parse(b []byte, depth, linkTableSize int) er
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (IncarnationsHashInputView) ParseView(b []byte, depth, linkTableSize int) (IncarnationsHashInputView, error) {
+	var v IncarnationsHashInputView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetShards returns the value of field shards.
@@ -1520,6 +1628,15 @@ func (v *IncarnationsHashInput_ShardView) Parse(b []byte, depth, linkTableSize i
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (IncarnationsHashInput_ShardView) ParseView(b []byte, depth, linkTableSize int) (IncarnationsHashInput_ShardView, error) {
+	var v IncarnationsHashInput_ShardView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetName returns the value of field name.
 func (v IncarnationsHashInput_ShardView) GetName() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -1642,6 +1759,15 @@ func (v *LimitView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (LimitView) ParseView(b []byte, depth, linkTableSize int) (LimitView, error) {
+	var v LimitView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetCount returns the value of field count.

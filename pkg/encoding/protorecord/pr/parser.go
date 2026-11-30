@@ -362,8 +362,14 @@ func (p *parser) parseFile() (*File, error) {
 				return nil, err
 			}
 			file.Declarations = append(file.Declarations, enum)
+		case p.is("alias"):
+			alias, err := p.parseAlias()
+			if err != nil {
+				return nil, err
+			}
+			file.Declarations = append(file.Declarations, alias)
 		default:
-			return nil, p.current.position.Errorf("expected message or enum declaration, got %s", p.describe())
+			return nil, p.current.position.Errorf("expected message, enum or alias declaration, got %s", p.describe())
 		}
 	}
 	return file, nil
@@ -379,6 +385,27 @@ func (p *parser) parseMessage() (*Message, error) {
 		return nil, err
 	}
 	message.Name = name
+	if p.is("<") {
+		if err := p.advance(); err != nil {
+			return nil, err
+		}
+		for {
+			parameter := &TypeParameter{Position: p.current.position}
+			if parameter.Name, err = p.parseIdentifier(); err != nil {
+				return nil, err
+			}
+			message.TypeParameters = append(message.TypeParameters, parameter)
+			if !p.is(",") {
+				break
+			}
+			if err := p.advance(); err != nil {
+				return nil, err
+			}
+		}
+		if err := p.expect(">"); err != nil {
+			return nil, err
+		}
+	}
 	if err := p.expect("{"); err != nil {
 		return nil, err
 	}
@@ -445,9 +472,66 @@ func (p *parser) parseFieldTail(name *string, number *int64, options *[]*Option)
 }
 
 func (p *parser) parseTypeReference() (TypeReference, error) {
-	position := p.current.position
+	reference := TypeReference{Position: p.current.position}
 	name, err := p.parseDottedName(true)
-	return TypeReference{Position: position, Name: name}, err
+	if err != nil {
+		return TypeReference{}, err
+	}
+	reference.Name = name
+	if !p.is("<") {
+		return reference, nil
+	}
+
+	// Type arguments of a template.
+	if err := p.advance(); err != nil {
+		return TypeReference{}, err
+	}
+	for {
+		argument, err := p.parseTypeReference()
+		if err != nil {
+			return TypeReference{}, err
+		}
+		reference.Arguments = append(reference.Arguments, argument)
+		if !p.is(",") {
+			break
+		}
+		if err := p.advance(); err != nil {
+			return TypeReference{}, err
+		}
+	}
+	if err := p.expect(">"); err != nil {
+		return TypeReference{}, err
+	}
+
+	// Messages nested in the instance.
+	if p.is(".") {
+		if err := p.advance(); err != nil {
+			return TypeReference{}, err
+		}
+		if reference.Suffix, err = p.parseDottedName(false); err != nil {
+			return TypeReference{}, err
+		}
+	}
+	return reference, nil
+}
+
+func (p *parser) parseAlias() (*Alias, error) {
+	alias := &Alias{Position: p.current.position, Doc: p.current.doc}
+	if err := p.expect("alias"); err != nil {
+		return nil, err
+	}
+	name, err := p.parseIdentifier()
+	if err != nil {
+		return nil, err
+	}
+	alias.Name = name
+	if err := p.expect("="); err != nil {
+		return nil, err
+	}
+	if alias.Type, err = p.parseTypeReference(); err != nil {
+		return nil, err
+	}
+	return alias, p.expect(";")
 }
 
 func (p *parser) parseField(allowRepeated bool) (*Field, error) {

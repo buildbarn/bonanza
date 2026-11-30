@@ -6,6 +6,7 @@ package pr
 
 import (
 	"fmt"
+	"strings"
 )
 
 // Position of a token in a .pr file. Lines and columns start at one.
@@ -31,7 +32,7 @@ type File struct {
 	Doc     []string
 	Package string
 	Imports []*Import
-	// Top-level messages and enums, in declaration order.
+	// Top-level messages, enums and aliases, in declaration order.
 	Declarations []Declaration
 }
 
@@ -41,7 +42,7 @@ type Import struct {
 	Path     string
 }
 
-// Declaration is a message or an enum.
+// Declaration is a message, an enum or an alias.
 type Declaration interface {
 	isDeclaration()
 }
@@ -52,23 +53,76 @@ type MessageElement interface {
 	isMessageElement()
 }
 
-// Message declaration.
+// Message declaration. Messages declaring type parameters are
+// templates.
 type Message struct {
+	Position       Position
+	Doc            []string
+	Name           string
+	TypeParameters []*TypeParameter
+	Elements       []MessageElement
+}
+
+// TypeParameter is a type parameter declared by a template.
+type TypeParameter struct {
+	Position Position
+	Name     string
+}
+
+// Alias declaration, declaring a name for a type expression.
+type Alias struct {
 	Position Position
 	Doc      []string
 	Name     string
-	Elements []MessageElement
+	Type     TypeReference
 }
+
+func (*Alias) isDeclaration() {}
 
 func (*Message) isDeclaration()    {}
 func (*Message) isMessageElement() {}
 
-// TypeReference refers to a scalar type, or to a message or enum by
-// name. Names may contain dots, and may start with a dot to denote that
-// they are fully qualified.
+// TypeReference refers to a scalar type, to a message, enum or alias by
+// name, or to an instance of a template. Names may contain dots, and may
+// start with a dot to denote that they are fully qualified.
+//
+// Instances of templates are written as the name of the template,
+// followed by type arguments enclosed in angle brackets. Messages nested
+// in an instance can be referred to by appending their names to the
+// type arguments (e.g., "Node<A, B>.Parent"), which are stored in
+// Suffix.
 type TypeReference struct {
-	Position Position
-	Name     string
+	Position  Position
+	Name      string
+	Arguments []TypeReference
+	Suffix    string
+}
+
+// IsPlainName returns whether the type reference consists of a name
+// only, without type arguments.
+func (r *TypeReference) IsPlainName() bool {
+	return len(r.Arguments) == 0
+}
+
+func (r *TypeReference) String() string {
+	if len(r.Arguments) == 0 {
+		return r.Name
+	}
+	var b strings.Builder
+	b.WriteString(r.Name)
+	b.WriteByte('<')
+	for i, argument := range r.Arguments {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		b.WriteString(argument.String())
+	}
+	b.WriteByte('>')
+	if r.Suffix != "" {
+		b.WriteByte('.')
+		b.WriteString(r.Suffix)
+	}
+	return b.String()
 }
 
 // Field of a message, or member of a oneof.

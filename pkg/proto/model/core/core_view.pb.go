@@ -48,6 +48,15 @@ func (v *ReferenceView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ReferenceView) ParseView(b []byte, depth, linkTableSize int) (ReferenceView, error) {
+	var v ReferenceView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetIndex returns the index of the link.
 func (v ReferenceView) GetIndex() uint32 {
 	return uint32(protorecord.DecodeFixed(v.Raw()))
@@ -140,6 +149,15 @@ func (v *DecodableReferenceView) Parse(b []byte, depth, linkTableSize int) error
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (DecodableReferenceView) ParseView(b []byte, depth, linkTableSize int) (DecodableReferenceView, error) {
+	var v DecodableReferenceView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetReference returns the value of field reference.
@@ -248,6 +266,15 @@ func (v *WeakDecodableReferenceView) Parse(b []byte, depth, linkTableSize int) e
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (WeakDecodableReferenceView) ParseView(b []byte, depth, linkTableSize int) (WeakDecodableReferenceView, error) {
+	var v WeakDecodableReferenceView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetReference returns the value of field reference.
 func (v WeakDecodableReferenceView) GetReference() []byte {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -317,6 +344,15 @@ func (v *ReferenceSetView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (ReferenceSetView) ParseView(b []byte, depth, linkTableSize int) (ReferenceSetView, error) {
+	var v ReferenceSetView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetIndices returns the indices of the links contained in the set.
@@ -409,6 +445,15 @@ func (v *TopLevelAnyView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (TopLevelAnyView) ParseView(b []byte, depth, linkTableSize int) (TopLevelAnyView, error) {
+	var v TopLevelAnyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetFormat returns the value of field format.
@@ -509,6 +554,15 @@ func (v *AnyView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (AnyView) ParseView(b []byte, depth, linkTableSize int) (AnyView, error) {
+	var v AnyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetValue returns the value of field value.
@@ -620,6 +674,15 @@ func (v *OpaqueView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (OpaqueView) ParseView(b []byte, depth, linkTableSize int) (OpaqueView, error) {
+	var v OpaqueView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetValue returns the value of field value.

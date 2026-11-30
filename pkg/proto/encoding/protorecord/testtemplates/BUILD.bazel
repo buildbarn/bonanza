@@ -1,0 +1,18 @@
+load("//tools/pr:defs.bzl", "go_pr_library", "pr_library")
+
+pr_library(
+    name = "testtemplates_pr",
+    src = "testtemplates.pr",
+    import_prefix = "bonanza.build",
+    importpath = "bonanza.build/pkg/proto/encoding/protorecord/testtemplates",
+    visibility = ["//visibility:public"],
+    deps = ["//pkg/proto/encoding/protorecord/testmessages:testmessages_proto"],
+)
+
+go_pr_library(
+    name = "testtemplates",
+    importpath = "bonanza.build/pkg/proto/encoding/protorecord/testtemplates",
+    pr = ":testtemplates_pr",
+    visibility = ["//visibility:public"],
+    deps = ["//pkg/proto/encoding/protorecord/testmessages"],
+)

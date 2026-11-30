@@ -308,13 +308,13 @@ func (gen *generator) generateRecordPackedWidth(field *schema.Field, s recordSca
 func (gen *generator) generateRecordMapEntries(builderName string, field *schema.Field) error {
 	g := gen.g
 	name := "b." + fieldName(field)
-	entryBuilder := g.QualifiedGoIdent(gen.builderIdent(field.Message))
+	entryBuilder := gen.packages.GeneratedType(g, field.Type(), "Builder")
 	g.P("// ", fieldName(field), "Entries returns the entries of map field ", field.Name, ", sorted by key.")
-	g.P("func (b *", builderName, ") ", fieldName(field), "Entries() []", gen.builtType(field.Message), " {")
+	g.P("func (b *", builderName, ") ", fieldName(field), "Entries() []", gen.builtType(field), " {")
 	g.P("if len(", name, ") == 0 {")
 	g.P("return nil")
 	g.P("}")
-	g.P("entries := make([]", gen.builtType(field.Message), ", 0, len(", name, "))")
+	g.P("entries := make([]", gen.builtType(field), ", 0, len(", name, "))")
 	g.P("for _, key := range ", g.QualifiedGoIdent(protogen.GoImportPath("slices").Ident("Sorted")), "(", g.QualifiedGoIdent(protogen.GoImportPath("maps").Ident("Keys")), "(", name, ")) {")
 	g.P("entries = append(entries, (&", entryBuilder, "{}).SetKey(key).SetValue(", name, "[key]).Build())")
 	g.P("}")
@@ -398,7 +398,7 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 			g.P("sizes[n], kinds[n], _ = ", gen.pv("RepeatedMessageFieldSize"), "(", elements, ")")
 		case field.Kind == protoreflect.MessageKind:
 			g.P("sizes[n] = ", name, ".SizeBytes()")
-			if field.Message.IsLinkSet {
+			if field.IsLinkSet() {
 				g.P("kinds[n] = ", gen.pv("LinkSetKind"), "(sizes[n])")
 			} else {
 				g.P("if ", name, ".ContainsLinks() {")
@@ -505,7 +505,7 @@ func (u recordUnit) mask() string {
 func (gen *generator) oneofGroupKey(field *schema.Field) (string, error) {
 	slot := fieldName(field)
 	if field.Kind == protoreflect.MessageKind {
-		if field.Message.IsLinkSet {
+		if field.IsLinkSet() {
 			// Sets of links have a link kind that depends
 			// on their size.
 			return fmt.Sprint("link_set:", field.Number), nil

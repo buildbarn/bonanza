@@ -73,6 +73,15 @@ func (v *EncryptingBinaryEncoderView) Parse(b []byte, depth, linkTableSize int) 
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (EncryptingBinaryEncoderView) ParseView(b []byte, depth, linkTableSize int) (EncryptingBinaryEncoderView, error) {
+	var v EncryptingBinaryEncoderView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // GetEncryptionKey returns the value of field encryption_key.
 func (v EncryptingBinaryEncoderView) GetEncryptionKey() []byte {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
@@ -174,6 +183,15 @@ func (v *EncryptingBinaryEncoderAdditionalDataInputView) Parse(b []byte, depth, 
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (EncryptingBinaryEncoderAdditionalDataInputView) ParseView(b []byte, depth, linkTableSize int) (EncryptingBinaryEncoderAdditionalDataInputView, error) {
+	var v EncryptingBinaryEncoderAdditionalDataInputView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // GetEncodingMode returns the value of field encoding_mode.
@@ -291,6 +309,15 @@ func (v *BinaryEncoderView) Parse(b []byte, depth, linkTableSize int) error {
 	}
 	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (BinaryEncoderView) ParseView(b []byte, depth, linkTableSize int) (BinaryEncoderView, error) {
+	var v BinaryEncoderView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
 }
 
 // WhichEncoder returns which member of oneof encoder is set.

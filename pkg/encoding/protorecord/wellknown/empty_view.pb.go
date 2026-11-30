@@ -60,6 +60,15 @@ func (v *EmptyView) Parse(b []byte, depth, linkTableSize int) error {
 	return nil
 }
 
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (EmptyView) ParseView(b []byte, depth, linkTableSize int) (EmptyView, error) {
+	var v EmptyView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v EmptyView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
