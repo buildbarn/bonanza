@@ -228,10 +228,10 @@ func newMessage[TMessage any](
 	)
 }
 
-func newBuilderView[TView any, TViewPtr model_format.ViewParser[TView], TBuilder protorecord.MessageBuilder](
+func newBuilderView[TView model_format.ViewParser[TView], TBuilder protorecord.MessageBuilder](
 	builder func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) TBuilder,
 ) model_core.Message[TView, model_core.CreatedObjectTree] {
-	return testMessageBuilderView[TView, TViewPtr](newMessage(builder))
+	return testMessageBuilderView[TView](newMessage(builder))
 }
 
 // newMessage creates a new storage object as part of tests.
@@ -303,15 +303,15 @@ func newTestTargetVariant(aspects []*model_starlark_pb.AppliedAspectBuilder) *mo
 	return variant
 }
 
-func testMessageBuilderView[TView any, TViewPtr model_format.ViewParser[TView], TBuilder protorecord.MessageBuilder, TReference any](m model_core.Message[TBuilder, TReference]) model_core.Message[TView, TReference] {
+func testMessageBuilderView[TView model_format.ViewParser[TView], TBuilder protorecord.MessageBuilder, TReference any](m model_core.Message[TBuilder, TReference]) model_core.Message[TView, TReference] {
 	if !m.IsSet() {
 		return model_core.Message[TView, TReference]{}
 	}
-	return model_core.Nested(m, testBuilderView[TView, TViewPtr](m.Message))
+	return model_core.Nested(m, testBuilderView[TView](m.Message))
 }
 
-func testBuilderView[TView any, TViewPtr model_format.ViewParser[TView]](builder protorecord.MessageBuilder) TView {
-	return util.Must(protorecord.Parse[TView, TViewPtr](protorecord.Marshal(builder), protorecord.UnknownLinkTableSize))
+func testBuilderView[TView model_format.ViewParser[TView]](builder protorecord.MessageBuilder) TView {
+	return util.Must(protorecord.Parse[TView](protorecord.Marshal(builder), protorecord.UnknownLinkTableSize))
 }
 
 func addTestProtoMessages[TBuilder any, TMessage protorecord.MessageBuilder, TValue any](builder TBuilder, messages []TMessage, add func(TBuilder, TValue) TBuilder) TBuilder {

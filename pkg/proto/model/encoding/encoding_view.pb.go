@@ -30,15 +30,24 @@ func (EncryptingBinaryEncoderView) Type() protorecord.Built[messagetype.TypeView
 }
 
 // Parse validates the marshaled form of message bonanza.model.encoding.EncryptingBinaryEncoder,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *EncryptingBinaryEncoderView) Parse(b []byte, depth, linkTableSize int) error {
+func (v EncryptingBinaryEncoderView) Parse(b []byte, depth, linkTableSize int) (EncryptingBinaryEncoderView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return EncryptingBinaryEncoderView{}, err
+	}
+	return EncryptingBinaryEncoderView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.encoding.EncryptingBinaryEncoder.
+func (EncryptingBinaryEncoderView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -69,17 +78,7 @@ func (v *EncryptingBinaryEncoderView) Parse(b []byte, depth, linkTableSize int) 
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (EncryptingBinaryEncoderView) ParseView(b []byte, depth, linkTableSize int) (EncryptingBinaryEncoderView, error) {
-	var v EncryptingBinaryEncoderView
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetEncryptionKey returns the value of field encryption_key.
@@ -139,15 +138,24 @@ func (EncryptingBinaryEncoderAdditionalDataInputView) Type() protorecord.Built[m
 }
 
 // Parse validates the marshaled form of message bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *EncryptingBinaryEncoderAdditionalDataInputView) Parse(b []byte, depth, linkTableSize int) error {
+func (v EncryptingBinaryEncoderAdditionalDataInputView) Parse(b []byte, depth, linkTableSize int) (EncryptingBinaryEncoderAdditionalDataInputView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return EncryptingBinaryEncoderAdditionalDataInputView{}, err
+	}
+	return EncryptingBinaryEncoderAdditionalDataInputView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput.
+func (EncryptingBinaryEncoderAdditionalDataInputView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -181,17 +189,7 @@ func (v *EncryptingBinaryEncoderAdditionalDataInputView) Parse(b []byte, depth, 
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (EncryptingBinaryEncoderAdditionalDataInputView) ParseView(b []byte, depth, linkTableSize int) (EncryptingBinaryEncoderAdditionalDataInputView, error) {
-	var v EncryptingBinaryEncoderAdditionalDataInputView
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetEncodingMode returns the value of field encoding_mode.
@@ -269,15 +267,24 @@ func (BinaryEncoderView) Type() protorecord.Built[messagetype.TypeView] {
 }
 
 // Parse validates the marshaled form of message bonanza.model.encoding.BinaryEncoder,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *BinaryEncoderView) Parse(b []byte, depth, linkTableSize int) error {
+func (v BinaryEncoderView) Parse(b []byte, depth, linkTableSize int) (BinaryEncoderView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return BinaryEncoderView{}, err
+	}
+	return BinaryEncoderView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.encoding.BinaryEncoder.
+func (BinaryEncoderView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -307,17 +314,7 @@ func (v *BinaryEncoderView) Parse(b []byte, depth, linkTableSize int) error {
 	if err := r.CheckOneof(0xc); err != nil {
 		return protorecord.FieldError("bonanza.model.encoding.BinaryEncoder", "encoder", err)
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (BinaryEncoderView) ParseView(b []byte, depth, linkTableSize int) (BinaryEncoderView, error) {
-	var v BinaryEncoderView
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // WhichEncoder returns which member of oneof encoder is set.

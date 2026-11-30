@@ -18,10 +18,8 @@ import (
 
 type protoClient[
 	TAction protorecord.MessageBuilder,
-	TEvent any,
-	TResult any,
-	TEventPtr model_format.ViewParser[TEvent],
-	TResultPtr model_format.ViewParser[TResult],
+	TEvent model_format.ViewParser[TEvent],
+	TResult model_format.ViewParser[TResult],
 ] struct {
 	Client[[]byte, []byte, []byte]
 	actionMessageType protorecord.Built[messagetype_pb.TypeView]
@@ -38,18 +36,16 @@ type protoClient[
 // that kind of worker.
 func NewProtoClient[
 	TAction protorecord.MessageBuilder,
-	TEvent any,
-	TResult any,
-	TEventPtr model_format.ViewParser[TEvent],
-	TResultPtr model_format.ViewParser[TResult],
+	TEvent model_format.ViewParser[TEvent],
+	TResult model_format.ViewParser[TResult],
 ](base Client[[]byte, []byte, []byte], actionMessageType protorecord.Built[messagetype_pb.TypeView]) Client[TAction, TEvent, TResult] {
-	return &protoClient[TAction, TEvent, TResult, TEventPtr, TResultPtr]{
+	return &protoClient[TAction, TEvent, TResult]{
 		Client:            base,
 		actionMessageType: actionMessageType,
 	}
 }
 
-func (c *protoClient[TAction, TEvent, TResult, TEventPtr, TResultPtr]) RunAction(ctx context.Context, platformECDHPublicKey *ecdh.PublicKey, action TAction, actionAdditionalData *encryptedaction_pb.Action_AdditionalData, resultOut *TResult, errOut *error) iter.Seq[ExecutionUpdate[TEvent]] {
+func (c *protoClient[TAction, TEvent, TResult]) RunAction(ctx context.Context, platformECDHPublicKey *ecdh.PublicKey, action TAction, actionAdditionalData *encryptedaction_pb.Action_AdditionalData, resultOut *TResult, errOut *error) iter.Seq[ExecutionUpdate[TEvent]] {
 	actionData := protorecord.Marshal(
 		(&model_core_pb.TopLevelAnyBuilder{}).
 			SetFormat(model_format.NewProtoFormat(c.actionMessageType).Built()).
@@ -69,7 +65,7 @@ func (c *protoClient[TAction, TEvent, TResult, TEventPtr, TResultPtr]) RunAction
 				// Payloads exchanged through the remote
 				// execution protocol don't have any
 				// outgoing references.
-				event, err := model_format.NewProto[TEvent, TEventPtr]().Unmarshal(eventData, 0)
+				event, err := model_format.NewProto[TEvent]().Unmarshal(eventData, 0)
 				if err != nil {
 					return event, util.StatusWrapWithCode(err, codes.Internal, "Failed to parse event")
 				}
@@ -89,7 +85,7 @@ func (c *protoClient[TAction, TEvent, TResult, TEventPtr, TResultPtr]) RunAction
 		}
 
 		// Parse result.
-		result, err := model_format.NewProto[TResult, TResultPtr]().Unmarshal(resultData, 0)
+		result, err := model_format.NewProto[TResult]().Unmarshal(resultData, 0)
 		if err != nil {
 			*errOut = util.StatusWrapWithCode(err, codes.Internal, "Failed to parse result")
 			return

@@ -72,15 +72,24 @@ func (ActionTagKeyDataView) Type() protorecord.Built[messagetype.TypeView] {
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.cache.ActionTagKeyData,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *ActionTagKeyDataView) Parse(b []byte, depth, linkTableSize int) error {
+func (v ActionTagKeyDataView) Parse(b []byte, depth, linkTableSize int) (ActionTagKeyDataView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return ActionTagKeyDataView{}, err
+	}
+	return ActionTagKeyDataView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.evaluation.cache.ActionTagKeyData.
+func (ActionTagKeyDataView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -119,17 +128,7 @@ func (v *ActionTagKeyDataView) Parse(b []byte, depth, linkTableSize int) error {
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (ActionTagKeyDataView) ParseView(b []byte, depth, linkTableSize int) (ActionTagKeyDataView, error) {
-	var v ActionTagKeyDataView
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetCommonTagKeyData returns the value of field common_tag_key_data.
@@ -196,15 +195,24 @@ func (DependenciesHashRecordView) Type() protorecord.Built[messagetype.TypeView]
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.cache.DependenciesHashRecord,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *DependenciesHashRecordView) Parse(b []byte, depth, linkTableSize int) error {
+func (v DependenciesHashRecordView) Parse(b []byte, depth, linkTableSize int) (DependenciesHashRecordView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return DependenciesHashRecordView{}, err
+	}
+	return DependenciesHashRecordView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.evaluation.cache.DependenciesHashRecord.
+func (DependenciesHashRecordView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -231,17 +239,7 @@ func (v *DependenciesHashRecordView) Parse(b []byte, depth, linkTableSize int) e
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (DependenciesHashRecordView) ParseView(b []byte, depth, linkTableSize int) (DependenciesHashRecordView, error) {
-	var v DependenciesHashRecordView
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetKeyReference returns the value of field key_reference.
@@ -300,15 +298,24 @@ func (LookupTagKeyDataView) Type() protorecord.Built[messagetype.TypeView] {
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.cache.LookupTagKeyData,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *LookupTagKeyDataView) Parse(b []byte, depth, linkTableSize int) error {
+func (v LookupTagKeyDataView) Parse(b []byte, depth, linkTableSize int) (LookupTagKeyDataView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return LookupTagKeyDataView{}, err
+	}
+	return LookupTagKeyDataView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.evaluation.cache.LookupTagKeyData.
+func (LookupTagKeyDataView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -339,17 +346,7 @@ func (v *LookupTagKeyDataView) Parse(b []byte, depth, linkTableSize int) error {
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (LookupTagKeyDataView) ParseView(b []byte, depth, linkTableSize int) (LookupTagKeyDataView, error) {
-	var v LookupTagKeyDataView
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetActionTagKeyReference returns the value of field action_tag_key_reference.
@@ -413,15 +410,24 @@ func (LookupTagKeyData_SubsequentLookupView) Type() protorecord.Built[messagetyp
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.cache.LookupTagKeyData.SubsequentLookup,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *LookupTagKeyData_SubsequentLookupView) Parse(b []byte, depth, linkTableSize int) error {
+func (v LookupTagKeyData_SubsequentLookupView) Parse(b []byte, depth, linkTableSize int) (LookupTagKeyData_SubsequentLookupView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return LookupTagKeyData_SubsequentLookupView{}, err
+	}
+	return LookupTagKeyData_SubsequentLookupView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.evaluation.cache.LookupTagKeyData.SubsequentLookup.
+func (LookupTagKeyData_SubsequentLookupView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -463,17 +469,7 @@ func (v *LookupTagKeyData_SubsequentLookupView) Parse(b []byte, depth, linkTable
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (LookupTagKeyData_SubsequentLookupView) ParseView(b []byte, depth, linkTableSize int) (LookupTagKeyData_SubsequentLookupView, error) {
-	var v LookupTagKeyData_SubsequentLookupView
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetScope returns the value of field scope.
@@ -528,15 +524,24 @@ func (LookupResultView) Type() protorecord.Built[messagetype.TypeView] {
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.cache.LookupResult,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *LookupResultView) Parse(b []byte, depth, linkTableSize int) error {
+func (v LookupResultView) Parse(b []byte, depth, linkTableSize int) (LookupResultView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return LookupResultView{}, err
+	}
+	return LookupResultView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.evaluation.cache.LookupResult.
+func (LookupResultView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -574,17 +579,7 @@ func (v *LookupResultView) Parse(b []byte, depth, linkTableSize int) error {
 	if err := r.CheckOneof(0x3c); err != nil {
 		return protorecord.FieldError("bonanza.model.evaluation.cache.LookupResult", "result", err)
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (LookupResultView) ParseView(b []byte, depth, linkTableSize int) (LookupResultView, error) {
-	var v LookupResultView
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // case_LookupResult_Result indicates which member of oneof bonanza.model.evaluation.cache.LookupResult.result is set.
@@ -691,15 +686,24 @@ func (LookupResult_InitialView) Type() protorecord.Built[messagetype.TypeView] {
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.cache.LookupResult.Initial,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *LookupResult_InitialView) Parse(b []byte, depth, linkTableSize int) error {
+func (v LookupResult_InitialView) Parse(b []byte, depth, linkTableSize int) (LookupResult_InitialView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return LookupResult_InitialView{}, err
+	}
+	return LookupResult_InitialView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.evaluation.cache.LookupResult.Initial.
+func (LookupResult_InitialView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -730,17 +734,7 @@ func (v *LookupResult_InitialView) Parse(b []byte, depth, linkTableSize int) err
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (LookupResult_InitialView) ParseView(b []byte, depth, linkTableSize int) (LookupResult_InitialView, error) {
-	var v LookupResult_InitialView
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetGraphletVariableDependencyKeys returns the value of field graphlet_variable_dependency_keys.
@@ -808,15 +802,24 @@ func (LookupResult_MissingDependenciesView) Type() protorecord.Built[messagetype
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.cache.LookupResult.MissingDependencies,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *LookupResult_MissingDependenciesView) Parse(b []byte, depth, linkTableSize int) error {
+func (v LookupResult_MissingDependenciesView) Parse(b []byte, depth, linkTableSize int) (LookupResult_MissingDependenciesView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return LookupResult_MissingDependenciesView{}, err
+	}
+	return LookupResult_MissingDependenciesView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.evaluation.cache.LookupResult.MissingDependencies.
+func (LookupResult_MissingDependenciesView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -839,17 +842,7 @@ func (v *LookupResult_MissingDependenciesView) Parse(b []byte, depth, linkTableS
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (LookupResult_MissingDependenciesView) ParseView(b []byte, depth, linkTableSize int) (LookupResult_MissingDependenciesView, error) {
-	var v LookupResult_MissingDependenciesView
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetAdditionalVariableDependencyKeys returns the value of field additional_variable_dependency_keys.

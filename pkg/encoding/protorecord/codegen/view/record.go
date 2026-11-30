@@ -127,34 +127,33 @@ func (gen *generator) generateRecordValidate(message *schema.Message, viewName s
 	fullName := string(message.FullName)
 	// Parsing and validation. protorecord.Parse() can be used to
 	// obtain views of top-level messages in a single expression.
+	// Parse() has a value receiver, so that generic code can call it
+	// against values of type parameters.
 	g.P("// Parse validates the marshaled form of message ", fullName, ",")
-	g.P("// and sets the view to refer to it. The view refers to the data")
-	g.P("// provided, which must therefore not be modified while the view is in")
-	g.P("// use. If validation fails, the view is left unmodified.")
+	g.P("// and returns a view of it. The view refers to the data provided,")
+	g.P("// which must therefore not be modified while the view is in use. As")
+	g.P("// it has a value receiver, it can be called against the zero value of")
+	g.P("// the view.")
 	g.P("//")
 	g.P("// The depth is the nesting depth of the message, which is zero for")
 	g.P("// top-level messages. All links contained in the message must have")
 	g.P("// an index below linkTableSize, which is the number of entries in the")
 	g.P("// table that links refer to.")
-	g.P("func (v *", viewName, ") Parse(b []byte, depth, linkTableSize int) error {")
+	g.P("func (v ", viewName, ") Parse(b []byte, depth, linkTableSize int) (", viewName, ", error) {")
+	g.P("if err := v.validate(b, depth, linkTableSize); err != nil {")
+	g.P("return ", viewName, "{}, err")
+	g.P("}")
+	g.P("return ", viewName, "{Message: ", gen.pv("NewValidatedMessage"), "(b)}, nil")
+	g.P("}")
+	g.P()
+
+	g.P("// validate validates the marshaled form of message ", fullName, ".")
+	g.P("func (", viewName, ") validate(b []byte, depth, linkTableSize int) error {")
 	g.P("if err := ", gen.pv("CheckDepth"), "(depth); err != nil {")
 	g.P("return err")
 	g.P("}")
 	setMessage := func() {
-		g.P("v.Message = ", gen.pv("NewValidatedMessage"), "(b)")
 		g.P("return nil")
-		g.P("}")
-		g.P()
-
-		// Generic code can only call methods against values of
-		// type parameters, as opposed to pointers to them.
-		g.P("// ParseView is identical to Parse, except that it returns a new view")
-		g.P("// instead of modifying an existing one. As it has a value receiver,")
-		g.P("// it can be called by generic code.")
-		g.P("func (", viewName, ") ParseView(b []byte, depth, linkTableSize int) (", viewName, ", error) {")
-		g.P("var v ", viewName)
-		g.P("err := v.Parse(b, depth, linkTableSize)")
-		g.P("return v, err")
 		g.P("}")
 		g.P()
 	}
@@ -238,8 +237,7 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 	case field.Kind == protoreflect.MessageKind && field.IsLinkSet():
 		// Sets of links have an encoding of their own, which
 		// may use the packed layout.
-		g.P("var linkSet ", g.QualifiedGoIdent(gen.viewIdent(field.Message)))
-		g.P("if err := linkSet.Parse(payload, depth+1, linkTableSize); err != nil {")
+		g.P("if _, err := (", g.QualifiedGoIdent(gen.viewIdent(field.Message)), "{}).Parse(payload, depth+1, linkTableSize); err != nil {")
 		g.P("return ", fieldError("err"))
 		g.P("}")
 		g.P("if expectedKind := ", gen.pv("LinkSetKind"), "(len(payload)); field.LinkKind != expectedKind {")
@@ -260,11 +258,7 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 			g.P("var previousKey ", keyGoType)
 		}
 		childView := gen.fieldViewType(field)
-		if field.TypeParameter != nil {
-			// Views whose type is a type parameter can only
-			// be parsed using ParseView().
-			g.P("if err := ", gen.pv("ValidateMessageViewField"), "[", childView, "](payload, field.LinkKind, depth+1, linkTableSize); err != nil {")
-		} else if field.IsMap {
+		if field.IsMap {
 			// Entries of maps need to be sorted by key.
 			g.P("if err := ", gen.pv("ValidateMessageField"), "(payload, field.LinkKind, depth+1, linkTableSize, func(i int, entry ", childView, ") error {")
 			g.P("key := entry.GetKey()")

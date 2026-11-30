@@ -13,22 +13,22 @@ import (
 
 // protoToView converts a message that is constructed using a builder
 // to a view, so that it can be provided to functions that take views.
-func protoToView[TView any, TViewPtr model_format.ViewParser[TView]](builder protorecord.MessageBuilder) TView {
-	return builderToView[TView, TViewPtr](builder)
+func protoToView[TView model_format.ViewParser[TView]](builder protorecord.MessageBuilder) TView {
+	return builderToView[TView](builder)
 }
 
 // protosToViews converts a list of messages that are constructed using
 // builders to views.
-func protosToViews[TView protorecord.RepeatedElement[TView], TViewPtr model_format.ViewParser[TView], TBuilder protorecord.MessageBuilder](builders []TBuilder) protorecord.Repeated[TView] {
-	return buildersToViews[TView, TViewPtr](builders)
+func protosToViews[TView model_format.ListViewParser[TView], TBuilder protorecord.MessageBuilder](builders []TBuilder) protorecord.Repeated[TView] {
+	return buildersToViews[TView](builders)
 }
 
-func builderToView[TView any, TViewPtr model_format.ViewParser[TView]](builder protorecord.MessageBuilder) TView {
-	return util.Must(protorecord.Parse[TView, TViewPtr](protorecord.Marshal(builder), protorecord.UnknownLinkTableSize))
+func builderToView[TView model_format.ViewParser[TView]](builder protorecord.MessageBuilder) TView {
+	return util.Must(protorecord.Parse[TView](protorecord.Marshal(builder), protorecord.UnknownLinkTableSize))
 }
 
-func testMessageBuilderView[TView any, TViewPtr model_format.ViewParser[TView], TBuilder protorecord.MessageBuilder, TReference any](m model_core.Message[TBuilder, TReference]) model_core.Message[TView, TReference] {
-	return model_core.Nested(m, builderToView[TView, TViewPtr](m.Message))
+func testMessageBuilderView[TView model_format.ViewParser[TView], TBuilder protorecord.MessageBuilder, TReference any](m model_core.Message[TBuilder, TReference]) model_core.Message[TView, TReference] {
+	return model_core.Nested(m, builderToView[TView](m.Message))
 }
 
 func addTestFields[TBuilder, TField, TValue any](builder TBuilder, fields []TField, add func(TBuilder, TValue) TBuilder) TBuilder {
@@ -60,10 +60,10 @@ func requireEqualBuilders(t *testing.T, want, got protorecord.MessageBuilder) {
 	require.Equal(t, protorecord.Marshal(want), protorecord.Marshal(got))
 }
 
-func buildersToViews[TView protorecord.RepeatedElement[TView], TViewPtr model_format.ViewParser[TView], TBuilder protorecord.MessageBuilder](builders []TBuilder) protorecord.Repeated[TView] {
+func buildersToViews[TView model_format.ListViewParser[TView], TBuilder protorecord.MessageBuilder](builders []TBuilder) protorecord.Repeated[TView] {
 	views := make([]TView, 0, len(builders))
 	for _, builder := range builders {
-		views = append(views, builderToView[TView, TViewPtr](builder))
+		views = append(views, builderToView[TView](builder))
 	}
 	return protorecord.NewRepeatedFromSlice(views)
 }

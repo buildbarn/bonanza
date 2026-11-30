@@ -11,10 +11,9 @@ import (
 // returned. These refer to the data of the object.
 func NewProtoObjectParser[
 	TReference any,
-	TView any,
-	TViewPtr model_format.ViewParser[TView],
+	TView model_format.ViewParser[TView],
 ]() MessageObjectParser[TReference, TView] {
-	return NewFormatObjectParser[TReference](model_format.NewProto[TView, TViewPtr]())
+	return NewFormatObjectParser[TReference](model_format.NewProto[TView]())
 }
 
 // NewProtoListObjectParser creates an ObjectParser that is capable of
@@ -24,8 +23,7 @@ func NewProtoObjectParser[
 // protoc-gen-go-view are returned.
 func NewProtoListObjectParser[
 	TReference any,
-	TView protorecord.RepeatedElement[TView],
-	TViewPtr model_format.ViewParser[TView],
+	TView model_format.ListViewParser[TView],
 ]() MessageObjectParser[TReference, protorecord.Repeated[TView]] {
-	return NewFormatObjectParser[TReference](model_format.NewProtoList[TView, TViewPtr]())
+	return NewFormatObjectParser[TReference](model_format.NewProtoList[TView]())
 }

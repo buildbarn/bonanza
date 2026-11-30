@@ -18,10 +18,9 @@ import (
 )
 
 type protoExecutor[
-	TAction any,
+	TAction model_format.ViewParser[TAction],
 	TEvent encoding.BinaryMarshaler,
 	TResult encoding.BinaryMarshaler,
-	TActionPtr model_format.ViewParser[TAction],
 ] struct {
 	Executor[TAction, TEvent, TResult]
 }
@@ -37,29 +36,28 @@ type protoExecutor[
 // bonanza.model.core.TopLevelAny, so that incorrectly routed requests
 // can be denied reliably.
 func NewProtoExecutor[
-	TAction any,
+	TAction model_format.ViewParser[TAction],
 	TEvent encoding.BinaryMarshaler,
 	TResult encoding.BinaryMarshaler,
-	TActionPtr model_format.ViewParser[TAction],
 ](
 	base Executor[TAction, TEvent, TResult],
 ) Executor[[]byte, []byte, []byte] {
-	return &protoExecutor[TAction, TEvent, TResult, TActionPtr]{
+	return &protoExecutor[TAction, TEvent, TResult]{
 		Executor: base,
 	}
 }
 
-func (e *protoExecutor[TAction, TEvent, TResult, TActionPtr]) Execute(ctx context.Context, action []byte, executionTimeout time.Duration, executionEvents chan<- []byte) ([]byte, time.Duration, remoteworker_pb.CurrentState_Completed_Result, error) {
+func (e *protoExecutor[TAction, TEvent, TResult]) Execute(ctx context.Context, action []byte, executionTimeout time.Duration, executionEvents chan<- []byte) ([]byte, time.Duration, remoteworker_pb.CurrentState_Completed_Result, error) {
 	// Payloads exchanged through the remote execution protocol don't
 	// have any outgoing references.
 	actionAny, err := protorecord.Parse[model_core_pb.TopLevelAnyView](action, 0)
 	if err != nil {
 		return nil, 0, 0, util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to parse action")
 	}
-	if actionType, expectedType := model_format.NewFormatFromView(actionAny.GetFormat()), model_format.NewProtoFormat(TActionPtr(new(TAction)).Type()); actionType != expectedType {
+	if actionType, expectedType := model_format.NewFormatFromView(actionAny.GetFormat()), model_format.NewProtoFormat((*new(TAction)).Type()); actionType != expectedType {
 		return nil, 0, 0, status.Errorf(codes.InvalidArgument, "Action is of type %#v, while %#v was expected", actionType.View().GetProto().String(), expectedType.View().GetProto().String())
 	}
-	actionMessage, err := model_format.NewProto[TAction, TActionPtr]().Unmarshal(actionAny.GetValue(), 0)
+	actionMessage, err := model_format.NewProto[TAction]().Unmarshal(actionAny.GetValue(), 0)
 	if err != nil {
 		return nil, 0, 0, util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to parse action")
 	}

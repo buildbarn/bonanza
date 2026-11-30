@@ -52,12 +52,12 @@ func functionView[TMetadata model_core.ReferenceMetadata](m model_core.PatchedMe
 
 // newViewListReader creates a reader for objects containing lists of
 // messages, which are returned in the form of views.
-func newViewListReader[TView protorecord.RepeatedElement[TView], TViewPtr model_format.ViewParser[TView]](store *inMemoryObjectStore, encoder model_encoding.DeterministicBinaryEncoder) model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[TView]] {
+func newViewListReader[TView model_format.ListViewParser[TView]](store *inMemoryObjectStore, encoder model_encoding.DeterministicBinaryEncoder) model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[TView]] {
 	return model_parser.NewParsedObjectReader(
 		store,
 		model_parser.NewChainedObjectParser(
 			model_parser.NewEncodedObjectParser[object.LocalReference](encoder),
-			model_parser.NewProtoListObjectParser[object.LocalReference, TView, TViewPtr](),
+			model_parser.NewProtoListObjectParser[object.LocalReference, TView](),
 		),
 	)
 }

@@ -216,16 +216,17 @@ func ValidateLinkSet(b []byte, linkTableSize int) error {
 // of each element are inspected. If visit is not nil, it is called for
 // each element after it has been validated. It is used by generated
 // code.
-func ValidateMessageField[TView any, TViewPtr interface {
+func ValidateMessageField[TView interface {
 	View[TView]
 	ContainsLinks() bool
 }](payload []byte, kind LinkKind, depth, linkTableSize int, visit func(i int, element TView) error) error {
 	return ValidateFieldElements(payload, kind, func(i int, element []byte, flagged bool) error {
-		var view TView
-		if err := TViewPtr(&view).Parse(element, depth, linkTableSize); err != nil {
+		var zero TView
+		view, err := zero.Parse(element, depth, linkTableSize)
+		if err != nil {
 			return err
 		}
-		if flagged != TViewPtr(&view).ContainsLinks() {
+		if flagged != view.ContainsLinks() {
 			return ErrLinkFlagMismatch
 		}
 		if visit != nil {

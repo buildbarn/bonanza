@@ -32,15 +32,24 @@ func (PairView[TFirst, TSecond]) Type() protorecord.Built[messagetype.TypeView] 
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Pair,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *PairView[TFirst, TSecond]) Parse(b []byte, depth, linkTableSize int) error {
+func (v PairView[TFirst, TSecond]) Parse(b []byte, depth, linkTableSize int) (PairView[TFirst, TSecond], error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return PairView[TFirst, TSecond]{}, err
+	}
+	return PairView[TFirst, TSecond]{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Pair.
+func (PairView[TFirst, TSecond]) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -52,11 +61,11 @@ func (v *PairView[TFirst, TSecond]) Parse(b []byte, depth, linkTableSize int) er
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageViewField[TFirst](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TFirst](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Pair", "first", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageViewField[TSecond](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TSecond](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Pair", "second", err)
 			}
 		default:
@@ -67,17 +76,7 @@ func (v *PairView[TFirst, TSecond]) Parse(b []byte, depth, linkTableSize int) er
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (PairView[TFirst, TSecond]) ParseView(b []byte, depth, linkTableSize int) (PairView[TFirst, TSecond], error) {
-	var v PairView[TFirst, TSecond]
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetFirst returns the value of field first.
@@ -139,15 +138,24 @@ func (TreeView[TLeaf, TSummary]) Type() protorecord.Built[messagetype.TypeView] 
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *TreeView[TLeaf, TSummary]) Parse(b []byte, depth, linkTableSize int) error {
+func (v TreeView[TLeaf, TSummary]) Parse(b []byte, depth, linkTableSize int) (TreeView[TLeaf, TSummary], error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return TreeView[TLeaf, TSummary]{}, err
+	}
+	return TreeView[TLeaf, TSummary]{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree.
+func (TreeView[TLeaf, TSummary]) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -159,7 +167,7 @@ func (v *TreeView[TLeaf, TSummary]) Parse(b []byte, depth, linkTableSize int) er
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageViewField[TLeaf](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TLeaf](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree", "leaf", err)
 			}
 		case 2:
@@ -179,7 +187,7 @@ func (v *TreeView[TLeaf, TSummary]) Parse(b []byte, depth, linkTableSize int) er
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree", "leaves_by_name", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageViewField[TLeaf](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TLeaf](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree", "all_leaves", err)
 			}
 		case 5:
@@ -205,17 +213,7 @@ func (v *TreeView[TLeaf, TSummary]) Parse(b []byte, depth, linkTableSize int) er
 	if err := r.CheckOneof(0xc); err != nil {
 		return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree", "level", err)
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (TreeView[TLeaf, TSummary]) ParseView(b []byte, depth, linkTableSize int) (TreeView[TLeaf, TSummary], error) {
-	var v TreeView[TLeaf, TSummary]
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // case_Tree_Level indicates which member of oneof bonanza.encoding.protorecord.testtemplates.Tree.level is set.
@@ -328,15 +326,24 @@ func (Tree_ParentView[TLeaf, TSummary]) Type() protorecord.Built[messagetype.Typ
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree.Parent,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *Tree_ParentView[TLeaf, TSummary]) Parse(b []byte, depth, linkTableSize int) error {
+func (v Tree_ParentView[TLeaf, TSummary]) Parse(b []byte, depth, linkTableSize int) (Tree_ParentView[TLeaf, TSummary], error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return Tree_ParentView[TLeaf, TSummary]{}, err
+	}
+	return Tree_ParentView[TLeaf, TSummary]{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree.Parent.
+func (Tree_ParentView[TLeaf, TSummary]) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -352,7 +359,7 @@ func (v *Tree_ParentView[TLeaf, TSummary]) Parse(b []byte, depth, linkTableSize 
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.Parent", "children", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageViewField[TSummary](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TSummary](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.Parent", "summary", err)
 			}
 		case 3:
@@ -367,17 +374,7 @@ func (v *Tree_ParentView[TLeaf, TSummary]) Parse(b []byte, depth, linkTableSize 
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (Tree_ParentView[TLeaf, TSummary]) ParseView(b []byte, depth, linkTableSize int) (Tree_ParentView[TLeaf, TSummary], error) {
-	var v Tree_ParentView[TLeaf, TSummary]
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetChildren returns the value of field children.
@@ -444,15 +441,24 @@ func (Tree_LeavesByNameEntryView[TLeaf, TSummary]) Type() protorecord.Built[mess
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree.LeavesByNameEntry,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *Tree_LeavesByNameEntryView[TLeaf, TSummary]) Parse(b []byte, depth, linkTableSize int) error {
+func (v Tree_LeavesByNameEntryView[TLeaf, TSummary]) Parse(b []byte, depth, linkTableSize int) (Tree_LeavesByNameEntryView[TLeaf, TSummary], error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return Tree_LeavesByNameEntryView[TLeaf, TSummary]{}, err
+	}
+	return Tree_LeavesByNameEntryView[TLeaf, TSummary]{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree.LeavesByNameEntry.
+func (Tree_LeavesByNameEntryView[TLeaf, TSummary]) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -476,7 +482,7 @@ func (v *Tree_LeavesByNameEntryView[TLeaf, TSummary]) Parse(b []byte, depth, lin
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.LeavesByNameEntry", "key", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageViewField[TLeaf](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TLeaf](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.LeavesByNameEntry", "value", err)
 			}
 		default:
@@ -487,17 +493,7 @@ func (v *Tree_LeavesByNameEntryView[TLeaf, TSummary]) Parse(b []byte, depth, lin
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (Tree_LeavesByNameEntryView[TLeaf, TSummary]) ParseView(b []byte, depth, linkTableSize int) (Tree_LeavesByNameEntryView[TLeaf, TSummary], error) {
-	var v Tree_LeavesByNameEntryView[TLeaf, TSummary]
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetKey returns the value of field key.
@@ -558,15 +554,24 @@ func (Tree_CountsEntryView[TLeaf, TSummary]) Type() protorecord.Built[messagetyp
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree.CountsEntry,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *Tree_CountsEntryView[TLeaf, TSummary]) Parse(b []byte, depth, linkTableSize int) error {
+func (v Tree_CountsEntryView[TLeaf, TSummary]) Parse(b []byte, depth, linkTableSize int) (Tree_CountsEntryView[TLeaf, TSummary], error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return Tree_CountsEntryView[TLeaf, TSummary]{}, err
+	}
+	return Tree_CountsEntryView[TLeaf, TSummary]{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree.CountsEntry.
+func (Tree_CountsEntryView[TLeaf, TSummary]) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -608,17 +613,7 @@ func (v *Tree_CountsEntryView[TLeaf, TSummary]) Parse(b []byte, depth, linkTable
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (Tree_CountsEntryView[TLeaf, TSummary]) ParseView(b []byte, depth, linkTableSize int) (Tree_CountsEntryView[TLeaf, TSummary], error) {
-	var v Tree_CountsEntryView[TLeaf, TSummary]
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetKey returns the value of field key.
@@ -673,15 +668,24 @@ func (ContainerView) Type() protorecord.Built[messagetype.TypeView] {
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Container,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *ContainerView) Parse(b []byte, depth, linkTableSize int) error {
+func (v ContainerView) Parse(b []byte, depth, linkTableSize int) (ContainerView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return ContainerView{}, err
+	}
+	return ContainerView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Container.
+func (ContainerView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -720,17 +724,7 @@ func (v *ContainerView) Parse(b []byte, depth, linkTableSize int) error {
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (ContainerView) ParseView(b []byte, depth, linkTableSize int) (ContainerView, error) {
-	var v ContainerView
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetTree returns the value of field tree.

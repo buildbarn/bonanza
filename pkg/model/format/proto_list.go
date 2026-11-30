@@ -12,28 +12,37 @@ import (
 // protorecord.AppendList). It returns read-only views of the messages
 // instead of unmarshaling them. Such payloads can be created using
 // MessageListMarshaler. Instances can be created using NewProtoList().
-type ProtoList[T protorecord.RepeatedElement[T], TPtr ViewParser[T]] struct{}
+type ProtoList[T ListViewParser[T]] struct{}
+
+// ListViewParser is the constraint for the views of elements of lists
+// that can be unmarshaled by ProtoList.
+type ListViewParser[T any] interface {
+	protorecord.RepeatedElement[T]
+	ViewParser[T]
+}
 
 // NewProtoList creates a ProtoList for payloads containing a list of
 // messages, for which a view of type T is generated.
-func NewProtoList[T protorecord.RepeatedElement[T], TPtr ViewParser[T]]() ProtoList[T, TPtr] {
-	return ProtoList[T, TPtr]{}
+func NewProtoList[T ListViewParser[T]]() ProtoList[T] {
+	return ProtoList[T]{}
 }
 
 // Format returns the format of the payloads.
-func (ProtoList[T, TPtr]) Format() Format {
-	return NewProtoListFormat(TPtr(new(T)).Type())
+func (ProtoList[T]) Format() Format {
+	var zero T
+	return NewProtoListFormat(zero.Type())
 }
 
 // Unmarshal returns views of a list of Protobuf messages. Each
 // element is validated, but views of the elements are only created
 // when they are accessed.
-func (ProtoList[T, TPtr]) Unmarshal(data []byte, degree int) (protorecord.Repeated[T], error) {
+func (ProtoList[T]) Unmarshal(data []byte, degree int) (protorecord.Repeated[T], error) {
 	list, err := protorecord.NewRepeatedFromList[T](
 		data,
 		func(b []byte) error {
-			var v T
-			return TPtr(&v).Parse(b, 0, degree)
+			var zero T
+			_, err := zero.Parse(b, 0, degree)
+			return err
 		},
 	)
 	if err != nil {

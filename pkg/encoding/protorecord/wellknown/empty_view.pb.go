@@ -29,15 +29,24 @@ func (EmptyView) Type() protorecord.Built[messagetype.TypeView] {
 }
 
 // Parse validates the marshaled form of message google.protobuf.Empty,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *EmptyView) Parse(b []byte, depth, linkTableSize int) error {
+func (v EmptyView) Parse(b []byte, depth, linkTableSize int) (EmptyView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return EmptyView{}, err
+	}
+	return EmptyView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message google.protobuf.Empty.
+func (EmptyView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -56,17 +65,7 @@ func (v *EmptyView) Parse(b []byte, depth, linkTableSize int) error {
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (EmptyView) ParseView(b []byte, depth, linkTableSize int) (EmptyView, error) {
-	var v EmptyView
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // AppendLinkSlots appends the locations of the indices of all links

@@ -104,15 +104,24 @@ func (FileRecordView) FromValidatedMessage(m protorecord.Message) FileRecordView
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.descriptor.FileRecord,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *FileRecordView) Parse(b []byte, depth, linkTableSize int) error {
+func (v FileRecordView) Parse(b []byte, depth, linkTableSize int) (FileRecordView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return FileRecordView{}, err
+	}
+	return FileRecordView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.encoding.protorecord.descriptor.FileRecord.
+func (FileRecordView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -151,17 +160,7 @@ func (v *FileRecordView) Parse(b []byte, depth, linkTableSize int) error {
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (FileRecordView) ParseView(b []byte, depth, linkTableSize int) (FileRecordView, error) {
-	var v FileRecordView
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetMessages returns the value of field messages.
@@ -221,15 +220,24 @@ func (MessageRecordView) FromValidatedMessage(m protorecord.Message) MessageReco
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.descriptor.MessageRecord,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *MessageRecordView) Parse(b []byte, depth, linkTableSize int) error {
+func (v MessageRecordView) Parse(b []byte, depth, linkTableSize int) (MessageRecordView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return MessageRecordView{}, err
+	}
+	return MessageRecordView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.encoding.protorecord.descriptor.MessageRecord.
+func (MessageRecordView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -301,17 +309,7 @@ func (v *MessageRecordView) Parse(b []byte, depth, linkTableSize int) error {
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (MessageRecordView) ParseView(b []byte, depth, linkTableSize int) (MessageRecordView, error) {
-	var v MessageRecordView
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetFullName returns the value of field full_name.
@@ -389,15 +387,24 @@ func (FieldRecordView) FromValidatedMessage(m protorecord.Message) FieldRecordVi
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.descriptor.FieldRecord,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *FieldRecordView) Parse(b []byte, depth, linkTableSize int) error {
+func (v FieldRecordView) Parse(b []byte, depth, linkTableSize int) (FieldRecordView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return FieldRecordView{}, err
+	}
+	return FieldRecordView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.encoding.protorecord.descriptor.FieldRecord.
+func (FieldRecordView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -487,17 +494,7 @@ func (v *FieldRecordView) Parse(b []byte, depth, linkTableSize int) error {
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (FieldRecordView) ParseView(b []byte, depth, linkTableSize int) (FieldRecordView, error) {
-	var v FieldRecordView
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetJsonName returns the value of field json_name.
@@ -580,15 +577,24 @@ func (EnumRecordView) FromValidatedMessage(m protorecord.Message) EnumRecordView
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.descriptor.EnumRecord,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *EnumRecordView) Parse(b []byte, depth, linkTableSize int) error {
+func (v EnumRecordView) Parse(b []byte, depth, linkTableSize int) (EnumRecordView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return EnumRecordView{}, err
+	}
+	return EnumRecordView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.encoding.protorecord.descriptor.EnumRecord.
+func (EnumRecordView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -611,17 +617,7 @@ func (v *EnumRecordView) Parse(b []byte, depth, linkTableSize int) error {
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (EnumRecordView) ParseView(b []byte, depth, linkTableSize int) (EnumRecordView, error) {
-	var v EnumRecordView
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetValues returns the value of field values.
@@ -668,15 +664,24 @@ func (EnumValueRecordView) FromValidatedMessage(m protorecord.Message) EnumValue
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.descriptor.EnumValueRecord,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *EnumValueRecordView) Parse(b []byte, depth, linkTableSize int) error {
+func (v EnumValueRecordView) Parse(b []byte, depth, linkTableSize int) (EnumValueRecordView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return EnumValueRecordView{}, err
+	}
+	return EnumValueRecordView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.encoding.protorecord.descriptor.EnumValueRecord.
+func (EnumValueRecordView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -718,17 +723,7 @@ func (v *EnumValueRecordView) Parse(b []byte, depth, linkTableSize int) error {
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (EnumValueRecordView) ParseView(b []byte, depth, linkTableSize int) (EnumValueRecordView, error) {
-	var v EnumValueRecordView
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetName returns the value of field name.
@@ -776,15 +771,24 @@ func (OptionRecordView) FromValidatedMessage(m protorecord.Message) OptionRecord
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.descriptor.OptionRecord,
-// and sets the view to refer to it. The view refers to the data
-// provided, which must therefore not be modified while the view is in
-// use. If validation fails, the view is left unmodified.
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
 //
 // The depth is the nesting depth of the message, which is zero for
 // top-level messages. All links contained in the message must have
 // an index below linkTableSize, which is the number of entries in the
 // table that links refer to.
-func (v *OptionRecordView) Parse(b []byte, depth, linkTableSize int) error {
+func (v OptionRecordView) Parse(b []byte, depth, linkTableSize int) (OptionRecordView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return OptionRecordView{}, err
+	}
+	return OptionRecordView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.encoding.protorecord.descriptor.OptionRecord.
+func (OptionRecordView) validate(b []byte, depth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(depth); err != nil {
 		return err
 	}
@@ -827,17 +831,7 @@ func (v *OptionRecordView) Parse(b []byte, depth, linkTableSize int) error {
 			}
 		}
 	}
-	v.Message = protorecord.NewValidatedMessage(b)
 	return nil
-}
-
-// ParseView is identical to Parse, except that it returns a new view
-// instead of modifying an existing one. As it has a value receiver,
-// it can be called by generic code.
-func (OptionRecordView) ParseView(b []byte, depth, linkTableSize int) (OptionRecordView, error) {
-	var v OptionRecordView
-	err := v.Parse(b, depth, linkTableSize)
-	return v, err
 }
 
 // GetName returns the value of field name.

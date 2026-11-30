@@ -163,8 +163,8 @@ func NewTopLevelAny(messageType protorecord.Built[messagetype_pb.TypeView], buil
 // process, parsing it is not expected to fail. This function is
 // intended to be used by tests. Messages may contain arbitrary
 // indices, as the outgoing references are provided separately.
-func MustBuildView[TView any, TViewPtr protorecord.View[TView]](b protorecord.MessageBuilder) TView {
-	v, err := protorecord.Parse[TView, TViewPtr](protorecord.Marshal(b), protorecord.UnknownLinkTableSize)
+func MustBuildView[TView protorecord.View[TView]](b protorecord.MessageBuilder) TView {
+	v, err := protorecord.Parse[TView](protorecord.Marshal(b), protorecord.UnknownLinkTableSize)
 	if err != nil {
 		panic(err)
 	}
@@ -174,10 +174,13 @@ func MustBuildView[TView any, TViewPtr protorecord.View[TView]](b protorecord.Me
 // MustBuildRepeated marshals a list of messages that are constructed
 // using builders, and returns a list of views of them. This function
 // is typically used by tests.
-func MustBuildRepeated[TView protorecord.RepeatedElement[TView], TBuilder protorecord.MessageBuilder, TViewPtr protorecord.View[TView]](builders ...TBuilder) protorecord.Repeated[TView] {
+func MustBuildRepeated[TView interface {
+	protorecord.RepeatedElement[TView]
+	protorecord.View[TView]
+}, TBuilder protorecord.MessageBuilder](builders ...TBuilder) protorecord.Repeated[TView] {
 	views := make([]TView, 0, len(builders))
 	for _, b := range builders {
-		views = append(views, MustBuildView[TView, TViewPtr](b))
+		views = append(views, MustBuildView[TView](b))
 	}
 	return protorecord.NewRepeatedFromSlice(views)
 }
