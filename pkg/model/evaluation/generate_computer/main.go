@@ -386,7 +386,7 @@ func main() {
 	fmt.Printf("}\n")
 
 	fmt.Printf("func (c *typedComputer[TReference, TMetadata]) ComputeObject(keyFormat model_format.Format, value model_core.TopLevelMessage[[]byte, TReference]) (any, error) {\n")
-	fmt.Printf("\tswitch keyFormat.ProtoTypeName() {\n")
+	fmt.Printf("\tswitch keyFormat.View().GetProto().GetName() {\n")
 	for _, functionName := range slices.Sorted(maps.Keys(computerDefinition.Functions)) {
 		if computerDefinition.Functions[functionName].ObjectType != nil {
 			fmt.Printf("\tcase keyMessageName%s:\n", functionName)
@@ -403,7 +403,7 @@ func main() {
 	fmt.Printf("}\n")
 
 	fmt.Printf("func (typedComputer[TReference, TMetadata]) IsLookup(keyFormat model_format.Format) bool {\n")
-	fmt.Printf("\t_, ok := isLookupKeyTypeNames[keyFormat.ProtoTypeName()]\n")
+	fmt.Printf("\t_, ok := isLookupKeyTypeNames[keyFormat.View().GetProto().GetName()]\n")
 	fmt.Printf("\treturn ok\n")
 	fmt.Printf("}\n")
 }

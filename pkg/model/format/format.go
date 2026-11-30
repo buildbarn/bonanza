@@ -37,16 +37,14 @@ type Unmarshaler[T any] interface {
 }
 
 // Format describes the format of a payload, such as the contents of an
-// object. It is the native counterpart of message
-// bonanza.model.format.Format, which it holds in the form of a key.
-// Values of this type can therefore be compared using ==. The zero
-// value does not describe any format.
-type Format struct {
-	key protorecord.Key[model_format_pb.FormatView]
-}
+// object. It holds a bonanza.model.format.Format message in the form of
+// a key, meaning that formats can be compared using ==, and be used as
+// keys of maps. The zero value corresponds to a message in which no
+// format is set.
+type Format = protorecord.Key[model_format_pb.FormatView]
 
 func newFormat(b *model_format_pb.FormatBuilder) Format {
-	return Format{key: util.Must(protorecord.NewKey(b.Build()))}
+	return util.Must(protorecord.NewKey(b.Build()))
 }
 
 // RawFormat is the Format of payloads containing arbitrary binary data.
@@ -78,70 +76,33 @@ func NewProtoListFormat(messageName string) Format {
 }
 
 // NewFormatFromView converts a bonanza.model.format.Format message to a
-// Format. If the message does not describe a known format, or contains
-// fields that are unknown to the schema, the zero value is returned.
+// Format. If the message contains fields that are unknown to the schema
+// (e.g., because it describes a format that is not known), the zero
+// value is returned.
 func NewFormatFromView(m model_format_pb.FormatView) Format {
-	switch m.WhichFormat() {
-	case model_format_pb.Format_Raw_case, model_format_pb.Format_Proto_case, model_format_pb.Format_ProtoList_case:
-		key, err := protorecord.NewKey(protorecord.EmbedVerbatim(m))
-		if err != nil {
-			return Format{}
-		}
-		return Format{key: key}
-	default:
+	if !m.IsSet() {
 		return Format{}
 	}
-}
-
-// IsSet returns whether the Format describes a format.
-func (f Format) IsSet() bool { return f != Format{} }
-
-// IsRaw returns whether the Format describes payloads containing
-// arbitrary binary data.
-func (f Format) IsRaw() bool { return f == RawFormat }
-
-// ProtoTypeName returns the full name of the message type, if the Format
-// describes payloads containing a single message. Otherwise, the empty
-// string is returned.
-func (f Format) ProtoTypeName() string {
-	if v := f.key.View(); v.WhichFormat() == model_format_pb.Format_Proto_case {
-		return v.GetProto().GetName()
+	f, err := protorecord.NewKey(protorecord.EmbedVerbatim(m))
+	if err != nil {
+		return Format{}
 	}
-	return ""
+	return f
 }
 
-// ProtoListTypeName returns the full name of the message type, if the
-// Format describes payloads containing a list of messages. Otherwise, the
-// empty string is returned.
-func (f Format) ProtoListTypeName() string {
-	if v := f.key.View(); v.WhichFormat() == model_format_pb.Format_ProtoList_case {
-		return v.GetProtoList().GetName()
-	}
-	return ""
-}
-
-// ToBuilt converts the Format to a bonanza.model.format.Format message,
-// so that it can be stored in fields of messages under construction. If
-// the Format is not set, the message is unset as well.
-func (f Format) ToBuilt() protorecord.Built[model_format_pb.FormatView] {
-	if !f.IsSet() {
-		return protorecord.Built[model_format_pb.FormatView]{}
-	}
-	return f.key.Built()
-}
-
-// ToPathSegment converts the Format to a pathname component, containing
-// a marshaled and base64 encoded bonanza.model.format.Format message.
-// This corresponds to the paths accepted by tools like bonanza_browser.
-func (f Format) ToPathSegment() (string, bool) {
-	if !f.IsSet() {
+// ToPathSegment converts a Format to a pathname component, containing a
+// marshaled and base64 encoded bonanza.model.format.Format message. This
+// corresponds to the paths accepted by tools like bonanza_browser. If no
+// format is set, false is returned.
+func ToPathSegment(f Format) (string, bool) {
+	if f == (Format{}) {
 		return "", false
 	}
-	return base64.RawURLEncoding.EncodeToString(protorecord.Marshal(f.key.Built())), true
+	return base64.RawURLEncoding.EncodeToString(protorecord.Marshal(f.Built())), true
 }
 
 // NewFormatFromPathSegment converts a pathname component created by
-// Format.ToPathSegment() back to a Format.
+// ToPathSegment() back to a Format.
 func NewFormatFromPathSegment(segment string) (Format, error) {
 	data, err := base64.RawURLEncoding.DecodeString(segment)
 	if err != nil {
@@ -152,7 +113,7 @@ func NewFormatFromPathSegment(segment string) (Format, error) {
 		return Format{}, fmt.Errorf("failed to parse format: %w", err)
 	}
 	f := NewFormatFromView(m)
-	if !f.IsSet() {
+	if f == (Format{}) {
 		return Format{}, errors.New("unknown format")
 	}
 	return f, nil

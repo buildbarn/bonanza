@@ -82,6 +82,7 @@ go_test(
         "//pkg/proto/model/evaluation",
         "//pkg/proto/model/evaluation/cache",
         "//pkg/proto/model/fetch",
+        "//pkg/proto/model/format",  # keep
         "//pkg/storage/object",
         "@com_github_buildbarn_bb_storage//pkg/clock",
         "@com_github_buildbarn_bb_storage//pkg/program",

@@ -615,8 +615,8 @@ message Format {
 As `Type` is declared by `protorecord`, expansion substitutes type
 parameters in `object_format` options without knowing about them.
 
-The native `model_format.Format` remains comparable using `==`, by
-holding the `Format` message as a `protorecord.Key`. A key holds the
+The native `model_format.Format` remains comparable using `==`, as it
+is an alias of `protorecord.Key[model_format_pb.FormatView]`. A key holds the
 marshaled form of a message as a string. As the encoding of messages is
 canonical, keys are equal if and only if the messages are. Only messages
 without links and without fields unknown to the schema can be converted

@@ -946,7 +946,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		referenceFormat.ToProto().String(),
 	}
 	evaluationActionObjectFormat := model_format.NewProto[model_evaluation_pb.ActionView]().Format()
-	evaluationActionPathSegment, _ := evaluationActionObjectFormat.ToPathSegment()
+	evaluationActionPathSegment, _ := model_format.ToPathSegment(evaluationActionObjectFormat)
 	if actionURL, ok := browser.getURL(
 		slices.Concat(
 			objectPathPrefix,

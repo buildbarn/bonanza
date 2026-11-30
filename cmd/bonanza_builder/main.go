@@ -232,7 +232,7 @@ type queues[TReference object.BasicReference, TMetadata model_core.ReferenceMeta
 }
 
 func (q *queues[TReference, TMetadata]) PickQueue(keyFormat model_format.Format) *model_evaluation.RecursiveComputerEvaluationQueue[TReference, TMetadata] {
-	switch keyFormat.ProtoTypeName() {
+	switch keyFormat.View().GetProto().GetName() {
 	case "bonanza.model.analysis.HttpFileContents.Key":
 	case "bonanza.model.analysis.RawActionResult.Key":
 		// Run evaluation steps that call into the remote

@@ -92,7 +92,7 @@ func Reference(reference model_core.Decodable[object.LocalReference], objectForm
 }
 
 func referenceLink(reference model_core.Decodable[object.LocalReference], objectFormat model_format.Format, text Doc) Doc {
-	if !objectFormat.IsSet() {
+	if objectFormat == (model_format.Format{}) {
 		// Valid reference, but there is no type information.
 		// Display the reference without turning it into a link.
 		return text
@@ -124,7 +124,7 @@ func fieldReferenceLink(reference model_core.Message[model_core_pb.DecodableRefe
 
 func (r *Renderer) renderReferenceField(fieldDescriptor reflection.FieldDescriptor, reference model_core.Decodable[object.LocalReference]) Doc {
 	objectFormat := getFieldObjectFormat(fieldDescriptor)
-	if !objectFormat.IsSet() {
+	if objectFormat == (model_format.Format{}) {
 		objectFormat = r.FallbackObjectFormat
 	}
 	return Reference(reference, objectFormat)

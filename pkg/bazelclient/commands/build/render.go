@@ -7,6 +7,7 @@ import (
 	"bonanza.build/pkg/bazelclient/formatted"
 	"bonanza.build/pkg/encoding/protorecord/reflection"
 	model_core "bonanza.build/pkg/model/core"
+	model_format "bonanza.build/pkg/model/format"
 	"bonanza.build/pkg/model/render"
 	"bonanza.build/pkg/storage/object"
 )
@@ -115,7 +116,7 @@ func (mf *messageFormatter) formatSegments(segments []render.Segment) formatted.
 		}
 
 		if link := segment.Link; link != nil {
-			if formatSegment, ok := link.ObjectFormat.ToPathSegment(); ok {
+			if formatSegment, ok := model_format.ToPathSegment(link.ObjectFormat); ok {
 				if linkURL, ok := mf.browser.getURL(
 					slices.Concat(
 						mf.objectPathPrefix,

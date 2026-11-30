@@ -189,22 +189,22 @@ func TestType(t *testing.T) {
 		{"ProtoList", model_format.NewProtoList[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProtoList((&messagetype_pb.TypeBuilder{}).SetName("google.protobuf.StringValue").Build())},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			require.True(t, tc.t.IsSet())
-			segment, ok := tc.t.ToPathSegment()
+			require.NotEqual(t, model_format.Format{}, tc.t)
+			segment, ok := model_format.ToPathSegment(tc.t)
 			require.True(t, ok)
 			require.Equal(t, tc.t, util.Must(model_format.NewFormatFromPathSegment(segment)))
 
 			// Conversions to and from messages should
 			// preserve the type.
-			protorecordtest.RequireEqual(t, tc.builder, tc.t.ToBuilt())
-			require.Equal(t, tc.t, model_format.NewFormatFromView(util.Must(protorecord.Parse[model_format_pb.FormatView](protorecord.Marshal(tc.t.ToBuilt()), protorecord.UnknownLinkTableSize))))
+			protorecordtest.RequireEqual(t, tc.builder, tc.t.Built())
+			require.Equal(t, tc.t, model_format.NewFormatFromView(util.Must(protorecord.Parse[model_format_pb.FormatView](protorecord.Marshal(tc.t.Built()), protorecord.UnknownLinkTableSize))))
 		})
 	}
 
 	t.Run("Unknown", func(t *testing.T) {
 		unknown := model_format.NewFormatFromView(model_format_pb.FormatView{})
-		require.False(t, unknown.IsSet())
-		_, ok := unknown.ToPathSegment()
+		require.Equal(t, model_format.Format{}, unknown)
+		_, ok := model_format.ToPathSegment(unknown)
 		require.False(t, ok)
 	})
 
@@ -214,14 +214,14 @@ func TestType(t *testing.T) {
 		// rejected. A Format having field proto set is parsed
 		// as a Type, causing it to have unknown field 2.
 		unknownType := util.Must(protorecord.Parse[messagetype_pb.TypeView](
-			protorecord.Marshal(model_format.NewProtoFormat("foo.Bar").ToBuilt()),
+			protorecord.Marshal(model_format.NewProtoFormat("foo.Bar").Built()),
 			0,
 		))
 		formatWithUnknownFields := util.Must(protorecord.Parse[model_format_pb.FormatView](
 			protorecord.Marshal((&model_format_pb.FormatBuilder{}).SetProto(protorecord.EmbedVerbatim(unknownType)).Build()),
 			0,
 		))
-		require.False(t, model_format.NewFormatFromView(formatWithUnknownFields).IsSet())
+		require.Equal(t, model_format.Format{}, model_format.NewFormatFromView(formatWithUnknownFields))
 	})
 
 	t.Run("InvalidPathSegment", func(t *testing.T) {

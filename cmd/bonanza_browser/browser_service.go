@@ -36,6 +36,7 @@ import (
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	model_executewithstorage_pb "bonanza.build/pkg/proto/model/executewithstorage"
+	model_format_pb "bonanza.build/pkg/proto/model/format"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/storage/object"
 	object_namespacemapping "bonanza.build/pkg/storage/object/namespacemapping"
@@ -1329,7 +1330,9 @@ func (s *BrowserService) doObjectWithFormat(w http.ResponseWriter, r *http.Reque
 
 	var payloadRenderers []payloadRenderer
 	var titlePrefix string
-	if messageName := f.ProtoTypeName(); messageName != "" {
+	switch v := f.View(); v.WhichFormat() {
+	case model_format_pb.Format_Proto_case:
+		messageName := v.GetProto().GetName()
 		payloadRenderers = []payloadRenderer{
 			rawPayloadRenderer{},
 			decodedPayloadRenderer{},
@@ -1337,7 +1340,8 @@ func (s *BrowserService) doObjectWithFormat(w http.ResponseWriter, r *http.Reque
 			messagePayloadRenderer{registry: s.registry, messageName: messageName, pretty: true},
 		}
 		titlePrefix = messageName + " "
-	} else if messageName := f.ProtoListTypeName(); messageName != "" {
+	case model_format_pb.Format_ProtoList_case:
+		messageName := v.GetProtoList().GetName()
 		payloadRenderers = []payloadRenderer{
 			rawPayloadRenderer{},
 			decodedPayloadRenderer{},
@@ -1345,7 +1349,7 @@ func (s *BrowserService) doObjectWithFormat(w http.ResponseWriter, r *http.Reque
 			messageListPayloadRenderer{registry: s.registry, messageName: messageName, pretty: true},
 		}
 		titlePrefix = messageName + " list "
-	} else {
+	default:
 		payloadRenderers = []payloadRenderer{
 			rawPayloadRenderer{},
 			decodedPayloadRenderer{},
@@ -1804,7 +1808,7 @@ func (s *BrowserService) doOperation(w http.ResponseWriter, r *http.Request) (g.
 		if action, err := model_core.UnmarshalTopLevelAny(s.registry, model_core.NewSimpleTopLevelMessage[object.LocalReference](actionAny)); err == nil {
 			renderedAction = jsonRenderer.renderTopLevelMessage(action)
 		} else {
-			renderedAction = renderErrorAlert(fmt.Errorf("action of type %#v cannot be displayed: %w", actionFormat.ProtoTypeName(), err))
+			renderedAction = renderErrorAlert(fmt.Errorf("action of type %#v cannot be displayed: %w", actionFormat.View().GetProto().GetName(), err))
 		}
 
 		actionNode = h.Div(
