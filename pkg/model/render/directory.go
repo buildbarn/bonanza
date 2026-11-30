@@ -9,6 +9,7 @@ import (
 	"bonanza.build/pkg/encoding/utf8stat"
 	model_core "bonanza.build/pkg/model/core"
 	model_format "bonanza.build/pkg/model/format"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
 )
@@ -66,23 +67,23 @@ func renderDirectoryRows(dirMessage model_core.Message[[]model_filesystem_pb.Dir
 	externalDirectories := map[int]externalDirectory{}
 	directoryNodesSeen, directoryContentsSeen := 0, 0
 	for _, entry := range entries {
-		switch entry.WhichLevel() {
-		case model_filesystem_pb.DirectoryEntry_Parent_case:
-			directoryNodesSeen += int(entry.GetParent().GetDirectoryNodesCount())
-			for i := range entry.GetParent().GetDirectoryContentsCount() {
+		switch leaf := entry.GetLeaf(); {
+		case entry.WhichLevel() == model_core_btree_pb.Node_Parent_case:
+			directoryNodesSeen += int(entry.GetParent().GetSummary().GetDirectoryNodesCount())
+			for i := range entry.GetParent().GetSummary().GetDirectoryContentsCount() {
 				externalDirectories[directoryContentsSeen] = externalDirectory{
 					parent: entry.GetParent(),
 					index:  i,
 				}
 				directoryContentsSeen++
 			}
-		case model_filesystem_pb.DirectoryEntry_Node_case:
-			if entry.GetNode().GetDirectory().IsSet() {
+		case leaf.WhichKind() == model_filesystem_pb.DirectoryLeaf_Node_case:
+			if leaf.GetNode().GetDirectory().IsSet() {
 				knownDirectoryNames[directoryNodesSeen] = true
 				directoryNodesSeen++
 			}
-		case model_filesystem_pb.DirectoryEntry_DirectoryContents_case:
-			inlineDirectories[directoryContentsSeen] = slices.Collect(entry.GetDirectoryContents().GetEntries().Values())
+		case leaf.WhichKind() == model_filesystem_pb.DirectoryLeaf_DirectoryContents_case:
+			inlineDirectories[directoryContentsSeen] = slices.Collect(leaf.GetDirectoryContents().GetEntries().Values())
 			directoryContentsSeen++
 		}
 	}
@@ -144,10 +145,10 @@ func renderDirectoryRows(dirMessage model_core.Message[[]model_filesystem_pb.Dir
 
 	directoryIndex := 0
 	for _, entry := range entries {
-		switch entry.WhichLevel() {
-		case model_filesystem_pb.DirectoryEntry_Parent_case:
+		switch leaf := entry.GetLeaf(); {
+		case entry.WhichLevel() == model_core_btree_pb.Node_Parent_case:
 			// Nodes stored in another object.
-			if nodesCount := entry.GetParent().GetLeafNodesCount() + entry.GetParent().GetDirectoryNodesCount(); nodesCount > 0 {
+			if nodesCount := entry.GetParent().GetSummary().GetLeafNodesCount() + entry.GetParent().GetSummary().GetDirectoryNodesCount(); nodesCount > 0 {
 				rows = append(rows, []Doc{
 					Text(""),
 					Text(""),
@@ -157,17 +158,17 @@ func renderDirectoryRows(dirMessage model_core.Message[[]model_filesystem_pb.Dir
 						fieldReferenceLink(
 							model_core.Nested(dirMessage, entry.GetParent().GetReference()),
 							directoryEntryParentFullName, "reference",
-							Text(fmt.Sprintf("%s… (%d entries)", entry.GetParent().GetFirstName(), nodesCount)),
+							Text(fmt.Sprintf("%s… (%d entries)", entry.GetParent().GetSummary().GetFirstName(), nodesCount)),
 						),
 					),
 				})
 			}
-			directoryIndex += int(entry.GetParent().GetDirectoryNodesCount())
+			directoryIndex += int(entry.GetParent().GetSummary().GetDirectoryNodesCount())
 
-		case model_filesystem_pb.DirectoryEntry_Node_case:
-			node := entry.GetNode()
+		case leaf.WhichKind() == model_filesystem_pb.DirectoryLeaf_Node_case:
+			node := leaf.GetNode()
 			switch node.WhichKind() {
-			case model_filesystem_pb.DirectoryEntry_Node_Directory_case:
+			case model_filesystem_pb.DirectoryLeaf_Node_Directory_case:
 				if partial {
 					// The contents of the subdirectory
 					// can't be identified.
@@ -182,7 +183,7 @@ func renderDirectoryRows(dirMessage model_core.Message[[]model_filesystem_pb.Dir
 				}
 				directoryIndex++
 
-			case model_filesystem_pb.DirectoryEntry_Node_File_case:
+			case model_filesystem_pb.DirectoryLeaf_Node_File_case:
 				mode := "-r--"
 				if node.GetFile().GetIsExecutable() {
 					mode = "-r-x"
@@ -218,7 +219,7 @@ func renderDirectoryRows(dirMessage model_core.Message[[]model_filesystem_pb.Dir
 					Concat(getPathPrefix(path), pathDoc),
 				})
 
-			case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
+			case model_filesystem_pb.DirectoryLeaf_Node_Symlink_case:
 				rows = append(rows, []Doc{
 					Text("lr-x"),
 					Text(""),

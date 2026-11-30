@@ -67,7 +67,7 @@ type mergedDirectorySource[TReference object.BasicReference] struct {
 	// mergedDirectorySourceExplicitLeaf.
 	name      path.Component
 	directory *MergedDirectory[TReference]
-	leaf      model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference]
+	leaf      model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference]
 }
 
 // mergedDirectorySourceIdentity is used to deduplicate sources of a
@@ -186,7 +186,7 @@ func (d *MergedDirectory[TReference]) GetOrCreateDirectory(name path.Component) 
 // merged into this directory also contain an entry having this name,
 // it is subject to the conflict resolution policy.
 func (d *MergedDirectory[TReference]) AddFile(name path.Component, properties model_core.Message[model_filesystem_pb.FilePropertiesView, TReference]) {
-	builder := (&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+	builder := (&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
 		SetName(name.String()).
 		SetFile(protorecord.EmbedVerbatim(properties.Message))
 	d.addSource(mergedDirectorySource[TReference]{
@@ -206,7 +206,7 @@ func (d *MergedDirectory[TReference]) AddSymlink(name path.Component, target pat
 	if err := path.Resolve(target, scopeWalker); err != nil {
 		return util.StatusWrap(err, "Failed to resolve target")
 	}
-	builder := (&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+	builder := (&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
 		SetName(name.String()).
 		SetSymlink((&model_filesystem_pb.SymlinkPropertiesBuilder{}).SetTarget(targetBuilder.GetUNIXString()).Build())
 	d.addSource(mergedDirectorySource[TReference]{
@@ -220,7 +220,7 @@ func (d *MergedDirectory[TReference]) AddSymlink(name path.Component, target pat
 // mergedDirectoryOccurrence is an entry having a given name that is
 // contained in one of the sources of a MergedDirectory.
 type mergedDirectoryOccurrence[TReference object.BasicReference] struct {
-	leaf model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference]
+	leaf model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference]
 
 	// For directories contained in sources that are stored, the
 	// contents of the parent directory and the index of the
@@ -327,7 +327,7 @@ func (c *mergedDirectoryCreator[TReference, TMetadata]) create(d *MergedDirector
 			childIndex := uint64(0)
 			for node := range DirectoryAllNodes(c.context, c.reader, contents, &errIter) {
 				var occurrence mergedDirectoryOccurrence[TReference]
-				if node.Message.WhichKind() == model_filesystem_pb.DirectoryEntry_Node_Directory_case {
+				if node.Message.WhichKind() == model_filesystem_pb.DirectoryLeaf_Node_Directory_case {
 					occurrence.parent = contents
 					occurrence.childIndex = childIndex
 					childIndex++

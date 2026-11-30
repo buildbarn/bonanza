@@ -105,7 +105,7 @@ func (icf *objectBackedInitialContentsFetcher) FetchContents(fileReadMonitorFact
 		}
 
 		switch nodeMessage.Message.WhichKind() {
-		case model_filesystem_pb.DirectoryEntry_Node_Directory_case:
+		case model_filesystem_pb.DirectoryLeaf_Node_Directory_case:
 			// Create InitialContentsFetchers for all child
 			// directories. These can yield even more
 			// InitialContentsFetchers for grandchildren.
@@ -123,7 +123,7 @@ func (icf *objectBackedInitialContentsFetcher) FetchContents(fileReadMonitorFact
 					directoryIndex:   childLocation.Index,
 				},
 			)
-		case model_filesystem_pb.DirectoryEntry_Node_File_case:
+		case model_filesystem_pb.DirectoryLeaf_Node_File_case:
 			// Create storage backed read-only files.
 			properties := nodeMessage.Message.GetFile()
 			fileContents, err := model_filesystem.NewFileContentsEntry(
@@ -141,7 +141,7 @@ func (icf *objectBackedInitialContentsFetcher) FetchContents(fileReadMonitorFact
 			}
 			children[component] = virtual.InitialChild{}.FromLeaf(leaf)
 			leavesToUnlink = append(leavesToUnlink, leaf)
-		case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
+		case model_filesystem_pb.DirectoryLeaf_Node_Symlink_case:
 			// Create symbolic links.
 			leaf, err := options.symlinkFactory.LookupSymlink(path.UNIXFormat.NewParser(nodeMessage.Message.GetSymlink().GetTarget()))
 			if err != nil {

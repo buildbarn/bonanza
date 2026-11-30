@@ -8,6 +8,7 @@ import (
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
 	chunking "bonanza.build/pkg/proto/model/chunking"
 	core "bonanza.build/pkg/proto/model/core"
+	btree "bonanza.build/pkg/proto/model/core/btree"
 	encoding "bonanza.build/pkg/proto/model/encoding"
 	bits "math/bits"
 )
@@ -260,20 +261,20 @@ func (b *DirectoryPropertiesBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// DirectoryEntryBuilder constructs message bonanza.model.filesystem.DirectoryEntry.
-type DirectoryEntryBuilder struct {
-	oneofLevelPayload protorecord.BuiltPayload
-	state             uint8
+// DirectoryLeafBuilder constructs message bonanza.model.filesystem.DirectoryLeaf.
+type DirectoryLeafBuilder struct {
+	oneofKindPayload protorecord.BuiltPayload
+	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryEntryBuilder)(nil)
+var _ protorecord.MessageBuilder = (*DirectoryLeafBuilder)(nil)
 
-// SetParent sets field parent. Providing an unset value clears the field.
-func (b *DirectoryEntryBuilder) SetParent(value protorecord.Built[DirectoryEntry_ParentView]) *DirectoryEntryBuilder {
+// SetDirectoryContents sets field directory_contents. Providing an unset value clears the field.
+func (b *DirectoryLeafBuilder) SetDirectoryContents(value protorecord.Built[DirectoryLeaf_DirectoryContentsView]) *DirectoryLeafBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0x1c | 0x4
+		b.oneofKindPayload = value.BuiltPayload
+		b.state = b.state&^0xc | 0x4
 	} else {
 		b.state &^= 0x4
 	}
@@ -281,76 +282,59 @@ func (b *DirectoryEntryBuilder) SetParent(value protorecord.Built[DirectoryEntry
 }
 
 // SetNode sets field node. Providing an unset value clears the field.
-func (b *DirectoryEntryBuilder) SetNode(value protorecord.Built[DirectoryEntry_NodeView]) *DirectoryEntryBuilder {
+func (b *DirectoryLeafBuilder) SetNode(value protorecord.Built[DirectoryLeaf_NodeView]) *DirectoryLeafBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0x1c | 0x8
+		b.oneofKindPayload = value.BuiltPayload
+		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
 	}
 	return b
 }
 
-// SetDirectoryContents sets field directory_contents. Providing an unset value clears the field.
-func (b *DirectoryEntryBuilder) SetDirectoryContents(value protorecord.Built[DirectoryEntry_DirectoryContentsView]) *DirectoryEntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0x1c | 0x10
-	} else {
-		b.state &^= 0x10
-	}
-	return b
-}
-
-// HasParent returns whether field parent is set.
-func (b *DirectoryEntryBuilder) HasParent() bool {
+// HasDirectoryContents returns whether field directory_contents is set.
+func (b *DirectoryLeafBuilder) HasDirectoryContents() bool {
 	return b.state&0x4 != 0
 }
 
 // HasNode returns whether field node is set.
-func (b *DirectoryEntryBuilder) HasNode() bool {
+func (b *DirectoryLeafBuilder) HasNode() bool {
 	return b.state&0x8 != 0
 }
 
-// HasDirectoryContents returns whether field directory_contents is set.
-func (b *DirectoryEntryBuilder) HasDirectoryContents() bool {
-	return b.state&0x10 != 0
-}
-
-// WhichLevel returns which member of oneof level is set.
-func (b *DirectoryEntryBuilder) WhichLevel() case_DirectoryEntry_Level {
-	if members := uint64(b.state & 0x1c); members != 0 {
-		return case_DirectoryEntry_Level(bits.TrailingZeros64(members) - 1)
+// WhichKind returns which member of oneof kind is set.
+func (b *DirectoryLeafBuilder) WhichKind() case_DirectoryLeaf_Kind {
+	if members := uint64(b.state & 0xc); members != 0 {
+		return case_DirectoryLeaf_Kind(bits.TrailingZeros64(members) - 1)
 	}
 	return 0
 }
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DirectoryEntryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DirectoryLeafBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if members := b.state & 0x1c; members != 0 {
+	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		flags |= b.oneofLevelPayload.Flags()
+		payloadsSize += b.oneofKindPayload.SizeBytes()
+		flags |= b.oneofKindPayload.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
-func (b *DirectoryEntryBuilder) AppendTo(dst []byte) []byte {
+func (b *DirectoryLeafBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
 	var kinds [1]protorecord.LinkKind
 	n := 0
-	if members := b.state & 0x1c; members != 0 {
+	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		sizes[n] = b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
+		sizes[n] = b.oneofKindPayload.SizeBytes()
+		if b.oneofKindPayload.ContainsLinks() {
 			kinds[n] = protorecord.LinkKindSingle
 		}
 		n++
@@ -359,8 +343,8 @@ func (b *DirectoryEntryBuilder) AppendTo(dst []byte) []byte {
 		return dst
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x1c != 0 {
-		dst = b.oneofLevelPayload.AppendTo(dst)
+	if mask&0xc != 0 {
+		dst = b.oneofKindPayload.AppendTo(dst)
 	}
 	return dst
 }
@@ -370,36 +354,36 @@ func (b *DirectoryEntryBuilder) AppendTo(dst []byte) []byte {
 // may no longer be modified afterwards. Calling Build() on a nil
 // builder yields an unset message, so that fields set to it are
 // cleared.
-func (b *DirectoryEntryBuilder) Build() protorecord.Built[DirectoryEntryView] {
+func (b *DirectoryLeafBuilder) Build() protorecord.Built[DirectoryLeafView] {
 	if b == nil {
-		return protorecord.Built[DirectoryEntryView]{}
+		return protorecord.Built[DirectoryLeafView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryEntryView](b)
+	return protorecord.NewBuilt[DirectoryLeafView](b)
 }
 
 // MarshalBinary marshals the message.
-func (b *DirectoryEntryBuilder) MarshalBinary() ([]byte, error) {
+func (b *DirectoryLeafBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// DirectoryEntry_DirectoryContentsBuilder constructs message bonanza.model.filesystem.DirectoryEntry.DirectoryContents.
-type DirectoryEntry_DirectoryContentsBuilder struct {
-	f1    []protorecord.Built[DirectoryEntryView]
+// DirectoryLeaf_DirectoryContentsBuilder constructs message bonanza.model.filesystem.DirectoryLeaf.DirectoryContents.
+type DirectoryLeaf_DirectoryContentsBuilder struct {
+	f1    []protorecord.Built[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryEntry_DirectoryContentsBuilder)(nil)
+var _ protorecord.MessageBuilder = (*DirectoryLeaf_DirectoryContentsBuilder)(nil)
 
 // AddEntries appends an element to repeated field entries.
-func (b *DirectoryEntry_DirectoryContentsBuilder) AddEntries(value protorecord.Built[DirectoryEntryView]) *DirectoryEntry_DirectoryContentsBuilder {
+func (b *DirectoryLeaf_DirectoryContentsBuilder) AddEntries(value protorecord.Built[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]) *DirectoryLeaf_DirectoryContentsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = append(b.f1, value)
 	return b
 }
 
 // SetEntries replaces the elements of repeated field entries.
-func (b *DirectoryEntry_DirectoryContentsBuilder) SetEntries(values []protorecord.Built[DirectoryEntryView]) *DirectoryEntry_DirectoryContentsBuilder {
+func (b *DirectoryLeaf_DirectoryContentsBuilder) SetEntries(values []protorecord.Built[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]) *DirectoryLeaf_DirectoryContentsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = values
 	return b
@@ -407,7 +391,7 @@ func (b *DirectoryEntry_DirectoryContentsBuilder) SetEntries(values []protorecor
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DirectoryEntry_DirectoryContentsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DirectoryLeaf_DirectoryContentsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
@@ -421,7 +405,7 @@ func (b *DirectoryEntry_DirectoryContentsBuilder) ComputeSize() (int, protorecor
 }
 
 // AppendTo appends the marshaled message to a buffer.
-func (b *DirectoryEntry_DirectoryContentsBuilder) AppendTo(dst []byte) []byte {
+func (b *DirectoryLeaf_DirectoryContentsBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
 	var kinds [1]protorecord.LinkKind
@@ -446,239 +430,37 @@ func (b *DirectoryEntry_DirectoryContentsBuilder) AppendTo(dst []byte) []byte {
 // may no longer be modified afterwards. Calling Build() on a nil
 // builder yields an unset message, so that fields set to it are
 // cleared.
-func (b *DirectoryEntry_DirectoryContentsBuilder) Build() protorecord.Built[DirectoryEntry_DirectoryContentsView] {
+func (b *DirectoryLeaf_DirectoryContentsBuilder) Build() protorecord.Built[DirectoryLeaf_DirectoryContentsView] {
 	if b == nil {
-		return protorecord.Built[DirectoryEntry_DirectoryContentsView]{}
+		return protorecord.Built[DirectoryLeaf_DirectoryContentsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryEntry_DirectoryContentsView](b)
+	return protorecord.NewBuilt[DirectoryLeaf_DirectoryContentsView](b)
 }
 
 // MarshalBinary marshals the message.
-func (b *DirectoryEntry_DirectoryContentsBuilder) MarshalBinary() ([]byte, error) {
+func (b *DirectoryLeaf_DirectoryContentsBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// DirectoryEntry_ParentBuilder constructs message bonanza.model.filesystem.DirectoryEntry.Parent.
-type DirectoryEntry_ParentBuilder struct {
-	f1    protorecord.Built[core.DecodableReferenceView]
-	f2    string
-	f3    uint32
-	f4    uint32
-	f5    uint32
-	f6    uint32
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*DirectoryEntry_ParentBuilder)(nil)
-
-// SetReference sets field reference. Providing an unset value clears the field.
-func (b *DirectoryEntry_ParentBuilder) SetReference(value protorecord.Built[core.DecodableReferenceView]) *DirectoryEntry_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = value
-	return b
-}
-
-// SetFirstName sets field first_name.
-func (b *DirectoryEntry_ParentBuilder) SetFirstName(value string) *DirectoryEntry_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = value
-	return b
-}
-
-// SetLeafNodesCount sets field leaf_nodes_count.
-func (b *DirectoryEntry_ParentBuilder) SetLeafNodesCount(value uint32) *DirectoryEntry_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = value
-	return b
-}
-
-// SetDirectoryNodesCount sets field directory_nodes_count.
-func (b *DirectoryEntry_ParentBuilder) SetDirectoryNodesCount(value uint32) *DirectoryEntry_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f4 = value
-	return b
-}
-
-// SetDirectoryContentsCount sets field directory_contents_count.
-func (b *DirectoryEntry_ParentBuilder) SetDirectoryContentsCount(value uint32) *DirectoryEntry_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f5 = value
-	return b
-}
-
-// SetMaximumSymlinkEscapementLevels sets field maximum_symlink_escapement_levels.
-func (b *DirectoryEntry_ParentBuilder) SetMaximumSymlinkEscapementLevels(value uint32) *DirectoryEntry_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f6 = value
-	b.state |= 0x80
-	return b
-}
-
-// HasReference returns whether field reference is set.
-func (b *DirectoryEntry_ParentBuilder) HasReference() bool {
-	return b.f1.IsSet()
-}
-
-// GetFirstName returns the value of field first_name.
-func (b *DirectoryEntry_ParentBuilder) GetFirstName() string {
-	return b.f2
-}
-
-// GetLeafNodesCount returns the value of field leaf_nodes_count.
-func (b *DirectoryEntry_ParentBuilder) GetLeafNodesCount() uint32 {
-	return b.f3
-}
-
-// GetDirectoryNodesCount returns the value of field directory_nodes_count.
-func (b *DirectoryEntry_ParentBuilder) GetDirectoryNodesCount() uint32 {
-	return b.f4
-}
-
-// GetDirectoryContentsCount returns the value of field directory_contents_count.
-func (b *DirectoryEntry_ParentBuilder) GetDirectoryContentsCount() uint32 {
-	return b.f5
-}
-
-// GetMaximumSymlinkEscapementLevels returns the value of field maximum_symlink_escapement_levels.
-func (b *DirectoryEntry_ParentBuilder) GetMaximumSymlinkEscapementLevels() uint32 {
-	return b.f6
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *DirectoryEntry_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if b.f1.IsSet() {
-		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
-		flags |= b.f1.Flags()
-	}
-	if !(len(b.f2) == 0) {
-		mask |= 0x8
-		payloadsSize += len(b.f2)
-	}
-	if !(b.f3 == 0) {
-		mask |= 0x10
-		payloadsSize += protorecord.SizeUint(uint64(b.f3))
-	}
-	if !(b.f4 == 0) {
-		mask |= 0x20
-		payloadsSize += protorecord.SizeUint(uint64(b.f4))
-	}
-	if !(b.f5 == 0) {
-		mask |= 0x40
-		payloadsSize += protorecord.SizeUint(uint64(b.f5))
-	}
-	if b.state&0x80 != 0 {
-		mask |= 0x80
-		payloadsSize += protorecord.SizeUint(uint64(b.f6))
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *DirectoryEntry_ParentBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [6]int
-	var kinds [6]protorecord.LinkKind
-	n := 0
-	if b.f1.IsSet() {
-		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if !(len(b.f2) == 0) {
-		mask |= 0x8
-		sizes[n] = len(b.f2)
-		n++
-	}
-	if !(b.f3 == 0) {
-		mask |= 0x10
-		sizes[n] = protorecord.SizeUint(uint64(b.f3))
-		n++
-	}
-	if !(b.f4 == 0) {
-		mask |= 0x20
-		sizes[n] = protorecord.SizeUint(uint64(b.f4))
-		n++
-	}
-	if !(b.f5 == 0) {
-		mask |= 0x40
-		sizes[n] = protorecord.SizeUint(uint64(b.f5))
-		n++
-	}
-	if b.state&0x80 != 0 {
-		mask |= 0x80
-		sizes[n] = protorecord.SizeUint(uint64(b.f6))
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = b.f1.AppendTo(dst)
-	}
-	if mask&0x8 != 0 {
-		dst = append(dst, b.f2...)
-	}
-	if mask&0x10 != 0 {
-		dst = protorecord.AppendUint(dst, uint64(b.f3))
-	}
-	if mask&0x20 != 0 {
-		dst = protorecord.AppendUint(dst, uint64(b.f4))
-	}
-	if mask&0x40 != 0 {
-		dst = protorecord.AppendUint(dst, uint64(b.f5))
-	}
-	if mask&0x80 != 0 {
-		dst = protorecord.AppendUint(dst, uint64(b.f6))
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *DirectoryEntry_ParentBuilder) Build() protorecord.Built[DirectoryEntry_ParentView] {
-	if b == nil {
-		return protorecord.Built[DirectoryEntry_ParentView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryEntry_ParentView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *DirectoryEntry_ParentBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// DirectoryEntry_NodeBuilder constructs message bonanza.model.filesystem.DirectoryEntry.Node.
-type DirectoryEntry_NodeBuilder struct {
+// DirectoryLeaf_NodeBuilder constructs message bonanza.model.filesystem.DirectoryLeaf.Node.
+type DirectoryLeaf_NodeBuilder struct {
 	f1               string
 	oneofKindPayload protorecord.BuiltPayload
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryEntry_NodeBuilder)(nil)
+var _ protorecord.MessageBuilder = (*DirectoryLeaf_NodeBuilder)(nil)
 
 // SetName sets field name.
-func (b *DirectoryEntry_NodeBuilder) SetName(value string) *DirectoryEntry_NodeBuilder {
+func (b *DirectoryLeaf_NodeBuilder) SetName(value string) *DirectoryLeaf_NodeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
 }
 
 // SetFile sets field file. Providing an unset value clears the field.
-func (b *DirectoryEntry_NodeBuilder) SetFile(value protorecord.Built[FilePropertiesView]) *DirectoryEntry_NodeBuilder {
+func (b *DirectoryLeaf_NodeBuilder) SetFile(value protorecord.Built[FilePropertiesView]) *DirectoryLeaf_NodeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
 		b.oneofKindPayload = value.BuiltPayload
@@ -690,7 +472,7 @@ func (b *DirectoryEntry_NodeBuilder) SetFile(value protorecord.Built[FilePropert
 }
 
 // SetSymlink sets field symlink. Providing an unset value clears the field.
-func (b *DirectoryEntry_NodeBuilder) SetSymlink(value protorecord.Built[SymlinkPropertiesView]) *DirectoryEntry_NodeBuilder {
+func (b *DirectoryLeaf_NodeBuilder) SetSymlink(value protorecord.Built[SymlinkPropertiesView]) *DirectoryLeaf_NodeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
 		b.oneofKindPayload = value.BuiltPayload
@@ -702,7 +484,7 @@ func (b *DirectoryEntry_NodeBuilder) SetSymlink(value protorecord.Built[SymlinkP
 }
 
 // SetDirectory sets field directory. Providing an unset value clears the field.
-func (b *DirectoryEntry_NodeBuilder) SetDirectory(value protorecord.Built[DirectoryPropertiesView]) *DirectoryEntry_NodeBuilder {
+func (b *DirectoryLeaf_NodeBuilder) SetDirectory(value protorecord.Built[DirectoryPropertiesView]) *DirectoryLeaf_NodeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
 		b.oneofKindPayload = value.BuiltPayload
@@ -714,36 +496,36 @@ func (b *DirectoryEntry_NodeBuilder) SetDirectory(value protorecord.Built[Direct
 }
 
 // GetName returns the value of field name.
-func (b *DirectoryEntry_NodeBuilder) GetName() string {
+func (b *DirectoryLeaf_NodeBuilder) GetName() string {
 	return b.f1
 }
 
 // HasFile returns whether field file is set.
-func (b *DirectoryEntry_NodeBuilder) HasFile() bool {
+func (b *DirectoryLeaf_NodeBuilder) HasFile() bool {
 	return b.state&0x8 != 0
 }
 
 // HasSymlink returns whether field symlink is set.
-func (b *DirectoryEntry_NodeBuilder) HasSymlink() bool {
+func (b *DirectoryLeaf_NodeBuilder) HasSymlink() bool {
 	return b.state&0x10 != 0
 }
 
 // HasDirectory returns whether field directory is set.
-func (b *DirectoryEntry_NodeBuilder) HasDirectory() bool {
+func (b *DirectoryLeaf_NodeBuilder) HasDirectory() bool {
 	return b.state&0x20 != 0
 }
 
 // WhichKind returns which member of oneof kind is set.
-func (b *DirectoryEntry_NodeBuilder) WhichKind() case_DirectoryEntry_Node_Kind {
+func (b *DirectoryLeaf_NodeBuilder) WhichKind() case_DirectoryLeaf_Node_Kind {
 	if members := uint64(b.state & 0x38); members != 0 {
-		return case_DirectoryEntry_Node_Kind(bits.TrailingZeros64(members) - 1)
+		return case_DirectoryLeaf_Node_Kind(bits.TrailingZeros64(members) - 1)
 	}
 	return 0
 }
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DirectoryEntry_NodeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DirectoryLeaf_NodeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
@@ -760,7 +542,7 @@ func (b *DirectoryEntry_NodeBuilder) ComputeSize() (int, protorecord.PayloadFlag
 }
 
 // AppendTo appends the marshaled message to a buffer.
-func (b *DirectoryEntry_NodeBuilder) AppendTo(dst []byte) []byte {
+func (b *DirectoryLeaf_NodeBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
 	var kinds [2]protorecord.LinkKind
@@ -796,16 +578,189 @@ func (b *DirectoryEntry_NodeBuilder) AppendTo(dst []byte) []byte {
 // may no longer be modified afterwards. Calling Build() on a nil
 // builder yields an unset message, so that fields set to it are
 // cleared.
-func (b *DirectoryEntry_NodeBuilder) Build() protorecord.Built[DirectoryEntry_NodeView] {
+func (b *DirectoryLeaf_NodeBuilder) Build() protorecord.Built[DirectoryLeaf_NodeView] {
 	if b == nil {
-		return protorecord.Built[DirectoryEntry_NodeView]{}
+		return protorecord.Built[DirectoryLeaf_NodeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryEntry_NodeView](b)
+	return protorecord.NewBuilt[DirectoryLeaf_NodeView](b)
 }
 
 // MarshalBinary marshals the message.
-func (b *DirectoryEntry_NodeBuilder) MarshalBinary() ([]byte, error) {
+func (b *DirectoryLeaf_NodeBuilder) MarshalBinary() ([]byte, error) {
+	return protorecord.Marshal(b), nil
+}
+
+// DirectorySummaryBuilder constructs message bonanza.model.filesystem.DirectorySummary.
+type DirectorySummaryBuilder struct {
+	f1    string
+	f2    uint32
+	f3    uint32
+	f4    uint32
+	f5    uint32
+	state uint8
+}
+
+var _ protorecord.MessageBuilder = (*DirectorySummaryBuilder)(nil)
+
+// SetFirstName sets field first_name.
+func (b *DirectorySummaryBuilder) SetFirstName(value string) *DirectorySummaryBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f1 = value
+	return b
+}
+
+// SetLeafNodesCount sets field leaf_nodes_count.
+func (b *DirectorySummaryBuilder) SetLeafNodesCount(value uint32) *DirectorySummaryBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f2 = value
+	return b
+}
+
+// SetDirectoryNodesCount sets field directory_nodes_count.
+func (b *DirectorySummaryBuilder) SetDirectoryNodesCount(value uint32) *DirectorySummaryBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f3 = value
+	return b
+}
+
+// SetDirectoryContentsCount sets field directory_contents_count.
+func (b *DirectorySummaryBuilder) SetDirectoryContentsCount(value uint32) *DirectorySummaryBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f4 = value
+	return b
+}
+
+// SetMaximumSymlinkEscapementLevels sets field maximum_symlink_escapement_levels.
+func (b *DirectorySummaryBuilder) SetMaximumSymlinkEscapementLevels(value uint32) *DirectorySummaryBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f5 = value
+	b.state |= 0x40
+	return b
+}
+
+// GetFirstName returns the value of field first_name.
+func (b *DirectorySummaryBuilder) GetFirstName() string {
+	return b.f1
+}
+
+// GetLeafNodesCount returns the value of field leaf_nodes_count.
+func (b *DirectorySummaryBuilder) GetLeafNodesCount() uint32 {
+	return b.f2
+}
+
+// GetDirectoryNodesCount returns the value of field directory_nodes_count.
+func (b *DirectorySummaryBuilder) GetDirectoryNodesCount() uint32 {
+	return b.f3
+}
+
+// GetDirectoryContentsCount returns the value of field directory_contents_count.
+func (b *DirectorySummaryBuilder) GetDirectoryContentsCount() uint32 {
+	return b.f4
+}
+
+// GetMaximumSymlinkEscapementLevels returns the value of field maximum_symlink_escapement_levels.
+func (b *DirectorySummaryBuilder) GetMaximumSymlinkEscapementLevels() uint32 {
+	return b.f5
+}
+
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *DirectorySummaryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+	var mask uint64
+	payloadsSize := 0
+	var flags protorecord.PayloadFlags
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		payloadsSize += len(b.f1)
+	}
+	if !(b.f2 == 0) {
+		mask |= 0x8
+		payloadsSize += protorecord.SizeUint(uint64(b.f2))
+	}
+	if !(b.f3 == 0) {
+		mask |= 0x10
+		payloadsSize += protorecord.SizeUint(uint64(b.f3))
+	}
+	if !(b.f4 == 0) {
+		mask |= 0x20
+		payloadsSize += protorecord.SizeUint(uint64(b.f4))
+	}
+	if b.state&0x40 != 0 {
+		mask |= 0x40
+		payloadsSize += protorecord.SizeUint(uint64(b.f5))
+	}
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
+}
+
+// AppendTo appends the marshaled message to a buffer.
+func (b *DirectorySummaryBuilder) AppendTo(dst []byte) []byte {
+	var mask uint64
+	var sizes [5]int
+	var kinds [5]protorecord.LinkKind
+	n := 0
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		sizes[n] = len(b.f1)
+		n++
+	}
+	if !(b.f2 == 0) {
+		mask |= 0x8
+		sizes[n] = protorecord.SizeUint(uint64(b.f2))
+		n++
+	}
+	if !(b.f3 == 0) {
+		mask |= 0x10
+		sizes[n] = protorecord.SizeUint(uint64(b.f3))
+		n++
+	}
+	if !(b.f4 == 0) {
+		mask |= 0x20
+		sizes[n] = protorecord.SizeUint(uint64(b.f4))
+		n++
+	}
+	if b.state&0x40 != 0 {
+		mask |= 0x40
+		sizes[n] = protorecord.SizeUint(uint64(b.f5))
+		n++
+	}
+	if mask == 0 {
+		return dst
+	}
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	if mask&0x4 != 0 {
+		dst = append(dst, b.f1...)
+	}
+	if mask&0x8 != 0 {
+		dst = protorecord.AppendUint(dst, uint64(b.f2))
+	}
+	if mask&0x10 != 0 {
+		dst = protorecord.AppendUint(dst, uint64(b.f3))
+	}
+	if mask&0x20 != 0 {
+		dst = protorecord.AppendUint(dst, uint64(b.f4))
+	}
+	if mask&0x40 != 0 {
+		dst = protorecord.AppendUint(dst, uint64(b.f5))
+	}
+	return dst
+}
+
+// Build freezes the message, so that it can be stored in fields of
+// other messages under construction, or be marshaled. The builder
+// may no longer be modified afterwards. Calling Build() on a nil
+// builder yields an unset message, so that fields set to it are
+// cleared.
+func (b *DirectorySummaryBuilder) Build() protorecord.Built[DirectorySummaryView] {
+	if b == nil {
+		return protorecord.Built[DirectorySummaryView]{}
+	}
+	b.state |= 0x1
+	return protorecord.NewBuilt[DirectorySummaryView](b)
+}
+
+// MarshalBinary marshals the message.
+func (b *DirectorySummaryBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
@@ -1776,3 +1731,9 @@ func (b *FileCreationParametersBuilder) Build() protorecord.Built[FileCreationPa
 func (b *FileCreationParametersBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
+
+// DirectoryEntryBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.filesystem.DirectoryLeaf,bonanza.model.filesystem.DirectorySummary>.
+type DirectoryEntryBuilder = btree.NodeBuilder[DirectoryLeafView, DirectorySummaryView]
+
+// DirectoryEntry_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.filesystem.DirectoryLeaf,bonanza.model.filesystem.DirectorySummary>.Parent.
+type DirectoryEntry_ParentBuilder = btree.Node_ParentBuilder[DirectoryLeafView, DirectorySummaryView]

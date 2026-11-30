@@ -11,6 +11,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	model_format "bonanza.build/pkg/model/format"
 	"bonanza.build/pkg/model/render"
+	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -41,6 +42,20 @@ func toDynamic(b protorecord.MessageBuilder) reflection.DynamicMessage {
 		panic("builder is not part of a package containing messages")
 	}
 	messageName := "bonanza." + strings.ReplaceAll(pkgPath, "/", ".") + "." + strings.ReplaceAll(strings.TrimSuffix(t.Name(), "Builder"), "_", ".")
+	descriptor, ok := testRegistry.FindMessageByName(messageName)
+	if !ok {
+		panic("message type " + messageName + " not found")
+	}
+	return util.Must(reflection.ParseDynamicMessage(descriptor, protorecord.Marshal(b), protorecord.UnknownLinkTableSize))
+}
+
+// toDynamicFromBuilt converts a message that has been built to a
+// DynamicMessage. As opposed to toDynamic(), it obtains the name of
+// the message type from the view, meaning it can also be used for
+// instances of templates.
+func toDynamicFromBuilt[TView messagetype.MessageView[TView]](b protorecord.Built[TView]) reflection.DynamicMessage {
+	var view TView
+	messageName := model_format.TypeName(view.Type())
 	descriptor, ok := testRegistry.FindMessageByName(messageName)
 	if !ok {
 		panic("message type " + messageName + " not found")
@@ -483,47 +498,53 @@ func TestRendererOpaque(t *testing.T) {
 	require.Equal(t, model_format.RawFormat, links[0].ObjectFormat)
 }
 
+// leafEntry creates a node of a DirectoryEntry that is a leaf.
+func leafEntry(entry *model_filesystem_pb.DirectoryLeafBuilder) *model_filesystem_pb.DirectoryEntryBuilder {
+	return (&model_filesystem_pb.DirectoryEntryBuilder{}).SetLeaf(entry.Build())
+}
+
 // fileEntry creates a DirectoryEntry for a regular file.
 func fileEntry(name string, properties *model_filesystem_pb.FilePropertiesBuilder) *model_filesystem_pb.DirectoryEntryBuilder {
-	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
-		SetNode((&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+	return leafEntry((&model_filesystem_pb.DirectoryLeafBuilder{}).
+		SetNode((&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
 			SetName(name).
-			SetFile(properties.Build()).Build())
+			SetFile(properties.Build()).Build()))
 }
 
 // symlinkEntry creates a DirectoryEntry for a symbolic link.
 func symlinkEntry(name, target string) *model_filesystem_pb.DirectoryEntryBuilder {
-	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
-		SetNode((&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+	return leafEntry((&model_filesystem_pb.DirectoryLeafBuilder{}).
+		SetNode((&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
 			SetName(name).
 			SetSymlink((&model_filesystem_pb.SymlinkPropertiesBuilder{}).
-				SetTarget(target).Build()).Build())
+				SetTarget(target).Build()).Build()))
 }
 
 // directoryNodeEntry creates a DirectoryEntry for a subdirectory node.
 func directoryNodeEntry(name string) *model_filesystem_pb.DirectoryEntryBuilder {
-	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
-		SetNode((&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+	return leafEntry((&model_filesystem_pb.DirectoryLeafBuilder{}).
+		SetNode((&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
 			SetName(name).
-			SetDirectory((&model_filesystem_pb.DirectoryPropertiesBuilder{}).Build()).Build())
+			SetDirectory((&model_filesystem_pb.DirectoryPropertiesBuilder{}).Build()).Build()))
 }
 
 // directoryContentsEntry creates a DirectoryEntry containing the
 // contents of a subdirectory.
 func directoryContentsEntry(entries ...protorecord.Built[model_filesystem_pb.DirectoryEntryView]) *model_filesystem_pb.DirectoryEntryBuilder {
-	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
-		SetDirectoryContents((&model_filesystem_pb.DirectoryEntry_DirectoryContentsBuilder{}).
-			SetEntries(entries).Build())
+	return leafEntry((&model_filesystem_pb.DirectoryLeafBuilder{}).
+		SetDirectoryContents((&model_filesystem_pb.DirectoryLeaf_DirectoryContentsBuilder{}).
+			SetEntries(entries).Build()))
 }
 
-// parentEntry creates a DirectoryEntry referring to entries stored in
-// another object.
-func parentEntry(parent *model_filesystem_pb.DirectoryEntry_ParentBuilder) *model_filesystem_pb.DirectoryEntryBuilder {
-	parent.SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-		SetReference((&model_core_pb.ReferenceBuilder{}).
-			SetIndex(0).Build()).Build())
+// parentEntry creates a parent node of a DirectoryEntry, referring
+// to entries stored in another object.
+func parentEntry(summary *model_filesystem_pb.DirectorySummaryBuilder) *model_filesystem_pb.DirectoryEntryBuilder {
 	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
-		SetParent(parent.Build())
+		SetParent((&model_filesystem_pb.DirectoryEntry_ParentBuilder{}).
+			SetReference((&model_core_pb.DecodableReferenceBuilder{}).
+				SetReference((&model_core_pb.ReferenceBuilder{}).
+					SetIndex(0).Build()).Build()).
+			SetSummary(summary.Build()).Build())
 }
 
 // directoryEntriesToProtoReflect converts a list of directory entries
@@ -531,7 +552,7 @@ func parentEntry(parent *model_filesystem_pb.DirectoryEntry_ParentBuilder) *mode
 func directoryEntriesToProtoReflect(entries []*model_filesystem_pb.DirectoryEntryBuilder) []reflection.DynamicMessage {
 	list := make([]reflection.DynamicMessage, 0, len(entries))
 	for _, entry := range entries {
-		list = append(list, toDynamic(entry))
+		list = append(list, toDynamicFromBuilt(entry.Build()))
 	}
 	return list
 }
@@ -582,7 +603,7 @@ func TestRendererDirectory(t *testing.T) {
 func TestRendererDirectoryEntriesField(t *testing.T) {
 	// Fields of type repeated DirectoryEntry should be rendered as
 	// a directory, as opposed to a JSON list.
-	contents := (&model_filesystem_pb.DirectoryEntry_DirectoryContentsBuilder{}).
+	contents := (&model_filesystem_pb.DirectoryLeaf_DirectoryContentsBuilder{}).
 		AddEntries(symlinkEntry("link", "target").Build())
 
 	r := render.Renderer{Pretty: true}
@@ -603,7 +624,7 @@ func TestRendererDirectoryExternalChildren(t *testing.T) {
 	// same object.
 	directory := []*model_filesystem_pb.DirectoryEntryBuilder{
 		directoryContentsEntry(),
-		parentEntry((&model_filesystem_pb.DirectoryEntry_ParentBuilder{}).
+		parentEntry((&model_filesystem_pb.DirectorySummaryBuilder{}).
 			SetDirectoryContentsCount(2)),
 		directoryNodeEntry("a"),
 		directoryNodeEntry("b"),
@@ -652,7 +673,7 @@ func TestRendererDirectoryExternalNodes(t *testing.T) {
 	// stored inline. The name of the subdirectory is unknown.
 	directory := []*model_filesystem_pb.DirectoryEntryBuilder{
 		directoryContentsEntry(symlinkEntry("link", "target").Build()),
-		parentEntry((&model_filesystem_pb.DirectoryEntry_ParentBuilder{}).
+		parentEntry((&model_filesystem_pb.DirectorySummaryBuilder{}).
 			SetFirstName("a").
 			SetLeafNodesCount(3).
 			SetDirectoryNodesCount(1)),
@@ -676,7 +697,7 @@ func TestRendererDirectoryExternalNodes(t *testing.T) {
 	)
 }
 
-func TestRendererDirectoryEntryList(t *testing.T) {
+func TestRendererDirectoryEntry(t *testing.T) {
 	// An object referenced by a DirectoryEntry.Parent contains a
 	// part of a directory's B-tree. It contains two subdirectory
 	// nodes, but the contents of only one subdirectory. As it's
@@ -690,7 +711,7 @@ func TestRendererDirectoryEntryList(t *testing.T) {
 	}
 	list := make([]reflection.DynamicMessage, 0, len(entries))
 	for _, entry := range entries {
-		list = append(list, toDynamic(entry))
+		list = append(list, toDynamicFromBuilt(entry.Build()))
 	}
 
 	r := render.Renderer{Pretty: true}
@@ -713,8 +734,8 @@ func TestRendererDirectoryEntryList(t *testing.T) {
 		// complete directory (e.g., an object referenced by a
 		// DirectoryReference), and names are matched.
 		list := []reflection.DynamicMessage{
-			toDynamic(directoryContentsEntry(symlinkEntry("link", "../a").Build())),
-			toDynamic(directoryNodeEntry("b")),
+			toDynamicFromBuilt(directoryContentsEntry(symlinkEntry("link", "../a").Build()).Build()),
+			toDynamicFromBuilt(directoryNodeEntry("b").Build()),
 		}
 		blocks := render.Layout(
 			r.MessageList(model_core.NewSimpleMessage[object.LocalReference](list)),

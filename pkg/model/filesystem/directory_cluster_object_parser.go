@@ -9,6 +9,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
 
@@ -78,12 +79,12 @@ func (c *DirectoryCluster) addDirectory(entries protorecord.Repeated[model_files
 	c.Directories = append(c.Directories, Directory{Entries: entries})
 	childDirectoryIndices := make([]int, 0, entries.Len())
 	for entry := range entries.Values() {
-		switch entry.WhichLevel() {
-		case model_filesystem_pb.DirectoryEntry_Parent_case, model_filesystem_pb.DirectoryEntry_Node_case:
+		switch leaf := entry.GetLeaf(); {
+		case entry.WhichLevel() == model_core_btree_pb.Node_Parent_case, leaf.WhichKind() == model_filesystem_pb.DirectoryLeaf_Node_case:
 			childDirectoryIndices = append(childDirectoryIndices, -1)
-		case model_filesystem_pb.DirectoryEntry_DirectoryContents_case:
+		case leaf.WhichKind() == model_filesystem_pb.DirectoryLeaf_DirectoryContents_case:
 			childDirectoryIndices = append(childDirectoryIndices, len(c.Directories))
-			if err := c.addDirectory(entry.GetDirectoryContents().GetEntries()); err != nil {
+			if err := c.addDirectory(leaf.GetDirectoryContents().GetEntries()); err != nil {
 				return err
 			}
 		default:
@@ -136,9 +137,9 @@ type DirectoryClusterNode struct {
 }
 
 // GetNode returns the node that is stored at the location.
-func (n *DirectoryClusterNode) GetNode() model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, object.LocalReference] {
+func (n *DirectoryClusterNode) GetNode() model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, object.LocalReference] {
 	d := n.Location.GetDirectory()
-	return model_core.Nested(d, d.Message.At(n.EntryIndex).GetNode())
+	return model_core.Nested(d, d.Message.At(n.EntryIndex).GetLeaf().GetNode())
 }
 
 func clusterDirectoryTree(reader model_parser.MessageObjectReader[object.LocalReference, DirectoryCluster]) directoryTree[DirectoryClusterLocation] {

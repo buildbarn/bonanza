@@ -667,7 +667,7 @@ func (b *EnvironmentVariableBuilder) MarshalBinary() ([]byte, error) {
 // OutputsBuilder constructs message bonanza.model.command.Outputs.
 type OutputsBuilder struct {
 	f1    []protorecord.Built[LogView]
-	f2    []protorecord.Built[filesystem.DirectoryEntryView]
+	f2    []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]
 	state uint8
 }
 
@@ -688,14 +688,14 @@ func (b *OutputsBuilder) SetLogs(values []protorecord.Built[LogView]) *OutputsBu
 }
 
 // AddOutputRoot appends an element to repeated field output_root.
-func (b *OutputsBuilder) AddOutputRoot(value protorecord.Built[filesystem.DirectoryEntryView]) *OutputsBuilder {
+func (b *OutputsBuilder) AddOutputRoot(value protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *OutputsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = append(b.f2, value)
 	return b
 }
 
 // SetOutputRoot replaces the elements of repeated field output_root.
-func (b *OutputsBuilder) SetOutputRoot(values []protorecord.Built[filesystem.DirectoryEntryView]) *OutputsBuilder {
+func (b *OutputsBuilder) SetOutputRoot(values []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *OutputsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = values
 	return b

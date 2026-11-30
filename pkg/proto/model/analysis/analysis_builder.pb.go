@@ -4137,7 +4137,7 @@ type TargetActionDefinitionBuilder struct {
 	f3    []byte
 	f4    []protorecord.Built[btree.NodeView[ArgsView, wellknown.EmptyView]]
 	f5    protorecord.Built[command.PathPatternView]
-	f6    []protorecord.Built[filesystem.DirectoryEntryView]
+	f6    []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]
 	f7    []protorecord.Built[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]
 	state uint16
 }
@@ -4201,14 +4201,14 @@ func (b *TargetActionDefinitionBuilder) SetOutputPathPattern(value protorecord.B
 }
 
 // AddInitialOutputDirectory appends an element to repeated field initial_output_directory.
-func (b *TargetActionDefinitionBuilder) AddInitialOutputDirectory(value protorecord.Built[filesystem.DirectoryEntryView]) *TargetActionDefinitionBuilder {
+func (b *TargetActionDefinitionBuilder) AddInitialOutputDirectory(value protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *TargetActionDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f6 = append(b.f6, value)
 	return b
 }
 
 // SetInitialOutputDirectory replaces the elements of repeated field initial_output_directory.
-func (b *TargetActionDefinitionBuilder) SetInitialOutputDirectory(values []protorecord.Built[filesystem.DirectoryEntryView]) *TargetActionDefinitionBuilder {
+func (b *TargetActionDefinitionBuilder) SetInitialOutputDirectory(values []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *TargetActionDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f6 = values
 	return b
@@ -4576,21 +4576,21 @@ func (b *TargetOutputDefinitionBuilder) MarshalBinary() ([]byte, error) {
 
 // TargetOutputDefinition_StaticPackageDirectoryBuilder constructs message bonanza.model.analysis.TargetOutputDefinition.StaticPackageDirectory.
 type TargetOutputDefinition_StaticPackageDirectoryBuilder struct {
-	f1    []protorecord.Built[filesystem.DirectoryEntryView]
+	f1    []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]
 	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*TargetOutputDefinition_StaticPackageDirectoryBuilder)(nil)
 
 // AddEntries appends an element to repeated field entries.
-func (b *TargetOutputDefinition_StaticPackageDirectoryBuilder) AddEntries(value protorecord.Built[filesystem.DirectoryEntryView]) *TargetOutputDefinition_StaticPackageDirectoryBuilder {
+func (b *TargetOutputDefinition_StaticPackageDirectoryBuilder) AddEntries(value protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *TargetOutputDefinition_StaticPackageDirectoryBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = append(b.f1, value)
 	return b
 }
 
 // SetEntries replaces the elements of repeated field entries.
-func (b *TargetOutputDefinition_StaticPackageDirectoryBuilder) SetEntries(values []protorecord.Built[filesystem.DirectoryEntryView]) *TargetOutputDefinition_StaticPackageDirectoryBuilder {
+func (b *TargetOutputDefinition_StaticPackageDirectoryBuilder) SetEntries(values []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *TargetOutputDefinition_StaticPackageDirectoryBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = values
 	return b
@@ -10200,21 +10200,21 @@ func (b *FileRoot_KeyBuilder) MarshalBinary() ([]byte, error) {
 
 // FileRoot_ValueBuilder constructs message bonanza.model.analysis.FileRoot.Value.
 type FileRoot_ValueBuilder struct {
-	f1    []protorecord.Built[filesystem.DirectoryEntryView]
+	f1    []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]
 	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*FileRoot_ValueBuilder)(nil)
 
 // AddRootDirectory appends an element to repeated field root_directory.
-func (b *FileRoot_ValueBuilder) AddRootDirectory(value protorecord.Built[filesystem.DirectoryEntryView]) *FileRoot_ValueBuilder {
+func (b *FileRoot_ValueBuilder) AddRootDirectory(value protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *FileRoot_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = append(b.f1, value)
 	return b
 }
 
 // SetRootDirectory replaces the elements of repeated field root_directory.
-func (b *FileRoot_ValueBuilder) SetRootDirectory(values []protorecord.Built[filesystem.DirectoryEntryView]) *FileRoot_ValueBuilder {
+func (b *FileRoot_ValueBuilder) SetRootDirectory(values []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *FileRoot_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = values
 	return b
@@ -10385,21 +10385,21 @@ func (b *FilesInPackage_KeyBuilder) MarshalBinary() ([]byte, error) {
 
 // FilesInPackage_ValueBuilder constructs message bonanza.model.analysis.FilesInPackage.Value.
 type FilesInPackage_ValueBuilder struct {
-	f1    []protorecord.Built[filesystem.DirectoryEntryView]
+	f1    []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]
 	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*FilesInPackage_ValueBuilder)(nil)
 
 // AddDirectory appends an element to repeated field directory.
-func (b *FilesInPackage_ValueBuilder) AddDirectory(value protorecord.Built[filesystem.DirectoryEntryView]) *FilesInPackage_ValueBuilder {
+func (b *FilesInPackage_ValueBuilder) AddDirectory(value protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *FilesInPackage_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = append(b.f1, value)
 	return b
 }
 
 // SetDirectory replaces the elements of repeated field directory.
-func (b *FilesInPackage_ValueBuilder) SetDirectory(values []protorecord.Built[filesystem.DirectoryEntryView]) *FilesInPackage_ValueBuilder {
+func (b *FilesInPackage_ValueBuilder) SetDirectory(values []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *FilesInPackage_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = values
 	return b
@@ -10599,21 +10599,21 @@ func (b *FilesRoot_KeyBuilder) MarshalBinary() ([]byte, error) {
 
 // FilesRoot_ValueBuilder constructs message bonanza.model.analysis.FilesRoot.Value.
 type FilesRoot_ValueBuilder struct {
-	f1    []protorecord.Built[filesystem.DirectoryEntryView]
+	f1    []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]
 	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*FilesRoot_ValueBuilder)(nil)
 
 // AddRootDirectory appends an element to repeated field root_directory.
-func (b *FilesRoot_ValueBuilder) AddRootDirectory(value protorecord.Built[filesystem.DirectoryEntryView]) *FilesRoot_ValueBuilder {
+func (b *FilesRoot_ValueBuilder) AddRootDirectory(value protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *FilesRoot_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = append(b.f1, value)
 	return b
 }
 
 // SetRootDirectory replaces the elements of repeated field root_directory.
-func (b *FilesRoot_ValueBuilder) SetRootDirectory(values []protorecord.Built[filesystem.DirectoryEntryView]) *FilesRoot_ValueBuilder {
+func (b *FilesRoot_ValueBuilder) SetRootDirectory(values []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *FilesRoot_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = values
 	return b
@@ -19941,21 +19941,21 @@ func (b *RepoPlatformHostPath_ValueBuilder) MarshalBinary() ([]byte, error) {
 
 // RepoPlatformHostPath_Value_DirectoryBuilder constructs message bonanza.model.analysis.RepoPlatformHostPath.Value.Directory.
 type RepoPlatformHostPath_Value_DirectoryBuilder struct {
-	f1    []protorecord.Built[filesystem.DirectoryEntryView]
+	f1    []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]
 	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*RepoPlatformHostPath_Value_DirectoryBuilder)(nil)
 
 // AddEntries appends an element to repeated field entries.
-func (b *RepoPlatformHostPath_Value_DirectoryBuilder) AddEntries(value protorecord.Built[filesystem.DirectoryEntryView]) *RepoPlatformHostPath_Value_DirectoryBuilder {
+func (b *RepoPlatformHostPath_Value_DirectoryBuilder) AddEntries(value protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *RepoPlatformHostPath_Value_DirectoryBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = append(b.f1, value)
 	return b
 }
 
 // SetEntries replaces the elements of repeated field entries.
-func (b *RepoPlatformHostPath_Value_DirectoryBuilder) SetEntries(values []protorecord.Built[filesystem.DirectoryEntryView]) *RepoPlatformHostPath_Value_DirectoryBuilder {
+func (b *RepoPlatformHostPath_Value_DirectoryBuilder) SetEntries(values []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *RepoPlatformHostPath_Value_DirectoryBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = values
 	return b
@@ -22809,21 +22809,21 @@ func (b *TargetActionResult_KeyBuilder) MarshalBinary() ([]byte, error) {
 
 // TargetActionResult_ValueBuilder constructs message bonanza.model.analysis.TargetActionResult.Value.
 type TargetActionResult_ValueBuilder struct {
-	f1    []protorecord.Built[filesystem.DirectoryEntryView]
+	f1    []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]
 	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*TargetActionResult_ValueBuilder)(nil)
 
 // AddOutputRoot appends an element to repeated field output_root.
-func (b *TargetActionResult_ValueBuilder) AddOutputRoot(value protorecord.Built[filesystem.DirectoryEntryView]) *TargetActionResult_ValueBuilder {
+func (b *TargetActionResult_ValueBuilder) AddOutputRoot(value protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *TargetActionResult_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = append(b.f1, value)
 	return b
 }
 
 // SetOutputRoot replaces the elements of repeated field output_root.
-func (b *TargetActionResult_ValueBuilder) SetOutputRoot(values []protorecord.Built[filesystem.DirectoryEntryView]) *TargetActionResult_ValueBuilder {
+func (b *TargetActionResult_ValueBuilder) SetOutputRoot(values []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *TargetActionResult_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = values
 	return b

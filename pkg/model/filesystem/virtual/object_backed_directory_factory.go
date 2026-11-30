@@ -132,8 +132,8 @@ func (df *ObjectBackedDirectoryFactory) resolveHandle(r io.ByteReader) (virtual.
 	if entryIndex > uint(entries.Len()) {
 		return virtual.DirectoryChild{}, virtual.StatusErrIO
 	}
-	node := entries.At(int(entryIndex - 1)).GetNode()
-	if node.WhichKind() != model_filesystem_pb.DirectoryEntry_Node_Symlink_case {
+	node := entries.At(int(entryIndex - 1)).GetLeaf().GetNode()
+	if node.WhichKind() != model_filesystem_pb.DirectoryLeaf_Node_Symlink_case {
 		return virtual.DirectoryChild{}, virtual.StatusErrIO
 	}
 	leaf, s := df.createSymlink(
@@ -196,7 +196,7 @@ type objectBackedDirectory struct {
 	directoriesCount uint32
 }
 
-func (d *objectBackedDirectory) lookupFile(node model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, object.LocalReference]) (virtual.LinkableLeaf, virtual.Status) {
+func (d *objectBackedDirectory) lookupFile(node model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, object.LocalReference]) (virtual.LinkableLeaf, virtual.Status) {
 	df := d.factory
 	properties := node.Message.GetFile()
 	fileContents, err := model_filesystem.NewFileContentsEntry(model_core.Nested(node, properties.GetContents()))
@@ -277,7 +277,7 @@ func (d *objectBackedDirectory) VirtualLookup(ctx context.Context, name path.Com
 
 	nodeMessage := node.GetNode()
 	switch nodeMessage.Message.WhichKind() {
-	case model_filesystem_pb.DirectoryEntry_Node_Directory_case:
+	case model_filesystem_pb.DirectoryLeaf_Node_Directory_case:
 		childLocation, err := model_filesystem.ResolveDirectoryClusterChild(ctx, d.factory.directoryClusterReader, &location, node.DirectoryIndex)
 		if err != nil {
 			d.logError(err, "Failed to resolve subdirectory %#v", name.String())
@@ -286,14 +286,14 @@ func (d *objectBackedDirectory) VirtualLookup(ctx context.Context, name path.Com
 		child := d.lookupChildDirectory(childLocation, nodeMessage.Message.GetDirectory().GetDirectoriesCount())
 		child.VirtualGetAttributes(ctx, requested, out)
 		return virtual.DirectoryChild{}.FromDirectory(child), virtual.StatusOK
-	case model_filesystem_pb.DirectoryEntry_Node_File_case:
+	case model_filesystem_pb.DirectoryLeaf_Node_File_case:
 		child, s := d.lookupFile(nodeMessage)
 		if s != virtual.StatusOK {
 			return virtual.DirectoryChild{}, s
 		}
 		child.VirtualGetAttributes(ctx, requested, out)
 		return virtual.DirectoryChild{}.FromLeaf(child), virtual.StatusOK
-	case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
+	case model_filesystem_pb.DirectoryLeaf_Node_Symlink_case:
 		child, s := d.factory.createSymlink(node, nodeMessage.Message.GetSymlink().GetTarget())
 		if s != virtual.StatusOK {
 			return virtual.DirectoryChild{}, s
@@ -317,9 +317,9 @@ func (d *objectBackedDirectory) VirtualOpenChild(ctx context.Context, name path.
 
 	nodeMessage := node.GetNode()
 	switch nodeMessage.Message.WhichKind() {
-	case model_filesystem_pb.DirectoryEntry_Node_Directory_case:
+	case model_filesystem_pb.DirectoryLeaf_Node_Directory_case:
 		return virtual.ReadOnlyDirectoryOpenChildWrongFileType(existingOptions, virtual.StatusErrIsDir)
-	case model_filesystem_pb.DirectoryEntry_Node_File_case:
+	case model_filesystem_pb.DirectoryLeaf_Node_File_case:
 		if existingOptions == nil {
 			return nil, 0, virtual.ChangeInfo{}, virtual.StatusErrExist
 		}
@@ -329,7 +329,7 @@ func (d *objectBackedDirectory) VirtualOpenChild(ctx context.Context, name path.
 		}
 		s = leaf.VirtualOpenSelf(ctx, shareAccess, existingOptions, requested, openedFileAttributes)
 		return leaf, existingOptions.ToAttributesMask(), virtual.ChangeInfo{}, s
-	case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
+	case model_filesystem_pb.DirectoryLeaf_Node_Symlink_case:
 		return virtual.ReadOnlyDirectoryOpenChildWrongFileType(existingOptions, virtual.StatusErrSymlink)
 	default:
 		d.logError(status.Error(codes.InvalidArgument, "Unknown node type"), "Invalid node %#v", name.String())
@@ -370,7 +370,7 @@ func (d *objectBackedDirectory) VirtualReadDir(ctx context.Context, firstCookie 
 		var child virtual.DirectoryChild
 		var attributes virtual.Attributes
 		switch nodeMessage.Message.WhichKind() {
-		case model_filesystem_pb.DirectoryEntry_Node_Directory_case:
+		case model_filesystem_pb.DirectoryLeaf_Node_Directory_case:
 			if stopChildren == nil {
 				nextChild, stopChildren = iter.Pull(model_filesystem.AllDirectoryClusterChildren(ctx, df.directoryClusterReader, &location, node.DirectoryIndex, &errChildren))
 			}
@@ -385,14 +385,14 @@ func (d *objectBackedDirectory) VirtualReadDir(ctx context.Context, firstCookie 
 			childDirectory := d.lookupChildDirectory(childLocation, nodeMessage.Message.GetDirectory().GetDirectoriesCount())
 			childDirectory.VirtualGetAttributes(ctx, requested, &attributes)
 			child = virtual.DirectoryChild{}.FromDirectory(childDirectory)
-		case model_filesystem_pb.DirectoryEntry_Node_File_case:
+		case model_filesystem_pb.DirectoryLeaf_Node_File_case:
 			leaf, s := d.lookupFile(nodeMessage)
 			if s != virtual.StatusOK {
 				return s
 			}
 			leaf.VirtualGetAttributes(ctx, requested, &attributes)
 			child = virtual.DirectoryChild{}.FromLeaf(leaf)
-		case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
+		case model_filesystem_pb.DirectoryLeaf_Node_Symlink_case:
 			leaf, s := df.createSymlink(node, nodeMessage.Message.GetSymlink().GetTarget())
 			if s != virtual.StatusOK {
 				return s

@@ -9,6 +9,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/dag"
 	"bonanza.build/pkg/storage/object"
@@ -171,12 +172,12 @@ func (capturedDirectoryWalker) Discard() {}
 // be parsed directly.
 func (o *capturedDirectoryWalkerOptions) collectDirectoryNames(object *model_core.CreatedObjectTree, entries protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], pathTrace *path.Trace, names []string) ([]string, error) {
 	for entry := range entries.Values() {
-		switch entry.WhichLevel() {
-		case model_filesystem_pb.DirectoryEntry_Parent_case:
+		switch leaf := entry.GetLeaf(); {
+		case entry.WhichLevel() == model_core_btree_pb.Node_Parent_case:
 			parent := entry.GetParent()
 			// Only traverse into parts of the B-tree that
 			// contain subdirectory nodes.
-			if parent.GetDirectoryNodesCount() > 0 {
+			if parent.GetSummary().GetDirectoryNodesCount() > 0 {
 				index, err := model_core.GetIndexFromReference(parent.GetReference().GetReference())
 				if err != nil {
 					return nil, util.StatusWrapf(err, "Invalid parent node reference index in directory %#v", pathTrace.GetUNIXString())
@@ -191,11 +192,11 @@ func (o *capturedDirectoryWalkerOptions) collectDirectoryNames(object *model_cor
 					return nil, err
 				}
 			}
-		case model_filesystem_pb.DirectoryEntry_Node_case:
-			if entry.GetNode().GetDirectory().IsSet() {
-				names = append(names, entry.GetNode().GetName())
+		case leaf.WhichKind() == model_filesystem_pb.DirectoryLeaf_Node_case:
+			if leaf.GetNode().GetDirectory().IsSet() {
+				names = append(names, leaf.GetNode().GetName())
 			}
-		case model_filesystem_pb.DirectoryEntry_DirectoryContents_case:
+		case leaf.WhichKind() == model_filesystem_pb.DirectoryLeaf_DirectoryContents_case:
 		default:
 			return nil, status.Errorf(codes.InvalidArgument, "Invalid entry level type in directory %#v", pathTrace.GetUNIXString())
 		}
@@ -220,10 +221,10 @@ func (o *capturedDirectoryWalkerOptions) gatherWalkersForDirectory(object *model
 // needed to be able to reopen files.
 func (o *capturedDirectoryWalkerOptions) gatherWalkersForEntries(object *model_core.CreatedObjectTree, entries protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], pathTrace *path.Trace, names []string, walkers []dag.ObjectContentsWalker) error {
 	for entry := range entries.Values() {
-		switch entry.WhichLevel() {
-		case model_filesystem_pb.DirectoryEntry_Parent_case:
+		switch leaf := entry.GetLeaf(); {
+		case entry.WhichLevel() == model_core_btree_pb.Node_Parent_case:
 			parent := entry.GetParent()
-			contentsCount := uint64(parent.GetDirectoryContentsCount())
+			contentsCount := uint64(parent.GetSummary().GetDirectoryContentsCount())
 			if uint64(len(names)) < contentsCount {
 				return status.Errorf(codes.InvalidArgument, "Directory %#v contains more subdirectory contents than names", pathTrace.GetUNIXString())
 			}
@@ -239,9 +240,9 @@ func (o *capturedDirectoryWalkerOptions) gatherWalkersForEntries(object *model_c
 				names:              names[:contentsCount],
 			}
 			names = names[contentsCount:]
-		case model_filesystem_pb.DirectoryEntry_Node_case:
-			node := entry.GetNode()
-			if node.WhichKind() == model_filesystem_pb.DirectoryEntry_Node_File_case {
+		case leaf.WhichKind() == model_filesystem_pb.DirectoryLeaf_Node_case:
+			node := leaf.GetNode()
+			if node.WhichKind() == model_filesystem_pb.DirectoryLeaf_Node_File_case {
 				name, ok := path.NewComponent(node.GetName())
 				if !ok {
 					return status.Errorf(codes.InvalidArgument, "Directory %#v contains a file with invalid name %#v", pathTrace.GetUNIXString(), node.GetName())
@@ -250,7 +251,7 @@ func (o *capturedDirectoryWalkerOptions) gatherWalkersForEntries(object *model_c
 					return err
 				}
 			}
-		case model_filesystem_pb.DirectoryEntry_DirectoryContents_case:
+		case leaf.WhichKind() == model_filesystem_pb.DirectoryLeaf_DirectoryContents_case:
 			if len(names) < 1 {
 				return status.Errorf(codes.InvalidArgument, "Directory %#v contains more subdirectory contents than names", pathTrace.GetUNIXString())
 			}
@@ -259,7 +260,7 @@ func (o *capturedDirectoryWalkerOptions) gatherWalkersForEntries(object *model_c
 				return status.Errorf(codes.InvalidArgument, "Directory %#v contains a subdirectory with invalid name %#v", pathTrace.GetUNIXString(), names[0])
 			}
 			names = names[1:]
-			if err := o.gatherWalkersForDirectory(object, entry.GetDirectoryContents().GetEntries(), pathTrace.Append(name), walkers); err != nil {
+			if err := o.gatherWalkersForDirectory(object, leaf.GetDirectoryContents().GetEntries(), pathTrace.Append(name), walkers); err != nil {
 				return err
 			}
 		default:

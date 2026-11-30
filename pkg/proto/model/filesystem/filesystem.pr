@@ -1,6 +1,7 @@
 package bonanza.model.filesystem;
 
 import "bonanza.build/pkg/proto/model/chunking/chunking.proto";
+import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 import "bonanza.build/pkg/proto/model/core/core.proto";
 import "bonanza.build/pkg/proto/model/encoding/encoding.proto";
 import "google/protobuf/empty.proto";
@@ -31,7 +32,7 @@ message DirectoryProperties {
   uint32 directories_count = 1;
 }
 
-// An entry in the B-tree that stores the contents of a directory.
+// A leaf of the B-tree that stores the contents of a directory.
 //
 // The B-tree consists of two sections:
 //
@@ -44,63 +45,18 @@ message DirectoryProperties {
 //    small amount of metadata of subdirectories. This makes it possible
 //    to list the contents of a directory by only scanning this section.
 //
-// Each entry can be thought of as having a key: directory_contents
+// Each leaf can be thought of as having a key: directory_contents
 // elements have the empty string as their key, while nodes have their
 // name as their key. As names cannot be empty, this means that all
-// entries in the B-tree are sorted by key.
+// leaves in the B-tree are sorted by key.
 //
 // To obtain the contents of a subdirectory, its name is first looked up
 // in the second section. Its index among the subdirectory nodes yields
 // the index of the subdirectory's contents in the first section.
-message DirectoryEntry {
+message DirectoryLeaf {
   message DirectoryContents {
     // The top level of the subdirectory's B-tree.
     repeated DirectoryEntry entries = 1;
-  }
-
-  message Parent {
-    // Reference to an object containing additional entries.
-    bonanza.model.core.DecodableReference reference = 1
-        [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.filesystem.DirectoryEntry }];
-
-    // The key of the first entry contained in this part of the B-tree.
-    // This is the name of the first node, or the empty string if this
-    // part of the B-tree starts with a directory_contents element.
-    //
-    // This value can be used to look up nodes by name without loading
-    // the objects referenced by this B-tree. When looking up nodes,
-    // parts of the B-tree that don't contain any nodes can be skipped.
-    string first_name = 2;
-
-    // The number of nodes for files and symbolic links contained in
-    // this part of the B-tree. Nodes for subdirectories are not
-    // included, as they are counted by directory_nodes_count. The
-    // total number of nodes (i.e., elements in the second section) is
-    // equal to the sum of these two fields.
-    uint32 leaf_nodes_count = 3;
-
-    // The number of nodes for subdirectories contained in this part of
-    // the B-tree. This value can be used to compute the index of a
-    // subdirectory among all subdirectories, which is needed to locate
-    // its contents in the first section. It can also be used to
-    // compute the link count of the directory.
-    uint32 directory_nodes_count = 4;
-
-    // The number of directory_contents elements (i.e., elements in the
-    // first section) contained in this part of the B-tree.
-    uint32 directory_contents_count = 5;
-
-    // Value indicating up to how many levels the symbolic links
-    // contained in this part of the B-tree, including the ones
-    // contained in the directory hierarchies of the subdirectories,
-    // escape the directory to which this B-tree belongs. The semantics
-    // of this field are identical to
-    // DirectoryReference.maximum_symlink_escapement_levels.
-    //
-    // This value can be used to determine whether symbolic links
-    // escape, without loading the objects referenced by this B-tree.
-    uint32 maximum_symlink_escapement_levels = 6
-        [features.field_presence = EXPLICIT];
   }
 
   message Node {
@@ -120,14 +76,7 @@ message DirectoryEntry {
     }
   }
 
-  oneof level {
-    // More entries are stored in another object.
-    Parent parent = 1;
-
-    // A file, symbolic link or subdirectory contained in the directory.
-    // Only permitted in the second section.
-    Node node = 2;
-
+  oneof kind {
     // The contents of a subdirectory. Only permitted in the first
     // section.
     //
@@ -136,9 +85,57 @@ message DirectoryEntry {
     // maximum_symlink_escapement_levels of parent nodes contained
     // within are relative to the subdirectory, not to the directory
     // containing this entry.
-    DirectoryContents directory_contents = 3;
+    DirectoryContents directory_contents = 1;
+
+    // A file, symbolic link or subdirectory contained in the directory.
+    // Only permitted in the second section.
+    Node node = 2;
   }
 }
+
+// Summary of the entries contained in parent nodes of DirectoryEntry.
+message DirectorySummary {
+  // The key of the first entry contained in this part of the B-tree.
+  // This is the name of the first node, or the empty string if this
+  // part of the B-tree starts with a directory_contents element.
+  //
+  // This value can be used to look up nodes by name without loading
+  // the objects referenced by this B-tree. When looking up nodes,
+  // parts of the B-tree that don't contain any nodes can be skipped.
+  string first_name = 1;
+
+  // The number of nodes for files and symbolic links contained in
+  // this part of the B-tree. Nodes for subdirectories are not
+  // included, as they are counted by directory_nodes_count. The
+  // total number of nodes (i.e., elements in the second section) is
+  // equal to the sum of these two fields.
+  uint32 leaf_nodes_count = 2;
+
+  // The number of nodes for subdirectories contained in this part of
+  // the B-tree. This value can be used to compute the index of a
+  // subdirectory among all subdirectories, which is needed to locate
+  // its contents in the first section. It can also be used to
+  // compute the link count of the directory.
+  uint32 directory_nodes_count = 3;
+
+  // The number of directory_contents elements (i.e., elements in the
+  // first section) contained in this part of the B-tree.
+  uint32 directory_contents_count = 4;
+
+  // Value indicating up to how many levels the symbolic links
+  // contained in this part of the B-tree, including the ones
+  // contained in the directory hierarchies of the subdirectories,
+  // escape the directory to which this B-tree belongs. The semantics
+  // of this field are identical to
+  // DirectoryReference.maximum_symlink_escapement_levels.
+  //
+  // This value can be used to determine whether symbolic links
+  // escape, without loading the objects referenced by this B-tree.
+  uint32 maximum_symlink_escapement_levels = 5 [features.field_presence = EXPLICIT];
+}
+
+// The B-tree that stores the contents of a directory.
+alias DirectoryEntry = bonanza.model.core.btree.Node<DirectoryLeaf, DirectorySummary>;
 
 message DirectoryReference {
   // Reference to an object containing the top level of a directory's
@@ -147,7 +144,7 @@ message DirectoryReference {
   // As objects cannot be empty, this field is left unset if the
   // directory is empty.
   bonanza.model.core.DecodableReference reference = 1
-      [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.filesystem.DirectoryEntry }];
+      [(bonanza.model.core.object_format) = { proto_list: bonanza.model.filesystem.DirectoryEntry }];
 
   // The number of subdirectories present in the directory. This value
   // needs to be provided to make the link count of directories accurate

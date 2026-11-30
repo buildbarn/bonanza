@@ -18,29 +18,33 @@ import (
 // symlinkEntry creates a DirectoryEntry for a symbolic link.
 func symlinkEntry(name, target string) *model_filesystem_pb.DirectoryEntryBuilder {
 	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
-		SetNode((&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
-			SetName(name).
-			SetSymlink((&model_filesystem_pb.SymlinkPropertiesBuilder{}).
-				SetTarget(target).Build()).Build())
+		SetLeaf((&model_filesystem_pb.DirectoryLeafBuilder{}).
+			SetNode((&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
+				SetName(name).
+				SetSymlink((&model_filesystem_pb.SymlinkPropertiesBuilder{}).
+					SetTarget(target).Build()).Build()).Build())
 }
 
 // directoryNodeEntry creates a DirectoryEntry for a subdirectory node.
 func directoryNodeEntry(name string, directoriesCount uint32) *model_filesystem_pb.DirectoryEntryBuilder {
 	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
-		SetNode((&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
-			SetName(name).
-			SetDirectory((&model_filesystem_pb.DirectoryPropertiesBuilder{}).
-				SetDirectoriesCount(directoriesCount).Build()).Build())
+		SetLeaf((&model_filesystem_pb.DirectoryLeafBuilder{}).
+			SetNode((&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
+				SetName(name).
+				SetDirectory((&model_filesystem_pb.DirectoryPropertiesBuilder{}).
+					SetDirectoriesCount(directoriesCount).Build()).Build()).Build())
 }
 
 // directoryContentsEntry creates a DirectoryEntry containing the
 // contents of a subdirectory.
 func directoryContentsEntry(entries ...*model_filesystem_pb.DirectoryEntryBuilder) *model_filesystem_pb.DirectoryEntryBuilder {
-	contents := &model_filesystem_pb.DirectoryEntry_DirectoryContentsBuilder{}
+	contents := &model_filesystem_pb.DirectoryLeaf_DirectoryContentsBuilder{}
 	for _, entry := range entries {
 		contents.AddEntries(entry.Build())
 	}
-	return (&model_filesystem_pb.DirectoryEntryBuilder{}).SetDirectoryContents(contents.Build())
+	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
+		SetLeaf((&model_filesystem_pb.DirectoryLeafBuilder{}).
+			SetDirectoryContents(contents.Build()).Build())
 }
 
 // newCreatedDirectory creates a CreatedDirectory from the top level of
@@ -130,10 +134,11 @@ func TestNewCreatedDirectory(t *testing.T) {
 					SetReference((&model_core_pb.DecodableReferenceBuilder{}).
 						SetReference((&model_core_pb.ReferenceBuilder{}).
 							SetIndex(0).Build()).Build()).
-					SetFirstName("hello").
-					SetDirectoryNodesCount(1).
-					SetDirectoryContentsCount(1).
-					SetMaximumSymlinkEscapementLevels(3).Build())},
+					SetSummary((&model_filesystem_pb.DirectorySummaryBuilder{}).
+						SetFirstName("hello").
+						SetDirectoryNodesCount(1).
+						SetDirectoryContentsCount(1).
+						SetMaximumSymlinkEscapementLevels(3).Build()).Build())},
 		)
 		require.NoError(t, err)
 		require.Equal(
@@ -155,9 +160,10 @@ func TestNewCreatedDirectory(t *testing.T) {
 						SetReference((&model_core_pb.DecodableReferenceBuilder{}).
 							SetReference((&model_core_pb.ReferenceBuilder{}).
 								SetIndex(0).Build()).Build()).
-						SetFirstName("a").
-						SetLeafNodesCount(100).
-						SetMaximumSymlinkEscapementLevels(3).Build())),
+						SetSummary((&model_filesystem_pb.DirectorySummaryBuilder{}).
+							SetFirstName("a").
+							SetLeafNodesCount(100).
+							SetMaximumSymlinkEscapementLevels(3).Build()).Build())),
 				directoryNodeEntry("hello", 0),
 			},
 		)

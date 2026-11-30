@@ -30,20 +30,20 @@ type globPathResolver[TReference object.BasicReference, TMetadata model_core.Ref
 
 // lookupNode looks up a node in the current directory. If the node is
 // a directory, its contents are pushed onto the stack.
-func (r *globPathResolver[TReference, TMetadata]) lookupNode(name path.Component) (model_filesystem_pb.DirectoryEntry_NodeView, error) {
+func (r *globPathResolver[TReference, TMetadata]) lookupNode(name path.Component) (model_filesystem_pb.DirectoryLeaf_NodeView, error) {
 	w := r.walker
 	d := r.stack.Peek()
 	node, directoryIndex, err := model_filesystem.DirectoryLookupNode(w.context, w.directoryReaders.DirectoryEntries, d, name)
 	if err != nil {
-		return model_filesystem_pb.DirectoryEntry_NodeView{}, err
+		return model_filesystem_pb.DirectoryLeaf_NodeView{}, err
 	}
 	if !node.IsSet() {
-		return model_filesystem_pb.DirectoryEntry_NodeView{}, errors.New("path does not exist")
+		return model_filesystem_pb.DirectoryLeaf_NodeView{}, errors.New("path does not exist")
 	}
 	if node.Message.GetDirectory().IsSet() {
 		childDirectory, err := model_filesystem.DirectoryGetChild(w.context, w.directoryReaders.DirectoryEntries, d, directoryIndex)
 		if err != nil {
-			return model_filesystem_pb.DirectoryEntry_NodeView{}, err
+			return model_filesystem_pb.DirectoryLeaf_NodeView{}, err
 		}
 		r.stack.Push(childDirectory)
 	}
@@ -56,12 +56,12 @@ func (r *globPathResolver[TReference, TMetadata]) OnDirectory(name path.Componen
 		return nil, err
 	}
 	switch node.WhichKind() {
-	case model_filesystem_pb.DirectoryEntry_Node_Directory_case:
+	case model_filesystem_pb.DirectoryLeaf_Node_Directory_case:
 		return path.GotDirectory{
 			Child:        r,
 			IsReversible: true,
 		}, nil
-	case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
+	case model_filesystem_pb.DirectoryLeaf_Node_Symlink_case:
 		return path.GotSymlink{
 			Parent: path.NewRelativeScopeWalker(r),
 			Target: path.UNIXFormat.NewParser(node.GetSymlink().GetTarget()),
@@ -77,9 +77,9 @@ func (r *globPathResolver[TReference, TMetadata]) OnTerminal(name path.Component
 		return nil, err
 	}
 	switch node.WhichKind() {
-	case model_filesystem_pb.DirectoryEntry_Node_Directory_case:
+	case model_filesystem_pb.DirectoryLeaf_Node_Directory_case:
 		return nil, nil
-	case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
+	case model_filesystem_pb.DirectoryLeaf_Node_Symlink_case:
 		return &path.GotSymlink{
 			Parent: path.NewRelativeScopeWalker(r),
 			Target: path.UNIXFormat.NewParser(node.GetSymlink().GetTarget()),
@@ -132,7 +132,7 @@ MatchNodes:
 		childMatcher.CopyFrom(dMatcher)
 		childMatches := globMatcherWriteString(&childMatcher, name.String())
 		switch node.Message.WhichKind() {
-		case model_filesystem_pb.DirectoryEntry_Node_Directory_case:
+		case model_filesystem_pb.DirectoryLeaf_Node_Directory_case:
 			childDirectoryIndex := directoryIndex
 			directoryIndex++
 			if !childMatches {
@@ -167,12 +167,12 @@ MatchNodes:
 				}
 			}
 
-		case model_filesystem_pb.DirectoryEntry_Node_File_case:
+		case model_filesystem_pb.DirectoryLeaf_Node_File_case:
 			if childMatches && childMatcher.IsMatch() {
 				w.matchedPaths = append(w.matchedPaths, dPath.Append(name).GetUNIXString())
 			}
 
-		case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
+		case model_filesystem_pb.DirectoryLeaf_Node_Symlink_case:
 			if !childMatches {
 				continue MatchNodes
 			}

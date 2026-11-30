@@ -159,7 +159,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 	if !capturedNode.IsSet() {
 		return PatchedRepoPlatformHostPathValue[TMetadata]{}, errors.New("action did not capture host path")
 	}
-	if capturedNode.Message.WhichKind() == model_filesystem_pb.DirectoryEntry_Node_Directory_case {
+	if capturedNode.Message.WhichKind() == model_filesystem_pb.DirectoryLeaf_Node_Directory_case {
 		// The captured path is a directory. Check whether it
 		// contains any more symlinks that point to locations
 		// outside this directory. If so, invoke
@@ -222,7 +222,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 		), nil
 	}
 
-	if capturedNode.Message.WhichKind() == model_filesystem_pb.DirectoryEntry_Node_File_case {
+	if capturedNode.Message.WhichKind() == model_filesystem_pb.DirectoryLeaf_Node_File_case {
 		// The captured path is a regular file.
 		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 		return model_core.NewPatchedMessage(

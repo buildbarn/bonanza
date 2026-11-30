@@ -8,6 +8,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 
 	"github.com/buildbarn/bb-storage/pkg/filesystem/path"
@@ -270,31 +271,31 @@ func (t *directoryTree[TPage]) walk(ctx context.Context, page TPage, contents bo
 // getDirectoryEntryViewInfo returns the properties of a DirectoryEntry
 // that are needed to traverse a directory's B-tree.
 func getDirectoryEntryViewInfo(entry model_filesystem_pb.DirectoryEntryView) (directoryEntryInfo, error) {
-	switch entry.WhichLevel() {
-	case model_filesystem_pb.DirectoryEntry_Parent_case:
+	switch leaf := entry.GetLeaf(); {
+	case entry.WhichLevel() == model_core_btree_pb.Node_Parent_case:
 		parent := entry.GetParent()
-		directoryNodesCount := uint64(parent.GetDirectoryNodesCount())
+		directoryNodesCount := uint64(parent.GetSummary().GetDirectoryNodesCount())
 		return directoryEntryInfo{
 			kind: directoryEntryKindParent,
-			key:  parent.GetFirstName(),
+			key:  parent.GetSummary().GetFirstName(),
 			counts: directoryEntryCounts{
-				nodes:             uint64(parent.GetLeafNodesCount()) + directoryNodesCount,
+				nodes:             uint64(parent.GetSummary().GetLeafNodesCount()) + directoryNodesCount,
 				directoryNodes:    directoryNodesCount,
-				directoryContents: uint64(parent.GetDirectoryContentsCount()),
+				directoryContents: uint64(parent.GetSummary().GetDirectoryContentsCount()),
 			},
 		}, nil
-	case model_filesystem_pb.DirectoryEntry_Node_case:
-		node := entry.GetNode()
+	case leaf.WhichKind() == model_filesystem_pb.DirectoryLeaf_Node_case:
+		node := leaf.GetNode()
 		info := directoryEntryInfo{
 			kind:   directoryEntryKindNode,
 			key:    node.GetName(),
 			counts: directoryEntryCounts{nodes: 1},
 		}
-		if node.WhichKind() == model_filesystem_pb.DirectoryEntry_Node_Directory_case {
+		if node.WhichKind() == model_filesystem_pb.DirectoryLeaf_Node_Directory_case {
 			info.counts.directoryNodes = 1
 		}
 		return info, nil
-	case model_filesystem_pb.DirectoryEntry_DirectoryContents_case:
+	case leaf.WhichKind() == model_filesystem_pb.DirectoryLeaf_DirectoryContents_case:
 		return directoryEntryInfo{
 			kind:   directoryEntryKindDirectoryContents,
 			counts: directoryEntryCounts{directoryContents: 1},
@@ -330,13 +331,13 @@ func DirectoryLookupNode[TReference any](
 	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]],
 	directory model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference],
 	name path.Component,
-) (model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference], uint64, error) {
+) (model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference], uint64, error) {
 	tree := viewDirectoryTree(reader)
 	page, index, directoryIndex, found, err := tree.lookupNode(ctx, directory, name.String())
 	if err != nil || !found {
-		return model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference]{}, 0, err
+		return model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference]{}, 0, err
 	}
-	return model_core.Nested(page, page.Message.At(index).GetNode()), directoryIndex, nil
+	return model_core.Nested(page, page.Message.At(index).GetLeaf().GetNode()), directoryIndex, nil
 }
 
 // DirectoryGetChild returns the contents of the subdirectory stored at
@@ -352,7 +353,7 @@ func DirectoryGetChild[TReference any](
 	if err != nil {
 		return model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{}, err
 	}
-	return model_core.Nested(page, page.Message.At(index).GetDirectoryContents().GetEntries()), nil
+	return model_core.Nested(page, page.Message.At(index).GetLeaf().GetDirectoryContents().GetEntries()), nil
 }
 
 // DirectoryLookupChild returns the contents of the subdirectory having
@@ -365,7 +366,7 @@ func DirectoryLookupChild[TReference any](
 	name path.Component,
 ) (model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], error) {
 	node, directoryIndex, err := DirectoryLookupNode(ctx, reader, directory, name)
-	if err != nil || !node.IsSet() || node.Message.WhichKind() != model_filesystem_pb.DirectoryEntry_Node_Directory_case {
+	if err != nil || !node.IsSet() || node.Message.WhichKind() != model_filesystem_pb.DirectoryLeaf_Node_Directory_case {
 		return model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{}, err
 	}
 	return DirectoryGetChild(ctx, reader, directory, directoryIndex)
@@ -379,8 +380,8 @@ func DirectoryAllNodes[TReference any](
 	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]],
 	directory model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference],
 	errOut *error,
-) iter.Seq[model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference]] {
-	return func(yield func(model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference]) bool) {
+) iter.Seq[model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference]] {
+	return func(yield func(model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference]) bool) {
 		tree := viewDirectoryTree(reader)
 		var state directoryTreeWalkState
 		if _, err := tree.walk(
@@ -389,7 +390,7 @@ func DirectoryAllNodes[TReference any](
 			/* contents = */ false,
 			&state,
 			func(page model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], index int, state *directoryTreeWalkState) bool {
-				return yield(model_core.Nested(page, page.Message.At(index).GetNode()))
+				return yield(model_core.Nested(page, page.Message.At(index).GetLeaf().GetNode()))
 			},
 		); err != nil {
 			*errOut = err
@@ -405,14 +406,14 @@ func DirectoryAllChildren[TReference any](
 	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]],
 	directory model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference],
 	errOut *error,
-) iter.Seq2[model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference], model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]] {
-	return func(yield func(model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference], model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]) bool) {
+) iter.Seq2[model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference], model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]] {
+	return func(yield func(model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference], model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]) bool) {
 		// Iterate over the subdirectory nodes and their contents
 		// in lockstep.
 		var errNodes error
 		nextNode, stopNodes := iter.Pull(DirectoryAllNodes(ctx, reader, directory, &errNodes))
 		defer stopNodes()
-		getNextDirectoryNode := func() (model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference], bool) {
+		getNextDirectoryNode := func() (model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference], bool) {
 			for {
 				node, ok := nextNode()
 				if !ok || node.Message.GetDirectory().IsSet() {
@@ -435,7 +436,7 @@ func DirectoryAllChildren[TReference any](
 					errYield = status.Error(codes.InvalidArgument, "Directory contains more subdirectory contents than subdirectory nodes")
 					return false
 				}
-				return yield(node, model_core.Nested(page, page.Message.At(index).GetDirectoryContents().GetEntries()))
+				return yield(node, model_core.Nested(page, page.Message.At(index).GetLeaf().GetDirectoryContents().GetEntries()))
 			},
 		); err != nil {
 			*errOut = err
@@ -551,18 +552,18 @@ func (l *maximumSymlinkEscapementLevels) raiseEntryViews(entries protorecord.Rep
 }
 
 func (l *maximumSymlinkEscapementLevels) raiseEntryView(entry model_filesystem_pb.DirectoryEntryView) error {
-	switch entry.WhichLevel() {
-	case model_filesystem_pb.DirectoryEntry_Parent_case:
-		l.raise(getMaximumSymlinkEscapementLevels(entry.GetParent()))
-	case model_filesystem_pb.DirectoryEntry_Node_case:
-		if node := entry.GetNode(); node.WhichKind() == model_filesystem_pb.DirectoryEntry_Node_Symlink_case {
+	switch leaf := entry.GetLeaf(); {
+	case entry.WhichLevel() == model_core_btree_pb.Node_Parent_case:
+		l.raise(getMaximumSymlinkEscapementLevels(entry.GetParent().GetSummary()))
+	case leaf.WhichKind() == model_filesystem_pb.DirectoryLeaf_Node_case:
+		if node := leaf.GetNode(); node.WhichKind() == model_filesystem_pb.DirectoryLeaf_Node_Symlink_case {
 			if err := l.raiseSymlinkTarget(node.GetSymlink().GetTarget()); err != nil {
 				return util.StatusWrapf(err, "Failed to resolve target of symbolic link %#v", node.GetName())
 			}
 		}
-	case model_filesystem_pb.DirectoryEntry_DirectoryContents_case:
+	case leaf.WhichKind() == model_filesystem_pb.DirectoryLeaf_DirectoryContents_case:
 		var child maximumSymlinkEscapementLevels
-		if err := child.raiseEntryViews(entry.GetDirectoryContents().GetEntries()); err != nil {
+		if err := child.raiseEntryViews(leaf.GetDirectoryContents().GetEntries()); err != nil {
 			return err
 		}
 		l.raiseChild(&child)

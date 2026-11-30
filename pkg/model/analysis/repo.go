@@ -145,19 +145,19 @@ func (d *changeTrackingDirectory[TReference, TMetadata]) setContents(contents mo
 		options.context,
 		options.directoryEntriesReader,
 		contents,
-		func(name path.Component, node model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference], directoryIndex int) error {
+		func(name path.Component, node model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference], directoryIndex int) error {
 			switch node.Message.WhichKind() {
-			case model_filesystem_pb.DirectoryEntry_Node_Directory_case:
+			case model_filesystem_pb.DirectoryLeaf_Node_Directory_case:
 				d.setDirectorySimple(name, &changeTrackingDirectory[TReference, TMetadata]{
 					unmodifiedDirectory: newUnmodifiedDirectoryFromChild(contents, directoryIndex),
 				})
-			case model_filesystem_pb.DirectoryEntry_Node_File_case:
+			case model_filesystem_pb.DirectoryLeaf_Node_File_case:
 				f, err := newChangeTrackingFileFromFileProperties[TReference, TMetadata](model_core.Nested(node, node.Message.GetFile()))
 				if err != nil {
 					return fmt.Errorf("file %#v: %w", name.String(), err)
 				}
 				d.files[name] = f
-			case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
+			case model_filesystem_pb.DirectoryLeaf_Node_Symlink_case:
 				d.symlinks[name] = path.UNIXFormat.NewParser(node.Message.GetSymlink().GetTarget())
 			default:
 				return fmt.Errorf("node %#v has an unknown type", name.String())
@@ -175,7 +175,7 @@ func forEachDirectoryNode[TReference any](
 	ctx context.Context,
 	directoryEntriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]],
 	contents model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference],
-	callback func(name path.Component, node model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference], directoryIndex int) error,
+	callback func(name path.Component, node model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference], directoryIndex int) error,
 ) error {
 	var errIter error
 	directoryIndex := 0
@@ -228,10 +228,10 @@ func (d *changeTrackingDirectory[TReference, TMetadata]) mergeContentsAtPath(dPa
 		options.context,
 		options.directoryEntriesReader,
 		contents,
-		func(name path.Component, node model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference], directoryIndex int) error {
+		func(name path.Component, node model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference], directoryIndex int) error {
 			childPath := dPath.Append(name)
 			switch node.Message.WhichKind() {
-			case model_filesystem_pb.DirectoryEntry_Node_Directory_case:
+			case model_filesystem_pb.DirectoryLeaf_Node_Directory_case:
 				newDirectory := newUnmodifiedDirectoryFromChild(contents, directoryIndex)
 				if _, ok := d.files[name]; ok {
 					return fmt.Errorf("directory %#v conflicts with an existing file", childPath.GetUNIXString())
@@ -246,13 +246,13 @@ func (d *changeTrackingDirectory[TReference, TMetadata]) mergeContentsAtPath(dPa
 					unmodifiedDirectory: newDirectory,
 				})
 				return nil
-			case model_filesystem_pb.DirectoryEntry_Node_File_case:
+			case model_filesystem_pb.DirectoryLeaf_Node_File_case:
 				f, err := newChangeTrackingFileFromFileProperties[TReference, TMetadata](model_core.Nested(node, node.Message.GetFile()))
 				if err != nil {
 					return fmt.Errorf("file %#v: %w", childPath.GetUNIXString(), err)
 				}
 				return d.mergeFile(dPath, name, f)
-			case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
+			case model_filesystem_pb.DirectoryLeaf_Node_Symlink_case:
 				return d.mergeSymlink(dPath, name, path.UNIXFormat.NewParser(node.Message.GetSymlink().GetTarget()))
 			default:
 				return fmt.Errorf("node %#v has an unknown type", childPath.GetUNIXString())

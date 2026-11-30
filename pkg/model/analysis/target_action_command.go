@@ -118,7 +118,7 @@ func (r *filesUnderDirectoryReporter[TReference, TMetadata]) yieldFilesUnderCurr
 		childTrace := trace.Append(name)
 
 		switch node.Message.WhichKind() {
-		case model_filesystem_pb.DirectoryEntry_Node_Directory_case:
+		case model_filesystem_pb.DirectoryLeaf_Node_Directory_case:
 			_, childDirectory, ok := nextChild()
 			if !ok {
 				if errChildren != nil {
@@ -133,12 +133,12 @@ func (r *filesUnderDirectoryReporter[TReference, TMetadata]) yieldFilesUnderCurr
 			}
 			r.directoriesStack = r.directoriesStack[:len(r.directoriesStack)-1]
 
-		case model_filesystem_pb.DirectoryEntry_Node_File_case:
+		case model_filesystem_pb.DirectoryLeaf_Node_File_case:
 			if !r.yield(r.directoryFile.WithTreeRelativePath(childTrace)) {
 				return false, nil
 			}
 
-		case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
+		case model_filesystem_pb.DirectoryLeaf_Node_Symlink_case:
 			// To be consistent with how Bazel works, only
 			// report symlinks if they refer to files. If
 			// they refer to directories, we don't recurse

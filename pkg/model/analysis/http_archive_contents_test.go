@@ -183,9 +183,9 @@ func (bct *baseComputerTester) readHTTPArchiveContents(ctx context.Context, t *t
 		for node := range model_filesystem.DirectoryAllNodes(ctx, directoryReader, directory, &errIter) {
 			name := prefix + node.Message.GetName()
 			switch node.Message.WhichKind() {
-			case model_filesystem_pb.DirectoryEntry_Node_Directory_case:
+			case model_filesystem_pb.DirectoryLeaf_Node_Directory_case:
 				contents[name+"/"] = "directory"
-			case model_filesystem_pb.DirectoryEntry_Node_File_case:
+			case model_filesystem_pb.DirectoryLeaf_Node_File_case:
 				file := node.Message.GetFile()
 				entry, err := model_filesystem.NewFileContentsEntry(model_core.Nested(node, file.GetContents()))
 				require.NoError(t, err)
@@ -196,7 +196,7 @@ func (bct *baseComputerTester) readHTTPArchiveContents(ctx context.Context, t *t
 				} else {
 					contents[name] = "file:" + string(data)
 				}
-			case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
+			case model_filesystem_pb.DirectoryLeaf_Node_Symlink_case:
 				contents[name] = "symlink:" + node.Message.GetSymlink().GetTarget()
 			default:
 				t.Fatalf("Unknown kind of node %#v", name)

@@ -9,6 +9,7 @@ pr_library(
     deps = [
         "//pkg/proto/model/chunking:chunking_proto",
         "//pkg/proto/model/core:core_proto",
+        "//pkg/proto/model/core/btree:btree_pr",
         "//pkg/proto/model/encoding:encoding_proto",
         "@protobuf//:empty_proto",
     ],
@@ -22,6 +23,7 @@ go_pr_library(
     deps = [
         "//pkg/proto/model/chunking",
         "//pkg/proto/model/core",
+        "//pkg/proto/model/core/btree",
         "//pkg/proto/model/encoding",
     ],
 )

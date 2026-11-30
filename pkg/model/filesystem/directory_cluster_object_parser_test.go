@@ -40,8 +40,9 @@ func TestDirectoryClusterObjectParser(t *testing.T) {
 					SetReference((&model_core_pb.DecodableReferenceBuilder{}).
 						SetReference((&model_core_pb.ReferenceBuilder{}).
 							SetIndex(0).Build()).Build()).
-					SetFirstName("x").
-					SetLeafNodesCount(100).Build())),
+					SetSummary((&model_filesystem_pb.DirectorySummaryBuilder{}).
+						SetFirstName("x").
+						SetLeafNodesCount(100).Build()).Build())),
 			directoryNodeEntry("a", 1),
 			directoryNodeEntry("c", 0),
 		}

@@ -61,7 +61,7 @@ func (d *currentPackageLimitingDirectory[TReference, TMetadata]) ReadDir() ([]fi
 			return nil, fmt.Errorf("invalid name for node %#v", node.Message.GetName())
 		}
 		switch node.Message.WhichKind() {
-		case model_filesystem_pb.DirectoryEntry_Node_Directory_case:
+		case model_filesystem_pb.DirectoryLeaf_Node_Directory_case:
 			// Only report directories that are not packages.
 			_, childDirectory, ok := nextChild()
 			if !ok {
@@ -77,9 +77,9 @@ func (d *currentPackageLimitingDirectory[TReference, TMetadata]) ReadDir() ([]fi
 			if !isPackage {
 				fileInfos = append(fileInfos, filesystem.NewFileInfo(name, filesystem.FileTypeDirectory, false))
 			}
-		case model_filesystem_pb.DirectoryEntry_Node_File_case:
+		case model_filesystem_pb.DirectoryLeaf_Node_File_case:
 			fileInfos = append(fileInfos, filesystem.NewFileInfo(name, filesystem.FileTypeRegularFile, node.Message.GetFile().GetIsExecutable()))
-		case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
+		case model_filesystem_pb.DirectoryLeaf_Node_Symlink_case:
 			fileInfos = append(fileInfos, filesystem.NewFileInfo(name, filesystem.FileTypeSymlink, false))
 		default:
 			return nil, fmt.Errorf("node %#v has an unknown type", node.Message.GetName())

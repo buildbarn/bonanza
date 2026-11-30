@@ -50,6 +50,7 @@ go_test(
         "//pkg/model/core",
         "//pkg/model/format",
         "//pkg/model/starlark",
+        "//pkg/proto/encoding/protorecord/messagetype",
         "//pkg/proto/model/core",
         "//pkg/proto/model/encoding",
         "//pkg/proto/model/filesystem",

@@ -70,23 +70,23 @@ func (cw *DirectoryComponentWalker[TReference]) dereferenceRootDirectory() error
 // lookupNode looks up a file, symbolic link or subdirectory with a
 // given name in the current directory. If the node is a subdirectory,
 // its contents are pushed onto the directories stack.
-func (cw *DirectoryComponentWalker[TReference]) lookupNode(name path.Component) (model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference], error) {
+func (cw *DirectoryComponentWalker[TReference]) lookupNode(name path.Component) (model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference], error) {
 	if err := cw.dereferenceRootDirectory(); err != nil {
-		return model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference]{}, err
+		return model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference]{}, err
 	}
 
 	d := cw.directoriesStack[len(cw.directoriesStack)-1]
 	node, directoryIndex, err := DirectoryLookupNode(cw.context, cw.entriesReader, d, name)
 	if err != nil {
-		return model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference]{}, err
+		return model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference]{}, err
 	}
 	if !node.IsSet() {
-		return model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference]{}, status.Error(codes.NotFound, "Path does not exist")
+		return model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference]{}, status.Error(codes.NotFound, "Path does not exist")
 	}
 	if node.Message.GetDirectory().IsSet() {
 		child, err := DirectoryGetChild(cw.context, cw.entriesReader, d, directoryIndex)
 		if err != nil {
-			return model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference]{}, err
+			return model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference]{}, err
 		}
 		cw.directoriesStack = append(cw.directoriesStack, child)
 	}
@@ -101,14 +101,14 @@ func (cw *DirectoryComponentWalker[TReference]) OnDirectory(name path.Component)
 		return nil, err
 	}
 	switch node.Message.WhichKind() {
-	case model_filesystem_pb.DirectoryEntry_Node_Directory_case:
+	case model_filesystem_pb.DirectoryLeaf_Node_Directory_case:
 		return path.GotDirectory{
 			Child:        cw,
 			IsReversible: true,
 		}, nil
-	case model_filesystem_pb.DirectoryEntry_Node_File_case:
+	case model_filesystem_pb.DirectoryLeaf_Node_File_case:
 		return nil, status.Error(codes.InvalidArgument, "Path resolves to a regular file, while a directory was expected")
-	case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
+	case model_filesystem_pb.DirectoryLeaf_Node_Symlink_case:
 		return path.GotSymlink{
 			Parent: path.NewRelativeScopeWalker(cw),
 			Target: path.UNIXFormat.NewParser(node.Message.GetSymlink().GetTarget()),
@@ -126,12 +126,12 @@ func (cw *DirectoryComponentWalker[TReference]) OnTerminal(name path.Component) 
 		return nil, err
 	}
 	switch node.Message.WhichKind() {
-	case model_filesystem_pb.DirectoryEntry_Node_Directory_case:
+	case model_filesystem_pb.DirectoryLeaf_Node_Directory_case:
 		return nil, nil
-	case model_filesystem_pb.DirectoryEntry_Node_File_case:
+	case model_filesystem_pb.DirectoryLeaf_Node_File_case:
 		cw.fileProperties = model_core.Nested(node, node.Message.GetFile())
 		return nil, nil
-	case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
+	case model_filesystem_pb.DirectoryLeaf_Node_Symlink_case:
 		return &path.GotSymlink{
 			Parent: path.NewRelativeScopeWalker(cw),
 			Target: path.UNIXFormat.NewParser(node.Message.GetSymlink().GetTarget()),

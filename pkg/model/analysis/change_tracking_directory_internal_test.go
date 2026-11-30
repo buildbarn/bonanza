@@ -231,18 +231,20 @@ func TestChangeTrackingDirectoryMergeDirectory(t *testing.T) {
 // node.
 func testDirectoryNodeEntry(name string, directoriesCount uint32) *model_filesystem_pb.DirectoryEntryBuilder {
 	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
-		SetNode((&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
-			SetName(name).
-			SetDirectory((&model_filesystem_pb.DirectoryPropertiesBuilder{}).
-				SetDirectoriesCount(directoriesCount).Build()).Build())
+		SetLeaf((&model_filesystem_pb.DirectoryLeafBuilder{}).
+			SetNode((&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
+				SetName(name).
+				SetDirectory((&model_filesystem_pb.DirectoryPropertiesBuilder{}).
+					SetDirectoriesCount(directoriesCount).Build()).Build()).Build())
 }
 
 // testDirectoryContentsEntry creates a DirectoryEntry containing the
 // contents of a subdirectory.
 func testDirectoryContentsEntry(entries ...protorecord.Built[model_filesystem_pb.DirectoryEntryView]) *model_filesystem_pb.DirectoryEntryBuilder {
 	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
-		SetDirectoryContents((&model_filesystem_pb.DirectoryEntry_DirectoryContentsBuilder{}).
-			SetEntries(entries).Build())
+		SetLeaf((&model_filesystem_pb.DirectoryLeafBuilder{}).
+			SetDirectoryContents((&model_filesystem_pb.DirectoryLeaf_DirectoryContentsBuilder{}).
+				SetEntries(entries).Build()).Build())
 }
 
 func TestChangeTrackingDirectoryMergeContents(t *testing.T) {
@@ -257,9 +259,10 @@ func TestChangeTrackingDirectoryMergeContents(t *testing.T) {
 			return []*model_filesystem_pb.DirectoryEntryBuilder{
 				testDirectoryContentsEntry(
 					testDirectoryContentsEntry((&model_filesystem_pb.DirectoryEntryBuilder{}).
-						SetNode((&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
-							SetName("a").
-							SetFile(newTestFileProperties(patcher, data, isExecutable).Build()).Build()).Build()).Build(),
+						SetLeaf((&model_filesystem_pb.DirectoryLeafBuilder{}).
+							SetNode((&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
+								SetName("a").
+								SetFile(newTestFileProperties(patcher, data, isExecutable).Build()).Build()).Build()).Build()).Build(),
 					testDirectoryNodeEntry("sub", 0).Build(),
 				),
 				testDirectoryNodeEntry("dir", 1),

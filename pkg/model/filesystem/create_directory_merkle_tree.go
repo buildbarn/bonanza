@@ -296,7 +296,7 @@ type DirectoryNode[TDirectory model_core.ReferenceMetadata] struct {
 	// DirectoryEntry.Node message. For symbolic links, the target
 	// is also provided separately, so that the maximum symlink
 	// escapement levels can be computed.
-	leaf          model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.DirectoryEntry_NodeView], TDirectory]
+	leaf          model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.DirectoryLeaf_NodeView], TDirectory]
 	isSymlink     bool
 	symlinkTarget string
 
@@ -323,8 +323,8 @@ func NewFileDirectoryNode[TDirectory model_core.ReferenceMetadata](
 	}
 	return DirectoryNode[TDirectory]{
 		name: name,
-		leaf: model_core.NewPatchedMessage[protorecord.Built[model_filesystem_pb.DirectoryEntry_NodeView]](
-			(&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+		leaf: model_core.NewPatchedMessage[protorecord.Built[model_filesystem_pb.DirectoryLeaf_NodeView]](
+			(&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
 				SetName(name).
 				SetFile(fileProperties.Build()).Build(),
 			patcher,
@@ -336,8 +336,8 @@ func NewFileDirectoryNode[TDirectory model_core.ReferenceMetadata](
 func NewSymlinkDirectoryNode[TDirectory model_core.ReferenceMetadata](name, target string) DirectoryNode[TDirectory] {
 	return DirectoryNode[TDirectory]{
 		name: name,
-		leaf: model_core.NewSimplePatchedMessage[TDirectory, protorecord.Built[model_filesystem_pb.DirectoryEntry_NodeView]](
-			(&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+		leaf: model_core.NewSimplePatchedMessage[TDirectory, protorecord.Built[model_filesystem_pb.DirectoryLeaf_NodeView]](
+			(&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
 				SetName(name).
 				SetSymlink((&model_filesystem_pb.SymlinkPropertiesBuilder{}).SetTarget(target).Build()).Build(),
 		),
@@ -359,21 +359,21 @@ func NewSubdirectoryDirectoryNode[TDirectory model_core.ReferenceMetadata](name 
 // symbolic link that is contained in an existing directory. The node is
 // copied as is, without unmarshaling it.
 func NewDirectoryNodeFromView[TReference object.BasicReference, TDirectory model_core.ReferenceMetadata](
-	node model_core.Message[model_filesystem_pb.DirectoryEntry_NodeView, TReference],
+	node model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference],
 	capturer model_core.ExistingObjectCapturer[TReference, TDirectory],
 ) (DirectoryNode[TDirectory], error) {
 	name := node.Message.GetName()
 	directoryNode := DirectoryNode[TDirectory]{name: name}
 	switch node.Message.WhichKind() {
-	case model_filesystem_pb.DirectoryEntry_Node_File_case:
-	case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
+	case model_filesystem_pb.DirectoryLeaf_Node_File_case:
+	case model_filesystem_pb.DirectoryLeaf_Node_Symlink_case:
 		directoryNode.isSymlink = true
 		directoryNode.symlinkTarget = node.Message.GetSymlink().GetTarget()
 	default:
 		return DirectoryNode[TDirectory]{}, status.Errorf(codes.InvalidArgument, "Node %#v is not a file or symbolic link", name)
 	}
 	patcher := model_core.NewReferenceMessagePatcher[TDirectory]()
-	directoryNode.leaf = model_core.NewPatchedMessage[protorecord.Built[model_filesystem_pb.DirectoryEntry_NodeView]](
+	directoryNode.leaf = model_core.NewPatchedMessage[protorecord.Built[model_filesystem_pb.DirectoryLeaf_NodeView]](
 		model_core.EmbedView(patcher, node, model_core.NewExistingObjectMetadataCreator(node.OutgoingReferences, capturer)),
 		patcher,
 	)
@@ -381,29 +381,24 @@ func NewDirectoryNodeFromView[TReference object.BasicReference, TDirectory model
 }
 
 // directoryEntry is an entry in a page of the B-tree of a directory
-// that is under construction. In addition to a builder of the
-// DirectoryEntry message, it holds the properties of the entry that are
-// needed to compute the parent nodes of the B-tree. These cannot be
-// obtained from the builder.
-type directoryEntry struct {
-	protorecord.Built[model_filesystem_pb.DirectoryEntryView]
+// that is under construction. Its summary holds the properties of the
+// entry that are needed to compute the parent nodes of the B-tree.
+type directoryEntry = btree.SchemaNode[model_filesystem_pb.DirectoryLeafView, model_filesystem_pb.DirectorySummaryView, directoryEntrySummary]
 
-	info directoryEntryInfo
-	// The maximum number of levels by which symbolic links
-	// contained in the entry escape the directory.
-	escapementLevels maximumSymlinkEscapementLevels
+// newDirectoryEntryLeaf creates a leaf of the B-tree of a directory
+// that is under construction.
+func newDirectoryEntryLeaf(entry *model_filesystem_pb.DirectoryLeafBuilder, info directoryEntryInfo, escapementLevels maximumSymlinkEscapementLevels) directoryEntry {
+	return btree.NewLeaf[model_filesystem_pb.DirectoryLeafView, model_filesystem_pb.DirectorySummaryView](
+		entry.Build(),
+		directoryEntrySummary{
+			info:             info,
+			escapementLevels: escapementLevels,
+		},
+	)
 }
 
-func newDirectoryEntryWithNode(node protorecord.Built[model_filesystem_pb.DirectoryEntry_NodeView]) *model_filesystem_pb.DirectoryEntryBuilder {
-	return (&model_filesystem_pb.DirectoryEntryBuilder{}).SetNode(node)
-}
-
-func newDirectoryContents(entries []directoryEntry) *model_filesystem_pb.DirectoryEntry_DirectoryContentsBuilder {
-	contents := &model_filesystem_pb.DirectoryEntry_DirectoryContentsBuilder{}
-	for _, entry := range entries {
-		contents.AddEntries(entry.Built)
-	}
-	return contents
+func newDirectoryContents(entries []directoryEntry) *model_filesystem_pb.DirectoryLeaf_DirectoryContentsBuilder {
+	return (&model_filesystem_pb.DirectoryLeaf_DirectoryContentsBuilder{}).SetEntries(btree.BuildAll(entries))
 }
 
 // CreateDirectory creates the B-tree of a single directory, given its
@@ -420,10 +415,7 @@ func CreateDirectory[TDirectory model_core.ReferenceMetadata](
 	capturer model_core.CreatedObjectCapturer[TDirectory],
 	nodes []DirectoryNode[TDirectory],
 ) (CreatedDirectory[TDirectory], error) {
-	treeBuilder := newDirectoryEntriesBTreeBuilder(
-		parameters,
-		newDirectoryEntryBuilderParentNodeComputer(ctx, capturer),
-	)
+	treeBuilder := newDirectoryEntriesBTreeBuilder(ctx, parameters, capturer)
 	defer treeBuilder.Discard()
 
 	// First section: the contents of all subdirectories, in the
@@ -454,15 +446,15 @@ func CreateDirectory[TDirectory model_core.ReferenceMetadata](
 		directoryContents := createdDirectory.entries.Move()
 		if err := treeBuilder.PushChild(
 			model_core.NewPatchedMessage(
-				directoryEntry{
-					Built: (&model_filesystem_pb.DirectoryEntryBuilder{}).
-						SetDirectoryContents(newDirectoryContents(directoryContents.Message).Build()).Build(),
-					info: directoryEntryInfo{
+				newDirectoryEntryLeaf(
+					(&model_filesystem_pb.DirectoryLeafBuilder{}).
+						SetDirectoryContents(newDirectoryContents(directoryContents.Message).Build()),
+					directoryEntryInfo{
 						kind:   directoryEntryKindDirectoryContents,
 						counts: directoryEntryCounts{directoryContents: 1},
 					},
-					escapementLevels: childContribution,
-				},
+					childContribution,
+				),
 				directoryContents.Patcher,
 			),
 		); err != nil {
@@ -477,35 +469,38 @@ func CreateDirectory[TDirectory model_core.ReferenceMetadata](
 		var entry directoryEntry
 		var patcher *model_core.ReferenceMessagePatcher[TDirectory]
 		if node.directory != nil {
-			entry = directoryEntry{
-				Built: (&model_filesystem_pb.DirectoryEntryBuilder{}).
+			entry = newDirectoryEntryLeaf(
+				(&model_filesystem_pb.DirectoryLeafBuilder{}).
 					SetNode(
-						(&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+						(&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
 							SetName(node.name).
 							SetDirectory((&model_filesystem_pb.DirectoryPropertiesBuilder{}).
 								SetDirectoriesCount(node.directory.DirectoriesCount).Build()).Build(),
-					).Build(),
-				info: directoryEntryInfo{
+					),
+				directoryEntryInfo{
 					kind:   directoryEntryKindNode,
 					key:    node.name,
 					counts: directoryEntryCounts{nodes: 1, directoryNodes: 1},
 				},
-			}
+				maximumSymlinkEscapementLevels{},
+			)
 			patcher = model_core.NewReferenceMessagePatcher[TDirectory]()
 		} else {
 			leaf := node.leaf.Move()
-			entry = directoryEntry{
-				Built: newDirectoryEntryWithNode(leaf.Message).Build(),
-				info: directoryEntryInfo{
+			var escapementLevels maximumSymlinkEscapementLevels
+			if node.isSymlink {
+				// Errors were already reported above.
+				_ = escapementLevels.raiseSymlinkTarget(node.symlinkTarget)
+			}
+			entry = newDirectoryEntryLeaf(
+				(&model_filesystem_pb.DirectoryLeafBuilder{}).SetNode(leaf.Message),
+				directoryEntryInfo{
 					kind:   directoryEntryKindNode,
 					key:    node.name,
 					counts: directoryEntryCounts{nodes: 1},
 				},
-			}
-			if node.isSymlink {
-				// Errors were already reported above.
-				_ = entry.escapementLevels.raiseSymlinkTarget(node.symlinkTarget)
-			}
+				escapementLevels,
+			)
 			patcher = leaf.Patcher
 		}
 		if err := treeBuilder.PushChild(model_core.NewPatchedMessage(entry, patcher)); err != nil {
@@ -539,77 +534,26 @@ func newDirectoryEntryBuilderParentNodeComputer[TMetadata model_core.ReferenceMe
 	ctx context.Context,
 	capturer model_core.CreatedObjectCapturer[TMetadata],
 ) btree.ParentNodeComputer[directoryEntry, TMetadata] {
-	return func(
-		createdObject model_core.Decodable[model_core.CreatedObject[TMetadata]],
-		childNodes []directoryEntry,
-	) (model_core.PatchedMessage[directoryEntry, TMetadata], error) {
-		var counts directoryEntryCounts
-		var escapementLevels maximumSymlinkEscapementLevels
-		for i := range childNodes {
-			childNode := &childNodes[i]
-			counts.add(childNode.info.counts)
-			escapementLevels.raiseOther(&childNode.escapementLevels)
-		}
-		if counts.nodes > math.MaxUint32 || counts.directoryContents > math.MaxUint32 {
-			return model_core.PatchedMessage[directoryEntry, TMetadata]{}, status.Error(codes.InvalidArgument, "Directory B-tree contains too many entries")
-		}
-		var firstName string
-		if len(childNodes) > 0 {
-			firstName = childNodes[0].info.key
-		}
-
-		metadataEntry, err := createdObject.Value.Capture(ctx, capturer)
-		if err != nil {
-			return model_core.PatchedMessage[directoryEntry, TMetadata]{}, err
-		}
-		capturedObject := model_core.CopyDecodable(createdObject, metadataEntry)
-		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-		return model_core.NewPatchedMessage(
-			directoryEntry{
-				Built: (&model_filesystem_pb.DirectoryEntryBuilder{}).
-					SetParent(
-						setMaximumSymlinkEscapementLevels(
-							(&model_filesystem_pb.DirectoryEntry_ParentBuilder{}).
-								SetReference(patcher.AddDecodableReference(capturedObject).Build()).
-								SetFirstName(firstName).
-								SetLeafNodesCount(uint32(counts.nodes-counts.directoryNodes)).
-								SetDirectoryNodesCount(uint32(counts.directoryNodes)).
-								SetDirectoryContentsCount(uint32(counts.directoryContents)),
-							(*model_filesystem_pb.DirectoryEntry_ParentBuilder).SetMaximumSymlinkEscapementLevels,
-							escapementLevels.toProto(),
-						).Build(),
-					).Build(),
-				info: directoryEntryInfo{
-					kind:   directoryEntryKindParent,
-					key:    firstName,
-					counts: counts,
-				},
-				escapementLevels: escapementLevels,
-			},
-			patcher,
-		), nil
-	}
+	return btree.NewSummarizingParentNodeComputer[model_filesystem_pb.DirectoryLeafView, model_filesystem_pb.DirectorySummaryView, directoryEntrySummary, TMetadata](ctx, capturer, directoryEntrySummarizer{})
 }
 
 // newDirectoryEntriesBTreeBuilder creates a B-tree builder that is
 // capable of constructing the B-trees of directories.
 func newDirectoryEntriesBTreeBuilder[TMetadata model_core.ReferenceMetadata](
+	ctx context.Context,
 	parameters *DirectoryCreationParameters,
-	parentNodeComputer btree.ParentNodeComputer[directoryEntry, TMetadata],
+	capturer model_core.CreatedObjectCapturer[TMetadata],
 ) btree.Builder[directoryEntry, TMetadata] {
-	return btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](
-			parameters.directoriesParameters,
-			/* isParent = */ func(entry directoryEntry) bool {
-				return entry.info.kind == directoryEntryKindParent
-			},
-		),
-		btree.NewObjectCreatingNodeMerger(
-			parameters.encoder,
-			parameters.referenceFormat,
-			parentNodeComputer,
-		),
-	)
+	return btree.NewSchemaBuilder(
+		btree.Context[TMetadata]{
+			Context:            ctx,
+			Capturer:           capturer,
+			Encoder:            parameters.encoder,
+			ReferenceFormat:    parameters.referenceFormat,
+			ChunkingParameters: parameters.directoriesParameters,
+		},
+		btree.Summarizer[model_filesystem_pb.DirectoryLeafView, model_filesystem_pb.DirectorySummaryView, directoryEntrySummary](directoryEntrySummarizer{}),
+	).Builder
 }
 
 // CreatedDirectory contains the message of the root directory of the
@@ -683,23 +627,15 @@ func embedDirectoryEntries[TReference object.BasicReference, TDirectory model_co
 	capturer model_core.ExistingObjectCapturer[TReference, TDirectory],
 ) (model_core.PatchedMessage[[]directoryEntry, TDirectory], error) {
 	patcher := model_core.NewReferenceMessagePatcher[TDirectory]()
-	createMetadata := model_core.NewExistingObjectMetadataCreator(contents.OutgoingReferences, capturer)
 	entries := make([]directoryEntry, 0, contents.Message.Len())
 	for entry := range contents.Message.Values() {
-		info, err := getDirectoryEntryViewInfo(entry)
+		newEntry, err := btree.NewNodeFromView(directoryEntrySummarizer{}, model_core.Nested(contents, entry), capturer)
 		if err != nil {
 			patcher.Discard()
 			return model_core.PatchedMessage[[]directoryEntry, TDirectory]{}, err
 		}
-		newEntry := directoryEntry{
-			Built: model_core.EmbedView(patcher, model_core.Nested(contents, entry), createMetadata),
-			info:  info,
-		}
-		if err := newEntry.escapementLevels.raiseEntryView(entry); err != nil {
-			patcher.Discard()
-			return model_core.PatchedMessage[[]directoryEntry, TDirectory]{}, err
-		}
-		entries = append(entries, newEntry)
+		patcher.Merge(newEntry.Patcher)
+		entries = append(entries, newEntry.Message)
 	}
 	return model_core.NewPatchedMessage(entries, patcher), nil
 }

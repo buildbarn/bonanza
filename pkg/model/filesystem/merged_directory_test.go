@@ -182,13 +182,13 @@ func (mt *mergedDirectoryTester) flattenContents(contents model_core.Message[pro
 	for node := range model_filesystem.DirectoryAllNodes(mt.ctx, mt.reader, contents, &errIter) {
 		name := node.Message.GetName()
 		switch node.Message.WhichKind() {
-		case model_filesystem_pb.DirectoryEntry_Node_File_case:
+		case model_filesystem_pb.DirectoryLeaf_Node_File_case:
 			if node.Message.GetFile().GetIsExecutable() {
 				tree[name] = "executable"
 			} else {
 				tree[name] = "file"
 			}
-		case model_filesystem_pb.DirectoryEntry_Node_Symlink_case:
+		case model_filesystem_pb.DirectoryLeaf_Node_Symlink_case:
 			tree[name] = "-> " + node.Message.GetSymlink().GetTarget()
 		}
 	}

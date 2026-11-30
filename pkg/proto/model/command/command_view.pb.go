@@ -713,7 +713,7 @@ func (OutputsView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.command.Outputs", "logs", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[filesystem.DirectoryEntryView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Outputs", "output_root", err)
 			}
 		default:
@@ -733,8 +733,8 @@ func (v OutputsView) GetLogs() protorecord.Repeated[LogView] {
 }
 
 // GetOutputRoot returns the value of field output_root.
-func (v OutputsView) GetOutputRoot() protorecord.Repeated[filesystem.DirectoryEntryView] {
-	return protorecord.NewRepeatedFromValidatedField[filesystem.DirectoryEntryView](v.Raw(), 2)
+func (v OutputsView) GetOutputRoot() protorecord.Repeated[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]] {
+	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]](v.Raw(), 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -759,7 +759,7 @@ func (v OutputsView) HasUnknownFields() bool {
 		case 1:
 			return LogView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
-			return filesystem.DirectoryEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

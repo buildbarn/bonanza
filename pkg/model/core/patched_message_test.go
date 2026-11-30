@@ -24,7 +24,7 @@ func TestEmbedViewPatching(t *testing.T) {
 		embedded := model_core.EmbedView(
 			patcher,
 			model_core.NewMessage(
-				model_filesystem_pb.DirectoryEntry_NodeView{},
+				model_filesystem_pb.DirectoryLeaf_NodeView{},
 				object.OutgoingReferencesList[object.LocalReference]{
 					object.MustNewSHA256V1LocalReference("31233528b0ccc08d56724b2f132154967a89c4fb79de65fc65e3eeb42d9f89e4", 4828, 0, 0, 0),
 					object.MustNewSHA256V1LocalReference("46d71098267fa33992257c061ba8fc48017e2bcac8f9ac3be8853c8337ec896e", 58511, 0, 0, 0),
@@ -38,7 +38,7 @@ func TestEmbedViewPatching(t *testing.T) {
 		require.Empty(t, references)
 		require.Empty(t, metadata)
 
-		protorecordtest.RequireEqual(t, &model_filesystem_pb.DirectoryEntry_NodeBuilder{}, embedded)
+		protorecordtest.RequireEqual(t, &model_filesystem_pb.DirectoryLeaf_NodeBuilder{}, embedded)
 	})
 
 	t.Run("ValidReference", func(t *testing.T) {
@@ -49,7 +49,7 @@ func TestEmbedViewPatching(t *testing.T) {
 		embedded := model_core.EmbedView(
 			patcher,
 			model_core.NewMessage(
-				model_core.MustBuildView[model_filesystem_pb.DirectoryEntry_NodeView]((&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+				model_core.MustBuildView[model_filesystem_pb.DirectoryLeaf_NodeView]((&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
 					SetName("a").
 					SetFile((&model_filesystem_pb.FilePropertiesBuilder{}).
 						SetContents((&model_filesystem_pb.FileContentsBuilder{}).
@@ -72,7 +72,7 @@ func TestEmbedViewPatching(t *testing.T) {
 		}, references)
 		require.Equal(t, []model_core.ReferenceMetadata{metadata1}, metadata)
 
-		protorecordtest.RequireEqual(t, (&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+		protorecordtest.RequireEqual(t, (&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
 			SetName("a").
 			SetFile((&model_filesystem_pb.FilePropertiesBuilder{}).
 				SetContents((&model_filesystem_pb.FileContentsBuilder{}).
@@ -93,7 +93,7 @@ func TestEmbedViewPatching(t *testing.T) {
 			model_core.EmbedView(
 				patcher,
 				model_core.NewMessage(
-					model_core.MustBuildView[model_filesystem_pb.DirectoryEntry_NodeView]((&model_filesystem_pb.DirectoryEntry_NodeBuilder{}).
+					model_core.MustBuildView[model_filesystem_pb.DirectoryLeaf_NodeView]((&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
 						SetName("hello").
 						SetFile((&model_filesystem_pb.FilePropertiesBuilder{}).
 							SetContents((&model_filesystem_pb.FileContentsBuilder{}).
