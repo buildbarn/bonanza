@@ -1,0 +1,64 @@
+diff --git BUILD.bazel BUILD.bazel
+index f221a16..a6f1044 100644
+--- BUILD.bazel
++++ BUILD.bazel
+@@ -1,7 +1,7 @@
+ load("@aspect_bazel_lib//lib:write_source_files.bzl", "write_source_file")
+ load("@com_github_bazelbuild_buildtools//buildifier:def.bzl", "buildifier")
+ load("@com_github_buildbarn_bb_storage_npm//:defs.bzl", "npm_link_all_packages")
+-load("@gazelle//:def.bzl", "gazelle")
++load("@gazelle//:def.bzl", "gazelle", "gazelle_binary")
+ 
+ # gazelle:go_grpc_compilers @rules_go//proto:go_proto,@rules_go//proto:go_grpc_v2
+ # gazelle:prefix github.com/buildbarn/bb-storage
+@@ -18,8 +18,19 @@ load("@gazelle//:def.bzl", "gazelle")
+ # gazelle:resolve proto google/rpc/status.proto @googleapis//google/rpc:status_proto
+ # gazelle:resolve proto opentelemetry/proto/common/v1/common.proto @opentelemetry-proto//:common_proto
+ # gazelle:resolve_regexp proto google/protobuf/(.*)\.proto @protobuf//:${1}_proto
++gazelle_binary(
++    name = "gazelle_binary",
++    languages = [
++        "@gazelle//language/proto",
++        "@gazelle//language/go",
++        # Bonanza's extension for .pr files.
++        "@@//tools/gazelle/pr",
++    ],
++)
++
+ gazelle(
+     name = "gazelle",
++    gazelle = ":gazelle_binary",
+     visibility = ["//tools:__pkg__"],
+ )
+ 
+diff --git tools/reformat.sh tools/reformat.sh
+index a8ec6a2..ef22b43 100755
+--- tools/reformat.sh
++++ tools/reformat.sh
+@@ -35,7 +35,7 @@ go_module_name=$($go list -m)
+ 
+ # Go dependencies
+ find bazel-bin/ -path "*${go_module_name}*" -name '*.pb.go' -delete || true
+-bazel build --output_groups=go_generated_srcs --remote_download_regex='.*\.pb\.go$' $(bazel query --output=label 'kind("go_proto_library", //...)') || true
++bazel build --output_groups=go_generated_srcs --remote_download_regex='.*\.pb\.go$' $(bazel query --output=label 'kind("go_pr(oto)?_library", //...)') || true
+ find bazel-bin/ -path "*${go_module_name}*" -name '*.pb.go' | while read f; do
+   cat "$f" > $(echo "$f" | sed -e "s|.*/${go_module_name}/||")
+ done
+@@ -45,7 +45,7 @@ $go mod tidy || true
+ 
+ # Gazelle
+ find . -name '*.pb.go' -delete
+-for f in $(find . -name '*.proto' | sed -e 's/[^/]*$/BUILD.bazel/'); do
++for f in $(find . -name '*.proto' -o -name '*.pr' | sed -e 's/[^/]*$/BUILD.bazel/' | sort -u); do
+   grep '# gazelle:' "$f" > "$f.tmp" || true
+   mv "$f.tmp" "$f"
+ done
+@@ -63,7 +63,7 @@ find . \( -name '*.proto' -o -name '*.cc' -o -name '*.h' \) -exec "$clang_format
+ 
+ # Generated .pb.go files
+ find bazel-bin/ -path "*${go_module_name}*" -name '*.pb.go' -delete || true
+-bazel build --output_groups=go_generated_srcs --remote_download_regex='.*\.pb\.go$' $(bazel query --output=label 'kind("go_proto_library", //...)')
++bazel build --output_groups=go_generated_srcs --remote_download_regex='.*\.pb\.go$' $(bazel query --output=label 'kind("go_pr(oto)?_library", //...)')
+ find bazel-bin/ -path "*${go_module_name}*" -name '*.pb.go' | while read f; do
+   cat $f > $(echo $f | sed -e "s|.*/${go_module_name}/||")
+ done

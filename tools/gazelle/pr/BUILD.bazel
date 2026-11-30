@@ -1,0 +1,21 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+# gazelle:resolve_regexp go github.com/bazelbuild/bazel-gazelle/(.*) @gazelle//$1
+
+go_library(
+    name = "pr",
+    srcs = ["language.go"],
+    importpath = "bonanza.build/tools/gazelle/pr",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/encoding/protorecord/pr",
+        "@gazelle//config",
+        "@gazelle//label",
+        "@gazelle//language",
+        "@gazelle//language/go",
+        "@gazelle//language/proto",
+        "@gazelle//repo",
+        "@gazelle//resolve",
+        "@gazelle//rule",
+    ],
+)
