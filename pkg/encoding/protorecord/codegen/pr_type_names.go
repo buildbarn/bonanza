@@ -81,14 +81,17 @@ func (t *textTokenizer) peek() (textToken, error) {
 // resolves type names returns these literals.
 type typeNameRewriter struct {
 	tokenizer textTokenizer
-	resolve   func(name string) (string, error)
+	resolve   func(expression string, offset int) (string, error)
 	output    strings.Builder
 	copied    int
 }
 
 // rewriteTypeNames rewrites a message literal in text format, whose
 // contents are of a given message type.
-func rewriteTypeNames(text string, descriptor protoreflect.MessageDescriptor, resolve func(name string) (string, error)) (string, error) {
+//
+// The function that resolves type expressions is called with the
+// expression and its offset in the text.
+func rewriteTypeNames(text string, descriptor protoreflect.MessageDescriptor, resolve func(expression string, offset int) (string, error)) (string, error) {
 	r := typeNameRewriter{
 		tokenizer: textTokenizer{text: text},
 		resolve:   resolve,
@@ -207,13 +210,47 @@ func (r *typeNameRewriter) rewriteValue(field protoreflect.FieldDescriptor) erro
 		return fmt.Errorf("unexpected end of message literal")
 	}
 	if message != nil && message.FullName() == typeMessageName && token.text[0] != '"' && token.text[0] != '\'' {
-		// Type name assigned to a field of type
-		// bonanza.encoding.protorecord.messagetype.Type.
-		literal, err := r.resolve(token.text)
+		// Type expression assigned to a field of type
+		// bonanza.encoding.protorecord.messagetype.Type. In
+		// addition to a name, it may contain type arguments
+		// enclosed in angle brackets, followed by the names of
+		// nested messages.
+		expression := token
+		if next, err := r.tokenizer.peek(); err != nil {
+			return err
+		} else if next.text == "<" {
+			for depth := 0; ; {
+				token, err := r.tokenizer.next()
+				if err != nil {
+					return err
+				}
+				switch token.text {
+				case "<":
+					depth++
+				case ">":
+					depth--
+				case "":
+					return fmt.Errorf("unterminated type arguments of %s", expression.text)
+				}
+				expression.end = token.end
+				if depth == 0 {
+					break
+				}
+			}
+			if next, err := r.tokenizer.peek(); err != nil {
+				return err
+			} else if strings.HasPrefix(next.text, ".") {
+				if _, err := r.tokenizer.next(); err != nil {
+					return err
+				}
+				expression.end = next.end
+			}
+		}
+		literal, err := r.resolve(r.tokenizer.text[expression.start:expression.end], expression.start)
 		if err != nil {
 			return err
 		}
-		r.replace(token, literal)
+		r.replace(expression, literal)
 	}
 	return nil
 }

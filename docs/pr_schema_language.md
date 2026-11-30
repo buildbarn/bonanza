@@ -253,11 +253,13 @@ remain `.proto` files.
 
 Values of options are written as text format literals, as in `.proto`.
 Fields of literals are separated by whitespace or commas. Fields of
-type `bonanza.encoding.protorecord.messagetype.Type` may be assigned a type name
-instead of a message literal (e.g., `{ proto_list: List.Element }`).
-The name is resolved in the same way as the types of fields, and is
-converted to a `Type` message holding the package and the names of
-the messages making up the name of the type. Built-in
+type `bonanza.encoding.protorecord.messagetype.Type` may be assigned a type
+expression instead of a message literal (e.g., `{ proto_list:
+List.Element }` or `{ proto: btree.Node<Value, ValueListSummary> }`).
+The expression is resolved in the same way as the types of fields, and
+is converted to a `Type` message holding the package, the names of the
+messages making up the name of the type, and the types of any type
+arguments. Built-in
 options of `.proto` (e.g., `deprecated`, `debug_redact`) are not
 supported, as storage schemas don't use them.
 
@@ -301,9 +303,10 @@ written as type expressions, as opposed to text format literals.
 
 The following parts are not supported yet:
 
-- Type expressions referring to templates, aliases or type parameters
-  in option values. This means that `object_format` can't be used in
-  templates, and can't refer to instances of templates.
+- Type expressions depending on type parameters in option values. This
+  means that `object_format` can't refer to the template in which it
+  is used. Aliases and instances of templates can be used in option
+  values.
 - Descriptors of templates. Templates and messages nested in them are
   left out of the descriptors that are generated for reflection, and so
   are fields whose types depend on templates. Reflection treats these

@@ -1,7 +1,6 @@
 package codegen
 
 import (
-	"fmt"
 	"path"
 	"slices"
 	"strconv"
@@ -796,9 +795,9 @@ func (c *prFileConverter) resolveExtension(scope string, option *pr.Option, exte
 // parseOptionValue parses the value of a custom option, whose type
 // must be a message. Fields of type
 // bonanza.encoding.protorecord.messagetype.Type
-// may be assigned type names, which are resolved relative to the
-// provided scope.
-func (c *prFileConverter) parseOptionValue(scope string, option *pr.Option, extensionType protoreflect.ExtensionType) (protoreflect.Message, error) {
+// may be assigned type expressions, which are resolved in the same way
+// as the types of fields declared in the provided context.
+func (c *prFileConverter) parseOptionValue(context typeContext, option *pr.Option, extensionType protoreflect.ExtensionType) (protoreflect.Message, error) {
 	descriptor := extensionType.TypeDescriptor()
 	if descriptor.Kind() != protoreflect.MessageKind || descriptor.IsList() {
 		return nil, option.Position.Errorf("option %s is not a singular message, which is not supported", descriptor.FullName())
@@ -806,20 +805,28 @@ func (c *prFileConverter) parseOptionValue(scope string, option *pr.Option, exte
 	if option.Value.Kind != pr.ValueKindMessage {
 		return nil, option.Value.Position.Errorf("value of option %s must be a message literal", descriptor.FullName())
 	}
-	text, err := rewriteTypeNames(option.Value.Text, descriptor.Message(), func(name string) (string, error) {
-		result, ok := c.lookupType(scope, name)
-		switch {
-		case !ok:
-			return "", fmt.Errorf("unknown message %s", name)
-		case result.alias != nil:
-			return "", fmt.Errorf("%s is an alias, which is not supported in option values yet", name)
-		case result.message == nil:
-			return "", fmt.Errorf("%s is not a message", name)
-		case result.message.Template() != nil:
-			return "", fmt.Errorf("message %s is a template or is nested in one, which is not supported in option values yet", result.message.FullName)
+	// Errors that occur while resolving type expressions are
+	// reported at the position of the type expression.
+	var resolveErr error
+	text, err := rewriteTypeNames(option.Value.Text, descriptor.Message(), func(expression string, offset int) (string, error) {
+		reference, err := pr.ParseTypeReference(textPosition(option.Value, offset), expression)
+		if err == nil {
+			var resolved *schema.TypeExpression
+			resolved, err = c.resolveMessageType(context, reference)
+			if err == nil {
+				if containsTypeParameters(resolved) {
+					err = reference.Position.Errorf("type %s depends on type parameters, which is not supported in option values yet", reference.String())
+				} else {
+					return typeLiteral(resolved), nil
+				}
+			}
 		}
-		return typeLiteral(result.message), nil
+		resolveErr = err
+		return "", err
 	})
+	if resolveErr != nil {
+		return nil, resolveErr
+	}
 	if err != nil {
 		return nil, option.Value.Position.Errorf("invalid value of option %s: %s", descriptor.FullName(), err)
 	}
@@ -830,20 +837,58 @@ func (c *prFileConverter) parseOptionValue(scope string, option *pr.Option, exte
 	return value, nil
 }
 
+// textPosition returns the position of a character contained in the
+// text of a message literal assigned to an option, given its offset.
+func textPosition(value pr.Value, offset int) pr.Position {
+	// The text starts after the opening brace.
+	position := value.Position
+	position.Column++
+	for _, c := range value.Text[:offset] {
+		if c == '\n' {
+			position.Line++
+			position.Column = 1
+		} else {
+			position.Column++
+		}
+	}
+	return position
+}
+
+// containsTypeParameters returns whether a type expression refers to
+// type parameters, either directly or through its type arguments.
+func containsTypeParameters(expression *schema.TypeExpression) bool {
+	if expression.Parameter != nil {
+		return true
+	}
+	for _, argument := range expression.Arguments {
+		if containsTypeParameters(argument) {
+			return true
+		}
+	}
+	return false
+}
+
 // typeLiteral returns a message literal in text format of type
-// bonanza.encoding.protorecord.messagetype.Type, describing a message
-// that is not a template or nested in one.
-func typeLiteral(message *schema.Message) string {
+// bonanza.encoding.protorecord.messagetype.Type, describing the type to
+// which a type expression that doesn't depend on type parameters
+// refers.
+func typeLiteral(expression *schema.TypeExpression) string {
 	var chain []*schema.Message
-	for m := message; m != nil; m = m.Parent {
+	for m := expression.Message; m != nil; m = m.Parent {
 		chain = append([]*schema.Message{m}, chain...)
 	}
 	var b strings.Builder
 	b.WriteString("{ package: ")
-	b.WriteString(strconv.Quote(message.File.Package))
+	b.WriteString(strconv.Quote(expression.Message.File.Package))
 	for _, m := range chain {
 		b.WriteString(" messages { name: ")
 		b.WriteString(strconv.Quote(m.FullName[strings.LastIndexByte(m.FullName, '.')+1:]))
+		if len(m.TypeParameters) > 0 {
+			for _, argument := range expression.Arguments {
+				b.WriteString(" arguments ")
+				b.WriteString(typeLiteral(argument))
+			}
+		}
 		b.WriteString(" }")
 	}
 	b.WriteString(" }")
@@ -863,7 +908,7 @@ func (c *prFileConverter) applyMessageOptions(message *schema.Message, options [
 		if err != nil {
 			return err
 		}
-		value, err := c.parseOptionValue(message.FullName, option, extensionType)
+		value, err := c.parseOptionValue(messageTypeContext(message), option, extensionType)
 		if err != nil {
 			return err
 		}
@@ -908,7 +953,7 @@ func (c *prFileConverter) applyFieldOptions(field *schema.Field, options []*pr.O
 		if err != nil {
 			return err
 		}
-		value, err := c.parseOptionValue(field.Parent.FullName, option, extensionType)
+		value, err := c.parseOptionValue(messageTypeContext(field.Parent), option, extensionType)
 		if err != nil {
 			return err
 		}

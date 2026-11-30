@@ -57,6 +57,13 @@ func newOptionTypes(t *testing.T) *protoregistry.Types {
 						Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
 						Type:     descriptorpb.FieldDescriptorProto_TYPE_STRING.Enum(),
 						JsonName: proto.String("name"),
+					}, {
+						Name:     proto.String("arguments"),
+						Number:   proto.Int32(2),
+						Label:    descriptorpb.FieldDescriptorProto_LABEL_REPEATED.Enum(),
+						Type:     descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(),
+						TypeName: proto.String(".bonanza.encoding.protorecord.messagetype.Type"),
+						JsonName: proto.String("arguments"),
 					}},
 				}},
 			}},
@@ -151,6 +158,30 @@ func convert(t *testing.T, frontend *codegen.PrFrontend, filePath, source string
 	return frontend.ConvertFile(syntax, filePath, protogen.GoImportPath("example.com/"+syntax.Package), imports)
 }
 
+// typeString returns the canonical string form of a value of type
+// bonanza.encoding.protorecord.messagetype.Type that is stored in a
+// dynamic message.
+func typeString(v protoreflect.Value) string {
+	m := v.Message()
+	name := m.Get(m.Descriptor().Fields().ByName("package")).String()
+	messages := m.Get(m.Descriptor().Fields().ByName("messages")).List()
+	for i := range messages.Len() {
+		message := messages.Get(i).Message()
+		name += "." + message.Get(message.Descriptor().Fields().ByName("name")).String()
+		if arguments := message.Get(message.Descriptor().Fields().ByName("arguments")).List(); arguments.Len() > 0 {
+			name += "<"
+			for j := range arguments.Len() {
+				if j > 0 {
+					name += ","
+				}
+				name += typeString(arguments.Get(j))
+			}
+			name += ">"
+		}
+	}
+	return name
+}
+
 func TestPrFrontend(t *testing.T) {
 	frontend := codegen.NewPrFrontend(newOptionTypes(t))
 
@@ -215,16 +246,7 @@ message Link {
 		description := outer.Options[0].Value
 		descriptionFields := description.Descriptor().Fields()
 		require.Equal(t, "outer", description.Get(descriptionFields.ByName("template")).String())
-		formatName := func(v protoreflect.Value) string {
-			m := v.Message()
-			name := m.Get(m.Descriptor().Fields().ByName("package")).String()
-			messages := m.Get(m.Descriptor().Fields().ByName("messages")).List()
-			for i := range messages.Len() {
-				message := messages.Get(i).Message()
-				name += "." + message.Get(message.Descriptor().Fields().ByName("name")).String()
-			}
-			return name
-		}
+		formatName := typeString
 		require.Equal(t, "example.v1.Outer.Inner", formatName(description.Get(descriptionFields.ByName("format"))))
 		formats := description.Get(descriptionFields.ByName("formats")).List()
 		require.Equal(t, 2, formats.Len())
@@ -301,6 +323,11 @@ alias StringTree = Tree<Leaf>;
 message Leaf {}
 
 message Container {
+  option (options.message_description) = {
+    format: StringTree.Parent
+    formats: [Pair<Leaf, Tree<Leaf>>, .example.v1.Tree<.example.v1.Leaf>, Leaf]
+  };
+
   StringTree tree = 1;
   StringTree.Parent parent = 2;
   Pair<Leaf, Tree<Leaf>> pair = 3;
@@ -341,6 +368,18 @@ message Container {
 		require.Equal(t, leafArguments, container.Fields[1].TypeArguments)
 		require.Equal(t, "example.v1.Pair<example.v1.Leaf,example.v1.Tree<example.v1.Leaf>>", codegen.TypeExpressionString(container.Fields[2].Type()))
 		require.Equal(t, "example.v1.Tree<example.v1.Leaf>.Parent", codegen.TypeExpressionString(container.Fields[1].Type()))
+
+		// Type expressions in option values may refer to
+		// aliases and instances of templates.
+		require.Len(t, container.Options, 1)
+		description := container.Options[0].Value
+		descriptionFields := description.Descriptor().Fields()
+		require.Equal(t, "example.v1.Tree<example.v1.Leaf>.Parent", typeString(description.Get(descriptionFields.ByName("format"))))
+		formats := description.Get(descriptionFields.ByName("formats")).List()
+		require.Equal(t, 3, formats.Len())
+		require.Equal(t, "example.v1.Pair<example.v1.Leaf,example.v1.Tree<example.v1.Leaf>>", typeString(formats.Get(0)))
+		require.Equal(t, "example.v1.Tree<example.v1.Leaf>", typeString(formats.Get(1)))
+		require.Equal(t, "example.v1.Leaf", typeString(formats.Get(2)))
 	})
 
 	t.Run("Errors", func(t *testing.T) {
@@ -386,7 +425,7 @@ message Container {
 			},
 			"UnknownTypeNameInOption": {
 				"package example.v1;\nmessage Foo { option (options.message_description) = { format: Bar }; }",
-				"example/v1/v1.pr:2:54: invalid value of option example.options.message_description: unknown message Bar",
+				"example/v1/v1.pr:2:64: unknown type Bar",
 			},
 			"NonZeroFirstEnumValue": {
 				"package example.v1;\nenum Foo { A = 1; }",
@@ -442,7 +481,15 @@ message Container {
 			},
 			"TemplateInOption": {
 				"package example.v1;\nmessage Pair<T> { T a = 1; }\nmessage Foo { option (options.message_description) = { format: Pair }; }",
-				"example/v1/v1.pr:3:54: invalid value of option example.options.message_description: message example.v1.Pair is a template or is nested in one, which is not supported in option values yet",
+				"example/v1/v1.pr:3:64: template example.v1.Pair requires type arguments",
+			},
+			"TypeParameterInOption": {
+				"package example.v1;\nmessage Pair<T> { T a = 1; option (options.message_description) = { format: Pair<T> }; }",
+				"example/v1/v1.pr:2:77: type Pair<T> depends on type parameters, which is not supported in option values yet",
+			},
+			"WrongTypeArgumentCountInOption": {
+				"package example.v1;\nmessage Pair<T> { T a = 1; }\nmessage Foo { option (options.message_description) = {\n  format: Pair<Foo, Foo>\n}; }",
+				"example/v1/v1.pr:4:11: template example.v1.Pair has 1 type parameters, while 2 type arguments are provided",
 			},
 			"FloatMapKey": {
 				"package example.v1;\nmessage Foo { map<double, string> a = 1; }",

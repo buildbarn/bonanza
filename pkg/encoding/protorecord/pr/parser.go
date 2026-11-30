@@ -231,6 +231,32 @@ func Parse(filename string, src []byte) (*File, error) {
 	return p.parseFile()
 }
 
+// ParseTypeReference parses a type reference that is provided as a
+// string (e.g., "btree.Node<Value, Summary>.Parent"), such as one
+// contained in an option value. Positions in the resulting type
+// reference are relative to the position at which the string starts.
+func ParseTypeReference(position Position, text string) (TypeReference, error) {
+	p := parser{
+		lexer: lexer{
+			filename: position.Filename,
+			src:      text,
+			line:     position.Line,
+			column:   position.Column,
+		},
+	}
+	if err := p.advance(); err != nil {
+		return TypeReference{}, err
+	}
+	reference, err := p.parseTypeReference()
+	if err != nil {
+		return TypeReference{}, err
+	}
+	if p.current.kind != tokenEOF {
+		return TypeReference{}, p.current.position.Errorf("expected end of type, got %s", p.describe())
+	}
+	return reference, nil
+}
+
 func (p *parser) advance() error {
 	t, err := p.lexer.next()
 	if err != nil {
