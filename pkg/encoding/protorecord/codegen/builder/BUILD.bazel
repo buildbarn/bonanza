@@ -1,0 +1,17 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "builder",
+    srcs = [
+        "builder.go",
+        "record.go",
+    ],
+    importpath = "bonanza.build/pkg/encoding/protorecord/codegen/builder",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/encoding/protorecord/codegen",
+        "//pkg/encoding/protorecord/schema",
+        "@org_golang_google_protobuf//compiler/protogen",
+        "@org_golang_google_protobuf//reflect/protoreflect",
+    ],
+)

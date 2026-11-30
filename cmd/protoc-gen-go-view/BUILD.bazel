@@ -78,19 +78,12 @@ go_proto_compiler(
 
 go_library(
     name = "protoc-gen-go-view_lib",
-    srcs = [
-        "descriptor.go",
-        "main.go",
-        "record.go",
-    ],
+    srcs = ["main.go"],
     importpath = "bonanza.build/cmd/protoc-gen-go-view",
     visibility = ["//visibility:private"],
     deps = [
-        "//pkg/encoding/protorecord",
         "//pkg/encoding/protorecord/codegen",
-        "//pkg/encoding/protorecord/schema",
-        "@org_golang_google_protobuf//compiler/protogen",
-        "@org_golang_google_protobuf//reflect/protoreflect",
+        "//pkg/encoding/protorecord/codegen/view",
     ],
 )
 
