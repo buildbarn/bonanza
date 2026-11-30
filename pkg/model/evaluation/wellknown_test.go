@@ -6,6 +6,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
+	model_format "bonanza.build/pkg/model/format"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 
 	"google.golang.org/protobuf/proto"
@@ -71,14 +72,14 @@ func unmarshalTestMessage(b []byte, m proto.Message) error {
 
 // newTestKey creates an evaluation key from a regular message.
 func newTestKey(m proto.Message) protorecord.Built[model_core_pb.TopLevelAnyView] {
-	return model_core.NewTopLevelAny(string(m.ProtoReflect().Descriptor().FullName()), toTestBuilder(m))
+	return model_core.NewTopLevelAny(model_format.NewType(string(m.ProtoReflect().Descriptor().FullName())), toTestBuilder(m))
 }
 
 // marshalTestTopLevelAny wraps a regular message used by the tests in a
 // model_core_pb.TopLevelAny.
 func marshalTestTopLevelAny[TMessage proto.Message, TReference any](m model_core.TopLevelMessage[TMessage, TReference]) (model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference], error) {
 	return model_core.NewTopLevelMessage(
-		model_core.PackAny(string(m.Message.ProtoReflect().Descriptor().FullName()), toTestBuilder(m.Message)),
+		model_core.PackAny(model_format.NewType(string(m.Message.ProtoReflect().Descriptor().FullName())), toTestBuilder(m.Message)),
 		m.OutgoingReferences,
 	), nil
 }

@@ -5,6 +5,7 @@ package wellknown
 
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	status "google.golang.org/genproto/googleapis/rpc/status"
 )
 
@@ -20,11 +21,11 @@ func (StatusView) FromValidatedMessage(m protorecord.Message) StatusView {
 	return StatusView{Message: m}
 }
 
-// MessageName returns the full name of message google.rpc.Status.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (StatusView) MessageName() string {
-	return "google.rpc.Status"
+// Type returns the type of message google.rpc.Status. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (StatusView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("google.rpc.Status").Build()
 }
 
 // Parse validates the marshaled form of message google.rpc.Status,

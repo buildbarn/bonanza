@@ -9,6 +9,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/reflection"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
+	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
@@ -207,9 +208,9 @@ func (*StarlarkRenderer) renderMaybeInlineFileContents(contents model_core.Messa
 		description = fmt.Sprintf("%s of %d bytes", description, file.GetTotalSizeBytes())
 		switch file.WhichLevel() {
 		case model_filesystem_pb.FileContents_ChunkReference_case:
-			return starlarkViewReferenceLink(model_core.Nested(contents, file.GetChunkReference()), (model_filesystem_pb.FileContentsView{}).MessageName(), "chunkReference", description)
+			return starlarkViewReferenceLink(model_core.Nested(contents, file.GetChunkReference()), model_format.TypeName((model_filesystem_pb.FileContentsView{}).Type()), "chunkReference", description)
 		case model_filesystem_pb.FileContents_List_case:
-			return starlarkViewReferenceLink(model_core.Nested(contents, file.GetList().GetReference()), (model_filesystem_pb.FileContents_ListView{}).MessageName(), "reference", description)
+			return starlarkViewReferenceLink(model_core.Nested(contents, file.GetList().GetReference()), model_format.TypeName((model_filesystem_pb.FileContents_ListView{}).Type()), "reference", description)
 		default:
 			return starlarkOpaque(description)
 		}
@@ -228,7 +229,7 @@ func (sr *StarlarkRenderer) renderDictEntry(entry model_core.Message[model_starl
 		leaf := entry.Message.GetLeaf()
 		return Concat(sr.ValueView(model_core.Nested(entry, leaf.GetKey())), Text(": "), sr.ValueView(model_core.Nested(entry, leaf.GetValue())))
 	case model_starlark_pb.Dict_Entry_Parent_case:
-		return starlarkViewReferenceLink(model_core.Nested(entry, entry.Message.GetParent().GetReference()), (model_starlark_pb.Dict_Entry_ParentView{}).MessageName(), "reference", "more entries")
+		return starlarkViewReferenceLink(model_core.Nested(entry, entry.Message.GetParent().GetReference()), model_format.TypeName((model_starlark_pb.Dict_Entry_ParentView{}).Type()), "reference", "more entries")
 	default:
 		return starlarkErrorf("Unknown dict entry level")
 	}
@@ -248,7 +249,7 @@ func (sr *StarlarkRenderer) renderListElement(entry model_core.Message[model_sta
 		if parent.GetCount() == 1 {
 			description = "1 more element"
 		}
-		return starlarkViewReferenceLink(model_core.Nested(entry, parent.GetReference()), (model_starlark_pb.List_Element_ParentView{}).MessageName(), "reference", description)
+		return starlarkViewReferenceLink(model_core.Nested(entry, parent.GetReference()), model_format.TypeName((model_starlark_pb.List_Element_ParentView{}).Type()), "reference", description)
 	default:
 		return starlarkErrorf("Unknown list element level")
 	}
@@ -439,7 +440,7 @@ func (*StarlarkRenderer) renderFile(file model_core.Message[model_starlark_pb.Fi
 		description = Concat(
 			description,
 			Styled(RoleDim, " in configuration "),
-			fieldReferenceLink(model_core.Nested(file, variant.GetConfigurationReference()), (model_starlark_pb.TargetVariantView{}).MessageName(), "configurationReference", Text("...")),
+			fieldReferenceLink(model_core.Nested(file, variant.GetConfigurationReference()), model_format.TypeName((model_starlark_pb.TargetVariantView{}).Type()), "configurationReference", Text("...")),
 		)
 	}
 	return Concat(description, Styled(RoleDim, ">"))
@@ -466,7 +467,7 @@ func (sr *StarlarkRenderer) renderTestSuiteTestViews(tests model_core.Message[pr
 			case model_starlark_pb.TestSuite_Test_Leaf_case:
 				return starlarkString(test.Message.GetLeaf())
 			case model_starlark_pb.TestSuite_Test_Parent_case:
-				return starlarkViewReferenceLink(model_core.Nested(test, test.Message.GetParent().GetReference()), (model_starlark_pb.TestSuite_Test_ParentView{}).MessageName(), "reference", "more tests")
+				return starlarkViewReferenceLink(model_core.Nested(test, test.Message.GetParent().GetReference()), model_format.TypeName((model_starlark_pb.TestSuite_Test_ParentView{}).Type()), "reference", "more tests")
 			default:
 				return starlarkErrorf("Unknown test level")
 			}
@@ -571,7 +572,7 @@ func (sr *StarlarkRenderer) renderStructFieldViews(callee Doc, fields model_core
 			}
 			arguments = append(
 				arguments,
-				starlarkViewReferenceLink(model_core.Nested(fields, parent.GetReference()), (model_starlark_pb.List_Element_ParentView{}).MessageName(), "reference", description),
+				starlarkViewReferenceLink(model_core.Nested(fields, parent.GetReference()), model_format.TypeName((model_starlark_pb.List_Element_ParentView{}).Type()), "reference", description),
 			)
 			keys = keys[count:]
 		default:
@@ -1027,31 +1028,31 @@ func (*StarlarkRenderer) renderUserDefinedTransition(transition model_starlark_p
 func renderStarlark(m model_core.Message[reflection.DynamicMessage, object.LocalReference]) Doc {
 	var sr StarlarkRenderer
 	switch m.Message.Descriptor().FullName() {
-	case (model_starlark_pb.AttrView{}).MessageName():
+	case model_format.TypeName((model_starlark_pb.AttrView{}).Type()):
 		return renderAsView(m, protorecord.Parse[model_starlark_pb.AttrView], sr.renderAttr)
-	case (model_starlark_pb.Dict_EntryView{}).MessageName():
+	case model_format.TypeName((model_starlark_pb.Dict_EntryView{}).Type()):
 		return renderAsView(m, protorecord.Parse[model_starlark_pb.Dict_EntryView], sr.renderDictEntry)
-	case (model_starlark_pb.FileView{}).MessageName():
+	case model_format.TypeName((model_starlark_pb.FileView{}).Type()):
 		return renderAsView(m, protorecord.Parse[model_starlark_pb.FileView], sr.renderFile)
-	case (model_starlark_pb.List_ElementView{}).MessageName():
+	case model_format.TypeName((model_starlark_pb.List_ElementView{}).Type()):
 		return renderAsView(m, protorecord.Parse[model_starlark_pb.List_ElementView], sr.renderListElement)
-	case (model_starlark_pb.Select_GroupView{}).MessageName():
+	case model_format.TypeName((model_starlark_pb.Select_GroupView{}).Type()):
 		return renderAsView(m, protorecord.Parse[model_starlark_pb.Select_GroupView], sr.renderSelectGroup)
-	case (model_starlark_pb.StructView{}).MessageName():
+	case model_format.TypeName((model_starlark_pb.StructView{}).Type()):
 		return renderAsView(m, protorecord.Parse[model_starlark_pb.StructView], sr.renderStruct)
-	case (model_starlark_pb.Struct_FieldsView{}).MessageName():
+	case model_format.TypeName((model_starlark_pb.Struct_FieldsView{}).Type()):
 		return renderAsView(m, protorecord.Parse[model_starlark_pb.Struct_FieldsView], func(view model_core.Message[model_starlark_pb.Struct_FieldsView, object.LocalReference]) Doc {
 			return sr.renderStructFieldViews(starlarkCallee("struct", ""), view)
 		})
-	case (model_starlark_pb.ToolchainTypeView{}).MessageName():
+	case model_format.TypeName((model_starlark_pb.ToolchainTypeView{}).Type()):
 		return renderAsView(m, protorecord.Parse[model_starlark_pb.ToolchainTypeView], func(view model_core.Message[model_starlark_pb.ToolchainTypeView, object.LocalReference]) Doc {
 			return renderToolchainType(view.Message)
 		})
-	case (model_starlark_pb.TransitionView{}).MessageName():
+	case model_format.TypeName((model_starlark_pb.TransitionView{}).Type()):
 		return renderAsView(m, protorecord.Parse[model_starlark_pb.TransitionView], func(view model_core.Message[model_starlark_pb.TransitionView, object.LocalReference]) Doc {
 			return sr.renderTransition(view.Message)
 		})
-	case (model_starlark_pb.ValueView{}).MessageName():
+	case model_format.TypeName((model_starlark_pb.ValueView{}).Type()):
 		return renderAsView(m, protorecord.Parse[model_starlark_pb.ValueView], sr.ValueView)
 	default:
 		return nil

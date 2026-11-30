@@ -76,7 +76,7 @@ func DoQuery(args *arguments.QueryCommand, workspacePath path.Parser) {
 			}
 		}
 		return model_core.PackAny(
-			(model_analysis_pb.QueryResult_KeyView{}).MessageName(),
+			(model_analysis_pb.QueryResult_KeyView{}).Type(),
 			(&model_analysis_pb.QueryResult_KeyBuilder{}).
 				SetQuery(label.QueryToString(query)).
 				SetIncludeImplicitDeps(args.QueryFlags.ImplicitDeps).

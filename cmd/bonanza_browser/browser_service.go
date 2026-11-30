@@ -1074,7 +1074,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			// Values are stored without type information.
 			// Attempt to derive the type from the key. If
 			// that fails, display the raw message.
-			renderedValue := jsonRenderer.renderView(model_core.Nested(evaluation, reflection.NamedView(v)))
+			renderedValue := jsonRenderer.renderView(model_core.Nested(evaluation, typedView(v)))
 			if valueMessageDescriptor, err := model_evaluation.GetValueMessageDescriptor(s.registry, keyAny.Message.GetFormat().GetProto().GetName()); err == nil {
 				if value, err := model_core.UnmarshalOpaque(model_core.Nested(evaluation, v), model_format.NewDynamic(valueMessageDescriptor)); err == nil {
 					renderedValue = jsonRenderer.renderTopLevelMessage(value)
@@ -1130,7 +1130,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 				}
 				cardNodes = append(
 					cardNodes,
-					jsonRenderer.renderView(model_core.Nested(dependency, reflection.NamedView(dependencyLeaf)))...,
+					jsonRenderer.renderView(model_core.Nested(dependency, typedView(dependencyLeaf)))...,
 				)
 				nodes = append(nodes, h.Div(cardNodes...))
 			}

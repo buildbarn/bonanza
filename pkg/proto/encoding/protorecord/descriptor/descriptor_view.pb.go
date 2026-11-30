@@ -103,13 +103,6 @@ func (FileRecordView) FromValidatedMessage(m protorecord.Message) FileRecordView
 	return FileRecordView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.encoding.protorecord.descriptor.FileRecord.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (FileRecordView) MessageName() string {
-	return "bonanza.encoding.protorecord.descriptor.FileRecord"
-}
-
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.descriptor.FileRecord,
 // and sets the view to refer to it. The view refers to the data
 // provided, which must therefore not be modified while the view is in
@@ -183,13 +176,6 @@ type MessageRecordView struct {
 // views of a given type.
 func (MessageRecordView) FromValidatedMessage(m protorecord.Message) MessageRecordView {
 	return MessageRecordView{Message: m}
-}
-
-// MessageName returns the full name of message bonanza.encoding.protorecord.descriptor.MessageRecord.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (MessageRecordView) MessageName() string {
-	return "bonanza.encoding.protorecord.descriptor.MessageRecord"
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.descriptor.MessageRecord,
@@ -334,13 +320,6 @@ type FieldRecordView struct {
 // views of a given type.
 func (FieldRecordView) FromValidatedMessage(m protorecord.Message) FieldRecordView {
 	return FieldRecordView{Message: m}
-}
-
-// MessageName returns the full name of message bonanza.encoding.protorecord.descriptor.FieldRecord.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (FieldRecordView) MessageName() string {
-	return "bonanza.encoding.protorecord.descriptor.FieldRecord"
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.descriptor.FieldRecord,
@@ -512,13 +491,6 @@ func (EnumRecordView) FromValidatedMessage(m protorecord.Message) EnumRecordView
 	return EnumRecordView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.encoding.protorecord.descriptor.EnumRecord.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (EnumRecordView) MessageName() string {
-	return "bonanza.encoding.protorecord.descriptor.EnumRecord"
-}
-
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.descriptor.EnumRecord,
 // and sets the view to refer to it. The view refers to the data
 // provided, which must therefore not be modified while the view is in
@@ -583,13 +555,6 @@ type EnumValueRecordView struct {
 // views of a given type.
 func (EnumValueRecordView) FromValidatedMessage(m protorecord.Message) EnumValueRecordView {
 	return EnumValueRecordView{Message: m}
-}
-
-// MessageName returns the full name of message bonanza.encoding.protorecord.descriptor.EnumValueRecord.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (EnumValueRecordView) MessageName() string {
-	return "bonanza.encoding.protorecord.descriptor.EnumValueRecord"
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.descriptor.EnumValueRecord,
@@ -682,13 +647,6 @@ type OptionRecordView struct {
 // views of a given type.
 func (OptionRecordView) FromValidatedMessage(m protorecord.Message) OptionRecordView {
 	return OptionRecordView{Message: m}
-}
-
-// MessageName returns the full name of message bonanza.encoding.protorecord.descriptor.OptionRecord.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (OptionRecordView) MessageName() string {
-	return "bonanza.encoding.protorecord.descriptor.OptionRecord"
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.descriptor.OptionRecord,

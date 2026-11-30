@@ -5,6 +5,7 @@ package wellknown
 
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	anypb "google.golang.org/protobuf/types/known/anypb"
 )
 
@@ -20,11 +21,11 @@ func (AnyView) FromValidatedMessage(m protorecord.Message) AnyView {
 	return AnyView{Message: m}
 }
 
-// MessageName returns the full name of message google.protobuf.Any.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (AnyView) MessageName() string {
-	return "google.protobuf.Any"
+// Type returns the type of message google.protobuf.Any. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (AnyView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("google.protobuf.Any").Build()
 }
 
 // Parse validates the marshaled form of message google.protobuf.Any,

@@ -3,6 +3,7 @@ package format
 import (
 	"encoding"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_format_pb "bonanza.build/pkg/proto/model/format"
@@ -50,6 +51,19 @@ type Format struct {
 
 // RawFormat is the Format of payloads containing arbitrary binary data.
 var RawFormat = Format{kind: formatKindRaw}
+
+// TypeName returns the full name of the message type described by a
+// bonanza.encoding.protorecord.messagetype.Type message, such as the one
+// returned by the Type() method of views.
+func TypeName(t protorecord.Built[messagetype_pb.TypeView]) string {
+	return protorecord.ToView(t).GetName()
+}
+
+// NewType creates a bonanza.encoding.protorecord.messagetype.Type
+// message describing a message type with a given full name.
+func NewType(name string) protorecord.Built[messagetype_pb.TypeView] {
+	return (&messagetype_pb.TypeBuilder{}).SetName(name).Build()
+}
 
 // NewProtoFormat returns a Format for payloads containing a single message
 // of a given type.
@@ -114,9 +128,9 @@ func (f Format) ToBuilder() *model_format_pb.FormatBuilder {
 	case formatKindRaw:
 		b.SetRaw((&wellknown.EmptyBuilder{}).Build())
 	case formatKindProto:
-		b.SetProto((&messagetype_pb.TypeBuilder{}).SetName(f.messageName).Build())
+		b.SetProto(NewType(f.messageName))
 	case formatKindProtoList:
-		b.SetProtoList((&messagetype_pb.TypeBuilder{}).SetName(f.messageName).Build())
+		b.SetProtoList(NewType(f.messageName))
 	}
 	return b
 }

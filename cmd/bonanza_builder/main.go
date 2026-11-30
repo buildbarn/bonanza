@@ -162,7 +162,7 @@ func main() {
 										executionClientPrivateKey,
 										executionClientCertificateChain,
 									),
-									(model_executewithstorage_pb.ActionView{}).MessageName(),
+									model_format.TypeName((model_executewithstorage_pb.ActionView{}).Type()),
 								),
 							),
 							bzlFileBuiltins,

@@ -19,6 +19,7 @@ import (
 const (
 	protorecordPackage = codegen.ProtorecordPackage
 	reflectionPackage  = protogen.GoImportPath("bonanza.build/pkg/encoding/protorecord/reflection")
+	messagetypePackage = protogen.GoImportPath("bonanza.build/pkg/proto/encoding/protorecord/messagetype")
 )
 
 type generator struct {
@@ -205,13 +206,18 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	g.P("}")
 	g.P()
 
-	g.P("// MessageName returns the full name of message ", fullName, ".")
-	g.P("// It is provided, so that generic code can describe the format of")
-	g.P("// payloads containing views of a given type.")
-	g.P("func (", viewName, ") MessageName() string {")
-	g.P("return ", fmt.Sprintf("%q", fullName))
-	g.P("}")
-	g.P()
+	// Views of messages declared by the schema of descriptors don't
+	// provide a type, as package messagetype depends on package
+	// reflection, which depends on these views.
+	if !gen.packages.OmitReflection() {
+		g.P("// Type returns the type of message ", fullName, ". It is provided,")
+		g.P("// so that generic code can describe the format of payloads")
+		g.P("// containing views of a given type.")
+		g.P("func (", viewName, ") Type() ", gen.pv("Built"), "[", g.QualifiedGoIdent(messagetypePackage.Ident("TypeView")), "] {")
+		g.P("return (&", g.QualifiedGoIdent(messagetypePackage.Ident("TypeBuilder")), "{}).SetName(", fmt.Sprintf("%q", fullName), ").Build()")
+		g.P("}")
+		g.P()
+	}
 
 	if err := gen.packages.CheckRecordFields(message); err != nil {
 		return err

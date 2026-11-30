@@ -2,6 +2,7 @@ package format
 
 import (
 	"bonanza.build/pkg/encoding/protorecord"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
 
@@ -14,7 +15,7 @@ import (
 // constraint, which can typically be inferred.
 type ViewParser[T any] interface {
 	protorecord.View[T]
-	MessageName() string
+	Type() protorecord.Built[messagetype_pb.TypeView]
 }
 
 // Proto is an Unmarshaler for payloads containing a single Protobuf
@@ -32,7 +33,7 @@ func NewProto[T any, TPtr ViewParser[T]]() Proto[T, TPtr] {
 
 // Format returns the format of the payloads.
 func (Proto[T, TPtr]) Format() Format {
-	return NewProtoFormat(TPtr(new(T)).MessageName())
+	return NewProtoFormat(TypeName(TPtr(new(T)).Type()))
 }
 
 // Unmarshal returns a view of a Protobuf message.

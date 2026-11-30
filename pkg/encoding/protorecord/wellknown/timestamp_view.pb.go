@@ -5,6 +5,7 @@ package wellknown
 
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -20,11 +21,11 @@ func (TimestampView) FromValidatedMessage(m protorecord.Message) TimestampView {
 	return TimestampView{Message: m}
 }
 
-// MessageName returns the full name of message google.protobuf.Timestamp.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (TimestampView) MessageName() string {
-	return "google.protobuf.Timestamp"
+// Type returns the type of message google.protobuf.Timestamp. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (TimestampView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("google.protobuf.Timestamp").Build()
 }
 
 // Parse validates the marshaled form of message google.protobuf.Timestamp,

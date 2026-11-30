@@ -5,6 +5,7 @@ package wellknown
 
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	durationpb "google.golang.org/protobuf/types/known/durationpb"
 )
 
@@ -20,11 +21,11 @@ func (DurationView) FromValidatedMessage(m protorecord.Message) DurationView {
 	return DurationView{Message: m}
 }
 
-// MessageName returns the full name of message google.protobuf.Duration.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (DurationView) MessageName() string {
-	return "google.protobuf.Duration"
+// Type returns the type of message google.protobuf.Duration. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (DurationView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("google.protobuf.Duration").Build()
 }
 
 // Parse validates the marshaled form of message google.protobuf.Duration,

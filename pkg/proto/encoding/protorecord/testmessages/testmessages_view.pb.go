@@ -5,6 +5,7 @@ package testmessages
 
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	errors "errors"
 )
 
@@ -20,11 +21,11 @@ func (AnnotationView) FromValidatedMessage(m protorecord.Message) AnnotationView
 	return AnnotationView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.encoding.protorecord.testmessages.Annotation.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (AnnotationView) MessageName() string {
-	return "bonanza.encoding.protorecord.testmessages.Annotation"
+// Type returns the type of message bonanza.encoding.protorecord.testmessages.Annotation. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (AnnotationView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.Annotation").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Annotation,
@@ -113,11 +114,11 @@ func (LinkView) FromValidatedMessage(m protorecord.Message) LinkView {
 	return LinkView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.encoding.protorecord.testmessages.Link.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (LinkView) MessageName() string {
-	return "bonanza.encoding.protorecord.testmessages.Link"
+// Type returns the type of message bonanza.encoding.protorecord.testmessages.Link. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (LinkView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.Link").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Link,
@@ -182,11 +183,11 @@ func (LinkSetView) FromValidatedMessage(m protorecord.Message) LinkSetView {
 	return LinkSetView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.encoding.protorecord.testmessages.LinkSet.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (LinkSetView) MessageName() string {
-	return "bonanza.encoding.protorecord.testmessages.LinkSet"
+// Type returns the type of message bonanza.encoding.protorecord.testmessages.LinkSet. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (LinkSetView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.LinkSet").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.LinkSet,
@@ -249,11 +250,11 @@ func (ScalarsView) FromValidatedMessage(m protorecord.Message) ScalarsView {
 	return ScalarsView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.encoding.protorecord.testmessages.Scalars.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (ScalarsView) MessageName() string {
-	return "bonanza.encoding.protorecord.testmessages.Scalars"
+// Type returns the type of message bonanza.encoding.protorecord.testmessages.Scalars. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (ScalarsView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.Scalars").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Scalars,
@@ -613,11 +614,11 @@ func (ExplicitPresenceView) FromValidatedMessage(m protorecord.Message) Explicit
 	return ExplicitPresenceView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.encoding.protorecord.testmessages.ExplicitPresence.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (ExplicitPresenceView) MessageName() string {
-	return "bonanza.encoding.protorecord.testmessages.ExplicitPresence"
+// Type returns the type of message bonanza.encoding.protorecord.testmessages.ExplicitPresence. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (ExplicitPresenceView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.ExplicitPresence").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.ExplicitPresence,
@@ -843,11 +844,11 @@ func (RepeatedScalarsView) FromValidatedMessage(m protorecord.Message) RepeatedS
 	return RepeatedScalarsView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.encoding.protorecord.testmessages.RepeatedScalars.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (RepeatedScalarsView) MessageName() string {
-	return "bonanza.encoding.protorecord.testmessages.RepeatedScalars"
+// Type returns the type of message bonanza.encoding.protorecord.testmessages.RepeatedScalars. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (RepeatedScalarsView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.RepeatedScalars").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.RepeatedScalars,
@@ -1211,11 +1212,11 @@ func (NestedView) FromValidatedMessage(m protorecord.Message) NestedView {
 	return NestedView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.encoding.protorecord.testmessages.Nested.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (NestedView) MessageName() string {
-	return "bonanza.encoding.protorecord.testmessages.Nested"
+// Type returns the type of message bonanza.encoding.protorecord.testmessages.Nested. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (NestedView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.Nested").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Nested,
@@ -1555,11 +1556,11 @@ func (Nested_CountsEntryView) FromValidatedMessage(m protorecord.Message) Nested
 	return Nested_CountsEntryView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.encoding.protorecord.testmessages.Nested.CountsEntry.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (Nested_CountsEntryView) MessageName() string {
-	return "bonanza.encoding.protorecord.testmessages.Nested.CountsEntry"
+// Type returns the type of message bonanza.encoding.protorecord.testmessages.Nested.CountsEntry. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (Nested_CountsEntryView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.Nested.CountsEntry").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Nested.CountsEntry,
@@ -1654,11 +1655,11 @@ func (Nested_NestedByIdEntryView) FromValidatedMessage(m protorecord.Message) Ne
 	return Nested_NestedByIdEntryView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (Nested_NestedByIdEntryView) MessageName() string {
-	return "bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry"
+// Type returns the type of message bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (Nested_NestedByIdEntryView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry,
@@ -1744,11 +1745,11 @@ func (Nested_ColorsEntryView) FromValidatedMessage(m protorecord.Message) Nested
 	return Nested_ColorsEntryView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (Nested_ColorsEntryView) MessageName() string {
-	return "bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry"
+// Type returns the type of message bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (Nested_ColorsEntryView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry,

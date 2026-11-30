@@ -9,6 +9,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/reflection"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_evaluation "bonanza.build/pkg/model/evaluation"
+	model_format "bonanza.build/pkg/model/format"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
@@ -137,7 +138,7 @@ func TestDescribeKey(t *testing.T) {
 	t.Run("NoDescription", func(t *testing.T) {
 		// Messages without a key description cannot be
 		// described.
-		key := analysisTestMessage(t, (wellknown.StringValueView{}).MessageName(), (&wellknown.StringValueBuilder{}).SetValue("hello"))
+		key := analysisTestMessage(t, model_format.TypeName((wellknown.StringValueView{}).Type()), (&wellknown.StringValueBuilder{}).SetValue("hello"))
 		_, ok, err := model_evaluation.DescribeKey(key)
 		require.NoError(t, err)
 		require.False(t, ok)
@@ -148,7 +149,7 @@ func TestDescribeKey(t *testing.T) {
 	})
 
 	t.Run("ConfiguredTarget", func(t *testing.T) {
-		description, ok, err := model_evaluation.DescribeKey(analysisTestMessage(t, (model_analysis_pb.ConfiguredTarget_KeyView{}).MessageName(),
+		description, ok, err := model_evaluation.DescribeKey(analysisTestMessage(t, model_format.TypeName((model_analysis_pb.ConfiguredTarget_KeyView{}).Type()),
 			(&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).SetLabel("@@foo+//bar:baz")))
 		require.NoError(t, err)
 		require.True(t, ok)
@@ -161,7 +162,7 @@ func TestDescribeKey(t *testing.T) {
 	})
 
 	t.Run("NestedRepeatedField", func(t *testing.T) {
-		description, ok, err := model_evaluation.DescribeKey(analysisTestMessage(t, (model_analysis_pb.HttpFileContents_KeyView{}).MessageName(),
+		description, ok, err := model_evaluation.DescribeKey(analysisTestMessage(t, model_format.TypeName((model_analysis_pb.HttpFileContents_KeyView{}).Type()),
 			(&model_analysis_pb.HttpFileContents_KeyBuilder{}).SetFetchOptions(
 				(&model_analysis_pb.HttpFetchOptionsBuilder{}).SetTarget(
 					(&model_fetch_pb.TargetBuilder{}).AddUrls("https://example.com/a").AddUrls("https://example.org/a").Build(),
@@ -175,14 +176,14 @@ func TestDescribeKey(t *testing.T) {
 	t.Run("UnsetNestedMessage", func(t *testing.T) {
 		// Placeholders referring to fields of unset messages
 		// should yield default values.
-		description, ok, err := model_evaluation.DescribeKey(analysisTestMessage(t, (model_analysis_pb.TargetActionResult_KeyView{}).MessageName(), &model_analysis_pb.TargetActionResult_KeyBuilder{}))
+		description, ok, err := model_evaluation.DescribeKey(analysisTestMessage(t, model_format.TypeName((model_analysis_pb.TargetActionResult_KeyView{}).Type()), &model_analysis_pb.TargetActionResult_KeyBuilder{}))
 		require.NoError(t, err)
 		require.True(t, ok)
 		require.Equal(t, "Running an action of ", description.String())
 	})
 
 	t.Run("MultipleFields", func(t *testing.T) {
-		description, ok, err := model_evaluation.DescribeKey(analysisTestMessage(t, (model_analysis_pb.FileProperties_KeyView{}).MessageName(),
+		description, ok, err := model_evaluation.DescribeKey(analysisTestMessage(t, model_format.TypeName((model_analysis_pb.FileProperties_KeyView{}).Type()),
 			(&model_analysis_pb.FileProperties_KeyBuilder{}).SetCanonicalRepo("foo+").SetPath("bar/BUILD.bazel")))
 		require.NoError(t, err)
 		require.True(t, ok)
@@ -265,7 +266,7 @@ func progressCounterField(t *testing.T, name string, number protorecord.Number, 
 		Kind:      protoreflect.MessageKind,
 		IsList:    repeated,
 		TypeFile:  1,
-		TypeIndex: messageIndex(t, model_evaluation_pb.EvaluationFileDescriptor, (model_evaluation_pb.ProgressCounterView{}).MessageName()),
+		TypeIndex: messageIndex(t, model_evaluation_pb.EvaluationFileDescriptor, model_format.TypeName((model_evaluation_pb.ProgressCounterView{}).Type())),
 	}
 }
 
@@ -273,17 +274,17 @@ func TestDescribeProgress(t *testing.T) {
 	t.Run("NoDescription", func(t *testing.T) {
 		// Key descriptions should not be used to describe
 		// progress messages, and vice versa.
-		_, ok, err := model_evaluation.DescribeProgress(analysisTestMessage(t, (model_analysis_pb.ConfiguredTarget_KeyView{}).MessageName(), &model_analysis_pb.ConfiguredTarget_KeyBuilder{}))
+		_, ok, err := model_evaluation.DescribeProgress(analysisTestMessage(t, model_format.TypeName((model_analysis_pb.ConfiguredTarget_KeyView{}).Type()), &model_analysis_pb.ConfiguredTarget_KeyBuilder{}))
 		require.NoError(t, err)
 		require.False(t, ok)
 
-		_, ok, err = model_evaluation.DescribeKey(analysisTestMessage(t, (model_analysis_pb.RawActionResult_ProgressView{}).MessageName(), &model_analysis_pb.RawActionResult_ProgressBuilder{}))
+		_, ok, err = model_evaluation.DescribeKey(analysisTestMessage(t, model_format.TypeName((model_analysis_pb.RawActionResult_ProgressView{}).Type()), &model_analysis_pb.RawActionResult_ProgressBuilder{}))
 		require.NoError(t, err)
 		require.False(t, ok)
 	})
 
 	t.Run("Enum", func(t *testing.T) {
-		description, ok, err := model_evaluation.DescribeProgress(analysisTestMessage(t, (model_analysis_pb.RawActionResult_ProgressView{}).MessageName(),
+		description, ok, err := model_evaluation.DescribeProgress(analysisTestMessage(t, model_format.TypeName((model_analysis_pb.RawActionResult_ProgressView{}).Type()),
 			(&model_analysis_pb.RawActionResult_ProgressBuilder{}).SetStage(model_analysis_pb.RawActionResult_Progress_EXECUTING)))
 		require.NoError(t, err)
 		require.True(t, ok)
@@ -306,7 +307,7 @@ func TestDescribeProgress(t *testing.T) {
 				SetCurrent(tc.current).
 				SetTotal(tc.total).
 				SetUnit(model_evaluation_pb.ProgressCounter_BYTES)
-			description, ok, err := model_evaluation.DescribeProgress(analysisTestMessage(t, (model_analysis_pb.HttpFileContents_ProgressView{}).MessageName(),
+			description, ok, err := model_evaluation.DescribeProgress(analysisTestMessage(t, model_format.TypeName((model_analysis_pb.HttpFileContents_ProgressView{}).Type()),
 				(&model_analysis_pb.HttpFileContents_ProgressBuilder{}).SetDownloaded(counter.Build())))
 			require.NoError(t, err)
 			require.True(t, ok)
@@ -318,7 +319,7 @@ func TestDescribeProgress(t *testing.T) {
 	})
 
 	t.Run("UnsetCounter", func(t *testing.T) {
-		description, ok, err := model_evaluation.DescribeProgress(analysisTestMessage(t, (model_analysis_pb.HttpFileContents_ProgressView{}).MessageName(), &model_analysis_pb.HttpFileContents_ProgressBuilder{}))
+		description, ok, err := model_evaluation.DescribeProgress(analysisTestMessage(t, model_format.TypeName((model_analysis_pb.HttpFileContents_ProgressView{}).Type()), &model_analysis_pb.HttpFileContents_ProgressBuilder{}))
 		require.NoError(t, err)
 		require.True(t, ok)
 		require.Equal(t, "0", description.String())
@@ -370,7 +371,7 @@ func TestDescribeProgress(t *testing.T) {
 					Number:    1,
 					Kind:      protoreflect.MessageKind,
 					TypeFile:  2,
-					TypeIndex: messageIndex(t, model_core_pb.CoreFileDescriptor, (model_core_pb.DecodableReferenceView{}).MessageName()),
+					TypeIndex: messageIndex(t, model_core_pb.CoreFileDescriptor, model_format.TypeName((model_core_pb.DecodableReferenceView{}).Type())),
 				}},
 				"which refers to objects",
 			},

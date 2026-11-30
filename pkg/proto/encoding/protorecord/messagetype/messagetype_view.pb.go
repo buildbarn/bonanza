@@ -19,11 +19,11 @@ func (TypeView) FromValidatedMessage(m protorecord.Message) TypeView {
 	return TypeView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.encoding.protorecord.messagetype.Type.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (TypeView) MessageName() string {
-	return "bonanza.encoding.protorecord.messagetype.Type"
+// Type returns the type of message bonanza.encoding.protorecord.messagetype.Type. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (TypeView) Type() protorecord.Built[TypeView] {
+	return (&TypeBuilder{}).SetName("bonanza.encoding.protorecord.messagetype.Type").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.messagetype.Type,

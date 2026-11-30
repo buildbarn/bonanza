@@ -142,8 +142,8 @@ func MarshalOpaque[TMetadata ReferenceMetadata](message PatchedMessage[protoreco
 // model_core_pb.TopLevelAny, given the full name of its message type.
 // This must only be called after the indices of references contained
 // in the message have been set.
-func PackAny(fullName string, builder protorecord.MessageBuilder) model_core_pb.TopLevelAnyView {
-	return protorecord.ToView(NewTopLevelAny(fullName, builder))
+func PackAny(messageType protorecord.Built[messagetype_pb.TypeView], builder protorecord.MessageBuilder) model_core_pb.TopLevelAnyView {
+	return protorecord.ToView(NewTopLevelAny(messageType, builder))
 }
 
 // NewTopLevelAny wraps a message under construction in a TopLevelAny,
@@ -151,9 +151,9 @@ func PackAny(fullName string, builder protorecord.MessageBuilder) model_core_pb.
 // marshaled when the TopLevelAny is marshaled, meaning that indices of
 // references contained in the message may still be set afterwards
 // (e.g., by Unpatch()).
-func NewTopLevelAny(fullName string, builder protorecord.MessageBuilder) protorecord.Built[model_core_pb.TopLevelAnyView] {
+func NewTopLevelAny(messageType protorecord.Built[messagetype_pb.TypeView], builder protorecord.MessageBuilder) protorecord.Built[model_core_pb.TopLevelAnyView] {
 	return (&model_core_pb.TopLevelAnyBuilder{}).
-		SetFormat((&model_format_pb.FormatBuilder{}).SetProto((&messagetype_pb.TypeBuilder{}).SetName(fullName).Build()).Build()).
+		SetFormat((&model_format_pb.FormatBuilder{}).SetProto(messageType).Build()).
 		SetValueDeferred(protorecord.BuildPayload(builder)).
 		Build()
 }

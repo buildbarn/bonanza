@@ -5,6 +5,7 @@ package tag
 
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	encoding "bonanza.build/pkg/proto/model/encoding"
 	object "bonanza.build/pkg/proto/storage/object"
 )
@@ -21,11 +22,11 @@ func (CommonKeyDataView) FromValidatedMessage(m protorecord.Message) CommonKeyDa
 	return CommonKeyDataView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.tag.CommonKeyData.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (CommonKeyDataView) MessageName() string {
-	return "bonanza.model.tag.CommonKeyData"
+// Type returns the type of message bonanza.model.tag.CommonKeyData. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (CommonKeyDataView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.tag.CommonKeyData").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.tag.CommonKeyData,

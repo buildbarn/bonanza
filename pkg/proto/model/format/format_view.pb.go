@@ -22,11 +22,11 @@ func (FormatView) FromValidatedMessage(m protorecord.Message) FormatView {
 	return FormatView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.format.Format.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (FormatView) MessageName() string {
-	return "bonanza.model.format.Format"
+// Type returns the type of message bonanza.model.format.Format. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (FormatView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.format.Format").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.format.Format,

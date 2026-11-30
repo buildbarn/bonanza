@@ -6,6 +6,7 @@ package command
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	core "bonanza.build/pkg/proto/model/core"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
 	errors "errors"
@@ -24,11 +25,11 @@ func (CommandView) FromValidatedMessage(m protorecord.Message) CommandView {
 	return CommandView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.command.Command.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (CommandView) MessageName() string {
-	return "bonanza.model.command.Command"
+// Type returns the type of message bonanza.model.command.Command. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (CommandView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.command.Command").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.Command,
@@ -186,11 +187,11 @@ func (PathPatternView) FromValidatedMessage(m protorecord.Message) PathPatternVi
 	return PathPatternView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.command.PathPattern.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (PathPatternView) MessageName() string {
-	return "bonanza.model.command.PathPattern"
+// Type returns the type of message bonanza.model.command.PathPattern. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (PathPatternView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.command.PathPattern").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.PathPattern,
@@ -297,11 +298,11 @@ func (PathPattern_ChildView) FromValidatedMessage(m protorecord.Message) PathPat
 	return PathPattern_ChildView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.command.PathPattern.Child.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (PathPattern_ChildView) MessageName() string {
-	return "bonanza.model.command.PathPattern.Child"
+// Type returns the type of message bonanza.model.command.PathPattern.Child. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (PathPattern_ChildView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.command.PathPattern.Child").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.PathPattern.Child,
@@ -388,11 +389,11 @@ func (PathPattern_ChildrenView) FromValidatedMessage(m protorecord.Message) Path
 	return PathPattern_ChildrenView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.command.PathPattern.Children.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (PathPattern_ChildrenView) MessageName() string {
-	return "bonanza.model.command.PathPattern.Children"
+// Type returns the type of message bonanza.model.command.PathPattern.Children. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (PathPattern_ChildrenView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.command.PathPattern.Children").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.PathPattern.Children,
@@ -461,11 +462,11 @@ func (ArgumentListView) FromValidatedMessage(m protorecord.Message) ArgumentList
 	return ArgumentListView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.command.ArgumentList.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (ArgumentListView) MessageName() string {
-	return "bonanza.model.command.ArgumentList"
+// Type returns the type of message bonanza.model.command.ArgumentList. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (ArgumentListView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.command.ArgumentList").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.ArgumentList,
@@ -534,11 +535,11 @@ func (ArgumentList_ElementView) FromValidatedMessage(m protorecord.Message) Argu
 	return ArgumentList_ElementView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.command.ArgumentList.Element.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (ArgumentList_ElementView) MessageName() string {
-	return "bonanza.model.command.ArgumentList.Element"
+// Type returns the type of message bonanza.model.command.ArgumentList.Element. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (ArgumentList_ElementView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.command.ArgumentList.Element").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.ArgumentList.Element,
@@ -651,11 +652,11 @@ func (EnvironmentVariableListView) FromValidatedMessage(m protorecord.Message) E
 	return EnvironmentVariableListView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.command.EnvironmentVariableList.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (EnvironmentVariableListView) MessageName() string {
-	return "bonanza.model.command.EnvironmentVariableList"
+// Type returns the type of message bonanza.model.command.EnvironmentVariableList. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (EnvironmentVariableListView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.command.EnvironmentVariableList").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.EnvironmentVariableList,
@@ -724,11 +725,11 @@ func (EnvironmentVariableList_ElementView) FromValidatedMessage(m protorecord.Me
 	return EnvironmentVariableList_ElementView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.command.EnvironmentVariableList.Element.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (EnvironmentVariableList_ElementView) MessageName() string {
-	return "bonanza.model.command.EnvironmentVariableList.Element"
+// Type returns the type of message bonanza.model.command.EnvironmentVariableList.Element. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (EnvironmentVariableList_ElementView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.command.EnvironmentVariableList.Element").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.EnvironmentVariableList.Element,
@@ -835,11 +836,11 @@ func (EnvironmentVariableList_Element_LeafView) FromValidatedMessage(m protoreco
 	return EnvironmentVariableList_Element_LeafView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.command.EnvironmentVariableList.Element.Leaf.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (EnvironmentVariableList_Element_LeafView) MessageName() string {
-	return "bonanza.model.command.EnvironmentVariableList.Element.Leaf"
+// Type returns the type of message bonanza.model.command.EnvironmentVariableList.Element.Leaf. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (EnvironmentVariableList_Element_LeafView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.command.EnvironmentVariableList.Element.Leaf").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.EnvironmentVariableList.Element.Leaf,
@@ -935,11 +936,11 @@ func (OutputsView) FromValidatedMessage(m protorecord.Message) OutputsView {
 	return OutputsView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.command.Outputs.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (OutputsView) MessageName() string {
-	return "bonanza.model.command.Outputs"
+// Type returns the type of message bonanza.model.command.Outputs. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (OutputsView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.command.Outputs").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.Outputs,
@@ -1017,11 +1018,11 @@ func (LogView) FromValidatedMessage(m protorecord.Message) LogView {
 	return LogView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.command.Log.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (LogView) MessageName() string {
-	return "bonanza.model.command.Log"
+// Type returns the type of message bonanza.model.command.Log. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (LogView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.command.Log").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.Log,
@@ -1108,11 +1109,11 @@ func (LogTimingView) FromValidatedMessage(m protorecord.Message) LogTimingView {
 	return LogTimingView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.command.LogTiming.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (LogTimingView) MessageName() string {
-	return "bonanza.model.command.LogTiming"
+// Type returns the type of message bonanza.model.command.LogTiming. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (LogTimingView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.command.LogTiming").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.LogTiming,
@@ -1205,11 +1206,11 @@ func (ActionView) FromValidatedMessage(m protorecord.Message) ActionView {
 	return ActionView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.command.Action.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (ActionView) MessageName() string {
-	return "bonanza.model.command.Action"
+// Type returns the type of message bonanza.model.command.Action. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (ActionView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.command.Action").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.Action,
@@ -1287,11 +1288,11 @@ func (ResultView) FromValidatedMessage(m protorecord.Message) ResultView {
 	return ResultView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.command.Result.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (ResultView) MessageName() string {
-	return "bonanza.model.command.Result"
+// Type returns the type of message bonanza.model.command.Result. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (ResultView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.command.Result").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.Result,
@@ -1423,11 +1424,11 @@ func (Result_WorkerIdEntryView) FromValidatedMessage(m protorecord.Message) Resu
 	return Result_WorkerIdEntryView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.command.Result.WorkerIdEntry.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (Result_WorkerIdEntryView) MessageName() string {
-	return "bonanza.model.command.Result.WorkerIdEntry"
+// Type returns the type of message bonanza.model.command.Result.WorkerIdEntry. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (Result_WorkerIdEntryView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.command.Result.WorkerIdEntry").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.Result.WorkerIdEntry,

@@ -49,9 +49,9 @@ func (fd functionDefinition) getKeyType(functionName string, isPatched bool) str
 
 func (fd functionDefinition) keyToPatchedMessage(functionName string) string {
 	if fd.KeyContainsReferences {
-		return fmt.Sprintf("model_core.NewPatchedMessage(model_core.NewTopLevelAny(keyMessageName%s, key.Message), key.Patcher)", functionName)
+		return fmt.Sprintf("model_core.NewPatchedMessage(model_core.NewTopLevelAny(keyMessageType%s, key.Message), key.Patcher)", functionName)
 	}
-	return fmt.Sprintf("model_core.NewSimplePatchedMessage[TMetadata](model_core.NewTopLevelAny(keyMessageName%s, key))", functionName)
+	return fmt.Sprintf("model_core.NewSimplePatchedMessage[TMetadata](model_core.NewTopLevelAny(keyMessageType%s, key))", functionName)
 }
 
 func (fd functionDefinition) typedKeyToArgument(functionName string) string {
@@ -348,7 +348,8 @@ func main() {
 	}
 
 	for _, functionName := range slices.Sorted(maps.Keys(computerDefinition.Functions)) {
-		fmt.Printf("var keyMessageName%s = (pb.%s_KeyView{}).MessageName()\n", functionName, getMessageName(functionName))
+		fmt.Printf("var keyMessageType%s = (pb.%s_KeyView{}).Type()\n", functionName, getMessageName(functionName))
+		fmt.Printf("var keyMessageName%s = model_format.TypeName(keyMessageType%s)\n", functionName, functionName)
 	}
 	fmt.Printf("var isLookupKeyTypeNames = map[string]struct{}{\n")
 	for _, functionName := range slices.Sorted(maps.Keys(computerDefinition.Functions)) {

@@ -547,14 +547,16 @@ Type parameters of generated Go types are constrained by interfaces
 provided by `protorecord` (similar to `protorecord.RepeatedElement`),
 which provide what generic views and builders need from the views and
 builders of their arguments: constructing views from validated
-messages, locating links, and obtaining message names.
+messages, locating links, and obtaining message types.
 
-`MessageName()` of a generic view returns the canonical form of the
-instance's type expression, which is computed from the message names of
-its type arguments. As Go has no storage that is specific to an
-instantiation of a generic type, this string either needs to be
-constructed on every call, or cached in a map keyed by the
-instantiation.
+`Type()` of a generic view returns a
+`bonanza.encoding.protorecord.messagetype.Type` describing the
+canonical form of the instance's type expression, which is computed
+from the types of its type arguments. As Go has no storage that is
+specific to an instantiation of a generic type, this message either
+needs to be constructed on every call, or cached in a map keyed by the
+instantiation. Views provide `Type()` instead of a method returning a
+string, so that callers can see that it is not necessarily cheap.
 
 ### Canonical names
 
@@ -567,7 +569,7 @@ would hash differently. Every instance therefore has exactly one name
 by which it is known at runtime: the canonical form of its type
 expression.
 
-- `MessageName()` of the views and builders of an instance returns the
+- `Type()` of the views and builders of an instance returns the
   canonical form of its type expression, not its alias. This means
   that `model_format.NewProtoList[...]().Format()` yields the
   canonical form automatically.
@@ -1279,7 +1281,7 @@ own, as there is no need to retain compatibility with existing data.
   heavily used B-trees, such as those of Starlark values.
 - **Canonical names in stored data.** Formats stored in data must
   always use the canonical form of type expressions. Producing them
-  from `MessageName()` guarantees this for formats created by Go code.
+  from `Type()` guarantees this for formats created by Go code.
 - **Encoding domains.** Whether encoders should be declared in the
   schema or remain purely a runtime concern needs to be decided (see
   [Runtime context](#runtime-context)).

@@ -6,6 +6,7 @@ package initialsizeclass
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	core "bonanza.build/pkg/proto/model/core"
 	errors "errors"
 	strconv "strconv"
@@ -23,11 +24,11 @@ func (PreviousExecutionView) FromValidatedMessage(m protorecord.Message) Previou
 	return PreviousExecutionView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.initialsizeclass.PreviousExecution.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (PreviousExecutionView) MessageName() string {
-	return "bonanza.model.initialsizeclass.PreviousExecution"
+// Type returns the type of message bonanza.model.initialsizeclass.PreviousExecution. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (PreviousExecutionView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.initialsizeclass.PreviousExecution").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.initialsizeclass.PreviousExecution,
@@ -146,11 +147,11 @@ func (PerSizeClassStatsView) FromValidatedMessage(m protorecord.Message) PerSize
 	return PerSizeClassStatsView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.initialsizeclass.PerSizeClassStats.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (PerSizeClassStatsView) MessageName() string {
-	return "bonanza.model.initialsizeclass.PerSizeClassStats"
+// Type returns the type of message bonanza.model.initialsizeclass.PerSizeClassStats. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (PerSizeClassStatsView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.initialsizeclass.PerSizeClassStats").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.initialsizeclass.PerSizeClassStats,
@@ -236,11 +237,11 @@ func (PreviousExecutionStatsView) FromValidatedMessage(m protorecord.Message) Pr
 	return PreviousExecutionStatsView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.initialsizeclass.PreviousExecutionStats.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (PreviousExecutionStatsView) MessageName() string {
-	return "bonanza.model.initialsizeclass.PreviousExecutionStats"
+// Type returns the type of message bonanza.model.initialsizeclass.PreviousExecutionStats. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (PreviousExecutionStatsView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.initialsizeclass.PreviousExecutionStats").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.initialsizeclass.PreviousExecutionStats,
@@ -328,11 +329,11 @@ func (PreviousExecutionStats_SizeClassesEntryView) FromValidatedMessage(m protor
 	return PreviousExecutionStats_SizeClassesEntryView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (PreviousExecutionStats_SizeClassesEntryView) MessageName() string {
-	return "bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry"
+// Type returns the type of message bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (PreviousExecutionStats_SizeClassesEntryView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry,
@@ -418,11 +419,11 @@ func (TagKeyDataView) FromValidatedMessage(m protorecord.Message) TagKeyDataView
 	return TagKeyDataView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.initialsizeclass.TagKeyData.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (TagKeyDataView) MessageName() string {
-	return "bonanza.model.initialsizeclass.TagKeyData"
+// Type returns the type of message bonanza.model.initialsizeclass.TagKeyData. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (TagKeyDataView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.initialsizeclass.TagKeyData").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.initialsizeclass.TagKeyData,

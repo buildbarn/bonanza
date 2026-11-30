@@ -6,6 +6,7 @@ package evaluation
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	chunking "bonanza.build/pkg/proto/model/chunking"
 	core "bonanza.build/pkg/proto/model/core"
 	strconv "strconv"
@@ -58,11 +59,11 @@ func (MessageDescriptionView) FromValidatedMessage(m protorecord.Message) Messag
 	return MessageDescriptionView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.evaluation.MessageDescription.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (MessageDescriptionView) MessageName() string {
-	return "bonanza.model.evaluation.MessageDescription"
+// Type returns the type of message bonanza.model.evaluation.MessageDescription. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (MessageDescriptionView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.MessageDescription").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.MessageDescription,
@@ -140,11 +141,11 @@ func (ProgressCounterView) FromValidatedMessage(m protorecord.Message) ProgressC
 	return ProgressCounterView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.evaluation.ProgressCounter.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (ProgressCounterView) MessageName() string {
-	return "bonanza.model.evaluation.ProgressCounter"
+// Type returns the type of message bonanza.model.evaluation.ProgressCounter. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (ProgressCounterView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.ProgressCounter").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.ProgressCounter,
@@ -255,11 +256,11 @@ func (KeysView) FromValidatedMessage(m protorecord.Message) KeysView {
 	return KeysView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.evaluation.Keys.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (KeysView) MessageName() string {
-	return "bonanza.model.evaluation.Keys"
+// Type returns the type of message bonanza.model.evaluation.Keys. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (KeysView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.Keys").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Keys,
@@ -366,11 +367,11 @@ func (Keys_ParentView) FromValidatedMessage(m protorecord.Message) Keys_ParentVi
 	return Keys_ParentView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.evaluation.Keys.Parent.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (Keys_ParentView) MessageName() string {
-	return "bonanza.model.evaluation.Keys.Parent"
+// Type returns the type of message bonanza.model.evaluation.Keys.Parent. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (Keys_ParentView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.Keys.Parent").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Keys.Parent,
@@ -439,11 +440,11 @@ func (EvaluationView) FromValidatedMessage(m protorecord.Message) EvaluationView
 	return EvaluationView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.evaluation.Evaluation.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (EvaluationView) MessageName() string {
-	return "bonanza.model.evaluation.Evaluation"
+// Type returns the type of message bonanza.model.evaluation.Evaluation. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (EvaluationView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.Evaluation").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Evaluation,
@@ -521,11 +522,11 @@ func (GraphletView) FromValidatedMessage(m protorecord.Message) GraphletView {
 	return GraphletView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.evaluation.Graphlet.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (GraphletView) MessageName() string {
-	return "bonanza.model.evaluation.Graphlet"
+// Type returns the type of message bonanza.model.evaluation.Graphlet. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (GraphletView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.Graphlet").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Graphlet,
@@ -641,11 +642,11 @@ func (EvaluationsView) FromValidatedMessage(m protorecord.Message) EvaluationsVi
 	return EvaluationsView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.evaluation.Evaluations.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (EvaluationsView) MessageName() string {
-	return "bonanza.model.evaluation.Evaluations"
+// Type returns the type of message bonanza.model.evaluation.Evaluations. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (EvaluationsView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.Evaluations").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Evaluations,
@@ -752,11 +753,11 @@ func (Evaluations_ParentView) FromValidatedMessage(m protorecord.Message) Evalua
 	return Evaluations_ParentView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.evaluation.Evaluations.Parent.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (Evaluations_ParentView) MessageName() string {
-	return "bonanza.model.evaluation.Evaluations.Parent"
+// Type returns the type of message bonanza.model.evaluation.Evaluations.Parent. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (Evaluations_ParentView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.Evaluations.Parent").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Evaluations.Parent,
@@ -843,11 +844,11 @@ func (Evaluations_LeafView) FromValidatedMessage(m protorecord.Message) Evaluati
 	return Evaluations_LeafView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.evaluation.Evaluations.Leaf.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (Evaluations_LeafView) MessageName() string {
-	return "bonanza.model.evaluation.Evaluations.Leaf"
+// Type returns the type of message bonanza.model.evaluation.Evaluations.Leaf. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (Evaluations_LeafView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.Evaluations.Leaf").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Evaluations.Leaf,
@@ -934,11 +935,11 @@ func (ActionView) FromValidatedMessage(m protorecord.Message) ActionView {
 	return ActionView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.evaluation.Action.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (ActionView) MessageName() string {
-	return "bonanza.model.evaluation.Action"
+// Type returns the type of message bonanza.model.evaluation.Action. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (ActionView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.Action").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Action,
@@ -1025,11 +1026,11 @@ func (ProgressView) FromValidatedMessage(m protorecord.Message) ProgressView {
 	return ProgressView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.evaluation.Progress.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (ProgressView) MessageName() string {
-	return "bonanza.model.evaluation.Progress"
+// Type returns the type of message bonanza.model.evaluation.Progress. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (ProgressView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.Progress").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Progress,
@@ -1200,11 +1201,11 @@ func (Progress_EvaluatingKeyView) FromValidatedMessage(m protorecord.Message) Pr
 	return Progress_EvaluatingKeyView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.evaluation.Progress.EvaluatingKey.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (Progress_EvaluatingKeyView) MessageName() string {
-	return "bonanza.model.evaluation.Progress.EvaluatingKey"
+// Type returns the type of message bonanza.model.evaluation.Progress.EvaluatingKey. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (Progress_EvaluatingKeyView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.Progress.EvaluatingKey").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Progress.EvaluatingKey,
@@ -1328,11 +1329,11 @@ func (ResultView) FromValidatedMessage(m protorecord.Message) ResultView {
 	return ResultView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.evaluation.Result.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (ResultView) MessageName() string {
-	return "bonanza.model.evaluation.Result"
+// Type returns the type of message bonanza.model.evaluation.Result. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (ResultView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.Result").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Result,
@@ -1410,11 +1411,11 @@ func (Result_FailureView) FromValidatedMessage(m protorecord.Message) Result_Fai
 	return Result_FailureView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.evaluation.Result.Failure.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (Result_FailureView) MessageName() string {
-	return "bonanza.model.evaluation.Result.Failure"
+// Type returns the type of message bonanza.model.evaluation.Result.Failure. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (Result_FailureView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.evaluation.Result.Failure").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Result.Failure,

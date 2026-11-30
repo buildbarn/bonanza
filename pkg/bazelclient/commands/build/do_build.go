@@ -375,7 +375,7 @@ func DoBuild(args *arguments.BuildCommand, workspacePath path.Parser) {
 		key.SetAspects(aspects).
 			SetOutputs(outputSelection.Build()).
 			SetRequiredOutputGroups(requiredOutputGroups)
-		return model_core.PackAny((model_analysis_pb.BuildResult_KeyView{}).MessageName(), key)
+		return model_core.PackAny((model_analysis_pb.BuildResult_KeyView{}).Type(), key)
 	})
 	if outcomesLink, ok := evaluation.GetOutcomesLink(); ok {
 		logger.Info(formatted.Join(formatted.Text("Got build results "), outcomesLink))
@@ -780,7 +780,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 
 	overrides, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) (encoding.BinaryMarshaler, error) {
 		buildSpecificationKey := model_core.NewSimpleTopLevelMessage[object.LocalReference](model_core.PackAny(
-			(model_analysis_pb.BuildSpecification_KeyView{}).MessageName(),
+			(model_analysis_pb.BuildSpecification_KeyView{}).Type(),
 			&model_analysis_pb.BuildSpecification_KeyBuilder{},
 		))
 		buildSpecificationKeyReference, err := model_core.ComputeTopLevelMessageReference(buildSpecificationKey, referenceFormat)
@@ -900,7 +900,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 					clientPrivateKey,
 					clientCertificateChain,
 				),
-				(model_executewithstorage_pb.ActionView{}).MessageName(),
+				model_format.TypeName((model_executewithstorage_pb.ActionView{}).Type()),
 			),
 		),
 		object.Namespace{

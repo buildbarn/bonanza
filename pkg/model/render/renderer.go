@@ -131,14 +131,14 @@ func (r *Renderer) renderReferenceField(fieldDescriptor reflection.FieldDescript
 }
 
 var (
-	decodableReferenceFullName     = (model_core_pb.DecodableReferenceView{}).MessageName()
-	weakDecodableReferenceFullName = (model_core_pb.WeakDecodableReferenceView{}).MessageName()
-	anyFullName                    = (model_core_pb.AnyView{}).MessageName()
-	topLevelAnyFullName            = (model_core_pb.TopLevelAnyView{}).MessageName()
-	opaqueFullName                 = (model_core_pb.OpaqueView{}).MessageName()
-	durationFullName               = (wellknown.DurationView{}).MessageName()
-	directoryEntryFullName         = (model_filesystem_pb.DirectoryEntryView{}).MessageName()
-	functionEntryLeafFullName      = (model_starlark_pb.CompiledProgram_FunctionEntry_LeafView{}).MessageName()
+	decodableReferenceFullName     = model_format.TypeName((model_core_pb.DecodableReferenceView{}).Type())
+	weakDecodableReferenceFullName = model_format.TypeName((model_core_pb.WeakDecodableReferenceView{}).Type())
+	anyFullName                    = model_format.TypeName((model_core_pb.AnyView{}).Type())
+	topLevelAnyFullName            = model_format.TypeName((model_core_pb.TopLevelAnyView{}).Type())
+	opaqueFullName                 = model_format.TypeName((model_core_pb.OpaqueView{}).Type())
+	durationFullName               = model_format.TypeName((wellknown.DurationView{}).Type())
+	directoryEntryFullName         = model_format.TypeName((model_filesystem_pb.DirectoryEntryView{}).Type())
+	functionEntryLeafFullName      = model_format.TypeName((model_starlark_pb.CompiledProgram_FunctionEntry_LeafView{}).Type())
 )
 
 func (r *Renderer) renderField(fieldDescriptor reflection.FieldDescriptor, value model_core.Message[reflection.DynamicValue, object.LocalReference]) Doc {

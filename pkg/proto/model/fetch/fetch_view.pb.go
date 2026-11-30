@@ -6,6 +6,7 @@ package fetch
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
 	strconv "strconv"
 )
@@ -60,11 +61,11 @@ func (SubresourceIntegrityView) FromValidatedMessage(m protorecord.Message) Subr
 	return SubresourceIntegrityView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.fetch.SubresourceIntegrity.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (SubresourceIntegrityView) MessageName() string {
-	return "bonanza.model.fetch.SubresourceIntegrity"
+// Type returns the type of message bonanza.model.fetch.SubresourceIntegrity. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (SubresourceIntegrityView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.fetch.SubresourceIntegrity").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.SubresourceIntegrity,
@@ -159,11 +160,11 @@ func (TargetView) FromValidatedMessage(m protorecord.Message) TargetView {
 	return TargetView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.fetch.Target.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (TargetView) MessageName() string {
-	return "bonanza.model.fetch.Target"
+// Type returns the type of message bonanza.model.fetch.Target. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (TargetView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.fetch.Target").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.Target,
@@ -255,11 +256,11 @@ func (Target_HeaderView) FromValidatedMessage(m protorecord.Message) Target_Head
 	return Target_HeaderView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.fetch.Target.Header.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (Target_HeaderView) MessageName() string {
-	return "bonanza.model.fetch.Target.Header"
+// Type returns the type of message bonanza.model.fetch.Target.Header. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (Target_HeaderView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.fetch.Target.Header").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.Target.Header,
@@ -355,11 +356,11 @@ func (ActionView) FromValidatedMessage(m protorecord.Message) ActionView {
 	return ActionView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.fetch.Action.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (ActionView) MessageName() string {
-	return "bonanza.model.fetch.Action"
+// Type returns the type of message bonanza.model.fetch.Action. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (ActionView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.fetch.Action").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.Action,
@@ -437,11 +438,11 @@ func (EventView) FromValidatedMessage(m protorecord.Message) EventView {
 	return EventView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.fetch.Event.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (EventView) MessageName() string {
-	return "bonanza.model.fetch.Event"
+// Type returns the type of message bonanza.model.fetch.Event. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (EventView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.fetch.Event").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.Event,
@@ -553,11 +554,11 @@ func (ResultView) FromValidatedMessage(m protorecord.Message) ResultView {
 	return ResultView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.fetch.Result.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (ResultView) MessageName() string {
-	return "bonanza.model.fetch.Result"
+// Type returns the type of message bonanza.model.fetch.Result. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (ResultView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.fetch.Result").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.Result,
@@ -664,11 +665,11 @@ func (Result_SuccessView) FromValidatedMessage(m protorecord.Message) Result_Suc
 	return Result_SuccessView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.fetch.Result.Success.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (Result_SuccessView) MessageName() string {
-	return "bonanza.model.fetch.Result.Success"
+// Type returns the type of message bonanza.model.fetch.Result.Success. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (Result_SuccessView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.fetch.Result.Success").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.Result.Success,

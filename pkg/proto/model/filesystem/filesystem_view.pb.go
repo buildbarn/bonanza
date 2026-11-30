@@ -6,6 +6,7 @@ package filesystem
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	chunking "bonanza.build/pkg/proto/model/chunking"
 	core "bonanza.build/pkg/proto/model/core"
 	encoding "bonanza.build/pkg/proto/model/encoding"
@@ -24,11 +25,11 @@ func (FilePropertiesView) FromValidatedMessage(m protorecord.Message) FileProper
 	return FilePropertiesView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.filesystem.FileProperties.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (FilePropertiesView) MessageName() string {
-	return "bonanza.model.filesystem.FileProperties"
+// Type returns the type of message bonanza.model.filesystem.FileProperties. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (FilePropertiesView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.FileProperties").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.FileProperties,
@@ -114,11 +115,11 @@ func (SymlinkPropertiesView) FromValidatedMessage(m protorecord.Message) Symlink
 	return SymlinkPropertiesView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.filesystem.SymlinkProperties.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (SymlinkPropertiesView) MessageName() string {
-	return "bonanza.model.filesystem.SymlinkProperties"
+// Type returns the type of message bonanza.model.filesystem.SymlinkProperties. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (SymlinkPropertiesView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.SymlinkProperties").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.SymlinkProperties,
@@ -196,11 +197,11 @@ func (DirectoryPropertiesView) FromValidatedMessage(m protorecord.Message) Direc
 	return DirectoryPropertiesView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.filesystem.DirectoryProperties.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (DirectoryPropertiesView) MessageName() string {
-	return "bonanza.model.filesystem.DirectoryProperties"
+// Type returns the type of message bonanza.model.filesystem.DirectoryProperties. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (DirectoryPropertiesView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.DirectoryProperties").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryProperties,
@@ -277,11 +278,11 @@ func (DirectoryEntryView) FromValidatedMessage(m protorecord.Message) DirectoryE
 	return DirectoryEntryView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.filesystem.DirectoryEntry.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (DirectoryEntryView) MessageName() string {
-	return "bonanza.model.filesystem.DirectoryEntry"
+// Type returns the type of message bonanza.model.filesystem.DirectoryEntry. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (DirectoryEntryView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.DirectoryEntry").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryEntry,
@@ -400,11 +401,11 @@ func (DirectoryEntry_DirectoryContentsView) FromValidatedMessage(m protorecord.M
 	return DirectoryEntry_DirectoryContentsView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.filesystem.DirectoryEntry.DirectoryContents.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (DirectoryEntry_DirectoryContentsView) MessageName() string {
-	return "bonanza.model.filesystem.DirectoryEntry.DirectoryContents"
+// Type returns the type of message bonanza.model.filesystem.DirectoryEntry.DirectoryContents. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (DirectoryEntry_DirectoryContentsView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.DirectoryEntry.DirectoryContents").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryEntry.DirectoryContents,
@@ -473,11 +474,11 @@ func (DirectoryEntry_ParentView) FromValidatedMessage(m protorecord.Message) Dir
 	return DirectoryEntry_ParentView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.filesystem.DirectoryEntry.Parent.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (DirectoryEntry_ParentView) MessageName() string {
-	return "bonanza.model.filesystem.DirectoryEntry.Parent"
+// Type returns the type of message bonanza.model.filesystem.DirectoryEntry.Parent. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (DirectoryEntry_ParentView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.DirectoryEntry.Parent").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryEntry.Parent,
@@ -634,11 +635,11 @@ func (DirectoryEntry_NodeView) FromValidatedMessage(m protorecord.Message) Direc
 	return DirectoryEntry_NodeView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.filesystem.DirectoryEntry.Node.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (DirectoryEntry_NodeView) MessageName() string {
-	return "bonanza.model.filesystem.DirectoryEntry.Node"
+// Type returns the type of message bonanza.model.filesystem.DirectoryEntry.Node. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (DirectoryEntry_NodeView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.DirectoryEntry.Node").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryEntry.Node,
@@ -775,11 +776,11 @@ func (DirectoryReferenceView) FromValidatedMessage(m protorecord.Message) Direct
 	return DirectoryReferenceView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.filesystem.DirectoryReference.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (DirectoryReferenceView) MessageName() string {
-	return "bonanza.model.filesystem.DirectoryReference"
+// Type returns the type of message bonanza.model.filesystem.DirectoryReference. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (DirectoryReferenceView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.DirectoryReference").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryReference,
@@ -884,11 +885,11 @@ func (FileContentsView) FromValidatedMessage(m protorecord.Message) FileContents
 	return FileContentsView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.filesystem.FileContents.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (FileContentsView) MessageName() string {
-	return "bonanza.model.filesystem.FileContents"
+// Type returns the type of message bonanza.model.filesystem.FileContents. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (FileContentsView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.FileContents").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.FileContents,
@@ -1041,11 +1042,11 @@ func (FileContents_ListView) FromValidatedMessage(m protorecord.Message) FileCon
 	return FileContents_ListView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.filesystem.FileContents.List.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (FileContents_ListView) MessageName() string {
-	return "bonanza.model.filesystem.FileContents.List"
+// Type returns the type of message bonanza.model.filesystem.FileContents.List. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (FileContents_ListView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.FileContents.List").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.FileContents.List,
@@ -1131,11 +1132,11 @@ func (MaybeInlineFileContentsView) FromValidatedMessage(m protorecord.Message) M
 	return MaybeInlineFileContentsView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.filesystem.MaybeInlineFileContents.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (MaybeInlineFileContentsView) MessageName() string {
-	return "bonanza.model.filesystem.MaybeInlineFileContents"
+// Type returns the type of message bonanza.model.filesystem.MaybeInlineFileContents. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (MaybeInlineFileContentsView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.MaybeInlineFileContents").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.MaybeInlineFileContents,
@@ -1248,11 +1249,11 @@ func (DirectoryAccessParametersView) FromValidatedMessage(m protorecord.Message)
 	return DirectoryAccessParametersView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.filesystem.DirectoryAccessParameters.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (DirectoryAccessParametersView) MessageName() string {
-	return "bonanza.model.filesystem.DirectoryAccessParameters"
+// Type returns the type of message bonanza.model.filesystem.DirectoryAccessParameters. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (DirectoryAccessParametersView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.DirectoryAccessParameters").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryAccessParameters,
@@ -1321,11 +1322,11 @@ func (DirectoryCreationParametersView) FromValidatedMessage(m protorecord.Messag
 	return DirectoryCreationParametersView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.filesystem.DirectoryCreationParameters.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (DirectoryCreationParametersView) MessageName() string {
-	return "bonanza.model.filesystem.DirectoryCreationParameters"
+// Type returns the type of message bonanza.model.filesystem.DirectoryCreationParameters. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (DirectoryCreationParametersView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.DirectoryCreationParameters").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryCreationParameters,
@@ -1403,11 +1404,11 @@ func (FileAccessParametersView) FromValidatedMessage(m protorecord.Message) File
 	return FileAccessParametersView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.filesystem.FileAccessParameters.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (FileAccessParametersView) MessageName() string {
-	return "bonanza.model.filesystem.FileAccessParameters"
+// Type returns the type of message bonanza.model.filesystem.FileAccessParameters. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (FileAccessParametersView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.FileAccessParameters").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.FileAccessParameters,
@@ -1485,11 +1486,11 @@ func (FileCreationParametersView) FromValidatedMessage(m protorecord.Message) Fi
 	return FileCreationParametersView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.filesystem.FileCreationParameters.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (FileCreationParametersView) MessageName() string {
-	return "bonanza.model.filesystem.FileCreationParameters"
+// Type returns the type of message bonanza.model.filesystem.FileCreationParameters. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (FileCreationParametersView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.filesystem.FileCreationParameters").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.filesystem.FileCreationParameters,

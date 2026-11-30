@@ -6,6 +6,7 @@ package encoding
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
@@ -21,11 +22,11 @@ func (EncryptingBinaryEncoderView) FromValidatedMessage(m protorecord.Message) E
 	return EncryptingBinaryEncoderView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.encoding.EncryptingBinaryEncoder.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (EncryptingBinaryEncoderView) MessageName() string {
-	return "bonanza.model.encoding.EncryptingBinaryEncoder"
+// Type returns the type of message bonanza.model.encoding.EncryptingBinaryEncoder. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (EncryptingBinaryEncoderView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.encoding.EncryptingBinaryEncoder").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.encoding.EncryptingBinaryEncoder,
@@ -114,11 +115,11 @@ func (EncryptingBinaryEncoderAdditionalDataInputView) FromValidatedMessage(m pro
 	return EncryptingBinaryEncoderAdditionalDataInputView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (EncryptingBinaryEncoderAdditionalDataInputView) MessageName() string {
-	return "bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput"
+// Type returns the type of message bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (EncryptingBinaryEncoderAdditionalDataInputView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput,
@@ -222,11 +223,11 @@ func (BinaryEncoderView) FromValidatedMessage(m protorecord.Message) BinaryEncod
 	return BinaryEncoderView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.encoding.BinaryEncoder.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (BinaryEncoderView) MessageName() string {
-	return "bonanza.model.encoding.BinaryEncoder"
+// Type returns the type of message bonanza.model.encoding.BinaryEncoder. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (BinaryEncoderView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.encoding.BinaryEncoder").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.encoding.BinaryEncoder,

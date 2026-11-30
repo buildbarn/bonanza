@@ -5,6 +5,7 @@ package chunking
 
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 )
 
 // ParametersView is a read-only view of message bonanza.model.chunking.Parameters.
@@ -19,11 +20,11 @@ func (ParametersView) FromValidatedMessage(m protorecord.Message) ParametersView
 	return ParametersView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.chunking.Parameters.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (ParametersView) MessageName() string {
-	return "bonanza.model.chunking.Parameters"
+// Type returns the type of message bonanza.model.chunking.Parameters. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (ParametersView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.chunking.Parameters").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.chunking.Parameters,

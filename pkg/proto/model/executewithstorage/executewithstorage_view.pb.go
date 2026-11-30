@@ -5,6 +5,7 @@ package executewithstorage
 
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	core "bonanza.build/pkg/proto/model/core"
 	encoding "bonanza.build/pkg/proto/model/encoding"
 	format "bonanza.build/pkg/proto/model/format"
@@ -23,11 +24,11 @@ func (ActionView) FromValidatedMessage(m protorecord.Message) ActionView {
 	return ActionView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.executewithstorage.Action.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (ActionView) MessageName() string {
-	return "bonanza.model.executewithstorage.Action"
+// Type returns the type of message bonanza.model.executewithstorage.Action. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (ActionView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.executewithstorage.Action").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.executewithstorage.Action,
@@ -123,11 +124,11 @@ func (EventView) FromValidatedMessage(m protorecord.Message) EventView {
 	return EventView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.executewithstorage.Event.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (EventView) MessageName() string {
-	return "bonanza.model.executewithstorage.Event"
+// Type returns the type of message bonanza.model.executewithstorage.Event. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (EventView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.executewithstorage.Event").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.executewithstorage.Event,
@@ -196,11 +197,11 @@ func (ResultView) FromValidatedMessage(m protorecord.Message) ResultView {
 	return ResultView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.model.executewithstorage.Result.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (ResultView) MessageName() string {
-	return "bonanza.model.executewithstorage.Result"
+// Type returns the type of message bonanza.model.executewithstorage.Result. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (ResultView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.model.executewithstorage.Result").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.executewithstorage.Result,

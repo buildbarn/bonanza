@@ -37,6 +37,18 @@ go_proto_compiler(
     ],
 )
 
+# Variant of go_builder_only for the messagetype package, which may not
+# depend on the well-known types, as the views of those refer to it.
+go_proto_compiler(
+    name = "go_builder_messagetype",
+    options = ["omit_regular_messages=true"] + PACKAGES,
+    plugin = ":protoc-gen-go-builder",
+    suffix = "_builder.pb.go",
+    valid_archive = False,
+    visibility = ["//visibility:public"],
+    deps = ["//pkg/encoding/protorecord"],
+)
+
 # Variant of go_builder for libraries that only contain builders of messages
 # declared in other packages (see externalPackages in package codegen).
 go_proto_compiler(

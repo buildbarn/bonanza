@@ -161,6 +161,7 @@ go_pr_library = go_rule(
                 "//pkg/encoding/protorecord",
                 "//pkg/encoding/protorecord/reflection",
                 "//pkg/encoding/protorecord/wellknown",
+                "//pkg/proto/encoding/protorecord/messagetype",
             ],
             providers = [GoInfo],
         ),

@@ -7,6 +7,7 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	"bonanza.build/pkg/storage/object"
 )
 
@@ -46,14 +47,14 @@ type DecodableKeyHash = model_core.Decodable[[sha256.Size]byte]
 func NewDecodableKeyHash[
 	TView interface {
 		protorecord.VerbatimEmbeddable
-		MessageName() string
+		Type() protorecord.Built[messagetype_pb.TypeView]
 	},
 	TReference object.BasicReference,
 ](
 	m model_core.TopLevelMessage[TView, TReference],
 	decodingParametersSizeBytes int,
 ) (DecodableKeyHash, error) {
-	anyMessage := model_core.NewTopLevelMessage(model_core.PackAny(m.Message.MessageName(), protorecord.EmbedVerbatim(m.Message)), m.OutgoingReferences)
+	anyMessage := model_core.NewTopLevelMessage(model_core.PackAny(m.Message.Type(), protorecord.EmbedVerbatim(m.Message)), m.OutgoingReferences)
 	marshaledMessage := model_core.MarshalTopLevelMessage(anyMessage)
 	messageHash := sha512.Sum512(marshaledMessage)
 	return model_core.NewDecodable(

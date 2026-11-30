@@ -34,7 +34,7 @@ import (
 func (c *baseComputer[TReference, TMetadata]) getReferenceEqualIdentifierGenerator(key model_core.Message[model_analysis_pb.ConfiguredTarget_KeyView, TReference]) (model_starlark.ReferenceEqualIdentifierGenerator, error) {
 	patchedKey := model_core.Patch(c.discardingObjectCapturer, key)
 	topLevelKey, _ := model_core.SortAndSetReferences(model_core.NewPatchedMessage(
-		model_core.NewTopLevelAny(string(keyMessageNameConfiguredTarget), patchedKey.Message),
+		model_core.NewTopLevelAny(keyMessageTypeConfiguredTarget, patchedKey.Message),
 		patchedKey.Patcher,
 	))
 	return c.newReferenceEqualIdentifierGenerator(topLevelKey)

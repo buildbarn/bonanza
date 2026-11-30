@@ -5,6 +5,7 @@ package wellknown
 
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
@@ -20,11 +21,11 @@ func (EmptyView) FromValidatedMessage(m protorecord.Message) EmptyView {
 	return EmptyView{Message: m}
 }
 
-// MessageName returns the full name of message google.protobuf.Empty.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (EmptyView) MessageName() string {
-	return "google.protobuf.Empty"
+// Type returns the type of message google.protobuf.Empty. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (EmptyView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("google.protobuf.Empty").Build()
 }
 
 // Parse validates the marshaled form of message google.protobuf.Empty,

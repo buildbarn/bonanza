@@ -91,7 +91,7 @@ func TestRoundTrip(t *testing.T) {
 			loopbackClient{
 				executor: remoteworker.NewProtoExecutor(executewithstorage.NewExecutor(executor)),
 			},
-			(model_executewithstorage_pb.ActionView{}).MessageName(),
+			model_format.TypeName((model_executewithstorage_pb.ActionView{}).Type()),
 		),
 	)
 
@@ -135,7 +135,7 @@ func TestMisroutedAction(t *testing.T) {
 	// Workers should reject actions of a type that they don't
 	// support.
 	executor := remoteworker.NewProtoExecutor(executewithstorage.NewExecutor(&fakeExecutor{}))
-	action := model_core.PackAny("foo.OtherAction", &model_executewithstorage_pb.ActionBuilder{})
+	action := model_core.PackAny(model_format.NewType("foo.OtherAction"), &model_executewithstorage_pb.ActionBuilder{})
 	_, _, _, err := executor.Execute(context.Background(), action.Raw(), time.Minute, make(chan []byte))
 	testutil.RequireEqualStatus(t, status.Error(codes.InvalidArgument, "Action is of type \"foo.OtherAction\", while \"bonanza.model.executewithstorage.Action\" was expected"), err)
 }

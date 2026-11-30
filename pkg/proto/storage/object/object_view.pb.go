@@ -6,6 +6,7 @@ package object
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 )
 
 // ReferenceFormatView is a read-only view of message bonanza.storage.object.ReferenceFormat.
@@ -20,11 +21,11 @@ func (ReferenceFormatView) FromValidatedMessage(m protorecord.Message) Reference
 	return ReferenceFormatView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.storage.object.ReferenceFormat.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (ReferenceFormatView) MessageName() string {
-	return "bonanza.storage.object.ReferenceFormat"
+// Type returns the type of message bonanza.storage.object.ReferenceFormat. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (ReferenceFormatView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.storage.object.ReferenceFormat").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.ReferenceFormat,
@@ -94,11 +95,11 @@ func (NamespaceView) FromValidatedMessage(m protorecord.Message) NamespaceView {
 	return NamespaceView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.storage.object.Namespace.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (NamespaceView) MessageName() string {
-	return "bonanza.storage.object.Namespace"
+// Type returns the type of message bonanza.storage.object.Namespace. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (NamespaceView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.storage.object.Namespace").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.Namespace,
@@ -205,11 +206,11 @@ func (DownloadObjectRequestView) FromValidatedMessage(m protorecord.Message) Dow
 	return DownloadObjectRequestView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.storage.object.DownloadObjectRequest.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (DownloadObjectRequestView) MessageName() string {
-	return "bonanza.storage.object.DownloadObjectRequest"
+// Type returns the type of message bonanza.storage.object.DownloadObjectRequest. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (DownloadObjectRequestView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.storage.object.DownloadObjectRequest").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.DownloadObjectRequest,
@@ -310,11 +311,11 @@ func (DownloadObjectResponseView) FromValidatedMessage(m protorecord.Message) Do
 	return DownloadObjectResponseView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.storage.object.DownloadObjectResponse.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (DownloadObjectResponseView) MessageName() string {
-	return "bonanza.storage.object.DownloadObjectResponse"
+// Type returns the type of message bonanza.storage.object.DownloadObjectResponse. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (DownloadObjectResponseView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.storage.object.DownloadObjectResponse").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.DownloadObjectResponse,
@@ -403,11 +404,11 @@ func (UploadObjectRequestView) FromValidatedMessage(m protorecord.Message) Uploa
 	return UploadObjectRequestView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.storage.object.UploadObjectRequest.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (UploadObjectRequestView) MessageName() string {
-	return "bonanza.storage.object.UploadObjectRequest"
+// Type returns the type of message bonanza.storage.object.UploadObjectRequest. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (UploadObjectRequestView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.storage.object.UploadObjectRequest").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.UploadObjectRequest,
@@ -578,11 +579,11 @@ func (UploadObjectResponseView) FromValidatedMessage(m protorecord.Message) Uplo
 	return UploadObjectResponseView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.storage.object.UploadObjectResponse.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (UploadObjectResponseView) MessageName() string {
-	return "bonanza.storage.object.UploadObjectResponse"
+// Type returns the type of message bonanza.storage.object.UploadObjectResponse. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (UploadObjectResponseView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.storage.object.UploadObjectResponse").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.UploadObjectResponse,
@@ -692,11 +693,11 @@ func (UploadObjectResponse_CompleteView) FromValidatedMessage(m protorecord.Mess
 	return UploadObjectResponse_CompleteView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.storage.object.UploadObjectResponse.Complete.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (UploadObjectResponse_CompleteView) MessageName() string {
-	return "bonanza.storage.object.UploadObjectResponse.Complete"
+// Type returns the type of message bonanza.storage.object.UploadObjectResponse.Complete. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (UploadObjectResponse_CompleteView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.storage.object.UploadObjectResponse.Complete").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.UploadObjectResponse.Complete,
@@ -785,11 +786,11 @@ func (UploadObjectResponse_IncompleteView) FromValidatedMessage(m protorecord.Me
 	return UploadObjectResponse_IncompleteView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.storage.object.UploadObjectResponse.Incomplete.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (UploadObjectResponse_IncompleteView) MessageName() string {
-	return "bonanza.storage.object.UploadObjectResponse.Incomplete"
+// Type returns the type of message bonanza.storage.object.UploadObjectResponse.Incomplete. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (UploadObjectResponse_IncompleteView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.storage.object.UploadObjectResponse.Incomplete").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.UploadObjectResponse.Incomplete,
@@ -896,11 +897,11 @@ func (GetWatermarkResponseView) FromValidatedMessage(m protorecord.Message) GetW
 	return GetWatermarkResponseView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.storage.object.GetWatermarkResponse.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (GetWatermarkResponseView) MessageName() string {
-	return "bonanza.storage.object.GetWatermarkResponse"
+// Type returns the type of message bonanza.storage.object.GetWatermarkResponse. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (GetWatermarkResponseView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.storage.object.GetWatermarkResponse").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.GetWatermarkResponse,
@@ -1001,11 +1002,11 @@ func (WatermarkView) FromValidatedMessage(m protorecord.Message) WatermarkView {
 	return WatermarkView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.storage.object.Watermark.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (WatermarkView) MessageName() string {
-	return "bonanza.storage.object.Watermark"
+// Type returns the type of message bonanza.storage.object.Watermark. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (WatermarkView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.storage.object.Watermark").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.Watermark,
@@ -1099,11 +1100,11 @@ func (LeaseValidationContextView) FromValidatedMessage(m protorecord.Message) Le
 	return LeaseValidationContextView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.storage.object.LeaseValidationContext.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (LeaseValidationContextView) MessageName() string {
-	return "bonanza.storage.object.LeaseValidationContext"
+// Type returns the type of message bonanza.storage.object.LeaseValidationContext. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (LeaseValidationContextView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.storage.object.LeaseValidationContext").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.LeaseValidationContext,
@@ -1223,11 +1224,11 @@ func (IncarnationsHashInputView) FromValidatedMessage(m protorecord.Message) Inc
 	return IncarnationsHashInputView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.storage.object.IncarnationsHashInput.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (IncarnationsHashInputView) MessageName() string {
-	return "bonanza.storage.object.IncarnationsHashInput"
+// Type returns the type of message bonanza.storage.object.IncarnationsHashInput. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (IncarnationsHashInputView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.storage.object.IncarnationsHashInput").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.IncarnationsHashInput,
@@ -1313,11 +1314,11 @@ func (IncarnationsHashInput_ShardView) FromValidatedMessage(m protorecord.Messag
 	return IncarnationsHashInput_ShardView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.storage.object.IncarnationsHashInput.Shard.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (IncarnationsHashInput_ShardView) MessageName() string {
-	return "bonanza.storage.object.IncarnationsHashInput.Shard"
+// Type returns the type of message bonanza.storage.object.IncarnationsHashInput.Shard. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (IncarnationsHashInput_ShardView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.storage.object.IncarnationsHashInput.Shard").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.IncarnationsHashInput.Shard,
@@ -1443,11 +1444,11 @@ func (LimitView) FromValidatedMessage(m protorecord.Message) LimitView {
 	return LimitView{Message: m}
 }
 
-// MessageName returns the full name of message bonanza.storage.object.Limit.
-// It is provided, so that generic code can describe the format of
-// payloads containing views of a given type.
-func (LimitView) MessageName() string {
-	return "bonanza.storage.object.Limit"
+// Type returns the type of message bonanza.storage.object.Limit. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (LimitView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetName("bonanza.storage.object.Limit").Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.Limit,

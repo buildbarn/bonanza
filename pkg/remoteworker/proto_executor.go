@@ -56,7 +56,7 @@ func (e *protoExecutor[TAction, TEvent, TResult, TActionPtr]) Execute(ctx contex
 	if err != nil {
 		return nil, 0, 0, util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to parse action")
 	}
-	if actionType, expectedType := model_format.NewFormatFromView(actionAny.GetFormat()), model_format.NewProtoFormat(TActionPtr(new(TAction)).MessageName()); actionType != expectedType {
+	if actionType, expectedType := model_format.NewFormatFromView(actionAny.GetFormat()), model_format.NewProtoFormat(model_format.TypeName(TActionPtr(new(TAction)).Type())); actionType != expectedType {
 		return nil, 0, 0, status.Errorf(codes.InvalidArgument, "Action is of type %#v, while %#v was expected", actionType.ProtoTypeName(), expectedType.ProtoTypeName())
 	}
 	actionMessage, err := model_format.NewProto[TAction, TActionPtr]().Unmarshal(actionAny.GetValue(), 0)

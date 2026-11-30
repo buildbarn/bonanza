@@ -24,6 +24,7 @@ go_proto_compiler(
         "//pkg/encoding/protorecord",
         "//pkg/encoding/protorecord/reflection",
         "//pkg/encoding/protorecord/wellknown",
+        "//pkg/proto/encoding/protorecord/messagetype",
         "@org_golang_google_protobuf//proto",
     ],
 )
@@ -41,6 +42,7 @@ go_proto_compiler(
         "//pkg/encoding/protorecord",
         "//pkg/encoding/protorecord/reflection",
         "//pkg/encoding/protorecord/wellknown",
+        "//pkg/proto/encoding/protorecord/messagetype",
     ],
 )
 
@@ -60,6 +62,23 @@ go_proto_compiler(
     deps = ["//pkg/encoding/protorecord"],
 )
 
+# Variant of go_view_only for the schema of message types. As the views
+# of all other messages depend on it, it can't depend on them in return.
+go_proto_compiler(
+    name = "go_view_messagetype",
+    options = ["omit_regular_messages=true"] + PACKAGES,
+    plugin = ":protoc-gen-go-view",
+    suffixes = [
+        "_reflection.pb.go",
+        "_view.pb.go",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/reflection",
+    ],
+)
+
 # Variant of go_view for libraries that only contain views of messages
 # declared in other packages (see externalPackages in package codegen).
 go_proto_compiler(
@@ -73,6 +92,7 @@ go_proto_compiler(
     deps = [
         "//pkg/encoding/protorecord",
         "//pkg/encoding/protorecord/reflection",
+        "//pkg/proto/encoding/protorecord/messagetype",
         "@org_golang_google_protobuf//proto",
     ],
 )
