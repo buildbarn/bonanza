@@ -59,6 +59,7 @@ go_library(
     visibility = ["//visibility:private"],
     deps = [
         "//pkg/encoding/protorecord/codegen",
+        "//pkg/encoding/protorecord/schema",
         "@org_golang_google_protobuf//compiler/protogen",
         "@org_golang_google_protobuf//reflect/protoreflect",
     ],

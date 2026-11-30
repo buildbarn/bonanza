@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"bonanza.build/pkg/encoding/protorecord/codegen"
+	"bonanza.build/pkg/encoding/protorecord/schema"
 
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -23,7 +24,7 @@ type recordScalar struct {
 	validatePacked func(b string) string
 }
 
-func (gen *generator) recordScalarOf(field protoreflect.FieldDescriptor, enumIdent *protogen.GoIdent) (recordScalar, error) {
+func (gen *generator) recordScalarOf(field *schema.Field, enumIdent *protogen.GoIdent) (recordScalar, error) {
 	pv := gen.pv
 	signed := func(goType string, bitSize int) recordScalar {
 		return recordScalar{
@@ -61,7 +62,7 @@ func (gen *generator) recordScalarOf(field protoreflect.FieldDescriptor, enumIde
 			validatePacked: func(b string) string { return fmt.Sprintf("%s(%s, %d)", pv("ValidatePackedFloat"), b, bitSize) },
 		}
 	}
-	switch field.Kind() {
+	switch field.Kind {
 	case protoreflect.BoolKind:
 		return recordScalar{
 			goType:         "bool",
@@ -108,22 +109,22 @@ func (gen *generator) recordScalarOf(field protoreflect.FieldDescriptor, enumIde
 			validate: func(string) string { return "nil" },
 		}, nil
 	default:
-		return recordScalar{}, fmt.Errorf("field %s has unsupported kind %s", field.FullName(), field.Kind())
+		return recordScalar{}, fmt.Errorf("field %s has unsupported kind %s", field.FullName, field.Kind)
 	}
 }
 
-func (gen *generator) fieldRecordScalar(field *protogen.Field) (recordScalar, error) {
+func (gen *generator) fieldRecordScalar(field *schema.Field) (recordScalar, error) {
 	var enumIdent *protogen.GoIdent
 	if field.Enum != nil {
-		ident := gen.structIdent(field.Enum.GoIdent, field.Enum.Desc.ParentFile())
+		ident := gen.structIdent(field.Enum.GoIdent, field.Enum.File)
 		enumIdent = &ident
 	}
-	return gen.recordScalarOf(field.Desc, enumIdent)
+	return gen.recordScalarOf(field, enumIdent)
 }
 
-func (gen *generator) generateRecordValidate(message *protogen.Message) error {
+func (gen *generator) generateRecordValidate(message *schema.Message) error {
 	g := gen.g
-	fullName := string(message.Desc.FullName())
+	fullName := string(message.FullName)
 	viewName := gen.viewIdent(message).GoName
 	// Parsing and validation. protorecord.Parse() can be used to
 	// obtain views of top-level messages in a single expression.
@@ -147,14 +148,14 @@ func (gen *generator) generateRecordValidate(message *protogen.Message) error {
 		g.P()
 	}
 	switch {
-	case codegen.IsLink(message.Desc):
+	case message.IsLink:
 		// Links are stored as plain 4-byte indices.
 		g.P("if err := ", gen.pv("ValidateLinkIndex"), "(b, linkTableSize); err != nil {")
 		g.P("return err")
 		g.P("}")
 		setMessage()
 		return nil
-	case codegen.IsLinkSet(message.Desc):
+	case message.IsLinkSet:
 		// Sets of links are stored as plain 4-byte indices or
 		// packed lists of them.
 		g.P("if err := ", gen.pv("ValidateLinkSet"), "(b, linkTableSize); err != nil {")
@@ -171,9 +172,9 @@ func (gen *generator) generateRecordValidate(message *protogen.Message) error {
 	g.P("payload := field.Payload")
 	g.P("switch num {")
 	for _, field := range message.Fields {
-		g.P("case ", field.Desc.Number(), ":")
+		g.P("case ", field.Number, ":")
 		fieldError := func(err string) string {
-			return gen.pv("FieldError") + "(" + fmt.Sprintf("%q, %q", fullName, field.Desc.Name()) + ", " + err + ")"
+			return gen.pv("FieldError") + "(" + fmt.Sprintf("%q, %q", fullName, field.Name) + ", " + err + ")"
 		}
 		if err := gen.generateRecordValidateField(field, fieldError); err != nil {
 			return err
@@ -188,18 +189,18 @@ func (gen *generator) generateRecordValidate(message *protogen.Message) error {
 	g.P("}")
 	g.P("}")
 	for _, oneof := range message.Oneofs {
-		if oneof.Desc.IsSynthetic() {
+		if oneof.IsSynthetic {
 			continue
 		}
 		g.P("if err := r.CheckOneof(", gen.oneofMask(oneof), "); err != nil {")
-		g.P("return ", gen.pv("FieldError"), "(", fmt.Sprintf("%q, %q", fullName, oneof.Desc.Name()), ", err)")
+		g.P("return ", gen.pv("FieldError"), "(", fmt.Sprintf("%q, %q", fullName, oneof.Name), ", err)")
 		g.P("}")
 	}
 	setMessage()
 	return nil
 }
 
-func (*generator) oneofMask(oneof *protogen.Oneof) string {
+func (*generator) oneofMask(oneof *schema.Oneof) string {
 	return codegen.RecordFieldsMask(oneof.Fields)
 }
 
@@ -208,13 +209,13 @@ func (*generator) oneofMask(oneof *protogen.Oneof) string {
 // validated identically, as a repeated field holding a single value is
 // encoded identically to a singular field, and singular fields accept
 // multiple values.
-func (gen *generator) generateRecordValidateField(field *protogen.Field, fieldError func(err string) string) error {
+func (gen *generator) generateRecordValidateField(field *schema.Field, fieldError func(err string) string) error {
 	g := gen.g
-	implicitPresence := field.Desc.Kind() != protoreflect.MessageKind &&
-		!field.Desc.IsList() &&
-		!field.Desc.IsMap() &&
+	implicitPresence := field.Kind != protoreflect.MessageKind &&
+		!field.IsList &&
+		!field.IsMap &&
 		!codegen.HasExplicitPresence(field) &&
-		(field.Oneof == nil || field.Oneof.Desc.IsSynthetic())
+		(field.Oneof == nil || field.Oneof.IsSynthetic)
 	if implicitPresence {
 		// Fields holding zero values must be omitted.
 		g.P("if field.LinkKind == ", gen.pv("LinkKindNone"), " && len(payload) == 0 {")
@@ -223,7 +224,7 @@ func (gen *generator) generateRecordValidateField(field *protogen.Field, fieldEr
 	}
 
 	switch {
-	case field.Desc.Kind() == protoreflect.MessageKind && codegen.IsLinkSet(field.Message.Desc):
+	case field.Kind == protoreflect.MessageKind && field.Message.IsLinkSet:
 		// Sets of links have an encoding of their own, which
 		// may use the packed layout.
 		g.P("var linkSet ", g.QualifiedGoIdent(gen.viewIdent(field.Message)))
@@ -233,12 +234,12 @@ func (gen *generator) generateRecordValidateField(field *protogen.Field, fieldEr
 		g.P("if expectedKind := ", gen.pv("LinkSetKind"), "(len(payload)); field.LinkKind != expectedKind {")
 		g.P("return ", fieldError(gen.pv("LinkKindError")+"(field.LinkKind, expectedKind)"))
 		g.P("}")
-	case field.Desc.Kind() == protoreflect.MessageKind:
+	case field.Kind == protoreflect.MessageKind:
 		var keyGoType string
-		if field.Desc.IsMap() {
+		if field.IsMap {
 			keyField := field.Message.Fields[0]
-			if keyField.Desc.Kind() == protoreflect.BoolKind {
-				return fmt.Errorf("field %s is a map with boolean keys, which is not supported", field.Desc.FullName())
+			if keyField.Kind == protoreflect.BoolKind {
+				return fmt.Errorf("field %s is a map with boolean keys, which is not supported", field.FullName)
 			}
 			keyScalar, err := gen.fieldRecordScalar(keyField)
 			if err != nil {
@@ -248,7 +249,7 @@ func (gen *generator) generateRecordValidateField(field *protogen.Field, fieldEr
 			g.P("var previousKey ", keyGoType)
 		}
 		childView := g.QualifiedGoIdent(gen.viewIdent(field.Message))
-		if field.Desc.IsMap() {
+		if field.IsMap {
 			// Entries of maps need to be sorted by key.
 			g.P("if err := ", gen.pv("ValidateMessageField"), "(payload, field.LinkKind, depth+1, linkTableSize, func(i int, entry ", childView, ") error {")
 			g.P("key := entry.GetKey()")
@@ -263,7 +264,7 @@ func (gen *generator) generateRecordValidateField(field *protogen.Field, fieldEr
 		}
 		g.P("return ", fieldError("err"))
 		g.P("}")
-	case field.Desc.Kind() == protoreflect.StringKind || field.Desc.Kind() == protoreflect.BytesKind:
+	case field.Kind == protoreflect.StringKind || field.Kind == protoreflect.BytesKind:
 		s, err := gen.fieldRecordScalar(field)
 		if err != nil {
 			return err
@@ -292,38 +293,38 @@ func (gen *generator) generateRecordValidateField(field *protogen.Field, fieldEr
 	return nil
 }
 
-func (gen *generator) generateRecordWhich(oneof *protogen.Oneof, caseName string) {
+func (gen *generator) generateRecordWhich(oneof *schema.Oneof, caseName string) {
 	gen.g.P("return ", caseName, "(", gen.pv("WhichRecordField"), "(v.Raw(), ", gen.oneofMask(oneof), "))")
 }
 
-func (gen *generator) generateRecordAccessor(viewName string, field *protogen.Field) error {
+func (gen *generator) generateRecordAccessor(viewName string, field *schema.Field) error {
 	g := gen.g
-	num := field.Desc.Number()
+	num := field.Number
 	getter := "Get" + field.GoName
 	getPayload := func() {
 		g.P("payload, _ := ", gen.pv("GetRecordSingularField"), "(v.Raw(), ", num, ")")
 	}
-	g.P("// ", getter, " returns the value of field ", field.Desc.Name(), ".")
+	g.P("// ", getter, " returns the value of field ", field.Name, ".")
 	switch {
-	case field.Desc.IsList() && field.Desc.Kind() == protoreflect.MessageKind:
+	case field.IsList && field.Kind == protoreflect.MessageKind:
 		elementType := g.QualifiedGoIdent(gen.viewIdent(field.Message))
 		g.P("func (v ", viewName, ") ", getter, "() ", gen.pv("Repeated"), "[", elementType, "] {")
 		g.P("return ", gen.pv("NewRepeatedFromValidatedField"), "[", elementType, "](v.Raw(), ", num, ")")
 		g.P("}")
-	case field.Desc.IsMap():
+	case field.IsMap:
 		elementType := g.QualifiedGoIdent(gen.viewIdent(field.Message))
 		g.P("func (v ", viewName, ") ", getter, "() []", elementType, " {")
 		g.P("return ", gen.pv("GetValidatedFieldElements"), "(v.Raw(), ", num, ", func(element []byte) ", elementType, " {")
 		g.P("return ", elementType, "{Message: ", gen.pv("NewValidatedMessage"), "(element)}")
 		g.P("})")
 		g.P("}")
-	case field.Desc.IsList():
+	case field.IsList:
 		s, err := gen.fieldRecordScalar(field)
 		if err != nil {
 			return err
 		}
 		g.P("func (v ", viewName, ") ", getter, "() []", s.goType, " {")
-		switch field.Desc.Kind() {
+		switch field.Kind {
 		case protoreflect.StringKind:
 			g.P("return ", gen.pv("GetValidatedFieldElements"), "(v.Raw(), ", num, ", ", gen.pv("StringFromBytes"), ")")
 		case protoreflect.BytesKind:
@@ -334,10 +335,10 @@ func (gen *generator) generateRecordAccessor(viewName string, field *protogen.Fi
 			g.P("})")
 		}
 		g.P("}")
-	case field.Desc.Kind() == protoreflect.MessageKind:
+	case field.Kind == protoreflect.MessageKind:
 		viewType := g.QualifiedGoIdent(gen.viewIdent(field.Message))
 		g.P("func (v ", viewName, ") ", getter, "() ", viewType, " {")
-		if codegen.IsLinkSet(field.Message.Desc) {
+		if field.Message.IsLinkSet {
 			// Sets of links may use the packed layout,
 			// which is not to be interpreted as multiple
 			// values.
@@ -363,7 +364,7 @@ func (gen *generator) generateRecordAccessor(viewName string, field *protogen.Fi
 	g.P()
 
 	if codegen.HasExplicitPresence(field) {
-		g.P("// Has", field.GoName, " returns whether field ", field.Desc.Name(), " is set.")
+		g.P("// Has", field.GoName, " returns whether field ", field.Name, " is set.")
 		g.P("func (v ", viewName, ") Has", field.GoName, "() bool {")
 		g.P("return ", gen.pv("HasRecordField"), "(v.Raw(), ", num, ")")
 		g.P("}")
@@ -376,17 +377,17 @@ func (gen *generator) generateRecordAccessor(viewName string, field *protogen.Fi
 // messages that are links or sets of links. As the contents of these
 // messages are opaque, they don't declare any fields for which
 // accessors would otherwise be generated.
-func (gen *generator) generateLinkAccessors(message *protogen.Message, viewName string) {
+func (gen *generator) generateLinkAccessors(message *schema.Message, viewName string) {
 	g := gen.g
 	switch {
-	case codegen.IsLink(message.Desc):
+	case message.IsLink:
 		// Links are stored as plain 4-byte indices.
 		g.P("// GetIndex returns the index of the link.")
 		g.P("func (v ", viewName, ") GetIndex() uint32 {")
 		g.P("return uint32(", gen.pv("DecodeFixed"), "(v.Raw()))")
 		g.P("}")
 		g.P()
-	case codegen.IsLinkSet(message.Desc):
+	case message.IsLinkSet:
 		// Sets of links are stored as plain 4-byte indices or
 		// packed lists of them.
 		g.P("// GetIndices returns the indices of the links contained in the set.")
@@ -400,18 +401,18 @@ func (gen *generator) generateLinkAccessors(message *protogen.Message, viewName 
 // generateRecordLinkSlots generates a method for obtaining the
 // locations of all indices of links contained in a message stored in
 // the record layout.
-func (gen *generator) generateRecordLinkSlots(message *protogen.Message, viewName string) {
+func (gen *generator) generateRecordLinkSlots(message *schema.Message, viewName string) {
 	g := gen.g
 	slot := gen.pv("LinkSlot")
 	g.P("// AppendLinkSlots appends the locations of the indices of all links")
 	g.P("// contained in the message.")
 	g.P("func (v ", viewName, ") AppendLinkSlots(dst []", slot, ", offset int) []", slot, " {")
 	switch {
-	case codegen.IsLink(message.Desc):
+	case message.IsLink:
 		g.P("if len(v.Raw()) == 4 {")
 		g.P("dst = append(dst, ", slot, "{Offset: offset, Index: uint32(", gen.pv("DecodeFixed"), "(v.Raw()))})")
 		g.P("}")
-	case codegen.IsLinkSet(message.Desc):
+	case message.IsLinkSet:
 		g.P("dst = ", gen.pv("AppendLinkSetSlots"), "(dst, v.Raw(), offset)")
 	default:
 		// The link kinds stored in records suffice to locate
@@ -426,15 +427,15 @@ func (gen *generator) generateRecordLinkSlots(message *protogen.Message, viewNam
 // generateContainsLinks generates a method that indicates whether a
 // message contains links. Parents stored in the record layout use it to
 // set their links bit.
-func (gen *generator) generateContainsLinks(message *protogen.Message, viewName string) {
+func (gen *generator) generateContainsLinks(message *schema.Message, viewName string) {
 	g := gen.g
 	g.P("// ContainsLinks returns whether the message contains any links,")
 	g.P("// including those contained in fields that are unknown to the schema.")
 	g.P("func (v ", viewName, ") ContainsLinks() bool {")
 	switch {
-	case codegen.IsLink(message.Desc):
+	case message.IsLink:
 		g.P("return v.IsSet()")
-	case codegen.IsLinkSet(message.Desc):
+	case message.IsLinkSet:
 		g.P("return len(v.Raw()) > 0")
 	default:
 		// Unknown fields may contain links, so the link kinds

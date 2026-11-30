@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"bonanza.build/pkg/encoding/protorecord/codegen"
+	"bonanza.build/pkg/encoding/protorecord/schema"
 
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -26,7 +27,7 @@ type recordScalar struct {
 	packedAppendExpr func(dst, v, width string) string
 }
 
-func (gen *generator) recordScalarOf(field protoreflect.FieldDescriptor) (recordScalar, error) {
+func (gen *generator) recordScalarOf(field *schema.Field) (recordScalar, error) {
 	signed := func(conv string) recordScalar {
 		return recordScalar{
 			sizeExpr: func(v string) string {
@@ -89,7 +90,7 @@ func (gen *generator) recordScalarOf(field protoreflect.FieldDescriptor) (record
 			},
 		}
 	}
-	switch field.Kind() {
+	switch field.Kind {
 	case protoreflect.BoolKind:
 		s := unsigned("%s")
 		s.sizeExpr = func(v string) string { return gen.pv("SizeBool") + "(" + v + ")" }
@@ -114,7 +115,7 @@ func (gen *generator) recordScalarOf(field protoreflect.FieldDescriptor) (record
 	case protoreflect.DoubleKind:
 		return float("%s"), nil
 	case protoreflect.BytesKind:
-		if codegen.IsDeferredPayload(field) {
+		if field.DeferredPayload {
 			return recordScalar{
 				sizeExpr:   func(v string) string { return v + ".SizeBytes()" },
 				appendExpr: func(dst, v string) string { return v + ".AppendTo(" + dst + ")" },
@@ -127,15 +128,15 @@ func (gen *generator) recordScalarOf(field protoreflect.FieldDescriptor) (record
 			appendExpr: func(dst, v string) string { return "append(" + dst + ", " + v + "...)" },
 		}, nil
 	default:
-		return recordScalar{}, fmt.Errorf("field %s has unsupported kind %s", field.FullName(), field.Kind())
+		return recordScalar{}, fmt.Errorf("field %s has unsupported kind %s", field.FullName, field.Kind)
 	}
 }
 
 // recordFields returns the fields of a message in the order in which
 // they are stored in the record layout: by field number.
-func recordFields(message *protogen.Message) []*protogen.Field {
-	return slices.SortedFunc(slices.Values(message.Fields), func(a, b *protogen.Field) int {
-		return cmp.Compare(a.Desc.Number(), b.Desc.Number())
+func recordFields(message *schema.Message) []*schema.Field {
+	return slices.SortedFunc(slices.Values(message.Fields), func(a, b *schema.Field) int {
+		return cmp.Compare(a.Number, b.Number)
 	})
 }
 
@@ -144,8 +145,8 @@ func recordFields(message *protogen.Message) []*protogen.Field {
 // lists of entry messages, which are constructed by a method that is
 // called at the start of ComputeSize() and AppendTo() (see
 // generateRecordMapEntriesLocals).
-func recordListElements(field *protogen.Field) string {
-	if field.Desc.IsMap() {
+func recordListElements(field *schema.Field) string {
+	if field.IsMap {
 		return fieldName(field) + "Entries"
 	}
 	return "b." + fieldName(field)
@@ -153,9 +154,9 @@ func recordListElements(field *protogen.Field) string {
 
 // generateRecordMapEntriesLocals emits code that converts the contents
 // of all map fields of a message to sorted lists of entry messages.
-func (gen *generator) generateRecordMapEntriesLocals(message *protogen.Message) {
+func (gen *generator) generateRecordMapEntriesLocals(message *schema.Message) {
 	for _, field := range message.Fields {
-		if field.Desc.IsMap() {
+		if field.IsMap {
 			gen.g.P(recordListElements(field), " := b.", fieldName(field), "Entries()")
 		}
 	}
@@ -163,23 +164,23 @@ func (gen *generator) generateRecordMapEntriesLocals(message *protogen.Message) 
 
 // isListPresentExpr returns an expression that indicates whether a
 // repeated field needs to be emitted when marshaling.
-func isListPresentExpr(field *protogen.Field) string {
-	if field.Desc.IsMap() || field.Desc.Kind() == protoreflect.MessageKind {
+func isListPresentExpr(field *schema.Field) string {
+	if field.IsMap || field.Kind == protoreflect.MessageKind {
 		return "len(" + recordListElements(field) + ") > 0"
 	}
 	return "len(b." + fieldName(field) + ") > 0"
 }
 
-func (gen *generator) generateRecordComputeSize(message *protogen.Message, builderName string) error {
+func (gen *generator) generateRecordComputeSize(message *schema.Message, builderName string) error {
 	g := gen.g
 	g.P("// ComputeSize returns the size of the marshaled message, and whether")
 	g.P("// it contains any links.")
 	g.P("func (b *", builderName, ") ComputeSize() (int, bool) {")
 	switch {
-	case codegen.IsLink(message.Desc):
+	case message.IsLink:
 		// Links are stored as plain 4-byte indices.
 		g.P("return 4, true")
-	case codegen.IsLinkSet(message.Desc):
+	case message.IsLinkSet:
 		// Sets of links are stored as plain 4-byte indices or
 		// packed lists of them.
 		g.P("return ", gen.pv("ComputeLinkSetSizeBytes"), "(len(b.indices)), len(b.indices) > 0")
@@ -203,7 +204,7 @@ func (gen *generator) generateRecordComputeSize(message *protogen.Message, build
 			name := valueExpr(field)
 			bit := codegen.RecordFieldBit(field)
 			switch {
-			case field.Desc.IsMap() || (field.Desc.IsList() && field.Desc.Kind() == protoreflect.MessageKind):
+			case field.IsMap || (field.IsList && field.Kind == protoreflect.MessageKind):
 				elements := recordListElements(field)
 				g.P("if len(", elements, ") > 0 {")
 				g.P("mask |= ", bit)
@@ -211,7 +212,7 @@ func (gen *generator) generateRecordComputeSize(message *protogen.Message, build
 				g.P("payloadsSize += elementsSize")
 				g.P("containsLinks = containsLinks || elementsContainLinks")
 				g.P("}")
-			case field.Desc.Kind() == protoreflect.MessageKind:
+			case field.Kind == protoreflect.MessageKind:
 				present, err := gen.isPresentExpr(field)
 				if err != nil {
 					return err
@@ -223,12 +224,12 @@ func (gen *generator) generateRecordComputeSize(message *protogen.Message, build
 				g.P("containsLinks = true")
 				g.P("}")
 				g.P("}")
-			case field.Desc.IsList():
-				s, err := gen.recordScalarOf(field.Desc)
+			case field.IsList:
+				s, err := gen.recordScalarOf(field)
 				if err != nil {
 					return err
 				}
-				if field.Desc.Kind() == protoreflect.StringKind || field.Desc.Kind() == protoreflect.BytesKind {
+				if field.Kind == protoreflect.StringKind || field.Kind == protoreflect.BytesKind {
 					g.P("if len(", name, ") > 0 {")
 					g.P("mask |= ", bit)
 					g.P("elementsSize, _ := ", gen.pv("RepeatedBytesFieldSize"), "(", name, ")")
@@ -244,7 +245,7 @@ func (gen *generator) generateRecordComputeSize(message *protogen.Message, build
 				gen.generateRecordRepeatedScalarSize(field, s, "payloadsSize +=")
 				g.P("}")
 			default:
-				s, err := gen.recordScalarOf(field.Desc)
+				s, err := gen.recordScalarOf(field)
 				if err != nil {
 					return err
 				}
@@ -265,7 +266,7 @@ func (gen *generator) generateRecordComputeSize(message *protogen.Message, build
 
 	// Methods for converting map fields to sorted lists of entries.
 	for _, field := range message.Fields {
-		if field.Desc.IsMap() {
+		if field.IsMap {
 			if err := gen.generateRecordMapEntries(builderName, field); err != nil {
 				return err
 			}
@@ -279,7 +280,7 @@ func (gen *generator) generateRecordComputeSize(message *protogen.Message, build
 // stored in the packed layout. The size is assigned or added to a
 // target, using the provided assignment prefix. Repeated string and
 // bytes fields are handled by RepeatedBytesFieldSize().
-func (gen *generator) generateRecordRepeatedScalarSize(field *protogen.Field, s recordScalar, assign string) {
+func (gen *generator) generateRecordRepeatedScalarSize(field *schema.Field, s recordScalar, assign string) {
 	g := gen.g
 	name := "b." + fieldName(field)
 	gen.generateRecordPackedWidth(field, s, "valueSize")
@@ -288,7 +289,7 @@ func (gen *generator) generateRecordRepeatedScalarSize(field *protogen.Field, s 
 
 // generateRecordPackedWidth emits code that computes the width of the
 // values of a repeated scalar field stored in the packed layout.
-func (gen *generator) generateRecordPackedWidth(field *protogen.Field, s recordScalar, variable string) {
+func (gen *generator) generateRecordPackedWidth(field *schema.Field, s recordScalar, variable string) {
 	g := gen.g
 	if s.fixedSizeBytes != 0 {
 		g.P(variable, " := ", s.fixedSizeBytes)
@@ -303,11 +304,11 @@ func (gen *generator) generateRecordPackedWidth(field *protogen.Field, s recordS
 // generateRecordMapEntries emits a method that converts the contents of
 // a map field to a sorted list of entry messages, so that it can be
 // stored as a list in the record layout.
-func (gen *generator) generateRecordMapEntries(builderName string, field *protogen.Field) error {
+func (gen *generator) generateRecordMapEntries(builderName string, field *schema.Field) error {
 	g := gen.g
 	name := "b." + fieldName(field)
 	entryBuilder := g.QualifiedGoIdent(gen.builderIdent(field.Message))
-	g.P("// ", fieldName(field), "Entries returns the entries of map field ", field.Desc.Name(), ", sorted by key.")
+	g.P("// ", fieldName(field), "Entries returns the entries of map field ", field.Name, ", sorted by key.")
 	g.P("func (b *", builderName, ") ", fieldName(field), "Entries() []", gen.builtType(field.Message), " {")
 	g.P("if len(", name, ") == 0 {")
 	g.P("return nil")
@@ -322,17 +323,17 @@ func (gen *generator) generateRecordMapEntries(builderName string, field *protog
 	return nil
 }
 
-func (gen *generator) generateRecordAppendTo(message *protogen.Message, builderName string) error {
+func (gen *generator) generateRecordAppendTo(message *schema.Message, builderName string) error {
 	g := gen.g
 	g.P("// AppendTo appends the marshaled message to a buffer.")
 	g.P("func (b *", builderName, ") AppendTo(dst []byte) []byte {")
 	switch {
-	case codegen.IsLink(message.Desc):
+	case message.IsLink:
 		g.P("return ", g.QualifiedGoIdent(protogen.GoImportPath("encoding/binary").Ident("LittleEndian")), ".AppendUint32(dst, b.index)")
 		g.P("}")
 		g.P()
 		return nil
-	case codegen.IsLinkSet(message.Desc):
+	case message.IsLinkSet:
 		g.P("return ", gen.pv("AppendLinkSet"), "(dst, b.indices)")
 		g.P("}")
 		g.P()
@@ -359,7 +360,7 @@ func (gen *generator) generateRecordAppendTo(message *protogen.Message, builderN
 		}
 	}
 	for _, oneof := range message.Oneofs {
-		if !oneof.Desc.IsSynthetic() {
+		if !oneof.IsSynthetic {
 			maximumPresentFields++
 		}
 	}
@@ -381,7 +382,7 @@ func (gen *generator) generateRecordAppendTo(message *protogen.Message, builderN
 		field := unit.fields[0]
 		name := valueExpr(field)
 		present := isListPresentExpr(field)
-		if !field.Desc.IsList() && !field.Desc.IsMap() {
+		if !field.IsList && !field.IsMap {
 			var err error
 			present, err = gen.isPresentExpr(field)
 			if err != nil {
@@ -391,24 +392,24 @@ func (gen *generator) generateRecordAppendTo(message *protogen.Message, builderN
 		g.P("if ", present, " {")
 		g.P("mask |= ", codegen.RecordFieldBit(field))
 		switch {
-		case field.Desc.IsMap() || (field.Desc.IsList() && field.Desc.Kind() == protoreflect.MessageKind):
+		case field.IsMap || (field.IsList && field.Kind == protoreflect.MessageKind):
 			elements := recordListElements(field)
 			g.P("sizes[n], kinds[n], _ = ", gen.pv("RepeatedMessageFieldSize"), "(", elements, ")")
-		case field.Desc.Kind() == protoreflect.MessageKind:
+		case field.Kind == protoreflect.MessageKind:
 			g.P("sizes[n] = ", name, ".SizeBytes()")
-			if codegen.IsLinkSet(field.Message.Desc) {
+			if field.Message.IsLinkSet {
 				g.P("kinds[n] = ", gen.pv("LinkSetKind"), "(sizes[n])")
 			} else {
 				g.P("if ", name, ".ContainsLinks() {")
 				g.P("kinds[n] = ", gen.pv("LinkKindSingle"))
 				g.P("}")
 			}
-		case field.Desc.IsList():
-			s, err := gen.recordScalarOf(field.Desc)
+		case field.IsList:
+			s, err := gen.recordScalarOf(field)
 			if err != nil {
 				return err
 			}
-			if field.Desc.Kind() == protoreflect.StringKind || field.Desc.Kind() == protoreflect.BytesKind {
+			if field.Kind == protoreflect.StringKind || field.Kind == protoreflect.BytesKind {
 				g.P("sizes[n], kinds[n] = ", gen.pv("RepeatedBytesFieldSize"), "(", name, ")")
 				break
 			}
@@ -419,7 +420,7 @@ func (gen *generator) generateRecordAppendTo(message *protogen.Message, builderN
 			g.P("kinds[n] = ", gen.pv("LinkKindPacked"))
 			g.P("}")
 		default:
-			s, err := gen.recordScalarOf(field.Desc)
+			s, err := gen.recordScalarOf(field)
 			if err != nil {
 				return err
 			}
@@ -445,17 +446,17 @@ func (gen *generator) generateRecordAppendTo(message *protogen.Message, builderN
 		name := valueExpr(field)
 		g.P("if mask&", codegen.RecordFieldBit(field), " != 0 {")
 		switch {
-		case field.Desc.IsMap() || (field.Desc.IsList() && field.Desc.Kind() == protoreflect.MessageKind):
+		case field.IsMap || (field.IsList && field.Kind == protoreflect.MessageKind):
 			elements := recordListElements(field)
 			g.P("dst = ", gen.pv("AppendRepeatedMessageField"), "(dst, ", elements, ")")
-		case field.Desc.Kind() == protoreflect.MessageKind:
+		case field.Kind == protoreflect.MessageKind:
 			g.P("dst = ", name, ".AppendTo(dst)")
-		case field.Desc.IsList():
-			s, err := gen.recordScalarOf(field.Desc)
+		case field.IsList:
+			s, err := gen.recordScalarOf(field)
 			if err != nil {
 				return err
 			}
-			if field.Desc.Kind() == protoreflect.StringKind || field.Desc.Kind() == protoreflect.BytesKind {
+			if field.Kind == protoreflect.StringKind || field.Kind == protoreflect.BytesKind {
 				g.P("dst = ", gen.pv("AppendRepeatedBytesField"), "(dst, ", name, ")")
 				break
 			}
@@ -469,7 +470,7 @@ func (gen *generator) generateRecordAppendTo(message *protogen.Message, builderN
 			g.P("}")
 			g.P("}")
 		default:
-			s, err := gen.recordScalarOf(field.Desc)
+			s, err := gen.recordScalarOf(field)
 			if err != nil {
 				return err
 			}
@@ -489,7 +490,7 @@ func (gen *generator) generateRecordAppendTo(message *protogen.Message, builderN
 // the builder, and are encoded identically. As at most one member of a
 // oneof is set, a group contributes at most one field to the record.
 type recordUnit struct {
-	fields []*protogen.Field
+	fields []*schema.Field
 }
 
 // mask returns the bits in the presence mask of the record of the
@@ -500,17 +501,17 @@ func (u recordUnit) mask() string {
 
 // oneofGroupKey returns a key that is identical for members of oneofs
 // that may be grouped.
-func (gen *generator) oneofGroupKey(field *protogen.Field) (string, error) {
+func (gen *generator) oneofGroupKey(field *schema.Field) (string, error) {
 	slot := fieldName(field)
-	if field.Desc.Kind() == protoreflect.MessageKind {
-		if codegen.IsLinkSet(field.Message.Desc) {
+	if field.Kind == protoreflect.MessageKind {
+		if field.Message.IsLinkSet {
 			// Sets of links have a link kind that depends
 			// on their size.
-			return fmt.Sprint("link_set:", field.Desc.Number()), nil
+			return fmt.Sprint("link_set:", field.Number), nil
 		}
 		return "message:" + slot, nil
 	}
-	s, err := gen.recordScalarOf(field.Desc)
+	s, err := gen.recordScalarOf(field)
 	if err != nil {
 		return "", err
 	}
@@ -522,14 +523,14 @@ func (gen *generator) oneofGroupKey(field *protogen.Field) (string, error) {
 // same oneof are grouped even if they are not adjacent. This is
 // permitted when computing sizes, but not when marshaling, as payloads
 // are stored in the order of the field numbers.
-func (gen *generator) recordUnits(message *protogen.Message, acrossRuns bool) ([]recordUnit, error) {
+func (gen *generator) recordUnits(message *schema.Message, acrossRuns bool) ([]recordUnit, error) {
 	var units []recordUnit
-	var runOneof *protogen.Oneof
+	var runOneof *schema.Oneof
 	groups := map[string]int{}
 	for _, field := range recordFields(message) {
-		if !isRealOneof(field) || field.Desc.IsList() {
+		if !isRealOneof(field) || field.IsList {
 			runOneof = nil
-			units = append(units, recordUnit{fields: []*protogen.Field{field}})
+			units = append(units, recordUnit{fields: []*schema.Field{field}})
 			continue
 		}
 		if runOneof != field.Oneof && !acrossRuns {
@@ -545,7 +546,7 @@ func (gen *generator) recordUnits(message *protogen.Message, acrossRuns bool) ([
 			units[index].fields = append(units[index].fields, field)
 		} else {
 			groups[key] = len(units)
-			units = append(units, recordUnit{fields: []*protogen.Field{field}})
+			units = append(units, recordUnit{fields: []*schema.Field{field}})
 		}
 	}
 	return units, nil
@@ -558,14 +559,14 @@ func (gen *generator) generateMergedOneofSizeBody(unit recordUnit, sizeTarget st
 	g := gen.g
 	field := unit.fields[0]
 	name := valueExpr(field)
-	if field.Desc.Kind() == protoreflect.MessageKind {
+	if field.Kind == protoreflect.MessageKind {
 		g.P(sizeTarget, " ", name, ".SizeBytes()")
 		g.P("if ", name, ".ContainsLinks() {")
 		onLinks()
 		g.P("}")
 		return nil
 	}
-	s, err := gen.recordScalarOf(field.Desc)
+	s, err := gen.recordScalarOf(field)
 	if err != nil {
 		return err
 	}
@@ -611,10 +612,10 @@ func (gen *generator) generateMergedOneofAppend(unit recordUnit) error {
 	field := unit.fields[0]
 	name := valueExpr(field)
 	g.P("if mask&", unit.mask(), " != 0 {")
-	if field.Desc.Kind() == protoreflect.MessageKind {
+	if field.Kind == protoreflect.MessageKind {
 		g.P("dst = ", name, ".AppendTo(dst)")
 	} else {
-		s, err := gen.recordScalarOf(field.Desc)
+		s, err := gen.recordScalarOf(field)
 		if err != nil {
 			return err
 		}
