@@ -1,0 +1,25 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+
+go_library(
+    name = "prc_lib",
+    srcs = ["main.go"],
+    importpath = "bonanza.build/cmd/prc",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//pkg/encoding/protorecord/codegen",
+        "//pkg/encoding/protorecord/codegen/builder",
+        "//pkg/encoding/protorecord/codegen/view",
+        "//pkg/encoding/protorecord/pr",
+        "//pkg/encoding/protorecord/schema",
+        "@org_golang_google_protobuf//compiler/protogen",
+        "@org_golang_google_protobuf//proto",
+        "@org_golang_google_protobuf//types/descriptorpb",
+        "@org_golang_google_protobuf//types/pluginpb",
+    ],
+)
+
+go_binary(
+    name = "prc",
+    embed = [":prc_lib"],
+    visibility = ["//visibility:public"],
+)

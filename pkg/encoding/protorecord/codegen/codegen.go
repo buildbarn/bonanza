@@ -8,8 +8,10 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"os"
 	"path"
+	"slices"
 	"strings"
 
 	"bonanza.build/pkg/encoding/protorecord"
@@ -19,6 +21,7 @@ import (
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/gofeaturespb"
 	"google.golang.org/protobuf/types/pluginpb"
@@ -419,7 +422,7 @@ func (p *Packages) FileDescriptorIdent(file *schema.File) (protogen.GoIdent, boo
 	if !ok {
 		return protogen.GoIdent{}, false
 	}
-	base := strings.TrimSuffix(path.Base(file.Path), ".proto")
+	base := strings.TrimSuffix(path.Base(file.Path), path.Ext(file.Path))
 	var name strings.Builder
 	upper := true
 	for _, c := range base {
@@ -463,4 +466,67 @@ func AllEnums(file *schema.File) []*schema.Enum {
 		all = append(all, message.Enums...)
 	}
 	return all
+}
+
+// NewPackages creates a Packages for code generators that are not run
+// as protoc plugins. generatedPackages has the same meaning as the
+// "package" parameter of the plugins.
+func NewPackages(generatedPackages []string, omitRegularMessages, omitReflection bool) *Packages {
+	return &Packages{
+		generatedPackages:   generatedPackages,
+		omitRegularMessages: omitRegularMessages,
+		omitReflection:      omitReflection,
+		originalGoPackages:  map[string]protogen.GoImportPath{},
+	}
+}
+
+// NewSchemaFilesFromDescriptors converts the descriptors of .proto
+// files to the intermediate representation of package schema. The
+// descriptors must contain all transitive dependencies. In addition to
+// the files, keyed by path, the types of all extensions declared in the
+// files are returned, so that they can be used as custom options.
+func NewSchemaFilesFromDescriptors(descriptors []*descriptorpb.FileDescriptorProto) (map[string]*schema.File, *protoregistry.Types, error) {
+	// protogen requires files to be provided in topological order.
+	byName := map[string]*descriptorpb.FileDescriptorProto{}
+	for _, descriptor := range descriptors {
+		byName[descriptor.GetName()] = descriptor
+	}
+	var ordered []*descriptorpb.FileDescriptorProto
+	visited := map[string]bool{}
+	var visit func(name string) error
+	visit = func(name string) error {
+		if visited[name] {
+			return nil
+		}
+		visited[name] = true
+		descriptor, ok := byName[name]
+		if !ok {
+			return fmt.Errorf("descriptor of file %s is missing", name)
+		}
+		for _, dependency := range descriptor.GetDependency() {
+			if err := visit(dependency); err != nil {
+				return err
+			}
+		}
+		ordered = append(ordered, descriptor)
+		return nil
+	}
+	for _, name := range slices.Sorted(maps.Keys(byName)) {
+		if err := visit(name); err != nil {
+			return nil, nil, err
+		}
+	}
+	plugin, err := protogen.Options{}.New(&pluginpb.CodeGeneratorRequest{ProtoFile: ordered})
+	if err != nil {
+		return nil, nil, err
+	}
+	options, err := newOptionTypes(plugin)
+	if err != nil {
+		return nil, nil, err
+	}
+	files, err := newSchemaFiles(plugin, nil)
+	if err != nil {
+		return nil, nil, err
+	}
+	return files, options, nil
 }

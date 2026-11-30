@@ -1,0 +1,116 @@
+package pr_test
+
+import (
+	"testing"
+
+	"bonanza.build/pkg/encoding/protorecord/pr"
+
+	"github.com/stretchr/testify/require"
+)
+
+func TestParse(t *testing.T) {
+	t.Run("Complete", func(t *testing.T) {
+		file, err := pr.Parse("example.pr", []byte(`// Example file.
+package example.v1;
+
+import "bonanza.build/pkg/proto/model/core/core.proto";
+import "google/protobuf/empty.proto";
+
+// A message.
+// With two lines of documentation.
+message Outer {
+  option (core.key_description) = { template: "Has } in a string", nested { a: 1 } };
+
+  // A field.
+  repeated string names = 1;
+  uint32 count = 2 [features.field_presence = EXPLICIT];
+  map<string, Outer> children = 3;
+
+  oneof level {
+    google.protobuf.Empty empty = 4;
+    .example.v1.Outer.Inner inner = 5 [(core.object_format) = { raw: {} }, (foo) = 7];
+  }
+
+  message Inner {}
+
+  enum Kind {
+    UNKNOWN = 0;
+    NEGATIVE = -1;
+  }
+}
+
+enum TopLevel {
+  ZERO = 0; // Trailing comment, not documentation.
+}
+`))
+		require.NoError(t, err)
+		require.Equal(t, []string{" Example file."}, file.Doc)
+		require.Equal(t, "example.v1", file.Package)
+		require.Len(t, file.Imports, 2)
+		require.Equal(t, "google/protobuf/empty.proto", file.Imports[1].Path)
+		require.Len(t, file.Declarations, 2)
+
+		outer := file.Declarations[0].(*pr.Message)
+		require.Equal(t, "Outer", outer.Name)
+		require.Equal(t, []string{" A message.", " With two lines of documentation."}, outer.Doc)
+		require.Len(t, outer.Elements, 7)
+
+		option := outer.Elements[0].(*pr.Option)
+		require.Equal(t, "core.key_description", option.Name.Extension)
+		require.Equal(t, pr.ValueKindMessage, option.Value.Kind)
+		require.Equal(t, ` template: "Has } in a string", nested { a: 1 } `, option.Value.Text)
+
+		names := outer.Elements[1].(*pr.Field)
+		require.True(t, names.Repeated)
+		require.Equal(t, "string", names.Type.Name)
+		require.Equal(t, int64(1), names.Number)
+		require.Equal(t, []string{" A field."}, names.Doc)
+
+		count := outer.Elements[2].(*pr.Field)
+		require.Len(t, count.Options, 1)
+		require.Equal(t, "features.field_presence", count.Options[0].Name.Builtin)
+		require.Equal(t, pr.Value{Position: count.Options[0].Value.Position, Kind: pr.ValueKindIdentifier, Text: "EXPLICIT"}, count.Options[0].Value)
+
+		children := outer.Elements[3].(*pr.MapField)
+		require.Equal(t, "string", children.KeyType.Name)
+		require.Equal(t, "Outer", children.ValueType.Name)
+
+		level := outer.Elements[4].(*pr.Oneof)
+		require.Len(t, level.Fields, 2)
+		require.Equal(t, ".example.v1.Outer.Inner", level.Fields[1].Type.Name)
+		require.Len(t, level.Fields[1].Options, 2)
+		require.Equal(t, " raw: {} ", level.Fields[1].Options[0].Value.Text)
+		require.Equal(t, pr.ValueKindInteger, level.Fields[1].Options[1].Value.Kind)
+
+		kind := outer.Elements[6].(*pr.Enum)
+		require.Equal(t, int64(-1), kind.Values[1].Number)
+
+		topLevel := file.Declarations[1].(*pr.Enum)
+		require.Nil(t, topLevel.Values[0].Doc)
+	})
+
+	t.Run("Errors", func(t *testing.T) {
+		for name, test := range map[string]struct {
+			source string
+			err    string
+		}{
+			"MissingPackage":       {"message Foo {}", `example.pr:1:1: expected "package", got "message"`},
+			"UnterminatedMessage":  {"package foo;\nmessage Foo {\n", `example.pr:3:1: expected "}", got end of file`},
+			"UnterminatedString":   {"package foo;\nimport \"foo;\n", `example.pr:2:8: unterminated string literal`},
+			"UnterminatedLiteral":  {"package foo;\nmessage Foo { option (a) = { b: 1 ", `example.pr:2:28: unterminated message literal`},
+			"RepeatedOneofMember":  {"package foo;\nmessage Foo { oneof a { repeated string b = 1; } }", `example.pr:2:25: members of oneofs cannot be repeated fields or maps`},
+			"UnexpectedCharacter":  {"package foo;\nmessage Foo { string a = 1 @ }", `example.pr:2:28: unexpected character '@'`},
+			"TopLevelField":        {"package foo;\nstring a = 1;", `example.pr:2:1: expected message or enum declaration, got "string"`},
+			"MissingFieldNumber":   {"package foo;\nmessage Foo { string a; }", `example.pr:2:23: expected "=", got ";"`},
+			"FieldNumberTooLarge":  {"package foo;\nmessage Foo { string a = 99999999999; }", `example.pr:2:26: invalid integer 99999999999`},
+			"MissingImportedPath":  {"package foo;\nimport foo;", `example.pr:2:8: expected pathname of imported file, got "foo"`},
+			"MissingOptionValue":   {"package foo;\nmessage Foo { option (a) = ; }", `example.pr:2:28: expected option value, got ";"`},
+			"MissingClosingParens": {"package foo;\nmessage Foo { option (a = {}; }", `example.pr:2:25: expected ")", got "="`},
+		} {
+			t.Run(name, func(t *testing.T) {
+				_, err := pr.Parse("example.pr", []byte(test.source))
+				require.EqualError(t, err, test.err)
+			})
+		}
+	})
+}

@@ -1,0 +1,20 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "pr",
+    srcs = [
+        "ast.go",
+        "parser.go",
+    ],
+    importpath = "bonanza.build/pkg/encoding/protorecord/pr",
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "pr_test",
+    srcs = ["parser_test.go"],
+    deps = [
+        ":pr",
+        "@com_github_stretchr_testify//require",
+    ],
+)

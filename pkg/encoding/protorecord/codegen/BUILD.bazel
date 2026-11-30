@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "codegen.go",
         "descriptor.go",
+        "pr_frontend.go",
         "proto_frontend.go",
         "record.go",
     ],
@@ -12,8 +13,10 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/pr",
         "//pkg/encoding/protorecord/schema",
         "@org_golang_google_protobuf//compiler/protogen",
+        "@org_golang_google_protobuf//encoding/prototext",
         "@org_golang_google_protobuf//encoding/protowire",
         "@org_golang_google_protobuf//proto",
         "@org_golang_google_protobuf//reflect/protoreflect",
@@ -27,10 +30,23 @@ go_library(
 
 go_test(
     name = "codegen_test",
-    srcs = ["descriptor_internal_test.go"],
+    srcs = [
+        "descriptor_internal_test.go",
+        "pr_frontend_test.go",
+    ],
     embed = [":codegen"],
     deps = [
+        "//pkg/encoding/protorecord/pr",
+        "//pkg/encoding/protorecord/schema",
         "//pkg/proto/encoding/protorecord/descriptor",
         "@com_github_stretchr_testify//require",
+        "@org_golang_google_protobuf//compiler/protogen",
+        "@org_golang_google_protobuf//proto",
+        "@org_golang_google_protobuf//reflect/protodesc",
+        "@org_golang_google_protobuf//reflect/protoreflect",
+        "@org_golang_google_protobuf//reflect/protoregistry",
+        "@org_golang_google_protobuf//types/descriptorpb",
+        "@org_golang_google_protobuf//types/dynamicpb",
+        "@org_golang_google_protobuf//types/known/emptypb",
     ],
 )

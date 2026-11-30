@@ -1,0 +1,271 @@
+package codegen_test
+
+import (
+	"strings"
+	"testing"
+
+	"bonanza.build/pkg/encoding/protorecord/codegen"
+	"bonanza.build/pkg/encoding/protorecord/pr"
+	"bonanza.build/pkg/encoding/protorecord/schema"
+
+	"github.com/stretchr/testify/require"
+
+	"google.golang.org/protobuf/compiler/protogen"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protodesc"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
+	"google.golang.org/protobuf/types/descriptorpb"
+	"google.golang.org/protobuf/types/dynamicpb"
+	_ "google.golang.org/protobuf/types/known/emptypb"
+)
+
+// newOptionTypes declares custom options that are used by the tests:
+// one in a package of its own, and the options that are declared in
+// package bonanza.encoding.protorecord.
+func newOptionTypes(t *testing.T) *protoregistry.Types {
+	types := &protoregistry.Types{}
+	for _, descriptor := range []*descriptorpb.FileDescriptorProto{
+		{
+			Name:       proto.String("example/options.proto"),
+			Package:    proto.String("example.options"),
+			Dependency: []string{"google/protobuf/descriptor.proto"},
+			Syntax:     proto.String("proto3"),
+			MessageType: []*descriptorpb.DescriptorProto{{
+				Name: proto.String("Description"),
+				Field: []*descriptorpb.FieldDescriptorProto{{
+					Name:     proto.String("template"),
+					Number:   proto.Int32(1),
+					Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
+					Type:     descriptorpb.FieldDescriptorProto_TYPE_STRING.Enum(),
+					JsonName: proto.String("template"),
+				}},
+			}},
+			Extension: []*descriptorpb.FieldDescriptorProto{
+				{
+					Name:     proto.String("field_description"),
+					Number:   proto.Int32(60000),
+					Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
+					Type:     descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(),
+					TypeName: proto.String(".example.options.Description"),
+					Extendee: proto.String(".google.protobuf.FieldOptions"),
+				},
+				{
+					Name:     proto.String("message_description"),
+					Number:   proto.Int32(60001),
+					Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
+					Type:     descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(),
+					TypeName: proto.String(".example.options.Description"),
+					Extendee: proto.String(".google.protobuf.MessageOptions"),
+				},
+			},
+		},
+		{
+			Name:       proto.String("bonanza.build/pkg/proto/encoding/protorecord/protorecord.proto"),
+			Package:    proto.String("bonanza.encoding.protorecord"),
+			Dependency: []string{"google/protobuf/descriptor.proto", "google/protobuf/empty.proto"},
+			Syntax:     proto.String("proto3"),
+			Extension: []*descriptorpb.FieldDescriptorProto{
+				{
+					Name:     proto.String("link"),
+					Number:   proto.Int32(66944),
+					Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
+					Type:     descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(),
+					TypeName: proto.String(".google.protobuf.Empty"),
+					Extendee: proto.String(".google.protobuf.MessageOptions"),
+				},
+				{
+					Name:     proto.String("deferred_payload"),
+					Number:   proto.Int32(66946),
+					Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
+					Type:     descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(),
+					TypeName: proto.String(".google.protobuf.Empty"),
+					Extendee: proto.String(".google.protobuf.FieldOptions"),
+				},
+			},
+		},
+	} {
+		file, err := protodesc.NewFile(descriptor, protoregistry.GlobalFiles)
+		require.NoError(t, err)
+		extensions := file.Extensions()
+		for i := range extensions.Len() {
+			require.NoError(t, types.RegisterExtension(dynamicpb.NewExtensionType(extensions.Get(i))))
+		}
+	}
+	return types
+}
+
+func convert(t *testing.T, frontend *codegen.PrFrontend, filePath, source string, imports map[string]*schema.File) (*schema.File, error) {
+	syntax, err := pr.Parse(filePath, []byte(source))
+	require.NoError(t, err)
+	return frontend.ConvertFile(syntax, filePath, protogen.GoImportPath("example.com/"+syntax.Package), imports)
+}
+
+func TestPrFrontend(t *testing.T) {
+	frontend := codegen.NewPrFrontend(newOptionTypes(t))
+
+	common, err := convert(t, frontend, "example/common.pr", `
+package example.common;
+
+message Thing {}
+`, nil)
+	require.NoError(t, err)
+
+	t.Run("Complete", func(t *testing.T) {
+		file, err := convert(t, frontend, "example/v1/v1.pr", `
+package example.v1;
+
+import "example/common.pr";
+
+message Outer {
+  option (options.message_description) = { template: "outer" };
+
+  repeated common.Thing things = 1;
+  uint32 count = 2 [features.field_presence = EXPLICIT];
+  uint32 implicit_count = 3;
+  map<string, Inner> inner_by_name = 4;
+  bytes payload = 5 [(bonanza.encoding.protorecord.deferred_payload) = {}];
+  string descriptor = 6 [(.example.options.field_description) = { template: "x" }];
+  Kind kind = 7;
+
+  oneof level {
+    Inner inner = 8;
+    string name = 9;
+  }
+
+  message Inner {}
+
+  enum Kind {
+    UNKNOWN = 0;
+    KNOWN = 1;
+  }
+}
+
+message Link {
+  option (bonanza.encoding.protorecord.link) = {};
+}
+`, map[string]*schema.File{"example/common.pr": common})
+		require.NoError(t, err)
+
+		require.Equal(t, "example.v1", file.Package)
+		require.Equal(t, "example/v1/v1", file.GeneratedFilenamePrefix)
+		require.Equal(t, protogen.GoPackageName("example.v1"), file.GoPackageName)
+		require.Equal(t, []*schema.File{common}, file.Imports)
+		require.Len(t, file.Messages, 2)
+
+		outer := file.Messages[0]
+		require.Equal(t, "example.v1.Outer", outer.FullName)
+		require.Equal(t, "Outer", outer.GoIdent.GoName)
+		require.Len(t, outer.Options, 1)
+		require.Equal(t, "example.options.message_description", outer.Options[0].Name)
+
+		// The map entry is declared at the position of the map
+		// field, followed by the explicitly declared message.
+		require.Len(t, outer.Messages, 2)
+		entry := outer.Messages[0]
+		require.Equal(t, "example.v1.Outer.InnerByNameEntry", entry.FullName)
+		require.Equal(t, "Outer_InnerByNameEntry", entry.GoIdent.GoName)
+		require.True(t, entry.IsMapEntry)
+		require.Len(t, entry.Fields, 2)
+		require.Equal(t, protoreflect.StringKind, entry.Fields[0].Kind)
+		require.False(t, entry.Fields[0].HasPresence)
+		require.Equal(t, outer.Messages[1], entry.Fields[1].Message)
+		require.True(t, entry.Fields[1].HasPresence)
+		require.Equal(t, "Outer_Inner", outer.Messages[1].GoIdent.GoName)
+
+		require.Len(t, outer.Enums, 1)
+		require.Equal(t, "Outer_Kind", outer.Enums[0].GoIdent.GoName)
+		require.Equal(t, "Outer_KNOWN", outer.Enums[0].Values[1].GoIdent.GoName)
+
+		fields := outer.Fields
+		require.Len(t, fields, 9)
+		require.True(t, fields[0].IsList)
+		require.False(t, fields[0].HasPresence)
+		require.Equal(t, common.Messages[0], fields[0].Message)
+		require.True(t, fields[1].HasPresence)
+		require.False(t, fields[2].HasPresence)
+		require.Equal(t, "implicitCount", fields[2].JSONName)
+		require.Equal(t, "ImplicitCount", fields[2].GoName)
+		require.True(t, fields[3].IsMap)
+		require.False(t, fields[3].IsList)
+		require.Equal(t, entry, fields[3].Message)
+		require.True(t, fields[4].DeferredPayload)
+		require.Empty(t, fields[4].Options)
+		require.Equal(t, "Descriptor_", fields[5].GoName)
+		require.Len(t, fields[5].Options, 1)
+		require.Equal(t, "example.options.field_description", fields[5].Options[0].Name)
+		require.Equal(t, outer.Enums[0], fields[6].Enum)
+
+		require.Len(t, outer.Oneofs, 1)
+		require.Equal(t, "Level", outer.Oneofs[0].GoName)
+		require.Equal(t, []*schema.Field{fields[7], fields[8]}, outer.Oneofs[0].Fields)
+		require.True(t, fields[8].HasPresence)
+
+		require.True(t, file.Messages[1].IsLink)
+		require.Empty(t, file.Messages[1].Options)
+	})
+
+	t.Run("Errors", func(t *testing.T) {
+		for name, test := range map[string]struct {
+			source string
+			err    string
+		}{
+			"UnknownType": {
+				"package example.v1;\nmessage Foo { Bar bar = 1; }",
+				"example/v1/v1.pr:2:15: unknown type Bar",
+			},
+			"UnimportedType": {
+				"package example.v1;\nmessage Foo { common.Thing thing = 1; }",
+				"example/v1/v1.pr:2:15: unknown type common.Thing",
+			},
+			"DuplicateFieldNumber": {
+				"package example.v1;\nmessage Foo { string a = 1; string b = 1; }",
+				"example/v1/v1.pr:2:29: message example.v1.Foo already has a field with number 1",
+			},
+			"FieldNumberTooLarge": {
+				"package example.v1;\nmessage Foo { string a = 63; }",
+				"example/v1/v1.pr:2:15: field a has number 63, while field numbers must be between 1 and 62",
+			},
+			"PresenceOnMessageField": {
+				"package example.v1;\nmessage Foo { Foo a = 1 [features.field_presence = EXPLICIT]; }",
+				"example/v1/v1.pr:2:26: field presence can only be set on singular scalar fields that are not members of oneofs",
+			},
+			"UnsupportedBuiltinOption": {
+				"package example.v1;\nmessage Foo { string a = 1 [deprecated = true]; }",
+				"example/v1/v1.pr:2:29: option deprecated is not supported",
+			},
+			"UnknownOption": {
+				"package example.v1;\nmessage Foo { string a = 1 [(foo) = {}]; }",
+				"example/v1/v1.pr:2:29: unknown option foo",
+			},
+			"OptionOnWrongDeclaration": {
+				"package example.v1;\nmessage Foo { option (options.field_description) = {}; }",
+				"example/v1/v1.pr:2:22: option example.options.field_description extends google.protobuf.FieldOptions, while it is set on a declaration that requires an extension of google.protobuf.MessageOptions",
+			},
+			"InvalidOptionValue": {
+				"package example.v1;\nmessage Foo { option (options.message_description) = { foo: 1 }; }",
+				// Protobuf deliberately varies the spaces in its error
+				// messages, so only the prefix is compared.
+				"example/v1/v1.pr:2:54: invalid value of option example.options.message_description: proto:",
+			},
+			"NonZeroFirstEnumValue": {
+				"package example.v1;\nenum Foo { A = 1; }",
+				"example/v1/v1.pr:2:1: the first value of enum example.v1.Foo must be zero",
+			},
+			"DuplicateDeclaration": {
+				"package example.v1;\nmessage Foo {}\nenum Foo { A = 0; }",
+				"example/v1/v1.pr:3:1: example.v1.Foo is already declared",
+			},
+			"FloatMapKey": {
+				"package example.v1;\nmessage Foo { map<double, string> a = 1; }",
+				"example/v1/v1.pr:2:19: type double cannot be used as the key of a map",
+			},
+		} {
+			t.Run(name, func(t *testing.T) {
+				_, err := convert(t, frontend, "example/v1/v1.pr", test.source, map[string]*schema.File{})
+				require.Error(t, err)
+				require.True(t, strings.HasPrefix(err.Error(), test.err), "Error %q does not start with %q", err, test.err)
+			})
+		}
+	})
+}
