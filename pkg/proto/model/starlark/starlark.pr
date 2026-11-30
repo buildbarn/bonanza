@@ -1,13 +1,8 @@
-edition = "2024";
-
 package bonanza.model.starlark;
 
 import "bonanza.build/pkg/proto/model/core/core.proto";
 import "bonanza.build/pkg/proto/model/filesystem/filesystem.proto";
 import "google/protobuf/empty.proto";
-
-option features.field_presence = IMPLICIT;
-option go_package = "bonanza.build/pkg/proto/model/starlark";
 
 message CompiledProgram {
   // Globals of the file that may be accessed by other files, or by
@@ -28,19 +23,7 @@ message CompiledProgram {
     message Parent {
       // Reference to an object containing additional entries.
       bonanza.model.core.DecodableReference reference = 1
-          [(bonanza.model.core.object_format) = {
-            proto_list: {
-            package:
-              "bonanza.model.starlark" messages: {
-              name:
-                "CompiledProgram"
-              }
-            messages: {
-            name:
-              "FunctionEntry"
-            }
-            };
-          }];
+          [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.starlark.CompiledProgram.FunctionEntry }];
 
       // The name of the first function contained in the object.
       Function.Name first_name = 2;
@@ -267,19 +250,7 @@ message AppliedAspect {
   // objects containing the values of the fields are encoded using the
   // Starlark value encoders.
   bonanza.model.core.DecodableReference parameters = 2
-      [(bonanza.model.core.object_format) = {
-        proto: {
-        package:
-          "bonanza.model.starlark" messages: {
-          name:
-            "Struct"
-          }
-        messages: {
-        name:
-          "Fields"
-        }
-        };
-      }];
+      [(bonanza.model.core.object_format) = { proto: .bonanza.model.starlark.Struct.Fields }];
 }
 
 // A B-tree of overrides of build settings, sorted by the label of the
@@ -298,15 +269,7 @@ message BuildSettingOverride {
     // Reference to an object containing additional build setting
     // overrides.
     bonanza.model.core.DecodableReference reference = 1
-        [(bonanza.model.core.object_format) = {
-          proto_list: {
-          package:
-            "bonanza.model.starlark" messages: {
-            name:
-              "BuildSettingOverride"
-            }
-          };
-        }];
+        [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.starlark.BuildSettingOverride }];
 
     // The label of the first build setting override contained in this
     // B-tree. This field can be used to efficiently look up build
@@ -335,15 +298,7 @@ message TargetVariant {
   // If this reference is not set, the target is configured without
   // any platform constraints and build settings in place.
   bonanza.model.core.DecodableReference configuration_reference = 1
-      [(bonanza.model.core.object_format) = {
-        proto_list: {
-        package:
-          "bonanza.model.starlark" messages: {
-          name:
-            "BuildSettingOverride"
-          }
-        };
-      }];
+      [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.starlark.BuildSettingOverride }];
 
   // The aspects that are applied to the target, in the order in which
   // they are applied. Aspects listed in an aspect's
@@ -667,19 +622,7 @@ message Dict {
 
     message Parent {
       bonanza.model.core.DecodableReference reference = 1
-          [(bonanza.model.core.object_format) = {
-            proto_list: {
-            package:
-              "bonanza.model.starlark" messages: {
-              name:
-                "Dict"
-              }
-            messages: {
-            name:
-              "Entry"
-            }
-            };
-          }];
+          [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.starlark.Dict.Entry }];
     }
 
     oneof level {
@@ -942,23 +885,11 @@ message BuildSettingScope {
 }
 
 message List {
-  export message Element {
+  message Element {
     message Parent {
       // Reference to an object containing additional list elements.
       bonanza.model.core.DecodableReference reference = 1
-          [(bonanza.model.core.object_format) = {
-            proto_list: {
-            package:
-              "bonanza.model.starlark" messages: {
-              name:
-                "List"
-              }
-            messages: {
-            name:
-              "Element"
-            }
-            };
-          }];
+          [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.starlark.List.Element }];
 
       // The total number of leaf elements in the list that is
       // referenced. If the total number of leaf elements exceeds
@@ -1016,7 +947,7 @@ message MacroExpansionContext {
   // followed by "_", "-" or ".".
   string name_suffix = 1;
 
-  export message Definition {
+  message Definition {
     // The arguments with which the macro instance to expand was
     // invoked.
     MacroInstance.Definition root_macro_instance_definition = 1;
@@ -1078,24 +1009,12 @@ message MacroExpansionContext {
   // are disjoint, the macro instance whose namespace contains a given
   // name can be found by looking up the macro instance whose name
   // suffix precedes the name.
-  export message Entry {
+  message Entry {
     message Parent {
       // Reference to an object containing additional macro expansion
       // contexts.
       bonanza.model.core.DecodableReference reference = 1
-          [(bonanza.model.core.object_format) = {
-            proto_list: {
-            package:
-              "bonanza.model.starlark" messages: {
-              name:
-                "MacroExpansionContext"
-              }
-            messages: {
-            name:
-              "Entry"
-            }
-            };
-          }];
+          [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.starlark.MacroExpansionContext.Entry }];
 
       // The name suffix of the first macro expansion context contained
       // in this B-tree. This field can be used to efficiently look up
@@ -1180,19 +1099,7 @@ message MacroInstance {
     message Parent {
       // Reference to an object containing additional macro instances.
       bonanza.model.core.DecodableReference reference = 1
-          [(bonanza.model.core.object_format) = {
-            proto_list: {
-            package:
-              "bonanza.model.starlark" messages: {
-              name:
-                "MacroInstance"
-              }
-            messages: {
-            name:
-              "Entry"
-            }
-            };
-          }];
+          [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.starlark.MacroInstance.Entry }];
     }
 
     oneof level {
@@ -1259,23 +1166,7 @@ message PackageGroup {
       // Set if there are too many overrides to store in the current
       // object.
       bonanza.model.core.DecodableReference overrides_external = 2
-          [(bonanza.model.core.object_format) = {
-            proto: {
-            package:
-              "bonanza.model.starlark" messages: {
-              name:
-                "PackageGroup"
-              }
-            messages: {
-            name:
-              "Subpackages"
-            }
-            messages: {
-            name:
-              "Overrides"
-            }
-            };
-          }];
+          [(bonanza.model.core.object_format) = { proto: .bonanza.model.starlark.PackageGroup.Subpackages.Overrides }];
 
       // Set if there are only few overrides.
       Overrides overrides_inline = 3;
@@ -1338,7 +1229,7 @@ message Provider {
 }
 
 message Struct {
-  export message Fields {
+  message Fields {
     // The names of the fields in the struct, listed in alphabetical
     // order.
     repeated string keys = 1;
@@ -1416,7 +1307,7 @@ message NamedExecGroup {
 }
 
 message Repo {
-  export message Definition {
+  message Definition {
     // Identifier of the repository rule used by this target.
     string repository_rule_identifier = 1;
 
@@ -1626,19 +1517,7 @@ message TestSuite {
     message Parent {
       // Reference to an object containing additional labels.
       bonanza.model.core.DecodableReference reference = 1
-          [(bonanza.model.core.object_format) = {
-            proto_list: {
-            package:
-              "bonanza.model.starlark" messages: {
-              name:
-                "TestSuite"
-              }
-            messages: {
-            name:
-              "Test"
-            }
-            };
-          }];
+          [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.starlark.TestSuite.Test }];
     }
 
     oneof level {
@@ -1762,7 +1641,7 @@ message Subrule {
 }
 
 message Target {
-  export message Definition {
+  message Definition {
     oneof kind {
       // Reference to another target.
       Alias alias = 1;

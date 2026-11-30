@@ -17,7 +17,7 @@ complete_proto_api(
         "@com_github_buildbarn_bb_remote_execution//pkg/proto/configuration/bb_runner:bb_runner_proto",
         "@com_github_buildbarn_bb_remote_execution//pkg/proto/resourceusage:resourceusage_proto",
         "//pkg/proto/encryptedaction:encryptedaction_proto",
-        "//pkg/proto/model/analysis:analysis_proto",
+        "//pkg/proto/model/evaluation:evaluation_proto",
         "//pkg/proto/model/command:command_proto",
         "//pkg/proto/model/executewithstorage:executewithstorage_proto",
         "//pkg/proto/model/fetch:fetch_proto",
