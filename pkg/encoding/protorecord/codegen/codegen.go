@@ -30,6 +30,10 @@ import (
 // ProtorecordPackage is the import path of the runtime support library.
 const ProtorecordPackage = protogen.GoImportPath("bonanza.build/pkg/encoding/protorecord")
 
+// MessagetypePackage is the import path of the package containing the
+// messages for referring to message types in data.
+const MessagetypePackage = protogen.GoImportPath("bonanza.build/pkg/proto/encoding/protorecord/messagetype")
+
 // externalPackages contains the Go packages in which code is generated
 // for messages that are declared in packages that we don't control,
 // such as well-known types.
@@ -375,12 +379,20 @@ func HasExplicitPresence(field *schema.Field) bool {
 // (e.g., "[TLeaf protorecord.MessageView[TLeaf]]"), and one for
 // instantiating them with their own type parameters (e.g., "[TLeaf]").
 // For other messages, empty strings are returned.
-func TypeParameterLists(g *protogen.GeneratedFile, message *schema.Message) (declaration, use string) {
+//
+// Type parameters are constrained by messagetype.MessageView, which
+// requires views to provide Type(), unless no reflection is generated.
+// This is the case for the views of descriptors, which package
+// messagetype itself depends on.
+func (p *Packages) TypeParameterLists(g *protogen.GeneratedFile, message *schema.Message) (declaration, use string) {
 	template := message.Template()
 	if template == nil {
 		return "", ""
 	}
-	constraint := g.QualifiedGoIdent(ProtorecordPackage.Ident("MessageView"))
+	constraint := g.QualifiedGoIdent(MessagetypePackage.Ident("MessageView"))
+	if p.OmitReflection() {
+		constraint = g.QualifiedGoIdent(ProtorecordPackage.Ident("MessageView"))
+	}
 	var declarations, uses []string
 	for _, parameter := range template.TypeParameters {
 		declarations = append(declarations, parameter.Name+" "+constraint+"["+parameter.Name+"]")

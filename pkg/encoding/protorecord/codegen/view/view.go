@@ -8,6 +8,7 @@ package view
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"bonanza.build/pkg/encoding/protorecord/codegen"
 	"bonanza.build/pkg/encoding/protorecord/schema"
@@ -19,7 +20,7 @@ import (
 const (
 	protorecordPackage = codegen.ProtorecordPackage
 	reflectionPackage  = protogen.GoImportPath("bonanza.build/pkg/encoding/protorecord/reflection")
-	messagetypePackage = protogen.GoImportPath("bonanza.build/pkg/proto/encoding/protorecord/messagetype")
+	messagetypePackage = codegen.MessagetypePackage
 )
 
 type generator struct {
@@ -210,7 +211,7 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	// type instantiated with its own type parameters, as used by
 	// methods.
 	viewName := gen.viewIdent(message).GoName
-	typeParametersDeclaration, typeParametersUse := codegen.TypeParameterLists(g, message)
+	typeParametersDeclaration, typeParametersUse := gen.packages.TypeParameterLists(g, message)
 	viewType := viewName + typeParametersUse
 	isGeneric := typeParametersUse != ""
 	fullName := string(message.FullName)
@@ -236,17 +237,37 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 
 	// Views of messages declared by the schema of descriptors don't
 	// provide a type, as package messagetype depends on package
-	// reflection, which depends on these views. Views of templates
-	// don't provide a type yet, as the type would need to be computed
-	// from the types of the type arguments.
-	if !gen.packages.OmitReflection() && !isGeneric {
-		g.P("// Type returns the type of message ", fullName, ". It is provided,")
-		g.P("// so that generic code can describe the format of payloads")
-		g.P("// containing views of a given type.")
-		g.P("func (", viewName, ") Type() ", gen.pv("Built"), "[", g.QualifiedGoIdent(messagetypePackage.Ident("TypeView")), "] {")
-		g.P("return (&", g.QualifiedGoIdent(messagetypePackage.Ident("TypeBuilder")), "{}).SetName(", fmt.Sprintf("%q", fullName), ").Build()")
-		g.P("}")
-		g.P()
+	// reflection, which depends on these views.
+	if !gen.packages.OmitReflection() {
+		typeView := g.QualifiedGoIdent(messagetypePackage.Ident("TypeView"))
+		if template := message.Template(); template != nil {
+			// The type of an instance of a template depends
+			// on the types of its type arguments.
+			var arguments []string
+			for _, parameter := range template.TypeParameters {
+				arguments = append(arguments, "(*new("+parameter.Name+")).Type()")
+			}
+			nested := ""
+			if message != template {
+				nested = strings.TrimPrefix(fullName, template.FullName+".")
+			}
+			g.P("// Type returns the type of the instance of message ", fullName, ",")
+			g.P("// which depends on the types of the type arguments. It is provided,")
+			g.P("// so that generic code can describe the format of payloads")
+			g.P("// containing views of a given type.")
+			g.P("func (", viewType, ") Type() ", gen.pv("Built"), "[", typeView, "] {")
+			g.P("return ", g.QualifiedGoIdent(messagetypePackage.Ident("NewInstanceType")), "(", strconv.Quote(template.FullName), ", []", gen.pv("Built"), "[", typeView, "]{", strings.Join(arguments, ", "), "}, ", strconv.Quote(nested), ")")
+			g.P("}")
+			g.P()
+		} else {
+			g.P("// Type returns the type of message ", fullName, ". It is provided,")
+			g.P("// so that generic code can describe the format of payloads")
+			g.P("// containing views of a given type.")
+			g.P("func (", viewName, ") Type() ", gen.pv("Built"), "[", typeView, "] {")
+			g.P("return (&", g.QualifiedGoIdent(messagetypePackage.Ident("TypeBuilder")), "{}).SetName(", fmt.Sprintf("%q", fullName), ").Build()")
+			g.P("}")
+			g.P()
+		}
 	}
 
 	if err := gen.packages.CheckRecordFields(message); err != nil {

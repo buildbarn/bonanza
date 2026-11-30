@@ -50,11 +50,13 @@ func newFormat(b *model_format_pb.FormatBuilder) Format {
 // RawFormat is the Format of payloads containing arbitrary binary data.
 var RawFormat = newFormat((&model_format_pb.FormatBuilder{}).SetRaw((&wellknown.EmptyBuilder{}).Build()))
 
-// TypeName returns the full name of the message type described by a
-// bonanza.encoding.protorecord.messagetype.Type message, such as the one
-// returned by the Type() method of views.
+// TypeName returns the canonical string form of the message type
+// described by a bonanza.encoding.protorecord.messagetype.Type message,
+// such as the one returned by the Type() method of views. For messages
+// that aren't instances of templates, this is the full name of the
+// message.
 func TypeName(t protorecord.Built[messagetype_pb.TypeView]) string {
-	return protorecord.ToView(t).GetName()
+	return protorecord.ToView(t).String()
 }
 
 // NewType creates a bonanza.encoding.protorecord.messagetype.Type
@@ -64,15 +66,28 @@ func NewType(name string) protorecord.Built[messagetype_pb.TypeView] {
 }
 
 // NewProtoFormat returns a Format for payloads containing a single message
-// of a given type.
+// having a given full name.
 func NewProtoFormat(messageName string) Format {
-	return newFormat((&model_format_pb.FormatBuilder{}).SetProto(NewType(messageName)))
+	return NewProtoFormatOfType(NewType(messageName))
+}
+
+// NewProtoFormatOfType returns a Format for payloads containing a single
+// message of a given type, which may be an instance of a template.
+func NewProtoFormatOfType(messageType protorecord.Built[messagetype_pb.TypeView]) Format {
+	return newFormat((&model_format_pb.FormatBuilder{}).SetProto(messageType))
 }
 
 // NewProtoListFormat returns a Format for payloads containing a list of
-// messages of a given type.
+// messages having a given full name.
 func NewProtoListFormat(messageName string) Format {
-	return newFormat((&model_format_pb.FormatBuilder{}).SetProtoList(NewType(messageName)))
+	return NewProtoListFormatOfType(NewType(messageName))
+}
+
+// NewProtoListFormatOfType returns a Format for payloads containing a
+// list of messages of a given type, which may be an instance of a
+// template.
+func NewProtoListFormatOfType(messageType protorecord.Built[messagetype_pb.TypeView]) Format {
+	return newFormat((&model_format_pb.FormatBuilder{}).SetProtoList(messageType))
 }
 
 // NewFormatFromView converts a bonanza.model.format.Format message to a

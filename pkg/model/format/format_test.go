@@ -10,6 +10,8 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_format "bonanza.build/pkg/model/format"
 	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
+	"bonanza.build/pkg/proto/encoding/protorecord/testmessages"
+	"bonanza.build/pkg/proto/encoding/protorecord/testtemplates"
 	model_format_pb "bonanza.build/pkg/proto/model/format"
 
 	"github.com/buildbarn/bb-storage/pkg/testutil"
@@ -187,6 +189,17 @@ func TestType(t *testing.T) {
 		{"Raw", model_format.Raw{}.Format(), (&model_format_pb.FormatBuilder{}).SetRaw((&wellknown.EmptyBuilder{}).Build())},
 		{"Proto", model_format.NewProto[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProto((&messagetype_pb.TypeBuilder{}).SetName("google.protobuf.StringValue").Build())},
 		{"ProtoList", model_format.NewProtoList[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProtoList((&messagetype_pb.TypeBuilder{}).SetName("google.protobuf.StringValue").Build())},
+		{
+			"ProtoInstance",
+			model_format.NewProto[testtemplates.PairView[wellknown.StringValueView, wellknown.EmptyView]]().Format(),
+			(&model_format_pb.FormatBuilder{}).SetProto(
+				(&messagetype_pb.TypeBuilder{}).
+					SetName("bonanza.encoding.protorecord.testtemplates.Pair").
+					AddArguments((&messagetype_pb.TypeBuilder{}).SetName("google.protobuf.StringValue").Build()).
+					AddArguments((&messagetype_pb.TypeBuilder{}).SetName("google.protobuf.Empty").Build()).
+					Build(),
+			),
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			require.NotEqual(t, model_format.Format{}, tc.t)
@@ -208,13 +221,21 @@ func TestType(t *testing.T) {
 		require.False(t, ok)
 	})
 
+	t.Run("TypeName", func(t *testing.T) {
+		require.Equal(t, "google.protobuf.StringValue", model_format.TypeName(wellknown.StringValueView{}.Type()))
+		require.Equal(
+			t,
+			"bonanza.encoding.protorecord.testtemplates.Pair<google.protobuf.StringValue,google.protobuf.Empty>",
+			model_format.TypeName(testtemplates.PairView[wellknown.StringValueView, wellknown.EmptyView]{}.Type()),
+		)
+	})
+
 	t.Run("UnknownFields", func(t *testing.T) {
 		// Formats containing fields that are unknown to the
 		// schema cannot be compared reliably, and are therefore
-		// rejected. A Format having field proto set is parsed
-		// as a Type, causing it to have unknown field 2.
+		// rejected. Field 4 of Scalars is unknown to Type.
 		unknownType := util.Must(protorecord.Parse[messagetype_pb.TypeView](
-			protorecord.Marshal(model_format.NewProtoFormat("foo.Bar").Built()),
+			protorecord.Marshal((&testmessages.ScalarsBuilder{}).SetInt64(5).Build()),
 			0,
 		))
 		formatWithUnknownFields := util.Must(protorecord.Parse[model_format_pb.FormatView](

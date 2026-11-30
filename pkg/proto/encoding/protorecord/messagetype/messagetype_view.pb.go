@@ -58,6 +58,14 @@ func (v *TypeView) Parse(b []byte, depth, linkTableSize int) error {
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.messagetype.Type", "name", err)
 			}
+		case 2:
+			if err := protorecord.ValidateMessageField[TypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.encoding.protorecord.messagetype.Type", "arguments", err)
+			}
+		case 3:
+			if err := protorecord.ValidateMessageField[Type_SegmentView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.encoding.protorecord.messagetype.Type", "nested", err)
+			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
@@ -85,6 +93,16 @@ func (v TypeView) GetName() string {
 	return protorecord.StringFromBytes(payload)
 }
 
+// GetArguments returns the value of field arguments.
+func (v TypeView) GetArguments() protorecord.Repeated[TypeView] {
+	return protorecord.NewRepeatedFromValidatedField[TypeView](v.Raw(), 2)
+}
+
+// GetNested returns the value of field nested.
+func (v TypeView) GetNested() protorecord.Repeated[Type_SegmentView] {
+	return protorecord.NewRepeatedFromValidatedField[Type_SegmentView](v.Raw(), 3)
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v TypeView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -102,5 +120,126 @@ func (v TypeView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v TypeView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x18, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return TypeView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		case 3:
+			return Type_SegmentView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
+// Type_SegmentView is a read-only view of message bonanza.encoding.protorecord.messagetype.Type.Segment.
+type Type_SegmentView struct {
+	protorecord.Message
+}
+
+// FromValidatedMessage creates a view of a message that has already
+// been validated. It is provided, so that generic code can create
+// views of a given type.
+func (Type_SegmentView) FromValidatedMessage(m protorecord.Message) Type_SegmentView {
+	return Type_SegmentView{Message: m}
+}
+
+// Type returns the type of message bonanza.encoding.protorecord.messagetype.Type.Segment. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (Type_SegmentView) Type() protorecord.Built[TypeView] {
+	return (&TypeBuilder{}).SetName("bonanza.encoding.protorecord.messagetype.Type.Segment").Build()
+}
+
+// Parse validates the marshaled form of message bonanza.encoding.protorecord.messagetype.Type.Segment,
+// and sets the view to refer to it. The view refers to the data
+// provided, which must therefore not be modified while the view is in
+// use. If validation fails, the view is left unmodified.
+//
+// The depth is the nesting depth of the message, which is zero for
+// top-level messages. All links contained in the message must have
+// an index below linkTableSize, which is the number of entries in the
+// table that links refer to.
+func (v *Type_SegmentView) Parse(b []byte, depth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(depth); err != nil {
+		return err
+	}
+	r, err := protorecord.ParseRecord(b)
+	if err != nil {
+		return err
+	}
+	for num, field := range r.Fields() {
+		payload := field.Payload
+		switch num {
+		case 1:
+			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
+				return protorecord.FieldError("bonanza.encoding.protorecord.messagetype.Type.Segment", "name", protorecord.ErrImplicitZeroPresent)
+			}
+			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+				if flagged {
+					return protorecord.ErrLinkFlagMismatch
+				}
+				return protorecord.ValidateUTF8(element)
+			}); err != nil {
+				return protorecord.FieldError("bonanza.encoding.protorecord.messagetype.Type.Segment", "name", err)
+			}
+		case 2:
+			if err := protorecord.ValidateMessageField[TypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.encoding.protorecord.messagetype.Type.Segment", "arguments", err)
+			}
+		default:
+			// Unknown fields can only be validated to the extent needed to locate
+			// the links contained in them.
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+				return err
+			}
+		}
+	}
+	v.Message = protorecord.NewValidatedMessage(b)
+	return nil
+}
+
+// ParseView is identical to Parse, except that it returns a new view
+// instead of modifying an existing one. As it has a value receiver,
+// it can be called by generic code.
+func (Type_SegmentView) ParseView(b []byte, depth, linkTableSize int) (Type_SegmentView, error) {
+	var v Type_SegmentView
+	err := v.Parse(b, depth, linkTableSize)
+	return v, err
+}
+
+// GetName returns the value of field name.
+func (v Type_SegmentView) GetName() string {
+	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	return protorecord.StringFromBytes(payload)
+}
+
+// GetArguments returns the value of field arguments.
+func (v Type_SegmentView) GetArguments() protorecord.Repeated[TypeView] {
+	return protorecord.NewRepeatedFromValidatedField[TypeView](v.Raw(), 2)
+}
+
+// AppendLinkSlots appends the locations of the indices of all links
+// contained in the message.
+func (v Type_SegmentView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	return dst
+}
+
+// ContainsLinks returns whether the message contains any links,
+// including those contained in fields that are unknown to the schema.
+func (v Type_SegmentView) ContainsLinks() bool {
+	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v Type_SegmentView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return TypeView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
 }

@@ -33,7 +33,7 @@ func NewProto[T any, TPtr ViewParser[T]]() Proto[T, TPtr] {
 
 // Format returns the format of the payloads.
 func (Proto[T, TPtr]) Format() Format {
-	return NewProtoFormat(TypeName(TPtr(new(T)).Type()))
+	return NewProtoFormatOfType(TPtr(new(T)).Type())
 }
 
 // Unmarshal returns a view of a Protobuf message.

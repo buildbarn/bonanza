@@ -8,11 +8,37 @@ package bonanza.encoding.protorecord.messagetype;
 option features.field_presence = IMPLICIT;
 option go_package = "bonanza.build/pkg/proto/encoding/protorecord/messagetype";
 
-// A reference to a message type. This is used to refer to message
-// types in data (e.g., in bonanza.model.format.Format), as opposed to
-// using plain strings, so that it can be extended to describe instances
-// of templates later on.
+// A reference to a message type, which may be an instance of a template
+// (e.g., "bonanza.model.core.btree.Node<Value,Summary>.Parent"). This is
+// used to refer to message types in data (e.g., in
+// bonanza.model.format.Format).
+//
+// The name of the type is split into segments, so that every list of
+// type arguments is attached to the template it belongs to. The first
+// segment is stored in the fields of this message, so that types that
+// aren't instances of templates take up as little space as possible.
+// To ensure that every type has exactly one representation, a segment
+// ends after every template, and only there.
 message Type {
-  // The full name of the message (e.g., "bonanza.model.core.Reference").
+  // The full name of the message (e.g., "bonanza.model.core.Reference")
+  // or template (e.g., "bonanza.model.btree.BTree").
   string name = 1;
+
+  // If the message is a template, the arguments for its type
+  // parameters, in the order in which they are declared.
+  repeated Type arguments = 2;
+
+  message Segment {
+    // The name of a message nested in the message named by the
+    // preceding segments, relative to that message (e.g., "Parent").
+    string name = 1;
+
+    // If the nested message is a template, the arguments for its
+    // type parameters.
+    repeated Type arguments = 2;
+  }
+
+  // Segments naming messages nested in the instance named by the
+  // preceding segments.
+  repeated Segment nested = 3;
 }

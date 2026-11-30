@@ -12,7 +12,7 @@ import (
 )
 
 // PairView is a read-only view of message bonanza.encoding.protorecord.testtemplates.Pair.
-type PairView[TFirst protorecord.MessageView[TFirst], TSecond protorecord.MessageView[TSecond]] struct {
+type PairView[TFirst messagetype.MessageView[TFirst], TSecond messagetype.MessageView[TSecond]] struct {
 	protorecord.Message
 }
 
@@ -21,6 +21,14 @@ type PairView[TFirst protorecord.MessageView[TFirst], TSecond protorecord.Messag
 // views of a given type.
 func (PairView[TFirst, TSecond]) FromValidatedMessage(m protorecord.Message) PairView[TFirst, TSecond] {
 	return PairView[TFirst, TSecond]{Message: m}
+}
+
+// Type returns the type of the instance of message bonanza.encoding.protorecord.testtemplates.Pair,
+// which depends on the types of the type arguments. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (PairView[TFirst, TSecond]) Type() protorecord.Built[messagetype.TypeView] {
+	return messagetype.NewInstanceType("bonanza.encoding.protorecord.testtemplates.Pair", []protorecord.Built[messagetype.TypeView]{(*new(TFirst)).Type(), (*new(TSecond)).Type()}, "")
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Pair,
@@ -111,7 +119,7 @@ func (v PairView[TFirst, TSecond]) HasUnknownFields() bool {
 }
 
 // TreeView is a read-only view of message bonanza.encoding.protorecord.testtemplates.Tree.
-type TreeView[TLeaf protorecord.MessageView[TLeaf], TSummary protorecord.MessageView[TSummary]] struct {
+type TreeView[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
 	protorecord.Message
 }
 
@@ -120,6 +128,14 @@ type TreeView[TLeaf protorecord.MessageView[TLeaf], TSummary protorecord.Message
 // views of a given type.
 func (TreeView[TLeaf, TSummary]) FromValidatedMessage(m protorecord.Message) TreeView[TLeaf, TSummary] {
 	return TreeView[TLeaf, TSummary]{Message: m}
+}
+
+// Type returns the type of the instance of message bonanza.encoding.protorecord.testtemplates.Tree,
+// which depends on the types of the type arguments. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (TreeView[TLeaf, TSummary]) Type() protorecord.Built[messagetype.TypeView] {
+	return messagetype.NewInstanceType("bonanza.encoding.protorecord.testtemplates.Tree", []protorecord.Built[messagetype.TypeView]{(*new(TLeaf)).Type(), (*new(TSummary)).Type()}, "")
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree,
@@ -292,7 +308,7 @@ func (v TreeView[TLeaf, TSummary]) HasUnknownFields() bool {
 }
 
 // Tree_ParentView is a read-only view of message bonanza.encoding.protorecord.testtemplates.Tree.Parent.
-type Tree_ParentView[TLeaf protorecord.MessageView[TLeaf], TSummary protorecord.MessageView[TSummary]] struct {
+type Tree_ParentView[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
 	protorecord.Message
 }
 
@@ -301,6 +317,14 @@ type Tree_ParentView[TLeaf protorecord.MessageView[TLeaf], TSummary protorecord.
 // views of a given type.
 func (Tree_ParentView[TLeaf, TSummary]) FromValidatedMessage(m protorecord.Message) Tree_ParentView[TLeaf, TSummary] {
 	return Tree_ParentView[TLeaf, TSummary]{Message: m}
+}
+
+// Type returns the type of the instance of message bonanza.encoding.protorecord.testtemplates.Tree.Parent,
+// which depends on the types of the type arguments. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (Tree_ParentView[TLeaf, TSummary]) Type() protorecord.Built[messagetype.TypeView] {
+	return messagetype.NewInstanceType("bonanza.encoding.protorecord.testtemplates.Tree", []protorecord.Built[messagetype.TypeView]{(*new(TLeaf)).Type(), (*new(TSummary)).Type()}, "Parent")
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree.Parent,
@@ -400,7 +424,7 @@ func (v Tree_ParentView[TLeaf, TSummary]) HasUnknownFields() bool {
 }
 
 // Tree_LeavesByNameEntryView is a read-only view of message bonanza.encoding.protorecord.testtemplates.Tree.LeavesByNameEntry.
-type Tree_LeavesByNameEntryView[TLeaf protorecord.MessageView[TLeaf], TSummary protorecord.MessageView[TSummary]] struct {
+type Tree_LeavesByNameEntryView[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
 	protorecord.Message
 }
 
@@ -409,6 +433,14 @@ type Tree_LeavesByNameEntryView[TLeaf protorecord.MessageView[TLeaf], TSummary p
 // views of a given type.
 func (Tree_LeavesByNameEntryView[TLeaf, TSummary]) FromValidatedMessage(m protorecord.Message) Tree_LeavesByNameEntryView[TLeaf, TSummary] {
 	return Tree_LeavesByNameEntryView[TLeaf, TSummary]{Message: m}
+}
+
+// Type returns the type of the instance of message bonanza.encoding.protorecord.testtemplates.Tree.LeavesByNameEntry,
+// which depends on the types of the type arguments. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (Tree_LeavesByNameEntryView[TLeaf, TSummary]) Type() protorecord.Built[messagetype.TypeView] {
+	return messagetype.NewInstanceType("bonanza.encoding.protorecord.testtemplates.Tree", []protorecord.Built[messagetype.TypeView]{(*new(TLeaf)).Type(), (*new(TSummary)).Type()}, "LeavesByNameEntry")
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree.LeavesByNameEntry,
@@ -506,7 +538,7 @@ func (v Tree_LeavesByNameEntryView[TLeaf, TSummary]) HasUnknownFields() bool {
 }
 
 // Tree_CountsEntryView is a read-only view of message bonanza.encoding.protorecord.testtemplates.Tree.CountsEntry.
-type Tree_CountsEntryView[TLeaf protorecord.MessageView[TLeaf], TSummary protorecord.MessageView[TSummary]] struct {
+type Tree_CountsEntryView[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
 	protorecord.Message
 }
 
@@ -515,6 +547,14 @@ type Tree_CountsEntryView[TLeaf protorecord.MessageView[TLeaf], TSummary protore
 // views of a given type.
 func (Tree_CountsEntryView[TLeaf, TSummary]) FromValidatedMessage(m protorecord.Message) Tree_CountsEntryView[TLeaf, TSummary] {
 	return Tree_CountsEntryView[TLeaf, TSummary]{Message: m}
+}
+
+// Type returns the type of the instance of message bonanza.encoding.protorecord.testtemplates.Tree.CountsEntry,
+// which depends on the types of the type arguments. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (Tree_CountsEntryView[TLeaf, TSummary]) Type() protorecord.Built[messagetype.TypeView] {
+	return messagetype.NewInstanceType("bonanza.encoding.protorecord.testtemplates.Tree", []protorecord.Built[messagetype.TypeView]{(*new(TLeaf)).Type(), (*new(TSummary)).Type()}, "CountsEntry")
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree.CountsEntry,

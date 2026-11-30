@@ -24,7 +24,9 @@ go_proto_library(
 
 go_library(
     name = "messagetype",
+    srcs = ["message_view.go"],
     embed = [":messagetype_go_proto"],
     importpath = "bonanza.build/pkg/proto/encoding/protorecord/messagetype",
     visibility = ["//visibility:public"],
+    deps = ["//pkg/encoding/protorecord"],
 )

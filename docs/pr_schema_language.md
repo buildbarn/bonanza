@@ -303,8 +303,6 @@ The following parts are not supported yet:
 - Type expressions referring to templates, aliases or type parameters
   in option values. This means that `object_format` can't be used in
   templates, and can't refer to instances of templates.
-- `Type()` of the views of templates, meaning that instances of
-  templates can't be used with `model_format.NewProto[...]()`.
 - Descriptors of templates. Templates and messages nested in them are
   left out of the descriptors that are generated for reflection, and so
   are fields whose types depend on templates. Reflection treats these

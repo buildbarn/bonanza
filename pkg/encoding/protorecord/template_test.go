@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	"bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 	"bonanza.build/pkg/proto/encoding/protorecord/testtemplates"
 
@@ -13,7 +14,7 @@ import (
 
 // countLeaves counts the leaves of a tree. As it is generic, it can be
 // used for any instance of template Tree.
-func countLeaves[TLeaf protorecord.MessageView[TLeaf], TSummary protorecord.MessageView[TSummary]](tree testtemplates.TreeView[TLeaf, TSummary]) int {
+func countLeaves[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]](tree testtemplates.TreeView[TLeaf, TSummary]) int {
 	switch tree.WhichLevel() {
 	case testtemplates.Tree_Leaf_case:
 		return 1
@@ -121,6 +122,45 @@ func TestTemplate(t *testing.T) {
 		require.Equal(t, "inner", v.GetNestedPair().GetFirst().GetFirst().GetText())
 		require.Equal(t, "outer", v.GetNestedPair().GetSecond().GetText())
 		require.Equal(t, "plain", v.GetPlain().GetString_())
+	})
+
+	t.Run("Type", func(t *testing.T) {
+		// Types of instances of templates are derived from the
+		// types of their type arguments, and are named using
+		// their canonical form, regardless of aliases.
+		const (
+			scalars    = "bonanza.encoding.protorecord.testmessages.Scalars"
+			annotation = "bonanza.encoding.protorecord.testmessages.Annotation"
+			pair       = "bonanza.encoding.protorecord.testtemplates.Pair"
+			tree       = "bonanza.encoding.protorecord.testtemplates.Tree"
+		)
+		require.Equal(t, tree+"<"+scalars+","+annotation+">", protorecord.ToView(testtemplates.ScalarsTreeView{}.Type()).String())
+		require.Equal(t, tree+"<"+scalars+","+annotation+">.Parent", protorecord.ToView(testtemplates.ScalarsTree_ParentView{}.Type()).String())
+		require.Equal(
+			t,
+			pair+"<"+pair+"<"+annotation+","+annotation+">,"+tree+"<"+scalars+","+annotation+">>",
+			protorecord.ToView(testtemplates.PairView[testtemplates.PairView[testmessages.AnnotationView, testmessages.AnnotationView], testtemplates.ScalarsTreeView]{}.Type()).String(),
+		)
+
+		// Types of messages that aren't instances of templates
+		// consist of a name only.
+		require.Equal(
+			t,
+			util.Must(protorecord.NewKey((&messagetype.TypeBuilder{}).SetName(scalars).Build())),
+			util.Must(protorecord.NewKey(testmessages.ScalarsView{}.Type())),
+		)
+
+		// Types of instances can be compared.
+		require.Equal(
+			t,
+			util.Must(protorecord.NewKey(testtemplates.ScalarsTreeView{}.Type())),
+			util.Must(protorecord.NewKey(testtemplates.TreeView[testmessages.ScalarsView, testmessages.AnnotationView]{}.Type())),
+		)
+		require.NotEqual(
+			t,
+			util.Must(protorecord.NewKey(testtemplates.ScalarsTreeView{}.Type())),
+			util.Must(protorecord.NewKey(testtemplates.TreeView[testmessages.AnnotationView, testmessages.ScalarsView]{}.Type())),
+		)
 	})
 
 	t.Run("LinkOutOfBounds", func(t *testing.T) {

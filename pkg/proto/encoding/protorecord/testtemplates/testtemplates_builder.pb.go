@@ -5,6 +5,7 @@ package testtemplates
 
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	testmessages "bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 	maps "maps"
 	bits "math/bits"
@@ -12,7 +13,7 @@ import (
 )
 
 // PairBuilder constructs message bonanza.encoding.protorecord.testtemplates.Pair.
-type PairBuilder[TFirst protorecord.MessageView[TFirst], TSecond protorecord.MessageView[TSecond]] struct {
+type PairBuilder[TFirst messagetype.MessageView[TFirst], TSecond messagetype.MessageView[TSecond]] struct {
 	f1    protorecord.Built[TFirst]
 	f2    protorecord.Built[TSecond]
 	state uint8
@@ -115,7 +116,7 @@ func (b *PairBuilder[TFirst, TSecond]) MarshalBinary() ([]byte, error) {
 }
 
 // TreeBuilder constructs message bonanza.encoding.protorecord.testtemplates.Tree.
-type TreeBuilder[TLeaf protorecord.MessageView[TLeaf], TSummary protorecord.MessageView[TSummary]] struct {
+type TreeBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
 	f3                map[string]protorecord.Built[TLeaf]
 	f4                []protorecord.Built[TLeaf]
 	f5                map[string]int64
@@ -326,7 +327,7 @@ func (b *TreeBuilder[TLeaf, TSummary]) MarshalBinary() ([]byte, error) {
 }
 
 // Tree_ParentBuilder constructs message bonanza.encoding.protorecord.testtemplates.Tree.Parent.
-type Tree_ParentBuilder[TLeaf protorecord.MessageView[TLeaf], TSummary protorecord.MessageView[TSummary]] struct {
+type Tree_ParentBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
 	f1    []protorecord.Built[TreeView[TLeaf, TSummary]]
 	f2    protorecord.Built[TSummary]
 	f3    protorecord.Built[testmessages.LinkView]
@@ -458,7 +459,7 @@ func (b *Tree_ParentBuilder[TLeaf, TSummary]) MarshalBinary() ([]byte, error) {
 }
 
 // Tree_LeavesByNameEntryBuilder constructs message bonanza.encoding.protorecord.testtemplates.Tree.LeavesByNameEntry.
-type Tree_LeavesByNameEntryBuilder[TLeaf protorecord.MessageView[TLeaf], TSummary protorecord.MessageView[TSummary]] struct {
+type Tree_LeavesByNameEntryBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
 	f1    string
 	f2    protorecord.Built[TLeaf]
 	state uint8
@@ -557,7 +558,7 @@ func (b *Tree_LeavesByNameEntryBuilder[TLeaf, TSummary]) MarshalBinary() ([]byte
 }
 
 // Tree_CountsEntryBuilder constructs message bonanza.encoding.protorecord.testtemplates.Tree.CountsEntry.
-type Tree_CountsEntryBuilder[TLeaf protorecord.MessageView[TLeaf], TSummary protorecord.MessageView[TSummary]] struct {
+type Tree_CountsEntryBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
 	f1    string
 	f2    int64
 	state uint8

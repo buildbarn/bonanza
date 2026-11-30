@@ -35,6 +35,8 @@ go_test(
         "//pkg/encoding/protorecord/reflection",
         "//pkg/encoding/protorecord/wellknown",
         "//pkg/proto/encoding/protorecord/messagetype",
+        "//pkg/proto/encoding/protorecord/testmessages",
+        "//pkg/proto/encoding/protorecord/testtemplates",
         "//pkg/proto/model/format",
         "@com_github_buildbarn_bb_storage//pkg/testutil",
         "@com_github_buildbarn_bb_storage//pkg/util",

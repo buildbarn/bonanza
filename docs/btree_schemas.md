@@ -445,26 +445,36 @@ in `pkg/proto/encoding/protorecord/messagetype/messagetype.proto`:
 ```proto
 // A type, optionally instantiated with type arguments.
 message Type {
+  // The full name of a message or template.
+  string name = 1;
+
+  // If the message is a template, the arguments for its type
+  // parameters, in the order in which they are declared.
+  repeated Type arguments = 2;
+
   message Segment {
-    // For the first segment, the full name of a message. For
-    // subsequent segments, the name of a message nested in the
-    // message named by the preceding segments.
+    // The name of a message nested in the message named by the
+    // preceding segments.
     string name = 1;
 
-    // If the segment names a template, the arguments for its type
-    // parameters, in the order in which the type parameters are
-    // declared.
+    // If the nested message is a template, the arguments for its
+    // type parameters.
     repeated Type arguments = 2;
   }
 
-  repeated Segment segments = 1;
+  // Segments naming messages nested in the instance.
+  repeated Segment nested = 3;
 }
 ```
 
 The name is split into segments, so that every list of type arguments
 is attached to the template it belongs to. `Node<A,B>.Parent` is thus
-expressed as a segment for `bonanza.model.btree.BTree` with two
-arguments, followed by a segment for `Parent`. Storing the arguments
+expressed as `bonanza.model.btree.BTree` with two arguments, followed
+by a nested segment for `Parent`. The first segment is stored in the
+fields of `Type` itself, as opposed to using a list of segments. This
+means that types that aren't instances of templates, which make up
+the majority of the types stored in data, are encoded as `{ name: ...
+}`, without the overhead of an additional level of nesting. Storing the arguments
 next to the full name of `Parent` instead (i.e., as `{ name:
 "bonanza.model.btree.BTree.Parent", arguments: [...] }`) would mean that
 the type expression can't be converted to its string form without
@@ -476,7 +486,9 @@ ends after every template, and only there. In other words, every
 segment apart from the last one names a template, and the last one
 names a template if and only if it has arguments. A message that is not
 an instance, such as `bonanza.model.starlark.Value`, is therefore
-expressed using a single segment.
+expressed using a single segment. Names of messages nested in an
+instance are stored in a single segment, even if they contain dots
+(e.g., `Parent.Inner`).
 
 A type expression has a canonical string form, in which the arguments
 of every segment are listed between angle brackets, separated by
@@ -552,11 +564,16 @@ messages, locating links, and obtaining message types.
 `Type()` of a generic view returns a
 `bonanza.encoding.protorecord.messagetype.Type` describing the
 canonical form of the instance's type expression, which is computed
-from the types of its type arguments. As Go has no storage that is
+from the types of its type arguments. For this reason, type parameters
+are constrained by `messagetype.MessageView`, which extends
+`protorecord.MessageView` with `Type()`. As Go has no storage that is
 specific to an instantiation of a generic type, this message either
 needs to be constructed on every call, or cached in a map keyed by the
-instantiation. Views provide `Type()` instead of a method returning a
-string, so that callers can see that it is not necessarily cheap.
+instantiation. It is currently constructed on every call. Views provide
+`Type()` instead of a method returning a string, so that callers can
+see that it is not necessarily cheap. `messagetype.TypeView.String()`
+returns the canonical string form, which is also what
+`model_format.TypeName()` returns.
 
 ### Canonical names
 

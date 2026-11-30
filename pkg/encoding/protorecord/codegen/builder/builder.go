@@ -356,7 +356,7 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	// is the type instantiated with its own type parameters, as used
 	// by methods.
 	builderName := gen.builderIdent(message).GoName
-	typeParametersDeclaration, typeParametersUse := codegen.TypeParameterLists(g, message)
+	typeParametersDeclaration, typeParametersUse := gen.packages.TypeParameterLists(g, message)
 	builderType := builderName + typeParametersUse
 	isGeneric := typeParametersUse != ""
 	fullName := message.FullName
