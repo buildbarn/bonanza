@@ -9,6 +9,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_command "bonanza.build/pkg/model/command"
 	model_core "bonanza.build/pkg/model/core"
+	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/evaluation"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
@@ -55,14 +56,12 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ct
 
 	// TODO: This should use inlinedtree.Build().
 	command := (&model_command_pb.CommandBuilder{}).
-		AddArguments((&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf("pwd").Build()).
+		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue("pwd")).Build()).
 		SetDirectoryCreationParameters(model_core.EmbedViewWithoutReferences(directoryCreationParametersValue.Message.GetDirectoryCreationParameters())).
 		SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersValue.Message.GetFileCreationParameters())).
 		SetWorkingDirectory(path.EmptyBuilder.GetUNIXString()).
 		SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID)
-	for _, variable := range environmentVariableList.Message {
-		command.AddEnvironmentVariables(variable.Build())
-	}
+	command.SetEnvironmentVariables(btree.BuildAll(environmentVariableList.Message))
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
 		model_core.NewPatchedMessage(
 			encoding.BinaryMarshaler(command),

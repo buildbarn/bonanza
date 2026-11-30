@@ -9,6 +9,7 @@ import (
 	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	chunking "bonanza.build/pkg/proto/model/chunking"
 	core "bonanza.build/pkg/proto/model/core"
+	btree "bonanza.build/pkg/proto/model/core/btree"
 	evaluation "bonanza.build/pkg/proto/model/evaluation"
 	tag "bonanza.build/pkg/proto/model/tag"
 	strconv "strconv"
@@ -715,11 +716,11 @@ func (LookupResult_InitialView) validate(b []byte, depth, linkTableSize int) err
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[evaluation.KeysView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[core.AnyView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.cache.LookupResult.Initial", "graphlet_variable_dependency_keys", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[evaluation.KeysView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[core.AnyView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.cache.LookupResult.Initial", "value_variable_dependency_keys", err)
 			}
 		case 3:
@@ -738,13 +739,13 @@ func (LookupResult_InitialView) validate(b []byte, depth, linkTableSize int) err
 }
 
 // GetGraphletVariableDependencyKeys returns the value of field graphlet_variable_dependency_keys.
-func (v LookupResult_InitialView) GetGraphletVariableDependencyKeys() protorecord.Repeated[evaluation.KeysView] {
-	return protorecord.NewRepeatedFromValidatedField[evaluation.KeysView](v.Raw(), 1)
+func (v LookupResult_InitialView) GetGraphletVariableDependencyKeys() protorecord.Repeated[btree.NodeView[core.AnyView, wellknown.EmptyView]] {
+	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[core.AnyView, wellknown.EmptyView]](v.Raw(), 1)
 }
 
 // GetValueVariableDependencyKeys returns the value of field value_variable_dependency_keys.
-func (v LookupResult_InitialView) GetValueVariableDependencyKeys() protorecord.Repeated[evaluation.KeysView] {
-	return protorecord.NewRepeatedFromValidatedField[evaluation.KeysView](v.Raw(), 2)
+func (v LookupResult_InitialView) GetValueVariableDependencyKeys() protorecord.Repeated[btree.NodeView[core.AnyView, wellknown.EmptyView]] {
+	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[core.AnyView, wellknown.EmptyView]](v.Raw(), 2)
 }
 
 // GetContainsIndirectionSince returns the value of field contains_indirection_since.
@@ -772,9 +773,9 @@ func (v LookupResult_InitialView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return evaluation.KeysView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[core.AnyView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
-			return evaluation.KeysView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[core.AnyView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 3:
 			return wellknown.TimestampView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
@@ -831,7 +832,7 @@ func (LookupResult_MissingDependenciesView) validate(b []byte, depth, linkTableS
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[evaluation.KeysView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[core.AnyView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.cache.LookupResult.MissingDependencies", "additional_variable_dependency_keys", err)
 			}
 		default:
@@ -846,8 +847,8 @@ func (LookupResult_MissingDependenciesView) validate(b []byte, depth, linkTableS
 }
 
 // GetAdditionalVariableDependencyKeys returns the value of field additional_variable_dependency_keys.
-func (v LookupResult_MissingDependenciesView) GetAdditionalVariableDependencyKeys() protorecord.Repeated[evaluation.KeysView] {
-	return protorecord.NewRepeatedFromValidatedField[evaluation.KeysView](v.Raw(), 1)
+func (v LookupResult_MissingDependenciesView) GetAdditionalVariableDependencyKeys() protorecord.Repeated[btree.NodeView[core.AnyView, wellknown.EmptyView]] {
+	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[core.AnyView, wellknown.EmptyView]](v.Raw(), 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -870,7 +871,7 @@ func (v LookupResult_MissingDependenciesView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return evaluation.KeysView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[core.AnyView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

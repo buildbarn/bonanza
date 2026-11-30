@@ -4138,7 +4138,7 @@ type TargetActionDefinitionBuilder struct {
 	f4    []protorecord.Built[btree.NodeView[ArgsView, wellknown.EmptyView]]
 	f5    protorecord.Built[command.PathPatternView]
 	f6    []protorecord.Built[filesystem.DirectoryEntryView]
-	f7    []protorecord.Built[command.EnvironmentVariableList_ElementView]
+	f7    []protorecord.Built[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]
 	state uint16
 }
 
@@ -4215,14 +4215,14 @@ func (b *TargetActionDefinitionBuilder) SetInitialOutputDirectory(values []proto
 }
 
 // AddEnv appends an element to repeated field env.
-func (b *TargetActionDefinitionBuilder) AddEnv(value protorecord.Built[command.EnvironmentVariableList_ElementView]) *TargetActionDefinitionBuilder {
+func (b *TargetActionDefinitionBuilder) AddEnv(value protorecord.Built[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]) *TargetActionDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f7 = append(b.f7, value)
 	return b
 }
 
 // SetEnv replaces the elements of repeated field env.
-func (b *TargetActionDefinitionBuilder) SetEnv(values []protorecord.Built[command.EnvironmentVariableList_ElementView]) *TargetActionDefinitionBuilder {
+func (b *TargetActionDefinitionBuilder) SetEnv(values []protorecord.Built[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]) *TargetActionDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f7 = values
 	return b

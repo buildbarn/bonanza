@@ -1,17 +1,20 @@
 package bonanza.model.command;
 
+import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 import "bonanza.build/pkg/proto/model/core/core.proto";
 import "bonanza.build/pkg/proto/model/filesystem/filesystem.proto";
 import "google/protobuf/any.proto";
 import "google/protobuf/duration.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/wrappers.proto";
 import "google/rpc/status.proto";
 
 message Command {
   // The arguments of the command.
-  repeated ArgumentList.Element arguments = 1;
+  repeated ArgumentList arguments = 1;
 
   // The environment variables to set when running the program.
-  repeated EnvironmentVariableList.Element environment_variables = 2;
+  repeated EnvironmentVariableList environment_variables = 2;
 
   // Parameters that the client used to create objects containing
   // Directory and Leaves messages. The worker MUST also use these
@@ -98,34 +101,17 @@ message PathPattern {
   }
 }
 
-message ArgumentList {
-  message Element {
-    oneof level {
-      string leaf = 1;
-      bonanza.model.core.DecodableReference parent = 2
-          [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.command.ArgumentList.Element }];
-    }
-  }
+// The arguments of a command, stored as a B-tree.
+alias ArgumentList = bonanza.model.core.btree.Node<google.protobuf.StringValue, google.protobuf.Empty>;
 
-  repeated Element elements = 1;
+// An environment variable to set when running a command.
+message EnvironmentVariable {
+  string name = 1;
+  string value = 2;
 }
 
-message EnvironmentVariableList {
-  message Element {
-    message Leaf {
-      string name = 1;
-      string value = 2;
-    }
-
-    oneof level {
-      Leaf leaf = 1;
-      bonanza.model.core.DecodableReference parent = 2
-          [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.command.EnvironmentVariableList.Element }];
-    }
-  }
-
-  repeated Element elements = 1;
-}
+// The environment variables of a command, stored as a B-tree.
+alias EnvironmentVariableList = bonanza.model.core.btree.Node<EnvironmentVariable, google.protobuf.Empty>;
 
 message Outputs {
   // Logs captured while running the command. The standard output and

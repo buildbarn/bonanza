@@ -23,7 +23,6 @@ import (
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
-	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	remoteworker_pb "bonanza.build/pkg/proto/remoteworker"
 	"bonanza.build/pkg/remoteworker"
@@ -304,26 +303,19 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 		// the runner.
 		var arguments []string
 		var errIter error
-		for element := range btree.AllLeaves(
+		for argument := range btree.Leaves(
 			ctx,
 			model_parser.LookupParsedObjectReader(
 				parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					model_parser.NewEncodedObjectParser[object.LocalReference](actionEncoder),
-					model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.ArgumentList_ElementView](),
+					model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.ArgumentListView](),
 				),
 			),
 			model_core.Nested(command, command.Message.GetArguments()),
-			func(element model_core.Message[model_command_pb.ArgumentList_ElementView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
-				return element.Message.GetParent(), nil
-			},
 			&errIter,
 		) {
-			if element.Message.WhichLevel() != model_command_pb.ArgumentList_Element_Leaf_case {
-				setStatus(status.New(codes.InvalidArgument, "Invalid leaf element in arguments"))
-				return result
-			}
-			arguments = append(arguments, element.Message.GetLeaf())
+			arguments = append(arguments, argument.Message.GetValue())
 		}
 		if errIter != nil {
 			setStatus(status.Convert(util.StatusWrap(errIter, "Failed to iterate arguments")))
@@ -331,30 +323,22 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 		}
 
 		environmentVariables := maps.Clone(e.environmentVariables)
-		for entry := range btree.AllLeaves(
+		for environmentVariable := range btree.Leaves(
 			ctx,
 			model_parser.LookupParsedObjectReader(
 				parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					model_parser.NewEncodedObjectParser[object.LocalReference](actionEncoder),
-					model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.EnvironmentVariableList_ElementView](),
+					model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.EnvironmentVariableListView](),
 				),
 			),
 			model_core.Nested(command, command.Message.GetEnvironmentVariables()),
-			func(entry model_core.Message[model_command_pb.EnvironmentVariableList_ElementView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
-				return entry.Message.GetParent(), nil
-			},
 			&errIter,
 		) {
-			leaf := entry.Message.GetLeaf()
-			if !leaf.IsSet() {
-				setStatus(status.New(codes.InvalidArgument, "Invalid leaf entry in environment variables"))
-				return result
-			}
 			if environmentVariables == nil {
 				environmentVariables = map[string]string{}
 			}
-			environmentVariables[leaf.GetName()] = leaf.GetValue()
+			environmentVariables[environmentVariable.Message.GetName()] = environmentVariable.Message.GetValue()
 		}
 		if errIter != nil {
 			setStatus(status.Convert(util.StatusWrap(errIter, "Failed to iterate environment variables")))

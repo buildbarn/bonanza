@@ -7,6 +7,7 @@ import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
 	core "bonanza.build/pkg/proto/model/core"
+	btree "bonanza.build/pkg/proto/model/core/btree"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
 	maps "maps"
 	bits "math/bits"
@@ -15,8 +16,8 @@ import (
 
 // CommandBuilder constructs message bonanza.model.command.Command.
 type CommandBuilder struct {
-	f1    []protorecord.Built[ArgumentList_ElementView]
-	f2    []protorecord.Built[EnvironmentVariableList_ElementView]
+	f1    []protorecord.Built[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]
+	f2    []protorecord.Built[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]
 	f3    protorecord.Built[filesystem.DirectoryCreationParametersView]
 	f4    protorecord.Built[filesystem.FileCreationParametersView]
 	f5    protorecord.Built[PathPatternView]
@@ -28,28 +29,28 @@ type CommandBuilder struct {
 var _ protorecord.MessageBuilder = (*CommandBuilder)(nil)
 
 // AddArguments appends an element to repeated field arguments.
-func (b *CommandBuilder) AddArguments(value protorecord.Built[ArgumentList_ElementView]) *CommandBuilder {
+func (b *CommandBuilder) AddArguments(value protorecord.Built[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]) *CommandBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = append(b.f1, value)
 	return b
 }
 
 // SetArguments replaces the elements of repeated field arguments.
-func (b *CommandBuilder) SetArguments(values []protorecord.Built[ArgumentList_ElementView]) *CommandBuilder {
+func (b *CommandBuilder) SetArguments(values []protorecord.Built[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]) *CommandBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = values
 	return b
 }
 
 // AddEnvironmentVariables appends an element to repeated field environment_variables.
-func (b *CommandBuilder) AddEnvironmentVariables(value protorecord.Built[EnvironmentVariableList_ElementView]) *CommandBuilder {
+func (b *CommandBuilder) AddEnvironmentVariables(value protorecord.Built[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]) *CommandBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = append(b.f2, value)
 	return b
 }
 
 // SetEnvironmentVariables replaces the elements of repeated field environment_variables.
-func (b *CommandBuilder) SetEnvironmentVariables(values []protorecord.Built[EnvironmentVariableList_ElementView]) *CommandBuilder {
+func (b *CommandBuilder) SetEnvironmentVariables(values []protorecord.Built[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]) *CommandBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = values
 	return b
@@ -566,419 +567,42 @@ func (b *PathPattern_ChildrenBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// ArgumentListBuilder constructs message bonanza.model.command.ArgumentList.
-type ArgumentListBuilder struct {
-	f1    []protorecord.Built[ArgumentList_ElementView]
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*ArgumentListBuilder)(nil)
-
-// AddElements appends an element to repeated field elements.
-func (b *ArgumentListBuilder) AddElements(value protorecord.Built[ArgumentList_ElementView]) *ArgumentListBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetElements replaces the elements of repeated field elements.
-func (b *ArgumentListBuilder) SetElements(values []protorecord.Built[ArgumentList_ElementView]) *ArgumentListBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
-	return b
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *ArgumentListBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *ArgumentListBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *ArgumentListBuilder) Build() protorecord.Built[ArgumentListView] {
-	if b == nil {
-		return protorecord.Built[ArgumentListView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[ArgumentListView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *ArgumentListBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// ArgumentList_ElementBuilder constructs message bonanza.model.command.ArgumentList.Element.
-type ArgumentList_ElementBuilder struct {
-	oneofLevelString  string
-	oneofLevelPayload protorecord.BuiltPayload
-	state             uint8
-}
-
-var _ protorecord.MessageBuilder = (*ArgumentList_ElementBuilder)(nil)
-
-// SetLeaf sets field leaf.
-func (b *ArgumentList_ElementBuilder) SetLeaf(value string) *ArgumentList_ElementBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.oneofLevelString = value
-	b.state = b.state&^0xc | 0x4
-	return b
-}
-
-// SetParent sets field parent. Providing an unset value clears the field.
-func (b *ArgumentList_ElementBuilder) SetParent(value protorecord.Built[core.DecodableReferenceView]) *ArgumentList_ElementBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x8
-	} else {
-		b.state &^= 0x8
-	}
-	return b
-}
-
-// GetLeaf returns the value of field leaf.
-func (b *ArgumentList_ElementBuilder) GetLeaf() string {
-	if b.state&0x4 == 0 {
-		var zero string
-		return zero
-	}
-	return b.oneofLevelString
-}
-
-// HasParent returns whether field parent is set.
-func (b *ArgumentList_ElementBuilder) HasParent() bool {
-	return b.state&0x8 != 0
-}
-
-// WhichLevel returns which member of oneof level is set.
-func (b *ArgumentList_ElementBuilder) WhichLevel() case_ArgumentList_Element_Level {
-	if members := uint64(b.state & 0xc); members != 0 {
-		return case_ArgumentList_Element_Level(bits.TrailingZeros64(members) - 1)
-	}
-	return 0
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *ArgumentList_ElementBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if b.state&0x4 != 0 {
-		mask |= 0x4
-		payloadsSize += len(b.oneofLevelString)
-	}
-	if b.state&0x8 != 0 {
-		mask |= 0x8
-		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		flags |= b.oneofLevelPayload.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *ArgumentList_ElementBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if b.state&0x4 != 0 {
-		mask |= 0x4
-		sizes[n] = len(b.oneofLevelString)
-		n++
-	}
-	if b.state&0x8 != 0 {
-		mask |= 0x8
-		sizes[n] = b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = append(dst, b.oneofLevelString...)
-	}
-	if mask&0x8 != 0 {
-		dst = b.oneofLevelPayload.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *ArgumentList_ElementBuilder) Build() protorecord.Built[ArgumentList_ElementView] {
-	if b == nil {
-		return protorecord.Built[ArgumentList_ElementView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[ArgumentList_ElementView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *ArgumentList_ElementBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// EnvironmentVariableListBuilder constructs message bonanza.model.command.EnvironmentVariableList.
-type EnvironmentVariableListBuilder struct {
-	f1    []protorecord.Built[EnvironmentVariableList_ElementView]
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*EnvironmentVariableListBuilder)(nil)
-
-// AddElements appends an element to repeated field elements.
-func (b *EnvironmentVariableListBuilder) AddElements(value protorecord.Built[EnvironmentVariableList_ElementView]) *EnvironmentVariableListBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetElements replaces the elements of repeated field elements.
-func (b *EnvironmentVariableListBuilder) SetElements(values []protorecord.Built[EnvironmentVariableList_ElementView]) *EnvironmentVariableListBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
-	return b
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *EnvironmentVariableListBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *EnvironmentVariableListBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *EnvironmentVariableListBuilder) Build() protorecord.Built[EnvironmentVariableListView] {
-	if b == nil {
-		return protorecord.Built[EnvironmentVariableListView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[EnvironmentVariableListView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *EnvironmentVariableListBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// EnvironmentVariableList_ElementBuilder constructs message bonanza.model.command.EnvironmentVariableList.Element.
-type EnvironmentVariableList_ElementBuilder struct {
-	oneofLevelPayload protorecord.BuiltPayload
-	state             uint8
-}
-
-var _ protorecord.MessageBuilder = (*EnvironmentVariableList_ElementBuilder)(nil)
-
-// SetLeaf sets field leaf. Providing an unset value clears the field.
-func (b *EnvironmentVariableList_ElementBuilder) SetLeaf(value protorecord.Built[EnvironmentVariableList_Element_LeafView]) *EnvironmentVariableList_ElementBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x4
-	} else {
-		b.state &^= 0x4
-	}
-	return b
-}
-
-// SetParent sets field parent. Providing an unset value clears the field.
-func (b *EnvironmentVariableList_ElementBuilder) SetParent(value protorecord.Built[core.DecodableReferenceView]) *EnvironmentVariableList_ElementBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x8
-	} else {
-		b.state &^= 0x8
-	}
-	return b
-}
-
-// HasLeaf returns whether field leaf is set.
-func (b *EnvironmentVariableList_ElementBuilder) HasLeaf() bool {
-	return b.state&0x4 != 0
-}
-
-// HasParent returns whether field parent is set.
-func (b *EnvironmentVariableList_ElementBuilder) HasParent() bool {
-	return b.state&0x8 != 0
-}
-
-// WhichLevel returns which member of oneof level is set.
-func (b *EnvironmentVariableList_ElementBuilder) WhichLevel() case_EnvironmentVariableList_Element_Level {
-	if members := uint64(b.state & 0xc); members != 0 {
-		return case_EnvironmentVariableList_Element_Level(bits.TrailingZeros64(members) - 1)
-	}
-	return 0
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *EnvironmentVariableList_ElementBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		flags |= b.oneofLevelPayload.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *EnvironmentVariableList_ElementBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		sizes[n] = b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0xc != 0 {
-		dst = b.oneofLevelPayload.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *EnvironmentVariableList_ElementBuilder) Build() protorecord.Built[EnvironmentVariableList_ElementView] {
-	if b == nil {
-		return protorecord.Built[EnvironmentVariableList_ElementView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[EnvironmentVariableList_ElementView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *EnvironmentVariableList_ElementBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// EnvironmentVariableList_Element_LeafBuilder constructs message bonanza.model.command.EnvironmentVariableList.Element.Leaf.
-type EnvironmentVariableList_Element_LeafBuilder struct {
+// EnvironmentVariableBuilder constructs message bonanza.model.command.EnvironmentVariable.
+type EnvironmentVariableBuilder struct {
 	f1    string
 	f2    string
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*EnvironmentVariableList_Element_LeafBuilder)(nil)
+var _ protorecord.MessageBuilder = (*EnvironmentVariableBuilder)(nil)
 
 // SetName sets field name.
-func (b *EnvironmentVariableList_Element_LeafBuilder) SetName(value string) *EnvironmentVariableList_Element_LeafBuilder {
+func (b *EnvironmentVariableBuilder) SetName(value string) *EnvironmentVariableBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
 }
 
 // SetValue sets field value.
-func (b *EnvironmentVariableList_Element_LeafBuilder) SetValue(value string) *EnvironmentVariableList_Element_LeafBuilder {
+func (b *EnvironmentVariableBuilder) SetValue(value string) *EnvironmentVariableBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = value
 	return b
 }
 
 // GetName returns the value of field name.
-func (b *EnvironmentVariableList_Element_LeafBuilder) GetName() string {
+func (b *EnvironmentVariableBuilder) GetName() string {
 	return b.f1
 }
 
 // GetValue returns the value of field value.
-func (b *EnvironmentVariableList_Element_LeafBuilder) GetValue() string {
+func (b *EnvironmentVariableBuilder) GetValue() string {
 	return b.f2
 }
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *EnvironmentVariableList_Element_LeafBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *EnvironmentVariableBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
@@ -994,7 +618,7 @@ func (b *EnvironmentVariableList_Element_LeafBuilder) ComputeSize() (int, protor
 }
 
 // AppendTo appends the marshaled message to a buffer.
-func (b *EnvironmentVariableList_Element_LeafBuilder) AppendTo(dst []byte) []byte {
+func (b *EnvironmentVariableBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
 	var kinds [2]protorecord.LinkKind
@@ -1027,16 +651,16 @@ func (b *EnvironmentVariableList_Element_LeafBuilder) AppendTo(dst []byte) []byt
 // may no longer be modified afterwards. Calling Build() on a nil
 // builder yields an unset message, so that fields set to it are
 // cleared.
-func (b *EnvironmentVariableList_Element_LeafBuilder) Build() protorecord.Built[EnvironmentVariableList_Element_LeafView] {
+func (b *EnvironmentVariableBuilder) Build() protorecord.Built[EnvironmentVariableView] {
 	if b == nil {
-		return protorecord.Built[EnvironmentVariableList_Element_LeafView]{}
+		return protorecord.Built[EnvironmentVariableView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[EnvironmentVariableList_Element_LeafView](b)
+	return protorecord.NewBuilt[EnvironmentVariableView](b)
 }
 
 // MarshalBinary marshals the message.
-func (b *EnvironmentVariableList_Element_LeafBuilder) MarshalBinary() ([]byte, error) {
+func (b *EnvironmentVariableBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
@@ -1833,3 +1457,15 @@ func (b *Result_WorkerIdEntryBuilder) Build() protorecord.Built[Result_WorkerIdE
 func (b *Result_WorkerIdEntryBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
+
+// ArgumentListBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.
+type ArgumentListBuilder = btree.NodeBuilder[wellknown.StringValueView, wellknown.EmptyView]
+
+// ArgumentList_ParentBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.Parent.
+type ArgumentList_ParentBuilder = btree.Node_ParentBuilder[wellknown.StringValueView, wellknown.EmptyView]
+
+// EnvironmentVariableListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.command.EnvironmentVariable,google.protobuf.Empty>.
+type EnvironmentVariableListBuilder = btree.NodeBuilder[EnvironmentVariableView, wellknown.EmptyView]
+
+// EnvironmentVariableList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.command.EnvironmentVariable,google.protobuf.Empty>.Parent.
+type EnvironmentVariableList_ParentBuilder = btree.Node_ParentBuilder[EnvironmentVariableView, wellknown.EmptyView]

@@ -475,7 +475,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 				startWith := addLeaf.GetStartWith()
 				if err := argumentsBuilder.PushChild(
 					model_core.NewSimplePatchedMessage[TMetadata](
-						(&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf(startWith),
+						newArgumentListLeaf(startWith),
 					),
 				); err != nil {
 					return PatchedTargetActionCommandValue[TMetadata]{}, err
@@ -515,7 +515,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 						beforeEach := separate.GetBeforeEach()
 						if err := argumentsBuilder.PushChild(
 							model_core.NewSimplePatchedMessage[TMetadata](
-								(&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf(beforeEach),
+								newArgumentListLeaf(beforeEach),
 							),
 						); err != nil {
 							return PatchedTargetActionCommandValue[TMetadata]{}, err
@@ -526,7 +526,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 					// is formatted with format_each.
 					if err := argumentsBuilder.PushChild(
 						model_core.NewSimplePatchedMessage[TMetadata](
-							(&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf(formatEachPrefix + v + formatEachSuffix),
+							newArgumentListLeaf(formatEachPrefix + v + formatEachSuffix),
 						),
 					); err != nil {
 						return PatchedTargetActionCommandValue[TMetadata]{}, err
@@ -541,7 +541,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 					terminateWith := separate.GetTerminateWith()
 					if err := argumentsBuilder.PushChild(
 						model_core.NewSimplePatchedMessage[TMetadata](
-							(&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf(terminateWith),
+							newArgumentListLeaf(terminateWith),
 						),
 					); err != nil {
 						return PatchedTargetActionCommandValue[TMetadata]{}, err
@@ -584,7 +584,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 				joinedValues.WriteString(formatJoinedSuffix)
 				if err := argumentsBuilder.PushChild(
 					model_core.NewSimplePatchedMessage[TMetadata](
-						(&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf(joinedValues.String()),
+						newArgumentListLeaf(joinedValues.String()),
 					),
 				); err != nil {
 					return PatchedTargetActionCommandValue[TMetadata]{}, err
@@ -609,7 +609,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 	// single parent element constructed through MaybeMergeNodes().
 	// TODO: Also respect use_default_shell_env.
 	environmentVariablesPatcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-	var environmentVariables []protorecord.Built[model_command_pb.EnvironmentVariableList_ElementView]
+	var environmentVariables []protorecord.Built[model_command_pb.EnvironmentVariableListView]
 	createEnvironmentMetadata := model_core.NewExistingObjectMetadataCreator(action.OutgoingReferences, e)
 	for variable := range actionDefinition.GetEnv().Values() {
 		environmentVariables = append(environmentVariables, model_core.EmbedView(environmentVariablesPatcher, model_core.Nested(action, variable), createEnvironmentMetadata))
@@ -695,7 +695,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 			),
 			// Fields that can be stored externally if needed.
 			{
-				ExternalMessage: argumentsList.ToMarshaler(model_format.MessageListMarshaler[*model_command_pb.ArgumentList_ElementBuilder]{}),
+				ExternalMessage: argumentsList.ToMarshaler(model_format.MessageListMarshaler[argumentListNode]{}),
 				Encoder:         actionEncoders.Encoder,
 				ParentAppender: func(
 					command model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata],
@@ -710,9 +710,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 					if err != nil {
 						return err
 					}
-					for _, argument := range arguments {
-						command.Message.AddArguments(argument.Build())
-					}
+					command.Message.SetArguments(btree.BuildAll(arguments))
 					return nil
 				},
 			},

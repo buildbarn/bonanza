@@ -226,7 +226,7 @@ func TestExistingRules(t *testing.T) {
 		"suite": (&model_starlark_pb.Target_DefinitionBuilder{}).
 			SetTestSuite((&model_starlark_pb.TestSuiteBuilder{}).
 				AddTests((&model_starlark_pb.StringListBuilder{}).
-					SetLeaf(model_starlark.NewStringValue("@@main+//foo:test")).Build()).
+					SetLeaf(wellknown.NewStringValue("@@main+//foo:test")).Build()).
 				AddPositiveTags("fast").
 				AddNegativeTags("flaky").
 				AddSizes(model_starlark_pb.TestSize_SMALL).

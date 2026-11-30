@@ -602,24 +602,43 @@ func (rc *RecursiveComputer[TReference, TMetadata]) enqueueForEvaluation(ks *Key
 	rceq.queuedKeysWait.Broadcast()
 }
 
-type evaluationsNode struct {
-	*model_evaluation_pb.EvaluationsBuilder
-	firstKeyReference []byte
+// evaluationsSummarizer is the summarizer of B-trees of type
+// Evaluations, whose parent nodes hold the reference of the first key
+// contained in them.
+var evaluationsSummarizer = btree.FirstKeySummarizer[model_evaluation_pb.EvaluatedKeyView, model_evaluation_pb.EvaluationsSummaryView, []byte]{
+	LeafKey:   model_evaluation_pb.EvaluatedKeyView.GetKeyReference,
+	ParentKey: model_evaluation_pb.EvaluationsSummaryView.GetFirstKeyReference,
+	BuildKey: func(firstKeyReference []byte) protorecord.Built[model_evaluation_pb.EvaluationsSummaryView] {
+		return (&model_evaluation_pb.EvaluationsSummaryBuilder{}).SetFirstKeyReference(firstKeyReference).Build()
+	},
+}
+
+// evaluationsNode is a node of a B-tree of type Evaluations that is
+// under construction.
+type evaluationsNode = btree.SchemaNode[model_evaluation_pb.EvaluatedKeyView, model_evaluation_pb.EvaluationsSummaryView, []byte]
+
+// keysNode is a node of a B-tree of type Keys that is under
+// construction.
+type keysNode = btree.SchemaNode[model_core_pb.AnyView, wellknown.EmptyView, struct{}]
+
+// btreeContext returns the context that is needed to construct B-trees
+// that are stored in evaluation results.
+func (rc *RecursiveComputer[TReference, TMetadata]) btreeContext(ctx context.Context) btree.Context[TMetadata] {
+	return btree.Context[TMetadata]{
+		Context:            ctx,
+		Capturer:           rc.objectManager,
+		Encoder:            rc.cacheDeterministicEncoder,
+		ReferenceFormat:    rc.referenceFormat,
+		ChunkingParameters: rc.chunkingParameters,
+	}
 }
 
 func (rc *RecursiveComputer[TReference, TMetadata]) getEvaluationsParentNodeComputer(ctx context.Context) btree.ParentNodeComputer[evaluationsNode, TMetadata] {
-	return btree.Capturing(ctx, rc.objectManager, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]evaluationsNode, object.LocalReference]) model_core.PatchedMessage[evaluationsNode, TMetadata] {
-		firstKeyReference := childNodes.Message[0].firstKeyReference
-		return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) evaluationsNode {
-			return evaluationsNode{
-				EvaluationsBuilder: (&model_evaluation_pb.EvaluationsBuilder{}).
-					SetParent((&model_evaluation_pb.Evaluations_ParentBuilder{}).
-						SetReference(patcher.AddDecodableReference(createdObject).Build()).
-						SetFirstKeyReference(firstKeyReference).Build()),
-				firstKeyReference: firstKeyReference,
-			}
-		})
-	})
+	return btree.Capturing(
+		ctx,
+		rc.objectManager,
+		btree.NewSummarizingParentNodeComputer[model_evaluation_pb.EvaluatedKeyView, model_evaluation_pb.EvaluationsSummaryView, []byte, TMetadata](evaluationsSummarizer),
+	)
 }
 
 // getEvaluationsForSortedList creates a B-tree of evaluations for a
@@ -631,18 +650,9 @@ func (rc *RecursiveComputer[TReference, TMetadata]) getEvaluationsParentNodeComp
 // states of the keys, and to store new value states that were computed
 // along the way.
 func (rc *RecursiveComputer[TReference, TMetadata]) getEvaluationsForSortedList(ctx context.Context, sortedKeyStates []*KeyState[TReference, TMetadata]) (model_core.PatchedMessage[[]evaluationsNode, TMetadata], error) {
-	evaluationsBuilder := btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](
-			rc.chunkingParameters,
-			/* isParent = */ func(evaluations evaluationsNode) bool {
-				return evaluations.HasParent()
-			},
-		),
-		btree.NewObjectCreatingNodeMerger(
-			rc.cacheDeterministicEncoder,
-			rc.referenceFormat,
-			rc.getEvaluationsParentNodeComputer(ctx),
-		),
+	evaluationsBuilder := btree.NewSchemaBuilder(
+		rc.btreeContext(ctx),
+		btree.Summarizer[model_evaluation_pb.EvaluatedKeyView, model_evaluation_pb.EvaluationsSummaryView, []byte](evaluationsSummarizer),
 	)
 	defer evaluationsBuilder.Discard()
 
@@ -670,13 +680,13 @@ func (rc *RecursiveComputer[TReference, TMetadata]) getEvaluationsForSortedList(
 				return evaluationsNode{}, err
 			}
 			keyReference := ks.keyReference.GetRawReference()
-			return evaluationsNode{
-				EvaluationsBuilder: (&model_evaluation_pb.EvaluationsBuilder{}).
-					SetLeaf((&model_evaluation_pb.Evaluations_LeafBuilder{}).
-						SetKeyReference(keyReference).
-						SetGraphlet(model_core.Patch(rc.objectManager, graphlet).Merge(patcher)).Build()),
-				firstKeyReference: keyReference,
-			}, nil
+			return btree.NewLeaf[model_evaluation_pb.EvaluatedKeyView, model_evaluation_pb.EvaluationsSummaryView](
+				(&model_evaluation_pb.EvaluatedKeyBuilder{}).
+					SetKeyReference(keyReference).
+					SetGraphlet(model_core.Patch(rc.objectManager, graphlet).Merge(patcher)).
+					Build(),
+				keyReference,
+			), nil
 		})
 		if err != nil {
 			return model_core.PatchedMessage[[]evaluationsNode, TMetadata]{}, err
@@ -689,46 +699,37 @@ func (rc *RecursiveComputer[TReference, TMetadata]) getEvaluationsForSortedList(
 	return evaluationsBuilder.FinalizeList()
 }
 
-func (rc *RecursiveComputer[TReference, TMetadata]) getKeysParentNodeComputer(ctx context.Context) btree.ParentNodeComputer[*model_evaluation_pb.KeysBuilder, TMetadata] {
-	return btree.Capturing(ctx, rc.objectManager, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_evaluation_pb.KeysBuilder, object.LocalReference]) model_core.PatchedMessage[*model_evaluation_pb.KeysBuilder, TMetadata] {
-		return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_evaluation_pb.KeysBuilder {
-			return (&model_evaluation_pb.KeysBuilder{}).
-				SetParent((&model_evaluation_pb.Keys_ParentBuilder{}).
-					SetReference(patcher.AddDecodableReference(createdObject).Build()).Build())
-		})
-	})
+func (rc *RecursiveComputer[TReference, TMetadata]) getKeysParentNodeComputer(ctx context.Context) btree.ParentNodeComputer[keysNode, TMetadata] {
+	return btree.Capturing(
+		ctx,
+		rc.objectManager,
+		btree.NewSummarizingParentNodeComputer[model_core_pb.AnyView, wellknown.EmptyView, struct{}, TMetadata](btree.NoSummarizer[model_core_pb.AnyView]{}),
+	)
 }
 
-func (rc *RecursiveComputer[TReference, TMetadata]) getKeysForSortedList(ctx context.Context, sortedKeyStates []*KeyState[TReference, TMetadata]) (model_core.PatchedMessage[[]*model_evaluation_pb.KeysBuilder, TMetadata], error) {
-	keysBuilder := btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](
-			rc.chunkingParameters,
-			/* isParent = */ func(keys *model_evaluation_pb.KeysBuilder) bool {
-				return keys.HasParent()
-			},
-		),
-		btree.NewObjectCreatingNodeMerger(
-			rc.cacheDeterministicEncoder,
-			rc.referenceFormat,
-			rc.getKeysParentNodeComputer(ctx),
-		),
+func (rc *RecursiveComputer[TReference, TMetadata]) getKeysForSortedList(ctx context.Context, sortedKeyStates []*KeyState[TReference, TMetadata]) (model_core.PatchedMessage[[]keysNode, TMetadata], error) {
+	keysBuilder := btree.NewSchemaBuilder(
+		rc.btreeContext(ctx),
+		btree.Summarizer[model_core_pb.AnyView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_core_pb.AnyView]{}),
 	)
 	defer keysBuilder.Discard()
 
 	for _, ks := range sortedKeyStates {
-		directDependency, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_evaluation_pb.KeysBuilder, error) {
+		directDependency, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (keysNode, error) {
 			key, err := ks.keyMessageFetcher.getAny(ctx, rc)
 			if err != nil {
-				return nil, err
+				return keysNode{}, err
 			}
-			return (&model_evaluation_pb.KeysBuilder{}).
-				SetLeaf(model_core.EmbedTopLevelAny(patcher, rc.objectManager, key).Build()), nil
+			return btree.NewLeaf[model_core_pb.AnyView, wellknown.EmptyView](
+				model_core.EmbedTopLevelAny(patcher, rc.objectManager, key).Build(),
+				struct{}{},
+			), nil
 		})
 		if err != nil {
-			return model_core.PatchedMessage[[]*model_evaluation_pb.KeysBuilder, TMetadata]{}, err
+			return model_core.PatchedMessage[[]keysNode, TMetadata]{}, err
 		}
 		if err := keysBuilder.PushChild(directDependency); err != nil {
-			return model_core.PatchedMessage[[]*model_evaluation_pb.KeysBuilder, TMetadata]{}, err
+			return model_core.PatchedMessage[[]keysNode, TMetadata]{}, err
 		}
 	}
 
@@ -962,7 +963,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) buildEvaluation(ctx context.
 		return model_core.PatchedMessage[*model_evaluation_pb.EvaluationBuilder, TMetadata]{}, err
 	}
 	inlineCandidates = append(inlineCandidates, inlinedtree.Candidate[*model_evaluation_pb.EvaluationBuilder, TMetadata]{
-		ExternalMessage: directVariableDependenciesList.ToMarshaler(model_format.MessageListMarshaler[*model_evaluation_pb.KeysBuilder]{}),
+		ExternalMessage: directVariableDependenciesList.ToMarshaler(model_format.MessageListMarshaler[keysNode]{}),
 		Encoder:         rc.cacheDeterministicEncoder,
 		ParentAppender: func(
 			evaluation model_core.PatchedMessage[*model_evaluation_pb.EvaluationBuilder, TMetadata],
@@ -977,9 +978,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) buildEvaluation(ctx context.
 			if err != nil {
 				return err
 			}
-			for _, keys := range directVariableDependencies {
-				evaluation.Message.AddDirectVariableDependencyKeys(keys.Build())
-			}
+			evaluation.Message.SetDirectVariableDependencyKeys(btree.BuildAll(directVariableDependencies))
 			return nil
 		},
 	})
@@ -1773,9 +1772,7 @@ func (vs *variableDependenciesComputedValueState[TReference, TMetadata]) buildGr
 			if err != nil {
 				return err
 			}
-			for _, evaluation := range dependencyEvaluations {
-				graphlet.Message.AddDependencyEvaluations(evaluation.EvaluationsBuilder.Build())
-			}
+			graphlet.Message.SetDependencyEvaluations(btree.BuildAll(dependencyEvaluations))
 			return nil
 		},
 	})
@@ -2516,7 +2513,7 @@ func newKeysInlineCandidate[TParentMessage any, TReference object.BasicReference
 	ctx context.Context,
 	rc *RecursiveComputer[TReference, TMetadata],
 	keyStates []*KeyState[TReference, TMetadata],
-	setKeys func(parent TParentMessage, keys []*model_evaluation_pb.KeysBuilder),
+	setKeys func(parent TParentMessage, keys []keysNode),
 ) (inlinedtree.Candidate[TParentMessage, TMetadata], error) {
 	keysParentNodeComputer := rc.getKeysParentNodeComputer(ctx)
 	keysList, err := rc.getKeysForSortedList(ctx, keyStates)
@@ -2524,7 +2521,7 @@ func newKeysInlineCandidate[TParentMessage any, TReference object.BasicReference
 		return inlinedtree.Candidate[TParentMessage, TMetadata]{}, err
 	}
 	return inlinedtree.Candidate[TParentMessage, TMetadata]{
-		ExternalMessage: keysList.ToMarshaler(model_format.MessageListMarshaler[*model_evaluation_pb.KeysBuilder]{}),
+		ExternalMessage: keysList.ToMarshaler(model_format.MessageListMarshaler[keysNode]{}),
 		Encoder:         rc.cacheDeterministicEncoder,
 		ParentAppender: func(
 			parent model_core.PatchedMessage[TParentMessage, TMetadata],
@@ -2561,10 +2558,8 @@ func (rc *RecursiveComputer[TReference, TMetadata]) storeInitialLookupResult(
 		ctx,
 		rc,
 		graphletVariableDependencies,
-		func(initial *model_evaluation_cache_pb.LookupResult_InitialBuilder, keys []*model_evaluation_pb.KeysBuilder) {
-			for _, key := range keys {
-				initial.AddGraphletVariableDependencyKeys(key.Build())
-			}
+		func(initial *model_evaluation_cache_pb.LookupResult_InitialBuilder, keys []keysNode) {
+			initial.SetGraphletVariableDependencyKeys(btree.BuildAll(keys))
 		},
 	)
 	if err != nil {
@@ -2576,10 +2571,8 @@ func (rc *RecursiveComputer[TReference, TMetadata]) storeInitialLookupResult(
 		ctx,
 		rc,
 		valueVariableDependencies,
-		func(initial *model_evaluation_cache_pb.LookupResult_InitialBuilder, keys []*model_evaluation_pb.KeysBuilder) {
-			for _, key := range keys {
-				initial.AddValueVariableDependencyKeys(key.Build())
-			}
+		func(initial *model_evaluation_cache_pb.LookupResult_InitialBuilder, keys []keysNode) {
+			initial.SetValueVariableDependencyKeys(btree.BuildAll(keys))
 		},
 	)
 	if err != nil {
@@ -2620,10 +2613,8 @@ func (rc *RecursiveComputer[TReference, TMetadata]) storeMissingDependenciesLook
 		ctx,
 		rc,
 		additionalVariableDependencies,
-		func(missingDependencies *model_evaluation_cache_pb.LookupResult_MissingDependenciesBuilder, keys []*model_evaluation_pb.KeysBuilder) {
-			for _, key := range keys {
-				missingDependencies.AddAdditionalVariableDependencyKeys(key.Build())
-			}
+		func(missingDependencies *model_evaluation_cache_pb.LookupResult_MissingDependenciesBuilder, keys []keysNode) {
+			missingDependencies.SetAdditionalVariableDependencyKeys(btree.BuildAll(keys))
 		},
 	)
 	if err != nil {

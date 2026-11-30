@@ -5,10 +5,10 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_format "bonanza.build/pkg/model/format"
-	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
@@ -23,7 +23,7 @@ func newTestSuiteTests(labels ...string) []*model_starlark_pb.StringListBuilder 
 	tests := make([]*model_starlark_pb.StringListBuilder, 0, len(labels))
 	for _, l := range labels {
 		tests = append(tests, (&model_starlark_pb.StringListBuilder{}).
-			SetLeaf(model_starlark.NewStringValue(l)))
+			SetLeaf(wellknown.NewStringValue(l)))
 	}
 	return tests
 }
@@ -161,7 +161,7 @@ func TestTestSuiteTests(t *testing.T) {
 								return model_format.MessageListMarshaler[*model_starlark_pb.StringListBuilder]{}.NewMarshaler(newTestSuiteTests("@@main+//foo:a", "@@main+//foo:b"))
 							})).Build()).Build()).Build()).
 					AddTests((&model_starlark_pb.StringListBuilder{}).
-						SetLeaf(model_starlark.NewStringValue("@@main+//foo:c")).Build()).
+						SetLeaf(wellknown.NewStringValue("@@main+//foo:c")).Build()).
 					SetSizes(allSizes)).Build())
 		})))
 		expectTarget(e, "@@main+//foo:a", ruleTargetDefinition(testOfSize(model_starlark_pb.TestSize_SMALL)))

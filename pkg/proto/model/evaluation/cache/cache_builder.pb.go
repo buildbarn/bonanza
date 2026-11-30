@@ -8,6 +8,7 @@ import (
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
 	chunking "bonanza.build/pkg/proto/model/chunking"
 	core "bonanza.build/pkg/proto/model/core"
+	btree "bonanza.build/pkg/proto/model/core/btree"
 	evaluation "bonanza.build/pkg/proto/model/evaluation"
 	tag "bonanza.build/pkg/proto/model/tag"
 	bits "math/bits"
@@ -621,8 +622,8 @@ func (b *LookupResultBuilder) MarshalBinary() ([]byte, error) {
 
 // LookupResult_InitialBuilder constructs message bonanza.model.evaluation.cache.LookupResult.Initial.
 type LookupResult_InitialBuilder struct {
-	f1    []protorecord.Built[evaluation.KeysView]
-	f2    []protorecord.Built[evaluation.KeysView]
+	f1    []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]
+	f2    []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]
 	f3    protorecord.Built[wellknown.TimestampView]
 	state uint8
 }
@@ -630,28 +631,28 @@ type LookupResult_InitialBuilder struct {
 var _ protorecord.MessageBuilder = (*LookupResult_InitialBuilder)(nil)
 
 // AddGraphletVariableDependencyKeys appends an element to repeated field graphlet_variable_dependency_keys.
-func (b *LookupResult_InitialBuilder) AddGraphletVariableDependencyKeys(value protorecord.Built[evaluation.KeysView]) *LookupResult_InitialBuilder {
+func (b *LookupResult_InitialBuilder) AddGraphletVariableDependencyKeys(value protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *LookupResult_InitialBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = append(b.f1, value)
 	return b
 }
 
 // SetGraphletVariableDependencyKeys replaces the elements of repeated field graphlet_variable_dependency_keys.
-func (b *LookupResult_InitialBuilder) SetGraphletVariableDependencyKeys(values []protorecord.Built[evaluation.KeysView]) *LookupResult_InitialBuilder {
+func (b *LookupResult_InitialBuilder) SetGraphletVariableDependencyKeys(values []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *LookupResult_InitialBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = values
 	return b
 }
 
 // AddValueVariableDependencyKeys appends an element to repeated field value_variable_dependency_keys.
-func (b *LookupResult_InitialBuilder) AddValueVariableDependencyKeys(value protorecord.Built[evaluation.KeysView]) *LookupResult_InitialBuilder {
+func (b *LookupResult_InitialBuilder) AddValueVariableDependencyKeys(value protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *LookupResult_InitialBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = append(b.f2, value)
 	return b
 }
 
 // SetValueVariableDependencyKeys replaces the elements of repeated field value_variable_dependency_keys.
-func (b *LookupResult_InitialBuilder) SetValueVariableDependencyKeys(values []protorecord.Built[evaluation.KeysView]) *LookupResult_InitialBuilder {
+func (b *LookupResult_InitialBuilder) SetValueVariableDependencyKeys(values []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *LookupResult_InitialBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = values
 	return b
@@ -755,21 +756,21 @@ func (b *LookupResult_InitialBuilder) MarshalBinary() ([]byte, error) {
 
 // LookupResult_MissingDependenciesBuilder constructs message bonanza.model.evaluation.cache.LookupResult.MissingDependencies.
 type LookupResult_MissingDependenciesBuilder struct {
-	f1    []protorecord.Built[evaluation.KeysView]
+	f1    []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]
 	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*LookupResult_MissingDependenciesBuilder)(nil)
 
 // AddAdditionalVariableDependencyKeys appends an element to repeated field additional_variable_dependency_keys.
-func (b *LookupResult_MissingDependenciesBuilder) AddAdditionalVariableDependencyKeys(value protorecord.Built[evaluation.KeysView]) *LookupResult_MissingDependenciesBuilder {
+func (b *LookupResult_MissingDependenciesBuilder) AddAdditionalVariableDependencyKeys(value protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *LookupResult_MissingDependenciesBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = append(b.f1, value)
 	return b
 }
 
 // SetAdditionalVariableDependencyKeys replaces the elements of repeated field additional_variable_dependency_keys.
-func (b *LookupResult_MissingDependenciesBuilder) SetAdditionalVariableDependencyKeys(values []protorecord.Built[evaluation.KeysView]) *LookupResult_MissingDependenciesBuilder {
+func (b *LookupResult_MissingDependenciesBuilder) SetAdditionalVariableDependencyKeys(values []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *LookupResult_MissingDependenciesBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = values
 	return b

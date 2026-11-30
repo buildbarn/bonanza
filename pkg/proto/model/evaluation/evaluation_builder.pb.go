@@ -8,6 +8,7 @@ import (
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
 	chunking "bonanza.build/pkg/proto/model/chunking"
 	core "bonanza.build/pkg/proto/model/core"
+	btree "bonanza.build/pkg/proto/model/core/btree"
 	bits "math/bits"
 )
 
@@ -133,192 +134,10 @@ func (b *ProgressCounterBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// KeysBuilder constructs message bonanza.model.evaluation.Keys.
-type KeysBuilder struct {
-	oneofLevelPayload protorecord.BuiltPayload
-	state             uint8
-}
-
-var _ protorecord.MessageBuilder = (*KeysBuilder)(nil)
-
-// SetLeaf sets field leaf. Providing an unset value clears the field.
-func (b *KeysBuilder) SetLeaf(value protorecord.Built[core.AnyView]) *KeysBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x4
-	} else {
-		b.state &^= 0x4
-	}
-	return b
-}
-
-// SetParent sets field parent. Providing an unset value clears the field.
-func (b *KeysBuilder) SetParent(value protorecord.Built[Keys_ParentView]) *KeysBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x8
-	} else {
-		b.state &^= 0x8
-	}
-	return b
-}
-
-// HasLeaf returns whether field leaf is set.
-func (b *KeysBuilder) HasLeaf() bool {
-	return b.state&0x4 != 0
-}
-
-// HasParent returns whether field parent is set.
-func (b *KeysBuilder) HasParent() bool {
-	return b.state&0x8 != 0
-}
-
-// WhichLevel returns which member of oneof level is set.
-func (b *KeysBuilder) WhichLevel() case_Keys_Level {
-	if members := uint64(b.state & 0xc); members != 0 {
-		return case_Keys_Level(bits.TrailingZeros64(members) - 1)
-	}
-	return 0
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *KeysBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		flags |= b.oneofLevelPayload.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *KeysBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		sizes[n] = b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0xc != 0 {
-		dst = b.oneofLevelPayload.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *KeysBuilder) Build() protorecord.Built[KeysView] {
-	if b == nil {
-		return protorecord.Built[KeysView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[KeysView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *KeysBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// Keys_ParentBuilder constructs message bonanza.model.evaluation.Keys.Parent.
-type Keys_ParentBuilder struct {
-	f1    protorecord.Built[core.DecodableReferenceView]
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*Keys_ParentBuilder)(nil)
-
-// SetReference sets field reference. Providing an unset value clears the field.
-func (b *Keys_ParentBuilder) SetReference(value protorecord.Built[core.DecodableReferenceView]) *Keys_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = value
-	return b
-}
-
-// HasReference returns whether field reference is set.
-func (b *Keys_ParentBuilder) HasReference() bool {
-	return b.f1.IsSet()
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *Keys_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if b.f1.IsSet() {
-		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
-		flags |= b.f1.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *Keys_ParentBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if b.f1.IsSet() {
-		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = b.f1.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *Keys_ParentBuilder) Build() protorecord.Built[Keys_ParentView] {
-	if b == nil {
-		return protorecord.Built[Keys_ParentView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[Keys_ParentView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Keys_ParentBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // EvaluationBuilder constructs message bonanza.model.evaluation.Evaluation.
 type EvaluationBuilder struct {
 	f1    protorecord.Built[core.OpaqueView]
-	f2    []protorecord.Built[KeysView]
+	f2    []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]
 	state uint8
 }
 
@@ -332,14 +151,14 @@ func (b *EvaluationBuilder) SetValue(value protorecord.Built[core.OpaqueView]) *
 }
 
 // AddDirectVariableDependencyKeys appends an element to repeated field direct_variable_dependency_keys.
-func (b *EvaluationBuilder) AddDirectVariableDependencyKeys(value protorecord.Built[KeysView]) *EvaluationBuilder {
+func (b *EvaluationBuilder) AddDirectVariableDependencyKeys(value protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *EvaluationBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = append(b.f2, value)
 	return b
 }
 
 // SetDirectVariableDependencyKeys replaces the elements of repeated field direct_variable_dependency_keys.
-func (b *EvaluationBuilder) SetDirectVariableDependencyKeys(values []protorecord.Built[KeysView]) *EvaluationBuilder {
+func (b *EvaluationBuilder) SetDirectVariableDependencyKeys(values []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *EvaluationBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = values
 	return b
@@ -422,7 +241,7 @@ func (b *EvaluationBuilder) MarshalBinary() ([]byte, error) {
 
 // GraphletBuilder constructs message bonanza.model.evaluation.Graphlet.
 type GraphletBuilder struct {
-	f3                     []protorecord.Built[EvaluationsView]
+	f3                     []protorecord.Built[btree.NodeView[EvaluatedKeyView, EvaluationsSummaryView]]
 	oneofEvaluationPayload protorecord.BuiltPayload
 	state                  uint8
 }
@@ -454,14 +273,14 @@ func (b *GraphletBuilder) SetEvaluationExternal(value protorecord.Built[core.Dec
 }
 
 // AddDependencyEvaluations appends an element to repeated field dependency_evaluations.
-func (b *GraphletBuilder) AddDependencyEvaluations(value protorecord.Built[EvaluationsView]) *GraphletBuilder {
+func (b *GraphletBuilder) AddDependencyEvaluations(value protorecord.Built[btree.NodeView[EvaluatedKeyView, EvaluationsSummaryView]]) *GraphletBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f3 = append(b.f3, value)
 	return b
 }
 
 // SetDependencyEvaluations replaces the elements of repeated field dependency_evaluations.
-func (b *GraphletBuilder) SetDependencyEvaluations(values []protorecord.Built[EvaluationsView]) *GraphletBuilder {
+func (b *GraphletBuilder) SetDependencyEvaluations(values []protorecord.Built[btree.NodeView[EvaluatedKeyView, EvaluationsSummaryView]]) *GraphletBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f3 = values
 	return b
@@ -555,180 +374,48 @@ func (b *GraphletBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// EvaluationsBuilder constructs message bonanza.model.evaluation.Evaluations.
-type EvaluationsBuilder struct {
-	oneofLevelPayload protorecord.BuiltPayload
-	state             uint8
-}
-
-var _ protorecord.MessageBuilder = (*EvaluationsBuilder)(nil)
-
-// SetLeaf sets field leaf. Providing an unset value clears the field.
-func (b *EvaluationsBuilder) SetLeaf(value protorecord.Built[Evaluations_LeafView]) *EvaluationsBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x4
-	} else {
-		b.state &^= 0x4
-	}
-	return b
-}
-
-// SetParent sets field parent. Providing an unset value clears the field.
-func (b *EvaluationsBuilder) SetParent(value protorecord.Built[Evaluations_ParentView]) *EvaluationsBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x8
-	} else {
-		b.state &^= 0x8
-	}
-	return b
-}
-
-// HasLeaf returns whether field leaf is set.
-func (b *EvaluationsBuilder) HasLeaf() bool {
-	return b.state&0x4 != 0
-}
-
-// HasParent returns whether field parent is set.
-func (b *EvaluationsBuilder) HasParent() bool {
-	return b.state&0x8 != 0
-}
-
-// WhichLevel returns which member of oneof level is set.
-func (b *EvaluationsBuilder) WhichLevel() case_Evaluations_Level {
-	if members := uint64(b.state & 0xc); members != 0 {
-		return case_Evaluations_Level(bits.TrailingZeros64(members) - 1)
-	}
-	return 0
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *EvaluationsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		flags |= b.oneofLevelPayload.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *EvaluationsBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		sizes[n] = b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0xc != 0 {
-		dst = b.oneofLevelPayload.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *EvaluationsBuilder) Build() protorecord.Built[EvaluationsView] {
-	if b == nil {
-		return protorecord.Built[EvaluationsView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[EvaluationsView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *EvaluationsBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// Evaluations_ParentBuilder constructs message bonanza.model.evaluation.Evaluations.Parent.
-type Evaluations_ParentBuilder struct {
-	f1    protorecord.Built[core.DecodableReferenceView]
-	f2    []byte
+// EvaluationsSummaryBuilder constructs message bonanza.model.evaluation.EvaluationsSummary.
+type EvaluationsSummaryBuilder struct {
+	f1    []byte
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Evaluations_ParentBuilder)(nil)
+var _ protorecord.MessageBuilder = (*EvaluationsSummaryBuilder)(nil)
 
-// SetReference sets field reference. Providing an unset value clears the field.
-func (b *Evaluations_ParentBuilder) SetReference(value protorecord.Built[core.DecodableReferenceView]) *Evaluations_ParentBuilder {
+// SetFirstKeyReference sets field first_key_reference.
+func (b *EvaluationsSummaryBuilder) SetFirstKeyReference(value []byte) *EvaluationsSummaryBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
 }
 
-// SetFirstKeyReference sets field first_key_reference.
-func (b *Evaluations_ParentBuilder) SetFirstKeyReference(value []byte) *Evaluations_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = value
-	return b
-}
-
-// HasReference returns whether field reference is set.
-func (b *Evaluations_ParentBuilder) HasReference() bool {
-	return b.f1.IsSet()
-}
-
 // GetFirstKeyReference returns the value of field first_key_reference.
-func (b *Evaluations_ParentBuilder) GetFirstKeyReference() []byte {
-	return b.f2
+func (b *EvaluationsSummaryBuilder) GetFirstKeyReference() []byte {
+	return b.f1
 }
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *Evaluations_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *EvaluationsSummaryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if b.f1.IsSet() {
+	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
-		flags |= b.f1.Flags()
-	}
-	if !(len(b.f2) == 0) {
-		mask |= 0x8
-		payloadsSize += len(b.f2)
+		payloadsSize += len(b.f1)
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
-func (b *Evaluations_ParentBuilder) AppendTo(dst []byte) []byte {
+func (b *EvaluationsSummaryBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
-	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var sizes [1]int
+	var kinds [1]protorecord.LinkKind
 	n := 0
-	if b.f1.IsSet() {
+	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if !(len(b.f2) == 0) {
-		mask |= 0x8
-		sizes[n] = len(b.f2)
+		sizes[n] = len(b.f1)
 		n++
 	}
 	if mask == 0 {
@@ -736,10 +423,7 @@ func (b *Evaluations_ParentBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = b.f1.AppendTo(dst)
-	}
-	if mask&0x8 != 0 {
-		dst = append(dst, b.f2...)
+		dst = append(dst, b.f1...)
 	}
 	return dst
 }
@@ -749,55 +433,55 @@ func (b *Evaluations_ParentBuilder) AppendTo(dst []byte) []byte {
 // may no longer be modified afterwards. Calling Build() on a nil
 // builder yields an unset message, so that fields set to it are
 // cleared.
-func (b *Evaluations_ParentBuilder) Build() protorecord.Built[Evaluations_ParentView] {
+func (b *EvaluationsSummaryBuilder) Build() protorecord.Built[EvaluationsSummaryView] {
 	if b == nil {
-		return protorecord.Built[Evaluations_ParentView]{}
+		return protorecord.Built[EvaluationsSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Evaluations_ParentView](b)
+	return protorecord.NewBuilt[EvaluationsSummaryView](b)
 }
 
 // MarshalBinary marshals the message.
-func (b *Evaluations_ParentBuilder) MarshalBinary() ([]byte, error) {
+func (b *EvaluationsSummaryBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// Evaluations_LeafBuilder constructs message bonanza.model.evaluation.Evaluations.Leaf.
-type Evaluations_LeafBuilder struct {
+// EvaluatedKeyBuilder constructs message bonanza.model.evaluation.EvaluatedKey.
+type EvaluatedKeyBuilder struct {
 	f1    []byte
 	f2    protorecord.Built[GraphletView]
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Evaluations_LeafBuilder)(nil)
+var _ protorecord.MessageBuilder = (*EvaluatedKeyBuilder)(nil)
 
 // SetKeyReference sets field key_reference.
-func (b *Evaluations_LeafBuilder) SetKeyReference(value []byte) *Evaluations_LeafBuilder {
+func (b *EvaluatedKeyBuilder) SetKeyReference(value []byte) *EvaluatedKeyBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
 }
 
 // SetGraphlet sets field graphlet. Providing an unset value clears the field.
-func (b *Evaluations_LeafBuilder) SetGraphlet(value protorecord.Built[GraphletView]) *Evaluations_LeafBuilder {
+func (b *EvaluatedKeyBuilder) SetGraphlet(value protorecord.Built[GraphletView]) *EvaluatedKeyBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = value
 	return b
 }
 
 // GetKeyReference returns the value of field key_reference.
-func (b *Evaluations_LeafBuilder) GetKeyReference() []byte {
+func (b *EvaluatedKeyBuilder) GetKeyReference() []byte {
 	return b.f1
 }
 
 // HasGraphlet returns whether field graphlet is set.
-func (b *Evaluations_LeafBuilder) HasGraphlet() bool {
+func (b *EvaluatedKeyBuilder) HasGraphlet() bool {
 	return b.f2.IsSet()
 }
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *Evaluations_LeafBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *EvaluatedKeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
@@ -814,7 +498,7 @@ func (b *Evaluations_LeafBuilder) ComputeSize() (int, protorecord.PayloadFlags) 
 }
 
 // AppendTo appends the marshaled message to a buffer.
-func (b *Evaluations_LeafBuilder) AppendTo(dst []byte) []byte {
+func (b *EvaluatedKeyBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
 	var kinds [2]protorecord.LinkKind
@@ -850,23 +534,23 @@ func (b *Evaluations_LeafBuilder) AppendTo(dst []byte) []byte {
 // may no longer be modified afterwards. Calling Build() on a nil
 // builder yields an unset message, so that fields set to it are
 // cleared.
-func (b *Evaluations_LeafBuilder) Build() protorecord.Built[Evaluations_LeafView] {
+func (b *EvaluatedKeyBuilder) Build() protorecord.Built[EvaluatedKeyView] {
 	if b == nil {
-		return protorecord.Built[Evaluations_LeafView]{}
+		return protorecord.Built[EvaluatedKeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Evaluations_LeafView](b)
+	return protorecord.NewBuilt[EvaluatedKeyView](b)
 }
 
 // MarshalBinary marshals the message.
-func (b *Evaluations_LeafBuilder) MarshalBinary() ([]byte, error) {
+func (b *EvaluatedKeyBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
 // ActionBuilder constructs message bonanza.model.evaluation.Action.
 type ActionBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
-	f2    []protorecord.Built[KeysView]
+	f2    []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]
 	f3    protorecord.Built[chunking.ParametersView]
 	state uint8
 }
@@ -881,14 +565,14 @@ func (b *ActionBuilder) SetOverridesReference(value protorecord.Built[core.Decod
 }
 
 // AddRequestedKeys appends an element to repeated field requested_keys.
-func (b *ActionBuilder) AddRequestedKeys(value protorecord.Built[KeysView]) *ActionBuilder {
+func (b *ActionBuilder) AddRequestedKeys(value protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *ActionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = append(b.f2, value)
 	return b
 }
 
 // SetRequestedKeys replaces the elements of repeated field requested_keys.
-func (b *ActionBuilder) SetRequestedKeys(values []protorecord.Built[KeysView]) *ActionBuilder {
+func (b *ActionBuilder) SetRequestedKeys(values []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *ActionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = values
 	return b
@@ -1617,3 +1301,15 @@ func (b *Result_FailureBuilder) Build() protorecord.Built[Result_FailureView] {
 func (b *Result_FailureBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
+
+// KeysBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.core.Any,google.protobuf.Empty>.
+type KeysBuilder = btree.NodeBuilder[core.AnyView, wellknown.EmptyView]
+
+// Keys_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.core.Any,google.protobuf.Empty>.Parent.
+type Keys_ParentBuilder = btree.Node_ParentBuilder[core.AnyView, wellknown.EmptyView]
+
+// EvaluationsBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.evaluation.EvaluatedKey,bonanza.model.evaluation.EvaluationsSummary>.
+type EvaluationsBuilder = btree.NodeBuilder[EvaluatedKeyView, EvaluationsSummaryView]
+
+// Evaluations_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.evaluation.EvaluatedKey,bonanza.model.evaluation.EvaluationsSummary>.Parent.
+type Evaluations_ParentBuilder = btree.Node_ParentBuilder[EvaluatedKeyView, EvaluationsSummaryView]

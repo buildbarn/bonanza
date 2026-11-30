@@ -81,6 +81,7 @@ go_test(
         "//pkg/proto/encoding/protorecord/messagetype",
         "//pkg/proto/model/analysis",
         "//pkg/proto/model/core",
+        "//pkg/proto/model/core/btree",  # keep
         "//pkg/proto/model/evaluation",
         "//pkg/proto/model/evaluation/cache",
         "//pkg/proto/model/evaluation/description",

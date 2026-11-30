@@ -60,7 +60,7 @@ type targetLabelNode = btree.SchemaNode[wellknown.StringValueView, model_analysi
 // newTargetLabelValue creates the leaf of a B-tree of type
 // TargetLabelList containing a label.
 func newTargetLabelValue(l label.CanonicalLabel) protorecord.Built[wellknown.StringValueView] {
-	return (&wellknown.StringValueBuilder{}).SetValue(l.String()).Build()
+	return wellknown.NewStringValue(l.String())
 }
 
 // newTargetLabelNodeFromProto converts an existing node of a B-tree of

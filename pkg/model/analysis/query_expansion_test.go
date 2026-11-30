@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/glob"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
@@ -46,7 +47,7 @@ func newTargetLabels(labels ...string) []*model_analysis_pb.TargetLabelListBuild
 	targetLabels := []*model_analysis_pb.TargetLabelListBuilder{}
 	for _, l := range labels {
 		targetLabels = append(targetLabels, (&model_analysis_pb.TargetLabelListBuilder{}).
-			SetLeaf(model_starlark.NewStringValue(l)))
+			SetLeaf(wellknown.NewStringValue(l)))
 	}
 	return targetLabels
 }
@@ -261,7 +262,7 @@ func TestQueryExpansion(t *testing.T) {
 	}
 	leafTargetLabel := func(l string) *model_analysis_pb.TargetLabelListBuilder {
 		return (&model_analysis_pb.TargetLabelListBuilder{}).
-			SetLeaf(model_starlark.NewStringValue(l))
+			SetLeaf(wellknown.NewStringValue(l))
 	}
 
 	t.Run("LargePackage", func(t *testing.T) {

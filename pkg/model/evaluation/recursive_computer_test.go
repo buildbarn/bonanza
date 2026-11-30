@@ -179,7 +179,7 @@ func TestRecursiveComputer(t *testing.T) {
 		evaluations := patchedEvaluations
 		require.Len(t, evaluations.Message, 1)
 		protorecordtest.RequireEqual(t, (&model_evaluation_pb.EvaluationsBuilder{}).
-			SetLeaf((&model_evaluation_pb.Evaluations_LeafBuilder{}).
+			SetLeaf((&model_evaluation_pb.EvaluatedKeyBuilder{}).
 				// &wrapperspb.UInt32Value{Value: 93}
 				SetKeyReference([]byte{
 					0xa4, 0x39, 0x33, 0x31, 0xaf, 0xb9, 0x77, 0xf4,

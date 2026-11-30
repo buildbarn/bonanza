@@ -793,7 +793,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		)
 
 		override := (&model_evaluation_pb.EvaluationsBuilder{}).
-			SetLeaf((&model_evaluation_pb.Evaluations_LeafBuilder{}).
+			SetLeaf((&model_evaluation_pb.EvaluatedKeyBuilder{}).
 				SetKeyReference(buildSpecificationKeyReference.GetRawReference()).
 				SetGraphlet((&model_evaluation_pb.GraphletBuilder{}).
 					SetEvaluationInline((&model_evaluation_pb.EvaluationBuilder{}).

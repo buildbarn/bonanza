@@ -41,6 +41,7 @@ go_library(
         "//pkg/proto/model/analysis",
         "//pkg/proto/model/chunking",
         "//pkg/proto/model/core",
+        "//pkg/proto/model/core/btree",
         "//pkg/proto/model/encoding",
         "//pkg/proto/model/evaluation",
         "//pkg/proto/model/executewithstorage",

@@ -5138,7 +5138,7 @@ func (TargetActionDefinitionView) validate(b []byte, depth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.model.analysis.TargetActionDefinition", "initial_output_directory", err)
 			}
 		case 7:
-			if err := protorecord.ValidateMessageField[command.EnvironmentVariableList_ElementView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.TargetActionDefinition", "env", err)
 			}
 		case 8:
@@ -5195,8 +5195,8 @@ func (v TargetActionDefinitionView) GetInitialOutputDirectory() protorecord.Repe
 }
 
 // GetEnv returns the value of field env.
-func (v TargetActionDefinitionView) GetEnv() protorecord.Repeated[command.EnvironmentVariableList_ElementView] {
-	return protorecord.NewRepeatedFromValidatedField[command.EnvironmentVariableList_ElementView](v.Raw(), 7)
+func (v TargetActionDefinitionView) GetEnv() protorecord.Repeated[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]] {
+	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]](v.Raw(), 7)
 }
 
 // GetUseDefaultShellEnv returns the value of field use_default_shell_env.
@@ -5235,7 +5235,7 @@ func (v TargetActionDefinitionView) HasUnknownFields() bool {
 		case 6:
 			return filesystem.DirectoryEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 7:
-			return command.EnvironmentVariableList_ElementView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

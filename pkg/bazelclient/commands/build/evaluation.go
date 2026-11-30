@@ -14,6 +14,7 @@ import (
 	model_evaluation "bonanza.build/pkg/model/evaluation"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	"bonanza.build/pkg/storage/object"
 )
@@ -105,11 +106,11 @@ func (e *Evaluation) GetRequestedValue(ctx context.Context) (model_core.Message[
 		outcomes,
 		func(entry model_core.Message[model_evaluation_pb.EvaluationsView, object.LocalReference]) (int, model_core_pb.DecodableReferenceView) {
 			switch entry.Message.WhichLevel() {
-			case model_evaluation_pb.Evaluations_Leaf_case:
+			case model_core_btree_pb.Node_Leaf_case:
 				return bytes.Compare(keyReference.GetRawReference(), entry.Message.GetLeaf().GetKeyReference()), model_core_pb.DecodableReferenceView{}
-			case model_evaluation_pb.Evaluations_Parent_case:
+			case model_core_btree_pb.Node_Parent_case:
 				parent := entry.Message.GetParent()
-				return bytes.Compare(keyReference.GetRawReference(), parent.GetFirstKeyReference()), parent.GetReference()
+				return bytes.Compare(keyReference.GetRawReference(), parent.GetSummary().GetFirstKeyReference()), parent.GetReference()
 			default:
 				return 0, model_core_pb.DecodableReferenceView{}
 			}

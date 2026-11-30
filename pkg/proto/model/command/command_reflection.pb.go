@@ -7,22 +7,27 @@ import (
 	reflection "bonanza.build/pkg/encoding/protorecord/reflection"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
 	core "bonanza.build/pkg/proto/model/core"
+	btree "bonanza.build/pkg/proto/model/core/btree"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
 )
 
 const rawCommandFileDescriptor = "" +
-	"\x16D\x1d\x1c\x00\x18\x02x\x03\x00\x04|\x04\xe8\x04(\x06\xac\x06\"\b\xc6\bR\t\xc2\t$\vh\f8\x0e" +
-	"\fv\x00bonanza.model.command.Command\x0e\x00&\x00b\x00\xac\x00\xec\x00\x1e\x01H\x01\x80\x01" +
-	"\xbc\x01$(,0arguments\x01\x11\x01\x05" +
-	"\xbc\x01PTX\\environmentVariables\x02\x11\x01\a" +
-	"\xdc\x01lptxdirectoryCreationParameters\x03\x11\x02\f" +
-	"\xdc\x01X\\`dfileCreationParameters\x04\x11\x02\x0e" +
+	"\x16\xd4\x15\x14\x008\x02\x98\x03 \x04\x9c\x04\x1e\x05\xaa\x05\x1a\x06|\a\xc0\b\x90\n" +
+	"\fv\x00bonanza.model.command.Command\x0e\x008\x00\x82\x00\xcc\x00\f\x01>\x01h\x01\xa0\x01" +
+	"\xfc\b$(,06arguments\x01\x11\x01\x01\x02\b" +
+	"\f\x04\a\a" +
+	"\x04\x06" +
+	"\xfc\bPTX\\benvironmentVariables\x02\x11\x01\x01\x02\x04" +
+	"\b\x04" +
+	"\x04\x06" +
+	"\xdc\x01lptxdirectoryCreationParameters\x03\x11\x03\f" +
+	"\xdc\x01X\\`dfileCreationParameters\x04\x11\x03\x0e" +
 	"\x9c\x01DHLoutputPathPattern\x05\x11\x01" +
 	"\x1c@DworkingDirectory\x06\x0e" +
 	"\x1c\\`stableInputRootPathUuid\a\x0e" +
 	"\x1c\\`needsWritableInputFiles\b\x01" +
 	"\f\x86\x00bonanza.model.command.PathPattern\x02\x00\xe4\x00" +
-	"\xdc\x03@\x00D\x00H\x00L\x00P\x00childrenExternal\x01\x11\x01\x01" +
+	"\xdc\x03@\x00D\x00H\x00L\x00P\x00childrenExternal\x01\x11\x02\x01" +
 	"\f\x80\x00bonanza.model.core.object_format\b\fVbonanza.model.command\x02\x18\x04Pa" +
 	"thPattern\x04Children" +
 	"\x9c\x018<@childrenInline\x02\x11\x03" +
@@ -31,52 +36,38 @@ const rawCommandFileDescriptor = "" +
 	"\x9c\x01\x1c $pattern\x02\x11\x01" +
 	"\f\xa8bonanza.model.command.PathPattern.Children" +
 	"\xbc\x01 $(,children\x01\x11\x01\x02" +
-	"\f\x88bonanza.model.command.ArgumentList" +
-	"\xbc\x01 $(,elements\x01\x11\x01\x05" +
-	"\f\xaa\x00bonanza.model.command.ArgumentList.Element\x02\x12" +
-	"\x1c\x10\x14leaf\x01\x0e" +
-	"\xdc\x03\x18\x00\x1c\x00 \x00$\x00(\x00parent\x02\x11\x01\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10\fVbonanza.model.command\x02\x1a\x04Ar" +
-	"gumentList\x04Element" +
-	"\f\xb4\x00bonanza.model.command.EnvironmentVariableList" +
-	"\xbc\x01 $(,elements\x01\x11\x01\a" +
-	"\f\xd6\x00bonanza.model.command.EnvironmentVariableList.Element\x02\x00\x18\x00" +
-	"\x9c\x01\x10\x14\x18leaf\x01\x11\b" +
-	"\xdc\x03\x18\x00\x1c\x00 \x00$\x00(\x00parent\x02\x11\x01\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10\fVbonanza.model.command\x020\x04En" +
-	"vironmentVariableList\x04Element" +
-	"\f\xea\x00bonanza.model.command.EnvironmentVariableList.Element.Leaf\x02\x12" +
+	"\f\xa6\x00bonanza.model.command.EnvironmentVariable\x02\x12" +
 	"\x1c\x10\x14name\x01\x0e" +
 	"\x1c\x14\x18value\x02\x0e" +
 	"\fv\x00bonanza.model.command.Outputs\x02\x1c" +
-	"\xbc\x01\x10\x14\x18\x1clogs\x01\x11\x01\n" +
-	"\xfc\x01(,048outputRoot\x02\x11\x01\x02\x03" +
+	"\xbc\x01\x10\x14\x18\x1clogs\x01\x11\x01\x06" +
+	"\xfc\x01(,048outputRoot\x02\x11\x01\x03\x03" +
 	"\ffbonanza.model.command.Log\x02\x12" +
 	"\x1c\x10\x14name\x01\x0e" +
-	"\xdc\x01 $(,contents\x02\x11\x02\b" +
+	"\xdc\x01 $(,contents\x02\x11\x03\b" +
 	"\f~\x00bonanza.model.command.LogTiming\x04\x00\"\x00J\x00" +
-	"\\(,0totalDelay\x01\x11\x04" +
+	"\\(,0totalDelay\x01\x11\x05" +
 	"<48<logSizesBytes\x02\a\x01" +
-	"\xdc\x03<\x00@\x00D\x00H\x00L\x00parentReference\x03\x11\x01\x01" +
+	"\xdc\x03<\x00@\x00D\x00H\x00L\x00parentReference\x03\x11\x02\x01" +
 	"\f\x80\x00bonanza.model.core.object_format\x10\fTbonanza.model.command\x04LogT" +
 	"iming" +
 	"\fr\x00bonanza.model.command.Action\x02\x00\xc6\x00" +
-	"\xdc\x03@\x00D\x00H\x00L\x00P\x00commandReference\x01\x11\x01\x01" +
+	"\xdc\x03@\x00D\x00H\x00L\x00P\x00commandReference\x01\x11\x02\x01" +
 	"\f\x80\x00bonanza.model.core.object_format\b\fTbonanza.model.command\x04Comm" +
 	"and" +
-	"\xdc\x01HLPTinputRootReference\x02\x11\x02\a" +
+	"\xdc\x01HLPTinputRootReference\x02\x11\x03\a" +
 	"\fr\x00bonanza.model.command.Result\n\x00\x1a\x004\x00\xfa\x00.\x01R\x01" +
-	"\\\x18\x1c status\x01\x11\x05" +
+	"\\\x18\x1c status\x01\x11\b" +
 	"\x1c $exitCode\x02\x04" +
-	"\xdc\x03@\x00D\x00H\x00L\x00P\x00outputsReference\x03\x11\x01\x01" +
+	"\xdc\x03@\x00D\x00H\x00L\x00P\x00outputsReference\x03\x11\x02\x01" +
 	"\f\x80\x00bonanza.model.core.object_format\b\fTbonanza.model.command\x04Outp" +
 	"uts" +
-	"|DHLPauxiliaryMetadata\x04\x11\x01\x03" +
-	"\xbc\x01 $(,workerId\x05\x11\x01\x0e" +
-	"\xbc\x01(,04logTimings\x06\x11\x01\v" +
+	"|DHLPauxiliaryMetadata\x04\x11\x01\x04" +
+	"\xbc\x01 $(,workerId\x05\x11\x01\n" +
+	"\xbc\x01(,04logTimings\x06\x11\x01\a" +
 	"\x1aP\x02\x10" +
 	"\x1c\f\x10key\x01\x0e" +
 	"\x1c\x14\x18value\x02\x0e\x01bonanza.model.command"
 
 // CommandFileDescriptor contains the schema of bonanza.build/pkg/proto/model/command/command.pr.
-var CommandFileDescriptor = reflection.NewFileDescriptor(rawCommandFileDescriptor, core.CoreFileDescriptor, filesystem.FilesystemFileDescriptor, wellknown.AnyFileDescriptor, wellknown.DurationFileDescriptor, wellknown.StatusFileDescriptor)
+var CommandFileDescriptor = reflection.NewFileDescriptor(rawCommandFileDescriptor, btree.BtreeFileDescriptor, core.CoreFileDescriptor, filesystem.FilesystemFileDescriptor, wellknown.AnyFileDescriptor, wellknown.DurationFileDescriptor, wellknown.EmptyFileDescriptor, wellknown.WrappersFileDescriptor, wellknown.StatusFileDescriptor)

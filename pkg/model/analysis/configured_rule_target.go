@@ -25,7 +25,6 @@ import (
 	model_format "bonanza.build/pkg/model/format"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
-	model_command_pb "bonanza.build/pkg/proto/model/command"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -2579,7 +2578,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 				},
 			},
 			{
-				ExternalMessage: envList.ToMarshaler(model_format.MessageListMarshaler[*model_command_pb.EnvironmentVariableList_ElementBuilder]{}),
+				ExternalMessage: envList.ToMarshaler(model_format.MessageListMarshaler[environmentVariableListNode]{}),
 				Encoder:         rc.actionEncoder,
 				ParentAppender: func(
 					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata],
@@ -2594,7 +2593,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 					if err != nil {
 						return err
 					}
-					actionDefinition.Message.SetEnv(protorecord.BuildAll(env))
+					actionDefinition.Message.SetEnv(btree.BuildAll(env))
 					return nil
 				},
 			},

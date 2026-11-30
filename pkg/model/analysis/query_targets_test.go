@@ -4,9 +4,9 @@ import (
 	"encoding"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	model_format "bonanza.build/pkg/model/format"
-	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
@@ -26,7 +26,7 @@ func TestQueryTargets(t *testing.T) {
 	}
 	leafTargetLabel := func(l string) *model_analysis_pb.TargetLabelListBuilder {
 		return (&model_analysis_pb.TargetLabelListBuilder{}).
-			SetLeaf(model_starlark.NewStringValue(l))
+			SetLeaf(wellknown.NewStringValue(l))
 	}
 	leafQueryTarget := func(l string, definition *model_starlark_pb.Target_DefinitionBuilder) *model_analysis_pb.QueryTargetListBuilder {
 		return (&model_analysis_pb.QueryTargetListBuilder{}).

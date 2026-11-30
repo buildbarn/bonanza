@@ -9,6 +9,7 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
+	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
@@ -63,10 +64,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 	// TODO: This should use inlinedtree.Build().
 	const capturedFilename = "captured"
 	command := (&model_command_pb.CommandBuilder{}).
-		AddArguments((&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf("cp").Build()).
-		AddArguments((&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf("-RH").Build()).
-		AddArguments((&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf(key.GetAbsolutePath()).Build()).
-		AddArguments((&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf(capturedFilename).Build()).
+		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue("cp")).Build()).
+		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue("-RH")).Build()).
+		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue(key.GetAbsolutePath())).Build()).
+		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue(capturedFilename)).Build()).
 		SetDirectoryCreationParameters(model_core.EmbedViewWithoutReferences(directoryCreationParametersMessage.Message.GetDirectoryCreationParameters())).
 		SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersMessage.Message.GetFileCreationParameters())).
 		SetWorkingDirectory((*path.Trace)(nil).GetUNIXString()).
@@ -75,9 +76,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 				AddChildren((&model_command_pb.PathPattern_ChildBuilder{}).
 					SetName(capturedFilename).
 					SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build()).Build()).Build())
-	for _, variable := range environmentVariableList.Message {
-		command.AddEnvironmentVariables(variable.Build())
-	}
+	command.SetEnvironmentVariables(btree.BuildAll(environmentVariableList.Message))
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
 		model_core.NewPatchedMessage(
 			encoding.BinaryMarshaler(command),

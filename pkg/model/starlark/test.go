@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strings"
 
-	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -281,12 +280,6 @@ func NewStringListBuilder[TReference any, TMetadata model_core.ReferenceMetadata
 	)
 }
 
-// NewStringValue creates a google.protobuf.StringValue message, which
-// can be used as a leaf of a B-tree of type StringList.
-func NewStringValue(value string) protorecord.Built[wellknown.StringValueView] {
-	return (&wellknown.StringValueBuilder{}).SetValue(value).Build()
-}
-
 // buildTestSuiteTests creates a B-tree containing the labels of the
 // tests that are part of a test suite. As the list of tests may be
 // large, it is spread out across multiple objects if needed. Labels
@@ -299,7 +292,7 @@ func buildTestSuiteTests[TReference any, TMetadata model_core.ReferenceMetadata]
 	treeBuilder := NewStringListBuilder(options)
 	defer treeBuilder.Discard()
 	for _, test := range sortedTests {
-		if err := treeBuilder.PushLeaf(model_core.NewSimplePatchedMessage[TMetadata](NewStringValue(test)), struct{}{}); err != nil {
+		if err := treeBuilder.PushLeaf(model_core.NewSimplePatchedMessage[TMetadata](wellknown.NewStringValue(test)), struct{}{}); err != nil {
 			return model_core.PatchedMessage[[]StringListEntry, TMetadata]{}, err
 		}
 	}

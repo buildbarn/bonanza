@@ -1,9 +1,11 @@
 package bonanza.model.evaluation.cache;
 
 import "bonanza.build/pkg/proto/model/chunking/chunking.proto";
+import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 import "bonanza.build/pkg/proto/model/core/core.proto";
 import "bonanza.build/pkg/proto/model/evaluation/evaluation.pr";
 import "bonanza.build/pkg/proto/model/tag/tag.proto";
+import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 
 message ActionTagKeyData {

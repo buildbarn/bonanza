@@ -1966,25 +1966,45 @@ func bytesToValidString(p []byte) (string, bool) {
 	}
 }
 
-func newArgumentsBuilder[TMetadata model_core.ReferenceMetadata](ctx context.Context, actionEncoder model_encoding.DeterministicBinaryEncoder, referenceFormat object.ReferenceFormat, objectCapturer model_core.CreatedObjectCapturer[TMetadata]) (btree.Builder[*model_command_pb.ArgumentList_ElementBuilder, TMetadata], btree.ParentNodeComputer[*model_command_pb.ArgumentList_ElementBuilder, TMetadata]) {
-	parentNodeComputer := btree.Capturing(ctx, objectCapturer, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_command_pb.ArgumentList_ElementBuilder, object.LocalReference]) model_core.PatchedMessage[*model_command_pb.ArgumentList_ElementBuilder, TMetadata] {
-		return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_command_pb.ArgumentList_ElementBuilder {
-			return (&model_command_pb.ArgumentList_ElementBuilder{}).SetParent(patcher.AddDecodableReference(createdObject).Build())
-		})
-	})
-	return btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](
-			util.Must(chunking.NewParameters(1<<16, 8<<16, referenceFormat)),
-			/* isParent = */ func(element *model_command_pb.ArgumentList_ElementBuilder) bool {
-				return element.HasParent()
-			},
-		),
-		btree.NewObjectCreatingNodeMerger(
-			actionEncoder,
-			referenceFormat,
-			parentNodeComputer,
-		),
-	), parentNodeComputer
+type (
+	// argumentListNode is a node of a B-tree of type
+	// ArgumentList that is under construction.
+	argumentListNode = btree.SchemaNode[wellknown.StringValueView, wellknown.EmptyView, struct{}]
+	// environmentVariableListNode is a node of a B-tree of type
+	// EnvironmentVariableList that is under construction.
+	environmentVariableListNode = btree.SchemaNode[model_command_pb.EnvironmentVariableView, wellknown.EmptyView, struct{}]
+)
+
+// newActionBTreeContext returns the context that is needed to
+// construct B-trees that are stored in commands of actions. These use
+// fixed chunking parameters.
+func newActionBTreeContext[TMetadata model_core.ReferenceMetadata](ctx context.Context, actionEncoder model_encoding.DeterministicBinaryEncoder, referenceFormat object.ReferenceFormat, capturer model_core.CreatedObjectCapturer[TMetadata]) btree.Context[TMetadata] {
+	return btree.Context[TMetadata]{
+		Context:            ctx,
+		Capturer:           capturer,
+		Encoder:            actionEncoder,
+		ReferenceFormat:    referenceFormat,
+		ChunkingParameters: util.Must(chunking.NewParameters(1<<16, 8<<16, referenceFormat)),
+	}
+}
+
+// newArgumentListLeaf creates a leaf of a B-tree of type ArgumentList
+// that is under construction.
+func newArgumentListLeaf(argument string) argumentListNode {
+	return btree.NewLeaf[wellknown.StringValueView, wellknown.EmptyView](wellknown.NewStringValue(argument), struct{}{})
+}
+
+func newArgumentsBuilder[TMetadata model_core.ReferenceMetadata](ctx context.Context, actionEncoder model_encoding.DeterministicBinaryEncoder, referenceFormat object.ReferenceFormat, objectCapturer model_core.CreatedObjectCapturer[TMetadata]) (btree.Builder[argumentListNode, TMetadata], btree.ParentNodeComputer[argumentListNode, TMetadata]) {
+	summarizer := btree.NoSummarizer[wellknown.StringValueView]{}
+	return btree.NewSchemaBuilder(
+			newActionBTreeContext(ctx, actionEncoder, referenceFormat, objectCapturer),
+			btree.Summarizer[wellknown.StringValueView, wellknown.EmptyView, struct{}](summarizer),
+		).Builder,
+		btree.Capturing(
+			ctx,
+			objectCapturer,
+			btree.NewSummarizingParentNodeComputer[wellknown.StringValueView, wellknown.EmptyView, struct{}, TMetadata](summarizer),
+		)
 }
 
 func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *eval.Thread, b *eval.Builtin, args eval.Args) (eval.Value, error) {
@@ -2056,7 +2076,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 			panic("unexpected argument type")
 		}
 		if err := argumentsBuilder.PushChild(
-			model_core.NewSimplePatchedMessage[TMetadata]((&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf(argumentStr)),
+			model_core.NewSimplePatchedMessage[TMetadata](newArgumentListLeaf(argumentStr)),
 		); err != nil {
 			return nil, err
 		}
@@ -2133,7 +2153,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 			),
 			// Fields that can be stored externally if needed.
 			{
-				ExternalMessage: argumentList.ToMarshaler(model_format.MessageListMarshaler[*model_command_pb.ArgumentList_ElementBuilder]{}),
+				ExternalMessage: argumentList.ToMarshaler(model_format.MessageListMarshaler[argumentListNode]{}),
 				Encoder:         mrc.actionEncoder,
 				ParentAppender: func(
 					command model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata],
@@ -2148,14 +2168,12 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 					if err != nil {
 						return err
 					}
-					for _, argument := range arguments {
-						command.Message.AddArguments(argument.Build())
-					}
+					command.Message.SetArguments(btree.BuildAll(arguments))
 					return nil
 				},
 			},
 			{
-				ExternalMessage: environmentVariableList.ToMarshaler(model_format.MessageListMarshaler[*model_command_pb.EnvironmentVariableList_ElementBuilder]{}),
+				ExternalMessage: environmentVariableList.ToMarshaler(model_format.MessageListMarshaler[environmentVariableListNode]{}),
 				Encoder:         mrc.actionEncoder,
 				ParentAppender: func(
 					command model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata],
@@ -2170,9 +2188,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 					if err != nil {
 						return err
 					}
-					for _, variable := range environmentVariables {
-						command.Message.AddEnvironmentVariables(variable.Build())
-					}
+					command.Message.SetEnvironmentVariables(btree.BuildAll(environmentVariables))
 					return nil
 				},
 			},
@@ -2510,15 +2526,13 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doRead(thread *eval
 
 	// TODO: This should use inlinedtree.Build().
 	command := (&model_command_pb.CommandBuilder{}).
-		AddArguments((&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf("cat").Build()).
-		AddArguments((&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf(filePath.GetUNIXString()).Build()).
+		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue("cat")).Build()).
+		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue(filePath.GetUNIXString())).Build()).
 		SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
 		SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
 		SetWorkingDirectory("/").
 		SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID)
-	for _, variable := range environmentVariableList.Message {
-		command.AddEnvironmentVariables(variable.Build())
-	}
+	command.SetEnvironmentVariables(btree.BuildAll(environmentVariableList.Message))
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
 		model_core.NewPatchedMessage(
 			encoding.BinaryMarshaler(command),
@@ -2656,15 +2670,13 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doWhich(thread *eva
 
 	// TODO: This should use inlinedtree.Build().
 	command := (&model_command_pb.CommandBuilder{}).
-		AddArguments((&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf("sh").Build()).
-		AddArguments((&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf("-c").Build()).
-		AddArguments((&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf(shellquote.Join("command", "-v", "--", program)).Build()).
+		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue("sh")).Build()).
+		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue("-c")).Build()).
+		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue(shellquote.Join("command", "-v", "--", program))).Build()).
 		SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
 		SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
 		SetWorkingDirectory(path.EmptyBuilder.GetUNIXString())
-	for _, variable := range environmentVariableList.Message {
-		command.AddEnvironmentVariables(variable.Build())
-	}
+	command.SetEnvironmentVariables(btree.BuildAll(environmentVariableList.Message))
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
 		model_core.NewPatchedMessage(
 			encoding.BinaryMarshaler(command),
@@ -2861,11 +2873,9 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) newHostCommandExecu
 		SetWorkingDirectory(workingDirectory).
 		SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID)
 	for _, argument := range arguments {
-		command.AddArguments((&model_command_pb.ArgumentList_ElementBuilder{}).SetLeaf(argument).Build())
+		command.AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue(argument)).Build())
 	}
-	for _, variable := range environmentVariableList.Message {
-		command.AddEnvironmentVariables(variable.Build())
-	}
+	command.SetEnvironmentVariables(btree.BuildAll(environmentVariableList.Message))
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
 		model_core.NewPatchedMessage(
 			encoding.BinaryMarshaler(command),

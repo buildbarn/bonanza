@@ -9,7 +9,7 @@ import (
 	"slices"
 
 	"bonanza.build/pkg/crypto"
-	"bonanza.build/pkg/model/chunking"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_encoding "bonanza.build/pkg/model/encoding"
@@ -21,8 +21,6 @@ import (
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	"bonanza.build/pkg/remoteexecution"
 	"bonanza.build/pkg/storage/object"
-
-	"github.com/buildbarn/bb-storage/pkg/util"
 )
 
 var commandActionObjectFormat = model_format.NewProto[model_command_pb.ActionView]().Format()
@@ -110,36 +108,29 @@ func convertDictToEnvironmentVariableList[TMetadata model_core.ReferenceMetadata
 	actionEncoder model_encoding.DeterministicBinaryEncoder,
 	referenceFormat object.ReferenceFormat,
 	capturer model_core.CreatedObjectCapturer[TMetadata],
-) (model_core.PatchedMessage[[]*model_command_pb.EnvironmentVariableList_ElementBuilder, TMetadata], btree.ParentNodeComputer[*model_command_pb.EnvironmentVariableList_ElementBuilder, TMetadata], error) {
-	parentNodeComputer := btree.Capturing(ctx, capturer, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_command_pb.EnvironmentVariableList_ElementBuilder, object.LocalReference]) model_core.PatchedMessage[*model_command_pb.EnvironmentVariableList_ElementBuilder, TMetadata] {
-		return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_command_pb.EnvironmentVariableList_ElementBuilder {
-			return (&model_command_pb.EnvironmentVariableList_ElementBuilder{}).
-				SetParent(patcher.AddDecodableReference(createdObject).Build())
-		})
-	})
-	environmentVariablesBuilder := btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](
-			util.Must(chunking.NewParameters(1<<16, 8<<16, referenceFormat)),
-			/* isParent = */ func(element *model_command_pb.EnvironmentVariableList_ElementBuilder) bool {
-				return element.HasParent()
-			},
-		),
-		btree.NewObjectCreatingNodeMerger(
-			actionEncoder,
-			referenceFormat,
-			parentNodeComputer,
-		),
+) (model_core.PatchedMessage[[]environmentVariableListNode, TMetadata], btree.ParentNodeComputer[environmentVariableListNode, TMetadata], error) {
+	summarizer := btree.NoSummarizer[model_command_pb.EnvironmentVariableView]{}
+	parentNodeComputer := btree.Capturing(
+		ctx,
+		capturer,
+		btree.NewSummarizingParentNodeComputer[model_command_pb.EnvironmentVariableView, wellknown.EmptyView, struct{}, TMetadata](summarizer),
 	)
+	environmentVariablesBuilder := btree.NewSchemaBuilder(
+		newActionBTreeContext(ctx, actionEncoder, referenceFormat, capturer),
+		btree.Summarizer[model_command_pb.EnvironmentVariableView, wellknown.EmptyView, struct{}](summarizer),
+	)
+	defer environmentVariablesBuilder.Discard()
 	for _, name := range slices.Sorted(maps.Keys(environment)) {
-		if err := environmentVariablesBuilder.PushChild(
+		if err := environmentVariablesBuilder.PushLeaf(
 			model_core.NewSimplePatchedMessage[TMetadata](
-				(&model_command_pb.EnvironmentVariableList_ElementBuilder{}).
-					SetLeaf((&model_command_pb.EnvironmentVariableList_Element_LeafBuilder{}).
-						SetName(name).
-						SetValue(environment[name]).Build()),
+				(&model_command_pb.EnvironmentVariableBuilder{}).
+					SetName(name).
+					SetValue(environment[name]).
+					Build(),
 			),
+			struct{}{},
 		); err != nil {
-			return model_core.PatchedMessage[[]*model_command_pb.EnvironmentVariableList_ElementBuilder, TMetadata]{}, nil, err
+			return model_core.PatchedMessage[[]environmentVariableListNode, TMetadata]{}, nil, err
 		}
 	}
 	envList, err := environmentVariablesBuilder.FinalizeList()

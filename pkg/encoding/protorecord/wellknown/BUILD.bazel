@@ -35,8 +35,12 @@ go_proto_library(
 
 go_library(
     name = "wellknown",
-    srcs = ["timestamp.go"],
+    srcs = [
+        "timestamp.go",
+        "wrappers.go",
+    ],
     embed = [":wellknown_go_proto"],
     importpath = "bonanza.build/pkg/encoding/protorecord/wellknown",
     visibility = ["//visibility:public"],
+    deps = ["//pkg/encoding/protorecord"],
 )

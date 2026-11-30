@@ -33,6 +33,7 @@ import (
 	browser_pb "bonanza.build/pkg/proto/browser"
 	buildqueuestate_pb "bonanza.build/pkg/proto/buildqueuestate"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	model_executewithstorage_pb "bonanza.build/pkg/proto/model/executewithstorage"
@@ -941,10 +942,10 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			evaluationsList,
 			func(entry model_core.Message[model_evaluation_pb.EvaluationsView, object.LocalReference]) (int, model_core_pb.DecodableReferenceView) {
 				switch entry.Message.WhichLevel() {
-				case model_evaluation_pb.Evaluations_Leaf_case:
+				case model_core_btree_pb.Node_Leaf_case:
 					return bytes.Compare(parentKeyReference.GetRawReference(), entry.Message.GetLeaf().GetKeyReference()), model_core_pb.DecodableReferenceView{}
-				case model_evaluation_pb.Evaluations_Parent_case:
-					return bytes.Compare(parentKeyReference.GetRawReference(), entry.Message.GetParent().GetFirstKeyReference()), entry.Message.GetParent().GetReference()
+				case model_core_btree_pb.Node_Parent_case:
+					return bytes.Compare(parentKeyReference.GetRawReference(), entry.Message.GetParent().GetSummary().GetFirstKeyReference()), entry.Message.GetParent().GetReference()
 				default:
 					return 0, model_core_pb.DecodableReferenceView{}
 				}
@@ -1003,10 +1004,10 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 		evaluationsList,
 		func(entry model_core.Message[model_evaluation_pb.EvaluationsView, object.LocalReference]) (int, model_core_pb.DecodableReferenceView) {
 			switch entry.Message.WhichLevel() {
-			case model_evaluation_pb.Evaluations_Leaf_case:
+			case model_core_btree_pb.Node_Leaf_case:
 				return bytes.Compare(keyReference.GetRawReference(), entry.Message.GetLeaf().GetKeyReference()), model_core_pb.DecodableReferenceView{}
-			case model_evaluation_pb.Evaluations_Parent_case:
-				return bytes.Compare(keyReference.GetRawReference(), entry.Message.GetParent().GetFirstKeyReference()), entry.Message.GetParent().GetReference()
+			case model_core_btree_pb.Node_Parent_case:
+				return bytes.Compare(keyReference.GetRawReference(), entry.Message.GetParent().GetSummary().GetFirstKeyReference()), entry.Message.GetParent().GetReference()
 			default:
 				return 0, model_core_pb.DecodableReferenceView{}
 			}
