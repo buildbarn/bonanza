@@ -447,7 +447,7 @@ func (*baseComputer[TReference, TMetadata]) getBuildSettingValue(ctx context.Con
 		if targetKind.GetLabelSetting().GetSingletonList() {
 			buildSettingDefault = (&model_starlark_pb.ValueBuilder{}).
 				SetList((&model_starlark_pb.ListBuilder{}).
-					AddElements((&model_starlark_pb.List_ElementBuilder{}).SetLeaf(buildSettingDefault.Build()).Build()).Build())
+					AddElements((&model_starlark_pb.ValueListBuilder{}).SetLeaf(buildSettingDefault.Build()).Build()).Build())
 		}
 		return model_core.NewSimpleMessage[TReference](protorecord.ToView(buildSettingDefault.Build())), nil
 	case model_starlark_pb.Target_Definition_RuleTarget_case:

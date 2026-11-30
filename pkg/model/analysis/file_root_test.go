@@ -179,7 +179,7 @@ func TestFileRoot(t *testing.T) {
 					SetLabel("@@bazel_tools+//command_line_option:platforms").
 					SetValue((&model_starlark_pb.ValueBuilder{}).
 						SetList((&model_starlark_pb.ListBuilder{}).
-							AddElements((&model_starlark_pb.List_ElementBuilder{}).
+							AddElements((&model_starlark_pb.ValueListBuilder{}).
 								SetLeaf((&model_starlark_pb.ValueBuilder{}).
 									SetLabel("@@platforms+//host").Build()).Build()).Build()).Build()).Build()),
 		})

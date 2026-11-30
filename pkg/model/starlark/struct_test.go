@@ -37,9 +37,9 @@ func TestAllStructFields(t *testing.T) {
 		require.Equal(t, []string{"a", "b"}, allFieldNames((&model_starlark_pb.Struct_FieldsBuilder{}).
 			AddKeys("a").
 			AddKeys("b").
-			AddValues((&model_starlark_pb.List_ElementBuilder{}).
+			AddValues((&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf(strValue("1").Build()).Build()).
-			AddValues((&model_starlark_pb.List_ElementBuilder{}).
+			AddValues((&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf(strValue("2").Build()).Build()), &errIter))
 		require.NoError(t, errIter)
 	})
@@ -51,9 +51,9 @@ func TestAllStructFields(t *testing.T) {
 		require.Equal(t, []string{"a"}, allFieldNames((&model_starlark_pb.Struct_FieldsBuilder{}).
 			AddKeys("a").
 			AddKeys("b").
-			AddValues((&model_starlark_pb.List_ElementBuilder{}).
+			AddValues((&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf(strValue("1").Build()).Build()).
-			AddValues((&model_starlark_pb.List_ElementBuilder{}).Build()), &errIter))
+			AddValues((&model_starlark_pb.ValueListBuilder{}).Build()), &errIter))
 		require.EqualError(t, errIter, "not a valid leaf entry")
 	})
 
@@ -61,9 +61,9 @@ func TestAllStructFields(t *testing.T) {
 		var errIter error
 		require.Equal(t, []string{"a"}, allFieldNames((&model_starlark_pb.Struct_FieldsBuilder{}).
 			AddKeys("a").
-			AddValues((&model_starlark_pb.List_ElementBuilder{}).
+			AddValues((&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf(strValue("1").Build()).Build()).
-			AddValues((&model_starlark_pb.List_ElementBuilder{}).
+			AddValues((&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf(strValue("2").Build()).Build()), &errIter))
 		require.EqualError(t, errIter, "struct has fewer keys than values")
 	})

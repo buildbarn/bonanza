@@ -1,6 +1,7 @@
 package bonanza.model.analysis;
 
 import "bonanza.build/pkg/proto/model/command/command.proto";
+import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 import "bonanza.build/pkg/proto/model/core/core.proto";
 import "bonanza.build/pkg/proto/model/encoding/encoding.proto";
 import "bonanza.build/pkg/proto/model/evaluation/evaluation.proto";
@@ -570,15 +571,15 @@ message FilesToRunProvider {
 
     // Depset of Files that need to be placed in the runfiles directory
     // of the executable.
-    repeated bonanza.model.starlark.List.Element runfiles_files = 2;
+    repeated bonanza.model.starlark.ValueList runfiles_files = 2;
 
     // Depset of SymlinkEntry structs that need to be placed in the
     // runfiles directory belonging to the main workspace.
-    repeated bonanza.model.starlark.List.Element runfiles_symlinks = 3;
+    repeated bonanza.model.starlark.ValueList runfiles_symlinks = 3;
 
     // Depset of SymlinkEntry structs that need to be placed in the root
     // of the runfiles directory.
-    repeated bonanza.model.starlark.List.Element runfiles_root_symlinks = 4;
+    repeated bonanza.model.starlark.ValueList runfiles_root_symlinks = 4;
   }
 
   oneof level {
@@ -593,7 +594,7 @@ message FilesToRunProvider {
 
 message TargetActionDefinition {
   // Depset of File objects of the input files of the action.
-  repeated bonanza.model.starlark.List.Element inputs = 1;
+  repeated bonanza.model.starlark.ValueList inputs = 1;
 
   // Tools used by the action. For each of these tools, the executable
   // and a corresponding runfiles directory needs to be added to the
@@ -1483,7 +1484,7 @@ message FilesRoot {
     };
     // Reference to a Starlark list containing files.
     bonanza.model.core.DecodableReference list_reference = 1
-        [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.starlark.List.Element }];
+        [(bonanza.model.core.object_format) = { proto_list: bonanza.model.starlark.ValueList }];
 
     // The desired naming scheme of files in the resulting root directory.
     DirectoryLayout directory_layout = 2;

@@ -23,7 +23,7 @@ func TestAttrValueBuilder(t *testing.T) {
 	list := func(values ...*model_starlark_pb.ValueBuilder) *model_starlark_pb.ValueBuilder {
 		l := &model_starlark_pb.ListBuilder{}
 		for _, value := range values {
-			l.AddElements((&model_starlark_pb.List_ElementBuilder{}).
+			l.AddElements((&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf(value.Build()).Build())
 		}
 		return (&model_starlark_pb.ValueBuilder{}).SetList(l.Build())

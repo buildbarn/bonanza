@@ -318,7 +318,7 @@ syntax close to `.proto` for illustration:
 ```
 package bonanza.model.starlark;
 
-import bonanza.model.btree;
+import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 
 message ValueListSummary {
   // The number of leaves contained in this part of the B-tree.
@@ -410,7 +410,7 @@ type parameters. They are subject to the following restrictions:
   template. This means that enums can't be nested in templates at all.
 - **Nested messages are only accessible through instances.** The nested
   messages of an instance are concrete types (e.g., `ValueList.Parent`,
-  known at runtime as `bonanza.model.btree.Node<...>.Parent`), while
+  known at runtime as `bonanza.model.core.btree.Node<...>.Parent`), while
   those of a template are not.
 
 Templates may themselves be nested in messages that aren't templates.
@@ -431,12 +431,12 @@ To keep schemas and Go code readable, an alias can be declared for an
 instance:
 
 ```
-alias ValueList = bonanza.model.btree.Node<Value, ValueListSummary>;
+alias ValueList = bonanza.model.core.btree.Node<Value, ValueListSummary>;
 ```
 
 An alias is not a type of its own. Writing `ValueList` is equivalent to
 writing the type expression, and the alias is lowered to Go type
-aliases (e.g., `type ValueListView = btree_pb.NodeView[ValueView,
+aliases (e.g., `type ValueListView = model_core_btree_pb.NodeView[ValueView,
 ValueListSummaryView]`). It does not affect the name under which the
 instance is known in stored data (see
 [Canonical names](#canonical-names)).
@@ -471,9 +471,9 @@ message Type {
 The name of the type is split into the package and one element per
 level of nesting, and every list of type arguments is attached to the
 template it belongs to. `Node<A,B>.Parent` is thus expressed as
-package `bonanza.model.btree`, followed by `Node` with two arguments
+package `bonanza.model.core.btree`, followed by `Node` with two arguments
 and `Parent`. Storing the arguments next to the full name of `Parent`
-instead (i.e., as `{ name: "bonanza.model.btree.BTree.Parent",
+instead (i.e., as `{ name: "bonanza.model.core.btree.Node.Parent",
 arguments: [...] }`) would mean that the type expression can't be
 converted to its string form without consulting the schema, as it's
 not apparent which part of the name refers to the template. Storing the
@@ -496,7 +496,7 @@ of templates are listed between angle brackets, separated by commas,
 without any whitespace:
 
 ```
-bonanza.model.btree.Node<bonanza.model.starlark.Value,bonanza.model.starlark.ValueListSummary>.Parent
+bonanza.model.core.btree.Node<bonanza.model.starlark.Value,bonanza.model.starlark.ValueListSummary>.Parent
 ```
 
 As templates can't be nested in templates, only one message of a type
@@ -560,20 +560,20 @@ generating code for every instance:
 
 - Every template is lowered to generic Go types, whose type parameters
   correspond to those of the template. `Node<TLeaf, TSummary>` becomes
-  `btree_pb.NodeView[TLeafView, TSummaryView]` and
-  `btree_pb.NodeBuilder[TLeafView, TSummaryView]`.
+  `model_core_btree_pb.NodeView[TLeafView, TSummaryView]` and
+  `model_core_btree_pb.NodeBuilder[TLeafView, TSummaryView]`.
 - Nested messages of a template are lowered to top-level generic types
   as well, carrying all type parameters of the template:
   `Node<TLeaf, TSummary>.Parent` becomes
-  `btree_pb.Node_ParentView[TLeafView, TSummaryView]`. Nested messages
+  `model_core_btree_pb.Node_ParentView[TLeafView, TSummaryView]`. Nested messages
   are thus no harder to support than separate templates.
 - Fields whose type is an instance use the instantiated generic type,
-  e.g., `btree_pb.NodeView[model_starlark_pb.ValueView,
+  e.g., `model_core_btree_pb.NodeView[model_starlark_pb.ValueView,
   model_starlark_pb.ValueListSummaryView]`. Instantiations of
   instantiations (e.g., `Spillable<Node<...>>`) map onto nested Go
   instantiations.
 - Constants of oneofs are declared once per template (e.g.,
-  `btree_pb.Node_Leaf_case`), meaning that generic code can use
+  `model_core_btree_pb.Node_Leaf_case`), meaning that generic code can use
   `WhichLevel()`.
 
 Type parameters of generated Go types are constrained by interfaces
@@ -703,7 +703,7 @@ The node type of B-trees is declared once, in a schema owned by the
 model layer:
 
 ```
-package bonanza.model.btree;
+package bonanza.model.core.btree;
 
 message Node<TLeaf, TSummary> {
   message Parent {
@@ -831,7 +831,7 @@ and summaries, inferring them from their arguments:
 func Leaves[TLeafView, TSummaryView any, TReference any](
 	ctx context.Context,
 	reader Reader[TReference, TLeafView, TSummaryView],
-	root model_core.Message[protorecord.Repeated[btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
+	root model_core.Message[protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
 	errOut *error,
 ) iter.Seq[model_core.Message[TLeafView, TReference]]
 ```
@@ -1245,8 +1245,8 @@ of records composed of parts, currently on the
 `BuildWithin()` needs to know which fields of a message are B-tree
 roots or spillable, and how to access them. Fields whose types are
 instances of `Node` or `Spillable` can be recognized from their Go
-types, as these are instantiations of `btree_pb.NodeView` and
-`btree_pb.SpillableView`. Code generators can emit a list of accessors
+types, as these are instantiations of `model_core_btree_pb.NodeView` and
+`model_core_btree_pb.SpillableView`. Code generators can emit a list of accessors
 for all fields of a message whose types are instances of templates,
 without knowing what the templates mean.
 

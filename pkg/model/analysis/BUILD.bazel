@@ -144,6 +144,7 @@ go_library(
         "//pkg/proto/model/analysis",
         "//pkg/proto/model/command",
         "//pkg/proto/model/core",
+        "//pkg/proto/model/core/btree",
         "//pkg/proto/model/evaluation",
         "//pkg/proto/model/fetch",
         "//pkg/proto/model/filesystem",

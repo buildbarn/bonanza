@@ -16,14 +16,14 @@ func TestRepeated(t *testing.T) {
 	// occurrences of the field are interleaved with another field.
 	// Each element carries a distinct link index, so that elements
 	// can be told apart.
-	newElement := func(index uint32) *model_starlark_pb.List_ElementBuilder {
-		return (&model_starlark_pb.List_ElementBuilder{}).
-			SetParent((&model_starlark_pb.List_Element_ParentBuilder{}).
+	newElement := func(index uint32) *model_starlark_pb.ValueListBuilder {
+		return (&model_starlark_pb.ValueListBuilder{}).
+			SetParent((&model_starlark_pb.ValueList_ParentBuilder{}).
 				SetReference((&model_core_pb.DecodableReferenceBuilder{}).
 					SetReference((&model_core_pb.ReferenceBuilder{}).
 						SetIndex(index).Build()).Build()).Build())
 	}
-	var elements []protorecord.Built[model_starlark_pb.List_ElementView]
+	var elements []protorecord.Built[model_starlark_pb.ValueListView]
 	for i := uint32(1); i <= 5; i++ {
 		elements = append(elements, newElement(i).Build())
 	}
@@ -33,10 +33,10 @@ func TestRepeated(t *testing.T) {
 	list, err := protorecord.Parse[model_starlark_pb.ListView](data, protorecord.UnknownLinkTableSize)
 	require.NoError(t, err)
 
-	getIndex := func(element model_starlark_pb.List_ElementView) uint32 {
+	getIndex := func(element model_starlark_pb.ValueListView) uint32 {
 		return element.GetParent().GetReference().GetReference().GetIndex()
 	}
-	getIndices := func(r protorecord.Repeated[model_starlark_pb.List_ElementView]) []uint32 {
+	getIndices := func(r protorecord.Repeated[model_starlark_pb.ValueListView]) []uint32 {
 		var indices []uint32
 		for element := range r.Values() {
 			indices = append(indices, getIndex(element))
@@ -57,17 +57,17 @@ func TestRepeated(t *testing.T) {
 	listData := protorecord.AppendList(nil, elementSizes, func(int) bool { return true }, func(dst []byte, i int) []byte {
 		return append(dst, elementsData[i]...)
 	})
-	parseList := func(data []byte) (protorecord.Repeated[model_starlark_pb.List_ElementView], error) {
-		return protorecord.NewRepeatedFromList[model_starlark_pb.List_ElementView](
+	parseList := func(data []byte) (protorecord.Repeated[model_starlark_pb.ValueListView], error) {
+		return protorecord.NewRepeatedFromList[model_starlark_pb.ValueListView](
 			data,
 			func(b []byte) error {
-				_, err := protorecord.Parse[model_starlark_pb.List_ElementView](b, protorecord.UnknownLinkTableSize)
+				_, err := protorecord.Parse[model_starlark_pb.ValueListView](b, protorecord.UnknownLinkTableSize)
 				return err
 			},
 		)
 	}
 
-	for name, r := range map[string]protorecord.Repeated[model_starlark_pb.List_ElementView]{
+	for name, r := range map[string]protorecord.Repeated[model_starlark_pb.ValueListView]{
 		"Field": list.GetElements(),
 		"List":  util.Must(parseList(listData)),
 		// Lists of messages that are built, as used by
@@ -131,11 +131,11 @@ func TestRepeated(t *testing.T) {
 	})
 
 	t.Run("Empty", func(t *testing.T) {
-		for name, r := range map[string]protorecord.Repeated[model_starlark_pb.List_ElementView]{
+		for name, r := range map[string]protorecord.Repeated[model_starlark_pb.ValueListView]{
 			"ZeroValue": {},
 			"Field":     model_starlark_pb.ListView{}.GetElements(),
 			"List":      util.Must(parseList(nil)),
-			"Built":     protorecord.ToView(protorecord.BuildList[model_starlark_pb.List_ElementView](nil)),
+			"Built":     protorecord.ToView(protorecord.BuildList[model_starlark_pb.ValueListView](nil)),
 		} {
 			t.Run(name, func(t *testing.T) {
 				require.True(t, r.IsEmpty())

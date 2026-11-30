@@ -1,0 +1,18 @@
+load("//tools/pr:defs.bzl", "go_pr_library", "pr_library")
+
+pr_library(
+    name = "btree_pr",
+    src = "btree.pr",
+    import_prefix = "bonanza.build",
+    importpath = "bonanza.build/pkg/proto/model/core/btree",
+    visibility = ["//visibility:public"],
+    deps = ["//pkg/proto/model/core:core_proto"],
+)
+
+go_pr_library(
+    name = "btree",
+    importpath = "bonanza.build/pkg/proto/model/core/btree",
+    pr = ":btree_pr",
+    visibility = ["//visibility:public"],
+    deps = ["//pkg/proto/model/core"],
+)

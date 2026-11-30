@@ -76,9 +76,9 @@ func newSourceFileTargetValue() model_core.Message[*model_analysis_pb.Target_Val
 }
 
 func labelListValue(labels ...string) *model_starlark_pb.ValueBuilder {
-	elements := make([]*model_starlark_pb.List_ElementBuilder, 0, len(labels))
+	elements := make([]*model_starlark_pb.ValueListBuilder, 0, len(labels))
 	for _, l := range labels {
-		elements = append(elements, (&model_starlark_pb.List_ElementBuilder{}).
+		elements = append(elements, (&model_starlark_pb.ValueListBuilder{}).
 			SetLeaf(labelValue(l).Build()))
 	}
 	return (&model_starlark_pb.ValueBuilder{}).

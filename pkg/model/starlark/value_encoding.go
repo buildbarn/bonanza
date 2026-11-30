@@ -59,68 +59,71 @@ func addListElementCounts(a, b uint64) uint64 {
 	return sum
 }
 
-// ListElement is an element of a Starlark list that is under
-// construction, as created by NewListBuilder(). In addition to a
-// builder of the List.Element message, it holds the number of elements
-// contained in it, which is needed to compute parent nodes.
-type ListElement struct {
-	*model_starlark_pb.List_ElementBuilder
+// ValueListSummarizer is the summarizer of B-trees of type ValueList,
+// whose parent nodes hold the number of leaves contained in them.
+type ValueListSummarizer struct{}
 
-	count    uint64
-	isParent bool
+var _ btree.Summarizer[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64] = ValueListSummarizer{}
+
+// Combine the number of leaves contained in the children of a parent
+// node.
+func (ValueListSummarizer) Combine(children []uint64) uint64 {
+	count := uint64(0)
+	for _, child := range children {
+		count = addListElementCounts(count, child)
+	}
+	return count
 }
+
+// Build the summary of a parent node.
+func (ValueListSummarizer) Build(count uint64) protorecord.Built[model_starlark_pb.ValueListSummaryView] {
+	return (&model_starlark_pb.ValueListSummaryBuilder{}).SetCount(count).Build()
+}
+
+// LeafFromView returns the summary of a leaf, which is always one.
+func (ValueListSummarizer) LeafFromView(model_starlark_pb.ValueView) (uint64, error) {
+	return 1, nil
+}
+
+// ParentFromView returns the number of leaves contained in a parent
+// node.
+func (ValueListSummarizer) ParentFromView(summary model_starlark_pb.ValueListSummaryView) (uint64, error) {
+	return summary.GetCount(), nil
+}
+
+// ListElement is an element of a Starlark list that is under
+// construction, as created by NewListBuilder().
+type ListElement = btree.SchemaNode[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64]
 
 // NewListElementLeaf creates a leaf element of a Starlark list under
 // construction, containing a single encoded value.
 func NewListElementLeaf(value protorecord.Built[model_starlark_pb.ValueView]) ListElement {
-	return ListElement{
-		List_ElementBuilder: (&model_starlark_pb.List_ElementBuilder{}).SetLeaf(value),
-		count:               1,
-	}
+	return btree.NewLeaf[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView](value, uint64(1))
 }
 
 // newListElementFromProto creates an element of a Starlark list under
-// construction from an existing List.Element message that is backed by
+// construction from an existing ValueList message that is backed by
 // storage, copying it as is.
-func newListElementFromProto[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](element model_core.Message[model_starlark_pb.List_ElementView, TReference], options *ValueEncodingOptions[TReference, TMetadata]) model_core.PatchedMessage[ListElement, TMetadata] {
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-	createMetadata := model_core.NewExistingObjectMetadataCreator(element.OutgoingReferences, options.ObjectCapturer)
-	listElement := ListElement{
-		List_ElementBuilder: &model_starlark_pb.List_ElementBuilder{},
-		count:               1,
-	}
-	switch element.Message.WhichLevel() {
-	case model_starlark_pb.List_Element_Leaf_case:
-		listElement.SetLeaf(model_core.EmbedView(patcher, model_core.Nested(element, element.Message.GetLeaf()), createMetadata))
-	case model_starlark_pb.List_Element_Parent_case:
-		parent := element.Message.GetParent()
-		listElement.SetParent(model_core.EmbedView(patcher, model_core.Nested(element, parent), createMetadata))
-		listElement.count = parent.GetCount()
-		listElement.isParent = true
-	}
-	return model_core.NewPatchedMessage(listElement, patcher)
+func newListElementFromProto[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](element model_core.Message[model_starlark_pb.ValueListView, TReference], options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[ListElement, TMetadata], error) {
+	return btree.NewNodeFromView(ValueListSummarizer{}, element, options.ObjectCapturer)
 }
 
 // ComputeListElementParentNode generates a parent node of a Starlark
 // list under construction that is stored in a B-tree.
 func ComputeListElementParentNode[TMetadata model_core.ReferenceMetadata](createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]ListElement, object.LocalReference]) model_core.PatchedMessage[ListElement, TMetadata] {
-	count := uint64(0)
-	for _, childNode := range childNodes.Message {
-		count = addListElementCounts(count, childNode.count)
+	return btree.NewSummarizingParentNodeComputer[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64, TMetadata](ValueListSummarizer{})(createdObject, childNodes)
+}
+
+// btreeContext returns the context that is needed to construct B-trees
+// that are stored next to encoded Starlark values.
+func (o *ValueEncodingOptions[TReference, TMetadata]) btreeContext() btree.Context[TMetadata] {
+	return btree.Context[TMetadata]{
+		Context:            o.Context,
+		Capturer:           o.ObjectCapturer,
+		Encoder:            o.ObjectEncoder,
+		ReferenceFormat:    o.ObjectReferenceFormat,
+		ChunkingParameters: o.ObjectChunkingParameters,
 	}
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-	return model_core.NewPatchedMessage(
-		ListElement{
-			List_ElementBuilder: (&model_starlark_pb.List_ElementBuilder{}).SetParent(
-				(&model_starlark_pb.List_Element_ParentBuilder{}).
-					SetReference(patcher.AddDecodableReference(createdObject).Build()).
-					SetCount(count).Build(),
-			),
-			count:    count,
-			isParent: true,
-		},
-		patcher,
-	)
 }
 
 // newBTreeBuilder creates a B-tree builder suitable for encoding lists
@@ -145,21 +148,15 @@ func newBTreeBuilder[TReference any, TNode protorecord.MessageBuilder, TMetadata
 
 // NewListBuilder creates a B-tree builder for writing Starlark lists to
 // storage.
-func NewListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.Builder[ListElement, TMetadata] {
-	return newBTreeBuilder(
-		options,
-		func(element ListElement) bool {
-			return element.isParent
-		},
-		btree.Capturing(options.Context, options.ObjectCapturer, ComputeListElementParentNode),
-	)
+func NewListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.SchemaBuilder[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64, TMetadata] {
+	return btree.NewSchemaBuilder(options.btreeContext(), btree.Summarizer[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64](ValueListSummarizer{}))
 }
 
 // AddListElements adds the elements of a Starlark list under
-// construction to a repeated field of type List.Element.
-func AddListElements[TBuilder any](elements []ListElement, addElement func(protorecord.Built[model_starlark_pb.List_ElementView]) TBuilder) {
+// construction to a repeated field of type ValueList.
+func AddListElements[TBuilder any](elements []ListElement, addElement func(protorecord.Built[model_starlark_pb.ValueListView]) TBuilder) {
 	for _, element := range elements {
-		addElement(element.List_ElementBuilder.Build())
+		addElement(element.Built)
 	}
 }
 

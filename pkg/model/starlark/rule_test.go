@@ -148,7 +148,7 @@ func TestRuleCallTest(t *testing.T) {
 				SetNoMatchValue(intValue(2).Build()).Build()).
 			AddArgs(noMatchGroup((&model_starlark_pb.ValueBuilder{}).
 				SetList((&model_starlark_pb.ListBuilder{}).
-					AddElements((&model_starlark_pb.List_ElementBuilder{}).
+					AddElements((&model_starlark_pb.ValueListBuilder{}).
 						SetLeaf(newStringValue("--foo").Build()).Build()).Build())).Build()), ruleTarget.GetTest())
 	})
 

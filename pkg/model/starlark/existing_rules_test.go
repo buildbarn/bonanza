@@ -72,9 +72,9 @@ func TestExistingRules(t *testing.T) {
 			return (&model_starlark_pb.ValueBuilder{}).
 				SetLabel(v.String())
 		case []*model_starlark_pb.ValueBuilder:
-			elements := make([]*model_starlark_pb.List_ElementBuilder, 0, len(v))
+			elements := make([]*model_starlark_pb.ValueListBuilder, 0, len(v))
 			for _, element := range v {
-				elements = append(elements, (&model_starlark_pb.List_ElementBuilder{}).
+				elements = append(elements, (&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf(element.Build()))
 			}
 			return (&model_starlark_pb.ValueBuilder{}).

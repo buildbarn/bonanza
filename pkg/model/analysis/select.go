@@ -177,7 +177,7 @@ CheckConditions:
 
 type buildSettingValueComparer[TReference object.BasicReference] struct {
 	context       context.Context
-	listReader    model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.List_ElementView]]
+	listReader    model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.ValueListView]]
 	fileReader    *model_filesystem.FileReader[TReference]
 	labelResolver label.Resolver
 	expectedValue string

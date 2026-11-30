@@ -64,8 +64,8 @@ func str(s string) *model_starlark_pb.ValueBuilder {
 	return newStringValue(s)
 }
 
-func leaf(v *model_starlark_pb.ValueBuilder) *model_starlark_pb.List_ElementBuilder {
-	return (&model_starlark_pb.List_ElementBuilder{}).
+func leaf(v *model_starlark_pb.ValueBuilder) *model_starlark_pb.ValueListBuilder {
+	return (&model_starlark_pb.ValueListBuilder{}).
 		SetLeaf(v.Build())
 }
 
@@ -234,9 +234,9 @@ func TestRendererStarlarkStruct(t *testing.T) {
 				AddValues(leaf(str("x")).Build()).
 				// Fields "b" and "c" are stored in a separate
 				// object.
-				AddValues((&model_starlark_pb.List_ElementBuilder{}).
-					SetParent((&model_starlark_pb.List_Element_ParentBuilder{}).
-						SetCount(2).Build()).Build()).
+				AddValues((&model_starlark_pb.ValueListBuilder{}).
+					SetParent((&model_starlark_pb.ValueList_ParentBuilder{}).
+						SetSummary((&model_starlark_pb.ValueListSummaryBuilder{}).SetCount(2).Build()).Build()).Build()).
 				AddValues(leaf((&model_starlark_pb.ValueBuilder{}).
 					SetList((&model_starlark_pb.ListBuilder{}).
 						AddElements(leaf(str("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")).Build()).

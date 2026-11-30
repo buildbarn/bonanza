@@ -16,6 +16,7 @@ import (
 	"bonanza.build/pkg/model/core/btree"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/starlark/syntax"
@@ -432,7 +433,7 @@ func (s *Struct[TReference, TMetadata]) GetProviderIdentifier() (pg_label.Canoni
 // previously and is backed by storage.
 func GetStructFieldValue[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.List_ElementView]],
+	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.ValueListView]],
 	structFields model_core.Message[model_starlark_pb.Struct_FieldsView, TReference],
 	key string,
 ) (model_core.Message[model_starlark_pb.ValueView, TReference], error) {
@@ -465,8 +466,8 @@ func GetStructFieldValue[TReference any](
 // getStructFieldValueAtIndex(), except that it operates on views.
 func getStructFieldValueViewAtIndex[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.List_ElementView]],
-	list model_core.Message[protorecord.Repeated[model_starlark_pb.List_ElementView], TReference],
+	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.ValueListView]],
+	list model_core.Message[protorecord.Repeated[model_starlark_pb.ValueListView], TReference],
 	valueIndex uint64,
 	leafCount uint64,
 ) (model_core.Message[model_starlark_pb.ValueView, TReference], error) {
@@ -486,9 +487,9 @@ GetValueAtIndex:
 		for i := firstElement; i < list.Message.Len(); i++ {
 			element := list.Message.At(i)
 			switch element.WhichLevel() {
-			case model_starlark_pb.List_Element_Parent_case:
+			case model_core_btree_pb.Node_Parent_case:
 				parent := element.GetParent()
-				if count := parent.GetCount(); valueIndex < count {
+				if count := parent.GetSummary().GetCount(); valueIndex < count {
 					var err error
 					list, err = model_parser.Dereference(ctx, reader, model_core.Nested(list, parent.GetReference()))
 					if err != nil {
@@ -499,7 +500,7 @@ GetValueAtIndex:
 				} else {
 					valueIndex -= count
 				}
-			case model_starlark_pb.List_Element_Leaf_case:
+			case model_core_btree_pb.Node_Leaf_case:
 				if valueIndex == 0 {
 					return model_core.Nested(list, element.GetLeaf()), nil
 				}
@@ -514,7 +515,7 @@ GetValueAtIndex:
 // struct that has been encoded and is backed by storage.
 func AllStructFields[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.List_ElementView]],
+	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.ValueListView]],
 	structFields model_core.Message[model_starlark_pb.Struct_FieldsView, TReference],
 	errOut *error,
 ) iter.Seq2[string, model_core.Message[model_starlark_pb.ValueView, TReference]] {
@@ -527,7 +528,7 @@ func AllStructFields[TReference any](
 		ctx,
 		reader,
 		model_core.Nested(structFields, structFields.Message.GetValues()),
-		func(element model_core.Message[model_starlark_pb.List_ElementView, TReference]) (model_core_pb.DecodableReferenceView, error) {
+		func(element model_core.Message[model_starlark_pb.ValueListView, TReference]) (model_core_pb.DecodableReferenceView, error) {
 			return element.Message.GetParent().GetReference(), nil
 		},
 		errOut,
@@ -535,8 +536,8 @@ func AllStructFields[TReference any](
 
 	keys := structFields.Message.GetKeys()
 	return func(yield func(string, model_core.Message[model_starlark_pb.ValueView, TReference]) bool) {
-		allLeaves(func(entry model_core.Message[model_starlark_pb.List_ElementView, TReference]) bool {
-			if entry.Message.WhichLevel() != model_starlark_pb.List_Element_Leaf_case {
+		allLeaves(func(entry model_core.Message[model_starlark_pb.ValueListView, TReference]) bool {
+			if entry.Message.WhichLevel() != model_core_btree_pb.Node_Leaf_case {
 				*errOut = errors.New("not a valid leaf entry")
 				return false
 			}

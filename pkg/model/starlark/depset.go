@@ -10,6 +10,7 @@ import (
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/starlark/syntax"
@@ -40,13 +41,13 @@ func deduplicateAndAddTransitive[TReference object.BasicReference, TMetadata mod
 			} else if !alreadySeen {
 				*children = append(*children, v)
 			}
-		case model_core.Message[model_starlark_pb.List_ElementView, TReference]:
+		case model_core.Message[model_starlark_pb.ValueListView, TReference]:
 			switch v.Message.WhichLevel() {
-			case model_starlark_pb.List_Element_Leaf_case:
+			case model_core_btree_pb.Node_Leaf_case:
 				// Encoded child. These get deduplicated
 				// during encoding.
 				*children = append(*children, v)
-			case model_starlark_pb.List_Element_Parent_case:
+			case model_core_btree_pb.Node_Parent_case:
 				// Multiple encoded children. Deduplicate
 				// them by list object reference.
 				listReference, err := model_core.FlattenDecodableReference(model_core.Nested(v, v.Message.GetParent().GetReference()))
@@ -143,7 +144,7 @@ func NewDepsetContents[TReference object.BasicReference, TMetadata model_core.Re
 
 // NewDepsetContentsFromList constructs a DepsetContents, given a single
 // list of decoded values (eval.Value) or lists of encoded values
-// (model_core.Message[model_starlark_pb.List_ElementView, TReference]).
+// (model_core.Message[model_starlark_pb.ValueListView, TReference]).
 // This function can be used to construct depsets that are (partially)
 // backed by storage.
 func NewDepsetContentsFromList[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
@@ -164,10 +165,10 @@ func newDepsetContentsFromChildren[TReference object.BasicReference, TMetadata m
 			return &DepsetContents[TReference, TMetadata]{
 				children: v,
 			}
-		case model_core.Message[model_starlark_pb.List_ElementView, TReference]:
+		case model_core.Message[model_starlark_pb.ValueListView, TReference]:
 			// Only track the order if the depset contains
 			// multiple elements.
-			if level := v.Message.GetParent(); level.IsSet() && level.GetCount() > 1 {
+			if level := v.Message.GetParent(); level.IsSet() && level.GetSummary().GetCount() > 1 {
 				return &DepsetContents[TReference, TMetadata]{
 					children: v,
 					order:    order,
@@ -240,10 +241,12 @@ func (e *depsetChildrenEncoder[TReference, TMetadata]) encode(children any) erro
 		); err != nil {
 			return err
 		}
-	case model_core.Message[model_starlark_pb.List_ElementView, TReference]:
-		if err := e.pushUniqueElement(
-			newListElementFromProto(v, e.options),
-		); err != nil {
+	case model_core.Message[model_starlark_pb.ValueListView, TReference]:
+		element, err := newListElementFromProto(v, e.options)
+		if err != nil {
+			return err
+		}
+		if err := e.pushUniqueElement(element); err != nil {
 			return err
 		}
 	case []any:
@@ -432,7 +435,7 @@ func (dlc *depsetToListConverter[TReference, TMetadata]) appendChildren(children
 		} else if !alreadySeen {
 			dlc.list = append(dlc.list, v)
 		}
-	case model_core.Message[model_starlark_pb.List_ElementView, TReference]:
+	case model_core.Message[model_starlark_pb.ValueListView, TReference]:
 		if dlc.valueDecodingOptions == nil {
 			var err error
 			dlc.valueDecodingOptions, err = getValueDecodingOptions[TReference](dlc.thread)
@@ -445,7 +448,7 @@ func (dlc *depsetToListConverter[TReference, TMetadata]) appendChildren(children
 		for encodedElement := range AllListLeafElementsSkippingDuplicateParents(
 			dlc.thread.Context(),
 			dlc.valueDecodingOptions.Readers.ListView,
-			model_core.Nested(v, protorecord.NewRepeatedFromSlice([]model_starlark_pb.List_ElementView{v.Message})),
+			model_core.Nested(v, protorecord.NewRepeatedFromSlice([]model_starlark_pb.ValueListView{v.Message})),
 			dlc.encodedListsSeen,
 			&errIter,
 		) {

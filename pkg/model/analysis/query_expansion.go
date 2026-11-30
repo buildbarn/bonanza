@@ -113,7 +113,7 @@ func newQueryValue[TReference any](value *model_starlark_pb.ValueBuilder) model_
 func newQueryListValue[TReference, T any](elements []T, newElement func(T) *model_starlark_pb.ValueBuilder) model_core.Message[model_starlark_pb.ValueView, TReference] {
 	list := &model_starlark_pb.ListBuilder{}
 	for _, element := range elements {
-		list.AddElements((&model_starlark_pb.List_ElementBuilder{}).SetLeaf(newElement(element).Build()).Build())
+		list.AddElements((&model_starlark_pb.ValueListBuilder{}).SetLeaf(newElement(element).Build()).Build())
 	}
 	return newQueryValue[TReference]((&model_starlark_pb.ValueBuilder{}).SetList(list.Build()))
 }

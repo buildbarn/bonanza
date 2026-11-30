@@ -75,7 +75,7 @@ func targetDefinitionView[TMetadata model_core.ReferenceMetadata](t *testing.T, 
 func getGlobalValue(t *testing.T, store *inMemoryObjectStore, encoder model_encoding.DeterministicBinaryEncoder, program model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference], name string) (model_core.Message[model_starlark_pb.ValueView, object.LocalReference], error) {
 	return model_starlark.GetStructFieldValue(
 		t.Context(),
-		newViewListReader[model_starlark_pb.List_ElementView](store, encoder),
+		newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 		model_core.Nested(program, program.Message.GetGlobals()),
 		name,
 	)

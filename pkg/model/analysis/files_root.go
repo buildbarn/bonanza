@@ -11,6 +11,7 @@ import (
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
 )
@@ -26,14 +27,14 @@ type addFilesToMergedDirectoryEnvironment[TReference any, TMetadata model_core.R
 // contained in a list into a MergedDirectory.
 func addFilesToMergedDirectory[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	e addFilesToMergedDirectoryEnvironment[TReference, TMetadata],
-	files model_core.Message[protorecord.Repeated[model_starlark_pb.List_ElementView], TReference],
+	files model_core.Message[protorecord.Repeated[model_starlark_pb.ValueListView], TReference],
 	out *model_filesystem.MergedDirectory[TReference],
 	directoryLayout model_analysis_pb.DirectoryLayout,
 ) error {
 	missingDependencies := false
 	for i, element := range files.Message.All() {
 		switch element.WhichLevel() {
-		case model_starlark_pb.List_Element_Parent_case:
+		case model_core_btree_pb.Node_Parent_case:
 			patchedReference := model_core.Patch(e, model_core.Nested(files, element.GetParent().GetReference()))
 			v := e.GetFilesRootValue(
 				model_core.NewPatchedMessage(
@@ -48,7 +49,7 @@ func addFilesToMergedDirectory[TReference object.BasicReference, TMetadata model
 				continue
 			}
 			out.MergeDirectoryContents(model_core.Nested(v, v.Message.GetRootDirectory()))
-		case model_starlark_pb.List_Element_Leaf_case:
+		case model_core_btree_pb.Node_Leaf_case:
 			leaf := element.GetLeaf()
 			if leaf.WhichKind() != model_starlark_pb.Value_File_case {
 				return fmt.Errorf("element at index %d is not a file", i)

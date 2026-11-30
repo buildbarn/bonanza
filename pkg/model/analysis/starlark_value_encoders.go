@@ -79,7 +79,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersObject
 		c.parsedObjectPoolIngester,
 		model_parser.NewChainedObjectParser(
 			encodedObjectParser,
-			model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.List_ElementView](),
+			model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.ValueListView](),
 		),
 	)
 	return &StarlarkValueEncoders[TReference]{

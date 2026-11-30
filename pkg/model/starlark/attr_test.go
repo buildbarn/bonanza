@@ -432,9 +432,9 @@ func TestVisitAttrValueLabels(t *testing.T) {
 	t.Run("List", func(t *testing.T) {
 		require.Equal(t, []string{"@@a+//:b", "@@a+//:c"}, visitLabels((&model_starlark_pb.ValueBuilder{}).
 			SetList((&model_starlark_pb.ListBuilder{}).
-				AddElements((&model_starlark_pb.List_ElementBuilder{}).
+				AddElements((&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf(labelValue("@@a+//:b").Build()).Build()).
-				AddElements((&model_starlark_pb.List_ElementBuilder{}).
+				AddElements((&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf(labelValue("@@a+//:c").Build()).Build()).Build())))
 	})
 

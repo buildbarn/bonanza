@@ -65,6 +65,7 @@ go_library(
         "//pkg/model/format",
         "//pkg/model/parser",
         "//pkg/proto/model/core",
+        "//pkg/proto/model/core/btree",
         "//pkg/proto/model/filesystem",
         "//pkg/proto/model/starlark",
         "//pkg/starlark/compile",

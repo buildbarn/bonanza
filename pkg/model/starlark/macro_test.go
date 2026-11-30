@@ -133,9 +133,9 @@ func TestMacro(t *testing.T) {
 			SetNoMatchValue(v.Build())
 	}
 	labelList := func(labels ...string) *model_starlark_pb.ValueBuilder {
-		elements := make([]*model_starlark_pb.List_ElementBuilder, 0, len(labels))
+		elements := make([]*model_starlark_pb.ValueListBuilder, 0, len(labels))
 		for _, l := range labels {
-			elements = append(elements, (&model_starlark_pb.List_ElementBuilder{}).
+			elements = append(elements, (&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf((&model_starlark_pb.ValueBuilder{}).
 					SetLabel(l).Build()))
 		}

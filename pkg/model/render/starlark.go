@@ -13,6 +13,7 @@ import (
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/syntax"
@@ -108,7 +109,7 @@ type StarlarkRenderer struct {
 	// in other objects are rendered in full, by reading these
 	// objects. Otherwise, links to these objects are rendered.
 	Context             context.Context
-	ListReader          model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.List_ElementView]]
+	ListReader          model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.ValueListView]]
 	DictReader          model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.Dict_EntryView]]
 	TestSuiteTestReader model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestView]]
 }
@@ -235,27 +236,27 @@ func (sr *StarlarkRenderer) renderDictEntry(entry model_core.Message[model_starl
 	}
 }
 
-func listElementReference(entry model_core.Message[model_starlark_pb.List_ElementView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
+func listElementReference(entry model_core.Message[model_starlark_pb.ValueListView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
 	return entry.Message.GetParent().GetReference(), nil
 }
 
-func (sr *StarlarkRenderer) renderListElement(entry model_core.Message[model_starlark_pb.List_ElementView, object.LocalReference]) Doc {
+func (sr *StarlarkRenderer) renderListElement(entry model_core.Message[model_starlark_pb.ValueListView, object.LocalReference]) Doc {
 	switch entry.Message.WhichLevel() {
-	case model_starlark_pb.List_Element_Leaf_case:
+	case model_core_btree_pb.Node_Leaf_case:
 		return sr.ValueView(model_core.Nested(entry, entry.Message.GetLeaf()))
-	case model_starlark_pb.List_Element_Parent_case:
+	case model_core_btree_pb.Node_Parent_case:
 		parent := entry.Message.GetParent()
-		description := fmt.Sprintf("%d more elements", parent.GetCount())
-		if parent.GetCount() == 1 {
+		description := fmt.Sprintf("%d more elements", parent.GetSummary().GetCount())
+		if parent.GetSummary().GetCount() == 1 {
 			description = "1 more element"
 		}
-		return starlarkViewReferenceLink(model_core.Nested(entry, parent.GetReference()), model_format.TypeName((model_starlark_pb.List_Element_ParentView{}).Type()), "reference", description)
+		return starlarkViewReferenceLink(model_core.Nested(entry, parent.GetReference()), model_format.TypeName((model_starlark_pb.ValueList_ParentView{}).Type()), "reference", description)
 	default:
 		return starlarkErrorf("Unknown list element level")
 	}
 }
 
-func (sr *StarlarkRenderer) renderListViews(elements model_core.Message[protorecord.Repeated[model_starlark_pb.List_ElementView], object.LocalReference]) Doc {
+func (sr *StarlarkRenderer) renderListViews(elements model_core.Message[protorecord.Repeated[model_starlark_pb.ValueListView], object.LocalReference]) Doc {
 	return Sequence(Text("["), Text("]"), renderStarlarkViews(sr.Context, sr.ListReader, elements, listElementReference, sr.renderListElement, "list elements"), true, false)
 }
 
@@ -552,17 +553,17 @@ func (sr *StarlarkRenderer) renderStructFieldViews(callee Doc, fields model_core
 	arguments := make([]Doc, 0, values.Len())
 	for value := range values.Values() {
 		switch value.WhichLevel() {
-		case model_starlark_pb.List_Element_Leaf_case:
+		case model_core_btree_pb.Node_Leaf_case:
 			if len(keys) == 0 {
 				return starlarkErrorf("Struct has fewer keys than values")
 			}
 			arguments = append(arguments, starlarkKeywordArgument(keys[0], sr.ValueView(model_core.Nested(fields, value.GetLeaf()))))
 			keys = keys[1:]
-		case model_starlark_pb.List_Element_Parent_case:
+		case model_core_btree_pb.Node_Parent_case:
 			// Values are stored in a separate object. Display
 			// the range of keys whose values are stored there.
 			parent := value.GetParent()
-			count := parent.GetCount()
+			count := parent.GetSummary().GetCount()
 			if count == 0 || uint64(len(keys)) < count {
 				return starlarkErrorf("Struct has fewer keys than values")
 			}
@@ -572,7 +573,7 @@ func (sr *StarlarkRenderer) renderStructFieldViews(callee Doc, fields model_core
 			}
 			arguments = append(
 				arguments,
-				starlarkViewReferenceLink(model_core.Nested(fields, parent.GetReference()), model_format.TypeName((model_starlark_pb.List_Element_ParentView{}).Type()), "reference", description),
+				starlarkViewReferenceLink(model_core.Nested(fields, parent.GetReference()), model_format.TypeName((model_starlark_pb.ValueList_ParentView{}).Type()), "reference", description),
 			)
 			keys = keys[count:]
 		default:
@@ -1034,8 +1035,8 @@ func renderStarlark(m model_core.Message[reflection.DynamicMessage, object.Local
 		return renderAsView(m, protorecord.Parse[model_starlark_pb.Dict_EntryView], sr.renderDictEntry)
 	case model_format.TypeName((model_starlark_pb.FileView{}).Type()):
 		return renderAsView(m, protorecord.Parse[model_starlark_pb.FileView], sr.renderFile)
-	case model_format.TypeName((model_starlark_pb.List_ElementView{}).Type()):
-		return renderAsView(m, protorecord.Parse[model_starlark_pb.List_ElementView], sr.renderListElement)
+	case model_format.TypeName((model_starlark_pb.ValueListView{}).Type()):
+		return renderAsView(m, protorecord.Parse[model_starlark_pb.ValueListView], sr.renderListElement)
 	case model_format.TypeName((model_starlark_pb.Select_GroupView{}).Type()):
 		return renderAsView(m, protorecord.Parse[model_starlark_pb.Select_GroupView], sr.renderSelectGroup)
 	case model_format.TypeName((model_starlark_pb.StructView{}).Type()):

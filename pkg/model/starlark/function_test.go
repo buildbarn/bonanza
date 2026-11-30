@@ -117,7 +117,7 @@ adder = make_adder(3)
 				Readers: &model_starlark.ValueReaders[object.LocalReference]{
 					CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionEntryView](store, encoder),
 					DictView:                 newViewListReader[model_starlark_pb.Dict_EntryView](store, encoder),
-					ListView:                 newViewListReader[model_starlark_pb.List_ElementView](store, encoder),
+					ListView:                 newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 				},
 				BzlFileBuiltins: bzlFileBuiltins,
 			}
@@ -243,7 +243,7 @@ func TestFunctionStorageLines(t *testing.T) {
 		thread.SetLocal(model_starlark.ValueDecodingOptionsKey, &model_starlark.ValueDecodingOptions[object.LocalReference]{
 			Readers: &model_starlark.ValueReaders[object.LocalReference]{
 				CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionEntryView](store, encoder),
-				ListView:                 newViewListReader[model_starlark_pb.List_ElementView](store, encoder),
+				ListView:                 newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 			},
 		})
 		thread.SetLocal(model_starlark.CompiledProgramResolverKey, model_starlark.CompiledProgramResolver[object.LocalReference](func(label.CanonicalLabel) (model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference], error) {
@@ -335,7 +335,7 @@ def factorial(n):
 	decodingOptions := &model_starlark.ValueDecodingOptions[object.LocalReference]{
 		Readers: &model_starlark.ValueReaders[object.LocalReference]{
 			CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionEntryView](store, encoder),
-			ListView:                 newViewListReader[model_starlark_pb.List_ElementView](store, encoder),
+			ListView:                 newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 		},
 	}
 	thread := newTestThread(t)
@@ -511,7 +511,7 @@ SECOND = lambda: "second"
 		thread.SetLocal(model_starlark.ValueDecodingOptionsKey, &model_starlark.ValueDecodingOptions[object.LocalReference]{
 			Readers: &model_starlark.ValueReaders[object.LocalReference]{
 				CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionEntryView](store, encoder),
-				ListView:                 newViewListReader[model_starlark_pb.List_ElementView](store, encoder),
+				ListView:                 newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 			},
 		})
 		thread.SetLocal(model_starlark.CompiledProgramResolverKey, model_starlark.CompiledProgramResolver[object.LocalReference](func(label.CanonicalLabel) (model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference], error) {

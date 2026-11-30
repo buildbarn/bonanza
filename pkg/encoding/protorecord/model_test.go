@@ -85,7 +85,7 @@ func newBenchmarkCompiledProgram(globalsCount int) ([]byte, []string) {
 		key := fmt.Sprintf("global_%04d", i)
 		keys = append(keys, key)
 		globals.AddKeys(key)
-		globals.AddValues((&model_starlark_pb.List_ElementBuilder{}).
+		globals.AddValues((&model_starlark_pb.ValueListBuilder{}).
 			SetLeaf((&model_starlark_pb.ValueBuilder{}).SetStr(
 				(&model_filesystem_pb.MaybeInlineFileContentsBuilder{}).SetContentsInline([]byte(strings.Repeat("x", i%100))).Build(),
 			).Build()).Build())

@@ -59,9 +59,9 @@ func TestResolvedToolchains(t *testing.T) {
 			SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).
 				AddKeys("no_match_error").
 				AddKeys("type_label").
-				AddValues((&model_starlark_pb.List_ElementBuilder{}).
+				AddValues((&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf(newStringValue(noMatchError).Build()).Build()).
-				AddValues((&model_starlark_pb.List_ElementBuilder{}).
+				AddValues((&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf((&model_starlark_pb.ValueBuilder{}).
 						SetLabel(toolchainType).Build()).Build()).Build()))))
 	}

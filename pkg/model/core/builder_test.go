@@ -20,19 +20,19 @@ func TestEmbedView(t *testing.T) {
 	referenceB := object.MustNewSHA256V1LocalReference("2222222222222222222222222222222222222222222222222222222222222222", 200, 0, 0, 0)
 	referenceC := object.MustNewSHA256V1LocalReference("3333333333333333333333333333333333333333333333333333333333333333", 300, 0, 0, 0)
 	sourceReferences := object.OutgoingReferencesList[object.LocalReference]{referenceA, referenceB, referenceC}
-	parent := func(index uint32, decodingParameter byte, count uint64) *model_starlark_pb.List_ElementBuilder {
-		return (&model_starlark_pb.List_ElementBuilder{}).
-			SetParent((&model_starlark_pb.List_Element_ParentBuilder{}).
+	parent := func(index uint32, decodingParameter byte, count uint64) *model_starlark_pb.ValueListBuilder {
+		return (&model_starlark_pb.ValueListBuilder{}).
+			SetParent((&model_starlark_pb.ValueList_ParentBuilder{}).
 				SetReference((&model_core_pb.DecodableReferenceBuilder{}).
 					SetReference((&model_core_pb.ReferenceBuilder{}).
 						SetIndex(index).Build()).
 					SetDecodingParameters([]byte{decodingParameter}).Build()).
-				SetCount(count).Build())
+				SetSummary((&model_starlark_pb.ValueListSummaryBuilder{}).SetCount(count).Build()).Build())
 	}
 	sourceList := func(indexA, indexC uint32) *model_starlark_pb.ListBuilder {
 		return (&model_starlark_pb.ListBuilder{}).
 			AddElements(parent(indexC, 2, 10).Build()).
-			AddElements((&model_starlark_pb.List_ElementBuilder{}).
+			AddElements((&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf((&model_starlark_pb.ValueBuilder{}).
 					SetBuiltin("print").Build()).Build()).
 			AddElements(parent(indexA, 0, 20).Build()).
@@ -53,7 +53,7 @@ func TestEmbedView(t *testing.T) {
 	// dropped, as it is not used.
 	expectedData, err := (&model_starlark_pb.ListBuilder{}).
 		AddElements(parent(0, 'z', 7).Build()).
-		AddElements((&model_starlark_pb.List_ElementBuilder{}).
+		AddElements((&model_starlark_pb.ValueListBuilder{}).
 			SetLeaf((&model_starlark_pb.ValueBuilder{}).
 				SetList(sourceList(1, 2).Build()).Build()).Build()).
 		MarshalBinary()
@@ -65,14 +65,14 @@ func TestEmbedView(t *testing.T) {
 	patcher := model_core.NewReferenceMessagePatcher[model_core.NoopReferenceMetadata]()
 	embedded := model_core.EmbedView(patcher, model_core.NewMessage(sourceView, sourceReferences), createMetadata)
 	builder := (&model_starlark_pb.ListBuilder{}).
-		AddElements((&model_starlark_pb.List_ElementBuilder{}).
-			SetParent((&model_starlark_pb.List_Element_ParentBuilder{}).
+		AddElements((&model_starlark_pb.ValueListBuilder{}).
+			SetParent((&model_starlark_pb.ValueList_ParentBuilder{}).
 				SetReference(patcher.AddDecodableReference(util.Must(model_core.NewDecodable(
 					model_core.MetadataEntry[model_core.NoopReferenceMetadata]{LocalReference: referenceZ},
 					[]byte("z"),
 				))).Build()).
-				SetCount(7).Build()).Build()).
-		AddElements((&model_starlark_pb.List_ElementBuilder{}).
+				SetSummary((&model_starlark_pb.ValueListSummaryBuilder{}).SetCount(7).Build()).Build()).Build()).
+		AddElements((&model_starlark_pb.ValueListBuilder{}).
 			SetLeaf((&model_starlark_pb.ValueBuilder{}).SetList(embedded).Build()).Build())
 	actualReferences, _ := patcher.SortAndSetReferences()
 	actualData, err := builder.MarshalBinary()

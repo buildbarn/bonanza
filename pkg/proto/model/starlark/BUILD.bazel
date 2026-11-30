@@ -8,6 +8,7 @@ pr_library(
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/proto/model/core:core_proto",
+        "//pkg/proto/model/core/btree:btree_pr",
         "//pkg/proto/model/filesystem:filesystem_proto",
         "@protobuf//:empty_proto",
     ],
@@ -20,6 +21,7 @@ go_pr_library(
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/proto/model/core",
+        "//pkg/proto/model/core/btree",
         "//pkg/proto/model/filesystem",
     ],
 )

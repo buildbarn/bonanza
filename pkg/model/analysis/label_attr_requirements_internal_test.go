@@ -52,16 +52,16 @@ func TestLabelAttrRequirementsAllowFiles(t *testing.T) {
 	// Provider instances of a target whose DefaultInfo.files
 	// contains the provided files.
 	newProviderInstances := func(files ...*model_starlark_pb.FileBuilder) []*model_starlark_pb.StructBuilder {
-		elements := make([]protorecord.Built[model_starlark_pb.List_ElementView], 0, len(files))
+		elements := make([]protorecord.Built[model_starlark_pb.ValueListView], 0, len(files))
 		for _, file := range files {
-			elements = append(elements, (&model_starlark_pb.List_ElementBuilder{}).
+			elements = append(elements, (&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf((&model_starlark_pb.ValueBuilder{}).
 					SetFile(file.Build()).Build()).Build())
 		}
 		return []*model_starlark_pb.StructBuilder{(&model_starlark_pb.StructBuilder{}).
 			SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).
 				AddKeys("files").
-				AddValues((&model_starlark_pb.List_ElementBuilder{}).
+				AddValues((&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf((&model_starlark_pb.ValueBuilder{}).
 						SetDepset((&model_starlark_pb.DepsetBuilder{}).
 							SetElements(elements).Build()).Build()).Build()).Build()).

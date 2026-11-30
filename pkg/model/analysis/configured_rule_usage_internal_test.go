@@ -480,8 +480,8 @@ func TestConfiguredRuleUsageResolvesDefaultValue(t *testing.T) {
 }
 
 func TestGetDefaultValueLabels(t *testing.T) {
-	labelElement := func(l string) *model_starlark_pb.List_ElementBuilder {
-		return (&model_starlark_pb.List_ElementBuilder{}).
+	labelElement := func(l string) *model_starlark_pb.ValueListBuilder {
+		return (&model_starlark_pb.ValueListBuilder{}).
 			SetLeaf((&model_starlark_pb.ValueBuilder{}).
 				SetLabel(l).Build())
 	}

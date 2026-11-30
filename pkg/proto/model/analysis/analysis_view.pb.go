@@ -9,6 +9,7 @@ import (
 	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	command "bonanza.build/pkg/proto/model/command"
 	core "bonanza.build/pkg/proto/model/core"
+	btree "bonanza.build/pkg/proto/model/core/btree"
 	encoding "bonanza.build/pkg/proto/model/encoding"
 	evaluation "bonanza.build/pkg/proto/model/evaluation"
 	fetch "bonanza.build/pkg/proto/model/fetch"
@@ -5666,15 +5667,15 @@ func (FilesToRunProvider_LeafView) validate(b []byte, depth, linkTableSize int) 
 				return protorecord.FieldError("bonanza.model.analysis.FilesToRunProvider.Leaf", "executable", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[starlark.List_ElementView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.FilesToRunProvider.Leaf", "runfiles_files", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[starlark.List_ElementView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.FilesToRunProvider.Leaf", "runfiles_symlinks", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[starlark.List_ElementView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.FilesToRunProvider.Leaf", "runfiles_root_symlinks", err)
 			}
 		default:
@@ -5694,18 +5695,18 @@ func (v FilesToRunProvider_LeafView) GetExecutable() starlark.FileView {
 }
 
 // GetRunfilesFiles returns the value of field runfiles_files.
-func (v FilesToRunProvider_LeafView) GetRunfilesFiles() protorecord.Repeated[starlark.List_ElementView] {
-	return protorecord.NewRepeatedFromValidatedField[starlark.List_ElementView](v.Raw(), 2)
+func (v FilesToRunProvider_LeafView) GetRunfilesFiles() protorecord.Repeated[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]] {
+	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]](v.Raw(), 2)
 }
 
 // GetRunfilesSymlinks returns the value of field runfiles_symlinks.
-func (v FilesToRunProvider_LeafView) GetRunfilesSymlinks() protorecord.Repeated[starlark.List_ElementView] {
-	return protorecord.NewRepeatedFromValidatedField[starlark.List_ElementView](v.Raw(), 3)
+func (v FilesToRunProvider_LeafView) GetRunfilesSymlinks() protorecord.Repeated[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]] {
+	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]](v.Raw(), 3)
 }
 
 // GetRunfilesRootSymlinks returns the value of field runfiles_root_symlinks.
-func (v FilesToRunProvider_LeafView) GetRunfilesRootSymlinks() protorecord.Repeated[starlark.List_ElementView] {
-	return protorecord.NewRepeatedFromValidatedField[starlark.List_ElementView](v.Raw(), 4)
+func (v FilesToRunProvider_LeafView) GetRunfilesRootSymlinks() protorecord.Repeated[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]] {
+	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]](v.Raw(), 4)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -5730,11 +5731,11 @@ func (v FilesToRunProvider_LeafView) HasUnknownFields() bool {
 		case 1:
 			return starlark.FileView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
-			return starlark.List_ElementView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 3:
-			return starlark.List_ElementView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 4:
-			return starlark.List_ElementView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
@@ -5789,7 +5790,7 @@ func (TargetActionDefinitionView) validate(b []byte, depth, linkTableSize int) e
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[starlark.List_ElementView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.TargetActionDefinition", "inputs", err)
 			}
 		case 2:
@@ -5847,8 +5848,8 @@ func (TargetActionDefinitionView) validate(b []byte, depth, linkTableSize int) e
 }
 
 // GetInputs returns the value of field inputs.
-func (v TargetActionDefinitionView) GetInputs() protorecord.Repeated[starlark.List_ElementView] {
-	return protorecord.NewRepeatedFromValidatedField[starlark.List_ElementView](v.Raw(), 1)
+func (v TargetActionDefinitionView) GetInputs() protorecord.Repeated[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]] {
+	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]](v.Raw(), 1)
 }
 
 // GetTools returns the value of field tools.
@@ -5908,7 +5909,7 @@ func (v TargetActionDefinitionView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3fc, 0x1ec, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return starlark.List_ElementView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
 			return FilesToRunProviderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 4:

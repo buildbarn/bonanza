@@ -18,10 +18,10 @@ func TestAllListLeafElements(t *testing.T) {
 	strValue := func(s string) *model_starlark_pb.ValueBuilder {
 		return newStringValue(s)
 	}
-	rootList := model_core.NewSimpleMessage[object.LocalReference](listElementsToViews([]*model_starlark_pb.List_ElementBuilder{
-		(&model_starlark_pb.List_ElementBuilder{}).
+	rootList := model_core.NewSimpleMessage[object.LocalReference](listElementsToViews([]*model_starlark_pb.ValueListBuilder{
+		(&model_starlark_pb.ValueListBuilder{}).
 			SetLeaf(strValue("a").Build()),
-		(&model_starlark_pb.List_ElementBuilder{}).
+		(&model_starlark_pb.ValueListBuilder{}).
 			SetLeaf(strValue("b").Build()),
 		{},
 	}))
@@ -45,7 +45,7 @@ func TestAllListLeafElements(t *testing.T) {
 					values = append(values, mustGetString(value.Message))
 				}
 				require.Equal(t, []string{"a", "b"}, values)
-				require.EqualError(t, errIter, "not a valid leaf entry")
+				require.EqualError(t, errIter, "node is neither a leaf nor a parent")
 			})
 
 			t.Run("StopEarly", func(t *testing.T) {
@@ -86,6 +86,6 @@ func mustGetString(value model_starlark_pb.ValueView) string {
 
 // listElementsToViews converts a list of List.Element messages to
 // views, so that they can be provided to functions that iterate lists.
-func listElementsToViews(elements []*model_starlark_pb.List_ElementBuilder) protorecord.Repeated[model_starlark_pb.List_ElementView] {
-	return model_core.MustBuildRepeated[model_starlark_pb.List_ElementView](elements...)
+func listElementsToViews(elements []*model_starlark_pb.ValueListBuilder) protorecord.Repeated[model_starlark_pb.ValueListView] {
+	return model_core.MustBuildRepeated[model_starlark_pb.ValueListView](elements...)
 }

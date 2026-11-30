@@ -7,6 +7,7 @@ import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
 	core "bonanza.build/pkg/proto/model/core"
+	btree "bonanza.build/pkg/proto/model/core/btree"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
 	bits "math/bits"
 )
@@ -4470,7 +4471,7 @@ func (b *BuildSetting_ListTypeBuilder) MarshalBinary() ([]byte, error) {
 
 // DepsetBuilder constructs message bonanza.model.starlark.Depset.
 type DepsetBuilder struct {
-	f1    []protorecord.Built[List_ElementView]
+	f1    []protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]
 	f3    []byte
 	f2    Depset_Order
 	state uint8
@@ -4479,14 +4480,14 @@ type DepsetBuilder struct {
 var _ protorecord.MessageBuilder = (*DepsetBuilder)(nil)
 
 // AddElements appends an element to repeated field elements.
-func (b *DepsetBuilder) AddElements(value protorecord.Built[List_ElementView]) *DepsetBuilder {
+func (b *DepsetBuilder) AddElements(value protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]) *DepsetBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = append(b.f1, value)
 	return b
 }
 
 // SetElements replaces the elements of repeated field elements.
-func (b *DepsetBuilder) SetElements(values []protorecord.Built[List_ElementView]) *DepsetBuilder {
+func (b *DepsetBuilder) SetElements(values []protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]) *DepsetBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = values
 	return b
@@ -6959,21 +6960,21 @@ func (b *BuildSettingScopeBuilder) MarshalBinary() ([]byte, error) {
 
 // ListBuilder constructs message bonanza.model.starlark.List.
 type ListBuilder struct {
-	f1    []protorecord.Built[List_ElementView]
+	f1    []protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]
 	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*ListBuilder)(nil)
 
 // AddElements appends an element to repeated field elements.
-func (b *ListBuilder) AddElements(value protorecord.Built[List_ElementView]) *ListBuilder {
+func (b *ListBuilder) AddElements(value protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]) *ListBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = append(b.f1, value)
 	return b
 }
 
 // SetElements replaces the elements of repeated field elements.
-func (b *ListBuilder) SetElements(values []protorecord.Built[List_ElementView]) *ListBuilder {
+func (b *ListBuilder) SetElements(values []protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]) *ListBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = values
 	return b
@@ -7033,180 +7034,48 @@ func (b *ListBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
-// List_ElementBuilder constructs message bonanza.model.starlark.List.Element.
-type List_ElementBuilder struct {
-	oneofLevelPayload protorecord.BuiltPayload
-	state             uint8
-}
-
-var _ protorecord.MessageBuilder = (*List_ElementBuilder)(nil)
-
-// SetLeaf sets field leaf. Providing an unset value clears the field.
-func (b *List_ElementBuilder) SetLeaf(value protorecord.Built[ValueView]) *List_ElementBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x4
-	} else {
-		b.state &^= 0x4
-	}
-	return b
-}
-
-// SetParent sets field parent. Providing an unset value clears the field.
-func (b *List_ElementBuilder) SetParent(value protorecord.Built[List_Element_ParentView]) *List_ElementBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x8
-	} else {
-		b.state &^= 0x8
-	}
-	return b
-}
-
-// HasLeaf returns whether field leaf is set.
-func (b *List_ElementBuilder) HasLeaf() bool {
-	return b.state&0x4 != 0
-}
-
-// HasParent returns whether field parent is set.
-func (b *List_ElementBuilder) HasParent() bool {
-	return b.state&0x8 != 0
-}
-
-// WhichLevel returns which member of oneof level is set.
-func (b *List_ElementBuilder) WhichLevel() case_List_Element_Level {
-	if members := uint64(b.state & 0xc); members != 0 {
-		return case_List_Element_Level(bits.TrailingZeros64(members) - 1)
-	}
-	return 0
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *List_ElementBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		payloadsSize += b.oneofLevelPayload.SizeBytes()
-		flags |= b.oneofLevelPayload.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *List_ElementBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		sizes[n] = b.oneofLevelPayload.SizeBytes()
-		if b.oneofLevelPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0xc != 0 {
-		dst = b.oneofLevelPayload.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *List_ElementBuilder) Build() protorecord.Built[List_ElementView] {
-	if b == nil {
-		return protorecord.Built[List_ElementView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[List_ElementView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *List_ElementBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
-// List_Element_ParentBuilder constructs message bonanza.model.starlark.List.Element.Parent.
-type List_Element_ParentBuilder struct {
-	f1    protorecord.Built[core.DecodableReferenceView]
-	f2    uint64
+// ValueListSummaryBuilder constructs message bonanza.model.starlark.ValueListSummary.
+type ValueListSummaryBuilder struct {
+	f1    uint64
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*List_Element_ParentBuilder)(nil)
+var _ protorecord.MessageBuilder = (*ValueListSummaryBuilder)(nil)
 
-// SetReference sets field reference. Providing an unset value clears the field.
-func (b *List_Element_ParentBuilder) SetReference(value protorecord.Built[core.DecodableReferenceView]) *List_Element_ParentBuilder {
+// SetCount sets field count.
+func (b *ValueListSummaryBuilder) SetCount(value uint64) *ValueListSummaryBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
 }
 
-// SetCount sets field count.
-func (b *List_Element_ParentBuilder) SetCount(value uint64) *List_Element_ParentBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = value
-	return b
-}
-
-// HasReference returns whether field reference is set.
-func (b *List_Element_ParentBuilder) HasReference() bool {
-	return b.f1.IsSet()
-}
-
 // GetCount returns the value of field count.
-func (b *List_Element_ParentBuilder) GetCount() uint64 {
-	return b.f2
+func (b *ValueListSummaryBuilder) GetCount() uint64 {
+	return b.f1
 }
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *List_Element_ParentBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *ValueListSummaryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if b.f1.IsSet() {
+	if !(b.f1 == 0) {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
-		flags |= b.f1.Flags()
-	}
-	if !(b.f2 == 0) {
-		mask |= 0x8
-		payloadsSize += protorecord.SizeUint(uint64(b.f2))
+		payloadsSize += protorecord.SizeUint(uint64(b.f1))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
-func (b *List_Element_ParentBuilder) AppendTo(dst []byte) []byte {
+func (b *ValueListSummaryBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
-	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var sizes [1]int
+	var kinds [1]protorecord.LinkKind
 	n := 0
-	if b.f1.IsSet() {
+	if !(b.f1 == 0) {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if !(b.f2 == 0) {
-		mask |= 0x8
-		sizes[n] = protorecord.SizeUint(uint64(b.f2))
+		sizes[n] = protorecord.SizeUint(uint64(b.f1))
 		n++
 	}
 	if mask == 0 {
@@ -7214,10 +7083,7 @@ func (b *List_Element_ParentBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = b.f1.AppendTo(dst)
-	}
-	if mask&0x8 != 0 {
-		dst = protorecord.AppendUint(dst, uint64(b.f2))
+		dst = protorecord.AppendUint(dst, uint64(b.f1))
 	}
 	return dst
 }
@@ -7227,16 +7093,16 @@ func (b *List_Element_ParentBuilder) AppendTo(dst []byte) []byte {
 // may no longer be modified afterwards. Calling Build() on a nil
 // builder yields an unset message, so that fields set to it are
 // cleared.
-func (b *List_Element_ParentBuilder) Build() protorecord.Built[List_Element_ParentView] {
+func (b *ValueListSummaryBuilder) Build() protorecord.Built[ValueListSummaryView] {
 	if b == nil {
-		return protorecord.Built[List_Element_ParentView]{}
+		return protorecord.Built[ValueListSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[List_Element_ParentView](b)
+	return protorecord.NewBuilt[ValueListSummaryView](b)
 }
 
 // MarshalBinary marshals the message.
-func (b *List_Element_ParentBuilder) MarshalBinary() ([]byte, error) {
+func (b *ValueListSummaryBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
 
@@ -9616,7 +9482,7 @@ func (b *StructBuilder) MarshalBinary() ([]byte, error) {
 // Struct_FieldsBuilder constructs message bonanza.model.starlark.Struct.Fields.
 type Struct_FieldsBuilder struct {
 	f1    []string
-	f2    []protorecord.Built[List_ElementView]
+	f2    []protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]
 	state uint8
 }
 
@@ -9637,14 +9503,14 @@ func (b *Struct_FieldsBuilder) SetKeys(values []string) *Struct_FieldsBuilder {
 }
 
 // AddValues appends an element to repeated field values.
-func (b *Struct_FieldsBuilder) AddValues(value protorecord.Built[List_ElementView]) *Struct_FieldsBuilder {
+func (b *Struct_FieldsBuilder) AddValues(value protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]) *Struct_FieldsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = append(b.f2, value)
 	return b
 }
 
 // SetValues replaces the elements of repeated field values.
-func (b *Struct_FieldsBuilder) SetValues(values []protorecord.Built[List_ElementView]) *Struct_FieldsBuilder {
+func (b *Struct_FieldsBuilder) SetValues(values []protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]) *Struct_FieldsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = values
 	return b
@@ -12779,21 +12645,21 @@ func (b *Select_GroupBuilder) MarshalBinary() ([]byte, error) {
 
 // SetBuilder constructs message bonanza.model.starlark.Set.
 type SetBuilder struct {
-	f1    []protorecord.Built[List_ElementView]
+	f1    []protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]
 	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*SetBuilder)(nil)
 
 // AddElements appends an element to repeated field elements.
-func (b *SetBuilder) AddElements(value protorecord.Built[List_ElementView]) *SetBuilder {
+func (b *SetBuilder) AddElements(value protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]) *SetBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = append(b.f1, value)
 	return b
 }
 
 // SetElements replaces the elements of repeated field elements.
-func (b *SetBuilder) SetElements(values []protorecord.Built[List_ElementView]) *SetBuilder {
+func (b *SetBuilder) SetElements(values []protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]) *SetBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = values
 	return b
@@ -13918,3 +13784,9 @@ func (b *Transition_UserDefined_DefinitionBuilder) Build() protorecord.Built[Tra
 func (b *Transition_UserDefined_DefinitionBuilder) MarshalBinary() ([]byte, error) {
 	return protorecord.Marshal(b), nil
 }
+
+// ValueListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Value,bonanza.model.starlark.ValueListSummary>.
+type ValueListBuilder = btree.NodeBuilder[ValueView, ValueListSummaryView]
+
+// ValueList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Value,bonanza.model.starlark.ValueListSummary>.Parent.
+type ValueList_ParentBuilder = btree.Node_ParentBuilder[ValueView, ValueListSummaryView]

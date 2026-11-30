@@ -1,5 +1,6 @@
 package bonanza.model.starlark;
 
+import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 import "bonanza.build/pkg/proto/model/core/core.proto";
 import "bonanza.build/pkg/proto/model/filesystem/filesystem.proto";
 import "google/protobuf/empty.proto";
@@ -575,7 +576,7 @@ message Depset {
   // If the order of the depset is equal to TOPOLOGICAL, elements in
   // this list are stored in reverse order, for the reason that the
   // last occurrence must be retained.
-  repeated List.Element elements = 1;
+  repeated ValueList elements = 1;
 
   enum Order {
     // Order is unspecified (but deterministic).
@@ -885,27 +886,20 @@ message BuildSettingScope {
 }
 
 message List {
-  message Element {
-    message Parent {
-      // Reference to an object containing additional list elements.
-      bonanza.model.core.DecodableReference reference = 1
-          [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.starlark.List.Element }];
-
-      // The total number of leaf elements in the list that is
-      // referenced. If the total number of leaf elements exceeds
-      // 2^64-1, the count should be clamped to that value. This may
-      // happen for depsets, which may contain a lot of repetition.
-      uint64 count = 2;
-    }
-
-    oneof level {
-      Value leaf = 1;
-      Parent parent = 2;
-    }
-  }
-
-  repeated Element elements = 1;
+  repeated ValueList elements = 1;
 }
+
+// Summary of the leaves contained in parent nodes of ValueList.
+message ValueListSummary {
+  // The total number of leaf elements in the list that is referenced.
+  // If the total number of leaf elements exceeds 2^64-1, the count
+  // should be clamped to that value. This may happen for depsets,
+  // which may contain a lot of repetition.
+  uint64 count = 1;
+}
+
+// A list of Starlark values, stored as a B-tree.
+alias ValueList = bonanza.model.core.btree.Node<Value, ValueListSummary>;
 
 message Macro {
   message Definition {
@@ -1236,7 +1230,7 @@ message Struct {
 
     // List of values of the fields, stored in the same order as the
     // keys.
-    repeated List.Element values = 2;
+    repeated ValueList values = 2;
   }
 
   // The fields contained within the struct.
@@ -1612,7 +1606,7 @@ message Select {
 }
 
 message Set {
-  repeated List.Element elements = 1;
+  repeated ValueList elements = 1;
 }
 
 message SourceFileTarget {

@@ -9,6 +9,7 @@ pr_library(
     deps = [
         "//pkg/proto/model/command:command_proto",
         "//pkg/proto/model/core:core_proto",
+        "//pkg/proto/model/core/btree:btree_pr",
         "//pkg/proto/model/encoding:encoding_proto",
         "//pkg/proto/model/evaluation:evaluation_proto",
         "//pkg/proto/model/fetch:fetch_proto",
@@ -27,6 +28,7 @@ go_pr_library(
     deps = [
         "//pkg/proto/model/command",
         "//pkg/proto/model/core",
+        "//pkg/proto/model/core/btree",
         "//pkg/proto/model/encoding",
         "//pkg/proto/model/evaluation",
         "//pkg/proto/model/fetch",

@@ -1,0 +1,30 @@
+// Templates for data structures that are provided by the core of the
+// data model.
+package bonanza.model.core.btree;
+
+import "bonanza.build/pkg/proto/model/core/core.proto";
+
+// A node of a B-tree. The objects of a B-tree contain lists of nodes,
+// which are either leaves or parents referring to other objects.
+//
+// TLeaf is the type of the leaves. TSummary is the type of the summary
+// of the leaves contained in the children of a parent node. B-trees
+// that don't need a summary use google.protobuf.Empty.
+message Node<TLeaf, TSummary> {
+  message Parent {
+    // Reference to an object containing the children of this node.
+    bonanza.model.core.DecodableReference reference = 1
+        [(bonanza.model.core.object_format) = { proto_list: Node<TLeaf, TSummary> }];
+
+    // Summary of the leaves contained in the children.
+    TSummary summary = 2;
+  }
+
+  oneof level {
+    // A leaf of the B-tree.
+    TLeaf leaf = 1;
+
+    // A reference to an object containing additional nodes.
+    Parent parent = 2;
+  }
+}

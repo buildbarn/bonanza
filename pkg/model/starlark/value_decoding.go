@@ -11,6 +11,7 @@ import (
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/starlark/syntax"
@@ -26,7 +27,7 @@ type ValueReaders[TReference any] struct {
 	// Readers of lists and dicts that return views. These are used
 	// by values that are backed by storage, so that lists and
 	// dicts can be accessed without unmarshaling them.
-	ListView model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.List_ElementView]]
+	ListView model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.ValueListView]]
 	DictView model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.Dict_EntryView]]
 
 	// FileReader is used to read the contents of strings that are
@@ -337,7 +338,7 @@ func encodeStoredValue[TReference object.BasicReference, TMetadata model_core.Re
 // that the length can be computed by only looking at the root.
 type storedSequence[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
 	value    model_core.Message[model_starlark_pb.ValueView, TReference]
-	elements model_core.Message[protorecord.Repeated[model_starlark_pb.List_ElementView], TReference]
+	elements model_core.Message[protorecord.Repeated[model_starlark_pb.ValueListView], TReference]
 
 	// Length of the sequence, or -1 if not computed yet.
 	length int
@@ -353,10 +354,10 @@ func (s *storedSequence[TReference, TMetadata]) Len(*eval.Thread) (int, error) {
 		count := uint64(0)
 		for element := range s.elements.Message.Values() {
 			switch element.WhichLevel() {
-			case model_starlark_pb.List_Element_Leaf_case:
+			case model_core_btree_pb.Node_Leaf_case:
 				count++
-			case model_starlark_pb.List_Element_Parent_case:
-				count = addListElementCounts(count, element.GetParent().GetCount())
+			case model_core_btree_pb.Node_Parent_case:
+				count = addListElementCounts(count, element.GetParent().GetSummary().GetCount())
 			default:
 				return 0, errors.New("invalid list element level")
 			}
@@ -443,14 +444,14 @@ descend:
 	for {
 		for element := range elements.Message.Values() {
 			switch element.WhichLevel() {
-			case model_starlark_pb.List_Element_Leaf_case:
+			case model_core_btree_pb.Node_Leaf_case:
 				if remaining == 0 {
 					return DecodeValue[TReference, TMetadata](t, model_core.Nested(elements, element.GetLeaf()), nil)
 				}
 				remaining--
-			case model_starlark_pb.List_Element_Parent_case:
+			case model_core_btree_pb.Node_Parent_case:
 				parent := element.GetParent()
-				if count := parent.GetCount(); remaining < count {
+				if count := parent.GetSummary().GetCount(); remaining < count {
 					elements, err = model_parser.Dereference(t.Context(), options.Readers.ListView, model_core.Nested(elements, parent.GetReference()))
 					if err != nil {
 						return nil, err

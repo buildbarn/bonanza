@@ -8,6 +8,7 @@ import (
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
 	command "bonanza.build/pkg/proto/model/command"
 	core "bonanza.build/pkg/proto/model/core"
+	btree "bonanza.build/pkg/proto/model/core/btree"
 	encoding "bonanza.build/pkg/proto/model/encoding"
 	evaluation "bonanza.build/pkg/proto/model/evaluation"
 	fetch "bonanza.build/pkg/proto/model/fetch"
@@ -4515,9 +4516,9 @@ func (b *FilesToRunProvider_ParentBuilder) MarshalBinary() ([]byte, error) {
 // FilesToRunProvider_LeafBuilder constructs message bonanza.model.analysis.FilesToRunProvider.Leaf.
 type FilesToRunProvider_LeafBuilder struct {
 	f1    protorecord.Built[starlark.FileView]
-	f2    []protorecord.Built[starlark.List_ElementView]
-	f3    []protorecord.Built[starlark.List_ElementView]
-	f4    []protorecord.Built[starlark.List_ElementView]
+	f2    []protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]
+	f3    []protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]
+	f4    []protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]
 	state uint8
 }
 
@@ -4531,42 +4532,42 @@ func (b *FilesToRunProvider_LeafBuilder) SetExecutable(value protorecord.Built[s
 }
 
 // AddRunfilesFiles appends an element to repeated field runfiles_files.
-func (b *FilesToRunProvider_LeafBuilder) AddRunfilesFiles(value protorecord.Built[starlark.List_ElementView]) *FilesToRunProvider_LeafBuilder {
+func (b *FilesToRunProvider_LeafBuilder) AddRunfilesFiles(value protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]) *FilesToRunProvider_LeafBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = append(b.f2, value)
 	return b
 }
 
 // SetRunfilesFiles replaces the elements of repeated field runfiles_files.
-func (b *FilesToRunProvider_LeafBuilder) SetRunfilesFiles(values []protorecord.Built[starlark.List_ElementView]) *FilesToRunProvider_LeafBuilder {
+func (b *FilesToRunProvider_LeafBuilder) SetRunfilesFiles(values []protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]) *FilesToRunProvider_LeafBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = values
 	return b
 }
 
 // AddRunfilesSymlinks appends an element to repeated field runfiles_symlinks.
-func (b *FilesToRunProvider_LeafBuilder) AddRunfilesSymlinks(value protorecord.Built[starlark.List_ElementView]) *FilesToRunProvider_LeafBuilder {
+func (b *FilesToRunProvider_LeafBuilder) AddRunfilesSymlinks(value protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]) *FilesToRunProvider_LeafBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f3 = append(b.f3, value)
 	return b
 }
 
 // SetRunfilesSymlinks replaces the elements of repeated field runfiles_symlinks.
-func (b *FilesToRunProvider_LeafBuilder) SetRunfilesSymlinks(values []protorecord.Built[starlark.List_ElementView]) *FilesToRunProvider_LeafBuilder {
+func (b *FilesToRunProvider_LeafBuilder) SetRunfilesSymlinks(values []protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]) *FilesToRunProvider_LeafBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f3 = values
 	return b
 }
 
 // AddRunfilesRootSymlinks appends an element to repeated field runfiles_root_symlinks.
-func (b *FilesToRunProvider_LeafBuilder) AddRunfilesRootSymlinks(value protorecord.Built[starlark.List_ElementView]) *FilesToRunProvider_LeafBuilder {
+func (b *FilesToRunProvider_LeafBuilder) AddRunfilesRootSymlinks(value protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]) *FilesToRunProvider_LeafBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f4 = append(b.f4, value)
 	return b
 }
 
 // SetRunfilesRootSymlinks replaces the elements of repeated field runfiles_root_symlinks.
-func (b *FilesToRunProvider_LeafBuilder) SetRunfilesRootSymlinks(values []protorecord.Built[starlark.List_ElementView]) *FilesToRunProvider_LeafBuilder {
+func (b *FilesToRunProvider_LeafBuilder) SetRunfilesRootSymlinks(values []protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]) *FilesToRunProvider_LeafBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f4 = values
 	return b
@@ -4677,7 +4678,7 @@ func (b *FilesToRunProvider_LeafBuilder) MarshalBinary() ([]byte, error) {
 
 // TargetActionDefinitionBuilder constructs message bonanza.model.analysis.TargetActionDefinition.
 type TargetActionDefinitionBuilder struct {
-	f1    []protorecord.Built[starlark.List_ElementView]
+	f1    []protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]
 	f2    []protorecord.Built[FilesToRunProviderView]
 	f3    []byte
 	f4    []protorecord.Built[ArgsView]
@@ -4690,14 +4691,14 @@ type TargetActionDefinitionBuilder struct {
 var _ protorecord.MessageBuilder = (*TargetActionDefinitionBuilder)(nil)
 
 // AddInputs appends an element to repeated field inputs.
-func (b *TargetActionDefinitionBuilder) AddInputs(value protorecord.Built[starlark.List_ElementView]) *TargetActionDefinitionBuilder {
+func (b *TargetActionDefinitionBuilder) AddInputs(value protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]) *TargetActionDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = append(b.f1, value)
 	return b
 }
 
 // SetInputs replaces the elements of repeated field inputs.
-func (b *TargetActionDefinitionBuilder) SetInputs(values []protorecord.Built[starlark.List_ElementView]) *TargetActionDefinitionBuilder {
+func (b *TargetActionDefinitionBuilder) SetInputs(values []protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]) *TargetActionDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = values
 	return b

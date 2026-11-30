@@ -48,7 +48,7 @@ func TestTargetProviders(t *testing.T) {
 		for _, key := range []string{"files", "x", "y", "z"} {
 			if value, ok := fields[key]; ok {
 				structFields.AddKeys(key)
-				structFields.AddValues((&model_starlark_pb.List_ElementBuilder{}).
+				structFields.AddValues((&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf(value.Build()).Build())
 			}
 		}
@@ -155,10 +155,10 @@ func TestTargetProviders(t *testing.T) {
 		// meaning they may not be stored inline. Merging
 		// instances of OutputGroupInfo should still work.
 		valuesObject := newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-			return model_format.MessageListMarshaler[*model_starlark_pb.List_ElementBuilder]{}.NewMarshaler([]*model_starlark_pb.List_ElementBuilder{
-				(&model_starlark_pb.List_ElementBuilder{}).
+			return model_format.MessageListMarshaler[*model_starlark_pb.ValueListBuilder]{}.NewMarshaler([]*model_starlark_pb.ValueListBuilder{
+				(&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf(boolValue(false).Build()),
-				(&model_starlark_pb.List_ElementBuilder{}).
+				(&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf(boolValue(true).Build()),
 			})
 		})
@@ -178,10 +178,10 @@ func TestTargetProviders(t *testing.T) {
 				SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).
 					AddKeys("x").
 					AddKeys("z").
-					AddValues((&model_starlark_pb.List_ElementBuilder{}).
-						SetParent((&model_starlark_pb.List_Element_ParentBuilder{}).
+					AddValues((&model_starlark_pb.ValueListBuilder{}).
+						SetParent((&model_starlark_pb.ValueList_ParentBuilder{}).
 							SetReference(attachObject(patcher, valuesObject).Build()).
-							SetCount(2).Build()).Build()).Build()).
+							SetSummary((&model_starlark_pb.ValueListSummaryBuilder{}).SetCount(2).Build()).Build()).Build()).Build()).
 				SetProviderInstanceProperties((&model_starlark_pb.Provider_InstancePropertiesBuilder{}).
 					SetProviderIdentifier(outputGroupInfo).Build())}, (*model_analysis_pb.ConfiguredTarget_ValueBuilder).AddProviderInstances)
 		})))

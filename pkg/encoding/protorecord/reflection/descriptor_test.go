@@ -181,9 +181,9 @@ func TestDescriptors(t *testing.T) {
 	require.False(t, ok)
 
 	// Descriptors of views can be obtained by name.
-	parent, ok := registry.FindMessageByName(protorecord.ToView((model_starlark_pb.List_Element_ParentView{}).Type()).String())
+	parent, ok := registry.FindMessageByName(protorecord.ToView((model_starlark_pb.Struct_FieldsView{}).Type()).String())
 	require.True(t, ok)
-	require.Equal(t, "Parent", parent.Name())
+	require.Equal(t, "Fields", parent.Name())
 	require.Same(t, model_starlark_pb.StarlarkFileDescriptor, parent.File())
 }
 

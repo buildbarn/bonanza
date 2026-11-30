@@ -57,7 +57,7 @@ func TestEncodeValueMatchesProto(t *testing.T) {
 							SetNone((&wellknown.EmptyBuilder{}).Build()).Build()).Build()).Build()).Build())},
 		{"ListOfFalse", eval.NewList([]eval.Value{eval.False}), (&model_starlark_pb.ValueBuilder{}).
 			SetList((&model_starlark_pb.ListBuilder{}).
-				AddElements((&model_starlark_pb.List_ElementBuilder{}).
+				AddElements((&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf((&model_starlark_pb.ValueBuilder{}).
 						SetBool(false).Build()).Build()).Build())},
 	} {

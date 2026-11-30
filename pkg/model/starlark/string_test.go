@@ -88,7 +88,7 @@ func TestStringStorage(t *testing.T) {
 		thread.SetLocal(model_starlark.ValueDecodingOptionsKey, &model_starlark.ValueDecodingOptions[object.LocalReference]{
 			Readers: &model_starlark.ValueReaders[object.LocalReference]{
 				DictView: newViewListReader[model_starlark_pb.Dict_EntryView](store, encoder),
-				ListView: newViewListReader[model_starlark_pb.List_ElementView](store, encoder),
+				ListView: newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 
 				FileReader: fileReader,
 			},

@@ -42,9 +42,9 @@ func TestStarlarkRendererTarget(t *testing.T) {
 		return newStringValue(s)
 	}
 	labelList := func(labels ...string) *model_starlark_pb.ValueBuilder {
-		elements := make([]protorecord.Built[model_starlark_pb.List_ElementView], 0, len(labels))
+		elements := make([]protorecord.Built[model_starlark_pb.ValueListView], 0, len(labels))
 		for _, l := range labels {
-			elements = append(elements, (&model_starlark_pb.List_ElementBuilder{}).
+			elements = append(elements, (&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf((&model_starlark_pb.ValueBuilder{}).
 					SetLabel(l).Build()).Build())
 		}
@@ -146,9 +146,9 @@ func TestStarlarkRendererTarget(t *testing.T) {
 				SetInt(model_starlark.EncodeInt(big.NewInt(i)))
 		}
 		strList := func(values ...string) *model_starlark_pb.ValueBuilder {
-			elements := make([]protorecord.Built[model_starlark_pb.List_ElementView], 0, len(values))
+			elements := make([]protorecord.Built[model_starlark_pb.ValueListView], 0, len(values))
 			for _, v := range values {
-				elements = append(elements, (&model_starlark_pb.List_ElementBuilder{}).
+				elements = append(elements, (&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf(str(v).Build()).Build())
 			}
 			return (&model_starlark_pb.ValueBuilder{}).
@@ -252,9 +252,9 @@ func TestStarlarkRendererTarget(t *testing.T) {
 	})
 }
 
-type starlarkListViewReader map[object.LocalReference]model_core.Message[protorecord.Repeated[model_starlark_pb.List_ElementView], object.LocalReference]
+type starlarkListViewReader map[object.LocalReference]model_core.Message[protorecord.Repeated[model_starlark_pb.ValueListView], object.LocalReference]
 
-func (r starlarkListViewReader) ReadObject(ctx context.Context, ref model_core.Decodable[object.LocalReference]) (model_core.Message[protorecord.Repeated[model_starlark_pb.List_ElementView], object.LocalReference], error) {
+func (r starlarkListViewReader) ReadObject(ctx context.Context, ref model_core.Decodable[object.LocalReference]) (model_core.Message[protorecord.Repeated[model_starlark_pb.ValueListView], object.LocalReference], error) {
 	return r[ref.Value], nil
 }
 
@@ -263,19 +263,19 @@ func (starlarkListViewReader) GetDecodingParametersSizeBytes() int { return 0 }
 func TestStarlarkRendererExternalListViews(t *testing.T) {
 	child := object.MustNewSHA256V1LocalReference("8b1a9953c4611296a827abf8c47804d7e6c49c6b2c4e7e3f5d6a7b8c9d0e1f20", 123, 1, 1, 0)
 	grandchild := object.MustNewSHA256V1LocalReference("0b1a9953c4611296a827abf8c47804d7e6c49c6b2c4e7e3f5d6a7b8c9d0e1f20", 456, 0, 0, 0)
-	leaf := func(value string) *model_starlark_pb.List_ElementBuilder {
-		return (&model_starlark_pb.List_ElementBuilder{}).
+	leaf := func(value string) *model_starlark_pb.ValueListBuilder {
+		return (&model_starlark_pb.ValueListBuilder{}).
 			SetLeaf(newStringValue(value).Build())
 	}
-	parent := (&model_starlark_pb.List_ElementBuilder{}).
-		SetParent((&model_starlark_pb.List_Element_ParentBuilder{}).
+	parent := (&model_starlark_pb.ValueListBuilder{}).
+		SetParent((&model_starlark_pb.ValueList_ParentBuilder{}).
 			SetReference((&model_core_pb.DecodableReferenceBuilder{}).
 				SetReference((&model_core_pb.ReferenceBuilder{}).
 					SetIndex(0).Build()).Build()).Build())
-	view := func(element *model_starlark_pb.List_ElementBuilder) model_starlark_pb.List_ElementView {
+	view := func(element *model_starlark_pb.ValueListBuilder) model_starlark_pb.ValueListView {
 		data, err := element.MarshalBinary()
 		require.NoError(t, err)
-		elementView, err := protorecord.Parse[model_starlark_pb.List_ElementView](data, protorecord.UnknownLinkTableSize)
+		elementView, err := protorecord.Parse[model_starlark_pb.ValueListView](data, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
 		return elementView
 	}
@@ -284,11 +284,11 @@ func TestStarlarkRendererExternalListViews(t *testing.T) {
 		Context: t.Context(),
 		ListReader: starlarkListViewReader{
 			child: model_core.NewMessage(
-				protorecord.NewRepeatedFromSlice([]model_starlark_pb.List_ElementView{view(leaf("child")), view(parent)}),
+				protorecord.NewRepeatedFromSlice([]model_starlark_pb.ValueListView{view(leaf("child")), view(parent)}),
 				object.OutgoingReferencesList[object.LocalReference]{grandchild},
 			),
 			grandchild: model_core.NewSimpleMessage[object.LocalReference](
-				protorecord.NewRepeatedFromSlice([]model_starlark_pb.List_ElementView{view(leaf("grandchild"))}),
+				protorecord.NewRepeatedFromSlice([]model_starlark_pb.ValueListView{view(leaf("grandchild"))}),
 			),
 		},
 	}
