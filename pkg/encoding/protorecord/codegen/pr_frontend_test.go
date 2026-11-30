@@ -4,9 +4,11 @@ import (
 	"strings"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/codegen"
 	"bonanza.build/pkg/encoding/protorecord/pr"
 	"bonanza.build/pkg/encoding/protorecord/schema"
+	descriptor_pb "bonanza.build/pkg/proto/encoding/protorecord/descriptor"
 
 	"github.com/stretchr/testify/require"
 
@@ -163,6 +165,9 @@ func convert(t *testing.T, frontend *codegen.PrFrontend, filePath, source string
 // dynamic message.
 func typeString(v protoreflect.Value) string {
 	m := v.Message()
+	if parameter := m.Descriptor().Fields().ByName("parameter"); parameter != nil && m.Has(parameter) {
+		return m.Get(parameter).String()
+	}
 	name := m.Get(m.Descriptor().Fields().ByName("package")).String()
 	messages := m.Get(m.Descriptor().Fields().ByName("messages")).List()
 	for i := range messages.Len() {
@@ -309,7 +314,17 @@ message Pair<TFirst, TSecond> {
 
 message Tree<TLeaf> {
   message Parent {
+    option (options.message_description) = {
+      format: Tree<TLeaf>
+      formats: [TLeaf, Parent, Pair<Leaf, TLeaf>]
+    };
+
     repeated Tree<TLeaf> children = 1;
+  }
+
+  // Only depends on the type parameters through its options.
+  message Options {
+    option (options.message_description) = { format: TLeaf };
   }
   oneof level {
     TLeaf leaf = 1;
@@ -345,7 +360,7 @@ message Container {
 		// parameters. References to them from within the
 		// template have the template's type parameters as
 		// arguments.
-		parent, entry := tree.Messages[0], tree.Messages[1]
+		parent, entry := tree.Messages[0], tree.Messages[2]
 		require.Equal(t, "example.v1.Tree.Parent", parent.FullName)
 		require.Equal(t, tree, parent.Template())
 		parentField := tree.Fields[1]
@@ -369,8 +384,31 @@ message Container {
 		require.Equal(t, "example.v1.Pair<example.v1.Leaf,example.v1.Tree<example.v1.Leaf>>", codegen.TypeExpressionString(container.Fields[2].Type()))
 		require.Equal(t, "example.v1.Tree<example.v1.Leaf>.Parent", codegen.TypeExpressionString(container.Fields[1].Type()))
 
-		// Type expressions in option values may refer to
-		// aliases and instances of templates.
+		// Type expressions in option values of templates may
+		// refer to type parameters. The resulting values are
+		// encoded as bonanza.encoding.protorecord.descriptor.TypeExpression.
+		require.Len(t, parent.Options, 1)
+		parentDescription := parent.Options[0].Value
+		parentFields := parentDescription.Descriptor().Fields()
+		require.Equal(t, "example.v1.Tree<TLeaf>", typeString(parentDescription.Get(parentFields.ByName("format"))))
+		parentFormats := parentDescription.Get(parentFields.ByName("formats")).List()
+		require.Equal(t, 3, parentFormats.Len())
+		require.Equal(t, "TLeaf", typeString(parentFormats.Get(0)))
+		require.Equal(t, "example.v1.Tree<TLeaf>.Parent", typeString(parentFormats.Get(1)))
+		require.Equal(t, "example.v1.Pair<example.v1.Leaf,TLeaf>", typeString(parentFormats.Get(2)))
+
+		encoded, err := codegen.MarshalRecord(parentDescription.Get(parentFields.ByName("format")).Message())
+		require.NoError(t, err)
+		expression, err := protorecord.Parse[descriptor_pb.TypeExpressionView](encoded, 0)
+		require.NoError(t, err)
+		require.Equal(t, "example.v1", expression.GetPackage())
+		treeMessage := expression.GetMessages().At(0)
+		require.Equal(t, "Tree", treeMessage.GetName())
+		require.Equal(t, "TLeaf", treeMessage.GetArguments().At(0).GetParameter())
+
+		// Type expressions in option values outside of
+		// templates may refer to aliases and instances of
+		// templates.
 		require.Len(t, container.Options, 1)
 		description := container.Options[0].Value
 		descriptionFields := description.Descriptor().Fields()
@@ -483,9 +521,9 @@ message Container {
 				"package example.v1;\nmessage Pair<T> { T a = 1; }\nmessage Foo { option (options.message_description) = { format: Pair }; }",
 				"example/v1/v1.pr:3:64: template example.v1.Pair requires type arguments",
 			},
-			"TypeParameterInOption": {
-				"package example.v1;\nmessage Pair<T> { T a = 1; option (options.message_description) = { format: Pair<T> }; }",
-				"example/v1/v1.pr:2:77: type Pair<T> depends on type parameters, which is not supported in option values yet",
+			"TypeParameterInOptionOutsideTemplate": {
+				"package example.v1;\nmessage Pair<T> { T a = 1; }\nmessage Foo { option (options.message_description) = { format: T }; }",
+				"example/v1/v1.pr:3:64: unknown type T",
 			},
 			"WrongTypeArgumentCountInOption": {
 				"package example.v1;\nmessage Pair<T> { T a = 1; }\nmessage Foo { option (options.message_description) = {\n  format: Pair<Foo, Foo>\n}; }",

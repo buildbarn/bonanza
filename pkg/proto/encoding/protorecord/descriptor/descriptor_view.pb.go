@@ -865,3 +865,231 @@ func (v OptionRecordView) ContainsLinks() bool {
 func (v OptionRecordView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
 }
+
+// TypeExpressionView is a read-only view of message bonanza.encoding.protorecord.descriptor.TypeExpression.
+type TypeExpressionView struct {
+	protorecord.Message
+}
+
+// FromValidatedMessage creates a view of a message that has already
+// been validated. It is provided, so that generic code can create
+// views of a given type.
+func (TypeExpressionView) FromValidatedMessage(m protorecord.Message) TypeExpressionView {
+	return TypeExpressionView{Message: m}
+}
+
+// Parse validates the marshaled form of message bonanza.encoding.protorecord.descriptor.TypeExpression,
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
+//
+// The depth is the nesting depth of the message, which is zero for
+// top-level messages. All links contained in the message must have
+// an index below linkTableSize, which is the number of entries in the
+// table that links refer to.
+func (v TypeExpressionView) Parse(b []byte, depth, linkTableSize int) (TypeExpressionView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return TypeExpressionView{}, err
+	}
+	return TypeExpressionView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.encoding.protorecord.descriptor.TypeExpression.
+func (TypeExpressionView) validate(b []byte, depth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(depth); err != nil {
+		return err
+	}
+	r, err := protorecord.ParseRecord(b)
+	if err != nil {
+		return err
+	}
+	for num, field := range r.Fields() {
+		payload := field.Payload
+		switch num {
+		case 1:
+			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
+				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeExpression", "package", protorecord.ErrImplicitZeroPresent)
+			}
+			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+				if flagged {
+					return protorecord.ErrLinkFlagMismatch
+				}
+				return protorecord.ValidateUTF8(element)
+			}); err != nil {
+				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeExpression", "package", err)
+			}
+		case 2:
+			if err := protorecord.ValidateMessageField[TypeExpression_MessageView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeExpression", "messages", err)
+			}
+		case 3:
+			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
+				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeExpression", "parameter", protorecord.ErrImplicitZeroPresent)
+			}
+			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+				if flagged {
+					return protorecord.ErrLinkFlagMismatch
+				}
+				return protorecord.ValidateUTF8(element)
+			}); err != nil {
+				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeExpression", "parameter", err)
+			}
+		default:
+			// Unknown fields can only be validated to the extent needed to locate
+			// the links contained in them.
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// GetPackage returns the value of field package.
+func (v TypeExpressionView) GetPackage() string {
+	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	return protorecord.StringFromBytes(payload)
+}
+
+// GetMessages returns the value of field messages.
+func (v TypeExpressionView) GetMessages() protorecord.Repeated[TypeExpression_MessageView] {
+	return protorecord.NewRepeatedFromValidatedField[TypeExpression_MessageView](v.Raw(), 2)
+}
+
+// GetParameter returns the value of field parameter.
+func (v TypeExpressionView) GetParameter() string {
+	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 3)
+	return protorecord.StringFromBytes(payload)
+}
+
+// AppendLinkSlots appends the locations of the indices of all links
+// contained in the message.
+func (v TypeExpressionView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	return dst
+}
+
+// ContainsLinks returns whether the message contains any links,
+// including those contained in fields that are unknown to the schema.
+func (v TypeExpressionView) ContainsLinks() bool {
+	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TypeExpressionView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return TypeExpression_MessageView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
+// TypeExpression_MessageView is a read-only view of message bonanza.encoding.protorecord.descriptor.TypeExpression.Message.
+type TypeExpression_MessageView struct {
+	protorecord.Message
+}
+
+// FromValidatedMessage creates a view of a message that has already
+// been validated. It is provided, so that generic code can create
+// views of a given type.
+func (TypeExpression_MessageView) FromValidatedMessage(m protorecord.Message) TypeExpression_MessageView {
+	return TypeExpression_MessageView{Message: m}
+}
+
+// Parse validates the marshaled form of message bonanza.encoding.protorecord.descriptor.TypeExpression.Message,
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
+//
+// The depth is the nesting depth of the message, which is zero for
+// top-level messages. All links contained in the message must have
+// an index below linkTableSize, which is the number of entries in the
+// table that links refer to.
+func (v TypeExpression_MessageView) Parse(b []byte, depth, linkTableSize int) (TypeExpression_MessageView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return TypeExpression_MessageView{}, err
+	}
+	return TypeExpression_MessageView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.encoding.protorecord.descriptor.TypeExpression.Message.
+func (TypeExpression_MessageView) validate(b []byte, depth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(depth); err != nil {
+		return err
+	}
+	r, err := protorecord.ParseRecord(b)
+	if err != nil {
+		return err
+	}
+	for num, field := range r.Fields() {
+		payload := field.Payload
+		switch num {
+		case 1:
+			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
+				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeExpression.Message", "name", protorecord.ErrImplicitZeroPresent)
+			}
+			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+				if flagged {
+					return protorecord.ErrLinkFlagMismatch
+				}
+				return protorecord.ValidateUTF8(element)
+			}); err != nil {
+				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeExpression.Message", "name", err)
+			}
+		case 2:
+			if err := protorecord.ValidateMessageField[TypeExpressionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeExpression.Message", "arguments", err)
+			}
+		default:
+			// Unknown fields can only be validated to the extent needed to locate
+			// the links contained in them.
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// GetName returns the value of field name.
+func (v TypeExpression_MessageView) GetName() string {
+	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	return protorecord.StringFromBytes(payload)
+}
+
+// GetArguments returns the value of field arguments.
+func (v TypeExpression_MessageView) GetArguments() protorecord.Repeated[TypeExpressionView] {
+	return protorecord.NewRepeatedFromValidatedField[TypeExpressionView](v.Raw(), 2)
+}
+
+// AppendLinkSlots appends the locations of the indices of all links
+// contained in the message.
+func (v TypeExpression_MessageView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	return dst
+}
+
+// ContainsLinks returns whether the message contains any links,
+// including those contained in fields that are unknown to the schema.
+func (v TypeExpression_MessageView) ContainsLinks() bool {
+	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TypeExpression_MessageView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 2:
+			return TypeExpressionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}

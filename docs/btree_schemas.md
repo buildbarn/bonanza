@@ -526,6 +526,26 @@ the values of all options and substituting every value of type
 `bonanza.encoding.protorecord.messagetype.Type`. Code that performs expansion
 doesn't need to know which option a value belongs to.
 
+`Type` only describes concrete types, which is what is stored in data.
+Option values of templates may also refer to type parameters, which
+requires an abstract type. This is
+`bonanza.encoding.protorecord.descriptor.TypeExpression`, which is
+declared next to the schema of descriptors, as descriptors are the only
+place where it is stored. Its encoding is identical to that of `Type`,
+except for an additional field holding the name of a type parameter.
+Type expressions that don't refer to type parameters are therefore
+valid `Type` messages, meaning that the option values of templates
+are stored with their declared types (e.g., `Format`), in which `Type`
+values are replaced by `TypeExpression`s. Expansion replaces every
+`TypeExpression` referring to a type parameter by the `Type` of the
+corresponding type argument, after which the option value is a valid
+concrete value.
+
+The compiler parses option values set in templates against variants of
+the descriptors of the options, in which `Type` has the additional
+field. These variants are derived mechanically, by copying the files
+declaring the options and adding the field to `Type`.
+
 An expanded instance is an ordinary message, meaning that the record
 layout and link detection work without changes. The IR itself stores
 templates and aliases unexpanded.

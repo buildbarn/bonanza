@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "codegen.go",
         "descriptor.go",
+        "pr_abstract_types.go",
         "pr_frontend.go",
         "pr_type_names.go",
         "proto_frontend.go",
@@ -20,6 +21,7 @@ go_library(
         "@org_golang_google_protobuf//encoding/prototext",
         "@org_golang_google_protobuf//encoding/protowire",
         "@org_golang_google_protobuf//proto",
+        "@org_golang_google_protobuf//reflect/protodesc",
         "@org_golang_google_protobuf//reflect/protoreflect",
         "@org_golang_google_protobuf//reflect/protoregistry",
         "@org_golang_google_protobuf//types/descriptorpb",
@@ -37,6 +39,7 @@ go_test(
     ],
     embed = [":codegen"],
     deps = [
+        "//pkg/encoding/protorecord",
         "//pkg/encoding/protorecord/pr",
         "//pkg/encoding/protorecord/schema",
         "//pkg/proto/encoding/protorecord/descriptor",

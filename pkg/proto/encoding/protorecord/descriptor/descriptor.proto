@@ -135,3 +135,37 @@ message OptionRecord {
   // layout.
   bytes value = 2;
 }
+
+// A type expression, as it may occur in option values of templates and
+// messages nested in them. Unlike
+// bonanza.encoding.protorecord.messagetype.Type, which only describes
+// concrete types, it may refer to type parameters of the template.
+// When a template is instantiated, type expressions referring to type
+// parameters are replaced by the types of the type arguments.
+//
+// The encoding is identical to that of Type, except for the addition
+// of field parameter. Type expressions that don't refer to type
+// parameters are therefore valid Type messages, meaning that option
+// values can be converted to concrete ones without knowing their
+// schema.
+message TypeExpression {
+  // The name of the package declaring the message.
+  string package = 1;
+
+  message Message {
+    // The name of the message, relative to the message in which it is
+    // nested, if any.
+    string name = 1;
+
+    // If the message is a template, the arguments for its type
+    // parameters.
+    repeated TypeExpression arguments = 2;
+  }
+
+  // The message, preceded by the messages in which it is nested.
+  repeated Message messages = 2;
+
+  // If set, the type expression refers to the type parameter of the
+  // template having this name, and no other fields are set.
+  string parameter = 3;
+}

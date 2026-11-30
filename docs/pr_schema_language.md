@@ -259,7 +259,10 @@ List.Element }` or `{ proto: btree.Node<Value, ValueListSummary> }`).
 The expression is resolved in the same way as the types of fields, and
 is converted to a `Type` message holding the package, the names of the
 messages making up the name of the type, and the types of any type
-arguments. Built-in
+arguments. Within templates, type expressions may refer to type
+parameters, in which case the value is stored as a
+`bonanza.encoding.protorecord.descriptor.TypeExpression` (see
+[Expansion](btree_schemas.md#expansion)). Built-in
 options of `.proto` (e.g., `deprecated`, `debug_redact`) are not
 supported, as storage schemas don't use them.
 
@@ -303,10 +306,6 @@ written as type expressions, as opposed to text format literals.
 
 The following parts are not supported yet:
 
-- Type expressions depending on type parameters in option values. This
-  means that `object_format` can't refer to the template in which it
-  is used. Aliases and instances of templates can be used in option
-  values.
 - Descriptors of templates. Templates and messages nested in them are
   left out of the descriptors that are generated for reflection, and so
   are fields whose types depend on templates. Reflection treats these
