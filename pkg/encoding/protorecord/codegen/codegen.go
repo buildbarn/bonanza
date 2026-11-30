@@ -545,7 +545,9 @@ func (p *Packages) FileDescriptorIdent(file *schema.File) (protogen.GoIdent, boo
 }
 
 // AllMessages returns all messages declared in a file, including nested
-// ones, in depth-first declaration order.
+// ones, in depth-first declaration order. This is the order of the
+// messages returned by reflection.FileDescriptor.Messages(), and
+// generated descriptors refer to messages by their index in this list.
 func AllMessages(file *schema.File) []*schema.Message {
 	var all []*schema.Message
 	var walk func(messages []*schema.Message)
@@ -557,26 +559,6 @@ func AllMessages(file *schema.File) []*schema.Message {
 	}
 	walk(file.Messages)
 	return all
-}
-
-// DescribedMessages returns the messages declared in a file that are
-// included in its descriptor, in the order of AllMessages(). This is
-// the order of the messages returned by
-// reflection.FileDescriptor.AllMessages(), and generated descriptors
-// refer to messages by their index in this list.
-//
-// Descriptors don't support templates yet. Templates and messages
-// nested in them are therefore omitted, as are fields whose types
-// depend on templates (see schema.Field.IsGeneric()). Reflection treats
-// these fields as unknown fields.
-func DescribedMessages(file *schema.File) []*schema.Message {
-	var described []*schema.Message
-	for _, message := range AllMessages(file) {
-		if message.Template() == nil {
-			described = append(described, message)
-		}
-	}
-	return described
 }
 
 // AllEnums returns all enums declared in a file, including nested ones.

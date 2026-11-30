@@ -532,7 +532,7 @@ requires an abstract type. This is
 `bonanza.encoding.protorecord.descriptor.TypeExpression`, which is
 declared next to the schema of descriptors, as descriptors are the only
 place where it is stored. Its encoding is identical to that of `Type`,
-except for an additional field holding the name of a type parameter.
+except for an additional field holding the index of a type parameter.
 Type expressions that don't refer to type parameters are therefore
 valid `Type` messages, meaning that the option values of templates
 are stored with their declared types (e.g., `Format`), in which `Type`
@@ -621,16 +621,36 @@ expression.
 Runtime descriptors describe templates, as opposed to describing
 instances:
 
-- `MessageRecord` gains a list of type parameters, and the fields of a
-  template refer to type parameters where applicable.
-- Fields whose type is an instance refer to it using a type expression.
-- Aliases are recorded together with the type expressions they stand
-  for, so that tools can display them.
+- `MessageRecord` holds the number of type parameters of templates.
+  Type parameters are referred to by index, as their names are only
+  needed when compiling schemas.
+- Fields of templates whose type is a type parameter hold its index.
+- Fields whose type is an instance refer to the template (or the
+  message nested in it) in the same way as other fields, together with
+  references to the type arguments. Like the types of fields, type
+  arguments are referenced by file and index, as opposed to by name.
+  Expanding instances therefore only requires descriptors, and not a
+  registry.
+- Values of options set on templates hold `TypeExpression`s (see
+  [Expansion](#expansion)). The locations of the ones that refer to
+  type parameters are stored next to the value, as values of options
+  can't be traversed without their schemas.
 
-`reflection.Registry.FindMessageByName()` accepts the canonical form of
-type expressions, expanding templates on demand. This means that
+Templates and messages nested in them can't be used directly, and are
+therefore not registered by `reflection.Registry` under their own
+names. Instances are expanded on demand, by creating a descriptor of a
+synthetic file containing the instance and the messages nested in it,
+in which type parameters have been replaced by type arguments.
+Expansions are cached process-wide, as descriptors are generated at
+compile time and shared by all registries. Expansion takes place
+either when `FieldDescriptor.Message()` is called on a field whose type
+is an instance, or when `Registry.FindMessageByName()` is called with
+the canonical form of a type expression. This means that
 `bonanza_browser` and `model_format.NewDynamicFromName()` can process
 instances of templates whose arguments are known to the registry.
+
+Aliases are not recorded in descriptors yet, meaning that tools display
+instances using the canonical form of their types.
 
 ## A generics-aware `object_format`
 

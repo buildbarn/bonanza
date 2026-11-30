@@ -1,6 +1,7 @@
 package codegen_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -166,7 +167,7 @@ func convert(t *testing.T, frontend *codegen.PrFrontend, filePath, source string
 func typeString(v protoreflect.Value) string {
 	m := v.Message()
 	if parameter := m.Descriptor().Fields().ByName("parameter"); parameter != nil && m.Has(parameter) {
-		return m.Get(parameter).String()
+		return fmt.Sprintf("$%d", m.Get(parameter).Uint())
 	}
 	name := m.Get(m.Descriptor().Fields().ByName("package")).String()
 	messages := m.Get(m.Descriptor().Fields().ByName("messages")).List()
@@ -390,12 +391,12 @@ message Container {
 		require.Len(t, parent.Options, 1)
 		parentDescription := parent.Options[0].Value
 		parentFields := parentDescription.Descriptor().Fields()
-		require.Equal(t, "example.v1.Tree<TLeaf>", typeString(parentDescription.Get(parentFields.ByName("format"))))
+		require.Equal(t, "example.v1.Tree<$0>", typeString(parentDescription.Get(parentFields.ByName("format"))))
 		parentFormats := parentDescription.Get(parentFields.ByName("formats")).List()
 		require.Equal(t, 3, parentFormats.Len())
-		require.Equal(t, "TLeaf", typeString(parentFormats.Get(0)))
-		require.Equal(t, "example.v1.Tree<TLeaf>.Parent", typeString(parentFormats.Get(1)))
-		require.Equal(t, "example.v1.Pair<example.v1.Leaf,TLeaf>", typeString(parentFormats.Get(2)))
+		require.Equal(t, "$0", typeString(parentFormats.Get(0)))
+		require.Equal(t, "example.v1.Tree<$0>.Parent", typeString(parentFormats.Get(1)))
+		require.Equal(t, "example.v1.Pair<example.v1.Leaf,$0>", typeString(parentFormats.Get(2)))
 
 		encoded, err := codegen.MarshalRecord(parentDescription.Get(parentFields.ByName("format")).Message())
 		require.NoError(t, err)
@@ -404,7 +405,8 @@ message Container {
 		require.Equal(t, "example.v1", expression.GetPackage())
 		treeMessage := expression.GetMessages().At(0)
 		require.Equal(t, "Tree", treeMessage.GetName())
-		require.Equal(t, "TLeaf", treeMessage.GetArguments().At(0).GetParameter())
+		require.True(t, treeMessage.GetArguments().At(0).HasParameter())
+		require.Equal(t, uint32(0), treeMessage.GetArguments().At(0).GetParameter())
 
 		// Type expressions in option values outside of
 		// templates may refer to aliases and instances of

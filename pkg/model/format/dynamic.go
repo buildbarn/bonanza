@@ -2,7 +2,7 @@ package format
 
 import (
 	"encoding"
-	"strings"
+	"fmt"
 
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/reflection"
@@ -32,14 +32,14 @@ func NewDynamic(descriptor reflection.MessageDescriptor) Dynamic {
 }
 
 // descriptorType returns the type of the messages described by a
-// descriptor.
+// descriptor. For instances of templates, the type contains the types
+// of the type arguments.
 func descriptorType(descriptor reflection.MessageDescriptor) protorecord.Built[messagetype_pb.TypeView] {
-	packageName := descriptor.Package()
-	relativeName := descriptor.FullName()
-	if packageName != "" {
-		relativeName = strings.TrimPrefix(relativeName, packageName+".")
+	t, err := protorecord.Parse[messagetype_pb.TypeView](descriptor.MarshaledType(), 0)
+	if err != nil {
+		panic(fmt.Sprintf("invalid type of message %s: %s", descriptor.FullName(), err))
 	}
-	return NewType(packageName, strings.Split(relativeName, ".")...)
+	return protorecord.EmbedVerbatim(t)
 }
 
 // NewDynamicFromName creates a Dynamic for a message type, which is

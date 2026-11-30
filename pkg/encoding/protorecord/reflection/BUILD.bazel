@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "descriptor.go",
         "dynamic.go",
+        "template.go",
     ],
     importpath = "bonanza.build/pkg/encoding/protorecord/reflection",
     visibility = ["//visibility:public"],
@@ -19,6 +20,7 @@ go_test(
     srcs = [
         "descriptor_test.go",
         "dynamic_test.go",
+        "template_test.go",
     ],
     deps = [
         ":reflection",
@@ -27,6 +29,7 @@ go_test(
         "//pkg/encoding/protorecord/protorecordtest",
         "//pkg/encoding/protorecord/wellknown",
         "//pkg/proto/encoding/protorecord/testmessages",
+        "//pkg/proto/encoding/protorecord/testtemplates",
         "//pkg/proto/model/analysis",
         "//pkg/proto/model/chunking",
         "//pkg/proto/model/command",
@@ -42,6 +45,7 @@ go_test(
         "//pkg/proto/model/starlark",
         "//pkg/proto/model/tag",
         "//pkg/proto/storage/object",
+        "@com_github_buildbarn_bb_storage//pkg/util",
         "@com_github_stretchr_testify//require",
         "@org_golang_google_protobuf//proto",
         "@org_golang_google_protobuf//reflect/protoreflect",

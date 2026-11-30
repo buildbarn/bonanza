@@ -258,6 +258,7 @@ func (c *prFileConverter) declareMessage(syntax *pr.Message, parent *schema.Mess
 			message.TypeParameters = append(message.TypeParameters, &schema.TypeParameter{
 				Template: message,
 				Name:     parameter.Name,
+				Index:    len(message.TypeParameters),
 			})
 		}
 	}
@@ -885,7 +886,7 @@ func textPosition(value pr.Value, offset int) pr.Position {
 // option values set in templates.
 func typeLiteral(expression *schema.TypeExpression) string {
 	if expression.Parameter != nil {
-		return "{ " + typeParameterFieldName + ": " + strconv.Quote(expression.Parameter.Name) + " }"
+		return "{ " + typeParameterFieldName + ": " + strconv.Itoa(expression.Parameter.Index) + " }"
 	}
 	var chain []*schema.Message
 	for m := expression.Message; m != nil; m = m.Parent {

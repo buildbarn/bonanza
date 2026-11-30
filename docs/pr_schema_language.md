@@ -304,13 +304,6 @@ be declared at the top level of a file, and only for instances.
 In option values, fields of type `bonanza.encoding.protorecord.messagetype.Type` are
 written as type expressions, as opposed to text format literals.
 
-The following parts are not supported yet:
-
-- Descriptors of templates. Templates and messages nested in them are
-  left out of the descriptors that are generated for reflection, and so
-  are fields whose types depend on templates. Reflection treats these
-  fields as unknown fields.
-
 ## Formatting
 
 The formatter rewrites files into their canonical layout:

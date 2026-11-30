@@ -14,15 +14,21 @@ import (
 )
 
 // encodeOptions converts the values of custom options to the record
-// layout, so that they can be embedded into descriptors.
-func encodeOptions(options []schema.Option) ([]codegen.OptionData, error) {
+// layout, so that they can be embedded into descriptors. For options
+// set on templates and messages nested in them, the locations of type
+// expressions referring to type parameters are recorded as well.
+func encodeOptions(options []schema.Option, isGeneric bool) ([]codegen.OptionData, error) {
 	var data []codegen.OptionData
 	for _, option := range options {
 		value, err := codegen.MarshalRecord(option.Value)
 		if err != nil {
 			return nil, fmt.Errorf("option %s: %w", option.Name, err)
 		}
-		data = append(data, codegen.OptionData{Name: option.Name, Value: value})
+		optionData := codegen.OptionData{Name: option.Name, Value: value}
+		if isGeneric {
+			optionData.TypeExpressions = codegen.TypeExpressionLocations(option.Value)
+		}
+		data = append(data, optionData)
 	}
 	return data, nil
 }
@@ -34,6 +40,27 @@ type typeReference struct {
 	index uint32
 }
 
+// newTypeReferenceData converts a type argument to the form in which it
+// is stored in descriptors.
+func newTypeReferenceData(expression *schema.TypeExpression, messageReferences map[*schema.Message]typeReference) (codegen.TypeReferenceData, error) {
+	if expression.Parameter != nil {
+		return codegen.TypeReferenceData{IsParameter: true, Parameter: expression.Parameter.Index}, nil
+	}
+	reference, ok := messageReferences[expression.Message]
+	if !ok {
+		return codegen.TypeReferenceData{}, fmt.Errorf("type argument %s is not declared in the file or its direct dependencies for which code is generated", expression.Message.FullName)
+	}
+	data := codegen.TypeReferenceData{File: reference.file, Index: reference.index}
+	for _, argument := range expression.Arguments {
+		argumentData, err := newTypeReferenceData(argument, messageReferences)
+		if err != nil {
+			return codegen.TypeReferenceData{}, err
+		}
+		data.Arguments = append(data.Arguments, argumentData)
+	}
+	return data, nil
+}
+
 // newFileDescriptorData converts the schema of a file to the form in
 // which it is embedded into the generated code.
 func (*generator) newFileDescriptorData(file *schema.File, dependencies []*schema.File) (*codegen.FileDescriptorData, error) {
@@ -42,7 +69,7 @@ func (*generator) newFileDescriptorData(file *schema.File, dependencies []*schem
 	messageReferences := map[*schema.Message]typeReference{}
 	enumReferences := map[*schema.Enum]typeReference{}
 	for fileIndex, f := range append([]*schema.File{file}, dependencies...) {
-		for index, message := range codegen.DescribedMessages(f) {
+		for index, message := range codegen.AllMessages(f) {
 			messageReferences[message] = typeReference{file: uint32(fileIndex), index: uint32(index)}
 		}
 		for index, enum := range codegen.AllEnums(f) {
@@ -50,7 +77,8 @@ func (*generator) newFileDescriptorData(file *schema.File, dependencies []*schem
 		}
 	}
 	data := &codegen.FileDescriptorData{Package: file.Package}
-	for _, message := range codegen.DescribedMessages(file) {
+	for _, message := range codegen.AllMessages(file) {
+		isGeneric := message.Template() != nil
 		// Entries of maps can't be referenced by name, so there
 		// is no need to store their names.
 		messageData := codegen.MessageDescriptorData{
@@ -58,13 +86,11 @@ func (*generator) newFileDescriptorData(file *schema.File, dependencies []*schem
 			IsLink:     message.IsLink,
 			IsLinkSet:  message.IsLinkSet,
 		}
+		messageData.TypeParameterCount = len(message.TypeParameters)
 		if !messageData.IsMapEntry {
 			messageData.FullName = message.FullName
 		}
 		for _, field := range message.Fields {
-			if field.Kind == protoreflect.MessageKind && field.IsGeneric() {
-				continue
-			}
 			fieldData := codegen.FieldDescriptorData{
 				JSONName:    field.JSONName,
 				Number:      protorecord.Number(field.Number),
@@ -74,10 +100,21 @@ func (*generator) newFileDescriptorData(file *schema.File, dependencies []*schem
 			}
 			var reference typeReference
 			var found bool
-			switch field.Kind {
-			case protoreflect.MessageKind:
+			switch {
+			case field.Kind == protoreflect.MessageKind && field.TypeParameter != nil:
+				fieldData.IsTypeParameter = true
+				fieldData.TypeParameter = field.TypeParameter.Index
+				found = true
+			case field.Kind == protoreflect.MessageKind:
 				reference, found = messageReferences[field.Message]
-			case protoreflect.EnumKind:
+				for _, argument := range field.TypeArguments {
+					argumentData, err := newTypeReferenceData(argument, messageReferences)
+					if err != nil {
+						return nil, fmt.Errorf("field %s: %w", field.FullName, err)
+					}
+					fieldData.TypeArguments = append(fieldData.TypeArguments, argumentData)
+				}
+			case field.Kind == protoreflect.EnumKind:
 				reference, found = enumReferences[field.Enum]
 			default:
 				found = true
@@ -86,14 +123,14 @@ func (*generator) newFileDescriptorData(file *schema.File, dependencies []*schem
 				return nil, fmt.Errorf("field %s refers to a type that is not declared in the file or its direct dependencies for which code is generated", field.FullName)
 			}
 			fieldData.TypeFile, fieldData.TypeIndex = reference.file, reference.index
-			options, err := encodeOptions(field.Options)
+			options, err := encodeOptions(field.Options, isGeneric)
 			if err != nil {
 				return nil, fmt.Errorf("field %s: %w", field.FullName, err)
 			}
 			fieldData.Options = options
 			messageData.Fields = append(messageData.Fields, fieldData)
 		}
-		options, err := encodeOptions(message.Options)
+		options, err := encodeOptions(message.Options, isGeneric)
 		if err != nil {
 			return nil, fmt.Errorf("message %s: %w", message.FullName, err)
 		}

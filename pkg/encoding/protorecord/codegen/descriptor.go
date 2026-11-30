@@ -21,28 +21,42 @@ const (
 	fileFieldEnums    protorecord.Number = 2
 	fileFieldPackage  protorecord.Number = 3
 
-	messageFieldFullName   protorecord.Number = 1
-	messageFieldFields     protorecord.Number = 2
-	messageFieldIsMapEntry protorecord.Number = 3
-	messageFieldOptions    protorecord.Number = 4
-	messageFieldIsLink     protorecord.Number = 5
-	messageFieldIsLinkSet  protorecord.Number = 6
+	messageFieldFullName           protorecord.Number = 1
+	messageFieldFields             protorecord.Number = 2
+	messageFieldIsMapEntry         protorecord.Number = 3
+	messageFieldOptions            protorecord.Number = 4
+	messageFieldIsLink             protorecord.Number = 5
+	messageFieldIsLinkSet          protorecord.Number = 6
+	messageFieldTypeParameterCount protorecord.Number = 7
 
-	fieldFieldName      protorecord.Number = 1
-	fieldFieldNumber    protorecord.Number = 2
-	fieldFieldKind      protorecord.Number = 3
-	fieldFieldFlags     protorecord.Number = 4
-	fieldFieldTypeFile  protorecord.Number = 5
-	fieldFieldTypeIndex protorecord.Number = 6
-	fieldFieldOptions   protorecord.Number = 7
+	fieldFieldName          protorecord.Number = 1
+	fieldFieldNumber        protorecord.Number = 2
+	fieldFieldKind          protorecord.Number = 3
+	fieldFieldFlags         protorecord.Number = 4
+	fieldFieldTypeFile      protorecord.Number = 5
+	fieldFieldTypeIndex     protorecord.Number = 6
+	fieldFieldOptions       protorecord.Number = 7
+	fieldFieldTypeParameter protorecord.Number = 8
+	fieldFieldTypeArguments protorecord.Number = 9
 
 	enumFieldValues protorecord.Number = 1
 
 	enumValueFieldName   protorecord.Number = 1
 	enumValueFieldNumber protorecord.Number = 2
 
-	optionFieldName  protorecord.Number = 1
-	optionFieldValue protorecord.Number = 2
+	optionFieldName            protorecord.Number = 1
+	optionFieldValue           protorecord.Number = 2
+	optionFieldTypeExpressions protorecord.Number = 3
+
+	optionLocationFieldSteps protorecord.Number = 1
+
+	optionLocationStepFieldNumber protorecord.Number = 1
+	optionLocationStepFieldIndex  protorecord.Number = 2
+
+	typeReferenceFieldFile      protorecord.Number = 1
+	typeReferenceFieldIndex     protorecord.Number = 2
+	typeReferenceFieldParameter protorecord.Number = 3
+	typeReferenceFieldArguments protorecord.Number = 4
 )
 
 const (
@@ -99,6 +113,9 @@ type MessageDescriptorData struct {
 	// link_set set.
 	IsLink    bool
 	IsLinkSet bool
+	// If the message is a template, the number of its type
+	// parameters.
+	TypeParameterCount int
 }
 
 // FieldDescriptorData contains the schema of a field.
@@ -118,6 +135,23 @@ type FieldDescriptorData struct {
 	TypeFile  uint32
 	TypeIndex uint32
 	Options   []OptionData
+	// If the type of the field is a type parameter, its index.
+	IsTypeParameter bool
+	TypeParameter   int
+	// If the type of the field is a template or nested in one, the
+	// arguments of the template.
+	TypeArguments []TypeReferenceData
+}
+
+// TypeReferenceData refers to the type of a type argument: either a
+// message (identified in the same way as the types of fields),
+// together with its own type arguments, or a type parameter.
+type TypeReferenceData struct {
+	File        uint32
+	Index       uint32
+	IsParameter bool
+	Parameter   int
+	Arguments   []TypeReferenceData
 }
 
 // EnumDescriptorData contains the schema of an enum.
@@ -138,6 +172,17 @@ type EnumValueDescriptorData struct {
 type OptionData struct {
 	Name  string
 	Value []byte
+	// The locations of type expressions contained in the value that
+	// refer to type parameters.
+	TypeExpressions [][]OptionLocationStep
+}
+
+// OptionLocationStep is a step taken to locate a message contained in
+// the value of an option: the number of a field, and the index of the
+// element if the field is repeated.
+type OptionLocationStep struct {
+	Number int32
+	Index  int
 }
 
 // descriptorChunk is a marshaled part of a descriptor, together with
@@ -225,9 +270,46 @@ func (w *descriptorRecordWriter) options(num protorecord.Number, options []Optio
 		var ow descriptorRecordWriter
 		ow.string(optionFieldName, option.Name)
 		ow.bytes(optionFieldValue, option.Value)
+		locations := make([]descriptorChunk, 0, len(option.TypeExpressions))
+		for _, location := range option.TypeExpressions {
+			steps := make([]descriptorChunk, 0, len(location))
+			for _, step := range location {
+				var sw descriptorRecordWriter
+				sw.uint(optionLocationStepFieldNumber, uint64(step.Number))
+				sw.uint(optionLocationStepFieldIndex, uint64(step.Index))
+				steps = append(steps, sw.marshal())
+			}
+			var lw descriptorRecordWriter
+			lw.records(optionLocationFieldSteps, steps)
+			locations = append(locations, lw.marshal())
+		}
+		ow.records(optionFieldTypeExpressions, locations)
 		elements = append(elements, ow.marshal())
 	}
 	w.records(num, elements)
+}
+
+// presentUint adds an unsigned integer field that has explicit
+// presence, meaning it is also emitted if its value is zero.
+func (w *descriptorRecordWriter) presentUint(num protorecord.Number, v uint64) {
+	w.add(num, descriptorChunk{data: protorecord.AppendUint(nil, v)}, protorecord.LinkKindNone)
+}
+
+// marshalTypeReference converts a reference to a type argument to a
+// message of type bonanza.encoding.protorecord.descriptor.TypeReference.
+func marshalTypeReference(reference TypeReferenceData) descriptorChunk {
+	var w descriptorRecordWriter
+	w.uint(typeReferenceFieldFile, uint64(reference.File))
+	w.uint(typeReferenceFieldIndex, uint64(reference.Index))
+	if reference.IsParameter {
+		w.presentUint(typeReferenceFieldParameter, uint64(reference.Parameter))
+	}
+	arguments := make([]descriptorChunk, 0, len(reference.Arguments))
+	for _, argument := range reference.Arguments {
+		arguments = append(arguments, marshalTypeReference(argument))
+	}
+	w.records(typeReferenceFieldArguments, arguments)
+	return w.marshal()
 }
 
 func (w *descriptorRecordWriter) marshal() descriptorChunk {
@@ -275,6 +357,14 @@ func MarshalFileDescriptor(data *FileDescriptorData) ([]byte, []int, error) {
 			fw.uint(fieldFieldTypeFile, uint64(field.TypeFile))
 			fw.uint(fieldFieldTypeIndex, uint64(field.TypeIndex))
 			fw.options(fieldFieldOptions, field.Options)
+			if field.IsTypeParameter {
+				fw.presentUint(fieldFieldTypeParameter, uint64(field.TypeParameter))
+			}
+			arguments := make([]descriptorChunk, 0, len(field.TypeArguments))
+			for _, argument := range field.TypeArguments {
+				arguments = append(arguments, marshalTypeReference(argument))
+			}
+			fw.records(fieldFieldTypeArguments, arguments)
 			fields = append(fields, fw.marshal())
 		}
 		mw.records(messageFieldFields, fields)
@@ -282,6 +372,7 @@ func MarshalFileDescriptor(data *FileDescriptorData) ([]byte, []int, error) {
 		mw.options(messageFieldOptions, message.Options)
 		mw.bool(messageFieldIsLink, message.IsLink)
 		mw.bool(messageFieldIsLinkSet, message.IsLinkSet)
+		mw.uint(messageFieldTypeParameterCount, uint64(message.TypeParameterCount))
 		messages = append(messages, mw.marshal())
 	}
 

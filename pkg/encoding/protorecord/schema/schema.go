@@ -104,6 +104,10 @@ func (m *Message) Template() *Message {
 type TypeParameter struct {
 	Template *Message
 	Name     string
+	// The index of the type parameter in the list of type parameters
+	// of the template. Type parameters are referred to by index in
+	// descriptors.
+	Index int
 }
 
 // TypeExpression refers to the type of a message. It is either a type
@@ -192,13 +196,6 @@ func (f *Field) Type() *TypeExpression {
 		Message:   f.Message,
 		Arguments: f.TypeArguments,
 	}
-}
-
-// IsGeneric returns whether the type of a field whose kind is
-// MessageKind depends on type parameters, or is an instance of a
-// template.
-func (f *Field) IsGeneric() bool {
-	return f.TypeParameter != nil || len(f.TypeArguments) > 0
 }
 
 // IsLinkSet returns whether the field holds a set of links. Fields

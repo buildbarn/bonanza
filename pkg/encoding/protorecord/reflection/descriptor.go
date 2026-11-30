@@ -16,6 +16,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync"
 	"unsafe"
 
 	"bonanza.build/pkg/encoding/protorecord"
@@ -64,6 +65,11 @@ const (
 type FileDescriptor struct {
 	record       descriptor_pb.FileRecordView
 	dependencies []*FileDescriptor
+	// For files created by expanding instances of templates, the
+	// marshaled bonanza.encoding.protorecord.messagetype.Type of each
+	// message. For other files, types are derived from the full names
+	// of messages.
+	types [][]byte
 }
 
 // NewFileDescriptor creates a FileDescriptor, based on a descriptor
@@ -167,10 +173,83 @@ func (m MessageDescriptor) Package() string {
 }
 
 // Name returns the name of the message, without the names of its
-// package and enclosing messages.
+// package and enclosing messages. For instances of templates, the name
+// includes the type arguments (e.g., "Node<a.Value,a.Summary>").
 func (m MessageDescriptor) Name() string {
 	fullName := m.FullName()
-	return fullName[strings.LastIndexByte(fullName, '.')+1:]
+	depth := 0
+	for i := len(fullName) - 1; i >= 0; i-- {
+		switch fullName[i] {
+		case '>':
+			depth++
+		case '<':
+			depth--
+		case '.':
+			if depth == 0 {
+				return fullName[i+1:]
+			}
+		}
+	}
+	return fullName
+}
+
+// TypeParameterCount returns the number of type parameters of the
+// message, if the message is a template. Templates can't be used to
+// process messages directly. Registries expand instances of templates
+// on demand.
+func (m MessageDescriptor) TypeParameterCount() int {
+	return int(m.record().GetTypeParameterCount())
+}
+
+// marshaledType returns the type of the message, in the form of a
+// marshaled bonanza.encoding.protorecord.messagetype.Type.
+func (m MessageDescriptor) marshaledType() []byte {
+	if m.file.types != nil {
+		return m.file.types[m.index]
+	}
+	return marshalType(m.Package(), splitMessageNames(m.Package(), m.FullName()))
+}
+
+// MarshaledType returns the type of the message, in the form of a
+// marshaled bonanza.encoding.protorecord.messagetype.Type. For
+// instances of templates, the type contains the types of the type
+// arguments.
+func (m MessageDescriptor) MarshaledType() []byte {
+	return m.marshaledType()
+}
+
+// templateGroupEnd returns the index of the first message following a
+// template that is not nested in it.
+func templateGroupEnd(file *FileDescriptor, template MessageDescriptor) int {
+	messages := file.record.GetMessages()
+	prefix := template.FullName() + "."
+	end := template.index + 1
+	for end < messages.Len() {
+		if name := messages.At(end).GetFullName(); name != "" && !strings.HasPrefix(name, prefix) {
+			break
+		}
+		end++
+	}
+	return end
+}
+
+// template returns the template to which a message belongs, being
+// either the message itself or the template in which it is nested.
+func (m MessageDescriptor) template() (MessageDescriptor, bool) {
+	if m.file == nil {
+		return MessageDescriptor{}, false
+	}
+	messages := m.file.record.GetMessages()
+	for i := m.index; i >= 0; i-- {
+		if messages.At(i).GetTypeParameterCount() > 0 {
+			candidate := m.file.Message(i)
+			if m.index < templateGroupEnd(m.file, candidate) {
+				return candidate, true
+			}
+			return MessageDescriptor{}, false
+		}
+	}
+	return MessageDescriptor{}, false
 }
 
 // File returns the file in which the message is declared.
@@ -310,12 +389,25 @@ func (f FieldDescriptor) typeReference() (*FileDescriptor, int) {
 
 // Message returns the type of the values of the field. If the kind of
 // the field is not MessageKind, the returned descriptor is not valid.
+//
+// If the type of the field is an instance of a template, the instance
+// is expanded.
 func (f FieldDescriptor) Message() MessageDescriptor {
 	if f.Kind() != MessageKind {
 		return MessageDescriptor{}
 	}
 	file, index := f.typeReference()
-	return MessageDescriptor{file: file, index: index}
+	target := MessageDescriptor{file: file, index: index}
+	if arguments := f.record().GetTypeArguments(); !arguments.IsEmpty() {
+		instances.lock.Lock()
+		defer instances.lock.Unlock()
+		instance, err := resolveInstance(f.message.file, target, arguments, nil)
+		if err != nil {
+			panic(fmt.Sprintf("failed to expand type of field %s of message %s: %s", f.JSONName(), f.message.FullName(), err))
+		}
+		return instance
+	}
+	return target
 }
 
 // Enum returns the type of the values of the field. If the kind of the
@@ -472,7 +564,12 @@ func (o Option[TView]) GetFromField(f FieldDescriptor) (TView, bool) {
 // resolve messages by name (e.g., because the name is stored in an
 // object) must be provided with a Registry.
 type Registry struct {
+	lock sync.Mutex
+	// Messages that can be used directly, keyed by full name. This
+	// includes instances of templates that have been expanded.
 	messages map[string]MessageDescriptor
+	// Templates, keyed by full name.
+	templates map[string]MessageDescriptor
 }
 
 // NewRegistry creates a Registry containing the messages declared in a
@@ -485,7 +582,8 @@ type Registry struct {
 // util.Must().
 func NewRegistry(files ...*FileDescriptor) (*Registry, error) {
 	r := &Registry{
-		messages: map[string]MessageDescriptor{},
+		messages:  map[string]MessageDescriptor{},
+		templates: map[string]MessageDescriptor{},
 	}
 	visited := map[*FileDescriptor]struct{}{}
 	var addFile func(file *FileDescriptor) error
@@ -494,15 +592,27 @@ func NewRegistry(files ...*FileDescriptor) (*Registry, error) {
 			return nil
 		}
 		visited[file] = struct{}{}
+		templateEnd := 0
 		for m := range file.Messages() {
-			if m.IsMapEntry() {
+			if m.IsMapEntry() || m.index < templateEnd {
+				// Entries of maps can't be referred to by
+				// name. Messages nested in templates can
+				// only be used through instances.
 				continue
 			}
 			fullName := m.FullName()
 			if _, ok := r.messages[fullName]; ok {
 				return fmt.Errorf("message %s is declared multiple times", fullName)
 			}
-			r.messages[fullName] = m
+			if _, ok := r.templates[fullName]; ok {
+				return fmt.Errorf("message %s is declared multiple times", fullName)
+			}
+			if m.TypeParameterCount() > 0 {
+				r.templates[fullName] = m
+				templateEnd = templateGroupEnd(file, m)
+			} else {
+				r.messages[fullName] = m
+			}
 		}
 		for _, dependency := range file.dependencies {
 			if err := addFile(dependency); err != nil {
@@ -520,19 +630,66 @@ func NewRegistry(files ...*FileDescriptor) (*Registry, error) {
 }
 
 // FindMessageByName returns the message having a given full name.
+// Instances of templates are identified by the canonical string form
+// of their type (e.g., "pkg.Node<a.Value,a.Summary>.Parent"), and are
+// expanded on demand.
 func (r *Registry) FindMessageByName(fullName string) (MessageDescriptor, bool) {
-	m, ok := r.messages[fullName]
+	r.lock.Lock()
+	defer r.lock.Unlock()
+	return r.findMessageByName(fullName)
+}
+
+func (r *Registry) findMessageByName(fullName string) (MessageDescriptor, bool) {
+	if m, ok := r.messages[fullName]; ok {
+		return m, true
+	}
+
+	// The name may refer to an instance of a template, or a message
+	// nested in it.
+	templateName, argumentNames, nested, ok := parseInstanceName(fullName)
+	if !ok {
+		return MessageDescriptor{}, false
+	}
+	template, ok := r.templates[templateName]
+	if !ok {
+		return MessageDescriptor{}, false
+	}
+	arguments := make([]MessageDescriptor, 0, len(argumentNames))
+	for _, argumentName := range argumentNames {
+		argument, ok := r.findMessageByName(argumentName)
+		if !ok {
+			return MessageDescriptor{}, false
+		}
+		arguments = append(arguments, argument)
+	}
+	instances.lock.Lock()
+	file, err := instantiate(template, arguments)
+	instances.lock.Unlock()
+	if err != nil {
+		return MessageDescriptor{}, false
+	}
+
+	// Register the messages of the instance, so that subsequent
+	// lookups don't need to parse the name.
+	for m := range file.Messages() {
+		if name := m.FullName(); name != "" {
+			r.messages[name] = m
+		}
+	}
+	m, ok := r.messages[file.Message(0).FullName()+nested]
 	return m, ok
 }
 
-// Messages returns all messages contained in the registry, sorted by
-// full name.
+// Messages returns all messages contained in the registry that can be
+// used directly, sorted by full name. Templates are not included, while
+// instances of templates that have been expanded are.
 func (r *Registry) Messages() iter.Seq[MessageDescriptor] {
-	return func(yield func(MessageDescriptor) bool) {
-		for _, name := range slices.Sorted(maps.Keys(r.messages)) {
-			if !yield(r.messages[name]) {
-				return
-			}
-		}
+	r.lock.Lock()
+	names := slices.Sorted(maps.Keys(r.messages))
+	messages := make([]MessageDescriptor, 0, len(names))
+	for _, name := range names {
+		messages = append(messages, r.messages[name])
 	}
+	r.lock.Unlock()
+	return slices.Values(messages)
 }

@@ -224,6 +224,16 @@ func TestType(t *testing.T) {
 		require.False(t, ok)
 	})
 
+	t.Run("DynamicInstance", func(t *testing.T) {
+		// Formats of instances of templates obtained through
+		// reflection should be identical to the ones obtained
+		// through generated views.
+		registry := util.Must(reflection.NewRegistry(testtemplates.TesttemplatesFileDescriptor))
+		typeName := model_format.TypeName(testtemplates.ScalarsTree_ParentView{}.Type())
+		dynamic := util.Must(model_format.NewDynamicFromName(registry, typeName))
+		require.Equal(t, model_format.NewProto[testtemplates.ScalarsTree_ParentView]().Format(), dynamic.Format())
+	})
+
 	t.Run("TypeName", func(t *testing.T) {
 		require.Equal(t, "google.protobuf.StringValue", model_format.TypeName(wellknown.StringValueView{}.Type()))
 		require.Equal(

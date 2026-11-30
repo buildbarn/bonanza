@@ -55,6 +55,15 @@ message MessageRecord {
   // meaning that it is stored as zero or more 4-byte indices, as
   // opposed to a record.
   bool is_link_set = 6;
+
+  // If the message is a template, the number of its type parameters.
+  // Type parameters are referred to by their index, in the order in
+  // which they are declared. Messages nested in a template share its
+  // type parameters. Templates and messages nested in them can't be
+  // used directly. Registries expand instances of templates on demand,
+  // yielding descriptors in which type parameters have been replaced
+  // by type arguments.
+  uint32 type_parameter_count = 7;
 }
 
 // Descriptor of a field of a message.
@@ -109,6 +118,34 @@ message FieldRecord {
 
   // Values of custom options set on the field.
   repeated OptionRecord options = 7;
+
+  // If the type of the field is a type parameter of the template in
+  // which the field is declared, the index of the type parameter.
+  // Fields type_file and type_index are not set.
+  uint32 type_parameter = 8 [features.field_presence = EXPLICIT];
+
+  // If the type of the field is a template or a message nested in one,
+  // the arguments of the template.
+  repeated TypeReference type_arguments = 9;
+}
+
+// A reference to the type of a type argument of a template.
+message TypeReference {
+  // The file declaring the message, using the same encoding as
+  // FieldRecord.type_file.
+  uint32 file = 1;
+
+  // The index of the message in the list of messages of the file.
+  uint32 index = 2;
+
+  // If the type argument is a type parameter of the template in which
+  // the reference occurs, the index of the type parameter. Fields file
+  // and index are not set.
+  uint32 parameter = 3 [features.field_presence = EXPLICIT];
+
+  // If the message is a template or nested in one, the arguments of
+  // the template.
+  repeated TypeReference arguments = 4;
 }
 
 // Descriptor of an enum.
@@ -134,6 +171,28 @@ message OptionRecord {
   // The value of the option, being a message stored in the record
   // layout.
   bytes value = 2;
+
+  // For options set on templates and messages nested in them, the
+  // locations of the type expressions contained in the value that
+  // refer to type parameters. When instances are expanded, these are
+  // replaced by concrete types.
+  repeated OptionLocation type_expressions = 3;
+}
+
+// The location of a message contained in the value of an option.
+message OptionLocation {
+  // A step taken to locate the message, starting at the value of the
+  // option.
+  message Step {
+    // The number of the field of the current message.
+    uint32 number = 1;
+
+    // If the field is repeated and stored in the list layout, the
+    // index of the element.
+    uint32 index = 2;
+  }
+
+  repeated Step steps = 1;
 }
 
 // A type expression, as it may occur in option values of templates and
@@ -166,6 +225,6 @@ message TypeExpression {
   repeated Message messages = 2;
 
   // If set, the type expression refers to the type parameter of the
-  // template having this name, and no other fields are set.
-  string parameter = 3;
+  // template having this index, and no other fields are set.
+  uint32 parameter = 3 [features.field_presence = EXPLICIT];
 }
