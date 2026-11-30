@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/label"
 	model_command "bonanza.build/pkg/model/command"
 	model_core "bonanza.build/pkg/model/core"
@@ -1135,24 +1136,26 @@ type encodedProviderInstance struct {
 	value      protorecord.Built[model_starlark_pb.StructView]
 }
 
-// configuredTargetOutputNode is a node of the B-tree of outputs of a
-// configured target that is under construction. As the path of the
-// first output cannot be obtained from the builder, it is stored
-// separately for the purpose of computing parent nodes.
-type configuredTargetOutputNode struct {
-	*model_analysis_pb.ConfiguredTarget_Value_OutputBuilder
-
-	firstPackageRelativePath string
-	isParent                 bool
+// configuredTargetOutputListSummarizer is the summarizer of B-trees
+// of type ConfiguredTargetOutputList, whose parent nodes hold the
+// package relative path of their first output.
+var configuredTargetOutputListSummarizer = btree.FirstKeySummarizer[model_analysis_pb.ConfiguredTarget_Value_OutputView, model_analysis_pb.ConfiguredTargetOutputListSummaryView, string]{
+	LeafKey:   model_analysis_pb.ConfiguredTarget_Value_OutputView.GetPackageRelativePath,
+	ParentKey: model_analysis_pb.ConfiguredTargetOutputListSummaryView.GetFirstPackageRelativePath,
+	BuildKey: func(firstPackageRelativePath string) protorecord.Built[model_analysis_pb.ConfiguredTargetOutputListSummaryView] {
+		return (&model_analysis_pb.ConfiguredTargetOutputListSummaryBuilder{}).SetFirstPackageRelativePath(firstPackageRelativePath).Build()
+	},
 }
 
-// configuredTargetActionNode is a node of the B-tree of actions of a
-// configured target that is under construction.
-type configuredTargetActionNode struct {
-	*model_analysis_pb.ConfiguredTarget_Value_ActionBuilder
-
-	firstID  []byte
-	isParent bool
+// configuredTargetActionListSummarizer is the summarizer of B-trees
+// of type ConfiguredTargetActionList, whose parent nodes hold the
+// identifier of their first action.
+var configuredTargetActionListSummarizer = btree.FirstKeySummarizer[model_analysis_pb.ConfiguredTarget_Value_ActionView, model_analysis_pb.ConfiguredTargetActionListSummaryView, []byte]{
+	LeafKey:   model_analysis_pb.ConfiguredTarget_Value_ActionView.GetId,
+	ParentKey: model_analysis_pb.ConfiguredTargetActionListSummaryView.GetFirstId,
+	BuildKey: func(firstID []byte) protorecord.Built[model_analysis_pb.ConfiguredTargetActionListSummaryView] {
+		return (&model_analysis_pb.ConfiguredTargetActionListSummaryBuilder{}).SetFirstId(firstID).Build()
+	},
 }
 
 // encodeTargetOutputsAndActions converts the outputs and actions that
@@ -1167,33 +1170,10 @@ func (c *baseComputer[TReference, TMetadata]) encodeTargetOutputsAndActions(
 	value model_core.PatchedMessage[*model_analysis_pb.ConfiguredTarget_ValueBuilder, TMetadata],
 ) error {
 	// Construct list of outputs of the target.
-	outputsTreeBuilder := btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](
-			c.chunkingParameters,
-			/* isParent = */ func(output configuredTargetOutputNode) bool {
-				return output.isParent
-			},
-		),
-		btree.NewObjectCreatingNodeMerger(
-			analysisEncoders.Encoder,
-			c.referenceFormat,
-			/* parentNodeComputer = */ btree.Capturing(ctx, e, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]configuredTargetOutputNode, object.LocalReference]) model_core.PatchedMessage[configuredTargetOutputNode, TMetadata] {
-				firstPackageRelativePath := childNodes.Message[0].firstPackageRelativePath
-				patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-				return model_core.NewPatchedMessage(
-					configuredTargetOutputNode{
-						ConfiguredTarget_Value_OutputBuilder: (&model_analysis_pb.ConfiguredTarget_Value_OutputBuilder{}).SetParent(
-							(&model_analysis_pb.ConfiguredTarget_Value_Output_ParentBuilder{}).
-								SetReference(patcher.AddDecodableReference(createdObject).Build()).
-								SetFirstPackageRelativePath(firstPackageRelativePath).Build(),
-						),
-						firstPackageRelativePath: firstPackageRelativePath,
-						isParent:                 true,
-					},
-					patcher,
-				)
-			}),
-		),
+	btreeContext := c.btreeContext(ctx, e, analysisEncoders)
+	outputsTreeBuilder := btree.NewSchemaBuilder(
+		btreeContext,
+		btree.Summarizer[model_analysis_pb.ConfiguredTarget_Value_OutputView, model_analysis_pb.ConfiguredTargetOutputListSummaryView, string](configuredTargetOutputListSummarizer),
 	)
 	defer outputsTreeBuilder.Discard()
 
@@ -1204,18 +1184,15 @@ func (c *baseComputer[TReference, TMetadata]) encodeTargetOutputsAndActions(
 			return fmt.Errorf("file %#v is not an output of any action", packageRelativePath)
 		}
 		definition := output.definition.Move()
-		if err := outputsTreeBuilder.PushChild(
+		if err := outputsTreeBuilder.PushLeaf(
 			model_core.NewPatchedMessage(
-				configuredTargetOutputNode{
-					ConfiguredTarget_Value_OutputBuilder: (&model_analysis_pb.ConfiguredTarget_Value_OutputBuilder{}).SetLeaf(
-						(&model_analysis_pb.ConfiguredTarget_Value_Output_LeafBuilder{}).
-							SetPackageRelativePath(packageRelativePath).
-							SetDefinition(definition.Message.Build()).Build(),
-					),
-					firstPackageRelativePath: packageRelativePath,
-				},
+				(&model_analysis_pb.ConfiguredTarget_Value_OutputBuilder{}).
+					SetPackageRelativePath(packageRelativePath).
+					SetDefinition(definition.Message.Build()).
+					Build(),
 				definition.Patcher,
 			),
+			packageRelativePath,
 		); err != nil {
 			return err
 		}
@@ -1224,55 +1201,25 @@ func (c *baseComputer[TReference, TMetadata]) encodeTargetOutputsAndActions(
 	if err != nil {
 		return err
 	}
-	for _, output := range outputsList.Message {
-		value.Message.AddOutputs(output.ConfiguredTarget_Value_OutputBuilder.Build())
-	}
+	value.Message.SetOutputs(btree.BuildAll(outputsList.Message))
 	value.Patcher.Merge(outputsList.Patcher)
 
 	// Construct list of actions of the target.
-	actionsTreeBuilder := btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](
-			c.chunkingParameters,
-			/* isParent = */ func(action configuredTargetActionNode) bool {
-				return action.isParent
-			},
-		),
-		btree.NewObjectCreatingNodeMerger(
-			analysisEncoders.Encoder,
-			c.referenceFormat,
-			/* parentNodeComputer = */ btree.Capturing(ctx, e, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]configuredTargetActionNode, object.LocalReference]) model_core.PatchedMessage[configuredTargetActionNode, TMetadata] {
-				firstID := childNodes.Message[0].firstID
-				patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-				return model_core.NewPatchedMessage(
-					configuredTargetActionNode{
-						ConfiguredTarget_Value_ActionBuilder: (&model_analysis_pb.ConfiguredTarget_Value_ActionBuilder{}).SetParent(
-							(&model_analysis_pb.ConfiguredTarget_Value_Action_ParentBuilder{}).
-								SetReference(patcher.AddDecodableReference(createdObject).Build()).
-								SetFirstId(firstID).Build(),
-						),
-						firstID:  firstID,
-						isParent: true,
-					},
-					patcher,
-				)
-			}),
-		),
+	actionsTreeBuilder := btree.NewSchemaBuilder(
+		btreeContext,
+		btree.Summarizer[model_analysis_pb.ConfiguredTarget_Value_ActionView, model_analysis_pb.ConfiguredTargetActionListSummaryView, []byte](configuredTargetActionListSummarizer),
 	)
 	defer actionsTreeBuilder.Discard()
 
-	slices.SortFunc(tc.actions, func(a, b model_core.PatchedMessage[*model_analysis_pb.ConfiguredTarget_Value_Action_LeafBuilder, TMetadata]) int {
+	slices.SortFunc(tc.actions, func(a, b model_core.PatchedMessage[*model_analysis_pb.ConfiguredTarget_Value_ActionBuilder, TMetadata]) int {
 		return bytes.Compare(a.Message.GetId(), b.Message.GetId())
 	})
 	for i := range tc.actions {
 		action := tc.actions[i].Move()
-		if err := actionsTreeBuilder.PushChild(
-			model_core.NewPatchedMessage(
-				configuredTargetActionNode{
-					ConfiguredTarget_Value_ActionBuilder: (&model_analysis_pb.ConfiguredTarget_Value_ActionBuilder{}).SetLeaf(action.Message.Build()),
-					firstID:                              action.Message.GetId(),
-				},
-				action.Patcher,
-			),
+		actionID := action.Message.GetId()
+		if err := actionsTreeBuilder.PushLeaf(
+			model_core.NewPatchedMessage(action.Message.Build(), action.Patcher),
+			actionID,
 		); err != nil {
 			return err
 		}
@@ -1281,9 +1228,7 @@ func (c *baseComputer[TReference, TMetadata]) encodeTargetOutputsAndActions(
 	if err != nil {
 		return err
 	}
-	for _, action := range actionsList.Message {
-		value.Message.AddActions(action.ConfiguredTarget_Value_ActionBuilder.Build())
-	}
+	value.Message.SetActions(btree.BuildAll(actionsList.Message))
 	value.Patcher.Merge(actionsList.Patcher)
 	return nil
 }
@@ -1686,7 +1631,7 @@ type targetContext[TReference object.BasicReference, TMetadata model_core.Refere
 	actionEncoder               model_encoding.DeterministicBinaryEncoder
 	directoryCreationParameters *model_filesystem.DirectoryCreationParameters
 	fileCreationParameters      *model_filesystem.FileCreationParameters
-	actions                     model_core.PatchedMessageList[*model_analysis_pb.ConfiguredTarget_Value_Action_LeafBuilder, TMetadata]
+	actions                     model_core.PatchedMessageList[*model_analysis_pb.ConfiguredTarget_Value_ActionBuilder, TMetadata]
 }
 
 // ruleContext is the ctx object that is provided to the
@@ -1984,7 +1929,7 @@ func (targetContextActions[TReference, TMetadata]) AttrNames(*eval.Thread) ([]st
 func (rca *targetContextActions[TReference, TMetadata]) doArgs(thread *eval.Thread, b *eval.Builtin, arguments eval.Args) (eval.Value, error) {
 	return &args[TReference, TMetadata]{
 		encoder:         rca.targetContext.analysisEncoders.Encoder,
-		paramFileFormat: model_analysis_pb.Args_Leaf_UseParamFile_SHELL,
+		paramFileFormat: model_analysis_pb.Args_UseParamFile_SHELL,
 	}, nil
 }
 
@@ -2087,11 +2032,23 @@ func (rca *targetContextActions[TReference, TMetadata]) doExpandTemplate(thread 
 	)
 }
 
+type (
+	// argsListNode is a node of a B-tree of type ArgsList that is
+	// under construction.
+	argsListNode = btree.SchemaNode[model_analysis_pb.ArgsView, wellknown.EmptyView, struct{}]
+	// argsAddListNode is a node of a B-tree of type ArgsAddList
+	// that is under construction.
+	argsAddListNode = btree.SchemaNode[model_analysis_pb.Args_AddView, wellknown.EmptyView, struct{}]
+	// filesToRunProviderListNode is a node of a B-tree of type
+	// FilesToRunProviderList that is under construction.
+	filesToRunProviderListNode = btree.SchemaNode[model_analysis_pb.FilesToRunProviderView, wellknown.EmptyView, struct{}]
+)
+
 // promoteStringArgumentsToArgs promotes a non-empty list of strings to
 // an Args object that when evaluated expands to the same values.
 func promoteStringArgumentsToArgs[TMetadata model_core.ReferenceMetadata](
 	stringArgumentsListBuilder btree.Builder[model_starlark.ListElement, TMetadata],
-	argsList btree.Builder[*model_analysis_pb.ArgsBuilder, TMetadata],
+	argsList btree.SchemaBuilder[model_analysis_pb.ArgsView, wellknown.EmptyView, struct{}, TMetadata],
 ) error {
 	elements, err := stringArgumentsListBuilder.FinalizeList()
 	if err != nil {
@@ -2099,13 +2056,13 @@ func promoteStringArgumentsToArgs[TMetadata model_core.ReferenceMetadata](
 	}
 	list := &model_starlark_pb.ListBuilder{}
 	model_starlark.AddListElements(elements.Message, list.AddElements)
-	add := (&model_analysis_pb.Args_Leaf_Add_LeafBuilder{}).
+	add := (&model_analysis_pb.Args_AddBuilder{}).
 		SetValues((&model_starlark_pb.ValueBuilder{}).SetList(list.Build()).Build()).
 		SetFormatEach("%s").
-		SetSeparate((&model_analysis_pb.Args_Leaf_Add_Leaf_SeparateBuilder{}).Build())
+		SetSeparate((&model_analysis_pb.Args_Add_SeparateBuilder{}).Build())
 	return argsList.PushChild(model_core.NewPatchedMessage(
-		(&model_analysis_pb.ArgsBuilder{}).SetLeaf((&model_analysis_pb.Args_LeafBuilder{}).
-			AddAdds((&model_analysis_pb.Args_Leaf_AddBuilder{}).SetLeaf(add.Build()).Build()).Build()),
+		btree.NewLeaf[model_analysis_pb.ArgsView, wellknown.EmptyView]((&model_analysis_pb.ArgsBuilder{}).
+			AddAdds((&model_analysis_pb.ArgsAddListBuilder{}).SetLeaf(add.Build()).Build()).Build(), struct{}{}),
 		elements.Patcher,
 	))
 }
@@ -2113,7 +2070,7 @@ func promoteStringArgumentsToArgs[TMetadata model_core.ReferenceMetadata](
 // newFilesToRunProviderFromStruct converts a Starlark
 // FilesToRunProvider object to a Protobuf message, so that it may be
 // embedded in a target action definition.
-func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(thread *eval.Thread, s *model_starlark.Struct[TReference, TMetadata]) (model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata], *model_starlark.File[TReference, TMetadata], error) {
+func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(thread *eval.Thread, s *model_starlark.Struct[TReference, TMetadata]) (model_core.PatchedMessage[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata], *model_starlark.File[TReference, TMetadata], error) {
 	// Unpack individual struct fields.
 	type filesToRunProviderFields struct {
 		executable           *model_starlark.File[TReference, TMetadata]
@@ -2132,7 +2089,7 @@ func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(
 			}
 		},
 	).UnpackInto(thread, s, &fields); err != nil {
-		return model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata]{}, nil, err
+		return model_core.PatchedMessage[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata]{}, nil, err
 	}
 
 	// Encode individual fields.
@@ -2140,24 +2097,24 @@ func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(
 	executable := model_core.Patch(rc.environment, fields.executable.GetDefinition())
 	runfilesFiles, err := fields.runfilesFiles.EncodeList(thread, nil, valueEncodingOptions)
 	if err != nil {
-		return model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata]{}, nil, fmt.Errorf("runfiles files: %w", err)
+		return model_core.PatchedMessage[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata]{}, nil, fmt.Errorf("runfiles files: %w", err)
 	}
 	runfilesSymlinks, err := fields.runfilesSymlinks.EncodeList(thread, nil, valueEncodingOptions)
 	if err != nil {
-		return model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata]{}, nil, fmt.Errorf("runfiles symlinks: %w", err)
+		return model_core.PatchedMessage[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata]{}, nil, fmt.Errorf("runfiles symlinks: %w", err)
 	}
 	runfilesRootSymlinks, err := fields.runfilesRootSymlinks.EncodeList(thread, nil, valueEncodingOptions)
 	if err != nil {
-		return model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata]{}, nil, fmt.Errorf("runfiles root symlinks: %w", err)
+		return model_core.PatchedMessage[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata]{}, nil, fmt.Errorf("runfiles root symlinks: %w", err)
 	}
 
 	patchedFilesToRunProvider, err := inlinedtree.Build(
-		inlinedtree.CandidateList[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata]{
+		inlinedtree.CandidateList[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata]{
 			// Fields that should always be inlined into the
 			// FilesToRunProvider.
 			inlinedtree.AlwaysInline(
 				executable.Patcher,
-				func(filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata]) {
+				func(filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata]) {
 					filesToRunProvider.Message.SetExecutable(executable.Message)
 				},
 			),
@@ -2166,7 +2123,7 @@ func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(
 				ExternalMessage: runfilesFiles.ToMarshaler(model_format.MessageListMarshaler[model_starlark.ListElement]{}),
 				Encoder:         rc.analysisEncoders.Encoder,
 				ParentAppender: func(
-					filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata],
+					filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata],
 					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
 				) error {
 					runfilesFiles, err := btree.MaybeMergeNodes(
@@ -2190,7 +2147,7 @@ func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(
 				ExternalMessage: runfilesSymlinks.ToMarshaler(model_format.MessageListMarshaler[model_starlark.ListElement]{}),
 				Encoder:         rc.analysisEncoders.Encoder,
 				ParentAppender: func(
-					filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata],
+					filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata],
 					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
 				) error {
 					runfilesSymlinks, err := btree.MaybeMergeNodes(
@@ -2214,7 +2171,7 @@ func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(
 				ExternalMessage: runfilesRootSymlinks.ToMarshaler(model_format.MessageListMarshaler[model_starlark.ListElement]{}),
 				Encoder:         rc.analysisEncoders.Encoder,
 				ParentAppender: func(
-					filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata],
+					filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata],
 					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
 				) error {
 					runfilesRootSymlinks, err := btree.MaybeMergeNodes(
@@ -2304,23 +2261,22 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 
 	valueEncodingOptions := rc.valueEncodingOptionsFactory.newValueEncodingOptions(rc.context, nil)
 	var inputsDirect []eval.Value
-	toolsParentNodeComputer := btree.Capturing(rc.context, valueEncodingOptions.ObjectCapturer, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_analysis_pb.FilesToRunProviderBuilder, object.LocalReference]) model_core.PatchedMessage[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata] {
-		return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.FilesToRunProviderBuilder {
-			return (&model_analysis_pb.FilesToRunProviderBuilder{}).SetParent((&model_analysis_pb.FilesToRunProvider_ParentBuilder{}).SetReference(patcher.AddDecodableReference(createdObject).Build()).Build())
-		})
-	})
-	toolsBuilder := btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](
-			valueEncodingOptions.ObjectChunkingParameters,
-			/* isParent = */ func(filesToRunProvider *model_analysis_pb.FilesToRunProviderBuilder) bool {
-				return filesToRunProvider.HasParent()
-			},
-		),
-		btree.NewObjectCreatingNodeMerger(
-			rc.analysisEncoders.Encoder,
-			valueEncodingOptions.ObjectReferenceFormat,
-			toolsParentNodeComputer,
-		),
+	btreeContext := btree.Context[TMetadata]{
+		Context:            rc.context,
+		Capturer:           valueEncodingOptions.ObjectCapturer,
+		Encoder:            rc.analysisEncoders.Encoder,
+		ReferenceFormat:    valueEncodingOptions.ObjectReferenceFormat,
+		ChunkingParameters: valueEncodingOptions.ObjectChunkingParameters,
+	}
+	toolsSummarizer := btree.NoSummarizer[model_analysis_pb.FilesToRunProviderView]{}
+	toolsParentNodeComputer := btree.Capturing(
+		rc.context,
+		valueEncodingOptions.ObjectCapturer,
+		btree.NewSummarizingParentNodeComputer[model_analysis_pb.FilesToRunProviderView, wellknown.EmptyView, struct{}, TMetadata](toolsSummarizer),
+	)
+	toolsBuilder := btree.NewSchemaBuilder(
+		btreeContext,
+		btree.Summarizer[model_analysis_pb.FilesToRunProviderView, wellknown.EmptyView, struct{}](toolsSummarizer),
 	)
 	defer toolsBuilder.Discard()
 
@@ -2337,14 +2293,14 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 		if executableFile != nil {
 			inputsDirect = append(inputsDirect, executableFile)
 		} else {
-			var patchedFilesToRun model_core.PatchedMessage[*model_analysis_pb.FilesToRunProvider_LeafBuilder, TMetadata]
+			var patchedFilesToRun model_core.PatchedMessage[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata]
 			patchedFilesToRun, executableFile, err = rc.newFilesToRunProviderFromStruct(thread, executableFilesToRunProvider)
 			if err != nil {
 				return nil, fmt.Errorf("executable: %w", err)
 			}
 			if err := toolsBuilder.PushChild(
 				model_core.NewPatchedMessage(
-					(&model_analysis_pb.FilesToRunProviderBuilder{}).SetLeaf(patchedFilesToRun.Message.Build()),
+					btree.NewLeaf[model_analysis_pb.FilesToRunProviderView, wellknown.EmptyView](patchedFilesToRun.Message.Build(), struct{}{}),
 					patchedFilesToRun.Patcher,
 				),
 			); err != nil {
@@ -2388,23 +2344,15 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 		return nil, err
 	}
 
-	argsParentNodeComputer := btree.Capturing(rc.context, valueEncodingOptions.ObjectCapturer, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_analysis_pb.ArgsBuilder, object.LocalReference]) model_core.PatchedMessage[*model_analysis_pb.ArgsBuilder, TMetadata] {
-		return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ArgsBuilder {
-			return (&model_analysis_pb.ArgsBuilder{}).SetParent((&model_analysis_pb.Args_ParentBuilder{}).SetReference(patcher.AddDecodableReference(createdObject).Build()).Build())
-		})
-	})
-	argsListBuilder := btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](
-			valueEncodingOptions.ObjectChunkingParameters,
-			/* isParent = */ func(args *model_analysis_pb.ArgsBuilder) bool {
-				return args.HasParent()
-			},
-		),
-		btree.NewObjectCreatingNodeMerger(
-			rc.analysisEncoders.Encoder,
-			valueEncodingOptions.ObjectReferenceFormat,
-			argsParentNodeComputer,
-		),
+	argsSummarizer := btree.NoSummarizer[model_analysis_pb.ArgsView]{}
+	argsParentNodeComputer := btree.Capturing(
+		rc.context,
+		valueEncodingOptions.ObjectCapturer,
+		btree.NewSummarizingParentNodeComputer[model_analysis_pb.ArgsView, wellknown.EmptyView, struct{}, TMetadata](argsSummarizer),
+	)
+	argsListBuilder := btree.NewSchemaBuilder(
+		btreeContext,
+		btree.Summarizer[model_analysis_pb.ArgsView, wellknown.EmptyView, struct{}](argsSummarizer),
 	)
 	defer argsListBuilder.Discard()
 
@@ -2424,7 +2372,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 			}
 			if err := argsListBuilder.PushChild(
 				model_core.NewPatchedMessage(
-					(&model_analysis_pb.ArgsBuilder{}).SetLeaf(encodedArgs.Message.Build()),
+					btree.NewLeaf[model_analysis_pb.ArgsView, wellknown.EmptyView](encodedArgs.Message.Build(), struct{}{}),
 					encodedArgs.Patcher,
 				),
 			); err != nil {
@@ -2571,7 +2519,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 				}
 				if err := toolsBuilder.PushChild(
 					model_core.NewPatchedMessage(
-						(&model_analysis_pb.FilesToRunProviderBuilder{}).SetLeaf(patchedFilesToRun.Message.Build()),
+						btree.NewLeaf[model_analysis_pb.FilesToRunProviderView, wellknown.EmptyView](patchedFilesToRun.Message.Build(), struct{}{}),
 						patchedFilesToRun.Patcher,
 					),
 				); err != nil {
@@ -2611,7 +2559,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 			),
 			// Fields that can be stored externally if needed.
 			{
-				ExternalMessage: argsList.ToMarshaler(model_format.MessageListMarshaler[*model_analysis_pb.ArgsBuilder]{}),
+				ExternalMessage: argsList.ToMarshaler(model_format.MessageListMarshaler[argsListNode]{}),
 				Encoder:         rc.analysisEncoders.Encoder,
 				ParentAppender: func(
 					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata],
@@ -2626,9 +2574,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 					if err != nil {
 						return err
 					}
-					for _, argument := range arguments {
-						actionDefinition.Message.AddArguments(argument.Build())
-					}
+					actionDefinition.Message.SetArguments(btree.BuildAll(arguments))
 					return nil
 				},
 			},
@@ -2648,9 +2594,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 					if err != nil {
 						return err
 					}
-					for _, variable := range env {
-						actionDefinition.Message.AddEnv(variable.Build())
-					}
+					actionDefinition.Message.SetEnv(protorecord.BuildAll(env))
 					return nil
 				},
 			},
@@ -2679,7 +2623,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 				},
 			},
 			{
-				ExternalMessage: toolsList.ToMarshaler(model_format.MessageListMarshaler[*model_analysis_pb.FilesToRunProviderBuilder]{}),
+				ExternalMessage: toolsList.ToMarshaler(model_format.MessageListMarshaler[filesToRunProviderListNode]{}),
 				Encoder:         rc.analysisEncoders.Encoder,
 				ParentAppender: func(
 					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata],
@@ -2694,9 +2638,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 					if err != nil {
 						return err
 					}
-					for _, tool := range tools {
-						actionDefinition.Message.AddTools(tool.Build())
-					}
+					actionDefinition.Message.SetTools(btree.BuildAll(tools))
 					return nil
 				},
 			},
@@ -2740,7 +2682,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 		return nil, err
 	}
 	rc.actions = append(rc.actions, model_core.NewPatchedMessage(
-		(&model_analysis_pb.ConfiguredTarget_Value_Action_LeafBuilder{}).
+		(&model_analysis_pb.ConfiguredTarget_Value_ActionBuilder{}).
 			SetId(actionID).
 			SetDefinition(actionDefinition.Message.Build()),
 		actionDefinition.Patcher,
@@ -3119,7 +3061,7 @@ type argsAdd[TReference any, TMetadata model_core.ReferenceMetadata] struct {
 	formatEach        string
 	omitIfEmpty       bool
 	uniquify          bool
-	setStyle          func(leaf *model_analysis_pb.Args_Leaf_Add_LeafBuilder)
+	setStyle          func(leaf *model_analysis_pb.Args_AddBuilder)
 }
 
 // argsUseParamFile records all arguments provided to
@@ -3134,7 +3076,7 @@ type argsUseParamFile struct {
 type args[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
 	encoder         model_encoding.DeterministicBinaryEncoder
 	adds            []argsAdd[TReference, TMetadata]
-	paramFileFormat model_analysis_pb.Args_Leaf_UseParamFile_Format
+	paramFileFormat model_analysis_pb.Args_UseParamFile_Format
 	useParamFile    *argsUseParamFile
 }
 
@@ -3183,38 +3125,34 @@ func (args[TReference, TMetadata]) AttrNames(*eval.Thread) ([]string, error) {
 	return argsAttrNames, nil
 }
 
-func (a *args[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *model_starlark.ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_analysis_pb.Args_LeafBuilder, TMetadata], error) {
-	args := &model_analysis_pb.Args_LeafBuilder{}
+func (a *args[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *model_starlark.ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_analysis_pb.ArgsBuilder, TMetadata], error) {
+	args := &model_analysis_pb.ArgsBuilder{}
 	if u := a.useParamFile; u != nil {
-		args.SetUseParamFile((&model_analysis_pb.Args_Leaf_UseParamFileBuilder{}).
+		args.SetUseParamFile((&model_analysis_pb.Args_UseParamFileBuilder{}).
 			SetFormat(a.paramFileFormat).
 			SetParamFileArg(u.paramFileArg).
 			SetUseAlways(u.useAlways).Build())
 	}
 
-	addsListBuilder := btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](options.ObjectChunkingParameters, (*model_analysis_pb.Args_Leaf_AddBuilder).HasParent),
-		btree.NewObjectCreatingNodeMerger(
-			a.encoder,
-			options.ObjectReferenceFormat,
-			btree.Capturing(options.Context, options.ObjectCapturer, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], _ model_core.Message[[]*model_analysis_pb.Args_Leaf_AddBuilder, object.LocalReference]) model_core.PatchedMessage[*model_analysis_pb.Args_Leaf_AddBuilder, TMetadata] {
-				return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.Args_Leaf_AddBuilder {
-					return (&model_analysis_pb.Args_Leaf_AddBuilder{}).
-						SetParent((&model_analysis_pb.Args_Leaf_Add_ParentBuilder{}).
-							SetReference(patcher.AddDecodableReference(createdObject).Build()).Build())
-				})
-			}),
-		),
+	addsListBuilder := btree.NewSchemaBuilder(
+		btree.Context[TMetadata]{
+			Context:            options.Context,
+			Capturer:           options.ObjectCapturer,
+			Encoder:            a.encoder,
+			ReferenceFormat:    options.ObjectReferenceFormat,
+			ChunkingParameters: options.ObjectChunkingParameters,
+		},
+		btree.Summarizer[model_analysis_pb.Args_AddView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_analysis_pb.Args_AddView]{}),
 	)
 	defer addsListBuilder.Discard()
 
 	for _, add := range a.adds {
-		node, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.Args_Leaf_AddBuilder, error) {
+		node, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (argsAddListNode, error) {
 			encodedValues, err := model_starlark.EncodeValue(thread, add.values, nil, nil, options)
 			if err != nil {
-				return nil, err
+				return argsAddListNode{}, err
 			}
-			leaf := (&model_analysis_pb.Args_Leaf_Add_LeafBuilder{}).
+			leaf := (&model_analysis_pb.Args_AddBuilder{}).
 				SetExpandDirectories(add.expandDirectories).
 				SetFormatEach(add.formatEach).
 				SetOmitIfEmpty(add.omitIfEmpty).
@@ -3226,28 +3164,26 @@ func (a *args[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Va
 			if add.mapEach != nil {
 				mapEach, err := model_starlark.EncodeFunction(thread, add.mapEach, path, options)
 				if err != nil {
-					return nil, err
+					return argsAddListNode{}, err
 				}
 				leaf.SetMapEach(mapEach.Merge(patcher))
 			}
 
 			add.setStyle(leaf)
-			return (&model_analysis_pb.Args_Leaf_AddBuilder{}).SetLeaf(leaf.Build()), nil
+			return btree.NewLeaf[model_analysis_pb.Args_AddView, wellknown.EmptyView](leaf.Build(), struct{}{}), nil
 		})
 		if err != nil {
-			return model_core.PatchedMessage[*model_analysis_pb.Args_LeafBuilder, TMetadata]{}, err
+			return model_core.PatchedMessage[*model_analysis_pb.ArgsBuilder, TMetadata]{}, err
 		}
 		if err := addsListBuilder.PushChild(node); err != nil {
-			return model_core.PatchedMessage[*model_analysis_pb.Args_LeafBuilder, TMetadata]{}, err
+			return model_core.PatchedMessage[*model_analysis_pb.ArgsBuilder, TMetadata]{}, err
 		}
 	}
 	adds, err := addsListBuilder.FinalizeList()
 	if err != nil {
-		return model_core.PatchedMessage[*model_analysis_pb.Args_LeafBuilder, TMetadata]{}, err
+		return model_core.PatchedMessage[*model_analysis_pb.ArgsBuilder, TMetadata]{}, err
 	}
-	for _, add := range adds.Message {
-		args.AddAdds(add.Build())
-	}
+	args.SetAdds(btree.BuildAll(adds.Message))
 	return model_core.NewPatchedMessage(args, adds.Patcher), nil
 }
 
@@ -3293,8 +3229,8 @@ func (a *args[TReference, TMetadata]) doAdd(thread *eval.Thread, b *eval.Builtin
 		startWith:  startWith,
 		values:     eval.NewList([]eval.Value{value}),
 		formatEach: format,
-		setStyle: func(leaf *model_analysis_pb.Args_Leaf_Add_LeafBuilder) {
-			leaf.SetSeparate((&model_analysis_pb.Args_Leaf_Add_Leaf_SeparateBuilder{}).Build())
+		setStyle: func(leaf *model_analysis_pb.Args_AddBuilder) {
+			leaf.SetSeparate((&model_analysis_pb.Args_Add_SeparateBuilder{}).Build())
 		},
 	})
 	return a, nil
@@ -3363,8 +3299,8 @@ func (a *args[TReference, TMetadata]) doAddAll(thread *eval.Thread, b *eval.Buil
 		formatEach:        formatEach,
 		omitIfEmpty:       omitIfEmpty,
 		uniquify:          uniquify,
-		setStyle: func(leaf *model_analysis_pb.Args_Leaf_Add_LeafBuilder) {
-			separate := &model_analysis_pb.Args_Leaf_Add_Leaf_SeparateBuilder{}
+		setStyle: func(leaf *model_analysis_pb.Args_AddBuilder) {
+			separate := &model_analysis_pb.Args_Add_SeparateBuilder{}
 			if beforeEachStr != nil {
 				separate.SetBeforeEach(*beforeEachStr)
 			}
@@ -3414,8 +3350,8 @@ func (a *args[TReference, TMetadata]) doAddJoined(thread *eval.Thread, b *eval.B
 		formatEach:        formatEach,
 		omitIfEmpty:       omitIfEmpty,
 		uniquify:          uniquify,
-		setStyle: func(leaf *model_analysis_pb.Args_Leaf_Add_LeafBuilder) {
-			leaf.SetJoined((&model_analysis_pb.Args_Leaf_Add_Leaf_JoinedBuilder{}).SetJoinWith(joinWith).SetFormatJoined(formatJoined).Build())
+		setStyle: func(leaf *model_analysis_pb.Args_AddBuilder) {
+			leaf.SetJoined((&model_analysis_pb.Args_Add_JoinedBuilder{}).SetJoinWith(joinWith).SetFormatJoined(formatJoined).Build())
 		},
 	}
 	a.adds = append(a.adds, add)
@@ -3432,11 +3368,11 @@ func (a *args[TReference, TMetadata]) doSetParamFileFormat(thread *eval.Thread, 
 	}
 	switch format {
 	case "multiline":
-		a.paramFileFormat = model_analysis_pb.Args_Leaf_UseParamFile_MULTILINE
+		a.paramFileFormat = model_analysis_pb.Args_UseParamFile_MULTILINE
 	case "shell":
-		a.paramFileFormat = model_analysis_pb.Args_Leaf_UseParamFile_SHELL
+		a.paramFileFormat = model_analysis_pb.Args_UseParamFile_SHELL
 	case "flag_per_line":
-		a.paramFileFormat = model_analysis_pb.Args_Leaf_UseParamFile_FLAG_PER_LINE
+		a.paramFileFormat = model_analysis_pb.Args_UseParamFile_FLAG_PER_LINE
 	default:
 		return nil, fmt.Errorf("unknown param file format %#v", format)
 	}

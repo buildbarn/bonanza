@@ -21,6 +21,7 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
@@ -316,12 +317,12 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 		ctx,
 		analysisReaders.Args,
 		model_core.Nested(action, actionDefinition.GetArguments()),
-		/* traverser = */ func(element model_core.Message[model_analysis_pb.ArgsView, TReference]) (model_core_pb.DecodableReferenceView, error) {
+		/* traverser = */ func(element model_core.Message[model_analysis_pb.ArgsListView, TReference]) (model_core_pb.DecodableReferenceView, error) {
 			return element.Message.GetParent().GetReference(), nil
 		},
 		&errIterArgs,
 	) {
-		if argsView.Message.WhichLevel() != model_analysis_pb.Args_Leaf_case {
+		if argsView.Message.WhichLevel() != model_core_btree_pb.Node_Leaf_case {
 			return PatchedTargetActionCommandValue[TMetadata]{}, errors.New("args entry is not a leaf")
 		}
 		var errIterAdd error
@@ -329,12 +330,12 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 			ctx,
 			analysisReaders.ArgsAdd,
 			model_core.Nested(argsView, argsView.Message.GetLeaf().GetAdds()),
-			/* traverser = */ func(element model_core.Message[model_analysis_pb.Args_Leaf_AddView, TReference]) (model_core_pb.DecodableReferenceView, error) {
+			/* traverser = */ func(element model_core.Message[model_analysis_pb.ArgsAddListView, TReference]) (model_core_pb.DecodableReferenceView, error) {
 				return element.Message.GetParent().GetReference(), nil
 			},
 			&errIterAdd,
 		) {
-			if addView.Message.WhichLevel() != model_analysis_pb.Args_Leaf_Add_Leaf_case {
+			if addView.Message.WhichLevel() != model_core_btree_pb.Node_Leaf_case {
 				return PatchedTargetActionCommandValue[TMetadata]{}, errors.New("args.add*() entry is not a leaf")
 			}
 			addLeaf := addView.Message.GetLeaf()
@@ -492,7 +493,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 			}
 
 			switch addLeaf.WhichStyle() {
-			case model_analysis_pb.Args_Leaf_Add_Leaf_Separate_case:
+			case model_analysis_pb.Args_Add_Separate_case:
 				separate := addLeaf.GetSeparate()
 				for _, v := range stringValues {
 					// Step 4: If uniquify is true,
@@ -546,7 +547,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 						return PatchedTargetActionCommandValue[TMetadata]{}, err
 					}
 				}
-			case model_analysis_pb.Args_Leaf_Add_Leaf_Joined_case:
+			case model_analysis_pb.Args_Add_Joined_case:
 				joined := addLeaf.GetJoined()
 				formatJoined := joined.GetFormatJoined()
 				formatJoinedPrefix, formatJoinedSuffix, err := splitArgsTemplate(formatJoined)

@@ -5,13 +5,13 @@ import (
 	"errors"
 	"fmt"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/evaluation"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
-	"bonanza.build/pkg/storage/object"
 )
 
 func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoMappingValue(ctx context.Context, key model_analysis_pb.ModuleExtensionRepoMapping_KeyView, e ModuleExtensionRepoMappingEnvironment[TReference, TMetadata]) (PatchedModuleExtensionRepoMappingValue[TMetadata], error) {
@@ -49,7 +49,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoMappingV
 		ctx,
 		analysisEncoders.Readers.ModuleExtensionReposValueRepo,
 		model_core.Nested(moduleExtensionReposValue, moduleExtensionReposValue.Message.GetRepos()),
-		func(entry model_core.Message[model_analysis_pb.ModuleExtensionRepos_Value_RepoView, TReference]) (model_core_pb.DecodableReferenceView, error) {
+		func(entry model_core.Message[model_analysis_pb.RepoListView, TReference]) (model_core_pb.DecodableReferenceView, error) {
 			return entry.Message.GetParent().GetReference(), nil
 		},
 		&errIter,
@@ -71,41 +71,16 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoMappingV
 
 	// Store all mappings in a B-tree, as module extensions may
 	// declare many repos.
-	treeBuilder := btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](
-			c.chunkingParameters,
-			/* isParent = */ func(node repoMappingNode) bool {
-				return node.isParent
-			},
-		),
-		btree.NewObjectCreatingNodeMerger(
-			analysisEncoders.Encoder,
-			c.referenceFormat,
-			/* parentNodeComputer = */ btree.Capturing(ctx, e, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]repoMappingNode, object.LocalReference]) model_core.PatchedMessage[repoMappingNode, TMetadata] {
-				firstFromApparentRepo := childNodes.Message[0].firstFromApparentRepo
-				patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-				return model_core.NewPatchedMessage(
-					repoMappingNode{
-						ModuleExtensionRepoMapping_Value_MappingBuilder: (&model_analysis_pb.ModuleExtensionRepoMapping_Value_MappingBuilder{}).SetParent(
-							(&model_analysis_pb.ModuleExtensionRepoMapping_Value_Mapping_ParentBuilder{}).
-								SetReference(patcher.AddDecodableReference(createdObject).Build()).
-								SetFirstFromApparentRepo(firstFromApparentRepo).Build(),
-						),
-						firstFromApparentRepo: firstFromApparentRepo,
-						isParent:              true,
-					},
-					patcher,
-				)
-			}),
-		),
+	treeBuilder := btree.NewSchemaBuilder(
+		c.btreeContext(ctx, e, analysisEncoders),
+		btree.Summarizer[model_analysis_pb.RepoMappingView, model_analysis_pb.RepoMappingListSummaryView, string](repoMappingListSummarizer),
 	)
+	defer treeBuilder.Discard()
 	for _, mapping := range mappings {
-		if err := treeBuilder.PushChild(model_core.NewSimplePatchedMessage[TMetadata](
-			repoMappingNode{
-				ModuleExtensionRepoMapping_Value_MappingBuilder: (&model_analysis_pb.ModuleExtensionRepoMapping_Value_MappingBuilder{}).SetLeaf(mapping.Build()),
-				firstFromApparentRepo:                           mapping.GetFromApparentRepo(),
-			},
-		)); err != nil {
+		if err := treeBuilder.PushLeaf(
+			model_core.NewSimplePatchedMessage[TMetadata](mapping.Build()),
+			mapping.GetFromApparentRepo(),
+		); err != nil {
 			return PatchedModuleExtensionRepoMappingValue[TMetadata]{}, err
 		}
 	}
@@ -114,20 +89,19 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoMappingV
 		return PatchedModuleExtensionRepoMappingValue[TMetadata]{}, err
 	}
 
-	value := &model_analysis_pb.ModuleExtensionRepoMapping_ValueBuilder{}
-	for _, node := range mappingsList.Message {
-		value.AddMappings(node.ModuleExtensionRepoMapping_Value_MappingBuilder.Build())
-	}
+	value := (&model_analysis_pb.ModuleExtensionRepoMapping_ValueBuilder{}).SetMappings(btree.BuildAll(mappingsList.Message))
 	return model_core.NewPatchedMessage(value, mappingsList.Patcher), nil
 }
 
-// repoMappingNode is a node of a B-tree of mappings of repos declared
-// by a module extension that is under construction.
-type repoMappingNode struct {
-	*model_analysis_pb.ModuleExtensionRepoMapping_Value_MappingBuilder
-
-	firstFromApparentRepo string
-	isParent              bool
+// repoMappingListSummarizer is the summarizer of B-trees of type
+// RepoMappingList, whose parent nodes hold the apparent name of the
+// first repo contained in them.
+var repoMappingListSummarizer = btree.FirstKeySummarizer[model_analysis_pb.RepoMappingView, model_analysis_pb.RepoMappingListSummaryView, string]{
+	LeafKey:   model_analysis_pb.RepoMappingView.GetFromApparentRepo,
+	ParentKey: model_analysis_pb.RepoMappingListSummaryView.GetFirstFromApparentRepo,
+	BuildKey: func(firstFromApparentRepo string) protorecord.Built[model_analysis_pb.RepoMappingListSummaryView] {
+		return (&model_analysis_pb.RepoMappingListSummaryBuilder{}).SetFirstFromApparentRepo(firstFromApparentRepo).Build()
+	},
 }
 
 // getModuleExtensionRepoMappings merges the names of the repos declared

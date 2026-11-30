@@ -92,7 +92,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetActionInputRootValue(ct
 		ctx,
 		analysisReaders.FilesToRunProvider,
 		model_core.Nested(action, actionDefinition.GetTools()),
-		func(element model_core.Message[model_analysis_pb.FilesToRunProviderView, TReference]) (model_core_pb.DecodableReferenceView, error) {
+		func(element model_core.Message[model_analysis_pb.FilesToRunProviderListView, TReference]) (model_core_pb.DecodableReferenceView, error) {
 			return element.Message.GetParent().GetReference(), nil
 		},
 		&errIter,

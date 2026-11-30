@@ -7,12 +7,14 @@ import (
 	"strings"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/evaluation"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
 )
@@ -42,49 +44,24 @@ func pruneQueryTargetDefinition(definition model_starlark_pb.Target_DefinitionVi
 	}
 }
 
+// queryTargetNode is a node of a B-tree of type QueryTargetList that
+// is under construction.
+type queryTargetNode = btree.SchemaNode[model_analysis_pb.QueryTargetView, wellknown.EmptyView, struct{}]
+
+// newQueryTargetNode creates a leaf node of a B-tree of type
+// QueryTargetList that is under construction.
+func newQueryTargetNode(queryTarget protorecord.Built[model_analysis_pb.QueryTargetView]) queryTargetNode {
+	return btree.NewLeaf[model_analysis_pb.QueryTargetView, wellknown.EmptyView](queryTarget, struct{}{})
+}
+
 // newQueryTargetTreeBuilder creates a B-tree builder for storing lists
 // of QueryTarget messages, as used by the values of QueryResult and
 // QueryTargets.
-func (c *baseComputer[TReference, TMetadata]) newQueryTargetTreeBuilder(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata]) btree.Builder[*model_analysis_pb.QueryTargetBuilder, TMetadata] {
-	return btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](
-			c.chunkingParameters,
-			/* isParent = */ func(target *model_analysis_pb.QueryTargetBuilder) bool {
-				return target.HasParent()
-			},
-		),
-		btree.NewObjectCreatingNodeMerger(
-			analysisEncoders.Encoder,
-			c.referenceFormat,
-			/* parentNodeComputer = */ btree.Capturing(ctx, capturer, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]*model_analysis_pb.QueryTargetBuilder, object.LocalReference]) model_core.PatchedMessage[*model_analysis_pb.QueryTargetBuilder, TMetadata] {
-				patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-				return model_core.NewPatchedMessage(
-					(&model_analysis_pb.QueryTargetBuilder{}).SetParent(
-						(&model_analysis_pb.QueryTarget_ParentBuilder{}).SetReference(patcher.AddDecodableReference(createdObject).Build()).Build(),
-					),
-					patcher,
-				)
-			}),
-		),
-	)
-}
-
-// newQueryTargetNodeFromProto converts an existing node of a B-tree of
-// QueryTarget messages to a node that can be added to a B-tree that is
-// under construction.
-func newQueryTargetNodeFromProto[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](capturer model_core.ExistingObjectCapturer[TReference, TMetadata], node model_core.Message[model_analysis_pb.QueryTargetView, TReference]) model_core.PatchedMessage[*model_analysis_pb.QueryTargetBuilder, TMetadata] {
-	queryTarget := &model_analysis_pb.QueryTargetBuilder{}
-	switch node.Message.WhichLevel() {
-	case model_analysis_pb.QueryTarget_Leaf_case:
-		leaf := model_core.Patch(capturer, model_core.Nested(node, node.Message.GetLeaf()))
-		return model_core.NewPatchedMessage(queryTarget.SetLeaf(leaf.Message), leaf.Patcher)
-	case model_analysis_pb.QueryTarget_Parent_case:
-		parent := model_core.Patch(capturer, model_core.Nested(node, node.Message.GetParent()))
-		return model_core.NewPatchedMessage(queryTarget.SetParent(parent.Message), parent.Patcher)
-	default:
-		// Invalid node. Store it as an empty message.
-		return model_core.NewSimplePatchedMessage[TMetadata](queryTarget)
-	}
+func (c *baseComputer[TReference, TMetadata]) newQueryTargetTreeBuilder(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata]) btree.Builder[queryTargetNode, TMetadata] {
+	return btree.NewSchemaBuilder(
+		c.btreeContext(ctx, capturer, analysisEncoders),
+		btree.Summarizer[model_analysis_pb.QueryTargetView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_analysis_pb.QueryTargetView]{}),
+	).Builder
 }
 
 type newQueryTargetLeafEnvironment[TReference any, TMetadata model_core.ReferenceMetadata] interface {
@@ -100,13 +77,13 @@ func newQueryTargetLeaf[TReference object.BasicReference, TMetadata model_core.R
 	e newQueryTargetLeafEnvironment[TReference, TMetadata],
 	targetLabel string,
 	definitionDetail model_analysis_pb.QueryTarget_DefinitionDetail,
-) (model_core.PatchedMessage[*model_analysis_pb.QueryTargetBuilder, TMetadata], error) {
+) (model_core.PatchedMessage[queryTargetNode, TMetadata], error) {
 	if definitionDetail == model_analysis_pb.QueryTarget_NONE {
 		// Only the label is needed, meaning there is no need to
 		// load the target.
 		return model_core.NewSimplePatchedMessage[TMetadata](
-			(&model_analysis_pb.QueryTargetBuilder{}).SetLeaf(
-				(&model_analysis_pb.QueryTarget_LeafBuilder{}).SetLabel(targetLabel).Build(),
+			newQueryTargetNode(
+				(&model_analysis_pb.QueryTargetBuilder{}).SetLabel(targetLabel).Build(),
 			),
 		), nil
 	}
@@ -114,19 +91,19 @@ func newQueryTargetLeaf[TReference object.BasicReference, TMetadata model_core.R
 	target := e.GetTargetValue((&model_analysis_pb.Target_KeyBuilder{}).
 		SetLabel(targetLabel))
 	if !target.IsSet() {
-		return model_core.PatchedMessage[*model_analysis_pb.QueryTargetBuilder, TMetadata]{}, evaluation.ErrMissingDependency
+		return model_core.PatchedMessage[queryTargetNode, TMetadata]{}, evaluation.ErrMissingDependency
 	}
 	if !target.Message.GetDefinition().IsSet() {
-		return model_core.PatchedMessage[*model_analysis_pb.QueryTargetBuilder, TMetadata]{}, fmt.Errorf("target %#v does not exist", targetLabel)
+		return model_core.PatchedMessage[queryTargetNode, TMetadata]{}, fmt.Errorf("target %#v does not exist", targetLabel)
 	}
 	if definitionDetail == model_analysis_pb.QueryTarget_KIND {
 		definition, err := pruneQueryTargetDefinition(target.Message.GetDefinition())
 		if err != nil {
-			return model_core.PatchedMessage[*model_analysis_pb.QueryTargetBuilder, TMetadata]{}, err
+			return model_core.PatchedMessage[queryTargetNode, TMetadata]{}, err
 		}
 		return model_core.NewSimplePatchedMessage[TMetadata](
-			(&model_analysis_pb.QueryTargetBuilder{}).SetLeaf(
-				(&model_analysis_pb.QueryTarget_LeafBuilder{}).
+			newQueryTargetNode(
+				(&model_analysis_pb.QueryTargetBuilder{}).
 					SetLabel(targetLabel).
 					SetDefinition(definition.Build()).Build(),
 			),
@@ -141,11 +118,11 @@ func newQueryTargetLeaf[TReference object.BasicReference, TMetadata model_core.R
 		identifier := ruleTarget.GetRuleIdentifier()
 		ruleIdentifier, err := label.NewCanonicalStarlarkIdentifier(identifier)
 		if err != nil {
-			return model_core.PatchedMessage[*model_analysis_pb.QueryTargetBuilder, TMetadata]{}, fmt.Errorf("invalid rule identifier %#v: %w", identifier, err)
+			return model_core.PatchedMessage[queryTargetNode, TMetadata]{}, fmt.Errorf("invalid rule identifier %#v: %w", identifier, err)
 		}
 		ruleDefinition, err := getQueryRuleDefinition(e, ruleIdentifier)
 		if err != nil {
-			return model_core.PatchedMessage[*model_analysis_pb.QueryTargetBuilder, TMetadata]{}, err
+			return model_core.PatchedMessage[queryTargetNode, TMetadata]{}, err
 		}
 		for namedAttr := range ruleDefinition.Message.GetAttrs().Values() {
 			name := namedAttr.GetName()
@@ -156,8 +133,8 @@ func newQueryTargetLeaf[TReference object.BasicReference, TMetadata model_core.R
 	}
 	definition := model_core.Patch(e, model_core.Nested(target, target.Message.GetDefinition()))
 	return model_core.NewPatchedMessage(
-		(&model_analysis_pb.QueryTargetBuilder{}).SetLeaf(
-			(&model_analysis_pb.QueryTarget_LeafBuilder{}).
+		newQueryTargetNode(
+			(&model_analysis_pb.QueryTargetBuilder{}).
 				SetLabel(targetLabel).
 				SetDefinition(definition.Message).
 				SetPublicAttrNames(publicAttrNames).Build(),
@@ -187,13 +164,13 @@ func (c *baseComputer[TReference, TMetadata]) buildQueryTargets(
 	ctx context.Context,
 	e buildQueryTargetsEnvironment[TReference, TMetadata],
 	analysisEncoders *Encoders[TReference],
-	targetLabels model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelView], TReference],
+	targetLabels model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference],
 	definitionDetail model_analysis_pb.QueryTarget_DefinitionDetail,
-) (model_core.PatchedMessage[[]*model_analysis_pb.QueryTargetBuilder, TMetadata], error) {
+) (model_core.PatchedMessage[[]queryTargetNode, TMetadata], error) {
 	switch definitionDetail {
 	case model_analysis_pb.QueryTarget_NONE, model_analysis_pb.QueryTarget_KIND, model_analysis_pb.QueryTarget_FULL:
 	default:
-		return model_core.PatchedMessage[[]*model_analysis_pb.QueryTargetBuilder, TMetadata]{}, errors.New("unknown target definition detail")
+		return model_core.PatchedMessage[[]queryTargetNode, TMetadata]{}, errors.New("unknown target definition detail")
 	}
 
 	treeBuilder := c.newQueryTargetTreeBuilder(ctx, analysisEncoders, e)
@@ -201,15 +178,15 @@ func (c *baseComputer[TReference, TMetadata]) buildQueryTargets(
 	missingDependencies := false
 	for i, targetLabel := range targetLabels.Message.All() {
 		switch targetLabel.WhichLevel() {
-		case model_analysis_pb.TargetLabel_Leaf_case:
-			leaf := targetLabel.GetLeaf()
+		case model_core_btree_pb.Node_Leaf_case:
+			leaf := targetLabel.GetLeaf().GetValue()
 			queryTarget, err := newQueryTargetLeaf(e, leaf, definitionDetail)
 			if err != nil {
 				if errors.Is(err, evaluation.ErrMissingDependency) {
 					missingDependencies = true
 					continue
 				}
-				return model_core.PatchedMessage[[]*model_analysis_pb.QueryTargetBuilder, TMetadata]{}, fmt.Errorf("target %#v: %w", leaf, err)
+				return model_core.PatchedMessage[[]queryTargetNode, TMetadata]{}, fmt.Errorf("target %#v: %w", leaf, err)
 			}
 			if missingDependencies {
 				// No need to construct a B-tree.
@@ -217,9 +194,9 @@ func (c *baseComputer[TReference, TMetadata]) buildQueryTargets(
 				continue
 			}
 			if err := treeBuilder.PushChild(queryTarget); err != nil {
-				return model_core.PatchedMessage[[]*model_analysis_pb.QueryTargetBuilder, TMetadata]{}, err
+				return model_core.PatchedMessage[[]queryTargetNode, TMetadata]{}, err
 			}
-		case model_analysis_pb.TargetLabel_Parent_case:
+		case model_core_btree_pb.Node_Parent_case:
 			patchedReference := model_core.Patch(e, model_core.Nested(targetLabels, targetLabel.GetParent().GetReference()))
 			queryTargets := e.GetQueryTargetsValue(
 				model_core.NewPatchedMessage(
@@ -234,18 +211,20 @@ func (c *baseComputer[TReference, TMetadata]) buildQueryTargets(
 				continue
 			}
 			for queryTarget := range queryTargets.Message.GetTargets().Values() {
-				if err := treeBuilder.PushChild(
-					newQueryTargetNodeFromProto(e, model_core.Nested(queryTargets, queryTarget)),
-				); err != nil {
-					return model_core.PatchedMessage[[]*model_analysis_pb.QueryTargetBuilder, TMetadata]{}, err
+				node, err := btree.NewNodeFromView(btree.NoSummarizer[model_analysis_pb.QueryTargetView]{}, model_core.Nested(queryTargets, queryTarget), e)
+				if err != nil {
+					return model_core.PatchedMessage[[]queryTargetNode, TMetadata]{}, err
+				}
+				if err := treeBuilder.PushChild(node); err != nil {
+					return model_core.PatchedMessage[[]queryTargetNode, TMetadata]{}, err
 				}
 			}
 		default:
-			return model_core.PatchedMessage[[]*model_analysis_pb.QueryTargetBuilder, TMetadata]{}, fmt.Errorf("invalid level type for target label at index %d", i)
+			return model_core.PatchedMessage[[]queryTargetNode, TMetadata]{}, fmt.Errorf("invalid level type for target label at index %d", i)
 		}
 	}
 	if missingDependencies {
-		return model_core.PatchedMessage[[]*model_analysis_pb.QueryTargetBuilder, TMetadata]{}, evaluation.ErrMissingDependency
+		return model_core.PatchedMessage[[]queryTargetNode, TMetadata]{}, evaluation.ErrMissingDependency
 	}
 	return treeBuilder.FinalizeList()
 }
@@ -266,10 +245,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeQueryTargetsValue(ctx conte
 	if err != nil {
 		return PatchedQueryTargetsValue[TMetadata]{}, err
 	}
-	value := &model_analysis_pb.QueryTargets_ValueBuilder{}
-	for _, target := range targets.Message {
-		value.AddTargets(target.Build())
-	}
+	value := (&model_analysis_pb.QueryTargets_ValueBuilder{}).SetTargets(btree.BuildAll(targets.Message))
 	return model_core.NewPatchedMessage(value, targets.Patcher), nil
 }
 

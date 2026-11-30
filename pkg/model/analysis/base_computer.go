@@ -9,6 +9,7 @@ import (
 	"bonanza.build/pkg/label"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
+	"bonanza.build/pkg/model/core/btree"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	"bonanza.build/pkg/model/evaluation"
 	model_executewithstorage "bonanza.build/pkg/model/executewithstorage"
@@ -155,6 +156,18 @@ type valueEncodingOptionsFactory[TReference object.BasicReference, TMetadata mod
 
 // newValueEncodingOptionsFactory creates a valueEncodingOptionsFactory,
 // obtaining all of its dependencies from the environment.
+// btreeContext returns the context that is needed to construct B-trees
+// that are stored in analysis objects.
+func (c *baseComputer[TReference, TMetadata]) btreeContext(ctx context.Context, capturer model_core.CreatedObjectCapturer[TMetadata], analysisEncoders *Encoders[TReference]) btree.Context[TMetadata] {
+	return btree.Context[TMetadata]{
+		Context:            ctx,
+		Capturer:           capturer,
+		Encoder:            analysisEncoders.Encoder,
+		ReferenceFormat:    c.referenceFormat,
+		ChunkingParameters: c.chunkingParameters,
+	}
+}
+
 func (c *baseComputer[TReference, TMetadata]) newValueEncodingOptionsFactory(e valueEncodingEnvironment[TReference, TMetadata], starlarkValueEncoders *StarlarkValueEncoders[TReference]) (*valueEncodingOptionsFactory[TReference, TMetadata], error) {
 	// Strings that are too large to be stored inline are stored
 	// using the same parameters as files, so that they can share

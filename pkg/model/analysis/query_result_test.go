@@ -42,8 +42,8 @@ func TestQueryResult(t *testing.T) {
 		SetDefinitionDetail(model_analysis_pb.QueryTarget_FULL))).Message, e)
 	require.NoError(t, err)
 	requireEqualBuilders(t, (&model_analysis_pb.QueryResult_ValueBuilder{}).
-		AddTargets((&model_analysis_pb.QueryTargetBuilder{}).
-			SetLeaf((&model_analysis_pb.QueryTarget_LeafBuilder{}).
+		AddTargets((&model_analysis_pb.QueryTargetListBuilder{}).
+			SetLeaf((&model_analysis_pb.QueryTargetBuilder{}).
 				SetLabel("@@foo+//:x").
 				SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 					SetSourceFileTarget((&model_starlark_pb.SourceFileTargetBuilder{}).Build()).Build()).Build()).Build()), value.Message)

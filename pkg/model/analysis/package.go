@@ -225,13 +225,7 @@ type packageTargetNode = btree.SchemaNode[model_starlark_pb.TargetView, model_an
 func (c *baseComputer[TReference, TMetadata]) newPackageTargetsTreeBuilder(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata]) btree.SchemaBuilder[model_starlark_pb.TargetView, model_analysis_pb.TargetListSummaryView, targetListSummary, TMetadata] {
 	// TODO: Use a proper encoder!
 	return btree.NewSchemaBuilder(
-		btree.Context[TMetadata]{
-			Context:            ctx,
-			Capturer:           capturer,
-			Encoder:            analysisEncoders.Encoder,
-			ReferenceFormat:    c.referenceFormat,
-			ChunkingParameters: c.chunkingParameters,
-		},
+		c.btreeContext(ctx, capturer, analysisEncoders),
 		btree.Summarizer[model_starlark_pb.TargetView, model_analysis_pb.TargetListSummaryView, targetListSummary](targetListSummarizer{}),
 	)
 }

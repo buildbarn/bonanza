@@ -149,7 +149,7 @@ func printQueryResult(ctx context.Context, evaluation *build.Evaluation, output 
 		parsedObjectPoolIngester,
 		model_parser.NewChainedObjectParser(
 			model_parser.NewEncodedObjectParser[object.LocalReference](analysisEncoder),
-			model_parser.NewProtoListObjectParser[object.LocalReference, model_analysis_pb.QueryTargetView](),
+			model_parser.NewProtoListObjectParser[object.LocalReference, model_analysis_pb.QueryTargetListView](),
 		),
 	)
 	starlarkRenderer := render.StarlarkRenderer{
@@ -183,7 +183,7 @@ func printQueryResult(ctx context.Context, evaluation *build.Evaluation, output 
 		ctx,
 		targetReader,
 		model_core.Nested(queryResult.Decay(), queryResult.Message.GetTargets()),
-		func(entry model_core.Message[model_analysis_pb.QueryTargetView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
+		func(entry model_core.Message[model_analysis_pb.QueryTargetListView, object.LocalReference]) (model_core_pb.DecodableReferenceView, error) {
 			return entry.Message.GetParent().GetReference(), nil
 		},
 		&errIter,

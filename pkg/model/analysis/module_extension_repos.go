@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"bonanza.build/pkg/dotbazel"
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -148,30 +149,9 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 	if !gotAnalysisEncoders {
 		return PatchedModuleExtensionReposValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	type repoNode struct {
-		*model_analysis_pb.ModuleExtensionRepos_Value_RepoBuilder
-		firstName string
-	}
-	treeBuilder := btree.NewHeightAwareBuilder(
-		btree.NewProllyChunkerFactory[TMetadata](c.chunkingParameters, func(repo repoNode) bool {
-			return repo.HasParent()
-		}),
-		btree.NewObjectCreatingNodeMerger(
-			analysisEncoders.Encoder,
-			c.referenceFormat,
-			btree.Capturing(ctx, e, func(createdObject model_core.Decodable[model_core.MetadataEntry[TMetadata]], childNodes model_core.Message[[]repoNode, object.LocalReference]) model_core.PatchedMessage[repoNode, TMetadata] {
-				firstName := childNodes.Message[0].firstName
-				return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) repoNode {
-					return repoNode{
-						ModuleExtensionRepos_Value_RepoBuilder: (&model_analysis_pb.ModuleExtensionRepos_Value_RepoBuilder{}).
-							SetParent((&model_analysis_pb.ModuleExtensionRepos_Value_Repo_ParentBuilder{}).
-								SetReference(patcher.AddDecodableReference(createdObject).Build()).
-								SetFirstName(firstName).Build()),
-						firstName: firstName,
-					}
-				})
-			}),
-		),
+	treeBuilder := btree.NewSchemaBuilder(
+		c.btreeContext(ctx, e, analysisEncoders),
+		btree.Summarizer[model_starlark_pb.RepoView, model_analysis_pb.RepoListSummaryView, string](repoListSummarizer),
 	)
 	defer treeBuilder.Discard()
 
@@ -463,13 +443,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 
 	for _, name := range slices.Sorted(maps.Keys(repos)) {
 		repo := repos[name]
-		if err := treeBuilder.PushChild(model_core.NewPatchedMessage(
-			repoNode{
-				ModuleExtensionRepos_Value_RepoBuilder: (&model_analysis_pb.ModuleExtensionRepos_Value_RepoBuilder{}).SetLeaf(repo.Message.Build()),
-				firstName:                              name,
-			},
-			repo.Patcher,
-		)); err != nil {
+		if err := treeBuilder.PushLeaf(
+			model_core.NewPatchedMessage(repo.Message.Build(), repo.Patcher),
+			name,
+		); err != nil {
 			return PatchedModuleExtensionReposValue[TMetadata]{}, err
 		}
 	}
@@ -479,12 +456,19 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 		return PatchedModuleExtensionReposValue[TMetadata]{}, err
 	}
 
-	value := &model_analysis_pb.ModuleExtensionRepos_ValueBuilder{}
-	for _, repo := range reposList.Message {
-		value.AddRepos(repo.ModuleExtensionRepos_Value_RepoBuilder.Build())
-	}
+	value := (&model_analysis_pb.ModuleExtensionRepos_ValueBuilder{}).SetRepos(btree.BuildAll(reposList.Message))
 	return model_core.NewPatchedMessage(
 		value,
 		reposList.Patcher,
 	), nil
+}
+
+// repoListSummarizer is the summarizer of B-trees of type RepoList,
+// whose parent nodes hold the name of the first repo contained in them.
+var repoListSummarizer = btree.FirstKeySummarizer[model_starlark_pb.RepoView, model_analysis_pb.RepoListSummaryView, string]{
+	LeafKey:   model_starlark_pb.RepoView.GetName,
+	ParentKey: model_analysis_pb.RepoListSummaryView.GetFirstName,
+	BuildKey: func(firstName string) protorecord.Built[model_analysis_pb.RepoListSummaryView] {
+		return (&model_analysis_pb.RepoListSummaryBuilder{}).SetFirstName(firstName).Build()
+	},
 }

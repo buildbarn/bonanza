@@ -10,6 +10,7 @@ import (
 	"bonanza.build/pkg/model/evaluation"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 )
 
 func (*baseComputer[TReference, TMetadata]) ComputeTargetOutputValue(ctx context.Context, key model_core.Message[model_analysis_pb.TargetOutput_KeyView, TReference], e TargetOutputEnvironment[TReference, TMetadata]) (PatchedTargetOutputValue[TMetadata], error) {
@@ -33,13 +34,13 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetOutputValue(ctx context
 		ctx,
 		analysisReaders.ConfiguredTargetOutput,
 		model_core.Nested(configuredTarget, configuredTarget.Message.GetOutputs()),
-		func(entry model_core.Message[model_analysis_pb.ConfiguredTarget_Value_OutputView, TReference]) (int, model_core_pb.DecodableReferenceView) {
+		func(entry model_core.Message[model_analysis_pb.ConfiguredTargetOutputListView, TReference]) (int, model_core_pb.DecodableReferenceView) {
 			switch entry.Message.WhichLevel() {
-			case model_analysis_pb.ConfiguredTarget_Value_Output_Leaf_case:
+			case model_core_btree_pb.Node_Leaf_case:
 				return strings.Compare(packageRelativePath, entry.Message.GetLeaf().GetPackageRelativePath()), model_core_pb.DecodableReferenceView{}
-			case model_analysis_pb.ConfiguredTarget_Value_Output_Parent_case:
+			case model_core_btree_pb.Node_Parent_case:
 				parent := entry.Message.GetParent()
-				return strings.Compare(packageRelativePath, parent.GetFirstPackageRelativePath()), parent.GetReference()
+				return strings.Compare(packageRelativePath, parent.GetSummary().GetFirstPackageRelativePath()), parent.GetReference()
 			default:
 				return 0, model_core_pb.DecodableReferenceView{}
 			}

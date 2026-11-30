@@ -7,6 +7,7 @@ import (
 
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
+	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/evaluation"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -111,7 +112,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetDirectDependenciesVal
 		return PatchedTargetDirectDependenciesValue[TMetadata]{}, err
 	}
 	value := &model_analysis_pb.TargetDirectDependencies_ValueBuilder{}
-	addTargetLabelNodes(targetLabels.Message, value.AddTargetLabels)
+	value.SetTargetLabels(btree.BuildAll(targetLabels.Message))
 	return model_core.NewPatchedMessage(value, targetLabels.Patcher), nil
 }
 

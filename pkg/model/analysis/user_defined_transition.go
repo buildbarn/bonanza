@@ -259,13 +259,7 @@ func (c *baseComputer[TReference, TMetadata]) applyTransition(
 	defer existingIterStop()
 
 	treeBuilder := btree.NewSchemaBuilder(
-		btree.Context[TMetadata]{
-			Context:            ctx,
-			Capturer:           e,
-			Encoder:            analysisEncoders.Encoder,
-			ReferenceFormat:    c.referenceFormat,
-			ChunkingParameters: c.chunkingParameters,
-		},
+		c.btreeContext(ctx, e, analysisEncoders),
 		btree.Summarizer[model_starlark_pb.BuildSettingOverrideView, model_starlark_pb.BuildSettingOverrideListSummaryView, string](buildSettingOverrideListSummarizer),
 	)
 	defer treeBuilder.Discard()

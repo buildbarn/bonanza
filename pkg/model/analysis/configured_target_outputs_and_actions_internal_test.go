@@ -13,6 +13,7 @@ import (
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_format "bonanza.build/pkg/model/format"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
 
@@ -43,13 +44,13 @@ func TestEncodeTargetOutputsAndActions(t *testing.T) {
 	registrar := &targetOutputRegistrar[object.LocalReference, model_core.CreatedObjectTree]{
 		outputsByPackageRelativePath: map[string]*targetOutput[model_core.CreatedObjectTree]{},
 	}
-	expectedOutputs := make([]*model_analysis_pb.ConfiguredTarget_Value_Output_LeafBuilder, 0, count)
+	expectedOutputs := make([]*model_analysis_pb.ConfiguredTarget_Value_OutputBuilder, 0, count)
 	for i := range count {
 		packageRelativePath := fmt.Sprintf("out%04d", i)
 		output := &targetOutput[model_core.CreatedObjectTree]{
 			packageRelativePath: util.Must(label.NewTargetName(packageRelativePath)),
 		}
-		expectedOutput := (&model_analysis_pb.ConfiguredTarget_Value_Output_LeafBuilder{}).
+		expectedOutput := (&model_analysis_pb.ConfiguredTarget_Value_OutputBuilder{}).
 			SetPackageRelativePath(packageRelativePath)
 		if i%2 == 0 {
 			actionID := []byte{byte(i), byte(i >> 8)}
@@ -81,17 +82,17 @@ func TestEncodeTargetOutputsAndActions(t *testing.T) {
 	// Actions are provided in random order, but should be sorted
 	// by identifier.
 	tc := &targetContext[object.LocalReference, model_core.CreatedObjectTree]{}
-	expectedActions := make([]*model_analysis_pb.ConfiguredTarget_Value_Action_LeafBuilder, 0, count)
+	expectedActions := make([]*model_analysis_pb.ConfiguredTarget_Value_ActionBuilder, 0, count)
 	for i := range count {
 		id := []byte(fmt.Sprintf("action%04d", i))
-		expectedActions = append(expectedActions, (&model_analysis_pb.ConfiguredTarget_Value_Action_LeafBuilder{}).
+		expectedActions = append(expectedActions, (&model_analysis_pb.ConfiguredTarget_Value_ActionBuilder{}).
 			SetId(id).
 			SetDefinition((&model_analysis_pb.TargetActionDefinitionBuilder{}).
 				SetPlatformPkixPublicKey([]byte{byte(i)}).Build()))
 	}
 	for _, i := range rand.New(rand.NewSource(1)).Perm(count) {
 		tc.actions = append(tc.actions, model_core.NewSimplePatchedMessage[model_core.CreatedObjectTree](
-			(&model_analysis_pb.ConfiguredTarget_Value_Action_LeafBuilder{}).
+			(&model_analysis_pb.ConfiguredTarget_Value_ActionBuilder{}).
 				SetId(expectedActions[i].GetId()).
 				SetDefinition((&model_analysis_pb.TargetActionDefinitionBuilder{}).SetPlatformPkixPublicKey([]byte{byte(i)}).Build()),
 		))
@@ -104,24 +105,24 @@ func TestEncodeTargetOutputsAndActions(t *testing.T) {
 	message := builderToView[model_analysis_pb.ConfiguredTarget_ValueView](value.Message)
 
 	t.Run("Outputs", func(t *testing.T) {
-		var leaves []model_analysis_pb.ConfiguredTarget_Value_Output_LeafView
+		var leaves []model_analysis_pb.ConfiguredTarget_Value_OutputView
 		parentsSeen := 0
-		var walk func(outputs protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_OutputView], metadata []model_core.CreatedObjectTree)
-		walk = func(outputs protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_OutputView], metadata []model_core.CreatedObjectTree) {
+		var walk func(outputs protorecord.Repeated[model_analysis_pb.ConfiguredTargetOutputListView], metadata []model_core.CreatedObjectTree)
+		walk = func(outputs protorecord.Repeated[model_analysis_pb.ConfiguredTargetOutputListView], metadata []model_core.CreatedObjectTree) {
 			for output := range outputs.Values() {
 				switch output.WhichLevel() {
-				case model_analysis_pb.ConfiguredTarget_Value_Output_Leaf_case:
+				case model_core_btree_pb.Node_Leaf_case:
 					leaves = append(leaves, output.GetLeaf())
-				case model_analysis_pb.ConfiguredTarget_Value_Output_Parent_case:
+				case model_core_btree_pb.Node_Parent_case:
 					parentsSeen++
 					parent := output.GetParent()
 					child := metadata[parent.GetReference().GetReference().GetIndex()]
-					childOutputs, err := model_format.NewProtoList[model_analysis_pb.ConfiguredTarget_Value_OutputView]().Unmarshal(child.Contents.GetPayload(), child.Contents.GetDegree())
+					childOutputs, err := model_format.NewProtoList[model_analysis_pb.ConfiguredTargetOutputListView]().Unmarshal(child.Contents.GetPayload(), child.Contents.GetDegree())
 					require.NoError(t, err)
 					require.False(t, childOutputs.IsEmpty())
 					firstLeaf := len(leaves)
 					walk(childOutputs, child.Metadata)
-					require.Equal(t, leaves[firstLeaf].GetPackageRelativePath(), parent.GetFirstPackageRelativePath())
+					require.Equal(t, leaves[firstLeaf].GetPackageRelativePath(), parent.GetSummary().GetFirstPackageRelativePath())
 				default:
 					t.Fatal("Unexpected output level")
 				}
@@ -136,24 +137,24 @@ func TestEncodeTargetOutputsAndActions(t *testing.T) {
 	})
 
 	t.Run("Actions", func(t *testing.T) {
-		var leaves []model_analysis_pb.ConfiguredTarget_Value_Action_LeafView
+		var leaves []model_analysis_pb.ConfiguredTarget_Value_ActionView
 		parentsSeen := 0
-		var walk func(actions protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_ActionView], metadata []model_core.CreatedObjectTree)
-		walk = func(actions protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_ActionView], metadata []model_core.CreatedObjectTree) {
+		var walk func(actions protorecord.Repeated[model_analysis_pb.ConfiguredTargetActionListView], metadata []model_core.CreatedObjectTree)
+		walk = func(actions protorecord.Repeated[model_analysis_pb.ConfiguredTargetActionListView], metadata []model_core.CreatedObjectTree) {
 			for action := range actions.Values() {
 				switch action.WhichLevel() {
-				case model_analysis_pb.ConfiguredTarget_Value_Action_Leaf_case:
+				case model_core_btree_pb.Node_Leaf_case:
 					leaves = append(leaves, action.GetLeaf())
-				case model_analysis_pb.ConfiguredTarget_Value_Action_Parent_case:
+				case model_core_btree_pb.Node_Parent_case:
 					parentsSeen++
 					parent := action.GetParent()
 					child := metadata[parent.GetReference().GetReference().GetIndex()]
-					childActions, err := model_format.NewProtoList[model_analysis_pb.ConfiguredTarget_Value_ActionView]().Unmarshal(child.Contents.GetPayload(), child.Contents.GetDegree())
+					childActions, err := model_format.NewProtoList[model_analysis_pb.ConfiguredTargetActionListView]().Unmarshal(child.Contents.GetPayload(), child.Contents.GetDegree())
 					require.NoError(t, err)
 					require.False(t, childActions.IsEmpty())
 					firstLeaf := len(leaves)
 					walk(childActions, child.Metadata)
-					require.Equal(t, leaves[firstLeaf].GetId(), parent.GetFirstId())
+					require.Equal(t, leaves[firstLeaf].GetId(), parent.GetSummary().GetFirstId())
 				default:
 					t.Fatal("Unexpected action level")
 				}

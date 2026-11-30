@@ -69,7 +69,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTestSuiteTestsValue(ctx con
 	// are part of nested test suites are included without applying
 	// these filters, as is the case for Bazel.
 	tests := labelSet{}
-	var nestedTestSuites []model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelView], TReference]
+	var nestedTestSuites []model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference]
 	// Load the targets in batches, so that the number of
 	// targets that is loaded into memory at once is
 	// bounded. Request all targets before returning
@@ -144,7 +144,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTestSuiteTestsValue(ctx con
 		return PatchedTestSuiteTestsValue[TMetadata]{}, err
 	}
 	value := &model_analysis_pb.TestSuiteTests_ValueBuilder{}
-	addTargetLabelNodes(targetLabels.Message, value.AddTargetLabels)
+	value.SetTargetLabels(btree.BuildAll(targetLabels.Message))
 	return model_core.NewPatchedMessage(value, targetLabels.Patcher), nil
 }
 

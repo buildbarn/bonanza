@@ -4,6 +4,7 @@ import (
 	"context"
 
 	model_core "bonanza.build/pkg/model/core"
+	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/evaluation"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 )
@@ -30,10 +31,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeQueryResultValue(ctx contex
 	if err != nil {
 		return PatchedQueryResultValue[TMetadata]{}, err
 	}
-	value := &model_analysis_pb.QueryResult_ValueBuilder{}
-	for _, target := range targets.Message {
-		value.AddTargets(target.Build())
-	}
+	value := (&model_analysis_pb.QueryResult_ValueBuilder{}).SetTargets(btree.BuildAll(targets.Message))
 	return model_core.NewPatchedMessage(value, targets.Patcher), nil
 }
 
