@@ -1,5 +1,3 @@
-edition = "2024";
-
 package bonanza.model.command;
 
 import "bonanza.build/pkg/proto/model/core/core.proto";
@@ -7,9 +5,6 @@ import "bonanza.build/pkg/proto/model/filesystem/filesystem.proto";
 import "google/protobuf/any.proto";
 import "google/protobuf/duration.proto";
 import "google/rpc/status.proto";
-
-option features.field_presence = IMPLICIT;
-option go_package = "bonanza.build/pkg/proto/model/command";
 
 message Command {
   // The arguments of the command.
@@ -96,19 +91,7 @@ message PathPattern {
     // Set if there are too many children to store in the current
     // object.
     bonanza.model.core.DecodableReference children_external = 1
-        [(bonanza.model.core.object_format) = {
-          proto: {
-          package:
-            "bonanza.model.command" messages: {
-            name:
-              "PathPattern"
-            }
-          messages: {
-          name:
-            "Children"
-          }
-          };
-        }];
+        [(bonanza.model.core.object_format) = { proto: .bonanza.model.command.PathPattern.Children }];
 
     // Set if there are only few children to match.
     Children children_inline = 2;
@@ -120,19 +103,7 @@ message ArgumentList {
     oneof level {
       string leaf = 1;
       bonanza.model.core.DecodableReference parent = 2
-          [(bonanza.model.core.object_format) = {
-            proto_list: {
-            package:
-              "bonanza.model.command" messages: {
-              name:
-                "ArgumentList"
-              }
-            messages: {
-            name:
-              "Element"
-            }
-            };
-          }];
+          [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.command.ArgumentList.Element }];
     }
   }
 
@@ -140,7 +111,7 @@ message ArgumentList {
 }
 
 message EnvironmentVariableList {
-  export message Element {
+  message Element {
     message Leaf {
       string name = 1;
       string value = 2;
@@ -149,19 +120,7 @@ message EnvironmentVariableList {
     oneof level {
       Leaf leaf = 1;
       bonanza.model.core.DecodableReference parent = 2
-          [(bonanza.model.core.object_format) = {
-            proto_list: {
-            package:
-              "bonanza.model.command" messages: {
-              name:
-                "EnvironmentVariableList"
-              }
-            messages: {
-            name:
-              "Element"
-            }
-            };
-          }];
+          [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.command.EnvironmentVariableList.Element }];
     }
   }
 
@@ -228,30 +187,14 @@ message LogTiming {
   // If set, this element is a parent, and the elements belonging to the
   // subtree are stored in a separate object.
   bonanza.model.core.DecodableReference parent_reference = 3
-      [(bonanza.model.core.object_format) = {
-        proto_list: {
-        package:
-          "bonanza.model.command" messages: {
-          name:
-            "LogTiming"
-          }
-        };
-      }];
+      [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.command.LogTiming }];
 }
 
 message Action {
   // Reference of the Command message, which is a specification of the
   // process to launch and files to capture.
   bonanza.model.core.DecodableReference command_reference = 1
-      [(bonanza.model.core.object_format) = {
-        proto: {
-        package:
-          "bonanza.model.command" messages: {
-          name:
-            "Command"
-          }
-        };
-      }];
+      [(bonanza.model.core.object_format) = { proto: .bonanza.model.command.Command }];
 
   // Files that are used by the process to launch, and should be
   // instantiated on the file system prior to execution.
@@ -268,15 +211,7 @@ message Result {
   // output files that were generated. The Outputs message is encoded
   // the same way as directories.
   bonanza.model.core.DecodableReference outputs_reference = 3
-      [(bonanza.model.core.object_format) = {
-        proto: {
-        package:
-          "bonanza.model.command" messages: {
-          name:
-            "Outputs"
-          }
-        };
-      }];
+      [(bonanza.model.core.object_format) = { proto: .bonanza.model.command.Outputs }];
 
   // Details that are specific to the kind of worker used. For example,
   // on POSIX-like systems this could contain a message with

@@ -1,31 +1,24 @@
-load("@protobuf//bazel:proto_library.bzl", "proto_library")
-load("@rules_go//go:def.bzl", "go_library")
-load("@rules_go//proto:def.bzl", "go_proto_library")
+load("//tools/pr:defs.bzl", "go_pr_library", "pr_library")
 
-# gazelle:go_proto_compilers //cmd/protoc-gen-go-view:go_view_only,//cmd/protoc-gen-go-builder:go_builder_only
-
-proto_library(
-    name = "cache_proto",
-    srcs = ["cache.proto"],
+pr_library(
+    name = "cache_pr",
+    src = "cache.pr",
     import_prefix = "bonanza.build",
+    importpath = "bonanza.build/pkg/proto/model/evaluation/cache",
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/proto/model/chunking:chunking_proto",
         "//pkg/proto/model/core:core_proto",
-        "//pkg/proto/model/evaluation:evaluation_proto",
+        "//pkg/proto/model/evaluation:evaluation_pr",
         "//pkg/proto/model/tag:tag_proto",
         "@protobuf//:timestamp_proto",
     ],
 )
 
-go_proto_library(
-    name = "cache_go_proto",
-    compilers = [
-        "//cmd/protoc-gen-go-view:go_view_only",
-        "//cmd/protoc-gen-go-builder:go_builder_only",
-    ],
+go_pr_library(
+    name = "cache",
     importpath = "bonanza.build/pkg/proto/model/evaluation/cache",
-    proto = ":cache_proto",
+    pr = ":cache_pr",
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/proto/model/chunking",
@@ -33,11 +26,4 @@ go_proto_library(
         "//pkg/proto/model/evaluation",
         "//pkg/proto/model/tag",
     ],
-)
-
-go_library(
-    name = "cache",
-    embed = [":cache_go_proto"],
-    importpath = "bonanza.build/pkg/proto/model/evaluation/cache",
-    visibility = ["//visibility:public"],
 )

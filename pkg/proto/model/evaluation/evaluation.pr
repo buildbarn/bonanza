@@ -1,15 +1,9 @@
-edition = "2024";
-
 package bonanza.model.evaluation;
 
 import "bonanza.build/pkg/proto/model/chunking/chunking.proto";
 import "bonanza.build/pkg/proto/model/core/core.proto";
-import "google/protobuf/descriptor.proto";
 import "google/protobuf/timestamp.proto";
 import "google/rpc/status.proto";
-
-option features.field_presence = IMPLICIT;
-option go_package = "bonanza.build/pkg/proto/model/evaluation";
 
 // Remote evaluation.
 //
@@ -27,35 +21,6 @@ option go_package = "bonanza.build/pkg/proto/model/evaluation";
 // what needs to be built. Semantics for how a build behaves (e.g.,
 // interpreting BUILD and .bzl files) should be implemented as a layer
 // on top of this.
-
-// MessageDescription can be attached to messages (e.g., ones that are
-// used as evaluation keys), so that tools can display them in a human
-// readable form (e.g., "Analyzing //foo:bar") as opposed to displaying
-// the message's contents.
-message MessageDescription {
-  // Template of the description of the message. Placeholders of the
-  // form "{field}" or "{field.nestedField}" are replaced by the values
-  // of the corresponding fields of the message. Fields are referred to
-  // by their JSON names (i.e., in lower camel case), as descriptors
-  // embedded into the generated code don't contain the names of fields
-  // as they are declared in .proto files. The literal characters "{"
-  // and "}" can be emitted by writing "{{" and "}}", respectively.
-  //
-  // Placeholders may only refer to fields of scalar types, or repeated
-  // fields thereof. Values of repeated fields are joined using ", ".
-  // Values of enumeration fields are emitted by name.
-  string template = 1;
-}
-
-extend google.protobuf.MessageOptions {
-  // Human readable description of messages that are used as evaluation
-  // keys.
-  MessageDescription key_description = 66942;
-
-  // Human readable description of messages that are used to report
-  // the progress of the evaluation of a key.
-  MessageDescription progress_description = 66943;
-}
 
 // ProgressCounter can be embedded into messages that are used to report
 // the progress of the evaluation of a key. Tools can use it to display
@@ -92,15 +57,7 @@ message ProgressCounter {
 message Keys {
   message Parent {
     bonanza.model.core.DecodableReference reference = 1
-        [(bonanza.model.core.object_format) = {
-          proto_list: {
-          package:
-            "bonanza.model.evaluation" messages: {
-            name:
-              "Keys"
-            }
-          };
-        }];
+        [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.evaluation.Keys }];
   }
 
   oneof level {
@@ -141,15 +98,7 @@ message Graphlet {
 
     // Evaluation of the current key, stored in a separate object.
     bonanza.model.core.DecodableReference evaluation_external = 2
-        [(bonanza.model.core.object_format) = {
-          proto: {
-          package:
-            "bonanza.model.evaluation" messages: {
-            name:
-              "Evaluation"
-            }
-          };
-        }];
+        [(bonanza.model.core.object_format) = { proto: .bonanza.model.evaluation.Evaluation }];
   }
 
   // Evaluations of direct or transitive dependencies of the current
@@ -164,15 +113,7 @@ message Evaluations {
   message Parent {
     // Reference of the object containing additional Evaluations objects.
     bonanza.model.core.DecodableReference reference = 1
-        [(bonanza.model.core.object_format) = {
-          proto_list: {
-          package:
-            "bonanza.model.evaluation" messages: {
-            name:
-              "Evaluations"
-            }
-          };
-        }];
+        [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.evaluation.Evaluations }];
 
     // Reference of the key of the first leaf Evaluations object
     // contained in this tree to aid lookups. All Evaluations objects are
@@ -212,15 +153,7 @@ message Action {
   // Overrides must be sorted by key reference, and may not contain
   // duplicates. Actions violating this requirement are rejected.
   bonanza.model.core.DecodableReference overrides_reference = 1
-      [(bonanza.model.core.object_format) = {
-        proto_list: {
-        package:
-          "bonanza.model.evaluation" messages: {
-          name:
-            "Evaluations"
-          }
-        };
-      }];
+      [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.evaluation.Evaluations }];
 
   // Keys for which evaluation function should be invoked.
   repeated Keys requested_keys = 2;
@@ -314,13 +247,5 @@ message Result {
   // outcomes are only provided if their values are variable (i.e.,
   // they depend on keys for which overrides are provided).
   bonanza.model.core.DecodableReference outcomes_reference = 2
-      [(bonanza.model.core.object_format) = {
-        proto_list: {
-        package:
-          "bonanza.model.evaluation" messages: {
-          name:
-            "Evaluations"
-          }
-        };
-      }];
+      [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.evaluation.Evaluations }];
 }

@@ -1,10 +1,11 @@
 package bonanza.model.analysis;
 
-import "bonanza.build/pkg/proto/model/command/command.proto";
+import "bonanza.build/pkg/proto/model/command/command.pr";
 import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 import "bonanza.build/pkg/proto/model/core/core.proto";
 import "bonanza.build/pkg/proto/model/encoding/encoding.proto";
-import "bonanza.build/pkg/proto/model/evaluation/evaluation.proto";
+import "bonanza.build/pkg/proto/model/evaluation/description/description.proto";
+import "bonanza.build/pkg/proto/model/evaluation/evaluation.pr";
 import "bonanza.build/pkg/proto/model/fetch/fetch.proto";
 import "bonanza.build/pkg/proto/model/filesystem/filesystem.proto";
 import "bonanza.build/pkg/proto/model/starlark/starlark.pr";
@@ -14,7 +15,7 @@ import "google/protobuf/wrappers.proto";
 
 message ActionEncoders {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining action encoders"
     };
   }
@@ -43,7 +44,7 @@ message ExecuteRequest {
 
 message AnalysisEncoders {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining analysis encoders"
     };
   }
@@ -57,7 +58,7 @@ message AnalysisEncoders {
 
 message ActionResult {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Executing action"
     };
     ExecuteRequest execute_request = 1;
@@ -73,7 +74,7 @@ message ActionResult {
 
 message BuildSpecification {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining build specification"
     };
   }
@@ -202,7 +203,7 @@ message BuildSpecification {
 
 message BuiltinsModuleNames {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining builtins module names"
     };
   }
@@ -227,7 +228,7 @@ message OutputSelection {
 
 message BuildResult {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Building {query}"
     };
     message BuildSettingOverride {
@@ -304,7 +305,7 @@ message BuildResult {
 // apparent name and the name of the repo which attempts to access it.
 message CanonicalRepoName {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Resolving repo @{toApparentRepo} as seen from @@{fromCanonicalRepo}"
     };
     // The canonical name of the repo from which the apparent repo is
@@ -328,7 +329,7 @@ message CanonicalRepoName {
 
 message CompatibleExecutionPlatforms {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Selecting compatible execution platforms"
     };
     // The constraints that must be present on the execution platform
@@ -349,7 +350,7 @@ message CompatibleExecutionPlatforms {
 
 message CompatibleToolchainsForType {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Selecting compatible toolchains of type {toolchainType}"
     };
     // The label of the toolchain type for which toolchains are
@@ -375,7 +376,7 @@ message CompatibleToolchainsForType {
 
 message CompiledBzlFile {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Compiling {label}"
     };
     // The label of the .bzl file. The label MUST include a canonical
@@ -392,7 +393,7 @@ message CompiledBzlFile {
 
 message CompiledBzlFileGlobal {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining global {identifier}"
     };
     string identifier = 1;
@@ -676,7 +677,7 @@ message TargetOutputDefinition {
 // invalidated.
 message LabelAttrAspects {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Expanding aspects {aspectIdentifiers} of label attribute"
     };
     // The Starlark identifiers of the aspects, as stored in
@@ -714,7 +715,7 @@ message LabelAttrAspects {
 // invalidated.
 message AspectChain {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Computing properties of aspects {aspectIdentifiers}"
     };
     // The Starlark identifiers of the aspects, in the order in which
@@ -782,7 +783,7 @@ message AspectChain {
 // files to be invalidated.
 message GeneratingRuleAspects {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Selecting aspects to apply to generating rules among {aspectIdentifiers}"
     };
     // The Starlark identifiers of the aspects.
@@ -834,7 +835,7 @@ alias ConfiguredTargetActionList = bonanza.model.core.btree.Node<ConfiguredTarge
 // the targets they reference.
 message ConfiguredTarget {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Analyzing {label}"
     };
     // The label of the package. The label MUST include a canonical repo
@@ -1015,7 +1016,7 @@ message IndexedConfiguredLabelAttr {
 // same configuration.
 message ConfiguredRule {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Configuring rule {identifier}"
     };
     // The Starlark identifier of the rule.
@@ -1064,7 +1065,7 @@ message ConfiguredRule {
 // neither applies to a target, it does not need to use this function.
 message ConfiguredRuleUsage {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Configuring usage of rule {identifier}"
     };
     // The Starlark identifier of the rule.
@@ -1124,7 +1125,7 @@ message ConfiguredRuleUsage {
 // no need for an equivalent of ConfiguredRuleUsage.
 message ConfiguredAspect {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Configuring aspect {identifier}"
     };
     // The Starlark identifier of the aspect.
@@ -1159,7 +1160,7 @@ message ConfiguredAspect {
 // values of any attrs that are explicitly set.
 message RuleUsageIncomingEdgeTransition {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Applying incoming edge transition of rule {identifier}"
     };
     // The Starlark identifier of the rule.
@@ -1214,7 +1215,7 @@ message RuleUsageIncomingEdgeTransition {
 // - All other targets currently use an identity transition.
 message TargetIncomingEdgeTransition {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Applying incoming edge transition of {label}"
     };
     // The label of the target.
@@ -1235,7 +1236,7 @@ message TargetIncomingEdgeTransition {
 
 message TargetOutput {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining output {packageRelativePath} of {label}"
     };
     // The label of the package. The label MUST include a canonical repo
@@ -1259,7 +1260,7 @@ message TargetOutput {
 
 message DirectoryAccessParameters {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining directory access parameters"
     };
   }
@@ -1272,7 +1273,7 @@ message DirectoryAccessParameters {
 
 message DirectoryCreationParameters {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining directory creation parameters"
     };
   }
@@ -1285,7 +1286,7 @@ message DirectoryCreationParameters {
 
 message EmptyDefaultInfo {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Creating empty DefaultInfo"
     };
   }
@@ -1299,7 +1300,7 @@ message EmptyDefaultInfo {
 
 message ExecTransition {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Applying exec transition to platform {platformLabel}"
     };
     // The label of the platform that was resolved for the exec group
@@ -1321,7 +1322,7 @@ message ExecTransition {
 
 message FileAccessParameters {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining file access parameters"
     };
   }
@@ -1333,7 +1334,7 @@ message FileAccessParameters {
 
 message FileCreationParameters {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining file creation parameters"
     };
   }
@@ -1346,7 +1347,7 @@ message FileCreationParameters {
 
 message FileProperties {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining properties of {path} in @@{canonicalRepo}"
     };
     // The canonical name of the repo that contains the file whose
@@ -1382,7 +1383,7 @@ enum DirectoryLayout {
 
 message FileRoot {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining root of {file.label}"
     };
     // The source file or output file's contents that are being requested.
@@ -1406,7 +1407,7 @@ message FileRoot {
 
 message FilesInPackage {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Listing files in {package}"
     };
     // The package for which the list of files it contains is requested.
@@ -1423,7 +1424,7 @@ message FilesInPackage {
 
 message FilesRoot {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining root of files"
     };
     // Reference to a Starlark list containing files.
@@ -1445,7 +1446,7 @@ message FilesRoot {
 
 message Glob {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Expanding glob in {package}"
     };
     // The package in which the call to glob() is made.
@@ -1515,7 +1516,7 @@ message HttpFetchOptions {
 
 message HttpArchiveContents {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Downloading and extracting {fetchOptions.target.urls}"
     };
     // URLs and options for determining how to fetch the file.
@@ -1541,7 +1542,7 @@ message HttpArchiveContents {
   }
 
   message Progress {
-    option (bonanza.model.evaluation.progress_description) = {
+    option (bonanza.model.evaluation.description.progress_description) = {
       template: "{extracted}"
     };
 
@@ -1576,7 +1577,7 @@ message HttpArchiveContents {
 
 message HttpFileContents {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Downloading {fetchOptions.target.urls}"
     };
     // URLs and options for determining how to fetch the file.
@@ -1584,7 +1585,7 @@ message HttpFileContents {
   }
 
   message Progress {
-    option (bonanza.model.evaluation.progress_description) = {
+    option (bonanza.model.evaluation.description.progress_description) = {
       template: "{downloaded}"
     };
 
@@ -1601,7 +1602,7 @@ message HttpFileContents {
 
 message MacroExpansionContext {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining expansion context of macro {macroInstanceName} in {package}"
     };
     // The name of the package in which the macro instance is declared.
@@ -1630,7 +1631,7 @@ message MacroExpansionContext {
 
 message ModuleDotBazelContents {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Loading MODULE.bazel of {moduleInstance}"
     };
     // The module instance whose MODULE.bazel file needs to be obtained.
@@ -1646,7 +1647,7 @@ message ModuleDotBazelContents {
 
 message ModuleRegistryUrls {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining module registry URLs"
     };
   }
@@ -1659,7 +1660,7 @@ message ModuleRegistryUrls {
 
 message ModuleRepoMapping {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Computing repo mapping of {moduleInstance}"
     };
     // The module instance for which a mapping of repos needs to be
@@ -1680,7 +1681,7 @@ message ModuleRepoMapping {
 
 message ModuleExtensionRepo {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining repo @@{canonicalRepo} from module extension"
     };
     string canonical_repo = 1;
@@ -1705,7 +1706,7 @@ alias RepoMappingList = bonanza.model.core.btree.Node<RepoMapping, RepoMappingLi
 
 message ModuleExtensionRepoMapping {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Computing repo mapping of module extension {moduleExtension}"
     };
     // Name of the module extension for which the mapping of repos
@@ -1731,7 +1732,7 @@ message ModuleExtensionRepoMapping {
 
 message ModuleExtensionRepoOverrides {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining repo overrides of module extension {moduleExtension}"
     };
     // Name of the module extension for which the overrides declared by
@@ -1775,7 +1776,7 @@ alias RepoList = bonanza.model.core.btree.Node<bonanza.model.starlark.Repo, Repo
 
 message ModuleExtensionRepos {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Evaluating module extension {moduleExtension}"
     };
     string module_extension = 1;
@@ -1807,7 +1808,7 @@ message BuildListModule {
 
 message ModuleFinalBuildList {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Computing final module build list"
     };
   }
@@ -1821,7 +1822,7 @@ message ModuleFinalBuildList {
 
 message FinalBuildListModuleDefinition {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining definition of module {moduleName}"
     };
     // The name of the module, without the leading "@" (e.g.,
@@ -1842,7 +1843,7 @@ message FinalBuildListModuleDefinition {
 
 message ModuleRoughBuildList {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Resolving module dependencies"
     };
   }
@@ -1863,7 +1864,7 @@ message OverridesListModule {
 
 message ModuleWithLocalOverrideRootDirectory {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining root directory of locally overridden module {moduleName}"
     };
     // The name of the module, without the leading "@" (e.g.,
@@ -1884,7 +1885,7 @@ message ModuleWithLocalOverrideRootDirectory {
 
 message ModulesWithLocalOverrides {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Listing modules with local overrides"
     };
   }
@@ -1904,7 +1905,7 @@ message ModulesWithLocalOverrides {
 
 message ModulesWithMultipleVersions {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Listing modules with multiple versions"
     };
   }
@@ -1921,7 +1922,7 @@ message ModulesWithMultipleVersions {
 
 message ModulesWithOverrides {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Listing modules with overrides"
     };
   }
@@ -1989,7 +1990,7 @@ message ModuleOverride {
 
 message ModulesWithRemoteOverrides {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Listing modules with remote overrides"
     };
   }
@@ -2003,7 +2004,7 @@ message ModulesWithRemoteOverrides {
 
 message ModuleOverrideDefinition {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining override of module {moduleName}"
     };
     // The name of the module, without the leading "@" (e.g.,
@@ -2039,7 +2040,7 @@ alias TargetList = bonanza.model.core.btree.Node<bonanza.model.starlark.Target, 
 
 message Package {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Loading package {label}"
     };
     // The label of the package. The label MUST include a canonical repo
@@ -2084,7 +2085,7 @@ message Package {
 
 message PackageGroupContains {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Checking whether {packageGroupLabel} contains {package}"
     };
     // The canonical label of the package group target.
@@ -2106,7 +2107,7 @@ message PackageGroupContains {
 // resulting list only contains targets.
 message PackageTargets {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Listing targets in {package}"
     };
     // The name of the package. The package name MUST include a
@@ -2133,7 +2134,7 @@ message PackageTargets {
 
 message PackagesAtAndBelow {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Listing packages at and below {basePackage}"
     };
     // Repo and package prefix at which the lookup should start.
@@ -2175,7 +2176,7 @@ message PackagesAtAndBelow {
 // separately.
 message QueryExpansion {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Expanding query {query}"
     };
     // The query expression to evaluate, in normal form. All target
@@ -2213,7 +2214,7 @@ message QueryExpansion {
 // that results can be reused if the query yields different targets.
 message QueryResult {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Evaluating query {query}"
     };
     // The query expression to evaluate. Target patterns contained in
@@ -2291,7 +2292,7 @@ message QueryTarget {
 // amount of memory needed to process each object.
 message QueryTargets {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining definitions of query targets"
     };
     // Reference to an object containing labels of targets.
@@ -2312,14 +2313,14 @@ message QueryTargets {
 
 message RawActionResult {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Executing action"
     };
     ExecuteRequest execute_request = 1;
   }
 
   message Progress {
-    option (bonanza.model.evaluation.progress_description) = {
+    option (bonanza.model.evaluation.description.progress_description) = {
       template: "{stage}"
     };
 
@@ -2372,7 +2373,7 @@ message ExecutionPlatform {
 
 message RegisteredExecutionPlatforms {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining registered execution platforms"
     };
   }
@@ -2386,7 +2387,7 @@ message RegisteredExecutionPlatforms {
 
 message RegisteredFetchPlatform {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining registered fetch platform"
     };
   }
@@ -2402,7 +2403,7 @@ message RegisteredFetchPlatform {
 
 message RegisteredRepoPlatform {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining registered repo platform"
     };
   }
@@ -2473,7 +2474,7 @@ message RegisteredToolchain {
 
 message RegisteredToolchains {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining registered toolchains"
     };
   }
@@ -2497,7 +2498,7 @@ message RegisteredToolchains {
 
 message RegisteredToolchainsForType {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining registered toolchains of type {toolchainType}"
     };
     // The label of the toolchain type for which toolchains are
@@ -2516,7 +2517,7 @@ message RegisteredToolchainsForType {
 
 message Repo {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Fetching @@{canonicalRepo}"
     };
     // The canonical name of the repo whose file contents are being
@@ -2556,7 +2557,7 @@ message RepoMapping {
 
 message RepoDefaultAttrs {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining default attrs of @@{canonicalRepo}"
     };
     // The canonical name of the repo for which the defaults specified
@@ -2573,7 +2574,7 @@ message RepoDefaultAttrs {
 
 message RepoPlatformHostPath {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Resolving host path {absolutePath}"
     };
     // Absolute path of a file or directory on workers of the repo
@@ -2604,7 +2605,7 @@ message RepoPlatformHostPath {
 
 message RepoPlatformLabel {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining repo platform label"
     };
   }
@@ -2624,7 +2625,7 @@ message RepoPlatformLabel {
 
 message ResolvedToolchains {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Resolving toolchains"
     };
     // List of constraints that must be satisfied by an execution
@@ -2667,7 +2668,7 @@ message ResolvedToolchains {
 
 message RootModule {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining root module"
     };
   }
@@ -2686,7 +2687,7 @@ message RootModule {
 
 message RuleImplementationWrappers {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining rule implementation wrappers"
     };
   }
@@ -2711,7 +2712,7 @@ message RuleImplementationWrappers {
 
 message RuleImplementationWrappersIdentifiers {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining identifiers of rule implementation wrappers"
     };
   }
@@ -2736,7 +2737,7 @@ message RuleImplementationWrappersIdentifiers {
 
 message Select {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Evaluating select() on {conditionIdentifiers}"
     };
     // Condition identifiers from which a selection needs to be made.
@@ -2767,7 +2768,7 @@ message Select {
 
 message StableInputRootPath {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining stable input root path"
     };
   }
@@ -2786,7 +2787,7 @@ message StableInputRootPath {
 
 message StarlarkValueEncoders {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining Starlark value encoders"
     };
   }
@@ -2804,7 +2805,7 @@ message StarlarkValueEncoders {
 
 message SuccessfulActionResult {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Executing action"
     };
     ExecuteRequest execute_request = 1;
@@ -2818,7 +2819,7 @@ message SuccessfulActionResult {
 
 message Target {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Loading target {label}"
     };
     // The label of the target whose properties to obtain.
@@ -2847,7 +2848,7 @@ message TargetActionId {
 
 message TargetAction {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining definition of an action of {id.label}"
     };
     // The identifier of the target action.
@@ -2862,7 +2863,7 @@ message TargetAction {
 
 message TargetActionCommand {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Constructing command of an action of {id.label}"
     };
     // The identifier of the target action.
@@ -2877,7 +2878,7 @@ message TargetActionCommand {
 
 message TargetActionInputRoot {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Constructing input root of an action of {id.label}"
     };
     // The identifier of the target action.
@@ -2891,7 +2892,7 @@ message TargetActionInputRoot {
 
 message TargetActionResult {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Running an action of {id.label}"
     };
     // The identifier of the target action.
@@ -2906,7 +2907,7 @@ message TargetActionResult {
 
 message TargetCompletion {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Building {label}"
     };
     // The label of the package. The label MUST include a canonical repo
@@ -2939,7 +2940,7 @@ message TargetCompletion {
 // branches are returned, including the labels of the conditions.
 message TargetDirectDependencies {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining direct dependencies of {label}"
     };
     // The canonical label of the target whose dependencies to obtain.
@@ -2973,7 +2974,7 @@ alias TargetLabelList = bonanza.model.core.btree.Node<google.protobuf.StringValu
 
 message TargetProvider {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining provider {providerIdentifier} of {label}"
     };
     // The label of the package. The label MUST include a canonical repo
@@ -3000,7 +3001,7 @@ message TargetProvider {
 
 message TargetProviders {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining providers of {label}"
     };
     // The label of the package. The label MUST include a canonical repo
@@ -3039,7 +3040,7 @@ message TargetProviders {
 // within, and applying the test suite's filters on tags and sizes.
 message TestSuiteTests {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Expanding tests of test suite {label}"
     };
     // The canonical label of the test suite.
@@ -3103,7 +3104,7 @@ message ModuleExtension {
 
 message UsedModuleExtension {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Obtaining usage of module extension {moduleExtension}"
     };
     string module_extension = 1;
@@ -3116,7 +3117,7 @@ message UsedModuleExtension {
 
 message UsedModuleExtensions {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Listing used module extensions"
     };
   }
@@ -3132,7 +3133,7 @@ message UsedModuleExtensions {
 
 message UserDefinedTransition {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Applying transition {transitionIdentifier}"
     };
     // The Starlark identifier of the transition to apply.
@@ -3175,7 +3176,7 @@ message UserDefinedTransition {
 
 message VisibleTarget {
   message Key {
-    option (bonanza.model.evaluation.key_description) = {
+    option (bonanza.model.evaluation.description.key_description) = {
       template: "Resolving {toLabel} as seen from {fromPackage}"
     };
     // The package that references the label.

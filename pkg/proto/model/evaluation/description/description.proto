@@ -1,0 +1,41 @@
+edition = "2024";
+
+package bonanza.model.evaluation.description;
+
+import "google/protobuf/descriptor.proto";
+
+option features.field_presence = IMPLICIT;
+option go_package = "bonanza.build/pkg/proto/model/evaluation/description";
+
+// Options for attaching human readable descriptions to messages. These
+// are declared in a .proto file, as the schema language does not
+// support declaring extensions.
+
+// MessageDescription can be attached to messages (e.g., ones that are
+// used as evaluation keys), so that tools can display them in a human
+// readable form (e.g., "Analyzing //foo:bar") as opposed to displaying
+// the message's contents.
+message MessageDescription {
+  // Template of the description of the message. Placeholders of the
+  // form "{field}" or "{field.nestedField}" are replaced by the values
+  // of the corresponding fields of the message. Fields are referred to
+  // by their JSON names (i.e., in lower camel case), as descriptors
+  // embedded into the generated code don't contain the names of fields
+  // as they are declared in .proto files. The literal characters "{"
+  // and "}" can be emitted by writing "{{" and "}}", respectively.
+  //
+  // Placeholders may only refer to fields of scalar types, or repeated
+  // fields thereof. Values of repeated fields are joined using ", ".
+  // Values of enumeration fields are emitted by name.
+  string template = 1;
+}
+
+extend google.protobuf.MessageOptions {
+  // Human readable description of messages that are used as evaluation
+  // keys.
+  MessageDescription key_description = 66942;
+
+  // Human readable description of messages that are used to report
+  // the progress of the evaluation of a key.
+  MessageDescription progress_description = 66943;
+}

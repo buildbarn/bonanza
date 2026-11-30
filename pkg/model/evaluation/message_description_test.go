@@ -13,6 +13,7 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
+	model_evaluation_description_pb "bonanza.build/pkg/proto/model/evaluation/description"
 	model_fetch_pb "bonanza.build/pkg/proto/model/fetch"
 
 	"github.com/stretchr/testify/require"
@@ -56,13 +57,13 @@ func messageIndex(t *testing.T, file *reflection.FileDescriptor, fullName string
 
 // newSyntheticMessage creates a descriptor of a message that is
 // declared in a file of its own, having a given option set.
-func newSyntheticMessage(t *testing.T, option reflection.Option[model_evaluation_pb.MessageDescriptionView], template string, data codegen.FileDescriptorData, dependencies ...*reflection.FileDescriptor) reflection.MessageDescriptor {
+func newSyntheticMessage(t *testing.T, option reflection.Option[model_evaluation_description_pb.MessageDescriptionView], template string, data codegen.FileDescriptorData, dependencies ...*reflection.FileDescriptor) reflection.MessageDescriptor {
 	t.Helper()
 	// The last message in the file is the one carrying the option.
 	message := &data.Messages[len(data.Messages)-1]
 	message.Options = []codegen.OptionData{{
 		Name:  option.Name(),
-		Value: protorecord.Marshal((&model_evaluation_pb.MessageDescriptionBuilder{}).SetTemplate(template)),
+		Value: protorecord.Marshal((&model_evaluation_description_pb.MessageDescriptionBuilder{}).SetTemplate(template)),
 	}}
 	raw, _, err := codegen.MarshalFileDescriptor(&data)
 	require.NoError(t, err)
@@ -75,7 +76,7 @@ func newSyntheticMessage(t *testing.T, option reflection.Option[model_evaluation
 // field, a repeated string field, an enumeration field, a nested
 // message containing a string field, and a bytes field.
 func newKeyMessageDescriptor(t *testing.T, template string) reflection.MessageDescriptor {
-	return newSyntheticMessage(t, model_evaluation_pb.KeyDescriptionOption, template, codegen.FileDescriptorData{
+	return newSyntheticMessage(t, model_evaluation_description_pb.KeyDescriptionOption, template, codegen.FileDescriptorData{
 		Messages: []codegen.MessageDescriptorData{
 			{
 				FullName: "key_description_test.Nested",
@@ -251,7 +252,7 @@ func TestDescribeKey(t *testing.T) {
 // bonanza.model.evaluation (type file 1) and bonanza.model.core (type
 // file 2).
 func newProgressMessageDescriptor(t *testing.T, template string, fields []codegen.FieldDescriptorData) reflection.MessageDescriptor {
-	return newSyntheticMessage(t, model_evaluation_pb.ProgressDescriptionOption, template, codegen.FileDescriptorData{
+	return newSyntheticMessage(t, model_evaluation_description_pb.ProgressDescriptionOption, template, codegen.FileDescriptorData{
 		Messages: []codegen.MessageDescriptorData{{
 			FullName: "progress_description_test.Progress",
 			Fields:   fields,

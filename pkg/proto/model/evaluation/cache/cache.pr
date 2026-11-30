@@ -1,15 +1,10 @@
-edition = "2024";
-
 package bonanza.model.evaluation.cache;
 
 import "bonanza.build/pkg/proto/model/chunking/chunking.proto";
 import "bonanza.build/pkg/proto/model/core/core.proto";
-import "bonanza.build/pkg/proto/model/evaluation/evaluation.proto";
+import "bonanza.build/pkg/proto/model/evaluation/evaluation.pr";
 import "bonanza.build/pkg/proto/model/tag/tag.proto";
 import "google/protobuf/timestamp.proto";
-
-option features.field_presence = IMPLICIT;
-option go_package = "bonanza.build/pkg/proto/model/evaluation/cache";
 
 message ActionTagKeyData {
   // Common parameters that need to be considered when computing a tag

@@ -1,0 +1,29 @@
+load("@protobuf//bazel:proto_library.bzl", "proto_library")
+load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//proto:def.bzl", "go_proto_library")
+
+proto_library(
+    name = "description_proto",
+    srcs = ["description.proto"],
+    import_prefix = "bonanza.build",
+    visibility = ["//visibility:public"],
+    deps = ["@protobuf//:descriptor_proto"],
+)
+
+go_proto_library(
+    name = "description_go_proto",
+    compilers = [
+        "//cmd/protoc-gen-go-view:go_view_only",
+        "//cmd/protoc-gen-go-builder:go_builder_only",
+    ],
+    importpath = "bonanza.build/pkg/proto/model/evaluation/description",
+    proto = ":description_proto",
+    visibility = ["//visibility:public"],
+)
+
+go_library(
+    name = "description",
+    embed = [":description_go_proto"],
+    importpath = "bonanza.build/pkg/proto/model/evaluation/description",
+    visibility = ["//visibility:public"],
+)

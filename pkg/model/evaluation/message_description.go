@@ -10,6 +10,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/reflection"
 	model_format "bonanza.build/pkg/model/format"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
+	model_evaluation_description_pb "bonanza.build/pkg/proto/model/evaluation/description"
 )
 
 // MessageDescriptionSegment is a part of a human readable description
@@ -228,7 +229,7 @@ func findProgressCounter(messageDescriptor reflection.MessageDescriptor, path []
 // description of a given message type, obtained from a given message
 // option. If the message type does not have the option set, nil is
 // returned.
-func getCompiledMessageDescription(messageDescriptor reflection.MessageDescriptor, option reflection.Option[model_evaluation_pb.MessageDescriptionView]) (*compiledMessageDescription, error) {
+func getCompiledMessageDescription(messageDescriptor reflection.MessageDescriptor, option reflection.Option[model_evaluation_description_pb.MessageDescriptionView]) (*compiledMessageDescription, error) {
 	cacheKey := compiledMessageDescriptionKey{
 		messageDescriptor: messageDescriptor,
 		optionName:        option.Name(),
@@ -244,7 +245,7 @@ func getCompiledMessageDescription(messageDescriptor reflection.MessageDescripto
 			result.err = fmt.Errorf("invalid %s of message %s: %w", option.Name(), messageDescriptor.FullName(), err)
 		} else {
 			compiled := &compiledMessageDescription{parts: parts}
-			if option.Name() == model_evaluation_pb.ProgressDescriptionOption.Name() {
+			if option.Name() == model_evaluation_description_pb.ProgressDescriptionOption.Name() {
 				if err := findProgressCounter(messageDescriptor, nil, map[reflection.MessageDescriptor]struct{}{}, &compiled.counterPath); err != nil {
 					result.err = fmt.Errorf("invalid progress message %s: %w", messageDescriptor.FullName(), err)
 				}
@@ -262,7 +263,7 @@ func getCompiledMessageDescription(messageDescriptor reflection.MessageDescripto
 // description, and whether its template is valid. This can be used by
 // tests to ensure that all keys have valid descriptions.
 func ValidateKeyDescription(messageDescriptor reflection.MessageDescriptor) (bool, error) {
-	compiledMessageDescription, err := getCompiledMessageDescription(messageDescriptor, model_evaluation_pb.KeyDescriptionOption)
+	compiledMessageDescription, err := getCompiledMessageDescription(messageDescriptor, model_evaluation_description_pb.KeyDescriptionOption)
 	return compiledMessageDescription != nil, err
 }
 
@@ -272,7 +273,7 @@ func ValidateKeyDescription(messageDescriptor reflection.MessageDescriptor) (boo
 // report progress may not contain references to objects, and may
 // contain at most one ProgressCounter.
 func ValidateProgressDescription(messageDescriptor reflection.MessageDescriptor) (bool, error) {
-	compiledMessageDescription, err := getCompiledMessageDescription(messageDescriptor, model_evaluation_pb.ProgressDescriptionOption)
+	compiledMessageDescription, err := getCompiledMessageDescription(messageDescriptor, model_evaluation_description_pb.ProgressDescriptionOption)
 	return compiledMessageDescription != nil, err
 }
 
@@ -354,7 +355,7 @@ func getFieldPathParent(message reflection.DynamicMessage, fieldPath []reflectio
 	return message
 }
 
-func describeMessage(message reflection.DynamicMessage, option reflection.Option[model_evaluation_pb.MessageDescriptionView]) (MessageDescription, bool, error) {
+func describeMessage(message reflection.DynamicMessage, option reflection.Option[model_evaluation_description_pb.MessageDescriptionView]) (MessageDescription, bool, error) {
 	compiledMessageDescription, err := getCompiledMessageDescription(message.Descriptor(), option)
 	if err != nil {
 		return MessageDescription{}, false, err
@@ -401,7 +402,7 @@ func describeMessage(message reflection.DynamicMessage, option reflection.Option
 // key. If the message type of the key has no key description, false
 // is returned.
 func DescribeKey(key reflection.DynamicMessage) (MessageDescription, bool, error) {
-	return describeMessage(key, model_evaluation_pb.KeyDescriptionOption)
+	return describeMessage(key, model_evaluation_description_pb.KeyDescriptionOption)
 }
 
 // DescribeProgress returns a human readable description of a message
@@ -409,5 +410,5 @@ func DescribeKey(key reflection.DynamicMessage) (MessageDescription, bool, error
 // of evaluating a key. If the message type has no progress
 // description, false is returned.
 func DescribeProgress(progress reflection.DynamicMessage) (MessageDescription, bool, error) {
-	return describeMessage(progress, model_evaluation_pb.ProgressDescriptionOption)
+	return describeMessage(progress, model_evaluation_description_pb.ProgressDescriptionOption)
 }

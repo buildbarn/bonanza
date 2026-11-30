@@ -34,6 +34,7 @@ go_library(
         "//pkg/proto/model/core",
         "//pkg/proto/model/evaluation",
         "//pkg/proto/model/evaluation/cache",
+        "//pkg/proto/model/evaluation/description",
         "//pkg/proto/model/tag",
         "//pkg/proto/remoteworker",
         "//pkg/proto/storage/dag",
@@ -82,6 +83,7 @@ go_test(
         "//pkg/proto/model/core",
         "//pkg/proto/model/evaluation",
         "//pkg/proto/model/evaluation/cache",
+        "//pkg/proto/model/evaluation/description",
         "//pkg/proto/model/fetch",
         "//pkg/proto/model/format",  # keep
         "//pkg/storage/object",
