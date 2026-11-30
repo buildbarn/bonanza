@@ -28,7 +28,7 @@ type Readers[TReference any] struct {
 	Args                                   model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.ArgsView]]
 	ArgsAdd                                model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.Args_Leaf_AddView]]
 	AspectParameters                       model_parser.MessageObjectReader[TReference, model_starlark_pb.Struct_FieldsView]
-	BuildSettingOverride                   model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.BuildSettingOverrideView]]
+	BuildSettingOverride                   model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.BuildSettingOverrideView]]
 	ConfiguredTargetAction                 model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_ActionView]]
 	ConfiguredTargetOutput                 model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_OutputView]]
 	FilesToRunProvider                     model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.FilesToRunProviderView]]
@@ -86,7 +86,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeAnalysisEncodersObject(valu
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_analysis_pb.BuildSettingOverrideView](),
+					model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.BuildSettingOverrideView](),
 				),
 			),
 			ConfiguredTargetAction: model_parser.LookupParsedObjectReader(

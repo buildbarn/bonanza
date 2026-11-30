@@ -264,6 +264,43 @@ message AppliedAspect {
       }];
 }
 
+// A B-tree of overrides of build settings, sorted by the label of the
+// build setting target. These are used to store the configuration of
+// targets.
+message BuildSettingOverride {
+  message Leaf {
+    // The canonical label of the build setting target.
+    string label = 1;
+
+    // The value that is assigned to the build setting.
+    Value value = 2;
+  }
+
+  message Parent {
+    // Reference to an object containing additional build setting
+    // overrides.
+    bonanza.model.core.DecodableReference reference = 1
+        [(bonanza.model.core.object_format) = {
+          proto_list_type_name:
+            "bonanza.model.starlark.BuildSettingOverride";
+        }];
+
+    // The label of the first build setting override contained in this
+    // B-tree. This field can be used to efficiently look up build
+    // setting overrides contained in the B-tree.
+    string first_label = 2;
+  }
+
+  oneof level {
+    // Properties of a single build setting for which an override is
+    // in place.
+    Leaf leaf = 1;
+
+    // More build setting overrides are stored in another object.
+    Parent parent = 2;
+  }
+}
+
 // The variant of a target that is analyzed: the configuration in which
 // it is analyzed, and the aspects that are applied to it. This message
 // is used as part of keys of analysis functions. To ensure that keys
@@ -277,7 +314,7 @@ message TargetVariant {
   bonanza.model.core.DecodableReference configuration_reference = 1
       [(bonanza.model.core.object_format) = {
         proto_list_type_name:
-          "bonanza.model.analysis.BuildSettingOverride";
+          "bonanza.model.starlark.BuildSettingOverride";
       }];
 
   // The aspects that are applied to the target, in the order in which

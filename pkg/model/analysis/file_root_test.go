@@ -173,9 +173,9 @@ func TestFileRoot(t *testing.T) {
 	bct := newBaseComputerTester(ctrl)
 
 	exampleConfiguration := newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
-		return model_format.MessageListMarshaler[*model_analysis_pb.BuildSettingOverrideBuilder]{}.NewMarshaler([]*model_analysis_pb.BuildSettingOverrideBuilder{
-			(&model_analysis_pb.BuildSettingOverrideBuilder{}).
-				SetLeaf((&model_analysis_pb.BuildSettingOverride_LeafBuilder{}).
+		return model_format.MessageListMarshaler[*model_starlark_pb.BuildSettingOverrideBuilder]{}.NewMarshaler([]*model_starlark_pb.BuildSettingOverrideBuilder{
+			(&model_starlark_pb.BuildSettingOverrideBuilder{}).
+				SetLeaf((&model_starlark_pb.BuildSettingOverride_LeafBuilder{}).
 					SetLabel("@@bazel_tools+//command_line_option:platforms").
 					SetValue((&model_starlark_pb.ValueBuilder{}).
 						SetList((&model_starlark_pb.ListBuilder{}).

@@ -372,7 +372,7 @@ message CompatibleToolchainsForType {
     bonanza.model.core.DecodableReference configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list_type_name:
-            "bonanza.model.analysis.BuildSettingOverride";
+            "bonanza.model.starlark.BuildSettingOverride";
         }];
   }
 
@@ -412,40 +412,6 @@ message CompiledBzlFileGlobal {
 
   message Value {
     bonanza.model.starlark.Value global = 1;
-  }
-}
-
-message BuildSettingOverride {
-  message Leaf {
-    // The canonical label of the build setting target.
-    string label = 1;
-
-    // The value that is assigned to the build setting.
-    bonanza.model.starlark.Value value = 2;
-  }
-
-  message Parent {
-    // Reference to an object containing additional build setting
-    // overrides.
-    bonanza.model.core.DecodableReference reference = 1
-        [(bonanza.model.core.object_format) = {
-          proto_list_type_name:
-            "bonanza.model.analysis.BuildSettingOverride";
-        }];
-
-    // The label of the first build setting override contained in this
-    // B-tree. This field can be used to efficiently look up build
-    // setting overrides contained in the B-tree.
-    string first_label = 2;
-  }
-
-  oneof level {
-    // Properties of a single build setting for which an override is
-    // in place.
-    Leaf leaf = 1;
-
-    // More build setting overrides are stored in another object.
-    Parent parent = 2;
   }
 }
 
@@ -1056,7 +1022,7 @@ message ConfiguredLabelAttr {
     bonanza.model.core.DecodableReference output_configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list_type_name:
-            "bonanza.model.analysis.BuildSettingOverride";
+            "bonanza.model.starlark.BuildSettingOverride";
         }];
 
     // If default_value_labels_resolved is set, the labels contained in
@@ -1147,7 +1113,7 @@ message ConfiguredRule {
     bonanza.model.core.DecodableReference configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list_type_name:
-            "bonanza.model.analysis.BuildSettingOverride";
+            "bonanza.model.starlark.BuildSettingOverride";
         }];
   }
 
@@ -1199,7 +1165,7 @@ message ConfiguredRuleUsage {
     bonanza.model.core.DecodableReference configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list_type_name:
-            "bonanza.model.analysis.BuildSettingOverride";
+            "bonanza.model.starlark.BuildSettingOverride";
         }];
 
     // Indices of public attrs in the rule definition that are
@@ -1263,7 +1229,7 @@ message ConfiguredAspect {
     bonanza.model.core.DecodableReference configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list_type_name:
-            "bonanza.model.analysis.BuildSettingOverride";
+            "bonanza.model.starlark.BuildSettingOverride";
         }];
   }
 
@@ -1299,7 +1265,7 @@ message RuleUsageIncomingEdgeTransition {
     bonanza.model.core.DecodableReference configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list_type_name:
-            "bonanza.model.analysis.BuildSettingOverride";
+            "bonanza.model.starlark.BuildSettingOverride";
         }];
 
     // Indices of public attrs in the rule definition that are
@@ -1316,7 +1282,7 @@ message RuleUsageIncomingEdgeTransition {
       bonanza.model.core.DecodableReference output_configuration_reference = 1
           [(bonanza.model.core.object_format) = {
             proto_list_type_name:
-              "bonanza.model.analysis.BuildSettingOverride";
+              "bonanza.model.starlark.BuildSettingOverride";
           }];
 
       // The incoming edge transition reads the values of attrs that are
@@ -1360,7 +1326,7 @@ message TargetIncomingEdgeTransition {
     bonanza.model.core.DecodableReference configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list_type_name:
-            "bonanza.model.analysis.BuildSettingOverride";
+            "bonanza.model.starlark.BuildSettingOverride";
         }];
   }
 
@@ -1370,7 +1336,7 @@ message TargetIncomingEdgeTransition {
     bonanza.model.core.DecodableReference output_configuration_reference = 1
         [(bonanza.model.core.object_format) = {
           proto_list_type_name:
-            "bonanza.model.analysis.BuildSettingOverride";
+            "bonanza.model.starlark.BuildSettingOverride";
         }];
   }
 }
@@ -1452,7 +1418,7 @@ message ExecTransition {
     bonanza.model.core.DecodableReference input_configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list_type_name:
-            "bonanza.model.analysis.BuildSettingOverride";
+            "bonanza.model.starlark.BuildSettingOverride";
         }];
   }
 
@@ -1462,7 +1428,7 @@ message ExecTransition {
     bonanza.model.core.DecodableReference output_configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list_type_name:
-            "bonanza.model.analysis.BuildSettingOverride";
+            "bonanza.model.starlark.BuildSettingOverride";
         }];
   }
 }
@@ -2856,7 +2822,7 @@ message ResolvedToolchains {
     bonanza.model.core.DecodableReference configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list_type_name:
-            "bonanza.model.analysis.BuildSettingOverride";
+            "bonanza.model.starlark.BuildSettingOverride";
         }];
 
     // The set of toolchains to resolve, and any constraints placed on
@@ -2966,7 +2932,7 @@ message Select {
     bonanza.model.core.DecodableReference configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list_type_name:
-            "bonanza.model.analysis.BuildSettingOverride";
+            "bonanza.model.starlark.BuildSettingOverride";
         }];
 
     // The package that invokes select().
@@ -3384,7 +3350,7 @@ message UserDefinedTransition {
     bonanza.model.core.DecodableReference input_configuration_reference = 2
         [(bonanza.model.core.object_format) = {
           proto_list_type_name:
-            "bonanza.model.analysis.BuildSettingOverride";
+            "bonanza.model.starlark.BuildSettingOverride";
         }];
   }
 
@@ -3398,7 +3364,7 @@ message UserDefinedTransition {
         bonanza.model.core.DecodableReference output_configuration_reference = 2
             [(bonanza.model.core.object_format) = {
               proto_list_type_name:
-                "bonanza.model.analysis.BuildSettingOverride";
+                "bonanza.model.starlark.BuildSettingOverride";
             }];
       }
 
@@ -3449,7 +3415,7 @@ message VisibleTarget {
     bonanza.model.core.DecodableReference configuration_reference = 4
         [(bonanza.model.core.object_format) = {
           proto_list_type_name:
-            "bonanza.model.analysis.BuildSettingOverride";
+            "bonanza.model.starlark.BuildSettingOverride";
         }];
 
     // Instead expanding targets of type label_setting() taking the

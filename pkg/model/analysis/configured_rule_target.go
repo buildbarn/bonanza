@@ -1751,11 +1751,11 @@ func (rc *ruleContext[TReference, TMetadata]) Attr(thread *eval.Thread, name str
 				rc.context,
 				rc.analysisEncoders.Readers.BuildSettingOverride,
 				getBuildSettingOverridesFromReference(rc.configurationReference),
-				func(entry model_core.Message[model_analysis_pb.BuildSettingOverrideView, TReference]) (int, model_core_pb.DecodableReferenceView) {
+				func(entry model_core.Message[model_starlark_pb.BuildSettingOverrideView, TReference]) (int, model_core_pb.DecodableReferenceView) {
 					switch entry.Message.WhichLevel() {
-					case model_analysis_pb.BuildSettingOverride_Leaf_case:
+					case model_starlark_pb.BuildSettingOverride_Leaf_case:
 						return strings.Compare(targetLabelStr, entry.Message.GetLeaf().GetLabel()), model_core_pb.DecodableReferenceView{}
-					case model_analysis_pb.BuildSettingOverride_Parent_case:
+					case model_starlark_pb.BuildSettingOverride_Parent_case:
 						parent := entry.Message.GetParent()
 						return strings.Compare(targetLabelStr, parent.GetFirstLabel()), parent.GetReference()
 					default:

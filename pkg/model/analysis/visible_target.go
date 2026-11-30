@@ -289,11 +289,11 @@ func (c *baseComputer[TReference, TMetadata]) ComputeVisibleTargetValue(ctx cont
 			ctx,
 			analysisReaders.BuildSettingOverride,
 			getBuildSettingOverridesFromReference(model_core.Nested(key, key.Message.GetConfigurationReference())),
-			func(entry model_core.Message[model_analysis_pb.BuildSettingOverrideView, TReference]) (int, model_core_pb.DecodableReferenceView) {
+			func(entry model_core.Message[model_starlark_pb.BuildSettingOverrideView, TReference]) (int, model_core_pb.DecodableReferenceView) {
 				switch entry.Message.WhichLevel() {
-				case model_analysis_pb.BuildSettingOverride_Leaf_case:
+				case model_starlark_pb.BuildSettingOverride_Leaf_case:
 					return strings.Compare(toLabelStr, entry.Message.GetLeaf().GetLabel()), model_core_pb.DecodableReferenceView{}
-				case model_analysis_pb.BuildSettingOverride_Parent_case:
+				case model_starlark_pb.BuildSettingOverride_Parent_case:
 					parent := entry.Message.GetParent()
 					return strings.Compare(toLabelStr, parent.GetFirstLabel()), parent.GetReference()
 				default:
