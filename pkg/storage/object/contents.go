@@ -171,18 +171,19 @@ func (c *Contents) Unflatten(newReference LocalReference) (*Contents, error) {
 }
 
 type referenceStatsComputer struct {
-	lastRawReference             *[SHA256V1ReferenceSizeBytes]byte
+	lastRawReference             [SHA256V1ReferenceSizeBytes]byte
 	height                       int
 	degree                       int
 	maximumTotalParentsSizeBytes int
 }
 
 func (rcs *referenceStatsComputer) addChildReference(outgoingReference LocalReference) error {
-	rawReference := &outgoingReference.rawReference
-	if rcs.lastRawReference != nil && bytes.Compare(rcs.lastRawReference[:], rawReference[:]) >= 0 {
+	// Store the last reference by value. Storing a pointer to the
+	// argument would cause every reference to escape to the heap.
+	if rcs.degree > 0 && bytes.Compare(rcs.lastRawReference[:], outgoingReference.rawReference[:]) >= 0 {
 		return status.Errorf(codes.InvalidArgument, "Outgoing references at indices %d and %d are not properly sorted", rcs.degree-1, rcs.degree)
 	}
-	rcs.lastRawReference = rawReference
+	rcs.lastRawReference = outgoingReference.rawReference
 
 	childHeight := outgoingReference.GetHeight()
 	if newHeight := childHeight + 1; rcs.height < newHeight {
