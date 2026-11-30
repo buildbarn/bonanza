@@ -242,17 +242,13 @@ func (mr *messageRenderer) renderSegments(segments []render.Segment) []g.Node {
 		}
 
 		if link := segment.Link; link != nil && mr.basePath != "" {
-			if pathSegments, ok := link.ObjectFormat.ToPath(); ok {
+			if formatSegment, ok := link.ObjectFormat.ToPathSegment(); ok {
 				// Links are styled uniformly, regardless
 				// of the role of the text.
 				href := path.Join(
-					append(
-						[]string{
-							mr.basePath,
-							model_core.DecodableLocalReferenceToString(link.Reference),
-						},
-						pathSegments...,
-					)...,
+					mr.basePath,
+					model_core.DecodableLocalReferenceToString(link.Reference),
+					formatSegment,
 				) + "?format=" + mr.linkFormat
 				nodes = append(nodes, h.A(
 					append(

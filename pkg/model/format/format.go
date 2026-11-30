@@ -2,6 +2,9 @@ package format
 
 import (
 	"encoding"
+	"encoding/base64"
+	"errors"
+	"fmt"
 
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
@@ -135,17 +138,30 @@ func (f Format) ToBuilder() *model_format_pb.FormatBuilder {
 	return b
 }
 
-// ToPath converts the Format to a set of pathname components. This
-// corresponds to the paths accepted by tools like bonanza_browser.
-func (f Format) ToPath() ([]string, bool) {
-	switch f.kind {
-	case formatKindRaw:
-		return []string{"raw"}, true
-	case formatKindProto:
-		return []string{"proto", f.messageName}, true
-	case formatKindProtoList:
-		return []string{"proto_list", f.messageName}, true
-	default:
-		return nil, false
+// ToPathSegment converts the Format to a pathname component, containing
+// a marshaled and base64 encoded bonanza.model.format.Format message.
+// This corresponds to the paths accepted by tools like bonanza_browser.
+func (f Format) ToPathSegment() (string, bool) {
+	if !f.IsSet() {
+		return "", false
 	}
+	return base64.RawURLEncoding.EncodeToString(protorecord.Marshal(f.ToBuilder())), true
+}
+
+// NewFormatFromPathSegment converts a pathname component created by
+// Format.ToPathSegment() back to a Format.
+func NewFormatFromPathSegment(segment string) (Format, error) {
+	data, err := base64.RawURLEncoding.DecodeString(segment)
+	if err != nil {
+		return Format{}, fmt.Errorf("failed to decode format: %w", err)
+	}
+	m, err := protorecord.Parse[model_format_pb.FormatView](data, 0)
+	if err != nil {
+		return Format{}, fmt.Errorf("failed to parse format: %w", err)
+	}
+	f := NewFormatFromView(m)
+	if !f.IsSet() {
+		return Format{}, errors.New("unknown format")
+	}
+	return f, nil
 }

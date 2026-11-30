@@ -115,12 +115,14 @@ func (mf *messageFormatter) formatSegments(segments []render.Segment) formatted.
 		}
 
 		if link := segment.Link; link != nil {
-			if pathSegments, ok := link.ObjectFormat.ToPath(); ok {
+			if formatSegment, ok := link.ObjectFormat.ToPathSegment(); ok {
 				if linkURL, ok := mf.browser.getURL(
 					slices.Concat(
 						mf.objectPathPrefix,
-						[]string{model_core.DecodableLocalReferenceToString(link.Reference)},
-						pathSegments,
+						[]string{
+							model_core.DecodableLocalReferenceToString(link.Reference),
+							formatSegment,
+						},
 					)...,
 				); ok {
 					node = formatted.Link(linkURL, node)

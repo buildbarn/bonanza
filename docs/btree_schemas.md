@@ -617,8 +617,9 @@ parameters in `object_format` options without knowing about them.
 
 The native `model_format.Format` remains comparable using `==`, by
 storing the canonical form of the type expression instead of a message
-name. The same string is used in the path form of formats (e.g.,
-`["proto_list", "bonanza.model.btree.Node<...>"]`).
+name. The path form of formats used by `bonanza_browser` contains the
+marshaled `Format` message in base64 form, so that it does not need to
+be extended to support type arguments.
 `NewFormatFromView()` converts `Type` messages to their canonical form.
 `pkg/model/render` and `TopLevelAny` decoding resolve types through the
 registry, which handles type expressions as described above.

@@ -183,17 +183,16 @@ func TestType(t *testing.T) {
 		name    string
 		t       model_format.Format
 		builder *model_format_pb.FormatBuilder
-		path    []string
 	}{
-		{"Raw", model_format.Raw{}.Format(), (&model_format_pb.FormatBuilder{}).SetRaw((&wellknown.EmptyBuilder{}).Build()), []string{"raw"}},
-		{"Proto", model_format.NewProto[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProto((&messagetype_pb.TypeBuilder{}).SetName("google.protobuf.StringValue").Build()), []string{"proto", "google.protobuf.StringValue"}},
-		{"ProtoList", model_format.NewProtoList[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProtoList((&messagetype_pb.TypeBuilder{}).SetName("google.protobuf.StringValue").Build()), []string{"proto_list", "google.protobuf.StringValue"}},
+		{"Raw", model_format.Raw{}.Format(), (&model_format_pb.FormatBuilder{}).SetRaw((&wellknown.EmptyBuilder{}).Build())},
+		{"Proto", model_format.NewProto[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProto((&messagetype_pb.TypeBuilder{}).SetName("google.protobuf.StringValue").Build())},
+		{"ProtoList", model_format.NewProtoList[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProtoList((&messagetype_pb.TypeBuilder{}).SetName("google.protobuf.StringValue").Build())},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			require.True(t, tc.t.IsSet())
-			path, ok := tc.t.ToPath()
+			segment, ok := tc.t.ToPathSegment()
 			require.True(t, ok)
-			require.Equal(t, tc.path, path)
+			require.Equal(t, tc.t, util.Must(model_format.NewFormatFromPathSegment(segment)))
 
 			// Conversions to and from messages should
 			// preserve the type.
@@ -205,8 +204,16 @@ func TestType(t *testing.T) {
 	t.Run("Unknown", func(t *testing.T) {
 		unknown := model_format.NewFormatFromView(model_format_pb.FormatView{})
 		require.False(t, unknown.IsSet())
-		_, ok := unknown.ToPath()
+		_, ok := unknown.ToPathSegment()
 		require.False(t, ok)
+	})
+
+	t.Run("InvalidPathSegment", func(t *testing.T) {
+		_, err := model_format.NewFormatFromPathSegment("!")
+		require.ErrorContains(t, err, "failed to decode format")
+
+		_, err = model_format.NewFormatFromPathSegment("")
+		require.EqualError(t, err, "unknown format")
 	})
 }
 

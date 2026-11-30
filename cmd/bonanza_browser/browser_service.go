@@ -212,16 +212,8 @@ func (s *BrowserService) RegisterHandlers(mux *http.ServeMux) {
 		wrapHandler(s.doEvaluation),
 	)
 	mux.HandleFunc(
-		"/object/{instance_name}/{reference_format}/{reference}/proto/{message_type}",
-		wrapHandler(s.doProtoObject),
-	)
-	mux.HandleFunc(
-		"/object/{instance_name}/{reference_format}/{reference}/proto_list/{message_type}",
-		wrapHandler(s.doProtoListObject),
-	)
-	mux.HandleFunc(
-		"/object/{instance_name}/{reference_format}/{reference}/raw",
-		wrapHandler(s.doRawObject),
+		"/object/{instance_name}/{reference_format}/{reference}/{format}",
+		wrapHandler(s.doObjectWithFormat),
 	)
 
 	// Scheduler related endpoints.
@@ -1329,50 +1321,43 @@ func (s *BrowserService) doObject(
 	), nil
 }
 
-func (s *BrowserService) doProtoObject(w http.ResponseWriter, r *http.Request) (g.Node, error) {
-	payloadRenderers := []payloadRenderer{
-		rawPayloadRenderer{},
-		decodedPayloadRenderer{},
-		messagePayloadRenderer{registry: s.registry, pretty: false},
-		messagePayloadRenderer{registry: s.registry, pretty: true},
+func (s *BrowserService) doObjectWithFormat(w http.ResponseWriter, r *http.Request) (g.Node, error) {
+	f, err := model_format.NewFormatFromPathSegment(r.PathValue("format"))
+	if err != nil {
+		return nil, util.StatusWrapWithCode(err, codes.InvalidArgument, "Invalid format")
 	}
-	return s.doObject(
-		w,
-		r,
-		payloadRenderers,
-		/* defaultPayloadRendererIndex = */ len(payloadRenderers)-1,
-		r.PathValue("message_type")+" ",
-	)
-}
 
-func (s *BrowserService) doProtoListObject(w http.ResponseWriter, r *http.Request) (g.Node, error) {
-	payloadRenderers := []payloadRenderer{
-		rawPayloadRenderer{},
-		decodedPayloadRenderer{},
-		messageListPayloadRenderer{registry: s.registry, pretty: false},
-		messageListPayloadRenderer{registry: s.registry, pretty: true},
+	var payloadRenderers []payloadRenderer
+	var titlePrefix string
+	if messageName := f.ProtoTypeName(); messageName != "" {
+		payloadRenderers = []payloadRenderer{
+			rawPayloadRenderer{},
+			decodedPayloadRenderer{},
+			messagePayloadRenderer{registry: s.registry, messageName: messageName, pretty: false},
+			messagePayloadRenderer{registry: s.registry, messageName: messageName, pretty: true},
+		}
+		titlePrefix = messageName + " "
+	} else if messageName := f.ProtoListTypeName(); messageName != "" {
+		payloadRenderers = []payloadRenderer{
+			rawPayloadRenderer{},
+			decodedPayloadRenderer{},
+			messageListPayloadRenderer{registry: s.registry, messageName: messageName, pretty: false},
+			messageListPayloadRenderer{registry: s.registry, messageName: messageName, pretty: true},
+		}
+		titlePrefix = messageName + " list "
+	} else {
+		payloadRenderers = []payloadRenderer{
+			rawPayloadRenderer{},
+			decodedPayloadRenderer{},
+			textPayloadRenderer{},
+		}
 	}
 	return s.doObject(
 		w,
 		r,
 		payloadRenderers,
 		/* defaultPayloadRendererIndex = */ len(payloadRenderers)-1,
-		r.PathValue("message_type")+" list ",
-	)
-}
-
-func (s *BrowserService) doRawObject(w http.ResponseWriter, r *http.Request) (g.Node, error) {
-	payloadRenderers := []payloadRenderer{
-		rawPayloadRenderer{},
-		decodedPayloadRenderer{},
-		textPayloadRenderer{},
-	}
-	return s.doObject(
-		w,
-		r,
-		payloadRenderers,
-		/* defaultPayloadRendererIndex = */ len(payloadRenderers)-1,
-		"",
+		titlePrefix,
 	)
 }
 
@@ -2432,8 +2417,9 @@ func renderTextWithLineNumbers(text string) []g.Node {
 // assuming it is a Protobuf message. The message is either rendered as
 // JSON, or pretty printed.
 type messagePayloadRenderer struct {
-	registry *reflection.Registry
-	pretty   bool
+	registry    *reflection.Registry
+	messageName string
+	pretty      bool
 }
 
 var _ payloadRenderer = messagePayloadRenderer{}
@@ -2463,10 +2449,9 @@ func (s messagePayloadRenderer) render(r *http.Request, o model_core.Decodable[*
 		return renderErrorAlert(err), -1, nil
 	}
 
-	messageTypeStr := r.PathValue("message_type")
-	format, err := model_format.NewDynamicFromName(s.registry, messageTypeStr)
+	format, err := model_format.NewDynamicFromName(s.registry, s.messageName)
 	if err != nil {
-		return renderErrorAlert(fmt.Errorf("invalid message type %#v: %w", messageTypeStr, err)), usedEncoderIndex, nil
+		return renderErrorAlert(fmt.Errorf("invalid message type %#v: %w", s.messageName, err)), usedEncoderIndex, nil
 	}
 
 	message, err := format.Unmarshal(decodedObject, o.Value.GetDegree())
@@ -2474,7 +2459,7 @@ func (s messagePayloadRenderer) render(r *http.Request, o model_core.Decodable[*
 		return renderErrorAlert(fmt.Errorf("failed to unmarshal message: %w", err)), usedEncoderIndex, nil
 	}
 	referenceFormat := o.Value.GetReferenceFormat()
-	mr := newMessageRenderer(s.registry, "../..", &referenceFormat, s.pretty)
+	mr := newMessageRenderer(s.registry, "..", &referenceFormat, s.pretty)
 	rendered := mr.renderTopLevelMessage(model_core.NewTopLevelMessage(message, o.Value))
 	return rendered, usedEncoderIndex, mr.observedEncoders
 }
@@ -2483,8 +2468,9 @@ func (s messagePayloadRenderer) render(r *http.Request, o model_core.Decodable[*
 // assuming it is a varint separated list of Protobuf messages. The
 // messages are either rendered as JSON, or pretty printed.
 type messageListPayloadRenderer struct {
-	registry *reflection.Registry
-	pretty   bool
+	registry    *reflection.Registry
+	messageName string
+	pretty      bool
 }
 
 var _ payloadRenderer = messageListPayloadRenderer{}
@@ -2500,10 +2486,9 @@ func (s messageListPayloadRenderer) render(r *http.Request, o model_core.Decodab
 		return renderErrorAlert(err), -1, nil
 	}
 
-	messageTypeStr := r.PathValue("message_type")
-	messageDescriptor, ok := s.registry.FindMessageByName(messageTypeStr)
+	messageDescriptor, ok := s.registry.FindMessageByName(s.messageName)
 	if !ok {
-		return renderErrorAlert(fmt.Errorf("unknown message type %#v", messageTypeStr)), usedEncoderIndex, nil
+		return renderErrorAlert(fmt.Errorf("unknown message type %#v", s.messageName)), usedEncoderIndex, nil
 	}
 	elements, err := model_format.NewDynamicList(messageDescriptor).Unmarshal(decodedObject, o.Value.GetDegree())
 	if err != nil {
@@ -2511,7 +2496,7 @@ func (s messageListPayloadRenderer) render(r *http.Request, o model_core.Decodab
 	}
 
 	referenceFormat := o.Value.GetReferenceFormat()
-	mr := newMessageRenderer(s.registry, "../..", &referenceFormat, s.pretty)
+	mr := newMessageRenderer(s.registry, "..", &referenceFormat, s.pretty)
 	rendered := mr.renderMessageList(model_core.NewMessage(elements, o.Value))
 	return rendered, usedEncoderIndex, mr.observedEncoders
 }
