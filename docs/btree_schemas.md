@@ -1,6 +1,9 @@
 # Design: B-trees as first-class citizens of storage schemas
 
-Status: proposal
+Status: partially implemented. The compiler, templates and the
+migration of all B-trees to the `Node` template (steps 1 to 3 of the
+[Migration plan](#migration-plan)) are done. `Spillable`,
+`BuildWithin()` and cumulative values are not implemented yet.
 
 ## Motivation
 
@@ -11,11 +14,11 @@ commands, the targets of a package, the evaluations stored in a
 graphlet, and so on. These lists are stored as B-trees, whose nodes
 are spread out across objects that refer to each other.
 
-Today, every one of these B-trees is written out by hand, both in the
-`.proto` files and in Go. There are roughly 45 of them: 30 in
-`analysis.proto`, 7 in `starlark.proto`, and the remainder in
-`command.proto`, `evaluation.proto` and `filesystem.proto`. Each of them
-follows the same pattern:
+Before this design was implemented, every one of these B-trees was
+written out by hand, both in the `.proto` files and in Go. There were
+roughly 45 of them: 30 in `analysis.proto`, 7 in `starlark.proto`, and
+the remainder in `command.proto`, `evaluation.proto` and
+`filesystem.proto`. Each of them followed the same pattern:
 
 ```proto
 message List {
@@ -43,7 +46,7 @@ message List {
 }
 ```
 
-On the Go side, every B-tree needs the same set of hand-written pieces:
+On the Go side, every B-tree needed the same set of hand-written pieces:
 
 - A node type that embeds the builder of the element, together with the
   information needed to compute parent nodes, as builders can't be read
@@ -73,11 +76,11 @@ easy to get subtly wrong (e.g., forgetting to account for a parent
 node's summary in a lookup). Lists that should be B-trees but aren't
 yet tend to be stored using `inlinedtree`, which has the problem that it
 spills candidates into objects of their own, potentially creating many
-small objects. `PathPattern` was an example of this.
+small objects. `PathPattern` is an example of this.
 
 Messages are no longer stored using the Protobuf wire format, but using
 our own record layout, with our own code generators
-(`protoc-gen-go-view` and `protoc-gen-go-builder`). This puts us in a
+(`protoc-gen-go-view` and `protoc-gen-go-builder`). This put us in a
 position to extend the schema language, so that a B-tree can be
 declared as easily as a repeated field.
 
@@ -87,10 +90,10 @@ options, instances declared through options, field options carrying
 type arguments, and restrictions whose only purpose is to work around
 the syntax (see
 [Encoding templates as `.proto` options](#encoding-templates-as-proto-options)).
-This design therefore proposes a schema language of our own for
-storage schemas, next to `.proto`, which remains in use for files we
-don't control and for messages that are also used as regular Protobuf
-messages.
+This design therefore introduces a schema language of our own for
+storage schemas, `.pr` (see [`pr_schema_language.md`](pr_schema_language.md)),
+next to `.proto`, which remains in use for files we don't control and
+for messages that are also used as regular Protobuf messages.
 
 ## Goals
 
@@ -101,7 +104,7 @@ messages.
   know what a B-tree or a reference is.
 - The schema should only describe what is stored. How summaries are
   computed is not part of the schema, and remains written in Go.
-- The structural code that is currently written by hand for every
+- The structural code that was written by hand for every
   B-tree (node types holding side-car data, the construction of parent
   messages, traversers, `isParent` functions, readers and
   `object_format` annotations) should be written once.
@@ -110,9 +113,9 @@ messages.
   within a file), without every B-tree needing its own native
   representation like `FileContentsList`.
 - B-tree node types should remain shareable between messages and files.
-  `List.Element` is used by `List`, `Depset`, `FilesToRunProvider`,
-  `TargetActionDefinition` and more, and `EnvironmentVariableList.Element`
-  by both `Command` and `TargetActionDefinition`. Subtrees can only be
+  `ValueList` is used by `List`, `Depset`, `FilesToRunProvider`,
+  `TargetActionDefinition` and more, and `EnvironmentVariableList` by
+  both `Command` and `TargetActionDefinition`. Subtrees can only be
   reused if their node types are identical.
 - Code generators should not depend on the syntax in which schemas are
   written, so that storage schemas can move from `.proto` to a language
@@ -120,7 +123,7 @@ messages.
 - Files that we don't control (`descriptor.proto` and the well-known
   types), and files containing messages that are also used as regular
   Protobuf messages, should keep being processed by `protoc`, so that
-  they are interpreted exactly as they are today.
+  they are interpreted exactly as they were before.
 - Ultimately, it should be possible to remove `pkg/model/core/inlinedtree`.
 
 ## Non-goals (for now)
@@ -162,7 +165,8 @@ The design consists of the following layers:
    expressions**, which have a canonical string form.
 4. **Templates for the data model**, declared in schemas owned by the
    model layer: `Node`, the node type of a B-tree, and `Spillable`, a
-   message that is either stored inline or in a separate object.
+   message that is either stored inline or in a separate object (not
+   implemented yet).
    Together with a version of `bonanza.model.format.Format` that uses
    type expressions, this is all that is needed to describe B-trees in
    schemas.
@@ -170,25 +174,27 @@ The design consists of the following layers:
    - As templates are lowered to generic Go types, B-trees can be
      processed by code that is written once.
    - How summaries are computed is provided by hand-written
-     **summarizers**, which take the place of today's
+     **summarizers**, which take the place of the former hand-written
      `ParentNodeComputer`s.
    - **Cumulative values** are computed when objects are parsed, so
-     that B-tree nodes can be binary searched by position.
+     that B-tree nodes can be binary searched by position (not
+     implemented yet).
    - A function for building a message that **fits within a given
      size**, by collapsing B-tree roots and spilling `Spillable`
-     fields, replaces `inlinedtree`.
+     fields, replaces `inlinedtree` (not implemented yet).
 
-Layer 5 does not depend on the schema syntax. It is nevertheless
-implemented after the compiler and templates, so that B-trees are only
-migrated once (see [Migration plan](#migration-plan)).
+Layer 5 does not depend on the schema syntax. It was nevertheless
+implemented after the compiler and templates, so that B-trees only
+needed to be migrated once (see [Migration plan](#migration-plan)).
 
 ## Schema intermediate representation
 
 ### Why an IR
 
-Today, `protoc-gen-go-view` and `protoc-gen-go-builder` are `protoc`
-plugins. They receive `FileDescriptorProto` messages through `protogen`,
-and generate code from them directly. The descriptors that are embedded
+Originally, `protoc-gen-go-view` and `protoc-gen-go-builder` were
+`protoc` plugins that received `FileDescriptorProto` messages through
+`protogen`, and generated code from them directly. The descriptors that
+are embedded
 into `_reflection.pb.go` files are a separate, deliberately minimal
 representation (see `codegen.FileDescriptorData`): they only contain
 what is needed to decode and display messages, such as JSON names,
@@ -202,21 +208,26 @@ IR, which is what all code generators consume.
 
 ### Contents
 
-The IR of a file is a message in the record layout, declared in a new
-file `pkg/proto/encoding/protorecord/schema/schema.proto`. It is a
-superset of today's runtime descriptors, containing everything the code
-generators need:
+The IR consists of Go types, declared in package
+`pkg/encoding/protorecord/schema`. It only exists in memory while
+generating code, and is never serialized. A `schema.File` is a superset
+of the runtime descriptors, containing everything the code generators
+need:
 
-- The package, the Go import path, and the files that are imported.
+- The path of the file, its package, the Go package in which code is
+  generated, and the files that are imported.
 - Messages, including nested ones, with their names, fields, oneofs,
   field presence, options and comments.
 - Enums and their values.
 - Templates, their type parameters, and aliases (see
   [Message templates](#message-templates)).
+- For files that are also compiled by `protoc-gen-go`, the names of the
+  Go identifiers it generates, so that views and builders can be
+  converted from and to regular messages.
 
-Runtime descriptors become a projection of the IR, computed by
-`codegen`. They gain support for templates, but otherwise remain as
-small as they are today.
+Runtime descriptors are a projection of the IR, computed by `codegen`
+(see `codegen.FileDescriptorData`). They support templates, but
+otherwise remain as small as they were.
 
 The IR is the contract between the front ends and the code generators.
 As all of them are built from the same repository, it doesn't need to
@@ -225,34 +236,46 @@ in either language.
 
 ### Dependencies and build rules
 
-When a file is compiled, the IR of the files it imports is provided as
-input, similar to how the Go compiler consumes export data of imported
-packages. A front end never needs to parse files written in the other
-language: an `.rproto` file importing `bonanza.storage.object.Namespace`
-reads the IR that the `.proto` front end produced for
-`pkg/proto/storage/object/object.proto`, and vice versa.
+`.pr` files are compiled by `cmd/prc`, which is the counterpart of
+`protoc` combined with `protoc-gen-go-view` and
+`protoc-gen-go-builder`. Imported files may be written in either
+language:
 
-This requires Bazel rules of our own, as `rules_go`'s
-`go_proto_library` invokes `protoc` plugins directly. Every schema file
-gets an IR target, and code generation targets depend on the IR targets
-of the file and its dependencies.
+- Imported `.pr` files are provided as source files, which `prc`
+  parses as well.
+- Imported `.proto` files are provided as descriptor sets, as produced
+  by `protoc` for Bazel's `proto_library` rules, which `prc` converts
+  to the IR using the `.proto` front end.
+
+`.proto` files can't import `.pr` files, as `protoc` doesn't know about
+them. This is not a limitation in practice, as the only `.proto` files
+are the ones listed in [The `.proto` front end](#the-proto-front-end),
+which have no need for the types declared in `.pr` files.
+
+The Bazel rules for `.pr` files are declared in `tools/pr/defs.bzl`.
+`pr_library` collects a `.pr` file, the `.pr` files it imports
+transitively, and the descriptor sets of all `.proto` files that they
+import. `go_pr_library` invokes `prc` to generate views and builders.
+The Gazelle extension in `tools/gazelle/pr` generates these targets.
 
 ## Front ends
 
 ### The `.proto` front end
 
-The `.proto` front end converts the `FileDescriptorProto` messages
-produced by `protoc` to the IR, either as a `protoc` plugin, or by
-reading the descriptor sets that Bazel's `proto_library` rules already
-produce. It supports exactly the features of `.proto` that are
-supported today, and rejects anything else. It is used for:
+The `.proto` front end (`codegen/proto_frontend.go`) converts the
+`FileDescriptorProto` messages produced by `protoc` to the IR. It is
+used both by `protoc-gen-go-view` and `protoc-gen-go-builder`, which
+remain `protoc` plugins for `.proto` files, and by `prc` for the
+descriptor sets of imported `.proto` files. It supports exactly the
+features of `.proto` that were supported before, and rejects anything
+else. It is used for:
 
 - **Files we don't control.** `google/protobuf/descriptor.proto`, which
   declares the messages that custom options extend, uses proto2 features
   (e.g., `optional` labels, default values and extension ranges). The
   well-known types are maintained as part of Protobuf. Having `protoc`
-  process them means that they are interpreted exactly as they are
-  today.
+  process them means that they are interpreted exactly as they were
+  before.
 - **Files containing messages that are also used as regular Protobuf
   messages.** `pkg/proto/model/encoding` contains the configuration of
   binary encoders, and `pkg/proto/storage/object` contains
@@ -264,64 +287,60 @@ supported today, and rejects anything else. It is used for:
   declared by extending `google.protobuf.MessageOptions` and
   `google.protobuf.FieldOptions`, and can be used from files written in
   either language.
-- **All other schemas, until they are converted.** Converting a file to
-  the schema language is only needed once it uses features that `.proto`
-  lacks.
+- **Storage schemas that don't need templates.** Schemas such as those
+  in `pkg/proto/model/format`, `pkg/proto/model/tag` and
+  `pkg/proto/model/evaluation/description` have not been converted.
+  Converting a file to the schema language is only needed once it uses
+  features that `.proto` lacks.
 
 ### The schema language
 
-Storage schemas can move to a language of our own, using the file
-extension `.rproto` (the name is to be decided). As it is only used for
+Storage schemas are written in a language of our own, using the file
+extension `.pr`. It is specified in
+[`pr_schema_language.md`](pr_schema_language.md). As it is only used for
 our own files, it can use whatever syntax is most convenient. It stays
 close to `.proto` where `.proto` works well, so that it remains familiar
 and converting a file is mostly mechanical. It doesn't need to accept
-every `.proto` file, nor does it need to carry over the parts of
-`.proto` that are inconvenient. Candidates for changes, based on how
-Bonanza's schemas use `.proto` today, are:
+every `.proto` file, nor does it carry over the parts of `.proto` that
+are inconvenient:
 
-- **Per-file boilerplate.** Every file starts with `edition = "2024";`,
-  `option features.field_presence = IMPLICIT;` and
-  `option go_package = "..."`. The edition and default presence can be
-  implied by the language, and the Go package can be derived from the
-  location of the file.
-- **Imports.** Files are imported by path (e.g.,
-  `import "bonanza.build/pkg/proto/model/core/core.proto";`), while
-  types are referred to by package. Imports could name packages
-  instead.
-- **Explicit presence.** Fields with explicit presence are declared
-  using `[features.field_presence = EXPLICIT]`, which a dedicated
-  keyword could replace.
+- **Per-file boilerplate.** `.proto` files start with
+  `edition = "2024";`, `option features.field_presence = IMPLICIT;` and
+  `option go_package = "..."`. In `.pr` files, implicit presence is the
+  default, and the Go package is provided by the build rule.
 - **Visibility.** Edition 2024 makes nested messages local to their
   file, requiring `export` on nested messages that are used from other
-  files. Visibility rules that match how schemas are structured (e.g.,
-  everything being visible within a package) remove this.
-- **Empty oneof members.** Members that carry no data, such as
-  `FileContents.hole` and `Format.raw`, are declared using
-  `google.protobuf.Empty`. The language could permit members without a
-  type, encoded the same way.
-- **Options.** Type names in options are written as strings (e.g.,
+  files. In `.pr` files, all messages and enums are visible from other
+  packages.
+- **Options.** In `.proto` files, type names in options are written as
+  strings (e.g.,
   `[(bonanza.model.core.object_format) = { proto_list: { package: "..." messages: { name: "..." } } }]`).
-  The language allows type expressions to be written as types instead
-  (e.g., `{ proto_list: Node<TLeaf, TSummary> }`). Most uses of
-  `object_format` in today's schemas disappear anyway, as they are part
-  of the `Node` template.
+  In `.pr` files, type expressions are written as types instead (e.g.,
+  `{ proto_list: Node<TLeaf, TSummary> }`). Most uses of
+  `object_format` disappeared anyway, as they are part of the `Node`
+  template.
+
+Other parts, such as imports by pathname, name resolution, and the
+syntax for explicit presence, were deliberately kept the same as in
+`.proto` (see the "Decisions" section of
+[`pr_schema_language.md`](pr_schema_language.md)).
 
 On top of that, the language adds templates, aliases and type
-expressions (see [Message templates](#message-templates)). The concrete
-syntax is to be decided separately. Examples in this document use
-syntax close to `.proto` for illustration:
+expressions (see [Message templates](#message-templates)). For example:
 
 ```
 package bonanza.model.starlark;
 
 import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 
+// Summary of the leaves contained in parent nodes of ValueList.
 message ValueListSummary {
-  // The number of leaves contained in this part of the B-tree.
+  // The total number of leaf elements in the list that is referenced.
   uint64 count = 1;
 }
 
-alias ValueList = btree.Node<Value, ValueListSummary>;
+// A list of Starlark values, stored as a B-tree.
+alias ValueList = bonanza.model.core.btree.Node<Value, ValueListSummary>;
 
 message Struct {
   message Fields {
@@ -339,12 +358,15 @@ message Struct {
 }
 ```
 
-The language has its own parser and formatter. As the IR contains
-everything needed to print a file, the formatter can also convert
+The language has its own parser (`pkg/encoding/protorecord/pr`), whose
+syntax tree is converted to the IR by `codegen/pr_frontend.go`. Files
+can be converted one at a time, as `.pr` files can import `.proto`
+files. Converting a file doesn't change the storage format of its
+messages. A formatter has not been written yet. As the IR contains
+everything needed to print a file, a formatter could also convert
 `.proto` files to the schema language, by printing the IR produced by
-the `.proto` front end. Files can be converted one at a time, as files
-in both languages can import each other through the IR. Converting a
-file doesn't change the storage format of its messages.
+the `.proto` front end. The existing schemas were converted using a
+one-off script instead.
 
 ## Message templates
 
@@ -382,19 +404,21 @@ of existing B-trees are messages, this is not considered worth it. It
 can be added later without affecting how existing templates are
 stored.
 
-No views or builders are generated for templates themselves.
-
 ### Nested declarations
 
 Templates may contain nested messages, which are part of the template
 and get copied into every instance. They are needed for templates like
-`Node` (see [`Node`](#btree)), whose `Parent` message uses one of the
+`Node` (see [`Node`](#node)), whose `Parent` message uses one of the
 type parameters. They are subject to the following restrictions:
 
 - **Nested messages share the type parameters of the template.** They
   can't declare type parameters of their own. Templates nested inside
   templates would require names like `Node<A,B>.Parent<C>`, while
-  there are no use cases for them.
+  there are no use cases for them. The way types are named doesn't
+  rule this out: `Type` attaches type arguments to every level of
+  nesting separately (see [Type expressions](#type-expressions)), so
+  this restriction can be lifted later without changing how types are
+  stored.
 - **Nested declarations must depend on the type parameters.** A nested
   message depends on the type parameters if one of its fields, or a type
   expression in one of its options, refers to a type parameter, to the
@@ -480,9 +504,9 @@ either.
 As every element of `messages` corresponds to exactly one level of
 nesting, and only templates have arguments, every type has exactly one
 representation. A message that is not an instance, such as
-`bonanza.model.starlark.List.Element`, is expressed as a package
+`bonanza.model.starlark.Struct.Fields`, is expressed as a package
 followed by the names of the message and the messages enclosing it
-(`List` and `Element`). Types are not encoded as compactly as a plain
+(`Struct` and `Fields`). Types are not encoded as compactly as a plain
 full name would be, but the record layout is compact enough for this
 not to matter.
 
@@ -550,7 +574,7 @@ templates and aliases unexpanded.
 
 Go doesn't support nested type declarations, which is why the code
 generators already lower nested messages to top-level types whose names
-are derived from the enclosing messages (e.g., `List_ElementView`). Go
+are derived from the enclosing messages (e.g., `Struct_FieldsView`). Go
 does support generics, which allows templates to be lowered without
 generating code for every instance:
 
@@ -733,32 +757,33 @@ Some details:
 - **B-trees without a summary** pass `google.protobuf.Empty` as
   `TSummary`. As builders leave the field unset, this costs nothing.
 - **Leaves of multiple kinds** are passed as a message containing a
-  oneof. Compared to today's hand-written B-trees, in which leaf kinds
-  are members of the `level` oneof directly, this adds a level of
-  nesting.
-- **Scalar leaves** (e.g., the strings of `ArgumentList.Element` and
-  `TestSuite.Test`) are passed using wrapper messages.
+  oneof (e.g., `DirectoryLeaf` and `FilePart`). Compared to the
+  hand-written B-trees, in which leaf kinds were members of the `level`
+  oneof directly, this adds a level of nesting.
+- **Scalar leaves** (e.g., the strings of `ArgumentList` and
+  `TestSuite.tests`) are passed using wrapper messages, such as
+  `google.protobuf.StringValue`.
 
-The last two change the encoding of some B-trees slightly, which is
+The last two changed the encoding of some B-trees slightly, which is
 acceptable, as stored data doesn't need to remain compatible.
 
 ### Summaries
 
 The `TSummary` message only describes the data that is stored in
 parent nodes. It does not declare how that data is computed. Summaries
-are computed by Go code, as is the case today, through a summarizer
+are computed by Go code, as was the case before, through a summarizer
 that is written by hand for every B-tree (see
 [Nodes and summarizers](#nodes-and-summarizers)).
 
-Existing B-trees use the following kinds of summaries:
+B-trees use the following kinds of summaries:
 
-| Summary | Existing examples |
+| Summary | Examples |
 | --- | --- |
-| None | `Args`, `Dict.Entry`, `Keys`, `QueryTarget`, `TestSuite.Test`, `MacroInstance.Entry`, `ArgumentList.Element` |
-| First key | `first_name`, `first_id`, `first_label`, `first_package_relative_path`, `first_from_apparent_repo`, `first_key_reference`, `PathPattern.Entry.Parent.first_name` |
-| First and last key | `Target`, `TargetLabel` |
-| Counts | `List.Element.Parent.count`, `function_count` |
-| Counts per kind of leaf, sizes, and maxima with special values | `DirectoryEntry.Parent`, `FileContents.List` |
+| None | `ArgsList`, `DictEntryList`, `Keys`, `QueryTargetList`, `StringList`, `MacroInstanceList`, `ArgumentList` |
+| First key | `RepoList`, `ConfiguredTargetActionList`, `BuildSettingOverrideList`, `ConfiguredTargetOutputList`, `RepoMappingList`, `Evaluations` |
+| First and last key | `TargetList`, `TargetLabelList` |
+| Counts | `ValueList`, `CompiledProgramFunctionList` (together with a first key) |
+| Counts per kind of leaf, sizes, and maxima with special values | `DirectoryEntry`, `FileContents` |
 
 Most of these could be expressed declaratively (e.g., as reductions
 like `count`, `sum` or `first` attached to fields of the summary). This
@@ -776,10 +801,12 @@ is deliberately not done:
 
 ### `Spillable`
 
+This template has not been implemented yet.
+
 Messages that are either stored inline or in a separate object (e.g.,
 `Graphlet.evaluation_inline` and `Graphlet.evaluation_external`, and
 `PackageGroup.Subpackages.overrides_inline` and
-`PackageGroup.Subpackages.overrides_external`) are expressed using a
+`PackageGroup.Subpackages.overrides_external`) can be expressed using a
 second template:
 
 ```
@@ -801,60 +828,63 @@ This is used by `BuildWithin()` (see
 ### Layering
 
 The generated code for `pkg/proto/...` can't depend on
-`pkg/model/core/btree`. `btree` itself depends on generated code
-(`object_creating_node_merger.go` imports `model_filesystem_pb`), and
+`pkg/model/core/btree`. `btree` itself depends on generated code (its
+tests use `model_filesystem_pb`, through `NodeForTesting`), and
 depending on `pkg/model/core` from generated code would make every
 `pkg/proto` package depend on the object store. Generated code
 therefore only consists of views and builders (generic ones in the case
 of templates), while all logic lives in `pkg/model/core/btree`.
 
-### Tree types
-
-`pkg/model/core/btree` accesses the nodes of a B-tree through a small
-set of structural operations: constructing a parent node from a
-reference and a summary, obtaining the reference and summary of a
-parent node, and testing whether a node under construction is a parent.
-These are captured by an interface, referred to as the *tree type*
-below.
-
-A single implementation of the tree type covers
-all instances of `Node`, as they are all instantiations of the same
-generic Go types (see [Lowering to Go](#lowering-to-go)). Functions in
-`pkg/model/core/btree` can then be generic over the views of the leaves
-and summaries, inferring them from their arguments:
+All B-trees fit the `Node` template, including the ones whose
+structure is less regular (see
+[B-trees with an irregular structure](#b-trees-with-an-irregular-structure)).
+`pkg/model/core/btree` therefore only supports B-trees of this kind. As
+all instances of `Node` are instantiations of the same generic Go types
+(see [Lowering to Go](#lowering-to-go)), functions in
+`pkg/model/core/btree` are generic over the views of the leaves and
+summaries, inferring them from their arguments:
 
 ```go
-func Leaves[TLeafView, TSummaryView any, TReference any](
+func AllLeaves[
+	TLeafView messagetype.MessageView[TLeafView],
+	TSummaryView messagetype.MessageView[TSummaryView],
+	TReference any,
+](
 	ctx context.Context,
-	reader Reader[TReference, TLeafView, TSummaryView],
+	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
 	root model_core.Message[protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
 	errOut *error,
 ) iter.Seq[model_core.Message[TLeafView, TReference]]
 ```
-
-All B-trees fit the `Node` template, including the ones whose
-structure is less regular (see
-[B-trees with an irregular structure](#b-trees-with-an-irregular-structure)).
-`pkg/model/core/btree` therefore only supports B-trees of this kind.
 
 ### Nodes and summarizers
 
 Nodes under construction no longer need a hand-written type per
 B-tree, like `model_starlark.ListElement` (`count`, `isParent`) or
 `directoryEntry` in `pkg/model/filesystem` (`info`,
-`escapementLevels`). As builders can't be read back, the summary of a
-node is kept next to it, using a single generic type in
+`escapementLevels`) used to be. As builders can't be read back, the
+summary of a node is kept next to it, using a single generic type in
 `pkg/model/core/btree`:
 
 ```go
-type Node[TView, TSummary any] struct {
-	protorecord.Built[TView]
+type Node[
+	TLeafView messagetype.MessageView[TLeafView],
+	TSummaryView messagetype.MessageView[TSummaryView],
+	TSummary any,
+] struct {
+	protorecord.Built[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]
 	Summary TSummary
+
+	isParent bool
 }
 ```
 
+Nodes are created using `NewLeaf()`, or using `NewNodeFromView()` when
+copying an existing node. The latter obtains the summary using the
+summarizer.
+
 How summaries are computed is provided by a summarizer, written in Go
-for every B-tree. It replaces the logic of today's
+for every B-tree. It replaces the logic of the former hand-written
 `ParentNodeComputer`s, without the plumbing that surrounds it
 (capturing objects, constructing `Parent` messages, and adding
 references to patchers):
@@ -866,13 +896,12 @@ type Summarizer[TLeafView, TSummaryView, TSummary any] interface {
 	// Combine the summaries of the children of a parent node.
 	// Combining must be associative, as the shape of a B-tree
 	// depends on where the chunker places cuts.
-	Combine(children []TSummary) TSummary
+	Combine(children []TSummary) (TSummary, error)
 	// Convert a summary to the message stored in a parent node.
 	Build(TSummary) protorecord.Built[TSummaryView]
 
 	// Read the summary of a leaf, or of a parent node from the
-	// message stored in it. These are used when reading B-trees
-	// (see "Cumulative values" below).
+	// message stored in it.
 	LeafFromView(TLeafView) (TSummary, error)
 	ParentFromView(TSummaryView) (TSummary, error)
 }
@@ -881,59 +910,66 @@ type Summarizer[TLeafView, TSummaryView, TSummary any] interface {
 For example, the summarizer of `ValueList` is:
 
 ```go
-type valueListSummarizer struct{}
+type ValueListSummarizer struct{}
 
-func (valueListSummarizer) Combine(children []uint64) (count uint64) {
-	for _, c := range children {
-		count += c
+func (ValueListSummarizer) Combine(children []uint64) (uint64, error) {
+	count := uint64(0)
+	for _, child := range children {
+		count = addListElementCounts(count, child)
 	}
-	return
+	return count, nil
 }
 
-func (valueListSummarizer) Build(count uint64) protorecord.Built[model_starlark_pb.ValueListSummaryView] {
+func (ValueListSummarizer) Build(count uint64) protorecord.Built[model_starlark_pb.ValueListSummaryView] {
 	return (&model_starlark_pb.ValueListSummaryBuilder{}).SetCount(count).Build()
 }
 
-func (valueListSummarizer) LeafFromView(model_starlark_pb.ValueView) (uint64, error) {
+func (ValueListSummarizer) LeafFromView(model_starlark_pb.ValueView) (uint64, error) {
 	return 1, nil
 }
 
-func (valueListSummarizer) ParentFromView(v model_starlark_pb.ValueListSummaryView) (uint64, error) {
-	return v.GetCount(), nil
+func (ValueListSummarizer) ParentFromView(summary model_starlark_pb.ValueListSummaryView) (uint64, error) {
+	return summary.GetCount(), nil
 }
 ```
 
 When constructing a B-tree, the summary of a leaf is provided by the
 caller when pushing it, as the caller already has the data the summary
-is derived from, while builders can't be read back. B-trees without a
-summary use a summarizer that is provided by `pkg/model/core/btree`.
+is derived from, while builders can't be read back.
+`pkg/model/core/btree` provides two summarizers for common cases:
+`NoSummarizer`, for B-trees whose summary is `google.protobuf.Empty`,
+and `FirstKeySummarizer`, for B-trees whose parent nodes hold the key
+of their first leaf.
 
 ### Using B-trees
 
 ```go
 // Reading.
 leaves := btree.AllLeaves(ctx, reader, model_core.Nested(list, list.Message.GetElements()), &errIter)
-entry, err := btree.Find(
-	ctx, reader, targets, targetSummarizer{},
+target, err := btree.Find(
+	ctx, reader, targets, targetListSummarizer{},
 	/* compareLeaf = */ func(leaf model_starlark_pb.TargetView) int { ... },
-	/* compareSummary = */ func(s targetSummary) int { return strings.Compare(name, s.firstName) },
+	/* compareSummary = */ func(s targetListSummary) int { ... },
 )
 
 // Writing.
-builder := btree.NewBuilder(btreeContext, valueListSummarizer{})
-builder.PushLeaf(leaf, 1)
+builder := btree.NewBuilder(btreeContext, model_starlark.ValueListSummarizer{})
+err := builder.PushLeaf(leaf, 1)
 root, err := builder.FinalizeList()
 ```
 
-The examples use the generic types that are available once templates
-exist.
-
 As before, comparison functions are written in Go. They no longer need
 to switch on the `level` oneof, as leaves and summaries of parents are
-passed to separate functions. Accessors like `At()` and `Len()` for a
-specific B-tree are thin wrappers around `Seek()` (see
-[Cumulative values](#cumulative-values)), written next to the
-summarizer.
+passed to separate functions. `btree.FindWithPredecessors()` also
+reports the summaries of all nodes preceding the leaf, which can be
+used to compute its index. Once cumulative values are implemented,
+accessors like `At()` and `Len()` for a specific B-tree can become thin
+wrappers around `Seek()` (see [Cumulative values](#cumulative-values)),
+written next to the summarizer.
+
+`btree.AllLeavesSkippingDuplicateParents()` is a variant of
+`AllLeaves()` that only traverses the first occurrence of every parent
+object, which is used for depsets.
 
 ### Runtime context
 
@@ -961,15 +997,21 @@ type Context[TMetadata model_core.ReferenceMetadata] struct {
 	Context            context.Context
 	Capturer           model_core.CreatedObjectCapturer[TMetadata]
 	Encoder            model_encoding.DeterministicBinaryEncoder
+	ReferenceFormat    object.ReferenceFormat
 	ChunkingParameters chunking.Parameters
 }
 ```
 
-Similarly, readers depend on the decoder. A reader for any B-tree can
-be constructed generically, given its tree type, a parsed object pool
-and an encoder, meaning that the per-type readers in structs like
-`analysis.ActionReaders` can be replaced by a single generic
-constructor.
+Similarly, readers depend on the decoder. A reader for any B-tree could
+be constructed generically, given a parsed object pool and an encoder,
+meaning that the per-type readers in structs like
+`analysis.ActionReaders` could be replaced by a single generic
+constructor. This has not been implemented yet. Readers are still
+constructed per B-tree, using
+`model_parser.LookupParsedObjectReader()`,
+`model_parser.NewChainedObjectParser()`,
+`model_parser.NewEncodedObjectParser()` and
+`model_parser.NewProtoListObjectParser()`.
 
 Whether encoders should be named in the schema (e.g., as *encoding
 domains* such as `action`, `analysis` and `directory`) is left as an
@@ -978,6 +1020,8 @@ is used both in analysis objects and in `TargetActionDefinition.inputs`),
 the domain would need to be declared on fields, not on instances.
 
 ## Cumulative values
+
+This section has not been implemented yet.
 
 ### The problem
 
@@ -1094,7 +1138,6 @@ type CumulativeList[TView, TPosition any] struct {
 }
 
 func NewCumulativeListObjectParser[TReference, ...](
-	treeType TreeType[...],
 	summarizer Summarizer[TLeafView, TSummaryView, TSummary],
 	positioner Positioner[TSummary, TPosition],
 ) parser.ObjectParser[TReference, CumulativeList[TView, TPosition]]
@@ -1108,7 +1151,7 @@ for seeking:
 // to find the entry containing the requested position. It returns the
 // leaf, and the position at which it starts.
 leaf, start, err := btree.Seek(
-	ctx, reader, root, valueListSummarizer{}, valueListPositioner{},
+	ctx, reader, root, model_starlark.ValueListSummarizer{}, valueListPositioner{},
 	/* isAfter = */ func(end uint64) bool { return index < end },
 )
 ```
@@ -1198,7 +1241,7 @@ can be expressed using cumulative values as well. If the position of
 the next entry that contains a hole is the first one whose cumulative
 number of holes exceeds that of the current entry, which can also be
 found using a binary search. This replaces the boolean `sparse` field
-of `FileContents.List` by a count.
+of `FileSummary` by a count.
 
 ### Applying this to file contents
 
@@ -1210,6 +1253,8 @@ it can switch to `CumulativeList` like any other B-tree, removing
 written by hand.
 
 ## Fitting messages into objects
+
+This section has not been implemented yet.
 
 `inlinedtree.Build()` is currently used for two purposes:
 
@@ -1282,26 +1327,29 @@ As a result, all B-trees are instances of `Node`, and
 The work is ordered such that the compiler and templates are in place
 before B-trees are migrated to them. Each B-tree can be migrated on its
 own, as there is no need to retain compatibility with existing data.
+Steps 1 to 3 are done, except for the items that are explicitly marked
+as remaining.
 
-1. **A compiler on par with what exists today.** Add the IR, the
+1. **A compiler on par with what existed before.** Add the IR, the
    `.proto` front end, and Bazel rules. Change the code generators to
    consume the IR, and derive runtime descriptors from it. No `.proto`
    files need to change, and the generated code should be identical to
-   what is generated today. Add the front end for the schema language
-   and its formatter, supporting the same features as `.proto` does
-   today, without templates.
+   what was generated before. Add the front end for the schema
+   language, supporting the same features as `.proto`, without
+   templates. *Remaining:* the formatter.
 2. **Templates.** Add `bonanza.encoding.protorecord.messagetype.Type` and its
    canonical form, and change `bonanza.model.format.Format` and
    `model_format.Format` to use it. Add templates, aliases and type
    expressions in option values to the schema language and the IR,
    lower templates to generic Go types, and add support for templates
    and expansion to runtime descriptors and `reflection.Registry`.
-3. **B-trees.** Add the `Node` template, and add `btree.Node`, `Summarizer`,
-   `NewBuilder()` and the generic reader constructor to
-   `pkg/model/core/btree`. Migrate `List.Element` (a count) and
-   `Package.Value.Target` (first and last keys) first, turning their
-   `ParentNodeComputer`s into summarizers and converting the affected
-   files to the schema language. Then migrate the remaining B-trees.
+3. **B-trees.** Add the `Node` template, and add `btree.Node`,
+   `Summarizer` and `NewBuilder()` to `pkg/model/core/btree`. Migrate
+   `List.Element` (a count) and `Package.Value.Target` (first and last
+   keys) first, turning their `ParentNodeComputer`s into summarizers
+   and converting the affected files to the schema language. Then
+   migrate the remaining B-trees. *Remaining:* the generic reader
+   constructor.
 4. **Fitting messages into objects.** Add the `Spillable` template and
    `BuildWithin()`, carrying over `protorecord.RecordSizer` from the
    `eschouten/20261129-inlinedtree` branch. Migrate the callers of
@@ -1318,13 +1366,13 @@ own, as there is no need to retain compatibility with existing data.
 ## Risks and open questions
 
 - **Cost of a schema language.** A parser, a formatter, Bazel rules
-  and documentation need to be written and maintained, and editors
-  won't support the language initially. This is mitigated by staying
+  and documentation need to be maintained, and editors don't support
+  the language. This is mitigated by staying
   close to `.proto`, and by only using the language for storage
   schemas.
 - **Consistency between the front ends.** Both front ends must produce
   the same IR for equivalent constructs (e.g., JSON names and field
-  presence). As the formatter can convert `.proto` files, this can be
+  presence). Once the formatter can convert `.proto` files, this can be
   tested by converting a file and comparing the IR produced for both
   versions.
 - **Complexity of generic code generation.** Generating generic views
@@ -1337,8 +1385,8 @@ own, as there is no need to retain compatibility with existing data.
   sharing it between instantiations of the same shape, calling methods
   of type parameters through dictionaries. Accessing leaves and
   summaries of generic views may therefore be slower than accessing
-  fields of today's non-generic views. This should be measured on
-  heavily used B-trees, such as those of Starlark values.
+  fields of non-generic views. This should be measured on heavily used
+  B-trees, such as those of Starlark values.
 - **Canonical names in stored data.** Formats stored in data must
   always use the canonical form of type expressions, meaning type
   arguments must be stored in resolved form, never mentioning aliases.
