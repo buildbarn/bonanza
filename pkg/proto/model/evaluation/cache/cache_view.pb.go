@@ -11,6 +11,7 @@ import (
 	chunking "bonanza.build/pkg/proto/model/chunking"
 	core "bonanza.build/pkg/proto/model/core"
 	btree "bonanza.build/pkg/proto/model/core/btree"
+	spill "bonanza.build/pkg/proto/model/core/spill"
 	evaluation "bonanza.build/pkg/proto/model/evaluation"
 	tag "bonanza.build/pkg/proto/model/tag"
 	strconv "strconv"
@@ -717,11 +718,11 @@ func (LookupResult_InitialView) validate(b []byte, depth, linkTableSize int) err
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[btree.NodeView[core.AnyView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[LookupResult_InitialView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.cache.LookupResult.Initial", "graphlet_variable_dependency_keys", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[btree.NodeView[core.AnyView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[LookupResult_InitialView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.cache.LookupResult.Initial", "value_variable_dependency_keys", err)
 			}
 		case 3:
@@ -740,13 +741,13 @@ func (LookupResult_InitialView) validate(b []byte, depth, linkTableSize int) err
 }
 
 // GetGraphletVariableDependencyKeys returns the value of field graphlet_variable_dependency_keys.
-func (v LookupResult_InitialView) GetGraphletVariableDependencyKeys() protorecord.Repeated[btree.NodeView[core.AnyView, wellknown.EmptyView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[core.AnyView, wellknown.EmptyView]](v.Raw(), 1)
+func (v LookupResult_InitialView) GetGraphletVariableDependencyKeys() spill.SpillableView[LookupResult_InitialView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]] {
+	return spill.SpillableView[LookupResult_InitialView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
 }
 
 // GetValueVariableDependencyKeys returns the value of field value_variable_dependency_keys.
-func (v LookupResult_InitialView) GetValueVariableDependencyKeys() protorecord.Repeated[btree.NodeView[core.AnyView, wellknown.EmptyView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[core.AnyView, wellknown.EmptyView]](v.Raw(), 2)
+func (v LookupResult_InitialView) GetValueVariableDependencyKeys() spill.SpillableView[LookupResult_InitialView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]] {
+	return spill.SpillableView[LookupResult_InitialView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
 // GetContainsIndirectionSince returns the value of field contains_indirection_since.
@@ -774,9 +775,9 @@ func (v LookupResult_InitialView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return btree.NodeView[core.AnyView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[LookupResult_InitialView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
-			return btree.NodeView[core.AnyView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[LookupResult_InitialView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 3:
 			return wellknown.TimestampView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}

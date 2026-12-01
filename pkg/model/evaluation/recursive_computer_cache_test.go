@@ -182,6 +182,7 @@ type cacheTestHarness struct {
 	clock                     *cacheTestClock
 	graphletReader            model_parser.MessageObjectReader[object.LocalReference, model_evaluation_pb.GraphletView]
 	lookupResultReader        model_parser.MessageObjectReader[object.LocalReference, model_evaluation_cache_pb.LookupResultView]
+	lookupResultInitialReader model_parser.MessageObjectReader[object.LocalReference, model_evaluation_cache_pb.LookupResult_InitialView]
 	keysReader                model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_evaluation_pb.KeysView]]
 	cacheDeterministicEncoder model_encoding.DeterministicBinaryEncoder
 	cacheKeyedEncoder         model_encoding.KeyedBinaryEncoder
@@ -218,6 +219,13 @@ func newCacheTestHarness(t *testing.T) *cacheTestHarness {
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](cacheKeyedEncoder),
 				model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_cache_pb.LookupResultView](),
+			),
+		),
+		lookupResultInitialReader: model_parser.NewParsedObjectReader(
+			storage,
+			model_parser.NewChainedObjectParser(
+				model_parser.NewEncodedObjectParser[object.LocalReference](cacheDeterministicEncoder),
+				model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_cache_pb.LookupResult_InitialView](),
 			),
 		),
 		keysReader: model_parser.NewParsedObjectReader(
@@ -278,6 +286,7 @@ func (h *cacheTestHarness) build(
 		/* actionTagKeyReference = */ object.MustNewSHA256V1LocalReference("9aa6b4ec3b3a1b6c3c4d7b0b07dcb1f3ee5e2e2a59a4b2e5e1f4e0de8d0e5c1a", 100, 0, 0, 0),
 		h.graphletReader,
 		h.lookupResultReader,
+		h.lookupResultInitialReader,
 		h.keysReader,
 		h.cacheDeterministicEncoder,
 		h.cacheKeyedEncoder,
@@ -355,6 +364,40 @@ func TestRecursiveComputerCache(t *testing.T) {
 				require.Zero(t, evaluations[keyRoot], "a=%d b=%d", step.a, step.b)
 			} else {
 				require.NotZero(t, evaluations[keyRoot], "a=%d b=%d", step.a, step.b)
+			}
+		}
+	})
+
+	t.Run("ManyDependencies", func(t *testing.T) {
+		// The root key depends on so many keys that the lists
+		// of keys stored in the initial lookup result don't fit
+		// inline, causing them to be spilled. Subsequent builds
+		// should still be able to obtain cache hits.
+		h := newCacheTestHarness(t)
+		const firstDependency, dependenciesCount = 1000, 1000
+		functions := map[uint32]func(get func(uint32) (uint32, bool)) (uint32, bool){
+			keyRoot: func(get func(uint32) (uint32, bool)) (uint32, bool) {
+				sum, ok := uint32(0), true
+				for key := uint32(firstDependency); key < firstDependency+dependenciesCount; key++ {
+					value, okValue := get(key)
+					sum += value
+					ok = ok && okValue
+				}
+				return sum, ok
+			},
+		}
+		overrides := map[uint32]uint32{}
+		for key := uint32(firstDependency); key < firstDependency+dependenciesCount; key++ {
+			overrides[key] = 1
+		}
+
+		for _, expectHit := range []bool{false, true} {
+			value, evaluations := h.build(ctx, t, functions, overrides, keyRoot)
+			require.Equal(t, uint32(dependenciesCount), value)
+			if expectHit {
+				require.Zero(t, evaluations[keyRoot])
+			} else {
+				require.NotZero(t, evaluations[keyRoot])
 			}
 		}
 	})
@@ -605,6 +648,7 @@ func TestRecursiveComputerConcurrentUploadAndGetEvaluations(t *testing.T) {
 		/* actionTagKeyReference = */ object.MustNewSHA256V1LocalReference("9aa6b4ec3b3a1b6c3c4d7b0b07dcb1f3ee5e2e2a59a4b2e5e1f4e0de8d0e5c1a", 100, 0, 0, 0),
 		h.graphletReader,
 		h.lookupResultReader,
+		h.lookupResultInitialReader,
 		h.keysReader,
 		h.cacheDeterministicEncoder,
 		h.cacheKeyedEncoder,

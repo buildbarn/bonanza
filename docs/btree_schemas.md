@@ -4,7 +4,8 @@ Status: partially implemented. The compiler, templates and the
 migration of all B-trees to the `Node` template (steps 1 to 3 of the
 [Migration plan](#migration-plan)) are done. `Spillable`,
 `spill.Build()` and `spill.Get()` are implemented, and used by
-`Graphlet` and `Evaluation`. Other callers of `inlinedtree` have not been migrated yet.
+`Graphlet`, `Evaluation` and `LookupResult.Initial`. Other callers of
+`inlinedtree` have not been migrated yet.
 Cumulative values are not implemented yet.
 
 ## Motivation
@@ -872,6 +873,12 @@ is the node type of the B-tree. As this is common, `spill.pr` declares
 the alias `SpillableList<TOuter, TElement>` for
 `Spillable<TOuter, List<TElement>>`. B-trees stored elsewhere, such as
 in the leaves of other B-trees, remain plain repeated fields.
+
+A message whose only unbounded field is the root of a single B-tree
+doesn't need `Spillable`, as the root of a B-tree is either smaller
+than the minimum object size, or consists of a single node. An example
+is
+`LookupResult.missing_dependencies`.
 
 A field that has no value is left unset. If a `Spillable` is set,
 exactly one of its members must be set, meaning that readers reject a

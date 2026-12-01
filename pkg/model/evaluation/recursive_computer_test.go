@@ -106,6 +106,7 @@ func TestRecursiveComputer(t *testing.T) {
 		tagStore.EXPECT().ResolveTag(gomock.Any(), gomock.Any()).Return(object.LocalReference{}, status.Error(codes.NotFound, "Tag does not exist")).AnyTimes()
 		graphletReader := NewMockGraphletReaderForTesting(ctrl)
 		lookupResultReader := NewMockLookupResultReaderForTesting(ctrl)
+		lookupResultInitialReader := NewMockLookupResultInitialReaderForTesting(ctrl)
 		lookupResultReader.EXPECT().GetDecodingParametersSizeBytes().Return(16).AnyTimes()
 		keysReader := NewMockKeysReaderForTesting(ctrl)
 		cacheDeterministicEncoder := model_encoding.NewChainedDeterministicBinaryEncoder(nil)
@@ -123,6 +124,7 @@ func TestRecursiveComputer(t *testing.T) {
 			/* actionTagKeyReference = */ object.MustNewSHA256V1LocalReference("f07997aa26d63ad33c8b2e6f920ae9b42c93bacb67c84ae529d065c6d572d342", 2323, 0, 0, 0),
 			graphletReader,
 			lookupResultReader,
+			lookupResultInitialReader,
 			keysReader,
 			cacheDeterministicEncoder,
 			cacheKeyedEncoder,
@@ -228,6 +230,7 @@ func TestRecursiveComputer(t *testing.T) {
 				tagStore := NewMockBoundStoreForTesting(ctrl)
 				tagStore.EXPECT().ResolveTag(gomock.Any(), gomock.Any()).Return(object.LocalReference{}, status.Error(codes.NotFound, "Tag does not exist")).AnyTimes()
 				lookupResultReader := NewMockLookupResultReaderForTesting(ctrl)
+				lookupResultInitialReader := NewMockLookupResultInitialReaderForTesting(ctrl)
 				lookupResultReader.EXPECT().GetDecodingParametersSizeBytes().Return(16).AnyTimes()
 
 				queuesFactory := model_evaluation.NewSimpleRecursiveComputerEvaluationQueuesFactory[object.LocalReference, model_core.ReferenceMetadata](1)
@@ -242,6 +245,7 @@ func TestRecursiveComputer(t *testing.T) {
 					/* actionTagKeyReference = */ object.MustNewSHA256V1LocalReference("f07997aa26d63ad33c8b2e6f920ae9b42c93bacb67c84ae529d065c6d572d342", 2323, 0, 0, 0),
 					NewMockGraphletReaderForTesting(ctrl),
 					lookupResultReader,
+					lookupResultInitialReader,
 					NewMockKeysReaderForTesting(ctrl),
 					model_encoding.NewChainedDeterministicBinaryEncoder(nil),
 					NewMockKeyedBinaryEncoder(ctrl),
@@ -317,6 +321,7 @@ func TestRecursiveComputer(t *testing.T) {
 		tagStore.EXPECT().ResolveTag(gomock.Any(), gomock.Any()).Return(object.LocalReference{}, status.Error(codes.NotFound, "Tag does not exist")).AnyTimes()
 		graphletReader := NewMockGraphletReaderForTesting(ctrl)
 		lookupResultReader := NewMockLookupResultReaderForTesting(ctrl)
+		lookupResultInitialReader := NewMockLookupResultInitialReaderForTesting(ctrl)
 		lookupResultReader.EXPECT().GetDecodingParametersSizeBytes().Return(16).AnyTimes()
 		keysReader := NewMockKeysReaderForTesting(ctrl)
 		cacheDeterministicEncoder := NewMockDeterministicBinaryEncoder(ctrl)
@@ -334,6 +339,7 @@ func TestRecursiveComputer(t *testing.T) {
 			/* actionTagKeyReference = */ object.MustNewSHA256V1LocalReference("0e847672a7a34ba848ec92f4000a9f86049e5557496cfcede0db7744bf77c12b", 8575, 0, 0, 0),
 			graphletReader,
 			lookupResultReader,
+			lookupResultInitialReader,
 			keysReader,
 			cacheDeterministicEncoder,
 			cacheKeyedEncoder,
@@ -388,6 +394,7 @@ func TestRecursiveComputer(t *testing.T) {
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		tagStore.EXPECT().ResolveTag(gomock.Any(), gomock.Any()).Return(object.LocalReference{}, status.Error(codes.NotFound, "Tag does not exist")).AnyTimes()
 		lookupResultReader := NewMockLookupResultReaderForTesting(ctrl)
+		lookupResultInitialReader := NewMockLookupResultInitialReaderForTesting(ctrl)
 		lookupResultReader.EXPECT().GetDecodingParametersSizeBytes().Return(16).AnyTimes()
 
 		queuesFactory := model_evaluation.NewSimpleRecursiveComputerEvaluationQueuesFactory[object.LocalReference, model_core.ReferenceMetadata](1)
@@ -402,6 +409,7 @@ func TestRecursiveComputer(t *testing.T) {
 			/* actionTagKeyReference = */ object.MustNewSHA256V1LocalReference("0e847672a7a34ba848ec92f4000a9f86049e5557496cfcede0db7744bf77c12b", 8575, 0, 0, 0),
 			NewMockGraphletReaderForTesting(ctrl),
 			lookupResultReader,
+			lookupResultInitialReader,
 			NewMockKeysReaderForTesting(ctrl),
 			NewMockDeterministicBinaryEncoder(ctrl),
 			NewMockKeyedBinaryEncoder(ctrl),
@@ -462,6 +470,7 @@ func TestRecursiveComputer(t *testing.T) {
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		tagStore.EXPECT().ResolveTag(gomock.Any(), gomock.Any()).Return(object.LocalReference{}, status.Error(codes.NotFound, "Tag does not exist")).AnyTimes()
 		lookupResultReader := NewMockLookupResultReaderForTesting(ctrl)
+		lookupResultInitialReader := NewMockLookupResultInitialReaderForTesting(ctrl)
 		lookupResultReader.EXPECT().GetDecodingParametersSizeBytes().Return(16).AnyTimes()
 
 		queuesFactory := model_evaluation.NewSimpleRecursiveComputerEvaluationQueuesFactory[object.LocalReference, model_core.ReferenceMetadata](1)
@@ -476,6 +485,7 @@ func TestRecursiveComputer(t *testing.T) {
 			/* actionTagKeyReference = */ object.MustNewSHA256V1LocalReference("0e847672a7a34ba848ec92f4000a9f86049e5557496cfcede0db7744bf77c12b", 8575, 0, 0, 0),
 			NewMockGraphletReaderForTesting(ctrl),
 			lookupResultReader,
+			lookupResultInitialReader,
 			NewMockKeysReaderForTesting(ctrl),
 			NewMockDeterministicBinaryEncoder(ctrl),
 			NewMockKeyedBinaryEncoder(ctrl),
@@ -534,6 +544,7 @@ func TestRecursiveComputer(t *testing.T) {
 		tagStore.EXPECT().ResolveTag(gomock.Any(), gomock.Any()).Return(object.LocalReference{}, status.Error(codes.NotFound, "Tag does not exist")).AnyTimes()
 		graphletReader := NewMockGraphletReaderForTesting(ctrl)
 		lookupResultReader := NewMockLookupResultReaderForTesting(ctrl)
+		lookupResultInitialReader := NewMockLookupResultInitialReaderForTesting(ctrl)
 		lookupResultReader.EXPECT().GetDecodingParametersSizeBytes().Return(16).AnyTimes()
 		keysReader := NewMockKeysReaderForTesting(ctrl)
 		cacheDeterministicEncoder := NewMockDeterministicBinaryEncoder(ctrl)
@@ -551,6 +562,7 @@ func TestRecursiveComputer(t *testing.T) {
 			/* actionTagKeyReference = */ object.MustNewSHA256V1LocalReference("e5283197708f96f2368701a89fcdd72367106497f0335bd2d5f3403a826d71da", 8584, 0, 0, 0),
 			graphletReader,
 			lookupResultReader,
+			lookupResultInitialReader,
 			keysReader,
 			cacheDeterministicEncoder,
 			cacheKeyedEncoder,
@@ -659,6 +671,7 @@ func TestRecursiveComputer(t *testing.T) {
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		graphletReader := NewMockGraphletReaderForTesting(ctrl)
 		lookupResultReader := NewMockLookupResultReaderForTesting(ctrl)
+		lookupResultInitialReader := NewMockLookupResultInitialReaderForTesting(ctrl)
 		lookupResultReader.EXPECT().GetDecodingParametersSizeBytes().Return(16).AnyTimes()
 		keysReader := NewMockKeysReaderForTesting(ctrl)
 		cacheDeterministicEncoder := NewMockDeterministicBinaryEncoder(ctrl)
@@ -676,6 +689,7 @@ func TestRecursiveComputer(t *testing.T) {
 			/* actionTagKeyReference = */ object.MustNewSHA256V1LocalReference("10479a81dafa74a2f72438cbce7d472cb9e8ea3648a9a2ec3622a27620a02925", 23721, 0, 0, 0),
 			graphletReader,
 			lookupResultReader,
+			lookupResultInitialReader,
 			keysReader,
 			cacheDeterministicEncoder,
 			cacheKeyedEncoder,
@@ -737,6 +751,7 @@ func TestRecursiveComputer(t *testing.T) {
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		graphletReader := NewMockGraphletReaderForTesting(ctrl)
 		lookupResultReader := NewMockLookupResultReaderForTesting(ctrl)
+		lookupResultInitialReader := NewMockLookupResultInitialReaderForTesting(ctrl)
 		lookupResultReader.EXPECT().GetDecodingParametersSizeBytes().Return(16).AnyTimes()
 		keysReader := NewMockKeysReaderForTesting(ctrl)
 		cacheDeterministicEncoder := NewMockDeterministicBinaryEncoder(ctrl)
@@ -754,6 +769,7 @@ func TestRecursiveComputer(t *testing.T) {
 			/* actionTagKeyReference = */ object.MustNewSHA256V1LocalReference("0c1c0eacebd721476e1a158da2e3ee0281c9c6fe9e8f9e2941f2a05153869b32", 48374, 0, 0, 0),
 			graphletReader,
 			lookupResultReader,
+			lookupResultInitialReader,
 			keysReader,
 			cacheDeterministicEncoder,
 			cacheKeyedEncoder,
@@ -828,6 +844,7 @@ func TestRecursiveComputer(t *testing.T) {
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		graphletReader := NewMockGraphletReaderForTesting(ctrl)
 		lookupResultReader := NewMockLookupResultReaderForTesting(ctrl)
+		lookupResultInitialReader := NewMockLookupResultInitialReaderForTesting(ctrl)
 		lookupResultReader.EXPECT().GetDecodingParametersSizeBytes().Return(16).AnyTimes()
 		keysReader := NewMockKeysReaderForTesting(ctrl)
 		cacheDeterministicEncoder := NewMockDeterministicBinaryEncoder(ctrl)
@@ -845,6 +862,7 @@ func TestRecursiveComputer(t *testing.T) {
 			/* actionTagKeyReference = */ object.MustNewSHA256V1LocalReference("4466f601ba900ce4e0d606dc68dd0c35c5e976792784400514f42905d6deba6e", 64722, 0, 0, 0),
 			graphletReader,
 			lookupResultReader,
+			lookupResultInitialReader,
 			keysReader,
 			cacheDeterministicEncoder,
 			cacheKeyedEncoder,
@@ -921,6 +939,7 @@ func TestRecursiveComputer(t *testing.T) {
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		graphletReader := NewMockGraphletReaderForTesting(ctrl)
 		lookupResultReader := NewMockLookupResultReaderForTesting(ctrl)
+		lookupResultInitialReader := NewMockLookupResultInitialReaderForTesting(ctrl)
 		lookupResultReader.EXPECT().GetDecodingParametersSizeBytes().Return(16).AnyTimes()
 		keysReader := NewMockKeysReaderForTesting(ctrl)
 		cacheDeterministicEncoder := NewMockDeterministicBinaryEncoder(ctrl)
@@ -938,6 +957,7 @@ func TestRecursiveComputer(t *testing.T) {
 			/* actionTagKeyReference = */ object.MustNewSHA256V1LocalReference("2fbd13f1ee48876ec1e85961b59877c3916fb10ae23e7e1e45083feecafe1804", 57483, 0, 0, 0),
 			graphletReader,
 			lookupResultReader,
+			lookupResultInitialReader,
 			keysReader,
 			cacheDeterministicEncoder,
 			cacheKeyedEncoder,
@@ -1011,6 +1031,7 @@ func TestRecursiveComputer(t *testing.T) {
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		graphletReader := NewMockGraphletReaderForTesting(ctrl)
 		lookupResultReader := NewMockLookupResultReaderForTesting(ctrl)
+		lookupResultInitialReader := NewMockLookupResultInitialReaderForTesting(ctrl)
 		lookupResultReader.EXPECT().GetDecodingParametersSizeBytes().Return(16).AnyTimes()
 		keysReader := NewMockKeysReaderForTesting(ctrl)
 		cacheDeterministicEncoder := NewMockDeterministicBinaryEncoder(ctrl)
@@ -1028,6 +1049,7 @@ func TestRecursiveComputer(t *testing.T) {
 			/* actionTagKeyReference = */ object.MustNewSHA256V1LocalReference("bf1b2cdd5f58461827eb9285ee37dd45fea02ebc4e278f28678ea2722f590337", 57483, 0, 0, 0),
 			graphletReader,
 			lookupResultReader,
+			lookupResultInitialReader,
 			keysReader,
 			cacheDeterministicEncoder,
 			cacheKeyedEncoder,
@@ -1045,6 +1067,11 @@ func TestRecursiveComputer(t *testing.T) {
 				SetValue(protorecord.EmbedVerbatim(util.Must(marshalTestTopLevelAny(model_core.NewSimpleTopLevelMessage[object.LocalReference](proto.Message(&wrapperspb.UInt32Value{Value: n})))).Message)).
 				SetReferences((&model_core_pb.ReferenceSetBuilder{}).Build()).Build())
 		}
+		inlineKeys := func(keys ...protorecord.Built[model_evaluation_pb.KeysView]) protorecord.Built[model_core_spill_pb.SpillableListView[model_evaluation_cache_pb.LookupResult_InitialView, model_evaluation_pb.KeysView]] {
+			return (&model_core_spill_pb.SpillableListBuilder[model_evaluation_cache_pb.LookupResult_InitialView, model_evaluation_pb.KeysView]{}).
+				SetInline((&list_pb.ListBuilder[model_evaluation_pb.KeysView]{}).SetElements(keys).Build()).
+				Build()
+		}
 		low, high := uint32(16), uint32(17)
 		if bytes.Compare(cacheTestKeyReference(low).GetRawReference(), cacheTestKeyReference(high).GetRawReference()) > 0 {
 			low, high = high, low
@@ -1061,10 +1088,8 @@ func TestRecursiveComputer(t *testing.T) {
 		lookupResultReader.EXPECT().ReadObject(gomock.Any(), gomock.Any()).Return(lookupResultView(
 			(&model_evaluation_cache_pb.LookupResultBuilder{}).
 				SetInitial((&model_evaluation_cache_pb.LookupResult_InitialBuilder{}).
-					AddGraphletVariableDependencyKeys(newKeysLeaf(high).Build()).
-					AddGraphletVariableDependencyKeys(newKeysLeaf(low).Build()).
-					AddValueVariableDependencyKeys(newKeysLeaf(high).Build()).
-					AddValueVariableDependencyKeys(newKeysLeaf(low).Build()).Build()),
+					SetGraphletVariableDependencyKeys(inlineKeys(newKeysLeaf(high).Build(), newKeysLeaf(low).Build())).
+					SetValueVariableDependencyKeys(inlineKeys(newKeysLeaf(high).Build(), newKeysLeaf(low).Build())).Build()),
 		), nil)
 
 		computer.EXPECT().ComputeValue(gomock.Any(), gomock.Any(), gomock.Any()).
@@ -1109,6 +1134,7 @@ func TestRecursiveComputerObject(t *testing.T) {
 		tagStore := NewMockBoundStoreForTesting(ctrl)
 		tagStore.EXPECT().ResolveTag(gomock.Any(), gomock.Any()).Return(object.LocalReference{}, status.Error(codes.NotFound, "Tag does not exist")).AnyTimes()
 		lookupResultReader := NewMockLookupResultReaderForTesting(ctrl)
+		lookupResultInitialReader := NewMockLookupResultInitialReaderForTesting(ctrl)
 		lookupResultReader.EXPECT().GetDecodingParametersSizeBytes().Return(16).AnyTimes()
 		queues := model_evaluation.NewSimpleRecursiveComputerEvaluationQueuesFactory[object.LocalReference, model_core.ReferenceMetadata](1).NewQueues()
 		return model_evaluation.NewRecursiveComputer(
@@ -1121,6 +1147,7 @@ func TestRecursiveComputerObject(t *testing.T) {
 			/* actionTagKeyReference = */ object.MustNewSHA256V1LocalReference("f07997aa26d63ad33c8b2e6f920ae9b42c93bacb67c84ae529d065c6d572d342", 2323, 0, 0, 0),
 			NewMockGraphletReaderForTesting(ctrl),
 			lookupResultReader,
+			lookupResultInitialReader,
 			NewMockKeysReaderForTesting(ctrl),
 			model_encoding.NewChainedDeterministicBinaryEncoder(nil),
 			NewMockKeyedBinaryEncoder(ctrl),

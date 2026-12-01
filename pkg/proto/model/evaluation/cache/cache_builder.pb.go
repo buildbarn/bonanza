@@ -10,6 +10,7 @@ import (
 	chunking "bonanza.build/pkg/proto/model/chunking"
 	core "bonanza.build/pkg/proto/model/core"
 	btree "bonanza.build/pkg/proto/model/core/btree"
+	spill "bonanza.build/pkg/proto/model/core/spill"
 	evaluation "bonanza.build/pkg/proto/model/evaluation"
 	tag "bonanza.build/pkg/proto/model/tag"
 	bits "math/bits"
@@ -598,39 +599,25 @@ func (b *LookupResultBuilder) Build() protorecord.Built[LookupResultView] {
 
 // LookupResult_InitialBuilder constructs message bonanza.model.evaluation.cache.LookupResult.Initial.
 type LookupResult_InitialBuilder struct {
-	f1    []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]
-	f2    []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]
+	f1    protorecord.Built[spill.SpillableView[LookupResult_InitialView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]]
+	f2    protorecord.Built[spill.SpillableView[LookupResult_InitialView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]]
 	f3    protorecord.Built[wellknown.TimestampView]
 	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*LookupResult_InitialBuilder)(nil)
 
-// AddGraphletVariableDependencyKeys appends an element to repeated field graphlet_variable_dependency_keys.
-func (b *LookupResult_InitialBuilder) AddGraphletVariableDependencyKeys(value protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *LookupResult_InitialBuilder {
+// SetGraphletVariableDependencyKeys sets field graphlet_variable_dependency_keys. Providing an unset value clears the field.
+func (b *LookupResult_InitialBuilder) SetGraphletVariableDependencyKeys(value protorecord.Built[spill.SpillableView[LookupResult_InitialView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]]) *LookupResult_InitialBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
+	b.f1 = value
 	return b
 }
 
-// SetGraphletVariableDependencyKeys replaces the elements of repeated field graphlet_variable_dependency_keys.
-func (b *LookupResult_InitialBuilder) SetGraphletVariableDependencyKeys(values []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *LookupResult_InitialBuilder {
+// SetValueVariableDependencyKeys sets field value_variable_dependency_keys. Providing an unset value clears the field.
+func (b *LookupResult_InitialBuilder) SetValueVariableDependencyKeys(value protorecord.Built[spill.SpillableView[LookupResult_InitialView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]]) *LookupResult_InitialBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
-	return b
-}
-
-// AddValueVariableDependencyKeys appends an element to repeated field value_variable_dependency_keys.
-func (b *LookupResult_InitialBuilder) AddValueVariableDependencyKeys(value protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *LookupResult_InitialBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetValueVariableDependencyKeys replaces the elements of repeated field value_variable_dependency_keys.
-func (b *LookupResult_InitialBuilder) SetValueVariableDependencyKeys(values []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *LookupResult_InitialBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
@@ -639,6 +626,16 @@ func (b *LookupResult_InitialBuilder) SetContainsIndirectionSince(value protorec
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f3 = value
 	return b
+}
+
+// HasGraphletVariableDependencyKeys returns whether field graphlet_variable_dependency_keys is set.
+func (b *LookupResult_InitialBuilder) HasGraphletVariableDependencyKeys() bool {
+	return b.f1.IsSet()
+}
+
+// HasValueVariableDependencyKeys returns whether field value_variable_dependency_keys is set.
+func (b *LookupResult_InitialBuilder) HasValueVariableDependencyKeys() bool {
+	return b.f2.IsSet()
 }
 
 // HasContainsIndirectionSince returns whether field contains_indirection_since is set.
@@ -652,17 +649,15 @@ func (b *LookupResult_InitialBuilder) ComputeSize() (int, protorecord.PayloadFla
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		payloadsSize += b.f1.SizeBytes()
+		flags |= b.f1.Flags()
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		payloadsSize += b.f2.SizeBytes()
+		flags |= b.f2.Flags()
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
@@ -678,14 +673,20 @@ func (b *LookupResult_InitialBuilder) AppendTo(dst []byte) []byte {
 	var sizes [3]int
 	var kinds [3]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
+		sizes[n] = b.f1.SizeBytes()
+		if b.f1.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f2)
+		sizes[n] = b.f2.SizeBytes()
+		if b.f2.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
 		n++
 	}
 	if b.f3.IsSet() {
@@ -701,10 +702,10 @@ func (b *LookupResult_InitialBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
+		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f2)
+		dst = b.f2.AppendTo(dst)
 	}
 	if mask&0x10 != 0 {
 		dst = b.f3.AppendTo(dst)

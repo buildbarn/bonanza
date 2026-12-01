@@ -16,7 +16,6 @@ import (
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
-	"bonanza.build/pkg/model/core/inlinedtree"
 	"bonanza.build/pkg/model/core/spill"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_format "bonanza.build/pkg/model/format"
@@ -79,12 +78,12 @@ type RecursiveComputer[TReference object.BasicReference, TMetadata model_core.Re
 	base                      Computer[TReference, TMetadata]
 	evaluationQueuePicker     RecursiveComputerEvaluationQueuePicker[TReference, TMetadata]
 	referenceFormat           object.ReferenceFormat
-	chunkingParameters        chunking.Parameters
 	objectManager             model_core.ObjectManager[TReference, TMetadata]
 	tagStore                  model_tag.BoundStore[TReference]
 	actionTagKeyReference     object.LocalReference
 	graphletReader            model_parser.MessageObjectReader[TReference, model_evaluation_pb.GraphletView]
 	lookupResultReader        model_parser.MessageObjectReader[TReference, model_evaluation_cache_pb.LookupResultView]
+	lookupResultInitialReader model_parser.MessageObjectReader[TReference, model_evaluation_cache_pb.LookupResult_InitialView]
 	keysReader                model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_evaluation_pb.KeysView]]
 	cacheDeterministicEncoder model_encoding.DeterministicBinaryEncoder
 	cacheKeyedEncoder         model_encoding.KeyedBinaryEncoder
@@ -138,6 +137,7 @@ func NewRecursiveComputer[TReference object.BasicReference, TMetadata model_core
 	actionTagKeyReference object.LocalReference,
 	graphletReader model_parser.MessageObjectReader[TReference, model_evaluation_pb.GraphletView],
 	lookupResultReader model_parser.MessageObjectReader[TReference, model_evaluation_cache_pb.LookupResultView],
+	lookupResultInitialReader model_parser.MessageObjectReader[TReference, model_evaluation_cache_pb.LookupResult_InitialView],
 	keysReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_evaluation_pb.KeysView]],
 	cacheDeterministicEncoder model_encoding.DeterministicBinaryEncoder,
 	cacheKeyedEncoder model_encoding.KeyedBinaryEncoder,
@@ -148,12 +148,12 @@ func NewRecursiveComputer[TReference object.BasicReference, TMetadata model_core
 		base:                      base,
 		evaluationQueuePicker:     evaluationQueuePicker,
 		referenceFormat:           referenceFormat,
-		chunkingParameters:        chunkingParameters,
 		objectManager:             objectManager,
 		tagStore:                  tagStore,
 		actionTagKeyReference:     actionTagKeyReference,
 		graphletReader:            graphletReader,
 		lookupResultReader:        lookupResultReader,
+		lookupResultInitialReader: lookupResultInitialReader,
 		keysReader:                keysReader,
 		cacheDeterministicEncoder: cacheDeterministicEncoder,
 		cacheKeyedEncoder:         cacheKeyedEncoder,
@@ -700,10 +700,6 @@ func (rc *RecursiveComputer[TReference, TMetadata]) getEvaluationsForSortedList(
 	}
 
 	return evaluationsBuilder.FinalizeList()
-}
-
-func (rc *RecursiveComputer[TReference, TMetadata]) getKeysParentNodeComputer(ctx context.Context) btree.ParentNodeComputer[keysNode, TMetadata] {
-	return btree.NewParentNodeComputer[model_core_pb.AnyView, wellknown.EmptyView, struct{}, TMetadata](ctx, rc.objectManager, btree.NoSummarizer[model_core_pb.AnyView]{})
 }
 
 func (rc *RecursiveComputer[TReference, TMetadata]) getKeysForSortedList(ctx context.Context, sortedKeyStates []*KeyState[TReference, TMetadata]) (model_core.PatchedMessage[[]keysNode, TMetadata], error) {
@@ -1769,13 +1765,25 @@ func (initialValueState[TReference, TMetadata]) evaluate(ctx context.Context, rc
 		// graphlet. Retain the expected direct dependencies of
 		// the key, so that we can fall back to obtaining a
 		// cache hit on the value.
-		dependencies, ok, err := rc.resolveCachedKeys(ctx, model_core.Nested(rootLookupResult, rootLookupResult.Message.GetInitial().GetGraphletVariableDependencyKeys()))
+		initial := model_core.Nested(rootLookupResult, rootLookupResult.Message.GetInitial())
+		graphletVariableDependencyKeys, err := spill.GetList(ctx, rc.lookupResultInitialReader, initial, model_evaluation_cache_pb.LookupResult_InitialView.GetGraphletVariableDependencyKeys)
 		if err != nil {
 			return &earlyFailedValueState[TReference, TMetadata]{
 				err: err,
 			}, nil
 		}
-		valueVariableDependencyKeys := model_core.Nested(rootLookupResult, rootLookupResult.Message.GetInitial().GetValueVariableDependencyKeys())
+		dependencies, ok, err := rc.resolveCachedKeys(ctx, graphletVariableDependencyKeys)
+		if err != nil {
+			return &earlyFailedValueState[TReference, TMetadata]{
+				err: err,
+			}, nil
+		}
+		valueVariableDependencyKeys, err := spill.GetList(ctx, rc.lookupResultInitialReader, initial, model_evaluation_cache_pb.LookupResult_InitialView.GetValueVariableDependencyKeys)
+		if err != nil {
+			return &earlyFailedValueState[TReference, TMetadata]{
+				err: err,
+			}, nil
+		}
 		if !ok {
 			// Malformed list of graphlet dependencies.
 			// Attempt a lookup of the value instead.
@@ -2221,13 +2229,21 @@ func (rc *RecursiveComputer[TReference, TMetadata]) uploadVariableDependenciesLo
 	var containsIndirectionSince protorecord.Built[wellknown.TimestampView]
 	rootNeedsUpdate := true
 	if found {
-		if initial := rootLookupResult.Message.GetInitial(); initial.IsSet() {
-			since := initial.GetContainsIndirectionSince()
+		if initial := model_core.Nested(rootLookupResult, rootLookupResult.Message.GetInitial()); initial.Message.IsSet() {
+			since := initial.Message.GetContainsIndirectionSince()
 			if sinceTime, valid := since.Time(); !since.IsSet() || (valid && rc.clock.Now().Sub(sinceTime) < rc.cacheLookupResultIndirectionMaximumAge) {
+				graphletVariableDependencyKeys, err := spill.GetList(ctx, rc.lookupResultInitialReader, initial, model_evaluation_cache_pb.LookupResult_InitialView.GetGraphletVariableDependencyKeys)
+				if err != nil {
+					return badReference, err
+				}
+				valueVariableDependencyKeys, err := spill.GetList(ctx, rc.lookupResultInitialReader, initial, model_evaluation_cache_pb.LookupResult_InitialView.GetValueVariableDependencyKeys)
+				if err != nil {
+					return badReference, err
+				}
 				var graphletChanged, valueChanged bool
 				graphletInitialDependencies, graphletChanged, err = rc.intersectCachedKeys(
 					ctx,
-					model_core.Nested(rootLookupResult, initial.GetGraphletVariableDependencyKeys()),
+					graphletVariableDependencyKeys,
 					graphletVariableDependencies,
 				)
 				if err != nil {
@@ -2235,7 +2251,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) uploadVariableDependenciesLo
 				}
 				valueInitialDependencies, valueChanged, err = rc.intersectCachedKeys(
 					ctx,
-					model_core.Nested(rootLookupResult, initial.GetValueVariableDependencyKeys()),
+					valueVariableDependencyKeys,
 					valueVariableDependencies,
 				)
 				if err != nil {
@@ -2439,42 +2455,6 @@ func (rc *RecursiveComputer[TReference, TMetadata]) uploadLookupResultChain(
 	}
 }
 
-// newKeysInlineCandidate creates an inlinedtree.Candidate for a list of
-// keys, which is either inlined into the parent message or stored in
-// a separate object.
-func newKeysInlineCandidate[TParentMessage any, TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
-	ctx context.Context,
-	rc *RecursiveComputer[TReference, TMetadata],
-	keyStates []*KeyState[TReference, TMetadata],
-	setKeys func(parent TParentMessage, keys []keysNode),
-) (inlinedtree.Candidate[TParentMessage, TMetadata], error) {
-	keysParentNodeComputer := rc.getKeysParentNodeComputer(ctx)
-	keysList, err := rc.getKeysForSortedList(ctx, keyStates)
-	if err != nil {
-		return inlinedtree.Candidate[TParentMessage, TMetadata]{}, err
-	}
-	return inlinedtree.Candidate[TParentMessage, TMetadata]{
-		ExternalMessage: keysList.ToMarshaler(model_format.MessageListMarshaler[keysNode]{}),
-		Encoder:         rc.cacheDeterministicEncoder,
-		ParentAppender: func(
-			parent model_core.PatchedMessage[TParentMessage, TMetadata],
-			externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
-		) error {
-			keys, err := btree.MaybeMergeNodes(
-				keysList.Message,
-				externalObject,
-				parent.Patcher,
-				keysParentNodeComputer,
-			)
-			if err != nil {
-				return err
-			}
-			setKeys(parent.Message, keys)
-			return nil
-		},
-	}, nil
-}
-
 // storeInitialLookupResult stores a LookupResult message containing
 // the expected sets of dependencies of a key's graphlet and value.
 func (rc *RecursiveComputer[TReference, TMetadata]) storeInitialLookupResult(
@@ -2484,51 +2464,41 @@ func (rc *RecursiveComputer[TReference, TMetadata]) storeInitialLookupResult(
 	valueVariableDependencies []*KeyState[TReference, TMetadata],
 	containsIndirectionSince protorecord.Built[wellknown.TimestampView],
 ) error {
-	inlineCandidates := make(inlinedtree.CandidateList[*model_evaluation_cache_pb.LookupResult_InitialBuilder, TMetadata], 0, 2)
-	defer inlineCandidates.Discard()
-
-	graphletCandidate, err := newKeysInlineCandidate(
+	graphletVariableDependencyKeys, err := rc.getKeysForSortedList(ctx, graphletVariableDependencies)
+	if err != nil {
+		return err
+	}
+	valueVariableDependencyKeys, err := rc.getKeysForSortedList(ctx, valueVariableDependencies)
+	if err != nil {
+		graphletVariableDependencyKeys.Discard()
+		return err
+	}
+	lookupResultInitial, err := spill.Build(
 		ctx,
-		rc,
-		graphletVariableDependencies,
-		func(initial *model_evaluation_cache_pb.LookupResult_InitialBuilder, keys []keysNode) {
-			initial.SetGraphletVariableDependencyKeys(btree.BuildAll(keys))
-		},
+		rc.spillOptions,
+		model_core.NewSimplePatchedMessage[TMetadata](
+			(&model_evaluation_cache_pb.LookupResult_InitialBuilder{}).
+				SetContainsIndirectionSince(containsIndirectionSince),
+		),
+		spill.NewListField(
+			(*model_evaluation_cache_pb.LookupResult_InitialBuilder).SetGraphletVariableDependencyKeys,
+			model_core.NewPatchedMessage(btree.BuildAll(graphletVariableDependencyKeys.Message), graphletVariableDependencyKeys.Patcher),
+		),
+		spill.NewListField(
+			(*model_evaluation_cache_pb.LookupResult_InitialBuilder).SetValueVariableDependencyKeys,
+			model_core.NewPatchedMessage(btree.BuildAll(valueVariableDependencyKeys.Message), valueVariableDependencyKeys.Patcher),
+		),
 	)
 	if err != nil {
 		return err
 	}
-	inlineCandidates = append(inlineCandidates, graphletCandidate)
-
-	valueCandidate, err := newKeysInlineCandidate(
-		ctx,
-		rc,
-		valueVariableDependencies,
-		func(initial *model_evaluation_cache_pb.LookupResult_InitialBuilder, keys []keysNode) {
-			initial.SetValueVariableDependencyKeys(btree.BuildAll(keys))
-		},
-	)
-	if err != nil {
-		return err
-	}
-	inlineCandidates = append(inlineCandidates, valueCandidate)
-
-	lookupResultInitial, err := inlinedtree.Build(
-		inlineCandidates,
-		rc.chunkingParameters.GetInlinedTreeOptions(),
-	)
-	if err != nil {
-		return err
-	}
-	lookupResultInitial.Message.SetContainsIndirectionSince(containsIndirectionSince)
 
 	_, err = rc.storeLookupResult(
 		ctx,
 		tagKeyHash,
-		model_core.MustBuildPatchedMessage(
-			func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_evaluation_cache_pb.LookupResultBuilder {
-				return (&model_evaluation_cache_pb.LookupResultBuilder{}).SetInitial(lookupResultInitial.Merge(patcher).Build())
-			},
+		model_core.NewPatchedMessage(
+			(&model_evaluation_cache_pb.LookupResultBuilder{}).SetInitial(lookupResultInitial.Message.Build()),
+			lookupResultInitial.Patcher,
 		),
 	)
 	return err
@@ -2537,37 +2507,30 @@ func (rc *RecursiveComputer[TReference, TMetadata]) storeInitialLookupResult(
 // storeMissingDependenciesLookupResult stores a LookupResult message
 // indicating that a subsequent lookup needs to be performed, taking
 // the values of additional dependencies into account.
+//
+// As the list of keys is the only field of the LookupResult, it does
+// not need to be spilled. The root of the B-tree is either smaller than
+// the minimum object size, or consists of a single node.
 func (rc *RecursiveComputer[TReference, TMetadata]) storeMissingDependenciesLookupResult(
 	ctx context.Context,
 	tagKeyHash model_tag.DecodableKeyHash,
 	additionalVariableDependencies []*KeyState[TReference, TMetadata],
 ) error {
-	keysCandidate, err := newKeysInlineCandidate(
-		ctx,
-		rc,
-		additionalVariableDependencies,
-		func(missingDependencies *list_pb.ListBuilder[model_evaluation_pb.KeysView], keys []keysNode) {
-			missingDependencies.SetElements(btree.BuildAll(keys))
-		},
-	)
+	keys, err := rc.getKeysForSortedList(ctx, additionalVariableDependencies)
 	if err != nil {
 		return err
 	}
-	lookupResultMissingDependencies, err := inlinedtree.Build(
-		inlinedtree.CandidateList[*list_pb.ListBuilder[model_evaluation_pb.KeysView], TMetadata]{keysCandidate},
-		rc.chunkingParameters.GetInlinedTreeOptions(),
-	)
-	if err != nil {
-		return err
-	}
-
 	_, err = rc.storeLookupResult(
 		ctx,
 		tagKeyHash,
-		model_core.MustBuildPatchedMessage(
-			func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_evaluation_cache_pb.LookupResultBuilder {
-				return (&model_evaluation_cache_pb.LookupResultBuilder{}).SetMissingDependencies(lookupResultMissingDependencies.Merge(patcher).Build())
-			},
+		model_core.NewPatchedMessage(
+			(&model_evaluation_cache_pb.LookupResultBuilder{}).
+				SetMissingDependencies(
+					(&list_pb.ListBuilder[model_evaluation_pb.KeysView]{}).
+						SetElements(btree.BuildAll(keys.Message)).
+						Build(),
+				),
+			keys.Patcher,
 		),
 	)
 	return err
@@ -2738,6 +2701,9 @@ type (
 	// LookupResultReaderForTesting is used to generate mocks that
 	// are used by RecursiveComputer's unit tests.
 	LookupResultReaderForTesting = model_parser.MessageObjectReader[object.LocalReference, model_evaluation_cache_pb.LookupResultView]
+	// LookupResultInitialReaderForTesting is used to generate mocks
+	// that are used by RecursiveComputer's unit tests.
+	LookupResultInitialReaderForTesting = model_parser.MessageObjectReader[object.LocalReference, model_evaluation_cache_pb.LookupResult_InitialView]
 	// ObjectManagerForTesting is used to generate mocks that are
 	// used by RecursiveComputer's unit tests.
 	ObjectManagerForTesting = model_core.ObjectManager[object.LocalReference, model_core.ReferenceMetadata]

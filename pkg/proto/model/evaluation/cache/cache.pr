@@ -4,6 +4,7 @@ import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
 import "bonanza.build/pkg/proto/model/chunking/chunking.proto";
 import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 import "bonanza.build/pkg/proto/model/core/core.proto";
+import "bonanza.build/pkg/proto/model/core/spill/spill.pr";
 import "bonanza.build/pkg/proto/model/evaluation/evaluation.pr";
 import "bonanza.build/pkg/proto/model/tag/tag.proto";
 import "google/protobuf/empty.proto";
@@ -80,13 +81,18 @@ message LookupResult {
     // the current key. Only keys whose values are variable (i.e.,
     // transitively dependent on keys for which overrides are present)
     // are included.
-    repeated bonanza.model.evaluation.Keys graphlet_variable_dependency_keys =
-        1;
+    bonanza.model.core.spill.SpillableList<
+      LookupResult.Initial,
+      bonanza.model.evaluation.Keys
+    > graphlet_variable_dependency_keys = 1;
 
     // Non-empty expected set of direct dependencies of the current key.
     // Only keys whose values are variable (i.e., transitively dependent
     // on keys for which overrides are present) are included.
-    repeated bonanza.model.evaluation.Keys value_variable_dependency_keys = 2;
+    bonanza.model.core.spill.SpillableList<
+      LookupResult.Initial,
+      bonanza.model.evaluation.Keys
+    > value_variable_dependency_keys = 2;
 
     // If set, there is a probability that subsequent lookups will require
     // specifying even more dependencies. This field denotes the time at
