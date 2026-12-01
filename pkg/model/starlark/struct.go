@@ -367,8 +367,8 @@ func (s *Struct[TReference, TMetadata]) EncodeStructFields(thread *eval.Thread, 
 		return model_core.PatchedMessage[*model_starlark_pb.Struct_FieldsBuilder, TMetadata]{}, err
 	}
 
-	// TODO: Should we use inlinedtree here to values in a separate
-	// object if it turns out the keys push us over the limit?
+	// TODO: Should the keys and values be stored in a Spillable
+	// field, in case the keys push us over the limit?
 	structFields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(s.keys)
 	AddListElements(values.Message, structFields.AddValues)
 	return model_core.NewPatchedMessage(structFields, values.Patcher), nil

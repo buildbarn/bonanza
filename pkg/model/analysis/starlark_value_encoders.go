@@ -10,7 +10,6 @@ import (
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
-	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
@@ -102,11 +101,18 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersObject
 			),
 			ListView: listReader,
 			DictView: dictReader,
-			PackageGroupOverrides: model_parser.LookupParsedObjectReader(
+			PackageGroupPackage: model_parser.LookupParsedObjectReader(
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_starlark_pb.PackageGroup_PackageView]](),
+					model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.PackageGroup_PackageNodeView](),
+				),
+			),
+			PackageGroupSubpackages: model_parser.LookupParsedObjectReader(
+				c.parsedObjectPoolIngester,
+				model_parser.NewChainedObjectParser(
+					encodedObjectParser,
+					model_parser.NewProtoObjectParser[TReference, model_starlark_pb.PackageGroup_SubpackagesView](),
 				),
 			),
 			FileReader: fileReader,

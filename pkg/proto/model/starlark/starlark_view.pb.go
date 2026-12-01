@@ -7799,6 +7799,103 @@ func (v PredeclaredOutputFileTargetView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
 }
 
+// PackageGroupPackageNodeSummaryView is a read-only view of message bonanza.model.starlark.PackageGroupPackageNodeSummary.
+type PackageGroupPackageNodeSummaryView struct {
+	protorecord.Message
+}
+
+// FromValidatedMessage creates a view of a message that has already
+// been validated. It is provided, so that generic code can create
+// views of a given type.
+func (PackageGroupPackageNodeSummaryView) FromValidatedMessage(m protorecord.Message) PackageGroupPackageNodeSummaryView {
+	return PackageGroupPackageNodeSummaryView{Message: m}
+}
+
+// Type returns the type of message bonanza.model.starlark.PackageGroupPackageNodeSummary. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (PackageGroupPackageNodeSummaryView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.starlark").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PackageGroupPackageNodeSummary").Build()).Build()
+}
+
+// Parse validates the marshaled form of message bonanza.model.starlark.PackageGroupPackageNodeSummary,
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
+//
+// The depth is the nesting depth of the message, which is zero for
+// top-level messages. All links contained in the message must have
+// an index below linkTableSize, which is the number of entries in the
+// table that links refer to.
+func (v PackageGroupPackageNodeSummaryView) Parse(b []byte, depth, linkTableSize int) (PackageGroupPackageNodeSummaryView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return PackageGroupPackageNodeSummaryView{}, err
+	}
+	return PackageGroupPackageNodeSummaryView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.starlark.PackageGroupPackageNodeSummary.
+func (PackageGroupPackageNodeSummaryView) validate(b []byte, depth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(depth); err != nil {
+		return err
+	}
+	r, err := protorecord.ParseRecord(b)
+	if err != nil {
+		return err
+	}
+	for num, field := range r.Fields() {
+		payload := field.Payload
+		switch num {
+		case 1:
+			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
+				return protorecord.FieldError("bonanza.model.starlark.PackageGroupPackageNodeSummary", "first_component", protorecord.ErrImplicitZeroPresent)
+			}
+			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+				if flagged {
+					return protorecord.ErrLinkFlagMismatch
+				}
+				return protorecord.ValidateUTF8(element)
+			}); err != nil {
+				return protorecord.FieldError("bonanza.model.starlark.PackageGroupPackageNodeSummary", "first_component", err)
+			}
+		default:
+			// Unknown fields can only be validated to the extent needed to locate
+			// the links contained in them.
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// GetFirstComponent returns the value of field first_component.
+func (v PackageGroupPackageNodeSummaryView) GetFirstComponent() string {
+	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	return protorecord.StringFromBytes(payload)
+}
+
+// AppendLinkSlots appends the locations of the indices of all links
+// contained in the message.
+func (v PackageGroupPackageNodeSummaryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	return dst
+}
+
+// ContainsLinks returns whether the message contains any links,
+// including those contained in fields that are unknown to the schema.
+func (v PackageGroupPackageNodeSummaryView) ContainsLinks() bool {
+	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v PackageGroupPackageNodeSummaryView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
 // PackageGroupView is a read-only view of message bonanza.model.starlark.PackageGroup.
 type PackageGroupView struct {
 	protorecord.Message
@@ -8096,12 +8193,8 @@ func (PackageGroup_SubpackagesView) validate(b []byte, depth, linkTableSize int)
 				return protorecord.FieldError("bonanza.model.starlark.PackageGroup.Subpackages", "include_subpackages", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.PackageGroup.Subpackages", "overrides_external", err)
-			}
-		case 3:
-			if err := protorecord.ValidateMessageField[list.ListView[PackageGroup_PackageView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.starlark.PackageGroup.Subpackages", "overrides_inline", err)
+			if err := protorecord.ValidateMessageField[spill.SpillableView[PackageGroup_SubpackagesView, list.ListView[btree.NodeView[PackageGroup_PackageView, PackageGroupPackageNodeSummaryView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.model.starlark.PackageGroup.Subpackages", "overrides", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
@@ -8111,36 +8204,7 @@ func (PackageGroup_SubpackagesView) validate(b []byte, depth, linkTableSize int)
 			}
 		}
 	}
-	if err := r.CheckOneof(0x18); err != nil {
-		return protorecord.FieldError("bonanza.model.starlark.PackageGroup.Subpackages", "overrides", err)
-	}
 	return nil
-}
-
-// case_PackageGroup_Subpackages_Overrides indicates which member of oneof bonanza.model.starlark.PackageGroup.Subpackages.overrides is set.
-type case_PackageGroup_Subpackages_Overrides protorecord.Number
-
-const PackageGroup_Subpackages_Overrides_not_set_case case_PackageGroup_Subpackages_Overrides = 0
-const PackageGroup_Subpackages_OverridesExternal_case case_PackageGroup_Subpackages_Overrides = 2
-const PackageGroup_Subpackages_OverridesInline_case case_PackageGroup_Subpackages_Overrides = 3
-
-// String returns the name of the member of the oneof.
-func (x case_PackageGroup_Subpackages_Overrides) String() string {
-	switch x {
-	case PackageGroup_Subpackages_Overrides_not_set_case:
-		return "not set"
-	case PackageGroup_Subpackages_OverridesExternal_case:
-		return "overrides_external"
-	case PackageGroup_Subpackages_OverridesInline_case:
-		return "overrides_inline"
-	default:
-		return strconv.Itoa(int(x))
-	}
-}
-
-// WhichOverrides returns which member of oneof overrides is set.
-func (v PackageGroup_SubpackagesView) WhichOverrides() case_PackageGroup_Subpackages_Overrides {
-	return case_PackageGroup_Subpackages_Overrides(protorecord.WhichRecordField(v.Raw(), 0x18))
 }
 
 // GetIncludeSubpackages returns the value of field include_subpackages.
@@ -8149,14 +8213,9 @@ func (v PackageGroup_SubpackagesView) GetIncludeSubpackages() bool {
 	return protorecord.DecodeUint(payload) != 0
 }
 
-// GetOverridesExternal returns the value of field overrides_external.
-func (v PackageGroup_SubpackagesView) GetOverridesExternal() core.DecodableReferenceView {
-	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
-}
-
-// GetOverridesInline returns the value of field overrides_inline.
-func (v PackageGroup_SubpackagesView) GetOverridesInline() list.ListView[PackageGroup_PackageView] {
-	return list.ListView[PackageGroup_PackageView]{Message: protorecord.GetRecordMessage(v.Raw(), 3)}
+// GetOverrides returns the value of field overrides.
+func (v PackageGroup_SubpackagesView) GetOverrides() spill.SpillableView[PackageGroup_SubpackagesView, list.ListView[btree.NodeView[PackageGroup_PackageView, PackageGroupPackageNodeSummaryView]]] {
+	return spill.SpillableView[PackageGroup_SubpackagesView, list.ListView[btree.NodeView[PackageGroup_PackageView, PackageGroupPackageNodeSummaryView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -8176,12 +8235,10 @@ func (v PackageGroup_SubpackagesView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v PackageGroup_SubpackagesView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x18, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 2:
-			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		case 3:
-			return list.ListView[PackageGroup_PackageView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[PackageGroup_SubpackagesView, list.ListView[btree.NodeView[PackageGroup_PackageView, PackageGroupPackageNodeSummaryView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
@@ -12590,6 +12647,12 @@ type MacroExpansionContext_Definition_MacroInstanceNodeView = btree.NodeView[Mac
 
 // MacroExpansionContext_Definition_MacroInstanceNode_ParentView is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.MacroInstance,google.protobuf.Empty>.Parent.
 type MacroExpansionContext_Definition_MacroInstanceNode_ParentView = btree.Node_ParentView[MacroInstanceView, wellknown.EmptyView]
+
+// PackageGroup_PackageNodeView is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.PackageGroup.Package,bonanza.model.starlark.PackageGroupPackageNodeSummary>.
+type PackageGroup_PackageNodeView = btree.NodeView[PackageGroup_PackageView, PackageGroupPackageNodeSummaryView]
+
+// PackageGroup_PackageNode_ParentView is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.PackageGroup.Package,bonanza.model.starlark.PackageGroupPackageNodeSummary>.Parent.
+type PackageGroup_PackageNode_ParentView = btree.Node_ParentView[PackageGroup_PackageView, PackageGroupPackageNodeSummaryView]
 
 // TestSuite_TestNodeView is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.
 type TestSuite_TestNodeView = btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]

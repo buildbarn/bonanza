@@ -2659,7 +2659,7 @@ func (vs *overriddenValueState[TReference, TMetadata]) getGraphlet(ctx context.C
 // any variable dependencies, meaning that the graphlet only consists
 // of the key's value.
 func newValueOnlyGraphlet[TReference any](value model_core.TopLevelMessage[[]byte, TReference]) model_core.Message[model_evaluation_pb.GraphletView, TReference] {
-	// TODO: Should this also use inlinedtree?
+	// TODO: Should this also use spill.Build()?
 	wrappedValue := model_core.WrapTopLevelOpaque(value).Decay()
 	return model_core.Nested(wrappedValue, graphletView(
 		(&model_evaluation_pb.GraphletBuilder{}).

@@ -7415,6 +7415,73 @@ func (b *PredeclaredOutputFileTargetBuilder) Build() protorecord.Built[Predeclar
 	return protorecord.NewBuilt[PredeclaredOutputFileTargetView](b)
 }
 
+// PackageGroupPackageNodeSummaryBuilder constructs message bonanza.model.starlark.PackageGroupPackageNodeSummary.
+type PackageGroupPackageNodeSummaryBuilder struct {
+	f1    string
+	state uint8
+}
+
+var _ protorecord.MessageBuilder = (*PackageGroupPackageNodeSummaryBuilder)(nil)
+
+// SetFirstComponent sets field first_component.
+func (b *PackageGroupPackageNodeSummaryBuilder) SetFirstComponent(value string) *PackageGroupPackageNodeSummaryBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f1 = value
+	return b
+}
+
+// GetFirstComponent returns the value of field first_component.
+func (b *PackageGroupPackageNodeSummaryBuilder) GetFirstComponent() string {
+	return b.f1
+}
+
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *PackageGroupPackageNodeSummaryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+	var mask uint64
+	payloadsSize := 0
+	var flags protorecord.PayloadFlags
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		payloadsSize += len(b.f1)
+	}
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
+}
+
+// AppendTo appends the marshaled message to a buffer.
+func (b *PackageGroupPackageNodeSummaryBuilder) AppendTo(dst []byte) []byte {
+	var mask uint64
+	var sizes [1]int
+	var kinds [1]protorecord.LinkKind
+	n := 0
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		sizes[n] = len(b.f1)
+		n++
+	}
+	if mask == 0 {
+		return dst
+	}
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	if mask&0x4 != 0 {
+		dst = append(dst, b.f1...)
+	}
+	return dst
+}
+
+// Build freezes the message, so that it can be stored in fields of
+// other messages under construction, or be marshaled. The builder
+// may no longer be modified afterwards. Calling Build() on a nil
+// builder yields an unset message, so that fields set to it are
+// cleared.
+func (b *PackageGroupPackageNodeSummaryBuilder) Build() protorecord.Built[PackageGroupPackageNodeSummaryView] {
+	if b == nil {
+		return protorecord.Built[PackageGroupPackageNodeSummaryView]{}
+	}
+	b.state |= 0x1
+	return protorecord.NewBuilt[PackageGroupPackageNodeSummaryView](b)
+}
+
 // PackageGroupBuilder constructs message bonanza.model.starlark.PackageGroup.
 type PackageGroupBuilder struct {
 	f1    protorecord.Built[PackageGroup_SubpackagesView]
@@ -7640,8 +7707,8 @@ func (b *PackageGroup_PackageBuilder) Build() protorecord.Built[PackageGroup_Pac
 
 // PackageGroup_SubpackagesBuilder constructs message bonanza.model.starlark.PackageGroup.Subpackages.
 type PackageGroup_SubpackagesBuilder struct {
-	oneofOverridesPayload protorecord.BuiltPayload
-	state                 uint8
+	f2    protorecord.Built[spill.SpillableView[PackageGroup_SubpackagesView, list.ListView[btree.NodeView[PackageGroup_PackageView, PackageGroupPackageNodeSummaryView]]]]
+	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*PackageGroup_SubpackagesBuilder)(nil)
@@ -7657,27 +7724,10 @@ func (b *PackageGroup_SubpackagesBuilder) SetIncludeSubpackages(value bool) *Pac
 	return b
 }
 
-// SetOverridesExternal sets field overrides_external. Providing an unset value clears the field.
-func (b *PackageGroup_SubpackagesBuilder) SetOverridesExternal(value protorecord.Built[core.DecodableReferenceView]) *PackageGroup_SubpackagesBuilder {
+// SetOverrides sets field overrides. Providing an unset value clears the field.
+func (b *PackageGroup_SubpackagesBuilder) SetOverrides(value protorecord.Built[spill.SpillableView[PackageGroup_SubpackagesView, list.ListView[btree.NodeView[PackageGroup_PackageView, PackageGroupPackageNodeSummaryView]]]]) *PackageGroup_SubpackagesBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofOverridesPayload = value.BuiltPayload
-		b.state = b.state&^0x18 | 0x8
-	} else {
-		b.state &^= 0x8
-	}
-	return b
-}
-
-// SetOverridesInline sets field overrides_inline. Providing an unset value clears the field.
-func (b *PackageGroup_SubpackagesBuilder) SetOverridesInline(value protorecord.Built[list.ListView[PackageGroup_PackageView]]) *PackageGroup_SubpackagesBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofOverridesPayload = value.BuiltPayload
-		b.state = b.state&^0x18 | 0x10
-	} else {
-		b.state &^= 0x10
-	}
+	b.f2 = value
 	return b
 }
 
@@ -7686,22 +7736,9 @@ func (b *PackageGroup_SubpackagesBuilder) GetIncludeSubpackages() bool {
 	return (b.state&0x4 != 0)
 }
 
-// HasOverridesExternal returns whether field overrides_external is set.
-func (b *PackageGroup_SubpackagesBuilder) HasOverridesExternal() bool {
-	return b.state&0x8 != 0
-}
-
-// HasOverridesInline returns whether field overrides_inline is set.
-func (b *PackageGroup_SubpackagesBuilder) HasOverridesInline() bool {
-	return b.state&0x10 != 0
-}
-
-// WhichOverrides returns which member of oneof overrides is set.
-func (b *PackageGroup_SubpackagesBuilder) WhichOverrides() case_PackageGroup_Subpackages_Overrides {
-	if members := uint64(b.state & 0x18); members != 0 {
-		return case_PackageGroup_Subpackages_Overrides(bits.TrailingZeros64(members) - 1)
-	}
-	return 0
+// HasOverrides returns whether field overrides is set.
+func (b *PackageGroup_SubpackagesBuilder) HasOverrides() bool {
+	return b.f2.IsSet()
 }
 
 // ComputeSize returns the size of the marshaled message, and its
@@ -7714,10 +7751,10 @@ func (b *PackageGroup_SubpackagesBuilder) ComputeSize() (int, protorecord.Payloa
 		mask |= 0x4
 		payloadsSize += protorecord.SizeBool((b.state&0x4 != 0))
 	}
-	if members := b.state & 0x18; members != 0 {
-		mask |= uint64(members)
-		payloadsSize += b.oneofOverridesPayload.SizeBytes()
-		flags |= b.oneofOverridesPayload.Flags()
+	if b.f2.IsSet() {
+		mask |= 0x8
+		payloadsSize += b.f2.SizeBytes()
+		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -7733,10 +7770,10 @@ func (b *PackageGroup_SubpackagesBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = protorecord.SizeBool((b.state&0x4 != 0))
 		n++
 	}
-	if members := b.state & 0x18; members != 0 {
-		mask |= uint64(members)
-		sizes[n] = b.oneofOverridesPayload.SizeBytes()
-		if b.oneofOverridesPayload.ContainsLinks() {
+	if b.f2.IsSet() {
+		mask |= 0x8
+		sizes[n] = b.f2.SizeBytes()
+		if b.f2.ContainsLinks() {
 			kinds[n] = protorecord.LinkKindSingle
 		}
 		n++
@@ -7748,8 +7785,8 @@ func (b *PackageGroup_SubpackagesBuilder) AppendTo(dst []byte) []byte {
 	if mask&0x4 != 0 {
 		dst = protorecord.AppendBool(dst, (b.state&0x4 != 0))
 	}
-	if mask&0x18 != 0 {
-		dst = b.oneofOverridesPayload.AppendTo(dst)
+	if mask&0x8 != 0 {
+		dst = b.f2.AppendTo(dst)
 	}
 	return dst
 }
@@ -12084,6 +12121,12 @@ type MacroExpansionContext_Definition_MacroInstanceNodeBuilder = btree.NodeBuild
 
 // MacroExpansionContext_Definition_MacroInstanceNode_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.MacroInstance,google.protobuf.Empty>.Parent.
 type MacroExpansionContext_Definition_MacroInstanceNode_ParentBuilder = btree.Node_ParentBuilder[MacroInstanceView, wellknown.EmptyView]
+
+// PackageGroup_PackageNodeBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.PackageGroup.Package,bonanza.model.starlark.PackageGroupPackageNodeSummary>.
+type PackageGroup_PackageNodeBuilder = btree.NodeBuilder[PackageGroup_PackageView, PackageGroupPackageNodeSummaryView]
+
+// PackageGroup_PackageNode_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.PackageGroup.Package,bonanza.model.starlark.PackageGroupPackageNodeSummary>.Parent.
+type PackageGroup_PackageNode_ParentBuilder = btree.Node_ParentBuilder[PackageGroup_PackageView, PackageGroupPackageNodeSummaryView]
 
 // TestSuite_TestNodeBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.
 type TestSuite_TestNodeBuilder = btree.NodeBuilder[wellknown.StringValueView, wellknown.EmptyView]

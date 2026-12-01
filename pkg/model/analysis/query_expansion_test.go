@@ -1534,12 +1534,12 @@ func TestQueryExpansion(t *testing.T) {
 			}
 			return (&model_starlark_pb.PackageGroupBuilder{}).
 				SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-					SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
-						AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+					SetOverrides(newInlinePackageGroupOverrides([]*model_starlark_pb.PackageGroup_PackageBuilder{
+						(&model_starlark_pb.PackageGroup_PackageBuilder{}).
 							SetComponent("main+").
 							SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-								SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
-									SetElements(protorecord.BuildAll(overrides)).Build()).Build()).Build()).Build()).Build())
+								SetOverrides(newInlinePackageGroupOverrides(overrides)).Build()),
+					})).Build())
 		}
 		ruleTargetVisibleTo := func(packages ...string) *model_starlark_pb.Target_DefinitionBuilder {
 			return (&model_starlark_pb.Target_DefinitionBuilder{}).

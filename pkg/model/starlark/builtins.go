@@ -2233,7 +2233,7 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 					args,
 					targetRegistrar.defaultInheritableAttrs,
 					targetRegistrar.encoder,
-					targetRegistrar.inlinedTreeOptions,
+					targetRegistrar.chunkingParameters,
 					targetRegistrar.objectManager,
 				)
 				if err != nil {

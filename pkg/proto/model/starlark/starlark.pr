@@ -1084,7 +1084,18 @@ message PredeclaredOutputFileTarget {
   string owner_target_name = 1;
 }
 
+message PackageGroupPackageNodeSummary {
+  // The component of the first package contained in this B-tree. This
+  // field can be used to efficiently look up packages contained in the
+  // B-tree.
+  string first_component = 1;
+}
+
 message PackageGroup {
+  // A node of a B-tree containing the packages in a level of the tree
+  // of a PackageGroup, sorted by component.
+  alias PackageNode = bonanza.model.core.btree.Node<Package, PackageGroupPackageNodeSummary>;
+
   message Package {
     // At the root level, the canonical repo for which inclusion is
     // specified. For the levels below, a directory name of the
@@ -1105,16 +1116,12 @@ message PackageGroup {
     bool include_subpackages = 1;
 
     // If set, the package contains one or more direct or transitive
-    // subpackages whose inclusion differs from include_subpackages.
-    oneof overrides {
-      // Set if there are too many overrides to store in the current
-      // object.
-      bonanza.model.core.DecodableReference overrides_external = 2
-          [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.PackageGroup.Package> }];
-
-      // Set if there are only few overrides.
-      bonanza.encoding.protorecord.list.List<Package> overrides_inline = 3;
-    }
+    // subpackages whose inclusion differs from include_subpackages,
+    // sorted by component. If set, the list MUST NOT be empty.
+    bonanza.model.core.spill.SpillableList<
+      PackageGroup.Subpackages,
+      PackageNode
+    > overrides = 2;
   }
 
   // Tree of packages that are included in this package group, stored in

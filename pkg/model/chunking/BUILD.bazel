@@ -6,7 +6,6 @@ go_library(
     importpath = "bonanza.build/pkg/model/chunking",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/model/core/inlinedtree",
         "//pkg/proto/model/chunking",
         "//pkg/storage/object",
         "@org_golang_google_grpc//codes",
@@ -20,7 +19,6 @@ go_test(
     deps = [
         ":chunking",
         "//pkg/encoding/protorecord",
-        "//pkg/model/core/inlinedtree",
         "//pkg/proto/model/chunking",
         "//pkg/proto/storage/object",
         "//pkg/storage/object",

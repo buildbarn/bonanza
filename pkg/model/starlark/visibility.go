@@ -68,7 +68,7 @@ type topLevelVisibilityArgument[TReference object.BasicReference, TMetadata mode
 
 func (v topLevelVisibilityArgument[TReference, TMetadata]) getTargetVisibility(tr *TargetRegistrar[TReference, TMetadata], thread *eval.Thread, defaultVisibilityOverride *model_starlark_pb.PackageGroupBuilder) (model_core.PatchedMessage[protorecord.Built[model_starlark_pb.PackageGroupView], TMetadata], error) {
 	if len(v.labels) > 0 {
-		group, err := NewPackageGroupFromVisibility[TMetadata](tr.context, v.labels, tr.encoder, tr.inlinedTreeOptions, tr.objectManager)
+		group, err := NewPackageGroupFromVisibility[TMetadata](tr.context, v.labels, tr.encoder, tr.chunkingParameters, tr.objectManager)
 		if err != nil {
 			return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.PackageGroupView], TMetadata]{}, err
 		}
@@ -99,7 +99,7 @@ func (v topLevelVisibilityArgument[TReference, TMetadata]) getMacroInstanceVisib
 		tr.context,
 		getTopLevelMacroInstanceVisibility(v.labels, currentPackage),
 		tr.encoder,
-		tr.inlinedTreeOptions,
+		tr.chunkingParameters,
 		tr.objectManager,
 	)
 	if err != nil {

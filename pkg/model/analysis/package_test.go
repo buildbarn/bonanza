@@ -10,7 +10,6 @@ import (
 	"bonanza.build/pkg/label"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
-	"bonanza.build/pkg/model/core/inlinedtree"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	"bonanza.build/pkg/model/evaluation"
 	model_starlark "bonanza.build/pkg/model/starlark"
@@ -104,10 +103,7 @@ func TestPackage(t *testing.T) {
 			ctx,
 			resolvedLabels,
 			model_encoding.NewChainedDeterministicBinaryEncoder(nil),
-			inlinedtree.Options{
-				ReferenceFormat:  object.SHA256V1ReferenceFormat,
-				MaximumSizeBytes: 32 * 1024,
-			},
+			util.Must(chunking.NewParameters(16*1024, 8*(16*1024), object.SHA256V1ReferenceFormat)),
 			NewMockPackageEnvironmentForTesting(ctrl),
 		)
 		require.NoError(t, err)

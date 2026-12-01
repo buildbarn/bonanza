@@ -783,8 +783,7 @@ Data that is usually small but may be large comes up in other places
 too, e.g. the `stdout`/`stderr` logs of commands (`command.Log`), the
 contents of `MODULE.bazel` files and downloaded files. So instead of a
 Starlark-specific pair of fields, `bonanza.model.filesystem` gets a
-reusable message. It follows the existing `*_inline`/`*_external`
-naming of `PackageGroup.Subpackages`:
+reusable message, using `*_inline`/`*_external` naming:
 
 ```proto
 // Data that is stored inline if it is small enough, and as file

@@ -7,6 +7,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
+	model_core_spill_pb "bonanza.build/pkg/proto/model/core/spill"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
 	"github.com/stretchr/testify/require"
@@ -18,16 +19,9 @@ func TestPackageGroupContains(t *testing.T) {
 	ctrl, ctx := gomock.WithContext(t.Context(), t)
 	bct := newBaseComputerTester(ctrl)
 
-	newOverridesObject := func(build func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.PackageGroup_PackageBuilder) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
-		return newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
-			return (&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
-				SetElements(protorecord.BuildAll(build(patcher)))
-		})
-	}
-
-	t.Run("ExternalOverrides", func(t *testing.T) {
+	t.Run("SpilledOverrides", func(t *testing.T) {
 		// Overrides that are too large to be stored inline are
-		// stored in separate objects, which may be nested. This
+		// stored in spill objects, which may be nested. This
 		// package group contains @@main+//foo and everything
 		// below it.
 		// QueryExpansionEnvironment provides all of the
@@ -42,18 +36,18 @@ func TestPackageGroupContains(t *testing.T) {
 				SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 					SetPackageGroup((&model_starlark_pb.PackageGroupBuilder{}).
 						SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-							SetOverridesExternal(attachObject(patcher, newOverridesObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.PackageGroup_PackageBuilder {
+							SetOverrides(newSpilledPackageGroupOverrides(patcher, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.PackageGroup_PackageBuilder {
 								return []*model_starlark_pb.PackageGroup_PackageBuilder{(&model_starlark_pb.PackageGroup_PackageBuilder{}).
 									SetComponent("main+").
 									SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-										SetOverridesExternal(attachObject(patcher, newOverridesObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.PackageGroup_PackageBuilder {
+										SetOverrides(newSpilledPackageGroupOverrides(patcher, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.PackageGroup_PackageBuilder {
 											return []*model_starlark_pb.PackageGroup_PackageBuilder{(&model_starlark_pb.PackageGroup_PackageBuilder{}).
 												SetComponent("foo").
 												SetIncludePackage(true).
 												SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
 													SetIncludeSubpackages(true).Build())}
-										})).Build()).Build())}
-							})).Build()).Build()).Build()).Build())
+										})).Build())}
+							})).Build()).Build()).Build())
 		}))).AnyTimes()
 
 		for packageName, expected := range map[string]bool{
@@ -70,4 +64,32 @@ func TestPackageGroupContains(t *testing.T) {
 			require.Equal(t, expected, testBuilderView[model_analysis_pb.PackageGroupContains_ValueView](value.Message).GetContains(), packageName)
 		}
 	})
+}
+
+// newInlinePackageGroupOverrides creates the value of field
+// PackageGroup.Subpackages.overrides, containing a list of packages
+// that is stored inline. The packages must be sorted by component.
+func newInlinePackageGroupOverrides(packages []*model_starlark_pb.PackageGroup_PackageBuilder) protorecord.Built[model_core_spill_pb.SpillableListView[model_starlark_pb.PackageGroup_SubpackagesView, model_starlark_pb.PackageGroup_PackageNodeView]] {
+	overrides := &list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageNodeView]{}
+	for _, p := range packages {
+		overrides.AddElements((&model_starlark_pb.PackageGroup_PackageNodeBuilder{}).SetLeaf(p.Build()).Build())
+	}
+	return (&model_core_spill_pb.SpillableListBuilder[model_starlark_pb.PackageGroup_SubpackagesView, model_starlark_pb.PackageGroup_PackageNodeView]{}).
+		SetInline(overrides.Build()).
+		Build()
+}
+
+// newSpilledPackageGroupOverrides is identical to
+// newInlinePackageGroupOverrides(), except that the list of packages is
+// stored in a spill object.
+func newSpilledPackageGroupOverrides(
+	patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree],
+	build func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.PackageGroup_PackageBuilder,
+) protorecord.Built[model_core_spill_pb.SpillableListView[model_starlark_pb.PackageGroup_SubpackagesView, model_starlark_pb.PackageGroup_PackageNodeView]] {
+	return (&model_core_spill_pb.SpillableListBuilder[model_starlark_pb.PackageGroup_SubpackagesView, model_starlark_pb.PackageGroup_PackageNodeView]{}).
+		SetSpilled(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
+			return (&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
+				SetOverrides(newInlinePackageGroupOverrides(build(patcher)))
+		})).Build()).
+		Build()
 }

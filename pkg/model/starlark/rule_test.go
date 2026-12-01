@@ -9,7 +9,6 @@ import (
 	"bonanza.build/pkg/label"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
-	"bonanza.build/pkg/model/core/inlinedtree"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
@@ -36,10 +35,7 @@ func TestRuleCallTest(t *testing.T) {
 		targetRegistrar := model_starlark.NewTargetRegistrar[object.LocalReference, model_core.CreatedObjectTree](
 			ctx,
 			encoder,
-			inlinedtree.Options{
-				ReferenceFormat:  referenceFormat,
-				MaximumSizeBytes: 32 * 1024,
-			},
+			util.Must(chunking.NewParameters(16*1024, 8*(16*1024), referenceFormat)),
 			objectManager,
 			model_core.NewSimpleMessage[object.LocalReference](model_starlark_pb.InheritableAttrsView{}),
 		)
@@ -193,10 +189,7 @@ func TestRuleCallOutputAttr(t *testing.T) {
 		targetRegistrar := model_starlark.NewTargetRegistrar[object.LocalReference, model_core.CreatedObjectTree](
 			ctx,
 			encoder,
-			inlinedtree.Options{
-				ReferenceFormat:  referenceFormat,
-				MaximumSizeBytes: 32 * 1024,
-			},
+			util.Must(chunking.NewParameters(16*1024, 8*(16*1024), referenceFormat)),
 			objectManager,
 			model_core.NewSimpleMessage[object.LocalReference](model_starlark_pb.InheritableAttrsView{}),
 		)
@@ -252,10 +245,7 @@ func TestRuleCallBuildSetting(t *testing.T) {
 		targetRegistrar := model_starlark.NewTargetRegistrar[object.LocalReference, model_core.CreatedObjectTree](
 			ctx,
 			encoder,
-			inlinedtree.Options{
-				ReferenceFormat:  referenceFormat,
-				MaximumSizeBytes: 32 * 1024,
-			},
+			util.Must(chunking.NewParameters(16*1024, 8*(16*1024), referenceFormat)),
 			objectManager,
 			model_core.NewSimpleMessage[object.LocalReference](model_starlark_pb.InheritableAttrsView{}),
 		)

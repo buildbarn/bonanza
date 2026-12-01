@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"sort"
 	"strings"
 
 	"bonanza.build/pkg/label"
@@ -25,19 +24,13 @@ func (*baseComputer[TReference, TMetadata]) packageGroupContains(ctx context.Con
 	component := fromPackage.GetCanonicalRepo().String()
 	fromPackagePath := fromPackage.GetPackagePath()
 	for {
-		// Determine whether there are any overrides present at
-		// this level in the tree.
-		overrides, err := model_starlark.ReadPackageGroupOverrides(ctx, valueReaders.PackageGroupOverrides, subpackages)
+		// Determine whether an override is present for the
+		// current component at this level in the tree.
+		p, err := model_starlark.LookupPackageGroupPackage(ctx, valueReaders, subpackages, component)
 		if err != nil {
 			return false, err
 		}
-
-		packages := overrides.Message.GetElements()
-		packageIndex, ok := sort.Find(
-			packages.Len(),
-			func(i int) int { return strings.Compare(component, packages.At(i).GetComponent()) },
-		)
-		if !ok {
+		if !p.Message.IsSet() {
 			// No override is in place for this specific
 			// component. Consider include_subpackages.
 			if !subpackages.Message.GetIncludeSubpackages() {
@@ -48,13 +41,12 @@ func (*baseComputer[TReference, TMetadata]) packageGroupContains(ctx context.Con
 
 		// An override is in place for this specific component.
 		// Continue traversal.
-		p := packages.At(packageIndex)
-		subpackages = model_core.Nested(overrides, p.GetSubpackages())
+		subpackages = model_core.Nested(p, p.Message.GetSubpackages())
 
 		if fromPackagePath == "" {
 			// Fully resolved the package name. Consider
 			// include_package.
-			if !p.GetIncludePackage() {
+			if !p.Message.GetIncludePackage() {
 				break
 			}
 			return true, nil

@@ -1,16 +1,13 @@
 # Design: B-trees as first-class citizens of storage schemas
 
-Status: partially implemented. The compiler, templates and the
-migration of all B-trees to the `Node` template (steps 1 to 3 of the
-[Migration plan](#migration-plan)) are done. `Spillable`,
-`spill.Build()` and `spill.Get()` are implemented, and used by
-`Graphlet`, `Evaluation`, `LookupResult.Initial`, `CompiledProgram`,
-`FilesToRunProvider`, `Command`, `TargetActionDefinition` and
-`PathPattern`, whose children are now stored in a B-tree.
-`btree.MaybeMergeNodes()` has been removed, meaning that all B-trees
-remain in normal form. `inlinedtree` is still used by `PackageGroup`,
-to decide whether nested messages are stored inline.
-Cumulative values are not implemented yet.
+Status: partially implemented. The compiler, templates, the migration
+of all B-trees to the `Node` template and the `Spillable` template
+(steps 1 to 4 of the [Migration plan](#migration-plan)) are done. All
+callers of `inlinedtree` have been migrated to `Spillable`, the
+children of `PathPattern` and the overrides of `PackageGroup` are now
+stored in B-trees, and `pkg/model/core/inlinedtree` and
+`btree.MaybeMergeNodes()` have been removed, meaning that all B-trees
+remain in normal form. Cumulative values are not implemented yet.
 
 ## Motivation
 
@@ -189,8 +186,7 @@ The design consists of the following layers:
      implemented yet).
    - A function for building a message that **fits within a given
      size**, by spilling `Spillable` fields, including fields holding
-     the roots of B-trees, replaces `inlinedtree` (not implemented
-     yet).
+     the roots of B-trees, replaces `inlinedtree`.
 
 Layer 5 does not depend on the schema syntax. It was nevertheless
 implemented after the compiler and templates, so that B-trees only
@@ -1378,10 +1374,8 @@ written by hand.
 
 ## Fitting messages into objects
 
-This section has been implemented, but only `Graphlet` has been
-migrated so far.
-
-`inlinedtree.Build()` is currently used for two purposes:
+This section has been implemented, and all callers of `inlinedtree`
+have been migrated. `inlinedtree.Build()` was used for two purposes:
 
 1. Deciding whether the root of a B-tree is inlined into the parent
    message, or collapsed into a single parent node that refers to an
@@ -1391,7 +1385,7 @@ migrated so far.
 
 Both are taken over by spilling `Spillable` fields. Collapsing the
 roots of B-trees is no longer needed, meaning that `MaybeMergeNodes()`
-can be removed as well.
+has been removed as well.
 
 ### Building
 
@@ -1611,7 +1605,7 @@ lookupResult, err := spill.Build(
 If the value is stored inline already, no objects need to be loaded.
 
 Once all callers of `inlinedtree.Build()` have been migrated,
-`pkg/model/core/inlinedtree` can be removed.
+`pkg/model/core/inlinedtree` can be removed. This has been done.
 
 ## B-trees with an irregular structure
 
@@ -1640,7 +1634,7 @@ As a result, all B-trees are instances of `Node`, and
 The work is ordered such that the compiler and templates are in place
 before B-trees are migrated to them. Each B-tree can be migrated on its
 own, as there is no need to retain compatibility with existing data.
-Steps 1 to 3 are done, except for the items that are explicitly marked
+Steps 1 to 4 are done, except for the items that are explicitly marked
 as remaining.
 
 1. **A compiler on par with what existed before.** Add the IR, the
@@ -1664,12 +1658,12 @@ as remaining.
    migrate the remaining B-trees. *Remaining:* the generic reader
    constructor.
 4. **Fitting messages into objects.** Add the `Spillable` template,
-   `spill.Build()` and `spill.Get()`, carrying over
-   `protorecord.RecordSizer` from the `eschouten/20261129-inlinedtree`
-   branch. Migrate the callers of `inlinedtree.Build()`, replacing
-   pairs of inline and external fields, and fields holding the roots
-   of B-trees that may need to be moved out of a message, by
-   `Spillable` fields. Remove `pkg/model/core/inlinedtree` and
+   `spill.Build()` and `spill.Get()`, together with
+   `protorecord.FieldNumberForSetter()` and
+   `protorecord.WorstCaseMessageFieldSize()`. Migrate the callers of
+   `inlinedtree.Build()`, replacing pairs of inline and external
+   fields, and fields holding the roots of B-trees that may need to be
+   moved out of a message, by `Spillable` fields. Remove `pkg/model/core/inlinedtree` and
    `btree.MaybeMergeNodes()`.
 5. **Cumulative values.** Add `Positioner`,
    `NewCumulativeListObjectParser()` and `Seek()`, computing cumulative

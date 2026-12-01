@@ -149,7 +149,7 @@ func (c *baseComputer[TReference, TMetadata]) computeTopLevelPackageValue(ctx co
 		targetRegistrar := model_starlark.NewTargetRegistrar(
 			ctx,
 			starlarkValueEncoders.Encoder,
-			c.chunkingParameters.GetInlinedTreeOptions(),
+			c.chunkingParameters,
 			e,
 			model_core.Nested(repoDefaultAttrsValue, repoDefaultAttrsValue.Message.GetInheritableAttrs()),
 		)
@@ -505,7 +505,7 @@ func (c *baseComputer[TReference, TMetadata]) computeMacroInstancePackageValue(c
 	targetRegistrar := model_starlark.NewMacroTargetRegistrar(
 		ctx,
 		starlarkValueEncoders.Encoder,
-		c.chunkingParameters.GetInlinedTreeOptions(),
+		c.chunkingParameters,
 		e,
 		macroInstanceName,
 		macroIdentifier.GetCanonicalLabel().GetCanonicalPackage(),

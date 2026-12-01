@@ -6,8 +6,8 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
+	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
-	"bonanza.build/pkg/model/core/inlinedtree"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
@@ -33,7 +33,7 @@ func NewDefaultInheritableAttrsBuilder() *model_starlark_pb.InheritableAttrsBuil
 // LabelResolverKey.
 func NewRepoDotBazelRepoFunction[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	encoder model_encoding.DeterministicBinaryEncoder,
-	inlinedTreeOptions inlinedtree.Options,
+	chunkingParameters chunking.Parameters,
 	objectCapturer model_core.ObjectCapturer[TReference, TMetadata],
 	defaultAttrs *model_core.PatchedMessage[*model_starlark_pb.InheritableAttrsBuilder, TMetadata],
 ) eval.BuiltinFunc {
@@ -48,7 +48,7 @@ func NewRepoDotBazelRepoFunction[TReference object.BasicReference, TMetadata mod
 			args,
 			model_core.NewSimpleMessage[TReference](protorecord.ToView(NewDefaultInheritableAttrsBuilder().Build())),
 			encoder,
-			inlinedTreeOptions,
+			chunkingParameters,
 			objectCapturer,
 		)
 		if err != nil {
@@ -68,7 +68,7 @@ func getDefaultInheritableAttrs[TReference object.BasicReference, TMetadata mode
 	args eval.Args,
 	previousInheritableAttrs model_core.Message[model_starlark_pb.InheritableAttrsView, TReference],
 	encoder model_encoding.DeterministicBinaryEncoder,
-	inlinedTreeOptions inlinedtree.Options,
+	chunkingParameters chunking.Parameters,
 	objectCapturer model_core.ObjectCapturer[TReference, TMetadata],
 ) (model_core.PatchedMessage[*model_starlark_pb.InheritableAttrsBuilder, TMetadata], error) {
 	if len(args.Positional) > 0 {
@@ -121,7 +121,7 @@ func getDefaultInheritableAttrs[TReference object.BasicReference, TMetadata mode
 	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 	var visibilityPackageGroup protorecord.Built[model_starlark_pb.PackageGroupView]
 	if len(visibility) > 0 {
-		group, err := NewPackageGroupFromVisibility[TMetadata](ctx, visibility, encoder, inlinedTreeOptions, objectCapturer)
+		group, err := NewPackageGroupFromVisibility[TMetadata](ctx, visibility, encoder, chunkingParameters, objectCapturer)
 		if err != nil {
 			return model_core.PatchedMessage[*model_starlark_pb.InheritableAttrsBuilder, TMetadata]{}, err
 		}

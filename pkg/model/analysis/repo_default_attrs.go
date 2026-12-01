@@ -69,7 +69,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoDefaultAttrsValue(ctx c
 			dotbazel.DiscardCall,
 			model_starlark.NewRepoDotBazelRepoFunction[TReference](
 				starlarkValueEncoders.Encoder,
-				c.chunkingParameters.GetInlinedTreeOptions(),
+				c.chunkingParameters,
 				e,
 				&defaultAttrs,
 			),

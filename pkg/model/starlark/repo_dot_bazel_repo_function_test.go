@@ -7,11 +7,10 @@ import (
 	"bonanza.build/pkg/dotbazel"
 	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/label"
+	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
-	"bonanza.build/pkg/model/core/inlinedtree"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_starlark "bonanza.build/pkg/model/starlark"
-	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/starlark/eval"
@@ -43,10 +42,7 @@ func parseRepoDotBazel[TMetadata model_core.ReferenceMetadata](
 		dotbazel.DiscardCall,
 		model_starlark.NewRepoDotBazelRepoFunction[object.LocalReference](
 			encoder,
-			inlinedtree.Options{
-				ReferenceFormat:  util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
-				MaximumSizeBytes: 0,
-			},
+			util.Must(chunking.NewParameters(1024, 8*1024, util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
 			objectCapturer,
 			&defaultAttrs,
 		),
@@ -181,15 +177,12 @@ func TestNewRepoDotBazelRepoFunction(t *testing.T) {
 			AddPackageMetadata("@@foo+//:metadata").
 			SetTestonly(true).
 			SetVisibility((&model_starlark_pb.PackageGroupBuilder{}).
-				SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-					SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
-						AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
-							SetComponent("foo+").
-							SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-								SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
-									AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
-										SetComponent("somepackage").
-										SetIncludePackage(true).
-										SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).Build()).Build()).Build()).Build()).Build()).Build()).Build()).Build()), defaultAttrs.Message)
+				SetTree(newSubpackages(
+					false,
+					newPackage("foo+", false, newSubpackages(
+						false,
+						newPackage("somepackage", true, newSubpackages(false)),
+					)),
+				)).Build()), defaultAttrs.Message)
 	})
 }

@@ -5,7 +5,6 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/model/chunking"
-	"bonanza.build/pkg/model/core/inlinedtree"
 	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/storage/object"
@@ -63,10 +62,8 @@ func TestNewParameters(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, parameters, fromView)
 			require.Equal(t, int(m.MinimumSizeBytes), parameters.GetMinimumSizeBytes())
-			require.Equal(t, inlinedtree.Options{
-				ReferenceFormat:  referenceFormat,
-				MaximumSizeBytes: int(m.MinimumSizeBytes)*2 - 1,
-			}, parameters.GetInlinedTreeOptions())
+			require.Equal(t, int(m.MinimumSizeBytes)*2-1, parameters.GetMaximumSizeBytes())
+			require.Equal(t, referenceFormat, parameters.GetReferenceFormat())
 			require.Equal(t, int(m.HorizonSizeBytes), parameters.GetHorizonSizeBytes())
 		}
 	})

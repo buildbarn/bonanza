@@ -1,7 +1,6 @@
 package chunking
 
 import (
-	"bonanza.build/pkg/model/core/inlinedtree"
 	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	"bonanza.build/pkg/storage/object"
 
@@ -59,6 +58,12 @@ func NewParameters(minimumSizeBytes, horizonSizeBytes uint32, referenceFormat ob
 	}, nil
 }
 
+// GetReferenceFormat returns the reference format of the objects to
+// which the chunking parameters apply.
+func (p Parameters) GetReferenceFormat() object.ReferenceFormat {
+	return p.referenceFormat
+}
+
 // GetMinimumSizeBytes returns the minimum size of objects in bytes.
 func (p Parameters) GetMinimumSizeBytes() int {
 	return p.minimumSizeBytes
@@ -77,15 +82,4 @@ func (p Parameters) GetMaximumSizeBytes() int {
 // points.
 func (p Parameters) GetHorizonSizeBytes() int {
 	return p.horizonSizeBytes
-}
-
-// GetInlinedTreeOptions returns options that can be provided to
-// inlinedtree.Build(), so that it constructs messages whose size does
-// not exceed the maximum size of objects (twice the minimum size,
-// minus one byte).
-func (p Parameters) GetInlinedTreeOptions() inlinedtree.Options {
-	return inlinedtree.Options{
-		ReferenceFormat:  p.referenceFormat,
-		MaximumSizeBytes: p.GetMaximumSizeBytes(),
-	}
 }

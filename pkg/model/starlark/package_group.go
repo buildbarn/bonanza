@@ -11,12 +11,11 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
+	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
-	"bonanza.build/pkg/model/core/inlinedtree"
+	"bonanza.build/pkg/model/core/btree"
+	"bonanza.build/pkg/model/core/spill"
 	model_encoding "bonanza.build/pkg/model/encoding"
-	model_format "bonanza.build/pkg/model/format"
-	model_parser "bonanza.build/pkg/model/parser"
-	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
 )
@@ -66,59 +65,91 @@ func (n *packageGroupNode) lookupPackage(canonicalPackage pg_label.CanonicalPack
 	}
 }
 
-// packageGroupNodeToBuilder converts the data contained in a tree of packageGroupNode to
-// its builder counterpart.
-func packageGroupNodeToBuilder[TMetadata model_core.ReferenceMetadata](ctx context.Context, n *packageGroupNode, encoder model_encoding.DeterministicBinaryEncoder, inlinedTreeOptions inlinedtree.Options, objectCapturer model_core.CreatedObjectCapturer[TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.PackageGroup_SubpackagesBuilder, TMetadata], error) {
-	inlineCandidates := make(inlinedtree.CandidateList[*model_starlark_pb.PackageGroup_SubpackagesBuilder, TMetadata], 0, 2)
-	defer inlineCandidates.Discard()
+// packageGroupPackageNodeSummarizer is the summarizer of B-trees of
+// type PackageGroup.PackageNode, whose parent nodes hold the component
+// of the first package contained in them.
+var packageGroupPackageNodeSummarizer = btree.FirstKeySummarizer[model_starlark_pb.PackageGroup_PackageView, model_starlark_pb.PackageGroupPackageNodeSummaryView, string]{
+	LeafKey:   model_starlark_pb.PackageGroup_PackageView.GetComponent,
+	ParentKey: model_starlark_pb.PackageGroupPackageNodeSummaryView.GetFirstComponent,
+	BuildKey: func(firstComponent string) protorecord.Built[model_starlark_pb.PackageGroupPackageNodeSummaryView] {
+		return (&model_starlark_pb.PackageGroupPackageNodeSummaryBuilder{}).SetFirstComponent(firstComponent).Build()
+	},
+}
 
-	// Set the IncludeSubpackages field.
-	inlineCandidates = append(inlineCandidates, inlinedtree.AlwaysInline(
-		model_core.NewReferenceMessagePatcher[TMetadata](),
-		func(subpackages model_core.PatchedMessage[*model_starlark_pb.PackageGroup_SubpackagesBuilder, TMetadata]) {
-			subpackages.Message.SetIncludeSubpackages(n.includeSubpackages)
-		},
-	))
+// newPackageGroupBTreeOptions returns the options that are needed to
+// construct the trees of package groups.
+func newPackageGroupBTreeOptions[TMetadata model_core.ReferenceMetadata](encoder model_encoding.DeterministicBinaryEncoder, chunkingParameters chunking.Parameters, objectCapturer model_core.CreatedObjectCapturer[TMetadata]) btree.Options[TMetadata] {
+	return btree.Options[TMetadata]{
+		Capturer:           objectCapturer,
+		Encoder:            encoder,
+		ReferenceFormat:    chunkingParameters.GetReferenceFormat(),
+		ChunkingParameters: chunkingParameters,
+	}
+}
 
-	// If one or more subpackages are present, set the overrides field.
-	if len(n.subpackages) > 0 {
-		overrides := &list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}
-		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-		for _, component := range slices.Sorted(maps.Keys(n.subpackages)) {
-			nChild := n.subpackages[component]
-			subpackages, err := packageGroupNodeToBuilder[TMetadata](ctx, nChild, encoder, inlinedTreeOptions, objectCapturer)
-			if err != nil {
-				return model_core.PatchedMessage[*model_starlark_pb.PackageGroup_SubpackagesBuilder, TMetadata]{}, err
-			}
-			overrides.AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
-				SetComponent(component).
-				SetIncludePackage(nChild.includePackage).
-				SetSubpackages(subpackages.Message.Build()).Build())
-			patcher.Merge(subpackages.Patcher)
-		}
-		inlineCandidates = append(inlineCandidates, inlinedtree.Candidate[*model_starlark_pb.PackageGroup_SubpackagesBuilder, TMetadata]{
-			ExternalMessage: model_core.NewPatchedMessage(model_format.Builder[*list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]]{}.NewMarshaler(overrides), patcher),
-			Encoder:         encoder,
-			ParentAppender: inlinedtree.Capturing(ctx, objectCapturer, func(
-				subpackages model_core.PatchedMessage[*model_starlark_pb.PackageGroup_SubpackagesBuilder, TMetadata],
-				externalObject *model_core.Decodable[model_core.MetadataEntry[TMetadata]],
-			) {
-				if externalObject == nil {
-					subpackages.Message.SetOverridesInline(overrides.Build())
-				} else {
-					subpackages.Message.SetOverridesExternal(subpackages.Patcher.AddDecodableReference(*externalObject).Build())
-				}
-			}),
-		})
+// packageGroupNodeToBuilder converts the data contained in a tree of
+// packageGroupNode to its builder counterpart. The overrides of each
+// level are stored in a B-tree, whose root is spilled into a separate
+// object if the level is large.
+func packageGroupNodeToBuilder[TMetadata model_core.ReferenceMetadata](ctx context.Context, n *packageGroupNode, options btree.Options[TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.PackageGroup_SubpackagesBuilder, TMetadata], error) {
+	subpackages := model_core.NewSimplePatchedMessage[TMetadata](
+		(&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).SetIncludeSubpackages(n.includeSubpackages),
+	)
+	if len(n.subpackages) == 0 {
+		return subpackages, nil
 	}
 
-	return inlinedtree.Build(inlineCandidates, inlinedTreeOptions)
+	overridesBuilder := btree.NewBuilder(
+		ctx,
+		options,
+		btree.Summarizer[model_starlark_pb.PackageGroup_PackageView, model_starlark_pb.PackageGroupPackageNodeSummaryView, string](packageGroupPackageNodeSummarizer),
+	)
+	defer overridesBuilder.Discard()
+	for _, component := range slices.Sorted(maps.Keys(n.subpackages)) {
+		nChild := n.subpackages[component]
+		childSubpackages, err := packageGroupNodeToBuilder(ctx, nChild, options)
+		if err != nil {
+			return model_core.PatchedMessage[*model_starlark_pb.PackageGroup_SubpackagesBuilder, TMetadata]{}, err
+		}
+		if err := overridesBuilder.PushLeaf(
+			model_core.NewPatchedMessage(
+				(&model_starlark_pb.PackageGroup_PackageBuilder{}).
+					SetComponent(component).
+					SetIncludePackage(nChild.includePackage).
+					SetSubpackages(childSubpackages.Message.Build()).
+					Build(),
+				childSubpackages.Patcher,
+			),
+			component,
+		); err != nil {
+			return model_core.PatchedMessage[*model_starlark_pb.PackageGroup_SubpackagesBuilder, TMetadata]{}, err
+		}
+	}
+	overrides, err := overridesBuilder.FinalizeList()
+	if err != nil {
+		return model_core.PatchedMessage[*model_starlark_pb.PackageGroup_SubpackagesBuilder, TMetadata]{}, err
+	}
+
+	return spill.Build(
+		ctx,
+		spill.Options[TMetadata]{
+			Capturer:         options.Capturer,
+			Encoder:          options.Encoder,
+			ReferenceFormat:  options.ReferenceFormat,
+			MinimumSizeBytes: options.ChunkingParameters.GetMinimumSizeBytes(),
+		},
+		subpackages,
+		spill.NewListField(
+			(*model_starlark_pb.PackageGroup_SubpackagesBuilder).SetOverrides,
+			model_core.NewPatchedMessage(btree.BuildAll(overrides.Message), overrides.Patcher),
+		),
+	)
 }
 
 // NewPackageGroupFromVisibility generates a PackageGroup message based
 // on a sequence of "visibility" labels provided to repo(), package(),
 // or rule targets.
-func NewPackageGroupFromVisibility[TMetadata model_core.ReferenceMetadata](ctx context.Context, visibility []pg_label.ResolvedLabel, encoder model_encoding.DeterministicBinaryEncoder, inlinedTreeOptions inlinedtree.Options, objectCapturer model_core.CreatedObjectCapturer[TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.PackageGroupBuilder, TMetadata], error) {
+func NewPackageGroupFromVisibility[TMetadata model_core.ReferenceMetadata](ctx context.Context, visibility []pg_label.ResolvedLabel, encoder model_encoding.DeterministicBinaryEncoder, chunkingParameters chunking.Parameters, objectCapturer model_core.CreatedObjectCapturer[TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.PackageGroupBuilder, TMetadata], error) {
 	tree := packageGroupNode{
 		subpackages: map[string]*packageGroupNode{},
 	}
@@ -180,7 +211,7 @@ func NewPackageGroupFromVisibility[TMetadata model_core.ReferenceMetadata](ctx c
 		}
 	}
 
-	treeBuilder, err := packageGroupNodeToBuilder[TMetadata](ctx, &tree, encoder, inlinedTreeOptions, objectCapturer)
+	treeBuilder, err := packageGroupNodeToBuilder(ctx, &tree, newPackageGroupBTreeOptions(encoder, chunkingParameters, objectCapturer))
 	if err != nil {
 		return model_core.PatchedMessage[*model_starlark_pb.PackageGroupBuilder, TMetadata]{}, err
 	}
@@ -192,24 +223,31 @@ func NewPackageGroupFromVisibility[TMetadata model_core.ReferenceMetadata](ctx c
 	), nil
 }
 
-// ReadPackageGroupOverrides obtains the inline or external overrides of a package group node.
-func ReadPackageGroupOverrides[TReference any](
+// LookupPackageGroupPackage looks up the package with a given
+// component in a level of the tree of a package group. If no such
+// package exists, a message that is not set is returned.
+func LookupPackageGroupPackage[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.PackageGroup_PackageView]],
+	readers *ValueReaders[TReference],
 	subpackages model_core.Message[model_starlark_pb.PackageGroup_SubpackagesView, TReference],
-) (model_core.Message[list_pb.ListView[model_starlark_pb.PackageGroup_PackageView], TReference], error) {
-	switch subpackages.Message.WhichOverrides() {
-	case model_starlark_pb.PackageGroup_Subpackages_OverridesInline_case:
-		return model_core.Nested(subpackages, subpackages.Message.GetOverridesInline()), nil
-	case model_starlark_pb.PackageGroup_Subpackages_OverridesExternal_case:
-		overrides, err := model_parser.Dereference(ctx, reader, model_core.Nested(subpackages, subpackages.Message.GetOverridesExternal()))
-		if err != nil {
-			return overrides, fmt.Errorf("failed to load overrides: %w", err)
-		}
-		return overrides, nil
-	default:
-		return model_core.Message[list_pb.ListView[model_starlark_pb.PackageGroup_PackageView], TReference]{}, nil
+	component string,
+) (model_core.Message[model_starlark_pb.PackageGroup_PackageView, TReference], error) {
+	overrides, err := spill.GetList(ctx, readers.PackageGroupSubpackages, subpackages, model_starlark_pb.PackageGroup_SubpackagesView.GetOverrides)
+	if err != nil {
+		return model_core.Message[model_starlark_pb.PackageGroup_PackageView, TReference]{}, fmt.Errorf("failed to load overrides: %w", err)
 	}
+	return btree.Find(
+		ctx,
+		readers.PackageGroupPackage,
+		overrides,
+		packageGroupPackageNodeSummarizer,
+		func(leaf model_starlark_pb.PackageGroup_PackageView) int {
+			return strings.Compare(component, leaf.GetComponent())
+		},
+		func(firstComponent string) int {
+			return strings.Compare(component, firstComponent)
+		},
+	)
 }
 
 // decodePackageGroupNode converts a tree of packages stored in a
@@ -217,7 +255,7 @@ func ReadPackageGroupOverrides[TReference any](
 // can be modified.
 func decodePackageGroupNode[TReference any](
 	ctx context.Context,
-	overridesReader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.PackageGroup_PackageView]],
+	readers *ValueReaders[TReference],
 	subpackages model_core.Message[model_starlark_pb.PackageGroup_SubpackagesView, TReference],
 	includePackage bool,
 ) (*packageGroupNode, error) {
@@ -227,17 +265,20 @@ func decodePackageGroupNode[TReference any](
 		subpackages:        map[string]*packageGroupNode{},
 	}
 
-	overrides, err := ReadPackageGroupOverrides(ctx, overridesReader, subpackages)
+	overrides, err := spill.GetList(ctx, readers.PackageGroupSubpackages, subpackages, model_starlark_pb.PackageGroup_SubpackagesView.GetOverrides)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to load overrides: %w", err)
 	}
-
-	for p := range overrides.Message.GetElements().Values() {
-		child, err := decodePackageGroupNode(ctx, overridesReader, model_core.Nested(overrides, p.GetSubpackages()), p.GetIncludePackage())
+	var errIter error
+	for p := range btree.AllLeaves(ctx, readers.PackageGroupPackage, overrides, &errIter) {
+		child, err := decodePackageGroupNode(ctx, readers, model_core.Nested(p, p.Message.GetSubpackages()), p.Message.GetIncludePackage())
 		if err != nil {
-			return nil, fmt.Errorf("package %#v: %w", p.GetComponent(), err)
+			return nil, fmt.Errorf("package %#v: %w", p.Message.GetComponent(), err)
 		}
-		n.subpackages[p.GetComponent()] = child
+		n.subpackages[p.Message.GetComponent()] = child
+	}
+	if errIter != nil {
+		return nil, errIter
 	}
 	return n, nil
 }
@@ -247,14 +288,14 @@ func decodePackageGroupNode[TReference any](
 // part of the package group, the original message is returned.
 func AddPackageToPackageGroup[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	ctx context.Context,
-	overridesReader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.PackageGroup_PackageView]],
+	readers *ValueReaders[TReference],
 	packageGroup model_core.Message[model_starlark_pb.PackageGroupView, TReference],
 	canonicalPackage pg_label.CanonicalPackage,
 	encoder model_encoding.DeterministicBinaryEncoder,
-	inlinedTreeOptions inlinedtree.Options,
+	chunkingParameters chunking.Parameters,
 	objectManager model_core.ObjectManager[TReference, TMetadata],
 ) (model_core.PatchedMessage[protorecord.Built[model_starlark_pb.PackageGroupView], TMetadata], error) {
-	tree, err := decodePackageGroupNode(ctx, overridesReader, model_core.Nested(packageGroup, packageGroup.Message.GetTree()), false)
+	tree, err := decodePackageGroupNode(ctx, readers, model_core.Nested(packageGroup, packageGroup.Message.GetTree()), false)
 	if err != nil {
 		return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.PackageGroupView], TMetadata]{}, err
 	}
@@ -269,7 +310,7 @@ func AddPackageToPackageGroup[TReference object.BasicReference, TMetadata model_
 	}
 	n.includePackage = true
 
-	treeBuilder, err := packageGroupNodeToBuilder[TMetadata](ctx, tree, encoder, inlinedTreeOptions, objectManager)
+	treeBuilder, err := packageGroupNodeToBuilder(ctx, tree, newPackageGroupBTreeOptions[TMetadata](encoder, chunkingParameters, objectManager))
 	if err != nil {
 		return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.PackageGroupView], TMetadata]{}, err
 	}

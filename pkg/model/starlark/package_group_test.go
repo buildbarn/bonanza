@@ -5,13 +5,15 @@ import (
 	"errors"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/label"
+	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
-	"bonanza.build/pkg/model/core/inlinedtree"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_spill_pb "bonanza.build/pkg/proto/model/core/spill"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/storage/object"
@@ -36,10 +38,7 @@ func TestNewPackageGroupFromVisibility(t *testing.T) {
 					util.Must(label.NewResolvedLabel("@@foo+//visibility:private")),
 				},
 				encoder,
-				inlinedtree.Options{
-					ReferenceFormat:  util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
-					MaximumSizeBytes: 0,
-				},
+				util.Must(chunking.NewParameters(1024, 8*1024, util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
 				NewMockObjectManagerForTesting(ctrl),
 			)
 			require.NoError(t, err)
@@ -55,10 +54,7 @@ func TestNewPackageGroupFromVisibility(t *testing.T) {
 					util.Must(label.NewResolvedLabel("@@foo+//visibility:private")),
 				},
 				encoder,
-				inlinedtree.Options{
-					ReferenceFormat:  util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
-					MaximumSizeBytes: 0,
-				},
+				util.Must(chunking.NewParameters(1024, 8*1024, util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
 				NewMockObjectManagerForTesting(ctrl),
 			)
 			require.EqualError(t, err, "//visibility:private may not be combined with other labels")
@@ -73,10 +69,7 @@ func TestNewPackageGroupFromVisibility(t *testing.T) {
 					util.Must(label.NewResolvedLabel("@@foo+//visibility:public")),
 				},
 				encoder,
-				inlinedtree.Options{
-					ReferenceFormat:  util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
-					MaximumSizeBytes: 0,
-				},
+				util.Must(chunking.NewParameters(1024, 8*1024, util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
 				NewMockObjectManagerForTesting(ctrl),
 			)
 			require.NoError(t, err)
@@ -93,10 +86,7 @@ func TestNewPackageGroupFromVisibility(t *testing.T) {
 					util.Must(label.NewResolvedLabel("@@foo+//visibility:public")),
 				},
 				encoder,
-				inlinedtree.Options{
-					ReferenceFormat:  util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
-					MaximumSizeBytes: 0,
-				},
+				util.Must(chunking.NewParameters(1024, 8*1024, util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
 				NewMockObjectManagerForTesting(ctrl),
 			)
 			require.EqualError(t, err, "//visibility:public may not be combined with other labels")
@@ -140,68 +130,38 @@ func TestNewPackageGroupFromVisibility(t *testing.T) {
 				util.Must(label.NewResolvedLabel("@@packagegroups+//:group4")),
 			},
 			encoder,
-			inlinedtree.Options{
-				ReferenceFormat:  util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
-				MaximumSizeBytes: 1 << 20,
-			},
+			util.Must(chunking.NewParameters(1<<19, 8*(1<<19), util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
 			objectManager,
 		)
 		require.NoError(t, err)
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.PackageGroupBuilder{}).
-			SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-				SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
-					AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
-						SetComponent("collapse1+").
-						SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-							SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
-								AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
-									SetComponent("foo").
-									SetIncludePackage(true).
-									SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-										SetIncludeSubpackages(true).Build()).Build()).Build()).Build()).Build()).
-					AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
-						SetComponent("collapse2+").
-						SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-							SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
-								AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
-									SetComponent("foo").
-									SetIncludePackage(true).
-									SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-										SetIncludeSubpackages(true).Build()).Build()).Build()).Build()).Build()).
-					AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
-						SetComponent("nested+").
-						SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-							SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
-								AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
-									SetComponent("foo").
-									SetIncludePackage(true).
-									SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-										SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
-											AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
-												SetComponent("bar").
-												SetIncludePackage(true).
-												SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).Build()).Build()).Build()).Build()).Build()).Build()).Build()).Build()).
-					AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
-						SetComponent("skip+").
-						SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-							SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
-								AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
-									SetComponent("foo").
-									SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-										SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
-											AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
-												SetComponent("bar").
-												SetIncludePackage(true).
-												SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).Build()).Build()).Build()).Build()).Build()).Build()).Build()).Build()).
-					AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
-						SetComponent("toplevel1+").
-						SetIncludePackage(true).
-						SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).Build()).Build()).
-					AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
-						SetComponent("toplevel2+").
-						SetIncludePackage(true).
-						SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-							SetIncludeSubpackages(true).Build()).Build()).Build()).Build()).
+			SetTree(newSubpackages(
+				false,
+				newPackage("collapse1+", false, newSubpackages(
+					false,
+					newPackage("foo", true, newSubpackages(true)),
+				)),
+				newPackage("collapse2+", false, newSubpackages(
+					false,
+					newPackage("foo", true, newSubpackages(true)),
+				)),
+				newPackage("nested+", false, newSubpackages(
+					false,
+					newPackage("foo", true, newSubpackages(
+						false,
+						newPackage("bar", true, newSubpackages(false)),
+					)),
+				)),
+				newPackage("skip+", false, newSubpackages(
+					false,
+					newPackage("foo", false, newSubpackages(
+						false,
+						newPackage("bar", true, newSubpackages(false)),
+					)),
+				)),
+				newPackage("toplevel1+", true, newSubpackages(false)),
+				newPackage("toplevel2+", true, newSubpackages(true)),
+			)).
 			AddIncludePackageGroups("@@packagegroups+//:group1").
 			AddIncludePackageGroups("@@packagegroups+//:group2").
 			AddIncludePackageGroups("@@packagegroups+//:group3").
@@ -209,21 +169,49 @@ func TestNewPackageGroupFromVisibility(t *testing.T) {
 	})
 }
 
-// fakeOverridesReader is a reader of PackageGroup.Subpackages.Overrides
-// objects that always returns the same object.
-type fakeOverridesReader struct {
-	overrides list_pb.ListView[model_starlark_pb.PackageGroup_PackageView]
-	err       error
-}
-
-func (r *fakeOverridesReader) ReadObject(ctx context.Context, reference model_core.Decodable[object.LocalReference]) (model_core.Message[list_pb.ListView[model_starlark_pb.PackageGroup_PackageView], object.LocalReference], error) {
-	if r.err != nil {
-		return model_core.Message[list_pb.ListView[model_starlark_pb.PackageGroup_PackageView], object.LocalReference]{}, r.err
+// newSubpackages creates a PackageGroup.Subpackages message whose
+// overrides are stored inline, as is the case for small package
+// groups. The packages must be sorted by component.
+func newSubpackages(includeSubpackages bool, packages ...protorecord.Built[model_starlark_pb.PackageGroup_PackageView]) protorecord.Built[model_starlark_pb.PackageGroup_SubpackagesView] {
+	subpackages := (&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).SetIncludeSubpackages(includeSubpackages)
+	if len(packages) > 0 {
+		overrides := &list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageNodeView]{}
+		for _, p := range packages {
+			overrides.AddElements((&model_starlark_pb.PackageGroup_PackageNodeBuilder{}).SetLeaf(p).Build())
+		}
+		subpackages.SetOverrides(
+			(&model_core_spill_pb.SpillableListBuilder[model_starlark_pb.PackageGroup_SubpackagesView, model_starlark_pb.PackageGroup_PackageNodeView]{}).
+				SetInline(overrides.Build()).
+				Build(),
+		)
 	}
-	return model_core.NewSimpleMessage[object.LocalReference](r.overrides), nil
+	return subpackages.Build()
 }
 
-func (fakeOverridesReader) GetDecodingParametersSizeBytes() int {
+// newPackage creates a PackageGroup.Package message.
+func newPackage(component string, includePackage bool, subpackages protorecord.Built[model_starlark_pb.PackageGroup_SubpackagesView]) protorecord.Built[model_starlark_pb.PackageGroup_PackageView] {
+	return (&model_starlark_pb.PackageGroup_PackageBuilder{}).
+		SetComponent(component).
+		SetIncludePackage(includePackage).
+		SetSubpackages(subpackages).
+		Build()
+}
+
+// fakeSubpackagesReader is a reader of spill objects of type
+// PackageGroup.Subpackages that always returns the same object.
+type fakeSubpackagesReader struct {
+	subpackages model_starlark_pb.PackageGroup_SubpackagesView
+	err         error
+}
+
+func (r *fakeSubpackagesReader) ReadObject(ctx context.Context, reference model_core.Decodable[object.LocalReference]) (model_core.Message[model_starlark_pb.PackageGroup_SubpackagesView, object.LocalReference], error) {
+	if r.err != nil {
+		return model_core.Message[model_starlark_pb.PackageGroup_SubpackagesView, object.LocalReference]{}, r.err
+	}
+	return model_core.NewSimpleMessage[object.LocalReference](r.subpackages), nil
+}
+
+func (fakeSubpackagesReader) GetDecodingParametersSizeBytes() int {
 	return 0
 }
 
@@ -232,16 +220,13 @@ func TestAddPackageToPackageGroup(t *testing.T) {
 
 	encoder := NewMockDeterministicBinaryEncoder(ctrl)
 	encoder.EXPECT().GetDecodingParametersSizeBytes().Return(0).AnyTimes()
-	inlinedTreeOptions := inlinedtree.Options{
-		ReferenceFormat:  util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
-		MaximumSizeBytes: 1 << 20,
-	}
+	chunkingParameters := util.Must(chunking.NewParameters(1<<19, 8*(1<<19), util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1))))
 	newPackageGroup := func(labels ...string) *model_starlark_pb.PackageGroupBuilder {
 		resolvedLabels := make([]label.ResolvedLabel, 0, len(labels))
 		for _, l := range labels {
 			resolvedLabels = append(resolvedLabels, util.Must(label.NewResolvedLabel(l)))
 		}
-		packageGroup, err := model_starlark.NewPackageGroupFromVisibility(ctx, resolvedLabels, encoder, inlinedTreeOptions, NewMockObjectManagerForTesting(ctrl))
+		packageGroup, err := model_starlark.NewPackageGroupFromVisibility(ctx, resolvedLabels, encoder, chunkingParameters, NewMockObjectManagerForTesting(ctrl))
 		require.NoError(t, err)
 		return packageGroup.Message
 	}
@@ -286,11 +271,11 @@ func TestAddPackageToPackageGroup(t *testing.T) {
 			t.Run(name, func(t *testing.T) {
 				packageGroup, err := model_starlark.AddPackageToPackageGroup(
 					ctx,
-					/* overridesReader = */ nil,
+					&model_starlark.ValueReaders[object.LocalReference]{},
 					model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.PackageGroupView](newPackageGroup(testCase.labels...))),
 					util.Must(label.NewCanonicalPackage(testCase.canonicalPackage)),
 					encoder,
-					inlinedTreeOptions,
+					chunkingParameters,
 					NewMockObjectManagerForTesting(ctrl),
 				)
 				require.NoError(t, err)
@@ -299,31 +284,34 @@ func TestAddPackageToPackageGroup(t *testing.T) {
 		}
 	})
 
-	t.Run("ExternalOverrides", func(t *testing.T) {
-		// Overrides that are stored in separate objects should
-		// be loaded, so that the package can be added to them.
+	t.Run("SpilledOverrides", func(t *testing.T) {
+		// Overrides that are stored in spill objects should be
+		// loaded, so that the package can be added to them.
 		packageGroup := model_core.NewMessage(
 			model_core.MustBuildView[model_starlark_pb.PackageGroupView]((&model_starlark_pb.PackageGroupBuilder{}).
 				SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-					SetOverridesExternal((&model_core_pb.DecodableReferenceBuilder{}).
-						SetReference((&model_core_pb.ReferenceBuilder{}).
-							SetIndex(0).Build()).Build()).Build()).
+					SetOverrides((&model_core_spill_pb.SpillableListBuilder[model_starlark_pb.PackageGroup_SubpackagesView, model_starlark_pb.PackageGroup_PackageNodeView]{}).
+						SetSpilled((&model_core_pb.DecodableReferenceBuilder{}).
+							SetReference((&model_core_pb.ReferenceBuilder{}).
+								SetIndex(0).Build()).Build()).Build()).Build()).
 				AddIncludePackageGroups("@@a+//:group")),
 			object.OutgoingReferencesList[object.LocalReference]{
 				object.MustNewSHA256V1LocalReference("629db2c2c2a8ae9445ffed22cbf2f3b5a89d7062a7eb4cbdf369217b10e99838", 1337, 0, 0, 0),
 			},
 		)
-		overrides := model_core.MustBuildView[model_starlark_pb.PackageGroupView](newPackageGroup("@@a+//x:__pkg__")).GetTree().GetOverridesInline()
-		require.True(t, overrides.IsSet())
+		spillObject := model_core.MustBuildView[model_starlark_pb.PackageGroupView](newPackageGroup("@@a+//x:__pkg__")).GetTree()
+		require.Equal(t, model_core_spill_pb.Spillable_Inline_case, spillObject.GetOverrides().WhichLocation())
 
 		t.Run("Success", func(t *testing.T) {
 			result, err := model_starlark.AddPackageToPackageGroup(
 				ctx,
-				&fakeOverridesReader{overrides: overrides},
+				&model_starlark.ValueReaders[object.LocalReference]{
+					PackageGroupSubpackages: &fakeSubpackagesReader{subpackages: spillObject},
+				},
 				packageGroup,
 				util.Must(label.NewCanonicalPackage("@@a+//y")),
 				encoder,
-				inlinedTreeOptions,
+				chunkingParameters,
 				NewMockObjectManagerForTesting(ctrl),
 			)
 			require.NoError(t, err)
@@ -333,11 +321,13 @@ func TestAddPackageToPackageGroup(t *testing.T) {
 		t.Run("ReadFailure", func(t *testing.T) {
 			_, err := model_starlark.AddPackageToPackageGroup(
 				ctx,
-				&fakeOverridesReader{err: errors.New("server offline")},
+				&model_starlark.ValueReaders[object.LocalReference]{
+					PackageGroupSubpackages: &fakeSubpackagesReader{err: errors.New("server offline")},
+				},
 				packageGroup,
 				util.Must(label.NewCanonicalPackage("@@a+//y")),
 				encoder,
-				inlinedTreeOptions,
+				chunkingParameters,
 				NewMockObjectManagerForTesting(ctrl),
 			)
 			require.EqualError(t, err, "failed to load overrides: server offline")
