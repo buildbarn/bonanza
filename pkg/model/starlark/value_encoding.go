@@ -15,6 +15,7 @@ import (
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
+	"bonanza.build/pkg/model/core/spill"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
@@ -123,6 +124,18 @@ func (o *ValueEncodingOptions[TReference, TMetadata]) btreeOptions() btree.Optio
 		Encoder:            o.ObjectEncoder,
 		ReferenceFormat:    o.ObjectReferenceFormat,
 		ChunkingParameters: o.ObjectChunkingParameters,
+	}
+}
+
+// spillOptions returns the options that are needed to construct
+// messages containing Spillable fields that are stored next to encoded
+// Starlark values.
+func (o *ValueEncodingOptions[TReference, TMetadata]) spillOptions() spill.Options[TMetadata] {
+	return spill.Options[TMetadata]{
+		Capturer:         o.ObjectCapturer,
+		Encoder:          o.ObjectEncoder,
+		ReferenceFormat:  o.ObjectReferenceFormat,
+		MinimumSizeBytes: o.ObjectChunkingParameters.GetMinimumSizeBytes(),
 	}
 }
 

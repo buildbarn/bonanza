@@ -12,6 +12,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	model_core_spill_pb "bonanza.build/pkg/proto/model/core/spill"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/starlark/compile"
@@ -108,13 +109,14 @@ adder = make_adder(3)
 
 			// Only public globals and private globals that are
 			// referenced by functions should be encoded.
-			require.Equal(t, []string{"_PREFIX", "adder", "constants", "greet", "make_adder", "make_multiplier", "padding0", "padding1", "padding2"}, globals.Message.GetGlobals().GetKeys())
-			require.Equal(t, tc.spansMultipleObjects, globals.Message.GetFunctions().At(0).GetParent().IsSet())
+			require.Equal(t, []string{"_PREFIX", "adder", "constants", "greet", "make_adder", "make_multiplier", "padding0", "padding1", "padding2"}, getGlobals(t, store, encoder, globals).Message.GetKeys())
+			require.Equal(t, tc.spansMultipleObjects, getFunctions(t, store, encoder, globals).Message.At(0).GetParent().IsSet())
 
 			// Load the functions on another thread, resolving
 			// globals through the GlobalResolver.
 			decodingOptions := &model_starlark.ValueDecodingOptions[object.LocalReference]{
 				Readers: &model_starlark.ValueReaders[object.LocalReference]{
+					CompiledProgram:          newCompiledProgramReader(store, encoder),
 					CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionNodeView](store, encoder),
 					DictView:                 newViewListReader[model_starlark_pb.Dict_EntryNodeView](store, encoder),
 					ListView:                 newViewListReader[model_starlark_pb.ValueListView](store, encoder),
@@ -123,7 +125,7 @@ adder = make_adder(3)
 			}
 			thread := newTestThread(t)
 			thread.SetLocal(model_starlark.ValueDecodingOptionsKey, decodingOptions)
-			decodedGlobals, err := model_starlark.DecodeGlobals[object.LocalReference, model_core.NoopReferenceMetadata](thread, model_core.Nested(globals, globals.Message.GetGlobals()), filename)
+			decodedGlobals, err := model_starlark.DecodeGlobals[object.LocalReference, model_core.NoopReferenceMetadata](thread, getGlobals(t, store, encoder, globals), filename)
 			require.NoError(t, err)
 			thread.SetLocal(model_starlark.CompiledProgramResolverKey, model_starlark.CompiledProgramResolver[object.LocalReference](func(filename label.CanonicalLabel) (model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference], error) {
 				return globals, nil
@@ -187,8 +189,8 @@ adder = make_adder(3)
 			require.Equal(t, originalTopLevel.OutgoingReferences, reencodedTopLevel.OutgoingReferences)
 
 			// All globals should be retrievable by name.
-			globalsView := model_core.Nested(globals, globals.Message.GetGlobals())
-			for _, key := range globals.Message.GetGlobals().GetKeys() {
+			globalsView := getGlobals(t, store, encoder, globals)
+			for _, key := range getGlobals(t, store, encoder, globals).Message.GetKeys() {
 				_, err := model_starlark.GetStructFieldValue(t.Context(), decodingOptions.Readers.ListView, globalsView, key)
 				require.NoError(t, err)
 			}
@@ -242,6 +244,7 @@ func TestFunctionStorageLines(t *testing.T) {
 		thread := newTestThread(t)
 		thread.SetLocal(model_starlark.ValueDecodingOptionsKey, &model_starlark.ValueDecodingOptions[object.LocalReference]{
 			Readers: &model_starlark.ValueReaders[object.LocalReference]{
+				CompiledProgram:          newCompiledProgramReader(store, encoder),
 				CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionNodeView](store, encoder),
 				ListView:                 newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 			},
@@ -249,7 +252,7 @@ func TestFunctionStorageLines(t *testing.T) {
 		thread.SetLocal(model_starlark.CompiledProgramResolverKey, model_starlark.CompiledProgramResolver[object.LocalReference](func(label.CanonicalLabel) (model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference], error) {
 			return program, nil
 		}))
-		globals, err := model_starlark.DecodeGlobals[object.LocalReference, model_core.NoopReferenceMetadata](thread, model_core.Nested(program, program.Message.GetGlobals()), filename)
+		globals, err := model_starlark.DecodeGlobals[object.LocalReference, model_core.NoopReferenceMetadata](thread, getGlobals(t, store, encoder, program), filename)
 		require.NoError(t, err)
 		return thread, globals
 	}
@@ -265,8 +268,8 @@ func TestFunctionStorageLines(t *testing.T) {
 	}
 
 	original := encode(source.String(), 1024)
-	require.NotEmpty(t, original.Message.GetFunctions())
-	require.NotNil(t, original.Message.GetFunctions().At(0).GetParent())
+	require.NotEmpty(t, getFunctions(t, store, encoder, original).Message)
+	require.NotNil(t, getFunctions(t, store, encoder, original).Message.At(0).GetParent())
 	check(original, 0)
 
 	// Adding lines to the start of the file should only affect the
@@ -277,22 +280,20 @@ func TestFunctionStorageLines(t *testing.T) {
 	require.Len(t, store.objects, objectsCount)
 	check(shifted, 3)
 
-	t.Run("ExternalGlobalsAndFunctions", func(t *testing.T) {
-		// The message is too large, meaning the top-level
-		// elements of the B-trees should be moved to separate
-		// objects. Keys and line numbers have no external form.
-		require.Equal(t, 1, original.Message.GetFunctions().Len())
-		require.Equal(t, uint32(functionCount), original.Message.GetFunctions().At(0).GetParent().GetSummary().GetFunctionCount())
-		require.Equal(t, 1, original.Message.GetGlobals().GetValues().Len())
-		require.NotNil(t, original.Message.GetGlobals().GetValues().At(0).GetParent())
+	t.Run("SpilledGlobalsAndFunctions", func(t *testing.T) {
+		// The message is too large, meaning the globals and
+		// functions should be spilled. Line numbers are always
+		// stored inline.
+		require.Equal(t, model_core_spill_pb.Spillable_Spilled_case, original.Message.GetGlobals().WhichLocation())
+		require.Equal(t, model_core_spill_pb.Spillable_Spilled_case, original.Message.GetFunctions().WhichLocation())
 
 		// All globals should be retrievable by name, even if the
 		// values are stored in a B-tree.
-		for _, key := range original.Message.GetGlobals().GetKeys() {
+		for _, key := range getGlobals(t, store, encoder, original).Message.GetKeys() {
 			_, err := getGlobalValue(t, store, encoder, original, key)
 			require.NoError(t, err)
 		}
-		require.Len(t, original.Message.GetGlobals().GetKeys(), functionCount)
+		require.Len(t, getGlobals(t, store, encoder, original).Message.GetKeys(), functionCount)
 		require.Len(t, original.Message.GetTopLevelFunctionLines(), functionCount)
 	})
 
@@ -300,10 +301,12 @@ func TestFunctionStorageLines(t *testing.T) {
 		// With a sufficiently large object size, everything
 		// should fit in a single message.
 		inline := encode(source.String(), 512*1024)
-		require.Equal(t, functionCount, inline.Message.GetFunctions().Len())
-		require.False(t, inline.Message.GetFunctions().At(0).GetParent().IsSet())
-		require.Equal(t, functionCount, inline.Message.GetGlobals().GetValues().Len())
-		require.False(t, inline.Message.GetGlobals().GetValues().At(0).GetParent().IsSet())
+		require.Equal(t, model_core_spill_pb.Spillable_Inline_case, inline.Message.GetGlobals().WhichLocation())
+		require.Equal(t, model_core_spill_pb.Spillable_Inline_case, inline.Message.GetFunctions().WhichLocation())
+		require.Equal(t, functionCount, getFunctions(t, store, encoder, inline).Message.Len())
+		require.False(t, getFunctions(t, store, encoder, inline).Message.At(0).GetParent().IsSet())
+		require.Equal(t, functionCount, getGlobals(t, store, encoder, inline).Message.GetValues().Len())
+		require.False(t, getGlobals(t, store, encoder, inline).Message.GetValues().At(0).GetParent().IsSet())
 		check(inline, 0)
 	})
 
@@ -334,6 +337,7 @@ def factorial(n):
 	store := &inMemoryObjectStore{objects: map[object.LocalReference]*object.Contents{}}
 	decodingOptions := &model_starlark.ValueDecodingOptions[object.LocalReference]{
 		Readers: &model_starlark.ValueReaders[object.LocalReference]{
+			CompiledProgram:          newCompiledProgramReader(store, encoder),
 			CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionNodeView](store, encoder),
 			ListView:                 newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 		},
@@ -371,7 +375,7 @@ def factorial(n):
 		require.NoError(t, err)
 		topLevel := encodedProgram
 		encodedGlobals[filename] = topLevel.Decay()
-		decodedGlobals[filename], err = model_starlark.DecodeGlobals[object.LocalReference, model_core.NoopReferenceMetadata](thread, model_core.Nested(encodedGlobals[filename], encodedGlobals[filename].Message.GetGlobals()), filename)
+		decodedGlobals[filename], err = model_starlark.DecodeGlobals[object.LocalReference, model_core.NoopReferenceMetadata](thread, getGlobals(t, store, encoder, encodedGlobals[filename]), filename)
 		require.NoError(t, err)
 	}
 	thread.SetLocal(model_starlark.GlobalResolverKey, model_starlark.GlobalResolver[object.LocalReference](func(identifier label.CanonicalStarlarkIdentifier) (model_core.Message[model_starlark_pb.ValueView, object.LocalReference], error) {
@@ -481,7 +485,7 @@ SECOND = lambda: "second"
 		fmt.Fprintf(&source, "def f%d():\n    return %d\n", i, i)
 	}
 	globals, program := execAndEncode(t, source.String())
-	require.NotNil(t, program.Message.GetFunctions().At(0).GetParent())
+	require.NotNil(t, getFunctions(t, store, encoder, program).Message.At(0).GetParent())
 
 	name := func(name string, index int32) *model_starlark_pb.Function_NameBuilder {
 		return (&model_starlark_pb.Function_NameBuilder{}).
@@ -510,6 +514,7 @@ SECOND = lambda: "second"
 		thread := newTestThread(t)
 		thread.SetLocal(model_starlark.ValueDecodingOptionsKey, &model_starlark.ValueDecodingOptions[object.LocalReference]{
 			Readers: &model_starlark.ValueReaders[object.LocalReference]{
+				CompiledProgram:          newCompiledProgramReader(store, encoder),
 				CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionNodeView](store, encoder),
 				ListView:                 newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 			},
@@ -517,7 +522,7 @@ SECOND = lambda: "second"
 		thread.SetLocal(model_starlark.CompiledProgramResolverKey, model_starlark.CompiledProgramResolver[object.LocalReference](func(label.CanonicalLabel) (model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference], error) {
 			return program, nil
 		}))
-		decoded, err := model_starlark.DecodeGlobals[object.LocalReference, model_core.NoopReferenceMetadata](thread, model_core.Nested(program, program.Message.GetGlobals()), filename)
+		decoded, err := model_starlark.DecodeGlobals[object.LocalReference, model_core.NoopReferenceMetadata](thread, getGlobals(t, store, encoder, program), filename)
 		require.NoError(t, err)
 
 		// Functions should resolve to the right code, regardless
@@ -564,7 +569,7 @@ SECOND = lambda: "second"
 			globals, program := execAndEncode(t, source)
 			encoded, err := functionView(model_starlark.EncodeFunction(newTestThread(t), globals["f"].(eval.Function), nil, encodingOptions))
 			require.NoError(t, err)
-			return encoded.Message, program.Message.GetFunctions()
+			return encoded.Message, getFunctions(t, store, encoder, program).Message
 		}
 		function1, code1 := encode(t, "def f():\n    return 1\n")
 		function2, code2 := encode(t, "def f():\n    return 2\n")

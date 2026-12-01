@@ -10,6 +10,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
+	"bonanza.build/pkg/model/core/spill"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_starlark "bonanza.build/pkg/model/starlark"
@@ -17,6 +18,7 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_format_pb "bonanza.build/pkg/proto/model/format"
+	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/starlark/resolve"
 	"bonanza.build/pkg/storage/object"
@@ -121,7 +123,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileValue(ctx co
 		return PatchedCompiledBzlFileValue[TMetadata]{}, err
 	}
 
-	program, err := loadProgram(e, canonicalLabel, bzlFileData, &resolve.BzlDialect, bzlFileBuiltins, key.GetBuiltinsModuleNames())
+	program, err := loadProgram(ctx, e, valueReaders, canonicalLabel, bzlFileData, &resolve.BzlDialect, bzlFileBuiltins, key.GetBuiltinsModuleNames())
 	if err != nil {
 		return PatchedCompiledBzlFileValue[TMetadata]{}, err
 	}
@@ -168,10 +170,14 @@ func (*baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileGlobalValue(ct
 		return PatchedCompiledBzlFileGlobalValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
+	globals, err := spill.Get(ctx, valueReaders.CompiledProgram, model_core.Nested(compiledBzlFile, compiledBzlFile.Message.GetCompiledProgram()), model_starlark_pb.CompiledProgramView.GetGlobals)
+	if err != nil {
+		return PatchedCompiledBzlFileGlobalValue[TMetadata]{}, err
+	}
 	global, err := model_starlark.GetStructFieldValue(
 		ctx,
 		valueReaders.ListView,
-		model_core.Nested(compiledBzlFile, compiledBzlFile.Message.GetCompiledProgram().GetGlobals()),
+		globals,
 		identifier.GetStarlarkIdentifier().String(),
 	)
 	if err != nil {

@@ -5,6 +5,7 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
+	"bonanza.build/pkg/model/core/spill"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
@@ -70,13 +71,41 @@ func targetDefinitionView[TMetadata model_core.ReferenceMetadata](t *testing.T, 
 	return definition.Message
 }
 
+// newCompiledProgramReader creates a reader for spill objects of
+// compiled programs.
+func newCompiledProgramReader(store *inMemoryObjectStore, encoder model_encoding.DeterministicBinaryEncoder) model_parser.MessageObjectReader[object.LocalReference, model_starlark_pb.CompiledProgramView] {
+	return model_parser.NewParsedObjectReader(
+		store,
+		model_parser.NewChainedObjectParser(
+			model_parser.NewEncodedObjectParser[object.LocalReference](encoder),
+			model_parser.NewProtoObjectParser[object.LocalReference, model_starlark_pb.CompiledProgramView](),
+		),
+	)
+}
+
+// getGlobals returns the globals of a compiled program, loading them
+// from the spill object if needed.
+func getGlobals(t *testing.T, store *inMemoryObjectStore, encoder model_encoding.DeterministicBinaryEncoder, program model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference]) model_core.Message[model_starlark_pb.Struct_FieldsView, object.LocalReference] {
+	globals, err := spill.Get(t.Context(), newCompiledProgramReader(store, encoder), program, model_starlark_pb.CompiledProgramView.GetGlobals)
+	require.NoError(t, err)
+	return globals
+}
+
+// getFunctions returns the root of the B-tree containing the functions
+// of a compiled program, loading it from the spill object if needed.
+func getFunctions(t *testing.T, store *inMemoryObjectStore, encoder model_encoding.DeterministicBinaryEncoder, program model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference]) model_core.Message[protorecord.Repeated[model_starlark_pb.CompiledProgram_FunctionNodeView], object.LocalReference] {
+	functions, err := spill.GetList(t.Context(), newCompiledProgramReader(store, encoder), program, model_starlark_pb.CompiledProgramView.GetFunctions)
+	require.NoError(t, err)
+	return functions
+}
+
 // getGlobalValue looks up the value of a global in a compiled program
 // that is backed by storage.
 func getGlobalValue(t *testing.T, store *inMemoryObjectStore, encoder model_encoding.DeterministicBinaryEncoder, program model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference], name string) (model_core.Message[model_starlark_pb.ValueView, object.LocalReference], error) {
 	return model_starlark.GetStructFieldValue(
 		t.Context(),
 		newViewListReader[model_starlark_pb.ValueListView](store, encoder),
-		model_core.Nested(program, program.Message.GetGlobals()),
+		getGlobals(t, store, encoder, program),
 		name,
 	)
 }

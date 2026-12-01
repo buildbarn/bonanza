@@ -22,6 +22,10 @@ import (
 // ValueReaders contains all of the object readers that are needed to
 // decode any type of Starlark value object.
 type ValueReaders[TReference any] struct {
+	// CompiledProgram is used to read spill objects of compiled
+	// programs, which contain the globals and functions of a
+	// program if they are too large to be stored inline.
+	CompiledProgram          model_parser.MessageObjectReader[TReference, model_starlark_pb.CompiledProgramView]
 	CompiledProgramFunctions model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.CompiledProgram_FunctionNodeView]]
 	PackageGroupOverrides    model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.PackageGroup_PackageView]]
 

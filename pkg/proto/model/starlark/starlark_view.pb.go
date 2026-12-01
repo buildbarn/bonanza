@@ -10,6 +10,7 @@ import (
 	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	core "bonanza.build/pkg/proto/model/core"
 	btree "bonanza.build/pkg/proto/model/core/btree"
+	spill "bonanza.build/pkg/proto/model/core/spill"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
 	strconv "strconv"
 )
@@ -449,11 +450,11 @@ func (CompiledProgramView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Struct_FieldsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[CompiledProgramView, Struct_FieldsView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.CompiledProgram", "globals", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[CompiledProgramView, list.ListView[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.CompiledProgram", "functions", err)
 			}
 		case 3:
@@ -476,13 +477,13 @@ func (CompiledProgramView) validate(b []byte, depth, linkTableSize int) error {
 }
 
 // GetGlobals returns the value of field globals.
-func (v CompiledProgramView) GetGlobals() Struct_FieldsView {
-	return Struct_FieldsView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+func (v CompiledProgramView) GetGlobals() spill.SpillableView[CompiledProgramView, Struct_FieldsView] {
+	return spill.SpillableView[CompiledProgramView, Struct_FieldsView]{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
 }
 
 // GetFunctions returns the value of field functions.
-func (v CompiledProgramView) GetFunctions() protorecord.Repeated[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]](v.Raw(), 2)
+func (v CompiledProgramView) GetFunctions() spill.SpillableView[CompiledProgramView, list.ListView[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]]] {
+	return spill.SpillableView[CompiledProgramView, list.ListView[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
 // GetTopLevelFunctionLines returns the value of field top_level_function_lines.
@@ -512,9 +513,9 @@ func (v CompiledProgramView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0xc, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return Struct_FieldsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[CompiledProgramView, Struct_FieldsView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
-			return btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[CompiledProgramView, list.ListView[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

@@ -10,6 +10,7 @@ import (
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
+	"bonanza.build/pkg/model/core/spill"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	"bonanza.build/pkg/model/evaluation"
 	model_executewithstorage "bonanza.build/pkg/model/executewithstorage"
@@ -214,7 +215,10 @@ func getBzlGlobal[TReference object.BasicReference](ctx context.Context, e Compi
 	if !compiledBzlFile.IsSet() {
 		return model_core.Message[model_starlark_pb.ValueView, TReference]{}, evaluation.ErrMissingDependency
 	}
-	globals := model_core.Nested(compiledBzlFile, compiledBzlFile.Message.GetCompiledProgram().GetGlobals())
+	globals, err := spill.Get(ctx, valueReaders.CompiledProgram, model_core.Nested(compiledBzlFile, compiledBzlFile.Message.GetCompiledProgram()), model_starlark_pb.CompiledProgramView.GetGlobals)
+	if err != nil {
+		return model_core.Message[model_starlark_pb.ValueView, TReference]{}, err
+	}
 	if _, ok := slices.BinarySearch(globals.Message.GetKeys(), identifier.GetStarlarkIdentifier().String()); !ok {
 		return model_core.Message[model_starlark_pb.ValueView, TReference]{}, fmt.Errorf("file %#v does not contain global %#v", identifier.GetCanonicalLabel().String(), identifier.GetStarlarkIdentifier().String())
 	}
@@ -240,7 +244,7 @@ func canonicalizeLoadLabel[TReference any](e labelResolverEnvironment[TReference
 // and it is validated that the symbols that are loaded exist. This
 // mirrors Bazel, which reports missing symbols before executing any
 // code.
-func loadProgram[TReference object.BasicReference](e loadBzlGlobalsEnvironment[TReference], filename label.CanonicalLabel, contents []byte, dialect *resolve.Dialect, predeclared map[string]eval.Value, builtinsModuleNames []string) (*compile.Program, error) {
+func loadProgram[TReference object.BasicReference](ctx context.Context, e loadBzlGlobalsEnvironment[TReference], valueReaders *model_starlark.ValueReaders[TReference], filename label.CanonicalLabel, contents []byte, dialect *resolve.Dialect, predeclared map[string]eval.Value, builtinsModuleNames []string) (*compile.Program, error) {
 	f, err := syntax.Parse(filename.String(), contents, syntax.Options{})
 	if err != nil {
 		return nil, err
@@ -289,7 +293,11 @@ func loadProgram[TReference object.BasicReference](e loadBzlGlobalsEnvironment[T
 			missingDependencies = true
 			continue
 		}
-		if _, ok := slices.BinarySearch(compiledBzlFile.Message.GetCompiledProgram().GetGlobals().GetKeys(), loadedSymbol.Name); !ok {
+		globals, err := spill.Get(ctx, valueReaders.CompiledProgram, model_core.Nested(compiledBzlFile, compiledBzlFile.Message.GetCompiledProgram()), model_starlark_pb.CompiledProgramView.GetGlobals)
+		if err != nil {
+			return nil, err
+		}
+		if _, ok := slices.BinarySearch(globals.Message.GetKeys(), loadedSymbol.Name); !ok {
 			return nil, fmt.Errorf("%s:%d:%d: file %#v does not contain symbol %#v", filename.String(), loadedSymbol.Binding.First.NamePos.Line, loadedSymbol.Binding.First.NamePos.Column, canonicalLoadLabel.String(), loadedSymbol.Name)
 		}
 	}

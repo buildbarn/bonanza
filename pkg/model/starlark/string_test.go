@@ -309,6 +309,6 @@ def char_to_int(c):
 
 		encodedProgram, err := compiledProgramView(model_starlark.EncodeCompiledProgram(thread, program, module.Globals(), encodingOptions))
 		require.NoError(t, err)
-		require.Equal(t, []string{"CHAR_TO_INT", "char_to_int"}, encodedProgram.Message.GetGlobals().GetKeys())
+		require.Equal(t, []string{"CHAR_TO_INT", "char_to_int"}, encodedProgram.Message.GetGlobals().GetInline().GetKeys())
 	})
 }

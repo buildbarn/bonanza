@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	model_core_spill_pb "bonanza.build/pkg/proto/model/core/spill"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
@@ -90,7 +91,11 @@ func newBenchmarkCompiledProgram(globalsCount int) ([]byte, []string) {
 				(&model_filesystem_pb.MaybeInlineFileContentsBuilder{}).SetContentsInline([]byte(strings.Repeat("x", i%100))).Build(),
 			).Build()).Build())
 	}
-	return protorecord.Marshal((&model_starlark_pb.CompiledProgramBuilder{}).SetGlobals(globals.Build())), keys
+	return protorecord.Marshal((&model_starlark_pb.CompiledProgramBuilder{}).SetGlobals(
+		(&model_core_spill_pb.SpillableBuilder[model_starlark_pb.CompiledProgramView, model_starlark_pb.Struct_FieldsView]{}).
+			SetInline(globals.Build()).
+			Build(),
+	)), keys
 }
 
 func BenchmarkCompiledProgramGlobalLookup(b *testing.B) {
@@ -98,7 +103,7 @@ func BenchmarkCompiledProgramGlobalLookup(b *testing.B) {
 	b.Logf("compiled program size: %d bytes", len(data))
 
 	lookup := func(b *testing.B, compiledProgram model_starlark_pb.CompiledProgramView, key string) {
-		globals := compiledProgram.GetGlobals()
+		globals := compiledProgram.GetGlobals().GetInline()
 		index, ok := slices.BinarySearch(globals.GetKeys(), key)
 		if !ok {
 			b.Fatal("global not found")

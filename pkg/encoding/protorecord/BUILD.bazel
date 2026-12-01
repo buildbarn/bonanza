@@ -49,6 +49,7 @@ go_test(
         "//pkg/proto/encoding/protorecord/testmessages",
         "//pkg/proto/encoding/protorecord/testtemplates",
         "//pkg/proto/model/core",
+        "//pkg/proto/model/core/spill",
         "//pkg/proto/model/filesystem",
         "//pkg/proto/model/initialsizeclass",
         "//pkg/proto/model/starlark",

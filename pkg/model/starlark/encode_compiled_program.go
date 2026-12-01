@@ -10,8 +10,7 @@ import (
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
-	"bonanza.build/pkg/model/core/inlinedtree"
-	model_format "bonanza.build/pkg/model/format"
+	"bonanza.build/pkg/model/core/spill"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/compile"
 	"bonanza.build/pkg/starlark/eval"
@@ -94,60 +93,22 @@ func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadat
 		return model_core.PatchedMessage[*model_starlark_pb.CompiledProgramBuilder, TMetadata]{}, err
 	}
 
-	return inlinedtree.Build(
-		inlinedtree.CandidateList[*model_starlark_pb.CompiledProgramBuilder, TMetadata]{
-			// Fields that should always be inlined.
-			inlinedtree.AlwaysInline(
-				model_core.NewReferenceMessagePatcher[TMetadata](),
-				func(compiledProgram model_core.PatchedMessage[*model_starlark_pb.CompiledProgramBuilder, TMetadata]) {
-					compiledProgram.Message.SetTopLevelFunctionLines(lines)
-				},
-			),
-			// Fields that can be stored externally if needed.
-			{
-				ExternalMessage: globalsValues.ToMarshaler(model_format.MessageListMarshaler[ListElement]{}),
-				Encoder:         options.ObjectEncoder,
-				ParentAppender: func(
-					compiledProgram model_core.PatchedMessage[*model_starlark_pb.CompiledProgramBuilder, TMetadata],
-					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
-				) error {
-					values, err := btree.MaybeMergeNodes(
-						globalsValues.Message,
-						externalObject,
-						compiledProgram.Patcher,
-						NewListElementParentNodeComputer[TMetadata](options.Context, options.ObjectCapturer),
-					)
-					if err != nil {
-						return err
-					}
-					structFields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(globalsKeys)
-					AddListElements(values, structFields.AddValues)
-					compiledProgram.Message.SetGlobals(structFields.Build())
-					return nil
-				},
-			},
-			{
-				ExternalMessage: functions.ToMarshaler(model_format.MessageListMarshaler[compiledFunctionEntry]{}),
-				Encoder:         options.ObjectEncoder,
-				ParentAppender: func(
-					compiledProgram model_core.PatchedMessage[*model_starlark_pb.CompiledProgramBuilder, TMetadata],
-					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
-				) error {
-					entries, err := btree.MaybeMergeNodes(
-						functions.Message,
-						externalObject,
-						compiledProgram.Patcher,
-						btree.NewParentNodeComputer[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView, compiledFunctionSummary, TMetadata](options.Context, options.ObjectCapturer, compiledFunctionSummarizer{}),
-					)
-					if err != nil {
-						return err
-					}
-					compiledProgram.Message.SetFunctions(btree.BuildAll(entries))
-					return nil
-				},
-			},
-		},
-		options.ObjectChunkingParameters.GetInlinedTreeOptions(),
+	// Keys of globals are stored next to their values, so that
+	// they are spilled together.
+	globalsFields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(globalsKeys)
+	AddListElements(globalsValues.Message, globalsFields.AddValues)
+
+	return spill.Build(
+		options.Context,
+		options.spillOptions(),
+		model_core.NewSimplePatchedMessage[TMetadata](
+			(&model_starlark_pb.CompiledProgramBuilder{}).SetTopLevelFunctionLines(lines),
+		),
+		spill.NewField((*model_starlark_pb.CompiledProgramBuilder).SetGlobals, model_core.NewPatchedMessage(globalsFields.Build(), globalsValues.Patcher)),
+		spill.NewListField(
+			(*model_starlark_pb.CompiledProgramBuilder).SetFunctions,
+			model_core.NewPatchedMessage(btree.BuildAll(functions.Message), functions.Patcher),
+		),
 	)
 }
 

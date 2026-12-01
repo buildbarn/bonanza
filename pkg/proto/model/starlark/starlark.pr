@@ -3,6 +3,7 @@ package bonanza.model.starlark;
 import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
 import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 import "bonanza.build/pkg/proto/model/core/core.proto";
+import "bonanza.build/pkg/proto/model/core/spill/spill.pr";
 import "bonanza.build/pkg/proto/model/filesystem/filesystem.pr";
 import "google/protobuf/empty.proto";
 import "google/protobuf/wrappers.proto";
@@ -27,7 +28,7 @@ message CompiledProgram {
   // Globals of the file that may be accessed by other files, or by
   // functions declared in the file. This includes all public globals,
   // and private globals that are referenced by functions.
-  Struct.Fields globals = 1;
+  bonanza.model.core.spill.Spillable<CompiledProgram, Struct.Fields> globals = 1;
 
   message FunctionEntry {
     // The name of the function.
@@ -40,8 +41,12 @@ message CompiledProgram {
 
   // B-tree containing the code of all functions and lambdas that are
   // declared at the top level of the file, sorted by name and
-  // disambiguation index.
-  repeated FunctionNode functions = 2;
+  // disambiguation index. If the file does not declare any functions,
+  // this field is left unset.
+  bonanza.model.core.spill.SpillableList<
+    CompiledProgram,
+    FunctionNode
+  > functions = 2;
 
   // The line of the "def" or "lambda" keyword of each of the functions
   // in the B-tree above, in the same order. These are stored separately

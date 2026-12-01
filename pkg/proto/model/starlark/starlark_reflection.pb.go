@@ -9,20 +9,26 @@ import (
 	list "bonanza.build/pkg/proto/encoding/protorecord/list"
 	core "bonanza.build/pkg/proto/model/core"
 	btree "bonanza.build/pkg/proto/model/core/btree"
+	spill "bonanza.build/pkg/proto/model/core/spill"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
 )
 
 const rawStarlarkFileDescriptor = "" +
-	"\x1e\xf2\x9et\xa3\xba\x00\xc2\x00\xa0\x01B\x02t\x06\xf6\x06z\a0\b\xb6\bZ\v\x96\f$\r\xb4\r\xd2\x0fP\x12\xc8\x12\xa2\x13\x1c\x14\x80\x14\xf8\x14\xda\x15\x9e\x16P\x17\xca\x17H\x18\xb2\x180\x19\xae\x19v\x1a\xfe" +
-	"\x1a\xf2\x1bl\x1c\x1c\x1d\x86\x1d\x00\x1e\xa4\x1e\x10\x1f\xb2\x1fX \xec \xa8!8\"\xce$\x86%\xca&\xe8'\xae(\x14)\x96)V*\xfa*\x98,4-\xc8-\xe2.\x8c/00\xc20`1*284\xf8" +
-	"4\xfc5\xb86\\7\xf27R8\xf08\x969\x12:\xa4:\x16;\x9e;\x12<\xc6<Z=\x0e>\x8c>T@\nB\x9aBbC\\D|E\x1aF\xbcF\x80G\xf6G|HVI\xceIfKPL\xf6" +
-	"L" +
+	"\x1e.\x9f\xb0\xa3\xba\x00\xc2\x00\xbe\x01`\x02\x92\x06\x14\a\x98\aN\b\xd4\bx\v\xb4\fB\r\xd2\r\xf0\x0fn\x12\xe6\x12\xc0\x13:\x14\x9e\x14\x16\x15\xf8\x15\xbc\x16n\x17\xe8\x17f\x18\xd0\x18N\x19\xcc\x19\x94\x1a\x1c" +
+	"\x1b\x10\x1c\x8a\x1c:\x1d\xa4\x1d\x1e\x1e\xc2\x1e.\x1f\xd0\x1fv \n!\xc6!V\"\xec$\xa4%\xe8&\x06(\xcc(2)\xb4)t*\x18+\xb6,R-\xe6-\x00/\xaa/N0\xe00~1H2V4\x16" +
+	"5\x1a6\xd66z7\x108p8\x0e9\xb490:\xc2:4;\xbc;0<\xe4<x=,>\xaa>r@(B\xb8B\x80CzD\x9aE8F\xdaF\x9eG\x14H\x9aHtI\xecI\x84KnL\x14" +
+	"M" +
 	"\f\xe6\x00bonanza.model.starlark.CompiledProgramFunctionListSummary\x02\"" +
 	"\x9c\x01$(,firstName\x01\x11&" +
 	"\x1c48functionCount\x02\x06" +
-	"\f\x9a\x00bonanza.model.starlark.CompiledProgram\x04\x1eN" +
-	"\x9c\x01\x1c $globals\x01\x11@" +
-	"\xfc\b$(,06functions\x02\x11\x01\x02\x02\x04" +
+	"\f\x9a\x00bonanza.model.starlark.CompiledProgram\x04,l" +
+	"\xdc\b\x1c $*globals\x01\x11\x04\x02\x04" +
+	"\b\x01" +
+	"\b@" +
+	"\xdc\b$(,2functions\x02\x11\x04\x02\x04" +
+	"\b\x01" +
+	"$\x04\x01" +
+	"$\x06\x02\x02\x04" +
 	"\b\x02" +
 	"<TX\\topLevelFunctionLines\x03\x06\x01" +
 	"\f\xd2\x00bonanza.model.starlark.CompiledProgram.FunctionEntry\x02\x18" +
@@ -34,7 +40,7 @@ const rawStarlarkFileDescriptor = "" +
 	"\x9c\x01\x10\x14\x18attr\x02\x11\r" +
 	"\x1c\x10\x14bool\x03\x01" +
 	"\x1c\x1c builtin\x04\x0e" +
-	"\xdc\x01\x14\x18\x1c bytes\x05\x11\x04\n" +
+	"\xdc\x01\x14\x18\x1c bytes\x05\x11\x05\n" +
 	"\x9c\x01\x18\x1c depset\x06\x11\x1f" +
 	"\x9c\x01\x10\x14\x18dict\a\x11 " +
 	"\x9c\x01$(,execGroup\b\x11\"" +
@@ -48,7 +54,7 @@ const rawStarlarkFileDescriptor = "" +
 	"\b." +
 	"\x9c\x01\x14\x18\x1cmacro\x1e\x11/" +
 	"\x9c\x01<@DmoduleExtension\x0e\x116" +
-	"\\\x10\x14\x18none\x0f\x11\x05" +
+	"\\\x10\x14\x18none\x0f\x11\x06" +
 	"\x9c\x01 $(provider\x10\x11<" +
 	"\x9c\x018<@repositoryRule\x11\x11J" +
 	"\x9c\x01\x10\x14\x18rule\x12\x11L" +
@@ -57,7 +63,7 @@ const rawStarlarkFileDescriptor = "" +
 	"$\x06\x02\x02\x04" +
 	"\b\x03" +
 	"\b." +
-	"\xdc\x01\f\x10\x14\x18str\x16\x11\x04\n" +
+	"\xdc\x01\f\x10\x14\x18str\x16\x11\x05\n" +
 	"\x9c\x01\x18\x1c struct\x17\x11?" +
 	"\x9c\x01\x1c $subrule\x18\x11W" +
 	"\x9c\x01 $(tagClass\x19\x11A" +
@@ -76,7 +82,7 @@ const rawStarlarkFileDescriptor = "" +
 	"\x9c\x01(,0definition\x02\x11\b" +
 	"\f\xba\x00bonanza.model.starlark.Aspect.PropagationEdges\x04\x1a." +
 	"\x9c\x01\x14\x18\x1cfixed\x01\x11\a" +
-	"\\\f\x10\x14all\x02\x11\x05" +
+	"\\\f\x10\x14all\x02\x11\x06" +
 	"\x9c\x01 $(function\x03\x11%" +
 	"\f\xd0\x00bonanza.model.starlark.Aspect.PropagationEdges.Fixed" +
 	"<\x14\x18\x1cnames\x01\x0e\x01" +
@@ -113,7 +119,7 @@ const rawStarlarkFileDescriptor = "" +
 	"\fn\x00bonanza.model.starlark.Attr\x1c\x00\x1e\x00@\x00V\x00l\x00\x8a\x00\xa4\x00\xdc\x00\xfe\x00\x1a\x01>\x01Z\x01~\x01\xa2\x01\xda\x01" +
 	"\x9c\x01\x1c $default\x01\x11\x03" +
 	"\x1c04configurable\x0f\x01" +
-	"\\\x10\x14\x18bool\x02\x11\x05" +
+	"\\\x10\x14\x18bool\x02\x11\x06" +
 	"\x9c\x01\f\x10\x14int\x03\x11\x11" +
 	"\x9c\x01\x1c $intList\x04\x11\x12" +
 	"\x9c\x01\x14\x18\x1clabel\x05\x11\x13" +
@@ -167,10 +173,10 @@ const rawStarlarkFileDescriptor = "" +
 	"\x9c\x01,04dictOptions\x01\x11\x10" +
 	"\f\x8e\x00bonanza.model.starlark.BuildSetting\n\x12(<^x" +
 	"\x1c\x10\x14flag\x01\x01" +
-	"\\\x10\x14\x18bool\x02\x11\x05" +
-	"\\\f\x10\x14int\x03\x11\x05" +
+	"\\\x10\x14\x18bool\x02\x11\x06" +
+	"\\\f\x10\x14int\x03\x11\x06" +
 	"\x9c\x01$(,labelList\x04\x11\x1e" +
-	"\\\x18\x1c string\x05\x11\x05" +
+	"\\\x18\x1c string\x05\x11\x06" +
 	"\x9c\x01(,0stringList\x06\x11\x1e" +
 	"\f\xb0bonanza.model.starlark.BuildSetting.ListType" +
 	"\x1c(,repeatable\x01\x01" +
@@ -183,7 +189,7 @@ const rawStarlarkFileDescriptor = "" +
 	"\flbonanza.model.starlark.Dict" +
 	"\xfc\b\x1c $(.entries\x01\x11\x01\x02\x02\x04" +
 	"\b!" +
-	"\x04\x05" +
+	"\x04\x06" +
 	"\f\x86bonanza.model.starlark.Dict.Entry\x02\x16" +
 	"\x9c\x01\f\x10\x14key\x01\x11\x03" +
 	"\x9c\x01\x14\x18\x1cvalue\x02\x11\x03" +
@@ -247,9 +253,9 @@ const rawStarlarkFileDescriptor = "" +
 	"\x9c\x01\x14\x18\x1cscope\x05\x11-" +
 	"\x1c04onLeaveScope\x06\x0e" +
 	"\f\xa2\x00bonanza.model.starlark.BuildSettingScope\x06\x1a6V" +
-	"\\\x18\x1c target\x01\x11\x05" +
-	"\\\x1c $project\x02\x11\x05" +
-	"\\$(,universal\x03\x11\x05" +
+	"\\\x18\x1c target\x01\x11\x06" +
+	"\\\x1c $project\x02\x11\x06" +
+	"\\$(,universal\x03\x11\x06" +
 	"\x1c\x10\x14exec\x04\x0e" +
 	"\f\x9cbonanza.model.starlark.ValueListSummary" +
 	"\x1c\x14\x18count\x01\a" +
@@ -270,7 +276,7 @@ const rawStarlarkFileDescriptor = "" +
 	"<lptforbiddenTargetNameSuffixes\x03\x0e\x01" +
 	"\xfc\bPTX\\bnestedMacroInstances\x04\x11\x01\x02\x02\x04" +
 	"\b4" +
-	"\x04\x05" +
+	"\x04\x06" +
 	"\f\xdc\x00bonanza.model.starlark.MacroExpansionContextListSummary" +
 	"\x1c<@firstNameSuffix\x01\x0e" +
 	"\f\x92\x00bonanza.model.starlark.MacroInstance\x02\x1e" +
@@ -392,8 +398,8 @@ const rawStarlarkFileDescriptor = "" +
 	"\xbc\x01\x10\x14\x18\x1cargs\x06\x11\x01U" +
 	"\f\x82\x00bonanza.model.starlark.TestSuite\n0V|\x94\xb8" +
 	"\xfc\b\x14\x18\x1c &tests\x01\x11\x01\x02\x02\b" +
-	"\f\x04\x06\a" +
-	"\x04\x05" +
+	"\f\x04\a\a" +
+	"\x04\x06" +
 	"<048positiveTags\x02\x0e\x01" +
 	"<048negativeTags\x03\x0e\x01" +
 	"<\x14\x18\x1csizes\x04\x10\x01" +
@@ -431,10 +437,10 @@ const rawStarlarkFileDescriptor = "" +
 	"\x9c\x01$(,testSuite\a\x11R" +
 	"\f\x86\x00bonanza.model.starlark.Transition\b\x1c2Lr" +
 	"\x1c$(execGroup\x01\x0e" +
-	"\\\x10\x14\x18none\x02\x11\x05" +
-	"\\\x18\x1c target\x03\x11\x05" +
+	"\\\x10\x14\x18none\x02\x11\x06" +
+	"\\\x18\x1c target\x03\x11\x06" +
 	"\x9c\x01,04userDefined\x04\x11\\" +
-	"\\048unconfigured\x05\x11\x05" +
+	"\\048unconfigured\x05\x11\x06" +
 	"\f\xb6\x00bonanza.model.starlark.Transition.UserDefined\x02\x1e" +
 	"\x1c(,identifier\x01\x0e" +
 	"\x9c\x01(,0definition\x02\x11]" +
@@ -476,4 +482,4 @@ const rawStarlarkFileDescriptor = "" +
 	"\f\x10PLUS\x02bonanza.model.starlark"
 
 // StarlarkFileDescriptor contains the schema of bonanza.build/pkg/proto/model/starlark/starlark.pr.
-var StarlarkFileDescriptor = reflection.NewFileDescriptor(rawStarlarkFileDescriptor, list.ListFileDescriptor, btree.BtreeFileDescriptor, core.CoreFileDescriptor, filesystem.FilesystemFileDescriptor, wellknown.EmptyFileDescriptor, wellknown.WrappersFileDescriptor)
+var StarlarkFileDescriptor = reflection.NewFileDescriptor(rawStarlarkFileDescriptor, list.ListFileDescriptor, btree.BtreeFileDescriptor, core.CoreFileDescriptor, spill.SpillFileDescriptor, filesystem.FilesystemFileDescriptor, wellknown.EmptyFileDescriptor, wellknown.WrappersFileDescriptor)

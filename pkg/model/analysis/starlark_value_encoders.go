@@ -86,6 +86,13 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersObject
 	return &StarlarkValueEncoders[TReference]{
 		Encoder: encoder,
 		Readers: model_starlark.ValueReaders[TReference]{
+			CompiledProgram: model_parser.LookupParsedObjectReader(
+				c.parsedObjectPoolIngester,
+				model_parser.NewChainedObjectParser(
+					encodedObjectParser,
+					model_parser.NewProtoObjectParser[TReference, model_starlark_pb.CompiledProgramView](),
+				),
+			),
 			CompiledProgramFunctions: model_parser.LookupParsedObjectReader(
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(

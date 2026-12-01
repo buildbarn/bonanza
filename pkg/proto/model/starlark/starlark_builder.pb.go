@@ -9,6 +9,7 @@ import (
 	list "bonanza.build/pkg/proto/encoding/protorecord/list"
 	core "bonanza.build/pkg/proto/model/core"
 	btree "bonanza.build/pkg/proto/model/core/btree"
+	spill "bonanza.build/pkg/proto/model/core/spill"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
 	bits "math/bits"
 )
@@ -111,8 +112,8 @@ func (b *CompiledProgramFunctionListSummaryBuilder) Build() protorecord.Built[Co
 
 // CompiledProgramBuilder constructs message bonanza.model.starlark.CompiledProgram.
 type CompiledProgramBuilder struct {
-	f1    protorecord.Built[Struct_FieldsView]
-	f2    []protorecord.Built[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]]
+	f1    protorecord.Built[spill.SpillableView[CompiledProgramView, Struct_FieldsView]]
+	f2    protorecord.Built[spill.SpillableView[CompiledProgramView, list.ListView[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]]]]
 	f3    []uint32
 	state uint8
 }
@@ -120,23 +121,16 @@ type CompiledProgramBuilder struct {
 var _ protorecord.MessageBuilder = (*CompiledProgramBuilder)(nil)
 
 // SetGlobals sets field globals. Providing an unset value clears the field.
-func (b *CompiledProgramBuilder) SetGlobals(value protorecord.Built[Struct_FieldsView]) *CompiledProgramBuilder {
+func (b *CompiledProgramBuilder) SetGlobals(value protorecord.Built[spill.SpillableView[CompiledProgramView, Struct_FieldsView]]) *CompiledProgramBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
 }
 
-// AddFunctions appends an element to repeated field functions.
-func (b *CompiledProgramBuilder) AddFunctions(value protorecord.Built[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]]) *CompiledProgramBuilder {
+// SetFunctions sets field functions. Providing an unset value clears the field.
+func (b *CompiledProgramBuilder) SetFunctions(value protorecord.Built[spill.SpillableView[CompiledProgramView, list.ListView[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]]]]) *CompiledProgramBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetFunctions replaces the elements of repeated field functions.
-func (b *CompiledProgramBuilder) SetFunctions(values []protorecord.Built[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]]) *CompiledProgramBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
@@ -159,6 +153,11 @@ func (b *CompiledProgramBuilder) HasGlobals() bool {
 	return b.f1.IsSet()
 }
 
+// HasFunctions returns whether field functions is set.
+func (b *CompiledProgramBuilder) HasFunctions() bool {
+	return b.f2.IsSet()
+}
+
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
 func (b *CompiledProgramBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
@@ -170,11 +169,10 @@ func (b *CompiledProgramBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += b.f1.SizeBytes()
 		flags |= b.f1.Flags()
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		payloadsSize += b.f2.SizeBytes()
+		flags |= b.f2.Flags()
 	}
 	if len(b.f3) == 1 {
 		mask |= 0x10
@@ -204,9 +202,12 @@ func (b *CompiledProgramBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f2)
+		sizes[n] = b.f2.SizeBytes()
+		if b.f2.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
 		n++
 	}
 	if len(b.f3) > 0 {
@@ -231,7 +232,7 @@ func (b *CompiledProgramBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f2)
+		dst = b.f2.AppendTo(dst)
 	}
 	if mask&0x10 != 0 {
 		if len(b.f3) == 1 {

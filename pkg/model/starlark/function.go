@@ -10,6 +10,7 @@ import (
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
+	"bonanza.build/pkg/model/core/spill"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/compile"
 	"bonanza.build/pkg/starlark/eval"
@@ -215,11 +216,15 @@ func getTopLevelFuncode[TReference object.BasicReference](thread *eval.Thread, f
 		return nil, err
 	}
 
+	functions, err := spill.GetList(thread.Context(), options.Readers.CompiledProgram, compiledProgram, model_starlark_pb.CompiledProgramView.GetFunctions)
+	if err != nil {
+		return nil, err
+	}
 	index := uint64(0)
 	entry, err := btree.FindWithPredecessors(
 		thread.Context(),
 		options.Readers.CompiledProgramFunctions,
-		model_core.Nested(compiledProgram, compiledProgram.Message.GetFunctions()),
+		functions,
 		compiledFunctionSummarizer{},
 		func(entry model_starlark_pb.CompiledProgram_FunctionEntryView) int {
 			return name.Compare(decodeFunctionName(entry.GetName()))

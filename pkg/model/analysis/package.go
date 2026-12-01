@@ -14,6 +14,7 @@ import (
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
+	"bonanza.build/pkg/model/core/spill"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
@@ -103,7 +104,7 @@ func (c *baseComputer[TReference, TMetadata]) computeTopLevelPackageValue(ctx co
 			return PatchedPackageValue[TMetadata]{}, err
 		}
 
-		program, err := loadProgram(e, buildFileLabel, buildFileData, &resolve.BuildDialect, buildFileBuiltins, builtinsModuleNames)
+		program, err := loadProgram(ctx, e, valueReaders, buildFileLabel, buildFileData, &resolve.BuildDialect, buildFileBuiltins, builtinsModuleNames)
 		if err != nil {
 			if errors.Is(err, evaluation.ErrMissingDependency) {
 				return PatchedPackageValue[TMetadata]{}, err
@@ -293,10 +294,14 @@ func newGlobalResolver[TReference object.BasicReference](ctx context.Context, e 
 		if !compiledBzlFile.IsSet() {
 			return model_core.Message[model_starlark_pb.ValueView, TReference]{}, evaluation.ErrMissingDependency
 		}
+		globals, err := spill.Get(ctx, valueReaders.CompiledProgram, model_core.Nested(compiledBzlFile, compiledBzlFile.Message.GetCompiledProgram()), model_starlark_pb.CompiledProgramView.GetGlobals)
+		if err != nil {
+			return model_core.Message[model_starlark_pb.ValueView, TReference]{}, err
+		}
 		return model_starlark.GetStructFieldValue(
 			ctx,
 			valueReaders.ListView,
-			model_core.Nested(compiledBzlFile, compiledBzlFile.Message.GetCompiledProgram().GetGlobals()),
+			globals,
 			identifier.GetStarlarkIdentifier().String(),
 		)
 	}
