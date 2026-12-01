@@ -14,6 +14,9 @@ import (
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
+	model_core_spill_pb "bonanza.build/pkg/proto/model/core/spill"
+	model_core_spill_testmessages_pb "bonanza.build/pkg/proto/model/core/spill/testmessages"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -28,6 +31,7 @@ import (
 var testRegistry = util.Must(reflection.NewRegistry(
 	list_pb.ListFileDescriptor,
 	model_core_pb.CoreFileDescriptor,
+	model_core_spill_testmessages_pb.TestmessagesFileDescriptor,
 	model_encoding_pb.EncodingFileDescriptor,
 	model_filesystem_pb.FilesystemFileDescriptor,
 	model_starlark_pb.StarlarkFileDescriptor,
@@ -684,7 +688,8 @@ func TestRendererDirectory(t *testing.T) {
 
 func TestRendererDirectoryEntriesField(t *testing.T) {
 	// Fields of type repeated DirectoryEntry should be rendered as
-	// a directory, as opposed to a JSON list.
+	// a directory, as opposed to a JSON list. As the field is part
+	// of a List<T>, the message wrapping it should be omitted.
 	contents := (&list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}).
 		AddElements(symlinkEntry("link", "target").Build())
 
@@ -695,7 +700,7 @@ func TestRendererDirectoryEntriesField(t *testing.T) {
 	)
 	require.Equal(
 		t,
-		"{\n\"elements\": \nlr-x\t\t\tlink → target\n}",
+		"lr-x\t\t\tlink → target",
 		render.PlainText(blocks, ""),
 	)
 }
@@ -931,4 +936,99 @@ func TestRendererSecret(t *testing.T) {
 		}
 	}
 	require.Equal(t, []string{`"a2V5"`}, secrets)
+}
+
+func TestRendererSpillable(t *testing.T) {
+	reference := object.MustNewSHA256V1LocalReference("8b1a9953c4611296a827abf8c47804d7e6c49c6b2c4e7e3f5d6a7b8c9d0e1f20", 123, 1, 2, 0)
+	outer := (&model_core_spill_testmessages_pb.OuterBuilder{}).
+		SetName("hello").
+		SetA((&model_core_spill_pb.SpillableBuilder[model_core_spill_testmessages_pb.OuterView, model_core_spill_testmessages_pb.InnerView]{}).
+			SetInline((&model_core_spill_testmessages_pb.InnerBuilder{}).
+				SetData([]byte("inline")).Build()).Build()).
+		SetB((&model_core_spill_pb.SpillableBuilder[model_core_spill_testmessages_pb.OuterView, model_core_spill_testmessages_pb.InnerView]{}).
+			SetSpilled((&model_core_pb.DecodableReferenceBuilder{}).
+				SetReference((&model_core_pb.ReferenceBuilder{}).
+					SetIndex(0).Build()).Build()).Build())
+	renderOuter := func(pretty bool) []render.Block {
+		r := render.Renderer{Pretty: pretty, Registry: testRegistry}
+		return render.Layout(
+			r.Message(model_core.NewMessage(
+				toDynamic(outer),
+				object.OutgoingReferencesList[object.LocalReference]{reference},
+			)),
+			render.LayoutOptions{SingleLine: true},
+		)
+	}
+
+	t.Run("Pretty", func(t *testing.T) {
+		// Values stored inline should be rendered as if the
+		// field had type TInner. Spilled values should be
+		// rendered as a link to the spill object, which
+		// contains a message of type TOuter.
+		blocks := renderOuter(true)
+		require.Equal(
+			t,
+			`{"a": {"data": "aW5saW5l"}, "b": spilled into "ixqZU8RhEpaoJ6v4xHgE1-bEnGssTn4_XWp7jJ0OHyB7AAABAgAAAA.", "name": "hello"}`,
+			render.PlainText(blocks, ""),
+		)
+
+		var links []*render.LinkTarget
+		for _, segment := range blocks[0].Segments {
+			if segment.Link != nil {
+				links = append(links, segment.Link)
+			}
+		}
+		require.Len(t, links, 1)
+		require.Equal(t, reference, links[0].Reference.Value)
+		require.Equal(
+			t,
+			model_format.NewProtoFormat((model_core_spill_testmessages_pb.OuterView{}).Type()),
+			links[0].ObjectFormat,
+		)
+	})
+
+	t.Run("JSON", func(t *testing.T) {
+		// When pretty printing is disabled, the structure of
+		// Spillable should remain visible.
+		require.Equal(
+			t,
+			`{"a": {"inline": {"data": "aW5saW5l"}}, "b": {"spilled": "ixqZU8RhEpaoJ6v4xHgE1-bEnGssTn4_XWp7jJ0OHyB7AAABAgAAAA."}, "name": "hello"}`,
+			render.PlainText(renderOuter(false), ""),
+		)
+	})
+}
+
+func TestRendererSpillableList(t *testing.T) {
+	// SpillableList<TOuter, T> is an alias of
+	// Spillable<TOuter, List<T>>. If it is stored inline, the
+	// elements of the list should be rendered directly.
+	type functionListView = model_core_btree_pb.NodeView[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView]
+	compiledProgram := (&model_starlark_pb.CompiledProgramBuilder{}).
+		SetFunctions((&model_core_spill_pb.SpillableBuilder[model_starlark_pb.CompiledProgramView, list_pb.ListView[functionListView]]{}).
+			SetInline((&list_pb.ListBuilder[functionListView]{}).
+				AddElements((&model_core_btree_pb.NodeBuilder[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView]{}).
+					SetParent((&model_core_btree_pb.Node_ParentBuilder[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView]{}).
+						SetSummary((&model_starlark_pb.CompiledProgramFunctionListSummaryBuilder{}).
+							SetFunctionCount(3).Build()).Build()).Build()).
+				AddElements((&model_core_btree_pb.NodeBuilder[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView]{}).
+					SetParent((&model_core_btree_pb.Node_ParentBuilder[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView]{}).
+						SetSummary((&model_starlark_pb.CompiledProgramFunctionListSummaryBuilder{}).
+							SetFunctionCount(4).Build()).Build()).Build()).Build()).Build()).
+		SetTopLevelFunctionLines([]uint32{1, 2})
+
+	t.Run("Pretty", func(t *testing.T) {
+		require.Equal(
+			t,
+			`{"functions": [{"parent": {"summary": {"functionCount": 3}}}, {"parent": {"summary": {"functionCount": 4}}}], "topLevelFunctionLines": [1, 2]}`,
+			renderMessage(compiledProgram, true, render.LayoutOptions{SingleLine: true}),
+		)
+	})
+
+	t.Run("JSON", func(t *testing.T) {
+		require.Equal(
+			t,
+			`{"functions": {"inline": {"elements": [{"parent": {"summary": {"functionCount": 3}}}, {"parent": {"summary": {"functionCount": 4}}}]}}, "topLevelFunctionLines": [1, 2]}`,
+			renderMessage(compiledProgram, false, render.LayoutOptions{SingleLine: true}),
+		)
+	})
 }

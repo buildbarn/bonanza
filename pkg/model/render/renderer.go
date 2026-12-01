@@ -14,7 +14,9 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	model_format "bonanza.build/pkg/model/format"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_spill_pb "bonanza.build/pkg/proto/model/core/spill"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
@@ -139,7 +141,44 @@ var (
 	durationFullName               = model_format.TypeName((wellknown.DurationView{}).Type())
 	directoryEntryFullName         = model_format.TypeName((model_filesystem_pb.DirectoryEntryView{}).Type())
 	functionEntryLeafFullName      = model_format.TypeName((model_starlark_pb.CompiledProgram_FunctionEntryView{}).Type())
+
+	// Names of templates whose instances are rendered specially
+	// when pretty printing is enabled. These are derived from
+	// arbitrary instances of these templates.
+	spillableTemplateName = mustGetTemplateName(model_format.TypeName((model_core_spill_pb.SpillableView[wellknown.EmptyView, wellknown.EmptyView]{}).Type()))
+	listTemplateName      = mustGetTemplateName(model_format.TypeName((list_pb.ListView[wellknown.EmptyView]{}).Type()))
 )
+
+// getTemplateName returns the full name of the template of which a
+// message is an instance, given the full name of the message (e.g.,
+// "a.Node" for "a.Node<a.Value,a.Summary>"). If the message is not an
+// instance of a template, false is returned.
+func getTemplateName(fullName string) (string, bool) {
+	if !strings.HasSuffix(fullName, ">") {
+		return "", false
+	}
+	depth := 0
+	for i := len(fullName) - 1; i >= 0; i-- {
+		switch fullName[i] {
+		case '>':
+			depth++
+		case '<':
+			depth--
+			if depth == 0 {
+				return fullName[:i], true
+			}
+		}
+	}
+	return "", false
+}
+
+func mustGetTemplateName(fullName string) string {
+	name, ok := getTemplateName(fullName)
+	if !ok {
+		panic(fmt.Sprintf("message %s is not an instance of a template", fullName))
+	}
+	return name
+}
 
 func (r *Renderer) renderField(fieldDescriptor reflection.FieldDescriptor, value model_core.Message[reflection.DynamicValue, object.LocalReference]) Doc {
 	v := value.Message
@@ -384,28 +423,8 @@ func (r *Renderer) renderMessageCommon(m model_core.Message[reflection.DynamicMe
 				)
 			}
 			valueDoc = Sequence(Text("{"), Text("}"), entryDocs, false, false)
-		} else if fieldDescriptor.IsList() && r.Pretty && isDirectoryEntryField(fieldDescriptor) {
-			// Lists of directory entries correspond to the
-			// top level of a directory's B-tree. Render
-			// them as a directory.
-			values := m.Message.GetList(fieldDescriptor)
-			entries := make([]reflection.DynamicMessage, 0, values.Len())
-			for value := range values.All() {
-				entries = append(entries, value.Message())
-			}
-			if directory, ok := parseDirectoryEntries(entries, m.OutgoingReferences.GetDegree()); ok {
-				valueDoc = renderDirectory(model_core.Nested(m, directory) /* partial = */, false)
-			} else {
-				valueDoc = errorf("Invalid directory entries")
-			}
 		} else if fieldDescriptor.IsList() {
-			// Repeated fields should be rendered as JSON lists.
-			values := m.Message.GetList(fieldDescriptor)
-			elements := make([]Doc, 0, values.Len())
-			for value := range values.All() {
-				elements = append(elements, r.renderField(fieldDescriptor, model_core.Nested(m, value)))
-			}
-			valueDoc = Sequence(Text("["), Text("]"), elements, false, false)
+			valueDoc = r.renderListField(m, fieldDescriptor)
 		} else {
 			valueDoc = r.renderField(fieldDescriptor, model_core.Nested(m, m.Message.Get(fieldDescriptor)))
 		}
@@ -416,6 +435,31 @@ func (r *Renderer) renderMessageCommon(m model_core.Message[reflection.DynamicMe
 	}
 
 	return renderFields(fields)
+}
+
+// renderListField renders the values of a repeated field of a message.
+func (r *Renderer) renderListField(m model_core.Message[reflection.DynamicMessage, object.LocalReference], fieldDescriptor reflection.FieldDescriptor) Doc {
+	values := m.Message.GetList(fieldDescriptor)
+	if r.Pretty && isDirectoryEntryField(fieldDescriptor) {
+		// Lists of directory entries correspond to the top
+		// level of a directory's B-tree. Render them as a
+		// directory.
+		entries := make([]reflection.DynamicMessage, 0, values.Len())
+		for value := range values.All() {
+			entries = append(entries, value.Message())
+		}
+		if directory, ok := parseDirectoryEntries(entries, m.OutgoingReferences.GetDegree()); ok {
+			return renderDirectory(model_core.Nested(m, directory) /* partial = */, false)
+		}
+		return errorf("Invalid directory entries")
+	}
+
+	// Repeated fields should be rendered as JSON lists.
+	elements := make([]Doc, 0, values.Len())
+	for value := range values.All() {
+		elements = append(elements, r.renderField(fieldDescriptor, model_core.Nested(m, value)))
+	}
+	return Sequence(Text("["), Text("]"), elements, false, false)
 }
 
 // renderFields joins the rendered values of fields of a message
@@ -489,13 +533,52 @@ func renderPrettyList(list model_core.Message[[]reflection.DynamicMessage, objec
 // renderPretty renders a message using a representation that is
 // specific to its type. It returns nil if no such representation
 // exists, meaning the message should be rendered as JSON.
-func (*Renderer) renderPretty(m model_core.Message[reflection.DynamicMessage, object.LocalReference]) Doc {
-	if m.Message.Descriptor().FullName() == functionEntryLeafFullName {
+func (r *Renderer) renderPretty(m model_core.Message[reflection.DynamicMessage, object.LocalReference]) Doc {
+	fullName := m.Message.Descriptor().FullName()
+	if fullName == functionEntryLeafFullName {
 		leaf, err := protorecord.Parse[model_starlark_pb.CompiledProgram_FunctionEntryView](m.Message.Raw(), m.OutgoingReferences.GetDegree())
 		if err != nil {
 			return nil
 		}
 		return renderFunctionEntryLeaf(leaf)
 	}
+	if templateName, ok := getTemplateName(fullName); ok {
+		switch templateName {
+		case spillableTemplateName:
+			return r.renderSpillable(m)
+		case listTemplateName:
+			return r.renderList(m)
+		}
+	}
 	return renderStarlark(m)
+}
+
+// renderSpillable renders an instance of
+// bonanza.model.core.spill.Spillable<TOuter, TInner>. Values that are
+// stored inline are rendered as if the field had type TInner. Values
+// that are spilled are rendered as a link to the spill object. It
+// returns nil if neither is set.
+func (r *Renderer) renderSpillable(m model_core.Message[reflection.DynamicMessage, object.LocalReference]) Doc {
+	descriptor := m.Message.Descriptor()
+	if inlineField, ok := descriptor.FieldByJSONName("inline"); ok && m.Message.Has(inlineField) {
+		return r.renderField(inlineField, model_core.Nested(m, m.Message.Get(inlineField)))
+	}
+	if spilledField, ok := descriptor.FieldByJSONName("spilled"); ok && m.Message.Has(spilledField) {
+		return Concat(
+			Styled(RoleDim, "spilled into "),
+			r.renderField(spilledField, model_core.Nested(m, m.Message.Get(spilledField))),
+		)
+	}
+	return nil
+}
+
+// renderList renders an instance of
+// bonanza.encoding.protorecord.list.List<T> as a list of its elements,
+// omitting the message wrapping them.
+func (r *Renderer) renderList(m model_core.Message[reflection.DynamicMessage, object.LocalReference]) Doc {
+	elementsField, ok := m.Message.Descriptor().FieldByJSONName("elements")
+	if !ok {
+		return nil
+	}
+	return r.renderListField(m, elementsField)
 }
