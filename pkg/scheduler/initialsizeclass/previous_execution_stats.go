@@ -18,6 +18,11 @@ type PreviousExecutionStats struct {
 	LastSeenFailure wellknown.TimestampView
 }
 
+// PerSizeClassStats holds the mutable state that the scheduler tracks
+// for a single size class: the outcomes of previous executions on
+// that size class, and the probability that was last computed by the
+// StrategyCalculator returned by NewPageRankStrategyCalculator, which
+// is used as the starting point for the next computation.
 type PerSizeClassStats struct {
 	PreviousExecutions         []model_initialsizeclass_pb.PreviousExecutionView
 	InitialPageRankProbability float64

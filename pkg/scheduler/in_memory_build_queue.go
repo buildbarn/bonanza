@@ -1000,8 +1000,8 @@ func (bq *InMemoryBuildQueue) KillOperations(ctx context.Context, request *build
 // operations tracked by the InMemoryBuildQueue.
 func (bq *InMemoryBuildQueue) ListOperations(ctx context.Context, request *buildqueuestate_pb.ListOperationsRequest) (*buildqueuestate_pb.ListOperationsResponse, error) {
 	var invocationKey *scheduler_invocation.Key
-	if filterInvocationId := request.GetFilterInvocationId(); filterInvocationId != nil {
-		key, err := scheduler_invocation.NewKey(filterInvocationId)
+	if filterInvocationID := request.GetFilterInvocationId(); filterInvocationID != nil {
+		key, err := scheduler_invocation.NewKey(filterInvocationID)
 		if err != nil {
 			return nil, util.StatusWrap(err, "Invalid invocation key")
 		}

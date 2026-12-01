@@ -18,6 +18,7 @@ go_library(
         "parent_node_computer.go",
         "prolly_chunker_factory.go",
         "summarizer.go",
+        "tree_builder.go",
     ],
     importpath = "bonanza.build/pkg/model/core/btree",
     visibility = ["//visibility:public"],

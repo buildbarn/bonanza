@@ -19,7 +19,7 @@ type heightAwareBuilder[TNode builderNode, TMetadata model_core.ReferenceMetadat
 // implementation differs from that in that it stores leaves may be
 // stored at higher levels in the tree, depending on their own height.
 // This ensures that the overall height of the tree is minimized.
-func NewHeightAwareBuilder[TNode builderNode, TMetadata model_core.ReferenceMetadata](chunkerFactory ChunkerFactory[TNode, TMetadata], nodeMerger NodeMerger[TNode, TMetadata]) treeBuilder[TNode, TMetadata] {
+func NewHeightAwareBuilder[TNode builderNode, TMetadata model_core.ReferenceMetadata](chunkerFactory ChunkerFactory[TNode, TMetadata], nodeMerger NodeMerger[TNode, TMetadata]) TreeBuilder[TNode, TMetadata] {
 	return &heightAwareBuilder[TNode, TMetadata]{
 		chunkerFactory: chunkerFactory,
 		nodeMerger:     nodeMerger,
