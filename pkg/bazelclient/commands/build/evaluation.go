@@ -125,7 +125,7 @@ func (e *Evaluation) GetRequestedValue(ctx context.Context) (model_core.Message[
 			e.parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](e.evaluationEncoder),
-				model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_pb.EvaluationView](),
+				model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_pb.GraphletView](),
 			),
 		),
 		model_core.Nested(evaluations, leaf.GetGraphlet()),

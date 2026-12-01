@@ -21,6 +21,7 @@ go_library(
         "//pkg/encryptedaction",
         "//pkg/model/core",
         "//pkg/model/core/btree",
+        "//pkg/model/core/spill",
         "//pkg/model/encoding",
         "//pkg/model/evaluation",
         "//pkg/model/format",

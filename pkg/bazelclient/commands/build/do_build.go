@@ -41,6 +41,7 @@ import (
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_spill_pb "bonanza.build/pkg/proto/model/core/spill"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	model_executewithstorage_pb "bonanza.build/pkg/proto/model/executewithstorage"
@@ -795,8 +796,10 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 			SetLeaf((&model_evaluation_pb.EvaluatedKeyBuilder{}).
 				SetKeyReference(buildSpecificationKeyReference.GetRawReference()).
 				SetGraphlet((&model_evaluation_pb.GraphletBuilder{}).
-					SetEvaluationInline((&model_evaluation_pb.EvaluationBuilder{}).
-						SetValue(buildSpecificationValue.Merge(patcher).Build()).Build()).Build()).Build())
+					SetEvaluation((&model_core_spill_pb.SpillableBuilder[model_evaluation_pb.GraphletView, model_evaluation_pb.EvaluationView]{}).
+						SetInline((&model_evaluation_pb.EvaluationBuilder{}).
+							SetValue(buildSpecificationValue.Merge(patcher).Build()).Build()).
+						Build()).Build()).Build())
 		return model_format.MessageListMarshaler[*model_evaluation_pb.EvaluationsBuilder]{}.NewMarshaler(
 			[]*model_evaluation_pb.EvaluationsBuilder{override},
 		), nil

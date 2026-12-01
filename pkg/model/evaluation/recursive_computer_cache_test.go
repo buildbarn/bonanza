@@ -180,7 +180,7 @@ func (*cacheTestComputer) IsLookup(keyFormat model_format.Format) bool {
 type cacheTestHarness struct {
 	storage                   *cacheTestStorage
 	clock                     *cacheTestClock
-	evaluationReader          model_parser.MessageObjectReader[object.LocalReference, model_evaluation_pb.EvaluationView]
+	graphletReader            model_parser.MessageObjectReader[object.LocalReference, model_evaluation_pb.GraphletView]
 	lookupResultReader        model_parser.MessageObjectReader[object.LocalReference, model_evaluation_cache_pb.LookupResultView]
 	keysReader                model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_evaluation_pb.KeysView]]
 	cacheDeterministicEncoder model_encoding.DeterministicBinaryEncoder
@@ -206,11 +206,11 @@ func newCacheTestHarness(t *testing.T) *cacheTestHarness {
 			Clock: clock.SystemClock,
 			now:   time.Unix(1700000000, 0),
 		},
-		evaluationReader: model_parser.NewParsedObjectReader(
+		graphletReader: model_parser.NewParsedObjectReader(
 			storage,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](cacheDeterministicEncoder),
-				model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_pb.EvaluationView](),
+				model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_pb.GraphletView](),
 			),
 		),
 		lookupResultReader: model_parser.NewParsedObjectReader(
@@ -276,7 +276,7 @@ func (h *cacheTestHarness) build(
 		h.storage,
 		h.storage,
 		/* actionTagKeyReference = */ object.MustNewSHA256V1LocalReference("9aa6b4ec3b3a1b6c3c4d7b0b07dcb1f3ee5e2e2a59a4b2e5e1f4e0de8d0e5c1a", 100, 0, 0, 0),
-		h.evaluationReader,
+		h.graphletReader,
 		h.lookupResultReader,
 		h.keysReader,
 		h.cacheDeterministicEncoder,
@@ -603,7 +603,7 @@ func TestRecursiveComputerConcurrentUploadAndGetEvaluations(t *testing.T) {
 		h.storage,
 		h.storage,
 		/* actionTagKeyReference = */ object.MustNewSHA256V1LocalReference("9aa6b4ec3b3a1b6c3c4d7b0b07dcb1f3ee5e2e2a59a4b2e5e1f4e0de8d0e5c1a", 100, 0, 0, 0),
-		h.evaluationReader,
+		h.graphletReader,
 		h.lookupResultReader,
 		h.keysReader,
 		h.cacheDeterministicEncoder,

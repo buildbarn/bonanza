@@ -1,8 +1,10 @@
 package bonanza.model.evaluation;
 
+import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
 import "bonanza.build/pkg/proto/model/chunking/chunking.proto";
 import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 import "bonanza.build/pkg/proto/model/core/core.proto";
+import "bonanza.build/pkg/proto/model/core/spill/spill.pr";
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "google/rpc/status.proto";
@@ -81,19 +83,17 @@ message Evaluation {
 // server-side heuristics, the evaluations of certain dependencies are
 // included as well.
 message Graphlet {
-  oneof evaluation {
-    // Evaluation of the current key, stored inline.
-    Evaluation evaluation_inline = 1;
-
-    // Evaluation of the current key, stored in a separate object.
-    bonanza.model.core.DecodableReference evaluation_external = 2
-        [(bonanza.model.core.object_format) = { proto: .bonanza.model.evaluation.Evaluation }];
-  }
+  // Evaluation of the current key. This field MUST be set.
+  bonanza.model.core.spill.Spillable<Graphlet, Evaluation> evaluation = 1;
 
   // Evaluations of direct or transitive dependencies of the current
   // key. Whether an evaluation is stored in this specific graphlet or
   // in one of the parent graphlets is based on server-side heuristics.
-  repeated Evaluations dependency_evaluations = 3;
+  // If there are no such evaluations, this field is left unset.
+  bonanza.model.core.spill.SpillableList<
+    Graphlet,
+    Evaluations
+  > dependency_evaluations = 2;
 }
 
 // Summary of the evaluated keys contained in parent nodes of

@@ -6,10 +6,12 @@ package evaluation
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	list "bonanza.build/pkg/proto/encoding/protorecord/list"
 	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	chunking "bonanza.build/pkg/proto/model/chunking"
 	core "bonanza.build/pkg/proto/model/core"
 	btree "bonanza.build/pkg/proto/model/core/btree"
+	spill "bonanza.build/pkg/proto/model/core/spill"
 	strconv "strconv"
 )
 
@@ -332,15 +334,11 @@ func (GraphletView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[EvaluationView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.evaluation.Graphlet", "evaluation_inline", err)
+			if err := protorecord.ValidateMessageField[spill.SpillableView[GraphletView, EvaluationView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.model.evaluation.Graphlet", "evaluation", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.evaluation.Graphlet", "evaluation_external", err)
-			}
-		case 3:
-			if err := protorecord.ValidateMessageField[btree.NodeView[EvaluatedKeyView, EvaluationsSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[GraphletView, list.ListView[btree.NodeView[EvaluatedKeyView, EvaluationsSummaryView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.Graphlet", "dependency_evaluations", err)
 			}
 		default:
@@ -351,51 +349,17 @@ func (GraphletView) validate(b []byte, depth, linkTableSize int) error {
 			}
 		}
 	}
-	if err := r.CheckOneof(0xc); err != nil {
-		return protorecord.FieldError("bonanza.model.evaluation.Graphlet", "evaluation", err)
-	}
 	return nil
 }
 
-// case_Graphlet_Evaluation indicates which member of oneof bonanza.model.evaluation.Graphlet.evaluation is set.
-type case_Graphlet_Evaluation protorecord.Number
-
-const Graphlet_Evaluation_not_set_case case_Graphlet_Evaluation = 0
-const Graphlet_EvaluationInline_case case_Graphlet_Evaluation = 1
-const Graphlet_EvaluationExternal_case case_Graphlet_Evaluation = 2
-
-// String returns the name of the member of the oneof.
-func (x case_Graphlet_Evaluation) String() string {
-	switch x {
-	case Graphlet_Evaluation_not_set_case:
-		return "not set"
-	case Graphlet_EvaluationInline_case:
-		return "evaluation_inline"
-	case Graphlet_EvaluationExternal_case:
-		return "evaluation_external"
-	default:
-		return strconv.Itoa(int(x))
-	}
-}
-
-// WhichEvaluation returns which member of oneof evaluation is set.
-func (v GraphletView) WhichEvaluation() case_Graphlet_Evaluation {
-	return case_Graphlet_Evaluation(protorecord.WhichRecordField(v.Raw(), 0xc))
-}
-
-// GetEvaluationInline returns the value of field evaluation_inline.
-func (v GraphletView) GetEvaluationInline() EvaluationView {
-	return EvaluationView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
-}
-
-// GetEvaluationExternal returns the value of field evaluation_external.
-func (v GraphletView) GetEvaluationExternal() core.DecodableReferenceView {
-	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+// GetEvaluation returns the value of field evaluation.
+func (v GraphletView) GetEvaluation() spill.SpillableView[GraphletView, EvaluationView] {
+	return spill.SpillableView[GraphletView, EvaluationView]{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
 }
 
 // GetDependencyEvaluations returns the value of field dependency_evaluations.
-func (v GraphletView) GetDependencyEvaluations() protorecord.Repeated[btree.NodeView[EvaluatedKeyView, EvaluationsSummaryView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[EvaluatedKeyView, EvaluationsSummaryView]](v.Raw(), 3)
+func (v GraphletView) GetDependencyEvaluations() spill.SpillableView[GraphletView, list.ListView[btree.NodeView[EvaluatedKeyView, EvaluationsSummaryView]]] {
+	return spill.SpillableView[GraphletView, list.ListView[btree.NodeView[EvaluatedKeyView, EvaluationsSummaryView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -415,14 +379,12 @@ func (v GraphletView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v GraphletView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return EvaluationView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[GraphletView, EvaluationView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
-			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		case 3:
-			return btree.NodeView[EvaluatedKeyView, EvaluationsSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[GraphletView, list.ListView[btree.NodeView[EvaluatedKeyView, EvaluationsSummaryView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

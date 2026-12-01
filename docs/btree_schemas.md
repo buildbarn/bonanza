@@ -3,7 +3,9 @@
 Status: partially implemented. The compiler, templates and the
 migration of all B-trees to the `Node` template (steps 1 to 3 of the
 [Migration plan](#migration-plan)) are done. `Spillable`,
-`spill.Build()` and cumulative values are not implemented yet.
+`spill.Build()` and `spill.Get()` are implemented, and used by
+`Graphlet`. Other callers of `inlinedtree` have not been migrated yet.
+Cumulative values are not implemented yet.
 
 ## Motivation
 
@@ -825,11 +827,9 @@ is deliberately not done:
 
 ### `Spillable`
 
-This template has not been implemented yet.
-
 Fields that are either stored inline or in a separate object (e.g.,
-`Graphlet.evaluation_inline` and `Graphlet.evaluation_external`, and
-`PackageGroup.Subpackages.overrides_inline` and
+`Graphlet.evaluation_inline` and `Graphlet.evaluation_external`, before
+they were converted, and `PackageGroup.Subpackages.overrides_inline` and
 `PackageGroup.Subpackages.overrides_external`), and fields holding the
 roots of B-trees that may need to be moved out of a message, can be
 expressed using a second template, declared in a schema owned by the
@@ -1367,7 +1367,8 @@ written by hand.
 
 ## Fitting messages into objects
 
-This section has not been implemented yet.
+This section has been implemented, but only `Graphlet` has been
+migrated so far.
 
 `inlinedtree.Build()` is currently used for two purposes:
 

@@ -285,11 +285,11 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 				model_parser.NewProtoListObjectParser[buffered.Reference, model_evaluation_pb.KeysView](),
 			),
 		)
-		evaluationReader := model_parser.LookupParsedObjectReader(
+		graphletReader := model_parser.LookupParsedObjectReader(
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[buffered.Reference](deterministicActionEncoder),
-				model_parser.NewProtoObjectParser[buffered.Reference, model_evaluation_pb.EvaluationView](),
+				model_parser.NewProtoObjectParser[buffered.Reference, model_evaluation_pb.GraphletView](),
 			),
 		)
 		recursiveComputer := NewRecursiveComputer(
@@ -328,7 +328,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 				),
 			),
 			actionTagKeyReference,
-			evaluationReader,
+			graphletReader,
 			model_parser.LookupParsedObjectReader(
 				parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
@@ -351,7 +351,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 				setFailure(status.Convert(err))
 				return result
 			}
-			evaluation, err := GraphletGetEvaluation(ctx, evaluationReader, model_core.Nested(override, override.Message.GetGraphlet()))
+			evaluation, err := GraphletGetEvaluation(ctx, graphletReader, model_core.Nested(override, override.Message.GetGraphlet()))
 			if err != nil {
 				setFailure(status.Convert(err))
 				return result

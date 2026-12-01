@@ -6,10 +6,11 @@ package evaluation
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	list "bonanza.build/pkg/proto/encoding/protorecord/list"
 	chunking "bonanza.build/pkg/proto/model/chunking"
 	core "bonanza.build/pkg/proto/model/core"
 	btree "bonanza.build/pkg/proto/model/core/btree"
-	bits "math/bits"
+	spill "bonanza.build/pkg/proto/model/core/spill"
 )
 
 // ProgressCounterBuilder constructs message bonanza.model.evaluation.ProgressCounter.
@@ -231,67 +232,35 @@ func (b *EvaluationBuilder) Build() protorecord.Built[EvaluationView] {
 
 // GraphletBuilder constructs message bonanza.model.evaluation.Graphlet.
 type GraphletBuilder struct {
-	f3                     []protorecord.Built[btree.NodeView[EvaluatedKeyView, EvaluationsSummaryView]]
-	oneofEvaluationPayload protorecord.BuiltPayload
-	state                  uint8
+	f1    protorecord.Built[spill.SpillableView[GraphletView, EvaluationView]]
+	f2    protorecord.Built[spill.SpillableView[GraphletView, list.ListView[btree.NodeView[EvaluatedKeyView, EvaluationsSummaryView]]]]
+	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*GraphletBuilder)(nil)
 
-// SetEvaluationInline sets field evaluation_inline. Providing an unset value clears the field.
-func (b *GraphletBuilder) SetEvaluationInline(value protorecord.Built[EvaluationView]) *GraphletBuilder {
+// SetEvaluation sets field evaluation. Providing an unset value clears the field.
+func (b *GraphletBuilder) SetEvaluation(value protorecord.Built[spill.SpillableView[GraphletView, EvaluationView]]) *GraphletBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofEvaluationPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x4
-	} else {
-		b.state &^= 0x4
-	}
+	b.f1 = value
 	return b
 }
 
-// SetEvaluationExternal sets field evaluation_external. Providing an unset value clears the field.
-func (b *GraphletBuilder) SetEvaluationExternal(value protorecord.Built[core.DecodableReferenceView]) *GraphletBuilder {
+// SetDependencyEvaluations sets field dependency_evaluations. Providing an unset value clears the field.
+func (b *GraphletBuilder) SetDependencyEvaluations(value protorecord.Built[spill.SpillableView[GraphletView, list.ListView[btree.NodeView[EvaluatedKeyView, EvaluationsSummaryView]]]]) *GraphletBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofEvaluationPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x8
-	} else {
-		b.state &^= 0x8
-	}
+	b.f2 = value
 	return b
 }
 
-// AddDependencyEvaluations appends an element to repeated field dependency_evaluations.
-func (b *GraphletBuilder) AddDependencyEvaluations(value protorecord.Built[btree.NodeView[EvaluatedKeyView, EvaluationsSummaryView]]) *GraphletBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = append(b.f3, value)
-	return b
+// HasEvaluation returns whether field evaluation is set.
+func (b *GraphletBuilder) HasEvaluation() bool {
+	return b.f1.IsSet()
 }
 
-// SetDependencyEvaluations replaces the elements of repeated field dependency_evaluations.
-func (b *GraphletBuilder) SetDependencyEvaluations(values []protorecord.Built[btree.NodeView[EvaluatedKeyView, EvaluationsSummaryView]]) *GraphletBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = values
-	return b
-}
-
-// HasEvaluationInline returns whether field evaluation_inline is set.
-func (b *GraphletBuilder) HasEvaluationInline() bool {
-	return b.state&0x4 != 0
-}
-
-// HasEvaluationExternal returns whether field evaluation_external is set.
-func (b *GraphletBuilder) HasEvaluationExternal() bool {
-	return b.state&0x8 != 0
-}
-
-// WhichEvaluation returns which member of oneof evaluation is set.
-func (b *GraphletBuilder) WhichEvaluation() case_Graphlet_Evaluation {
-	if members := uint64(b.state & 0xc); members != 0 {
-		return case_Graphlet_Evaluation(bits.TrailingZeros64(members) - 1)
-	}
-	return 0
+// HasDependencyEvaluations returns whether field dependency_evaluations is set.
+func (b *GraphletBuilder) HasDependencyEvaluations() bool {
+	return b.f2.IsSet()
 }
 
 // ComputeSize returns the size of the marshaled message, and its
@@ -300,16 +269,15 @@ func (b *GraphletBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		payloadsSize += b.oneofEvaluationPayload.SizeBytes()
-		flags |= b.oneofEvaluationPayload.Flags()
+	if b.f1.IsSet() {
+		mask |= 0x4
+		payloadsSize += b.f1.SizeBytes()
+		flags |= b.f1.Flags()
 	}
-	if len(b.f3) > 0 {
-		mask |= 0x10
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f3)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+	if b.f2.IsSet() {
+		mask |= 0x8
+		payloadsSize += b.f2.SizeBytes()
+		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -320,28 +288,31 @@ func (b *GraphletBuilder) AppendTo(dst []byte) []byte {
 	var sizes [2]int
 	var kinds [2]protorecord.LinkKind
 	n := 0
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		sizes[n] = b.oneofEvaluationPayload.SizeBytes()
-		if b.oneofEvaluationPayload.ContainsLinks() {
+	if b.f1.IsSet() {
+		mask |= 0x4
+		sizes[n] = b.f1.SizeBytes()
+		if b.f1.ContainsLinks() {
 			kinds[n] = protorecord.LinkKindSingle
 		}
 		n++
 	}
-	if len(b.f3) > 0 {
-		mask |= 0x10
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f3)
+	if b.f2.IsSet() {
+		mask |= 0x8
+		sizes[n] = b.f2.SizeBytes()
+		if b.f2.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0xc != 0 {
-		dst = b.oneofEvaluationPayload.AppendTo(dst)
+	if mask&0x4 != 0 {
+		dst = b.f1.AppendTo(dst)
 	}
-	if mask&0x10 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f3)
+	if mask&0x8 != 0 {
+		dst = b.f2.AppendTo(dst)
 	}
 	return dst
 }

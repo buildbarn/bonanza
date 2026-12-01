@@ -25,6 +25,7 @@ go_library(
         "//pkg/model/core/btree",
         "//pkg/model/core/buffered",
         "//pkg/model/core/inlinedtree",
+        "//pkg/model/core/spill",
         "//pkg/model/encoding",
         "//pkg/model/executewithstorage",
         "//pkg/model/format",
@@ -33,6 +34,7 @@ go_library(
         "//pkg/model/tag",
         "//pkg/proto/encoding/protorecord/list",
         "//pkg/proto/model/core",
+        "//pkg/proto/model/core/spill",
         "//pkg/proto/model/evaluation",
         "//pkg/proto/model/evaluation/cache",
         "//pkg/proto/model/evaluation/description",
@@ -59,6 +61,7 @@ go_library(
 go_test(
     name = "evaluation_test",
     srcs = [
+        "graphlet_test.go",
         "key_message_types_test.go",
         "message_description_test.go",
         "mocks_encoding_test.go",
@@ -76,6 +79,7 @@ go_test(
         "//pkg/encoding/protorecord/wellknown",
         "//pkg/model/chunking",
         "//pkg/model/core",
+        "//pkg/model/core/spill",
         "//pkg/model/encoding",
         "//pkg/model/format",
         "//pkg/model/parser",
@@ -84,6 +88,7 @@ go_test(
         "//pkg/proto/model/analysis",
         "//pkg/proto/model/core",
         "//pkg/proto/model/core/btree",  # keep
+        "//pkg/proto/model/core/spill",
         "//pkg/proto/model/evaluation",
         "//pkg/proto/model/evaluation/cache",
         "//pkg/proto/model/evaluation/description",
@@ -125,10 +130,10 @@ gomock(
     interfaces = [
         "BoundStoreForTesting",
         "ComputerForTesting",
+        "GraphletReaderForTesting",
         "KeysReaderForTesting",
         "LookupResultReaderForTesting",
         "ObjectManagerForTesting",
-        "ProtoEvaluationReaderForTesting",
     ],
     library = "//pkg/model/evaluation",
     mockgen_model_library = "@org_uber_go_mock//mockgen/model",

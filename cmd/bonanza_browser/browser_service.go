@@ -26,6 +26,7 @@ import (
 	"bonanza.build/pkg/encryptedaction"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
+	"bonanza.build/pkg/model/core/spill"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_evaluation "bonanza.build/pkg/model/evaluation"
 	model_format "bonanza.build/pkg/model/format"
@@ -855,7 +856,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	// recently observed encoders. Use the first encoder that
 	// succeeds for decoding all other objects as well.
 	ctx := r.Context()
-	var evaluationReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[model_evaluation_pb.EvaluationView, object.LocalReference]]
+	var graphletReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[model_evaluation_pb.GraphletView, object.LocalReference]]
 	var evaluationsReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[protorecord.Repeated[model_evaluation_pb.EvaluationsView], object.LocalReference]]
 	var keysReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[protorecord.Repeated[model_evaluation_pb.KeysView], object.LocalReference]]
 	var evaluationsList model_core.Message[protorecord.Repeated[model_evaluation_pb.EvaluationsView], object.LocalReference]
@@ -888,11 +889,11 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			continue
 		}
 
-		evaluationReader = model_parser.LookupParsedObjectReader(
+		graphletReader = model_parser.LookupParsedObjectReader(
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](binaryEncoder),
-				model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_pb.EvaluationView](),
+				model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_pb.GraphletView](),
 			),
 		)
 		evaluationsReader = candidateEvaluationsReader
@@ -993,7 +994,22 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 				cookie,
 			), nil
 		}
-		evaluationsList = model_core.Nested(evaluations, evaluationsLeaf.GetGraphlet().GetDependencyEvaluations())
+		dependencyEvaluations, err := spill.GetList(ctx, graphletReader, model_core.Nested(evaluations, evaluationsLeaf.GetGraphlet()), model_evaluation_pb.GraphletView.GetDependencyEvaluations)
+		if err != nil {
+			errNodes := renderErrorAlert(fmt.Errorf("failed to obtain evaluations of dependencies: %w", err))
+			return s.renderEvaluationPage(
+				w,
+				evaluationsListReference,
+				formatTabs,
+				currentFormatIndex,
+				keyNodes,
+				errNodes,
+				errNodes,
+				encoderUsed,
+				cookie,
+			), nil
+		}
+		evaluationsList = dependencyEvaluations
 	}
 
 	evaluations, err := btree.Find(
@@ -1043,7 +1059,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 		}
 
 		graphlet := model_core.Nested(evaluations, evaluationsLeaf.GetGraphlet())
-		evaluation, err := model_evaluation.GraphletGetEvaluation(ctx, evaluationReader, graphlet)
+		evaluation, err := model_evaluation.GraphletGetEvaluation(ctx, graphletReader, graphlet)
 		if err != nil {
 			errNodes := renderErrorAlert(err)
 			return s.renderEvaluationPage(

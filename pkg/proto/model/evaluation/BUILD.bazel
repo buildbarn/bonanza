@@ -7,9 +7,11 @@ pr_library(
     importpath = "bonanza.build/pkg/proto/model/evaluation",
     visibility = ["//visibility:public"],
     deps = [
+        "//pkg/proto/encoding/protorecord/list:list_pr",
         "//pkg/proto/model/chunking:chunking_proto",
         "//pkg/proto/model/core:core_proto",
         "//pkg/proto/model/core/btree:btree_pr",
+        "//pkg/proto/model/core/spill:spill_pr",
         "@googleapis//google/rpc:status_proto",
         "@protobuf//:empty_proto",
         "@protobuf//:timestamp_proto",
@@ -22,8 +24,10 @@ go_pr_library(
     pr = ":evaluation_pr",
     visibility = ["//visibility:public"],
     deps = [
+        "//pkg/proto/encoding/protorecord/list",
         "//pkg/proto/model/chunking",
         "//pkg/proto/model/core",
         "//pkg/proto/model/core/btree",
+        "//pkg/proto/model/core/spill",
     ],
 )

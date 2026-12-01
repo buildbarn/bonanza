@@ -17,12 +17,14 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/core/inlinedtree"
+	"bonanza.build/pkg/model/core/spill"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_tag "bonanza.build/pkg/model/tag"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
+	model_core_spill_pb "bonanza.build/pkg/proto/model/core/spill"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	model_evaluation_cache_pb "bonanza.build/pkg/proto/model/evaluation/cache"
 	"bonanza.build/pkg/storage/object"
@@ -81,16 +83,18 @@ type RecursiveComputer[TReference object.BasicReference, TMetadata model_core.Re
 	objectManager             model_core.ObjectManager[TReference, TMetadata]
 	tagStore                  model_tag.BoundStore[TReference]
 	actionTagKeyReference     object.LocalReference
-	evaluationReader          model_parser.MessageObjectReader[TReference, model_evaluation_pb.EvaluationView]
+	graphletReader            model_parser.MessageObjectReader[TReference, model_evaluation_pb.GraphletView]
 	lookupResultReader        model_parser.MessageObjectReader[TReference, model_evaluation_cache_pb.LookupResultView]
 	keysReader                model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_evaluation_pb.KeysView]]
 	cacheDeterministicEncoder model_encoding.DeterministicBinaryEncoder
 	cacheKeyedEncoder         model_encoding.KeyedBinaryEncoder
 	clock                     clock.Clock
 
-	// Options that are needed to construct B-trees that are stored
-	// in evaluation results.
+	// Options that are needed to construct B-trees and messages
+	// containing Spillable fields that are stored in evaluation
+	// results.
 	btreeOptions btree.Options[TMetadata]
+	spillOptions spill.Options[TMetadata]
 
 	// The maximum amount of time an initial lookup result may
 	// indicate that it contains indirection. After this amount of
@@ -132,7 +136,7 @@ func NewRecursiveComputer[TReference object.BasicReference, TMetadata model_core
 	objectManager model_core.ObjectManager[TReference, TMetadata],
 	tagStore model_tag.BoundStore[TReference],
 	actionTagKeyReference object.LocalReference,
-	evaluationReader model_parser.MessageObjectReader[TReference, model_evaluation_pb.EvaluationView],
+	graphletReader model_parser.MessageObjectReader[TReference, model_evaluation_pb.GraphletView],
 	lookupResultReader model_parser.MessageObjectReader[TReference, model_evaluation_cache_pb.LookupResultView],
 	keysReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_evaluation_pb.KeysView]],
 	cacheDeterministicEncoder model_encoding.DeterministicBinaryEncoder,
@@ -148,7 +152,7 @@ func NewRecursiveComputer[TReference object.BasicReference, TMetadata model_core
 		objectManager:             objectManager,
 		tagStore:                  tagStore,
 		actionTagKeyReference:     actionTagKeyReference,
-		evaluationReader:          evaluationReader,
+		graphletReader:            graphletReader,
 		lookupResultReader:        lookupResultReader,
 		keysReader:                keysReader,
 		cacheDeterministicEncoder: cacheDeterministicEncoder,
@@ -162,6 +166,12 @@ func NewRecursiveComputer[TReference object.BasicReference, TMetadata model_core
 			Encoder:            cacheDeterministicEncoder,
 			ReferenceFormat:    referenceFormat,
 			ChunkingParameters: chunkingParameters,
+		},
+		spillOptions: spill.Options[TMetadata]{
+			Capturer:         objectManager,
+			Encoder:          cacheDeterministicEncoder,
+			ReferenceFormat:  referenceFormat,
+			MinimumSizeBytes: chunkingParameters.GetMinimumSizeBytes(),
 		},
 
 		keys: map[object.LocalReference]*KeyState[TReference, TMetadata]{},
@@ -633,10 +643,6 @@ type evaluationsNode = btree.Node[model_evaluation_pb.EvaluatedKeyView, model_ev
 // construction.
 type keysNode = btree.Node[model_core_pb.AnyView, wellknown.EmptyView, struct{}]
 
-func (rc *RecursiveComputer[TReference, TMetadata]) getEvaluationsParentNodeComputer(ctx context.Context) btree.ParentNodeComputer[evaluationsNode, TMetadata] {
-	return btree.NewParentNodeComputer[model_evaluation_pb.EvaluatedKeyView, model_evaluation_pb.EvaluationsSummaryView, []byte, TMetadata](ctx, rc.objectManager, EvaluationsSummarizer)
-}
-
 // getEvaluationsForSortedList creates a B-tree of evaluations for a
 // list of keys, sorted by key reference.
 //
@@ -971,25 +977,31 @@ func (rc *RecursiveComputer[TReference, TMetadata]) buildEvaluation(ctx context.
 	)
 }
 
-func (rc *RecursiveComputer[TReference, TMetadata]) buildGraphletEvaluation(ctx context.Context, value model_core.TopLevelMessage[[]byte, TReference], directVariableDependencies []*KeyState[TReference, TMetadata]) (inlinedtree.Candidate[*model_evaluation_pb.GraphletBuilder, TMetadata], error) {
+// buildGraphlet builds a graphlet containing the evaluation of a key,
+// and optionally evaluations of its dependencies. If the graphlet
+// does not fit within the configured size, some of its fields are
+// spilled into a separate object.
+func (rc *RecursiveComputer[TReference, TMetadata]) buildGraphlet(
+	ctx context.Context,
+	value model_core.TopLevelMessage[[]byte, TReference],
+	directVariableDependencies []*KeyState[TReference, TMetadata],
+	dependencyEvaluations model_core.PatchedMessage[[]evaluationsNode, TMetadata],
+) (model_core.PatchedMessage[*model_evaluation_pb.GraphletBuilder, TMetadata], error) {
 	evaluation, err := rc.buildEvaluation(ctx, value, directVariableDependencies)
 	if err != nil {
-		return inlinedtree.Candidate[*model_evaluation_pb.GraphletBuilder, TMetadata]{}, err
+		dependencyEvaluations.Discard()
+		return model_core.PatchedMessage[*model_evaluation_pb.GraphletBuilder, TMetadata]{}, err
 	}
-	return inlinedtree.Candidate[*model_evaluation_pb.GraphletBuilder, TMetadata]{
-		ExternalMessage: evaluation.ToMarshaler(model_format.Builder[*model_evaluation_pb.EvaluationBuilder]{}),
-		Encoder:         rc.cacheDeterministicEncoder,
-		ParentAppender: inlinedtree.Capturing(ctx, rc.objectManager, func(
-			graphlet model_core.PatchedMessage[*model_evaluation_pb.GraphletBuilder, TMetadata],
-			externalObject *model_core.Decodable[model_core.MetadataEntry[TMetadata]],
-		) {
-			if externalObject == nil {
-				graphlet.Message.SetEvaluationInline(evaluation.Message.Build())
-			} else {
-				graphlet.Message.SetEvaluationExternal(graphlet.Patcher.AddDecodableReference(*externalObject).Build())
-			}
-		}),
-	}, nil
+	return spill.Build(
+		ctx,
+		rc.spillOptions,
+		model_core.NewSimplePatchedMessage[TMetadata](&model_evaluation_pb.GraphletBuilder{}),
+		spill.NewField((*model_evaluation_pb.GraphletBuilder).SetEvaluation, model_core.NewPatchedMessage(evaluation.Message.Build(), evaluation.Patcher)),
+		spill.NewListField(
+			(*model_evaluation_pb.GraphletBuilder).SetDependencyEvaluations,
+			model_core.NewPatchedMessage(btree.BuildAll(dependencyEvaluations.Message), dependencyEvaluations.Patcher),
+		),
+	)
 }
 
 type recursivelyComputingEnvironment[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
@@ -1640,13 +1652,11 @@ func (evaluationFailedValueState[TReference, TMetadata]) isVariableDependency() 
 }
 
 func (vs *evaluationFailedValueState[TReference, TMetadata]) getGraphlet(ctx context.Context, rc *RecursiveComputer[TReference, TMetadata], ks *KeyState[TReference, TMetadata]) (valueState[TReference, TMetadata], model_core.Message[model_evaluation_pb.GraphletView, TReference], error) {
-	graphletEvaluation, err := rc.buildGraphletEvaluation(ctx, model_core.TopLevelMessage[[]byte, TReference]{}, vs.directVariableDependencies)
-	if err != nil {
-		return vs, model_core.Message[model_evaluation_pb.GraphletView, TReference]{}, err
-	}
-	patchedGraphlet, err := inlinedtree.Build(
-		inlinedtree.CandidateList[*model_evaluation_pb.GraphletBuilder, TMetadata]{graphletEvaluation},
-		rc.chunkingParameters.GetInlinedTreeOptions(),
+	patchedGraphlet, err := rc.buildGraphlet(
+		ctx,
+		model_core.TopLevelMessage[[]byte, TReference]{},
+		vs.directVariableDependencies,
+		model_core.PatchedMessage[[]evaluationsNode, TMetadata]{},
 	)
 	if err != nil {
 		return vs, model_core.Message[model_evaluation_pb.GraphletView, TReference]{}, err
@@ -1713,15 +1723,6 @@ func (vs *variableDependenciesComputedValueState[TReference, TMetadata]) getHois
 }
 
 func (vs *variableDependenciesComputedValueState[TReference, TMetadata]) buildGraphlet(ctx context.Context, rc *RecursiveComputer[TReference, TMetadata], ks *KeyState[TReference, TMetadata], value model_core.TopLevelMessage[[]byte, TReference]) (variableDependenciesMarshaledValueState[TReference, TMetadata], model_core.Message[model_evaluation_pb.GraphletView, TReference], error) {
-	inlineCandidates := make(inlinedtree.CandidateList[*model_evaluation_pb.GraphletBuilder, TMetadata], 0, 2)
-	defer inlineCandidates.Discard()
-
-	graphletEvaluation, err := rc.buildGraphletEvaluation(ctx, value, vs.directVariableDependencies)
-	if err != nil {
-		return variableDependenciesMarshaledValueState[TReference, TMetadata]{}, model_core.Message[model_evaluation_pb.GraphletView, TReference]{}, err
-	}
-	inlineCandidates = append(inlineCandidates, graphletEvaluation)
-
 	// Attach evaluations of direct and transitive dependencies that
 	// did not get hoisted to the parent.
 	gatherer := variableDependenciesGatherer[TReference, TMetadata]{
@@ -1733,36 +1734,12 @@ func (vs *variableDependenciesComputedValueState[TReference, TMetadata]) buildGr
 	rc.lock.RUnlock()
 	nestedVariableDependencies := sortedKeyStates(gatherer.nestedVariableDependencies)
 
-	evaluationsParentNodeComputer := rc.getEvaluationsParentNodeComputer(ctx)
-	dependencyEvaluationsList, err := rc.getEvaluationsForSortedList(ctx, nestedVariableDependencies)
+	dependencyEvaluations, err := rc.getEvaluationsForSortedList(ctx, nestedVariableDependencies)
 	if err != nil {
 		return variableDependenciesMarshaledValueState[TReference, TMetadata]{}, model_core.Message[model_evaluation_pb.GraphletView, TReference]{}, err
 	}
-	inlineCandidates = append(inlineCandidates, inlinedtree.Candidate[*model_evaluation_pb.GraphletBuilder, TMetadata]{
-		ExternalMessage: dependencyEvaluationsList.ToMarshaler(model_format.MessageListMarshaler[evaluationsNode]{}),
-		Encoder:         rc.cacheDeterministicEncoder,
-		ParentAppender: func(
-			graphlet model_core.PatchedMessage[*model_evaluation_pb.GraphletBuilder, TMetadata],
-			externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
-		) error {
-			dependencyEvaluations, err := btree.MaybeMergeNodes(
-				dependencyEvaluationsList.Message,
-				externalObject,
-				graphlet.Patcher,
-				evaluationsParentNodeComputer,
-			)
-			if err != nil {
-				return err
-			}
-			graphlet.Message.SetDependencyEvaluations(btree.BuildAll(dependencyEvaluations))
-			return nil
-		},
-	})
 
-	patchedGraphlet, err := inlinedtree.Build(
-		inlineCandidates,
-		rc.chunkingParameters.GetInlinedTreeOptions(),
-	)
+	patchedGraphlet, err := rc.buildGraphlet(ctx, value, vs.directVariableDependencies, dependencyEvaluations)
 	if err != nil {
 		return variableDependenciesMarshaledValueState[TReference, TMetadata]{}, model_core.Message[model_evaluation_pb.GraphletView, TReference]{}, err
 	}
@@ -1950,7 +1927,7 @@ func (vs *lookingUpValueState[TReference, TMetadata]) evaluate(ctx context.Conte
 			if vs.scope != model_evaluation_cache_pb.LookupTagKeyData_SubsequentLookup_GRAPHLET {
 				return vs.fallBackToValueLookup(ctx, rc, ks)
 			}
-			evaluation, err := GraphletGetEvaluation(ctx, rc.evaluationReader, model_core.Nested(lookupResult, lookupResult.Message.GetHitGraphlet()))
+			evaluation, err := GraphletGetEvaluation(ctx, rc.graphletReader, model_core.Nested(lookupResult, lookupResult.Message.GetHitGraphlet()))
 			if err != nil {
 				return &earlyFailedValueState[TReference, TMetadata]{
 					err: err,
@@ -2191,7 +2168,7 @@ func (vs *variableDependenciesMarshaledValueState[TReference, TMetadata]) upload
 	var buildHitValue lookupResultBuilder[TMetadata]
 	if !vs.valueIsCached && !slices.Equal(vs.hoistedVariableDependencies, vs.directVariableDependencies) {
 		buildHitValue = func() (model_core.PatchedMessage[*model_evaluation_cache_pb.LookupResultBuilder, TMetadata], error) {
-			evaluation, err := GraphletGetEvaluation(ctx, rc.evaluationReader, vs.graphlet)
+			evaluation, err := GraphletGetEvaluation(ctx, rc.graphletReader, vs.graphlet)
 			if err != nil {
 				return model_core.PatchedMessage[*model_evaluation_cache_pb.LookupResultBuilder, TMetadata]{}, err
 			}
@@ -2627,7 +2604,7 @@ func (vs *variableDependenciesMarshaledValueState[TReference, TMetadata]) getGra
 }
 
 func (vs *variableDependenciesMarshaledValueState[TReference, TMetadata]) getValue(ctx context.Context, rc *RecursiveComputer[TReference, TMetadata]) (model_core.TopLevelMessage[[]byte, TReference], error) {
-	evaluation, err := GraphletGetEvaluation(ctx, rc.evaluationReader, vs.graphlet)
+	evaluation, err := GraphletGetEvaluation(ctx, rc.graphletReader, vs.graphlet)
 	if err != nil {
 		return model_core.TopLevelMessage[[]byte, TReference]{}, err
 	}
@@ -2687,7 +2664,7 @@ func (vs *variableDependenciesUploadedValueState[TReference, TMetadata]) getValu
 	}
 	evaluation, err := GraphletGetEvaluation(
 		ctx,
-		rc.evaluationReader,
+		rc.graphletReader,
 		model_core.Nested(
 			hitGraphletLookupResult,
 			hitGraphletLookupResult.Message.GetHitGraphlet(),
@@ -2749,8 +2726,10 @@ func newValueOnlyGraphlet[TReference any](value model_core.TopLevelMessage[[]byt
 	wrappedValue := model_core.WrapTopLevelOpaque(value).Decay()
 	return model_core.Nested(wrappedValue, graphletView(
 		(&model_evaluation_pb.GraphletBuilder{}).
-			SetEvaluationInline((&model_evaluation_pb.EvaluationBuilder{}).
-				SetValue(wrappedValue.Message.Build()).Build()),
+			SetEvaluation((&model_core_spill_pb.SpillableBuilder[model_evaluation_pb.GraphletView, model_evaluation_pb.EvaluationView]{}).
+				SetInline((&model_evaluation_pb.EvaluationBuilder{}).
+					SetValue(wrappedValue.Message.Build()).Build()).
+				Build()),
 	))
 }
 
@@ -2788,7 +2767,7 @@ type (
 	// ObjectManagerForTesting is used to generate mocks that are
 	// used by RecursiveComputer's unit tests.
 	ObjectManagerForTesting = model_core.ObjectManager[object.LocalReference, model_core.ReferenceMetadata]
-	// ProtoEvaluationReaderForTesting is used to generate mocks that
-	// are used by RecursiveComputer's unit tests.
-	ProtoEvaluationReaderForTesting = model_parser.MessageObjectReader[object.LocalReference, model_evaluation_pb.EvaluationView]
+	// GraphletReaderForTesting is used to generate mocks that are
+	// used by RecursiveComputer's unit tests.
+	GraphletReaderForTesting = model_parser.MessageObjectReader[object.LocalReference, model_evaluation_pb.GraphletView]
 )
