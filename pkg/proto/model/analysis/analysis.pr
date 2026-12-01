@@ -4,6 +4,7 @@ import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
 import "bonanza.build/pkg/proto/model/command/command.pr";
 import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 import "bonanza.build/pkg/proto/model/core/core.proto";
+import "bonanza.build/pkg/proto/model/core/spill/spill.pr";
 import "bonanza.build/pkg/proto/model/encoding/encoding.proto";
 import "bonanza.build/pkg/proto/model/evaluation/description/description.proto";
 import "bonanza.build/pkg/proto/model/evaluation/evaluation.pr";
@@ -535,16 +536,26 @@ message FilesToRunProvider {
   bonanza.model.starlark.File executable = 1;
 
   // Depset of Files that need to be placed in the runfiles directory
-  // of the executable.
-  repeated bonanza.model.starlark.ValueList runfiles_files = 2;
+  // of the executable. If the depset is empty, this field is left
+  // unset. This also applies to the fields below.
+  bonanza.model.core.spill.SpillableList<
+    FilesToRunProvider,
+    bonanza.model.starlark.ValueList
+  > runfiles_files = 2;
 
   // Depset of SymlinkEntry structs that need to be placed in the
   // runfiles directory belonging to the main workspace.
-  repeated bonanza.model.starlark.ValueList runfiles_symlinks = 3;
+  bonanza.model.core.spill.SpillableList<
+    FilesToRunProvider,
+    bonanza.model.starlark.ValueList
+  > runfiles_symlinks = 3;
 
   // Depset of SymlinkEntry structs that need to be placed in the root
   // of the runfiles directory.
-  repeated bonanza.model.starlark.ValueList runfiles_root_symlinks = 4;
+  bonanza.model.core.spill.SpillableList<
+    FilesToRunProvider,
+    bonanza.model.starlark.ValueList
+  > runfiles_root_symlinks = 4;
 }
 
 message TargetActionDefinition {

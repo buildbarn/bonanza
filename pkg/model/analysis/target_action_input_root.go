@@ -8,6 +8,7 @@ import (
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
+	"bonanza.build/pkg/model/core/spill"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_starlark "bonanza.build/pkg/model/starlark"
@@ -87,7 +88,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetActionInputRootValue(ct
 
 	// Add tools.
 	var errIter error
-	for tool := range btree.AllLeaves(ctx, analysisReaders.FilesToRunProvider, model_core.Nested(action, actionDefinition.GetTools()), &errIter) {
+	for tool := range btree.AllLeaves(ctx, analysisReaders.FilesToRunProviderList, model_core.Nested(action, actionDefinition.GetTools()), &errIter) {
 		toolLeaf := tool.Message
 
 		// Add the tool's executable to the input root.
@@ -119,9 +120,13 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetActionInputRootValue(ct
 		if runfilesDirectoryResolver.terminalName != nil {
 			runfilesDirectory = runfilesDirectory.GetOrCreateDirectory(*runfilesDirectoryResolver.terminalName)
 		}
+		runfilesFiles, err := spill.GetList(ctx, analysisReaders.FilesToRunProvider, tool, model_analysis_pb.FilesToRunProviderView.GetRunfilesFiles)
+		if err != nil {
+			return PatchedTargetActionInputRootValue[TMetadata]{}, fmt.Errorf("failed to get runfiles files of tool with path %#v: %w", executablePath, err)
+		}
 		if err := addFilesToMergedDirectory(
 			e,
-			model_core.Nested(tool, toolLeaf.GetRunfilesFiles()),
+			runfilesFiles,
 			runfilesDirectory,
 			model_analysis_pb.DirectoryLayout_RUNFILES,
 		); err != nil {
@@ -133,10 +138,11 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetActionInputRootValue(ct
 		// "${RUNFILES_DIR}/_main/../${path}" work.
 		runfilesDirectory.GetOrCreateDirectory(componentMainWorkspaceName)
 
-		if !toolLeaf.GetRunfilesSymlinks().IsEmpty() {
+		// Empty depsets are stored as unset fields.
+		if toolLeaf.GetRunfilesSymlinks().IsSet() {
 			return PatchedTargetActionInputRootValue[TMetadata]{}, errors.New("TODO: add runfiles symlinks to the input root")
 		}
-		if !toolLeaf.GetRunfilesRootSymlinks().IsEmpty() {
+		if toolLeaf.GetRunfilesRootSymlinks().IsSet() {
 			return PatchedTargetActionInputRootValue[TMetadata]{}, errors.New("TODO: add runfiles root symlinks to the input root")
 		}
 	}

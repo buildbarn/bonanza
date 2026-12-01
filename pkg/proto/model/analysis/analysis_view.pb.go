@@ -11,6 +11,7 @@ import (
 	command "bonanza.build/pkg/proto/model/command"
 	core "bonanza.build/pkg/proto/model/core"
 	btree "bonanza.build/pkg/proto/model/core/btree"
+	spill "bonanza.build/pkg/proto/model/core/spill"
 	encoding "bonanza.build/pkg/proto/model/encoding"
 	evaluation "bonanza.build/pkg/proto/model/evaluation"
 	fetch "bonanza.build/pkg/proto/model/fetch"
@@ -4984,15 +4985,15 @@ func (FilesToRunProviderView) validate(b []byte, depth, linkTableSize int) error
 				return protorecord.FieldError("bonanza.model.analysis.FilesToRunProvider", "executable", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[FilesToRunProviderView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.FilesToRunProvider", "runfiles_files", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[FilesToRunProviderView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.FilesToRunProvider", "runfiles_symlinks", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[FilesToRunProviderView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.FilesToRunProvider", "runfiles_root_symlinks", err)
 			}
 		default:
@@ -5012,18 +5013,18 @@ func (v FilesToRunProviderView) GetExecutable() starlark.FileView {
 }
 
 // GetRunfilesFiles returns the value of field runfiles_files.
-func (v FilesToRunProviderView) GetRunfilesFiles() protorecord.Repeated[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]](v.Raw(), 2)
+func (v FilesToRunProviderView) GetRunfilesFiles() spill.SpillableView[FilesToRunProviderView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]] {
+	return spill.SpillableView[FilesToRunProviderView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
 // GetRunfilesSymlinks returns the value of field runfiles_symlinks.
-func (v FilesToRunProviderView) GetRunfilesSymlinks() protorecord.Repeated[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]](v.Raw(), 3)
+func (v FilesToRunProviderView) GetRunfilesSymlinks() spill.SpillableView[FilesToRunProviderView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]] {
+	return spill.SpillableView[FilesToRunProviderView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 3)}
 }
 
 // GetRunfilesRootSymlinks returns the value of field runfiles_root_symlinks.
-func (v FilesToRunProviderView) GetRunfilesRootSymlinks() protorecord.Repeated[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]](v.Raw(), 4)
+func (v FilesToRunProviderView) GetRunfilesRootSymlinks() spill.SpillableView[FilesToRunProviderView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]] {
+	return spill.SpillableView[FilesToRunProviderView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 4)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -5048,11 +5049,11 @@ func (v FilesToRunProviderView) HasUnknownFields() bool {
 		case 1:
 			return starlark.FileView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
-			return btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[FilesToRunProviderView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 3:
-			return btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[FilesToRunProviderView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 4:
-			return btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[FilesToRunProviderView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

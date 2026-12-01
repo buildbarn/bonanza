@@ -31,7 +31,8 @@ type Readers[TReference any] struct {
 	BuildSettingOverride                   model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.BuildSettingOverrideListView]]
 	ConfiguredTargetAction                 model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_ActionNodeView]]
 	ConfiguredTargetOutput                 model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_OutputNodeView]]
-	FilesToRunProvider                     model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.TargetActionDefinition_FilesToRunProviderNodeView]]
+	FilesToRunProvider                     model_parser.MessageObjectReader[TReference, model_analysis_pb.FilesToRunProviderView]
+	FilesToRunProviderList                 model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.TargetActionDefinition_FilesToRunProviderNodeView]]
 	MacroExpansionContextEntry             model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.MacroExpansionContextListView]]
 	MacroInstanceEntry                     model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeView]]
 	ModuleExtensionRepoMappingValueMapping model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.ModuleExtensionRepoMapping_Value_RepoMappingNodeView]]
@@ -104,6 +105,13 @@ func (c *baseComputer[TReference, TMetadata]) ComputeAnalysisEncodersObject(valu
 				),
 			),
 			FilesToRunProvider: model_parser.LookupParsedObjectReader(
+				c.parsedObjectPoolIngester,
+				model_parser.NewChainedObjectParser(
+					encodedObjectParser,
+					model_parser.NewProtoObjectParser[TReference, model_analysis_pb.FilesToRunProviderView](),
+				),
+			),
+			FilesToRunProviderList: model_parser.LookupParsedObjectReader(
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,

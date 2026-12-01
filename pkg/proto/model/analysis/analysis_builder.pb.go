@@ -10,6 +10,7 @@ import (
 	command "bonanza.build/pkg/proto/model/command"
 	core "bonanza.build/pkg/proto/model/core"
 	btree "bonanza.build/pkg/proto/model/core/btree"
+	spill "bonanza.build/pkg/proto/model/core/spill"
 	encoding "bonanza.build/pkg/proto/model/encoding"
 	evaluation "bonanza.build/pkg/proto/model/evaluation"
 	fetch "bonanza.build/pkg/proto/model/fetch"
@@ -3746,9 +3747,9 @@ func (b *Args_UseParamFileBuilder) Build() protorecord.Built[Args_UseParamFileVi
 // FilesToRunProviderBuilder constructs message bonanza.model.analysis.FilesToRunProvider.
 type FilesToRunProviderBuilder struct {
 	f1    protorecord.Built[starlark.FileView]
-	f2    []protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]
-	f3    []protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]
-	f4    []protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]
+	f2    protorecord.Built[spill.SpillableView[FilesToRunProviderView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]]
+	f3    protorecord.Built[spill.SpillableView[FilesToRunProviderView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]]
+	f4    protorecord.Built[spill.SpillableView[FilesToRunProviderView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]]
 	state uint8
 }
 
@@ -3761,51 +3762,45 @@ func (b *FilesToRunProviderBuilder) SetExecutable(value protorecord.Built[starla
 	return b
 }
 
-// AddRunfilesFiles appends an element to repeated field runfiles_files.
-func (b *FilesToRunProviderBuilder) AddRunfilesFiles(value protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]) *FilesToRunProviderBuilder {
+// SetRunfilesFiles sets field runfiles_files. Providing an unset value clears the field.
+func (b *FilesToRunProviderBuilder) SetRunfilesFiles(value protorecord.Built[spill.SpillableView[FilesToRunProviderView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]]) *FilesToRunProviderBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
+	b.f2 = value
 	return b
 }
 
-// SetRunfilesFiles replaces the elements of repeated field runfiles_files.
-func (b *FilesToRunProviderBuilder) SetRunfilesFiles(values []protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]) *FilesToRunProviderBuilder {
+// SetRunfilesSymlinks sets field runfiles_symlinks. Providing an unset value clears the field.
+func (b *FilesToRunProviderBuilder) SetRunfilesSymlinks(value protorecord.Built[spill.SpillableView[FilesToRunProviderView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]]) *FilesToRunProviderBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f3 = value
 	return b
 }
 
-// AddRunfilesSymlinks appends an element to repeated field runfiles_symlinks.
-func (b *FilesToRunProviderBuilder) AddRunfilesSymlinks(value protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]) *FilesToRunProviderBuilder {
+// SetRunfilesRootSymlinks sets field runfiles_root_symlinks. Providing an unset value clears the field.
+func (b *FilesToRunProviderBuilder) SetRunfilesRootSymlinks(value protorecord.Built[spill.SpillableView[FilesToRunProviderView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]]) *FilesToRunProviderBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = append(b.f3, value)
-	return b
-}
-
-// SetRunfilesSymlinks replaces the elements of repeated field runfiles_symlinks.
-func (b *FilesToRunProviderBuilder) SetRunfilesSymlinks(values []protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]) *FilesToRunProviderBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = values
-	return b
-}
-
-// AddRunfilesRootSymlinks appends an element to repeated field runfiles_root_symlinks.
-func (b *FilesToRunProviderBuilder) AddRunfilesRootSymlinks(value protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]) *FilesToRunProviderBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f4 = append(b.f4, value)
-	return b
-}
-
-// SetRunfilesRootSymlinks replaces the elements of repeated field runfiles_root_symlinks.
-func (b *FilesToRunProviderBuilder) SetRunfilesRootSymlinks(values []protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]) *FilesToRunProviderBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f4 = values
+	b.f4 = value
 	return b
 }
 
 // HasExecutable returns whether field executable is set.
 func (b *FilesToRunProviderBuilder) HasExecutable() bool {
 	return b.f1.IsSet()
+}
+
+// HasRunfilesFiles returns whether field runfiles_files is set.
+func (b *FilesToRunProviderBuilder) HasRunfilesFiles() bool {
+	return b.f2.IsSet()
+}
+
+// HasRunfilesSymlinks returns whether field runfiles_symlinks is set.
+func (b *FilesToRunProviderBuilder) HasRunfilesSymlinks() bool {
+	return b.f3.IsSet()
+}
+
+// HasRunfilesRootSymlinks returns whether field runfiles_root_symlinks is set.
+func (b *FilesToRunProviderBuilder) HasRunfilesRootSymlinks() bool {
+	return b.f4.IsSet()
 }
 
 // ComputeSize returns the size of the marshaled message, and its
@@ -3819,23 +3814,20 @@ func (b *FilesToRunProviderBuilder) ComputeSize() (int, protorecord.PayloadFlags
 		payloadsSize += b.f1.SizeBytes()
 		flags |= b.f1.Flags()
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		payloadsSize += b.f2.SizeBytes()
+		flags |= b.f2.Flags()
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f3)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		payloadsSize += b.f3.SizeBytes()
+		flags |= b.f3.Flags()
 	}
-	if len(b.f4) > 0 {
+	if b.f4.IsSet() {
 		mask |= 0x20
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f4)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		payloadsSize += b.f4.SizeBytes()
+		flags |= b.f4.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -3854,19 +3846,28 @@ func (b *FilesToRunProviderBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f2)
+		sizes[n] = b.f2.SizeBytes()
+		if b.f2.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
 		n++
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f3)
+		sizes[n] = b.f3.SizeBytes()
+		if b.f3.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
 		n++
 	}
-	if len(b.f4) > 0 {
+	if b.f4.IsSet() {
 		mask |= 0x20
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f4)
+		sizes[n] = b.f4.SizeBytes()
+		if b.f4.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
 		n++
 	}
 	if mask == 0 {
@@ -3877,13 +3878,13 @@ func (b *FilesToRunProviderBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f2)
+		dst = b.f2.AppendTo(dst)
 	}
 	if mask&0x10 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f3)
+		dst = b.f3.AppendTo(dst)
 	}
 	if mask&0x20 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f4)
+		dst = b.f4.AppendTo(dst)
 	}
 	return dst
 }

@@ -19,6 +19,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/core/inlinedtree"
+	"bonanza.build/pkg/model/core/spill"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
@@ -2102,79 +2103,30 @@ func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(
 		return model_core.PatchedMessage[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata]{}, nil, fmt.Errorf("runfiles root symlinks: %w", err)
 	}
 
-	patchedFilesToRunProvider, err := inlinedtree.Build(
-		inlinedtree.CandidateList[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata]{
-			// Fields that should always be inlined into the
-			// FilesToRunProvider.
-			inlinedtree.AlwaysInline(
-				executable.Patcher,
-				func(filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata]) {
-					filesToRunProvider.Message.SetExecutable(executable.Message)
-				},
-			),
-			// Fields that can be stored externally if needed.
-			{
-				ExternalMessage: runfilesFiles.ToMarshaler(model_format.MessageListMarshaler[model_starlark.ListElement]{}),
-				Encoder:         rc.analysisEncoders.Encoder,
-				ParentAppender: func(
-					filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata],
-					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
-				) error {
-					runfilesFiles, err := btree.MaybeMergeNodes(
-						runfilesFiles.Message,
-						externalObject,
-						filesToRunProvider.Patcher,
-						model_starlark.NewListElementParentNodeComputer[TMetadata](rc.context, valueEncodingOptions.ObjectCapturer),
-					)
-					if err != nil {
-						return err
-					}
-					model_starlark.AddListElements(runfilesFiles, filesToRunProvider.Message.AddRunfilesFiles)
-					return nil
-				},
-			},
-			{
-				ExternalMessage: runfilesSymlinks.ToMarshaler(model_format.MessageListMarshaler[model_starlark.ListElement]{}),
-				Encoder:         rc.analysisEncoders.Encoder,
-				ParentAppender: func(
-					filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata],
-					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
-				) error {
-					runfilesSymlinks, err := btree.MaybeMergeNodes(
-						runfilesSymlinks.Message,
-						externalObject,
-						filesToRunProvider.Patcher,
-						model_starlark.NewListElementParentNodeComputer[TMetadata](rc.context, valueEncodingOptions.ObjectCapturer),
-					)
-					if err != nil {
-						return err
-					}
-					model_starlark.AddListElements(runfilesSymlinks, filesToRunProvider.Message.AddRunfilesSymlinks)
-					return nil
-				},
-			},
-			{
-				ExternalMessage: runfilesRootSymlinks.ToMarshaler(model_format.MessageListMarshaler[model_starlark.ListElement]{}),
-				Encoder:         rc.analysisEncoders.Encoder,
-				ParentAppender: func(
-					filesToRunProvider model_core.PatchedMessage[*model_analysis_pb.FilesToRunProviderBuilder, TMetadata],
-					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
-				) error {
-					runfilesRootSymlinks, err := btree.MaybeMergeNodes(
-						runfilesRootSymlinks.Message,
-						externalObject,
-						filesToRunProvider.Patcher,
-						model_starlark.NewListElementParentNodeComputer[TMetadata](rc.context, valueEncodingOptions.ObjectCapturer),
-					)
-					if err != nil {
-						return err
-					}
-					model_starlark.AddListElements(runfilesRootSymlinks, filesToRunProvider.Message.AddRunfilesRootSymlinks)
-					return nil
-				},
-			},
+	patchedFilesToRunProvider, err := spill.Build(
+		rc.context,
+		spill.Options[TMetadata]{
+			Capturer:         valueEncodingOptions.ObjectCapturer,
+			Encoder:          rc.analysisEncoders.Encoder,
+			ReferenceFormat:  valueEncodingOptions.ObjectReferenceFormat,
+			MinimumSizeBytes: rc.computer.chunkingParameters.GetMinimumSizeBytes(),
 		},
-		rc.computer.chunkingParameters.GetInlinedTreeOptions(),
+		model_core.NewPatchedMessage(
+			(&model_analysis_pb.FilesToRunProviderBuilder{}).SetExecutable(executable.Message),
+			executable.Patcher,
+		),
+		spill.NewListField(
+			(*model_analysis_pb.FilesToRunProviderBuilder).SetRunfilesFiles,
+			model_core.NewPatchedMessage(btree.BuildAll(runfilesFiles.Message), runfilesFiles.Patcher),
+		),
+		spill.NewListField(
+			(*model_analysis_pb.FilesToRunProviderBuilder).SetRunfilesSymlinks,
+			model_core.NewPatchedMessage(btree.BuildAll(runfilesSymlinks.Message), runfilesSymlinks.Patcher),
+		),
+		spill.NewListField(
+			(*model_analysis_pb.FilesToRunProviderBuilder).SetRunfilesRootSymlinks,
+			model_core.NewPatchedMessage(btree.BuildAll(runfilesRootSymlinks.Message), runfilesRootSymlinks.Patcher),
+		),
 	)
 	return patchedFilesToRunProvider, fields.executable, err
 }
