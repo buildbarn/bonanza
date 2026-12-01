@@ -104,14 +104,19 @@ func (m *Message) Template() *Message {
 	return nil
 }
 
-// TypeParameter is a type parameter of a template. Type parameters stand
-// for messages.
+// TypeParameter is a type parameter of a template or an alias. Type
+// parameters stand for messages.
 type TypeParameter struct {
+	// The template or the alias declaring the type parameter.
+	// Exactly one of these is set.
 	Template *Message
+	Alias    *Alias
 	Name     string
 	// The index of the type parameter in the list of type parameters
-	// of the template. Type parameters are referred to by index in
-	// descriptors.
+	// of the template or alias. Type parameters of templates are
+	// referred to by index in descriptors. Type parameters of
+	// aliases never occur in descriptors, as uses of aliases are
+	// expanded.
 	Index int
 }
 
@@ -132,9 +137,14 @@ type TypeExpression struct {
 // Alias is a name declared for a type expression. Aliases are not types
 // of their own. Referring to an alias is equivalent to writing the type
 // expression it stands for.
+//
+// Aliases may declare type parameters, which may be used in the type
+// expression. Referring to such an alias is equivalent to writing the
+// type expression with the type arguments substituted.
 type Alias struct {
-	File     *File
-	FullName string
+	File           *File
+	FullName       string
+	TypeParameters []*TypeParameter
 	// The Go identifier of the alias, to which suffixes like "View"
 	// and "Builder" are appended.
 	GoIdent protogen.GoIdent

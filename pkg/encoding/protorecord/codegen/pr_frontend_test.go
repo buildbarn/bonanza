@@ -422,6 +422,45 @@ message Container {
 		require.Equal(t, "example.v1.Leaf", typeString(formats.Get(2)))
 	})
 
+	t.Run("ParameterizedAliases", func(t *testing.T) {
+		file, err := convert(t, frontend, "example/v1/v1.pr", `package example.v1;
+
+message Pair<TFirst, TSecond> {
+  TFirst first = 1;
+  TSecond second = 2;
+}
+
+message Wrapper<T> {
+  T value = 1;
+}
+
+alias WrappedPair<TFirst, TSecond> = Pair<TFirst, Wrapper<TSecond>>;
+alias LeafPair<T> = WrappedPair<Leaf, T>;
+
+message Leaf {}
+
+message Container {
+  WrappedPair<Leaf, Container> a = 1;
+  LeafPair<Container> b = 2;
+}
+`, map[string]*schema.File{})
+		require.NoError(t, err)
+
+		// Aliases refer to their own type parameters.
+		require.Len(t, file.Aliases, 2)
+		wrappedPair := file.Aliases[0]
+		require.Equal(t, "example.v1.Pair<TFirst,example.v1.Wrapper<TSecond>>", codegen.TypeExpressionString(wrappedPair.Type))
+		require.Equal(t, wrappedPair, wrappedPair.TypeParameters[1].Alias)
+		require.Nil(t, wrappedPair.TypeParameters[1].Template)
+		require.Equal(t, "example.v1.Pair<example.v1.Leaf,example.v1.Wrapper<T>>", codegen.TypeExpressionString(file.Aliases[1].Type))
+
+		// Uses of aliases have their type arguments
+		// substituted, also if aliases refer to each other.
+		container := file.Messages[3]
+		require.Equal(t, "example.v1.Pair<example.v1.Leaf,example.v1.Wrapper<example.v1.Container>>", codegen.TypeExpressionString(container.Fields[0].Type()))
+		require.Equal(t, "example.v1.Pair<example.v1.Leaf,example.v1.Wrapper<example.v1.Container>>", codegen.TypeExpressionString(container.Fields[1].Type()))
+	})
+
 	t.Run("Errors", func(t *testing.T) {
 		for name, test := range map[string]struct {
 			source string
@@ -514,6 +553,22 @@ message Container {
 			"AliasOfPlainMessage": {
 				"package example.v1;\nmessage Foo {}\nalias Bar = Foo;",
 				"example/v1/v1.pr:3:13: alias example.v1.Bar refers to example.v1.Foo, while aliases can only be declared for instances of templates",
+			},
+			"AliasOfTypeParameter": {
+				"package example.v1;\nalias Foo<T> = T;",
+				"example/v1/v1.pr:2:16: alias example.v1.Foo refers to type parameter T, while aliases can only be declared for instances of templates",
+			},
+			"LowerCaseAliasTypeParameter": {
+				"package example.v1;\nmessage Pair<T> { T a = 1; }\nalias Foo<t> = Pair<t>;",
+				"example/v1/v1.pr:3:11: type parameter t of alias example.v1.Foo must start with an upper case letter",
+			},
+			"AliasWithoutTypeArguments": {
+				"package example.v1;\nmessage Pair<T> { T a = 1; }\nalias Foo<T> = Pair<T>;\nmessage Bar { Foo a = 1; }",
+				"example/v1/v1.pr:4:15: alias example.v1.Foo requires type arguments",
+			},
+			"WrongAliasTypeArgumentCount": {
+				"package example.v1;\nmessage Pair<T> { T a = 1; }\nalias Foo<T> = Pair<T>;\nmessage Bar { Foo<Bar, Bar> a = 1; }",
+				"example/v1/v1.pr:4:15: alias example.v1.Foo has 1 type parameters, while 2 type arguments are provided",
 			},
 			"AliasCycle": {
 				"package example.v1;\nalias A = B;\nalias B = A;",

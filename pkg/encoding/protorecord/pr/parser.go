@@ -411,26 +411,8 @@ func (p *parser) parseMessage() (*Message, error) {
 		return nil, err
 	}
 	message.Name = name
-	if p.is("<") {
-		if err := p.advance(); err != nil {
-			return nil, err
-		}
-		for {
-			parameter := &TypeParameter{Position: p.current.position}
-			if parameter.Name, err = p.parseIdentifier(); err != nil {
-				return nil, err
-			}
-			message.TypeParameters = append(message.TypeParameters, parameter)
-			if !p.is(",") {
-				break
-			}
-			if err := p.advance(); err != nil {
-				return nil, err
-			}
-		}
-		if err := p.expect(">"); err != nil {
-			return nil, err
-		}
+	if message.TypeParameters, err = p.parseTypeParameters(); err != nil {
+		return nil, err
 	}
 	if err := p.expect("{"); err != nil {
 		return nil, err
@@ -460,6 +442,33 @@ func (p *parser) parseMessage() (*Message, error) {
 		message.Elements = append(message.Elements, element)
 	}
 	return message, p.advance()
+}
+
+// parseTypeParameters parses the optional list of type parameters of a
+// template or an alias, enclosed in angle brackets.
+func (p *parser) parseTypeParameters() ([]*TypeParameter, error) {
+	if !p.is("<") {
+		return nil, nil
+	}
+	if err := p.advance(); err != nil {
+		return nil, err
+	}
+	var parameters []*TypeParameter
+	for {
+		parameter := &TypeParameter{Position: p.current.position}
+		var err error
+		if parameter.Name, err = p.parseIdentifier(); err != nil {
+			return nil, err
+		}
+		parameters = append(parameters, parameter)
+		if !p.is(",") {
+			break
+		}
+		if err := p.advance(); err != nil {
+			return nil, err
+		}
+	}
+	return parameters, p.expect(">")
 }
 
 func (p *parser) parseFieldTail(name *string, number *int64, options *[]*Option) error {
@@ -551,6 +560,9 @@ func (p *parser) parseAlias() (*Alias, error) {
 		return nil, err
 	}
 	alias.Name = name
+	if alias.TypeParameters, err = p.parseTypeParameters(); err != nil {
+		return nil, err
+	}
 	if err := p.expect("="); err != nil {
 		return nil, err
 	}

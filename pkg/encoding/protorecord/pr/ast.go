@@ -63,18 +63,22 @@ type Message struct {
 	Elements       []MessageElement
 }
 
-// TypeParameter is a type parameter declared by a template.
+// TypeParameter is a type parameter declared by a template or an
+// alias.
 type TypeParameter struct {
 	Position Position
 	Name     string
 }
 
-// Alias declaration, declaring a name for a type expression.
+// Alias declaration, declaring a name for a type expression. Aliases
+// declaring type parameters may use them in the type expression, and
+// require type arguments to be provided when used.
 type Alias struct {
-	Position Position
-	Doc      []string
-	Name     string
-	Type     TypeReference
+	Position       Position
+	Doc            []string
+	Name           string
+	TypeParameters []*TypeParameter
+	Type           TypeReference
 }
 
 func (*Alias) isDeclaration() {}

@@ -164,6 +164,13 @@ func (f *PrFrontend) ConvertFile(syntax *pr.File, filePath string, goImportPath 
 				FullName: fullName,
 				GoIdent:  c.goIdent(fullName),
 			}
+			var err error
+			if alias.TypeParameters, err = declareTypeParameters(d.TypeParameters, "alias "+fullName); err != nil {
+				return nil, err
+			}
+			for _, parameter := range alias.TypeParameters {
+				parameter.Alias = alias
+			}
 			c.aliases[fullName] = &aliasState{alias: alias, syntax: d}
 			c.file.Aliases = append(c.file.Aliases, alias)
 		}
@@ -227,6 +234,32 @@ func (c *prFileConverter) checkUnique(position pr.Position, fullName string) err
 	return nil
 }
 
+// declareTypeParameters converts the type parameters declared by a
+// template or an alias. The caller is responsible for setting the
+// template or alias to which they belong.
+func declareTypeParameters(syntax []*pr.TypeParameter, owner string) ([]*schema.TypeParameter, error) {
+	names := map[string]struct{}{}
+	parameters := make([]*schema.TypeParameter, 0, len(syntax))
+	for _, parameter := range syntax {
+		// Type parameters are lowered to Go type parameters.
+		// Requiring them to start with an upper case letter
+		// prevents them from colliding with identifiers used by
+		// generated code.
+		if c := parameter.Name[0]; c < 'A' || c > 'Z' {
+			return nil, parameter.Position.Errorf("type parameter %s of %s must start with an upper case letter", parameter.Name, owner)
+		}
+		if _, ok := names[parameter.Name]; ok {
+			return nil, parameter.Position.Errorf("%s already has a type parameter named %s", owner, parameter.Name)
+		}
+		names[parameter.Name] = struct{}{}
+		parameters = append(parameters, &schema.TypeParameter{
+			Name:  parameter.Name,
+			Index: len(parameters),
+		})
+	}
+	return parameters, nil
+}
+
 func (c *prFileConverter) declareMessage(syntax *pr.Message, parent *schema.Message) (*schema.Message, error) {
 	fullName := c.fullName(parent, syntax.Name)
 	if err := c.checkUnique(syntax.Position, fullName); err != nil {
@@ -242,25 +275,12 @@ func (c *prFileConverter) declareMessage(syntax *pr.Message, parent *schema.Mess
 		if template := parent.Template(); template != nil {
 			return nil, syntax.Position.Errorf("message %s is nested in template %s, meaning it cannot declare type parameters of its own", fullName, template.FullName)
 		}
-		names := map[string]struct{}{}
-		for _, parameter := range syntax.TypeParameters {
-			// Type parameters are lowered to Go type
-			// parameters. Requiring them to start with an
-			// upper case letter prevents them from
-			// colliding with identifiers used by generated
-			// code.
-			if c := parameter.Name[0]; c < 'A' || c > 'Z' {
-				return nil, parameter.Position.Errorf("type parameter %s of template %s must start with an upper case letter", parameter.Name, fullName)
-			}
-			if _, ok := names[parameter.Name]; ok {
-				return nil, parameter.Position.Errorf("template %s already has a type parameter named %s", fullName, parameter.Name)
-			}
-			names[parameter.Name] = struct{}{}
-			message.TypeParameters = append(message.TypeParameters, &schema.TypeParameter{
-				Template: message,
-				Name:     parameter.Name,
-				Index:    len(message.TypeParameters),
-			})
+		var err error
+		if message.TypeParameters, err = declareTypeParameters(syntax.TypeParameters, "template "+fullName); err != nil {
+			return nil, err
+		}
+		for _, parameter := range message.TypeParameters {
+			parameter.Template = message
 		}
 	}
 	c.messages[fullName] = message
@@ -400,11 +420,23 @@ func (c *prFileConverter) lookupType(scope, name string) (lookupResult, bool) {
 }
 
 // typeContext describes where a type reference occurs: the scope in
-// which names are resolved, and the template containing the reference,
-// whose type parameters are in scope.
+// which names are resolved, and the template or alias containing the
+// reference, whose type parameters are in scope.
 type typeContext struct {
 	scope    string
 	template *schema.Message
+	alias    *schema.Alias
+}
+
+// typeParameters returns the type parameters that are in scope.
+func (context typeContext) typeParameters() []*schema.TypeParameter {
+	if context.template != nil {
+		return context.template.TypeParameters
+	}
+	if context.alias != nil {
+		return context.alias.TypeParameters
+	}
+	return nil
 }
 
 func messageTypeContext(message *schema.Message) typeContext {
@@ -433,16 +465,39 @@ func (c *prFileConverter) resolveAlias(state *aliasState) (*schema.TypeExpressio
 		return nil, state.syntax.Position.Errorf("alias %s refers to itself", state.alias.FullName)
 	}
 	state.resolving = true
-	expression, err := c.resolveMessageType(typeContext{scope: c.file.Package}, state.syntax.Type)
+	expression, err := c.resolveMessageType(typeContext{scope: c.file.Package, alias: state.alias}, state.syntax.Type)
 	if err != nil {
 		return nil, err
 	}
-	if expression.Parameter == nil && len(expression.Arguments) == 0 {
+	if expression.Parameter != nil {
+		return nil, state.syntax.Type.Position.Errorf("alias %s refers to type parameter %s, while aliases can only be declared for instances of templates", state.alias.FullName, expression.Parameter.Name)
+	}
+	if len(expression.Arguments) == 0 {
 		return nil, state.syntax.Type.Position.Errorf("alias %s refers to %s, while aliases can only be declared for instances of templates", state.alias.FullName, expression.Message.FullName)
 	}
 	state.alias.Type = expression
 	state.resolving = false
 	return expression, nil
+}
+
+// substituteTypeParameters replaces the type parameters of an alias
+// contained in a type expression with the type arguments with which
+// the alias is used.
+func substituteTypeParameters(expression *schema.TypeExpression, alias *schema.Alias, arguments []*schema.TypeExpression) *schema.TypeExpression {
+	if expression.Parameter != nil {
+		if expression.Parameter.Alias == alias {
+			return arguments[expression.Parameter.Index]
+		}
+		return expression
+	}
+	if len(expression.Arguments) == 0 {
+		return expression
+	}
+	substituted := &schema.TypeExpression{Message: expression.Message}
+	for _, argument := range expression.Arguments {
+		substituted.Arguments = append(substituted.Arguments, substituteTypeParameters(argument, alias, arguments))
+	}
+	return substituted
 }
 
 // resolveNested resolves a message nested in an instance of a template,
@@ -462,10 +517,10 @@ func (c *prFileConverter) resolveNested(reference pr.TypeReference, instance *sc
 // be a type parameter, a message, an alias, or an instance of a
 // template.
 func (c *prFileConverter) resolveMessageType(context typeContext, reference pr.TypeReference) (*schema.TypeExpression, error) {
-	// Type parameters of the enclosing template take precedence
-	// over other declarations.
-	if context.template != nil && !strings.Contains(reference.Name, ".") {
-		for _, parameter := range context.template.TypeParameters {
+	// Type parameters of the enclosing template or alias take
+	// precedence over other declarations.
+	if !strings.Contains(reference.Name, ".") {
+		for _, parameter := range context.typeParameters() {
 			if parameter.Name == reference.Name {
 				if !reference.IsPlainName() {
 					return nil, reference.Position.Errorf("type parameter %s cannot have type arguments", reference.Name)
@@ -495,12 +550,32 @@ func (c *prFileConverter) resolveMessageType(context typeContext, reference pr.T
 	case result.enum != nil:
 		return nil, reference.Position.Errorf("%s is an enum, while a message is expected", reference.Name)
 	case result.alias != nil:
-		if !reference.IsPlainName() {
-			return nil, reference.Position.Errorf("alias %s cannot have type arguments", reference.Name)
-		}
 		expression, err := c.resolveAlias(result.alias)
 		if err != nil {
 			return nil, err
+		}
+		alias := result.alias.alias
+		if len(alias.TypeParameters) == 0 {
+			if !reference.IsPlainName() {
+				return nil, reference.Position.Errorf("alias %s cannot have type arguments", reference.Name)
+			}
+		} else {
+			if suffix != "" || reference.IsPlainName() {
+				return nil, reference.Position.Errorf("alias %s requires type arguments", alias.FullName)
+			}
+			if len(reference.Arguments) != len(alias.TypeParameters) {
+				return nil, reference.Position.Errorf("alias %s has %d type parameters, while %d type arguments are provided", alias.FullName, len(alias.TypeParameters), len(reference.Arguments))
+			}
+			arguments := make([]*schema.TypeExpression, 0, len(reference.Arguments))
+			for _, argumentReference := range reference.Arguments {
+				argument, err := c.resolveMessageType(context, argumentReference)
+				if err != nil {
+					return nil, err
+				}
+				arguments = append(arguments, argument)
+			}
+			expression = substituteTypeParameters(expression, alias, arguments)
+			suffix = reference.Suffix
 		}
 		if suffix != "" {
 			return c.resolveNested(reference, expression, suffix)

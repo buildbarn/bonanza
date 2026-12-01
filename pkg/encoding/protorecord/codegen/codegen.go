@@ -429,12 +429,21 @@ func (p *Packages) TypeParameterLists(g *protogen.GeneratedFile, message *schema
 	if template == nil {
 		return "", ""
 	}
+	return p.typeParameterLists(g, template.TypeParameters)
+}
+
+// typeParameterLists returns the lists of Go type parameters for a
+// list of type parameters of a template or an alias.
+func (p *Packages) typeParameterLists(g *protogen.GeneratedFile, parameters []*schema.TypeParameter) (declaration, use string) {
+	if len(parameters) == 0 {
+		return "", ""
+	}
 	constraint := g.QualifiedGoIdent(MessagetypePackage.Ident("MessageView"))
 	if p.OmitReflection() {
 		constraint = g.QualifiedGoIdent(ProtorecordPackage.Ident("MessageView"))
 	}
 	var declarations, uses []string
-	for _, parameter := range template.TypeParameters {
+	for _, parameter := range parameters {
 		declarations = append(declarations, parameter.Name+" "+constraint+"["+parameter.Name+"]")
 		uses = append(uses, parameter.Name)
 	}
@@ -468,12 +477,14 @@ func (p *Packages) GeneratedType(g *protogen.GeneratedFile, expression *schema.T
 // file, for either views or builders, depending on the suffix that is
 // provided. As the messages nested in an instance of a template are
 // instances as well, aliases are emitted for these too (e.g.,
-// ValueList_ParentView for btree.Node<...>.Parent).
+// ValueList_ParentView for btree.Node<...>.Parent). Aliases declaring
+// type parameters are emitted as generic type aliases.
 func (p *Packages) GenerateAliases(g *protogen.GeneratedFile, file *schema.File, suffix string) {
 	for _, alias := range file.Aliases {
 		name := alias.GoIdent.GoName + suffix
+		typeParametersDeclaration, _ := p.typeParameterLists(g, alias.TypeParameters)
 		g.P("// ", name, " is an alias of ", TypeExpressionString(alias.Type), ".")
-		g.P("type ", name, " = ", p.GeneratedType(g, alias.Type, suffix))
+		g.P("type ", name, typeParametersDeclaration, " = ", p.GeneratedType(g, alias.Type, suffix))
 		g.P()
 
 		if alias.Type.Message != nil && len(alias.Type.Message.TypeParameters) > 0 {
@@ -485,7 +496,7 @@ func (p *Packages) GenerateAliases(g *protogen.GeneratedFile, file *schema.File,
 						nestedName := alias.GoIdent.GoName + strings.TrimPrefix(nested.GoIdent.GoName, template.GoIdent.GoName) + suffix
 						nestedType := &schema.TypeExpression{Message: nested, Arguments: alias.Type.Arguments}
 						g.P("// ", nestedName, " is an alias of ", TypeExpressionString(nestedType), ".")
-						g.P("type ", nestedName, " = ", p.GeneratedType(g, nestedType, suffix))
+						g.P("type ", nestedName, typeParametersDeclaration, " = ", p.GeneratedType(g, nestedType, suffix))
 						g.P()
 					}
 					walk(nested.Messages)
