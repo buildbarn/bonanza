@@ -7,6 +7,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/inlinedtree"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	object_pb "bonanza.build/pkg/proto/storage/object"
@@ -47,8 +48,8 @@ func TestBuild(t *testing.T) {
 		encoder := NewMockDeterministicBinaryEncoder(ctrl)
 		encoder.EXPECT().GetDecodingParametersSizeBytes().Return(4)
 
-		leaves := (&model_command_pb.PathPattern_ChildrenBuilder{}).
-			AddChildren((&model_command_pb.PathPattern_ChildBuilder{}).
+		leaves := (&list_pb.ListBuilder[model_command_pb.PathPattern_ChildView]{}).
+			AddElements((&model_command_pb.PathPattern_ChildBuilder{}).
 				SetName("a").
 				SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build())
 		parentAppender := NewMockParentAppenderForTesting(ctrl)
@@ -103,11 +104,11 @@ func TestBuild(t *testing.T) {
 				return buf, []byte{1, 2, 3, 4}, nil
 			})
 
-		leaves := (&model_command_pb.PathPattern_ChildrenBuilder{}).
-			AddChildren((&model_command_pb.PathPattern_ChildBuilder{}).
+		leaves := (&list_pb.ListBuilder[model_command_pb.PathPattern_ChildView]{}).
+			AddElements((&model_command_pb.PathPattern_ChildBuilder{}).
 				SetName("This is a very long path pattern child name").
 				SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build()).
-			AddChildren((&model_command_pb.PathPattern_ChildBuilder{}).
+			AddElements((&model_command_pb.PathPattern_ChildBuilder{}).
 				SetName("This is another long path pattern child name").
 				SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build())
 		parentAppender := NewMockParentAppenderForTesting(ctrl)
@@ -162,11 +163,11 @@ func TestBuild(t *testing.T) {
 		// the data externally.
 		encoder := NewMockDeterministicBinaryEncoder(ctrl)
 
-		leaves := (&model_command_pb.PathPattern_ChildrenBuilder{}).
-			AddChildren((&model_command_pb.PathPattern_ChildBuilder{}).
+		leaves := (&list_pb.ListBuilder[model_command_pb.PathPattern_ChildView]{}).
+			AddElements((&model_command_pb.PathPattern_ChildBuilder{}).
 				SetName("This is a very long path pattern child name").
 				SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build()).
-			AddChildren((&model_command_pb.PathPattern_ChildBuilder{}).
+			AddElements((&model_command_pb.PathPattern_ChildBuilder{}).
 				SetName("This is another long path pattern child name").
 				SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build())
 		parentAppender := NewMockParentAppenderForTesting(ctrl)
@@ -201,11 +202,11 @@ func TestBuild(t *testing.T) {
 		// forces inlining to be performed. In this case there
 		// should be no need to invoke the ParentAppender to
 		// compute the size of the externally stored instance.
-		leaves := (&model_command_pb.PathPattern_ChildrenBuilder{}).
-			AddChildren((&model_command_pb.PathPattern_ChildBuilder{}).
+		leaves := (&list_pb.ListBuilder[model_command_pb.PathPattern_ChildView]{}).
+			AddElements((&model_command_pb.PathPattern_ChildBuilder{}).
 				SetName("This is a very long path pattern child name").
 				SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build()).
-			AddChildren((&model_command_pb.PathPattern_ChildBuilder{}).
+			AddElements((&model_command_pb.PathPattern_ChildBuilder{}).
 				SetName("This is another long path pattern child name").
 				SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build())
 		parentAppender := NewMockParentAppenderForTesting(ctrl)

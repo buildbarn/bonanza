@@ -54,6 +54,7 @@ go_test(
         "//pkg/encoding/protorecord/protorecordtest",
         "//pkg/model/encoding",
         "//pkg/model/format",
+        "//pkg/proto/encoding/protorecord/list",
         "//pkg/proto/model/core",
         "//pkg/proto/model/filesystem",
         "//pkg/proto/model/starlark",

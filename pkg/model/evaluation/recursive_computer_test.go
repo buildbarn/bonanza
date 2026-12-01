@@ -15,6 +15,7 @@ import (
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_evaluation "bonanza.build/pkg/model/evaluation"
 	model_format "bonanza.build/pkg/model/format"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	model_evaluation_cache_pb "bonanza.build/pkg/proto/model/evaluation/cache"
@@ -883,7 +884,7 @@ func TestRecursiveComputer(t *testing.T) {
 			),
 		).Return(lookupResultView(
 			(&model_evaluation_cache_pb.LookupResultBuilder{}).
-				SetMissingDependencies((&model_evaluation_cache_pb.LookupResult_MissingDependenciesBuilder{}).Build()),
+				SetMissingDependencies((&list_pb.ListBuilder[model_evaluation_pb.KeysView]{}).Build()),
 		), nil)
 		computer.EXPECT().ComputeValue(gomock.Any(), gomock.Any(), gomock.Any()).
 			DoAndReturn(func(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata], error) {

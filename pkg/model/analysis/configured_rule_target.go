@@ -24,6 +24,7 @@ import (
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_format "bonanza.build/pkg/model/format"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -1814,8 +1815,8 @@ func (rc *targetContext[TReference, TMetadata]) setOutputToStaticDirectory(outpu
 	}
 
 	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-	staticPackageDirectory := &model_analysis_pb.TargetOutputDefinition_StaticPackageDirectoryBuilder{}
-	model_filesystem.AddCreatedDirectoryEntries(&createdDirectory, patcher, staticPackageDirectory.AddEntries)
+	staticPackageDirectory := &list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}
+	model_filesystem.AddCreatedDirectoryEntries(&createdDirectory, patcher, staticPackageDirectory.AddElements)
 	return output.setDefinition(
 		model_core.NewPatchedMessage(
 			(&model_analysis_pb.TargetOutputDefinitionBuilder{}).SetStaticPackageDirectory(staticPackageDirectory.Build()),
@@ -2044,7 +2045,7 @@ func promoteStringArgumentsToArgs[TMetadata model_core.ReferenceMetadata](
 	if err != nil {
 		return err
 	}
-	list := &model_starlark_pb.ListBuilder{}
+	list := &list_pb.ListBuilder[model_starlark_pb.ValueListView]{}
 	model_starlark.AddListElements(elements.Message, list.AddElements)
 	add := (&model_analysis_pb.Args_AddBuilder{}).
 		SetValues((&model_starlark_pb.ValueBuilder{}).SetList(list.Build()).Build()).

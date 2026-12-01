@@ -32,7 +32,7 @@ func (*baseComputer[TReference, TMetadata]) packageGroupContains(ctx context.Con
 			return false, err
 		}
 
-		packages := overrides.Message.GetPackages()
+		packages := overrides.Message.GetElements()
 		packageIndex, ok := sort.Find(
 			packages.Len(),
 			func(i int) int { return strings.Compare(component, packages.At(i).GetComponent()) },

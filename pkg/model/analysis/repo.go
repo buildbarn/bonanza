@@ -33,6 +33,7 @@ import (
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	model_fetch_pb "bonanza.build/pkg/proto/model/fetch"
@@ -2110,7 +2111,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 	// any subsequent command and also become part of the repo's
 	// final contents. Construct a pattern for capturing the
 	// directory in the input root belonging to the repo.
-	outputPathPatternChildren := model_core.NewSimplePatchedMessage[TMetadata]((*model_command_pb.PathPattern_ChildrenBuilder)(nil))
+	outputPathPatternChildren := model_core.NewSimplePatchedMessage[TMetadata]((*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView])(nil))
 	// TODO: These objects are part of actions that are sent to
 	// workers. Their size should be configured in the same way as
 	// other objects belonging to actions.

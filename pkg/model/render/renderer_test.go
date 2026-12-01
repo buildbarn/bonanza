@@ -11,6 +11,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	model_format "bonanza.build/pkg/model/format"
 	"bonanza.build/pkg/model/render"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
@@ -25,6 +26,7 @@ import (
 
 // testRegistry contains all message types that may be rendered.
 var testRegistry = util.Must(reflection.NewRegistry(
+	list_pb.ListFileDescriptor,
 	model_core_pb.CoreFileDescriptor,
 	model_encoding_pb.EncodingFileDescriptor,
 	model_filesystem_pb.FilesystemFileDescriptor,
@@ -41,7 +43,19 @@ func toDynamic(b protorecord.MessageBuilder) reflection.DynamicMessage {
 	if !ok {
 		panic("builder is not part of a package containing messages")
 	}
-	messageName := "bonanza." + strings.ReplaceAll(pkgPath, "/", ".") + "." + strings.ReplaceAll(strings.TrimSuffix(t.Name(), "Builder"), "_", ".")
+	return toDynamicWithName("bonanza."+strings.ReplaceAll(pkgPath, "/", ".")+"."+strings.ReplaceAll(strings.TrimSuffix(t.Name(), "Builder"), "_", "."), b)
+}
+
+// toDynamicOf converts a message under construction to a
+// DynamicMessage, obtaining the name of its message type from its view.
+// Unlike toDynamic(), this also works for instances of templates, whose
+// names can't be derived from the names of their Go types.
+func toDynamicOf[TView messagetype.MessageView[TView]](b protorecord.MessageBuilder) reflection.DynamicMessage {
+	var view TView
+	return toDynamicWithName(model_format.TypeName(view.Type()), b)
+}
+
+func toDynamicWithName(messageName string, b protorecord.MessageBuilder) reflection.DynamicMessage {
 	descriptor, ok := testRegistry.FindMessageByName(messageName)
 	if !ok {
 		panic("message type " + messageName + " not found")
@@ -100,7 +114,7 @@ func TestRendererStarlarkValues(t *testing.T) {
 		{
 			name: "TupleWithSingleElement",
 			value: (&model_starlark_pb.ValueBuilder{}).
-				SetTuple((&model_starlark_pb.TupleBuilder{}).
+				SetTuple((&list_pb.ListBuilder[model_starlark_pb.ValueView]{}).
 					AddElements(str("a\n\"b").Build()).Build()),
 			expected: `("a\n\"b",)`,
 		},
@@ -253,7 +267,7 @@ func TestRendererStarlarkStruct(t *testing.T) {
 					SetParent((&model_starlark_pb.ValueList_ParentBuilder{}).
 						SetSummary((&model_starlark_pb.ValueListSummaryBuilder{}).SetCount(2).Build()).Build()).Build()).
 				AddValues(leaf((&model_starlark_pb.ValueBuilder{}).
-					SetList((&model_starlark_pb.ListBuilder{}).
+					SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 						AddElements(leaf(str("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")).Build()).
 						AddElements(leaf(str("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")).Build()).Build())).Build()).Build()).Build())
 
@@ -357,7 +371,7 @@ func TestRendererStarlarkAspect(t *testing.T) {
 					SetName("_srcs").
 					SetAttr((&model_starlark_pb.AttrBuilder{}).
 						SetDefault((&model_starlark_pb.ValueBuilder{}).
-							SetList((&model_starlark_pb.ListBuilder{}).Build()).Build()).
+							SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).Build()).Build()).
 						SetLabelList((&model_starlark_pb.Attr_LabelListTypeBuilder{}).
 							SetListValueOptions((&model_starlark_pb.Attr_LabelOptionsBuilder{}).
 								SetAllowFiles((&model_starlark_pb.Attr_AllowFilesBuilder{}).Build()).
@@ -413,7 +427,7 @@ func TestRendererJSON(t *testing.T) {
 	// When pretty printing is disabled, Starlark values should be
 	// rendered as JSON.
 	value := (&model_starlark_pb.ValueBuilder{}).
-		SetTuple((&model_starlark_pb.TupleBuilder{}).
+		SetTuple((&list_pb.ListBuilder[model_starlark_pb.ValueView]{}).
 			AddElements(str("a").Build()).
 			AddElements((&model_starlark_pb.ValueBuilder{}).
 				SetBool(true).Build()).Build())
@@ -450,7 +464,7 @@ func TestRendererJSON(t *testing.T) {
 			},
 		}
 		r.Message(model_core.NewSimpleMessage[object.LocalReference](toDynamic(value)))
-		require.Equal(t, []string{"Value", "Tuple", "Value", "MaybeInlineFileContents", "Value"}, observed)
+		require.Equal(t, []string{"Value", "List<bonanza.model.starlark.Value>", "Value", "MaybeInlineFileContents", "Value"}, observed)
 	})
 }
 
@@ -532,8 +546,8 @@ func directoryNodeEntry(name string) *model_filesystem_pb.DirectoryEntryBuilder 
 // contents of a subdirectory.
 func directoryContentsEntry(entries ...protorecord.Built[model_filesystem_pb.DirectoryEntryView]) *model_filesystem_pb.DirectoryEntryBuilder {
 	return leafEntry((&model_filesystem_pb.DirectoryLeafBuilder{}).
-		SetDirectoryContents((&model_filesystem_pb.DirectoryLeaf_DirectoryContentsBuilder{}).
-			SetEntries(entries).Build()))
+		SetDirectoryContents((&list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}).
+			SetElements(entries).Build()))
 }
 
 // parentEntry creates a parent node of a DirectoryEntry, referring
@@ -610,17 +624,17 @@ func TestRendererDirectory(t *testing.T) {
 func TestRendererDirectoryEntriesField(t *testing.T) {
 	// Fields of type repeated DirectoryEntry should be rendered as
 	// a directory, as opposed to a JSON list.
-	contents := (&model_filesystem_pb.DirectoryLeaf_DirectoryContentsBuilder{}).
-		AddEntries(symlinkEntry("link", "target").Build())
+	contents := (&list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}).
+		AddElements(symlinkEntry("link", "target").Build())
 
 	r := render.Renderer{Pretty: true}
 	blocks := render.Layout(
-		r.Message(model_core.NewSimpleMessage[object.LocalReference](toDynamic(contents))),
+		r.Message(model_core.NewSimpleMessage[object.LocalReference](toDynamicOf[list_pb.ListView[model_filesystem_pb.DirectoryEntryView]](contents))),
 		render.LayoutOptions{Width: 80},
 	)
 	require.Equal(
 		t,
-		"{\n\"entries\": \nlr-x\t\t\tlink → target\n}",
+		"{\n\"elements\": \nlr-x\t\t\tlink → target\n}",
 		render.PlainText(blocks, ""),
 	)
 }

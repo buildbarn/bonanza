@@ -11,6 +11,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/render"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
@@ -49,7 +50,7 @@ func TestStarlarkRendererTarget(t *testing.T) {
 					SetLabel(l).Build()).Build())
 		}
 		return (&model_starlark_pb.ValueBuilder{}).
-			SetList((&model_starlark_pb.ListBuilder{}).
+			SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 				SetElements(elements).Build())
 	}
 	none := (&model_starlark_pb.ValueBuilder{}).
@@ -152,7 +153,7 @@ func TestStarlarkRendererTarget(t *testing.T) {
 					SetLeaf(str(v).Build()).Build())
 			}
 			return (&model_starlark_pb.ValueBuilder{}).
-				SetList((&model_starlark_pb.ListBuilder{}).
+				SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 					SetElements(elements).Build())
 		}
 		renderTest := func(test *model_starlark_pb.RuleTarget_TestBuilder) string {
@@ -292,7 +293,7 @@ func TestStarlarkRendererExternalListViews(t *testing.T) {
 		},
 	}
 	root := (&model_starlark_pb.ValueBuilder{}).
-		SetList((&model_starlark_pb.ListBuilder{}).
+		SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 			AddElements(leaf("before").Build()).
 			AddElements(parent.Build()).
 			AddElements(leaf("after").Build()).Build())

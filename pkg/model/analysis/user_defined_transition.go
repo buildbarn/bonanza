@@ -18,6 +18,7 @@ import (
 	"bonanza.build/pkg/model/evaluation"
 	model_format "bonanza.build/pkg/model/format"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -418,7 +419,7 @@ func (*baseComputer[TReference, TMetadata]) getBuildSettingValue(ctx context.Con
 		buildSettingDefault := stringToStarlarkLabelOrNone(targetKind.GetLabelSetting().GetBuildSettingDefault())
 		if targetKind.GetLabelSetting().GetSingletonList() {
 			buildSettingDefault = (&model_starlark_pb.ValueBuilder{}).
-				SetList((&model_starlark_pb.ListBuilder{}).
+				SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 					AddElements((&model_starlark_pb.ValueListBuilder{}).SetLeaf(buildSettingDefault.Build()).Build()).Build())
 		}
 		return model_core.NewSimpleMessage[TReference](protorecord.ToView(buildSettingDefault.Build())), nil

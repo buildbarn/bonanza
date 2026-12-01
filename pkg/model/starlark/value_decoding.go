@@ -11,6 +11,7 @@ import (
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
@@ -22,7 +23,7 @@ import (
 // decode any type of Starlark value object.
 type ValueReaders[TReference any] struct {
 	CompiledProgramFunctions model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.CompiledProgramFunctionListView]]
-	PackageGroupOverrides    model_parser.MessageObjectReader[TReference, model_starlark_pb.PackageGroup_Subpackages_OverridesView]
+	PackageGroupOverrides    model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.PackageGroup_PackageView]]
 
 	// Readers of lists and dicts that return views. These are used
 	// by values that are backed by storage, so that lists and

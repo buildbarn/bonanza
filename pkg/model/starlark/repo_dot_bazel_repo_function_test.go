@@ -11,6 +11,7 @@ import (
 	"bonanza.build/pkg/model/core/inlinedtree"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/starlark/eval"
@@ -181,12 +182,12 @@ func TestNewRepoDotBazelRepoFunction(t *testing.T) {
 			SetTestonly(true).
 			SetVisibility((&model_starlark_pb.PackageGroupBuilder{}).
 				SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-					SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
-						AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+					SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
+						AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
 							SetComponent("foo+").
 							SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-								SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
-									AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+								SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
+									AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
 										SetComponent("somepackage").
 										SetIncludePackage(true).
 										SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).Build()).Build()).Build()).Build()).Build()).Build()).Build()).Build()), defaultAttrs.Message)

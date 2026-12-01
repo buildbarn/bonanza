@@ -1,5 +1,6 @@
 package bonanza.model.starlark;
 
+import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
 import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 import "bonanza.build/pkg/proto/model/core/core.proto";
 import "bonanza.build/pkg/proto/model/filesystem/filesystem.pr";
@@ -64,7 +65,7 @@ message Value {
     // Integer, encoded as a big-endian two's complement value.
     bytes int = 11;
     string label = 12;
-    List list = 13;
+    bonanza.encoding.protorecord.list.List<ValueList> list = 13;
     Macro macro = 30;
     ModuleExtension module_extension = 14;
     google.protobuf.Empty none = 15;
@@ -72,7 +73,7 @@ message Value {
     RepositoryRule repository_rule = 17;
     Rule rule = 18;
     Select select = 20;
-    Set set = 21;
+    bonanza.encoding.protorecord.list.List<ValueList> set = 21;
     bonanza.model.filesystem.MaybeInlineFileContents str = 22;
     Struct struct = 23;
     Subrule subrule = 24;
@@ -80,7 +81,7 @@ message Value {
     TargetReference target_reference = 26;
     ToolchainType toolchain_type = 27;
     Transition transition = 28;
-    Tuple tuple = 29;
+    bonanza.encoding.protorecord.list.List<Value> tuple = 29;
   }
 }
 
@@ -861,10 +862,6 @@ message BuildSettingScope {
   }
 }
 
-message List {
-  repeated ValueList elements = 1;
-}
-
 // Summary of the leaves contained in parent nodes of ValueList.
 message ValueListSummary {
   // The total number of leaf elements in the list that is referenced.
@@ -1098,10 +1095,6 @@ message PackageGroup {
   }
 
   message Subpackages {
-    message Overrides {
-      repeated Package packages = 1;
-    }
-
     // If set, include all direct or transitive subpackages of the
     // current package in this group.
     bool include_subpackages = 1;
@@ -1112,10 +1105,10 @@ message PackageGroup {
       // Set if there are too many overrides to store in the current
       // object.
       bonanza.model.core.DecodableReference overrides_external = 2
-          [(bonanza.model.core.object_format) = { proto: .bonanza.model.starlark.PackageGroup.Subpackages.Overrides }];
+          [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.PackageGroup.Package> }];
 
       // Set if there are only few overrides.
-      Overrides overrides_inline = 3;
+      bonanza.encoding.protorecord.list.List<Package> overrides_inline = 3;
     }
   }
 
@@ -1229,10 +1222,6 @@ message ToolchainType {
   // Whether the rule considers the toolchain to be mandatory or
   // optional.
   bool mandatory = 2;
-}
-
-message Tuple {
-  repeated Value elements = 1;
 }
 
 message NamedAttr {
@@ -1540,10 +1529,6 @@ message Select {
   // If there are multiple groups, the operator that was used to
   // concatenate.
   ConcatenationOperator concatenation_operator = 2;
-}
-
-message Set {
-  repeated ValueList elements = 1;
 }
 
 message SourceFileTarget {

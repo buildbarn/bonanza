@@ -8,6 +8,7 @@ import (
 	model_analysis "bonanza.build/pkg/model/analysis"
 	model_core "bonanza.build/pkg/model/core"
 	model_format "bonanza.build/pkg/model/format"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -78,8 +79,8 @@ func sortTestDirectory(nodes []*model_filesystem_pb.DirectoryEntryBuilder, conte
 			children := contents[nodeView.GetName()]
 			entry := (&model_filesystem_pb.DirectoryEntryBuilder{}).
 				SetLeaf((&model_filesystem_pb.DirectoryLeafBuilder{}).
-					SetDirectoryContents((&model_filesystem_pb.DirectoryLeaf_DirectoryContentsBuilder{}).
-						SetEntries(protorecord.BuildAll(children)).Build()).Build())
+					SetDirectoryContents((&list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}).
+						SetElements(protorecord.BuildAll(children)).Build()).Build())
 			testDirectoryContentsChildren[entry] = children
 			entries = append(entries, entry)
 		}
@@ -181,7 +182,7 @@ func TestFileRoot(t *testing.T) {
 				SetLeaf((&model_starlark_pb.BuildSettingOverrideBuilder{}).
 					SetLabel("@@bazel_tools+//command_line_option:platforms").
 					SetValue((&model_starlark_pb.ValueBuilder{}).
-						SetList((&model_starlark_pb.ListBuilder{}).
+						SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 							AddElements((&model_starlark_pb.ValueListBuilder{}).
 								SetLeaf((&model_starlark_pb.ValueBuilder{}).
 									SetLabel("@@platforms+//host").Build()).Build()).Build()).Build()).Build()),
@@ -1473,14 +1474,14 @@ func TestFileRoot(t *testing.T) {
 				).Return(testMessageBuilderView[model_analysis_pb.TargetOutput_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetOutput_ValueBuilder {
 					return (&model_analysis_pb.TargetOutput_ValueBuilder{}).
 						SetDefinition((&model_analysis_pb.TargetOutputDefinitionBuilder{}).
-							SetStaticPackageDirectory(addTestProtoMessages(&model_analysis_pb.TargetOutputDefinition_StaticPackageDirectoryBuilder{}, newTestDirectory(&testLeaves{
+							SetStaticPackageDirectory(addTestProtoMessages(&list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}, newTestDirectory(&testLeaves{
 								Symlinks: []*testSymlinkNode{
 									{
 										Name:   "passwd",
 										Target: "/etc/passwd",
 									},
 								},
-							}), (*model_analysis_pb.TargetOutputDefinition_StaticPackageDirectoryBuilder).AddEntries).Build()).Build())
+							}), (*list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]).AddElements).Build()).Build())
 				})))
 
 				fileRoot, err := bct.computer.ComputeFileRootValue(

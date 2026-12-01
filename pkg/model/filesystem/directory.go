@@ -353,7 +353,7 @@ func DirectoryGetChild[TReference any](
 	if err != nil {
 		return model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{}, err
 	}
-	return model_core.Nested(page, page.Message.At(index).GetLeaf().GetDirectoryContents().GetEntries()), nil
+	return model_core.Nested(page, page.Message.At(index).GetLeaf().GetDirectoryContents().GetElements()), nil
 }
 
 // DirectoryLookupChild returns the contents of the subdirectory having
@@ -436,7 +436,7 @@ func DirectoryAllChildren[TReference any](
 					errYield = status.Error(codes.InvalidArgument, "Directory contains more subdirectory contents than subdirectory nodes")
 					return false
 				}
-				return yield(node, model_core.Nested(page, page.Message.At(index).GetLeaf().GetDirectoryContents().GetEntries()))
+				return yield(node, model_core.Nested(page, page.Message.At(index).GetLeaf().GetDirectoryContents().GetElements()))
 			},
 		); err != nil {
 			*errOut = err
@@ -563,7 +563,7 @@ func (l *maximumSymlinkEscapementLevels) raiseEntryView(entry model_filesystem_p
 		}
 	case leaf.WhichKind() == model_filesystem_pb.DirectoryLeaf_DirectoryContents_case:
 		var child maximumSymlinkEscapementLevels
-		if err := child.raiseEntryViews(leaf.GetDirectoryContents().GetEntries()); err != nil {
+		if err := child.raiseEntryViews(leaf.GetDirectoryContents().GetElements()); err != nil {
 			return err
 		}
 		l.raiseChild(&child)

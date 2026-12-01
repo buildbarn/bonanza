@@ -12,6 +12,7 @@ import (
 	"bonanza.build/pkg/model/core/inlinedtree"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/starlark/eval"
@@ -103,7 +104,7 @@ func TestRuleCallTest(t *testing.T) {
 			SetTimeout(model_starlark_pb.TestTimeout_MODERATE).
 			AddShardCount(noMatchGroup(intValue(1)).Build()).
 			AddArgs(noMatchGroup((&model_starlark_pb.ValueBuilder{}).
-				SetList((&model_starlark_pb.ListBuilder{}).Build())).Build()), ruleTarget.GetTest())
+				SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).Build())).Build()), ruleTarget.GetTest())
 	})
 
 	t.Run("TimeoutDerivedFromSize", func(t *testing.T) {
@@ -147,7 +148,7 @@ func TestRuleCallTest(t *testing.T) {
 					SetValue(intValue(4).Build()).Build()).
 				SetNoMatchValue(intValue(2).Build()).Build()).
 			AddArgs(noMatchGroup((&model_starlark_pb.ValueBuilder{}).
-				SetList((&model_starlark_pb.ListBuilder{}).
+				SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 					AddElements((&model_starlark_pb.ValueListBuilder{}).
 						SetLeaf(newStringValue("--foo").Build()).Build()).Build())).Build()), ruleTarget.GetTest())
 	})

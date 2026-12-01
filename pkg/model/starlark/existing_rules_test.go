@@ -14,6 +14,7 @@ import (
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/starlark/eval"
@@ -78,7 +79,7 @@ func TestExistingRules(t *testing.T) {
 					SetLeaf(element.Build()))
 			}
 			return (&model_starlark_pb.ValueBuilder{}).
-				SetList((&model_starlark_pb.ListBuilder{}).
+				SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 					SetElements(protorecord.BuildAll(elements)).Build())
 		case nil:
 			return (&model_starlark_pb.ValueBuilder{}).
@@ -277,7 +278,7 @@ func TestExistingRules(t *testing.T) {
 		require.NoError(t, err)
 		tuple := func(elements ...*model_starlark_pb.ValueBuilder) *model_starlark_pb.ValueBuilder {
 			return (&model_starlark_pb.ValueBuilder{}).
-				SetTuple((&model_starlark_pb.TupleBuilder{}).
+				SetTuple((&list_pb.ListBuilder[model_starlark_pb.ValueView]{}).
 					SetElements(protorecord.BuildAll(elements)).Build())
 		}
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.ValueBuilder{}).

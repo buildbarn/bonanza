@@ -358,7 +358,7 @@ func TestCreateDirectoryMerkleTreeLargeDirectory(t *testing.T) {
 
 					checkPage(child)
 				case leaf.WhichKind() == model_filesystem_pb.DirectoryLeaf_DirectoryContents_case:
-					checkPage(model_core.Nested(page, leaf.GetDirectoryContents().GetEntries()))
+					checkPage(model_core.Nested(page, leaf.GetDirectoryContents().GetElements()))
 				}
 			}
 		}

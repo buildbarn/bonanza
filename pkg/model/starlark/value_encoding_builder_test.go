@@ -10,6 +10,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/storage/object"
@@ -44,19 +45,19 @@ func TestEncodeValueMatchesProto(t *testing.T) {
 		{"Negative", eval.MakeInt(-42), (&model_starlark_pb.ValueBuilder{}).
 			SetInt(model_starlark.EncodeInt(big.NewInt(-42)))},
 		{"EmptyTuple", eval.NewTuple(nil), (&model_starlark_pb.ValueBuilder{}).
-			SetTuple((&model_starlark_pb.TupleBuilder{}).Build())},
+			SetTuple((&list_pb.ListBuilder[model_starlark_pb.ValueView]{}).Build())},
 		{"EmptyList", eval.NewList(nil), (&model_starlark_pb.ValueBuilder{}).
-			SetList((&model_starlark_pb.ListBuilder{}).Build())},
+			SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).Build())},
 		{"NestedTuple", eval.NewTuple([]eval.Value{eval.False, eval.NewTuple([]eval.Value{eval.None})}), (&model_starlark_pb.ValueBuilder{}).
-			SetTuple((&model_starlark_pb.TupleBuilder{}).
+			SetTuple((&list_pb.ListBuilder[model_starlark_pb.ValueView]{}).
 				AddElements((&model_starlark_pb.ValueBuilder{}).
 					SetBool(false).Build()).
 				AddElements((&model_starlark_pb.ValueBuilder{}).
-					SetTuple((&model_starlark_pb.TupleBuilder{}).
+					SetTuple((&list_pb.ListBuilder[model_starlark_pb.ValueView]{}).
 						AddElements((&model_starlark_pb.ValueBuilder{}).
 							SetNone((&wellknown.EmptyBuilder{}).Build()).Build()).Build()).Build()).Build())},
 		{"ListOfFalse", eval.NewList([]eval.Value{eval.False}), (&model_starlark_pb.ValueBuilder{}).
-			SetList((&model_starlark_pb.ListBuilder{}).
+			SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 				AddElements((&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf((&model_starlark_pb.ValueBuilder{}).
 						SetBool(false).Build()).Build()).Build())},

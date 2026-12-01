@@ -84,7 +84,7 @@ func renderDirectoryRows(dirMessage model_core.Message[[]model_filesystem_pb.Dir
 				directoryNodesSeen++
 			}
 		case leaf.WhichKind() == model_filesystem_pb.DirectoryLeaf_DirectoryContents_case:
-			inlineDirectories[directoryContentsSeen] = slices.Collect(leaf.GetDirectoryContents().GetEntries().Values())
+			inlineDirectories[directoryContentsSeen] = slices.Collect(leaf.GetDirectoryContents().GetElements().Values())
 			directoryContentsSeen++
 		}
 	}

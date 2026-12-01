@@ -783,7 +783,7 @@ too, e.g. the `stdout`/`stderr` logs of commands (`command.Log`), the
 contents of `MODULE.bazel` files and downloaded files. So instead of a
 Starlark-specific pair of fields, `bonanza.model.filesystem` gets a
 reusable message. It follows the existing `*_inline`/`*_external`
-naming of `DirectoryContents` and `Directory`:
+naming of `PathPattern` and `PackageGroup.Subpackages`:
 
 ```proto
 // Data that is stored inline if it is small enough, and as file

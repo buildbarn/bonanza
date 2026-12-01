@@ -772,7 +772,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 				return PatchedFileRootValue[TMetadata]{}, err
 			}
 
-			staticDirectory, err := model_filesystem.NewCreatedDirectoryFromView(model_core.Nested(output, source.GetStaticPackageDirectory().GetEntries()), e)
+			staticDirectory, err := model_filesystem.NewCreatedDirectoryFromView(model_core.Nested(output, source.GetStaticPackageDirectory().GetElements()), e)
 			if err != nil {
 				return PatchedFileRootValue[TMetadata]{}, err
 			}

@@ -7,6 +7,7 @@ import (
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/storage/object"
@@ -21,7 +22,7 @@ func TestAttrValueBuilder(t *testing.T) {
 			SetLabel(s)
 	}
 	list := func(values ...*model_starlark_pb.ValueBuilder) *model_starlark_pb.ValueBuilder {
-		l := &model_starlark_pb.ListBuilder{}
+		l := &list_pb.ListBuilder[model_starlark_pb.ValueListView]{}
 		for _, value := range values {
 			l.AddElements((&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf(value.Build()).Build())

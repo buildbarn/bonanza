@@ -6,6 +6,7 @@ package starlark
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	list "bonanza.build/pkg/proto/encoding/protorecord/list"
 	core "bonanza.build/pkg/proto/model/core"
 	btree "bonanza.build/pkg/proto/model/core/btree"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
@@ -506,7 +507,7 @@ func (b *ValueBuilder) SetLabel(value string) *ValueBuilder {
 }
 
 // SetList sets field list. Providing an unset value clears the field.
-func (b *ValueBuilder) SetList(value protorecord.Built[ListView]) *ValueBuilder {
+func (b *ValueBuilder) SetList(value protorecord.Built[list.ListView[btree.NodeView[ValueView, ValueListSummaryView]]]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
 		b.oneofKindPayload = value.BuiltPayload
@@ -602,7 +603,7 @@ func (b *ValueBuilder) SetSelect(value protorecord.Built[SelectView]) *ValueBuil
 }
 
 // SetSet sets field set. Providing an unset value clears the field.
-func (b *ValueBuilder) SetSet(value protorecord.Built[SetView]) *ValueBuilder {
+func (b *ValueBuilder) SetSet(value protorecord.Built[list.ListView[btree.NodeView[ValueView, ValueListSummaryView]]]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
 		b.oneofKindPayload = value.BuiltPayload
@@ -698,7 +699,7 @@ func (b *ValueBuilder) SetTransition(value protorecord.Built[TransitionView]) *V
 }
 
 // SetTuple sets field tuple. Providing an unset value clears the field.
-func (b *ValueBuilder) SetTuple(value protorecord.Built[TupleView]) *ValueBuilder {
+func (b *ValueBuilder) SetTuple(value protorecord.Built[list.ListView[ValueView]]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
 		b.oneofKindPayload = value.BuiltPayload
@@ -6276,77 +6277,6 @@ func (b *BuildSettingScopeBuilder) Build() protorecord.Built[BuildSettingScopeVi
 	return protorecord.NewBuilt[BuildSettingScopeView](b)
 }
 
-// ListBuilder constructs message bonanza.model.starlark.List.
-type ListBuilder struct {
-	f1    []protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*ListBuilder)(nil)
-
-// AddElements appends an element to repeated field elements.
-func (b *ListBuilder) AddElements(value protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]) *ListBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetElements replaces the elements of repeated field elements.
-func (b *ListBuilder) SetElements(values []protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]) *ListBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
-	return b
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *ListBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *ListBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *ListBuilder) Build() protorecord.Built[ListView] {
-	if b == nil {
-		return protorecord.Built[ListView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[ListView](b)
-}
-
 // ValueListSummaryBuilder constructs message bonanza.model.starlark.ValueListSummary.
 type ValueListSummaryBuilder struct {
 	f1    uint64
@@ -7739,7 +7669,7 @@ func (b *PackageGroup_SubpackagesBuilder) SetOverridesExternal(value protorecord
 }
 
 // SetOverridesInline sets field overrides_inline. Providing an unset value clears the field.
-func (b *PackageGroup_SubpackagesBuilder) SetOverridesInline(value protorecord.Built[PackageGroup_Subpackages_OverridesView]) *PackageGroup_SubpackagesBuilder {
+func (b *PackageGroup_SubpackagesBuilder) SetOverridesInline(value protorecord.Built[list.ListView[PackageGroup_PackageView]]) *PackageGroup_SubpackagesBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
 		b.oneofOverridesPayload = value.BuiltPayload
@@ -7834,77 +7764,6 @@ func (b *PackageGroup_SubpackagesBuilder) Build() protorecord.Built[PackageGroup
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[PackageGroup_SubpackagesView](b)
-}
-
-// PackageGroup_Subpackages_OverridesBuilder constructs message bonanza.model.starlark.PackageGroup.Subpackages.Overrides.
-type PackageGroup_Subpackages_OverridesBuilder struct {
-	f1    []protorecord.Built[PackageGroup_PackageView]
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*PackageGroup_Subpackages_OverridesBuilder)(nil)
-
-// AddPackages appends an element to repeated field packages.
-func (b *PackageGroup_Subpackages_OverridesBuilder) AddPackages(value protorecord.Built[PackageGroup_PackageView]) *PackageGroup_Subpackages_OverridesBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetPackages replaces the elements of repeated field packages.
-func (b *PackageGroup_Subpackages_OverridesBuilder) SetPackages(values []protorecord.Built[PackageGroup_PackageView]) *PackageGroup_Subpackages_OverridesBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
-	return b
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *PackageGroup_Subpackages_OverridesBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *PackageGroup_Subpackages_OverridesBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *PackageGroup_Subpackages_OverridesBuilder) Build() protorecord.Built[PackageGroup_Subpackages_OverridesView] {
-	if b == nil {
-		return protorecord.Built[PackageGroup_Subpackages_OverridesView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[PackageGroup_Subpackages_OverridesView](b)
 }
 
 // ProviderBuilder constructs message bonanza.model.starlark.Provider.
@@ -8905,77 +8764,6 @@ func (b *ToolchainTypeBuilder) Build() protorecord.Built[ToolchainTypeView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[ToolchainTypeView](b)
-}
-
-// TupleBuilder constructs message bonanza.model.starlark.Tuple.
-type TupleBuilder struct {
-	f1    []protorecord.Built[ValueView]
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*TupleBuilder)(nil)
-
-// AddElements appends an element to repeated field elements.
-func (b *TupleBuilder) AddElements(value protorecord.Built[ValueView]) *TupleBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetElements replaces the elements of repeated field elements.
-func (b *TupleBuilder) SetElements(values []protorecord.Built[ValueView]) *TupleBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
-	return b
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *TupleBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *TupleBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *TupleBuilder) Build() protorecord.Built[TupleView] {
-	if b == nil {
-		return protorecord.Built[TupleView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[TupleView](b)
 }
 
 // NamedAttrBuilder constructs message bonanza.model.starlark.NamedAttr.
@@ -11232,77 +11020,6 @@ func (b *Select_GroupBuilder) Build() protorecord.Built[Select_GroupView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Select_GroupView](b)
-}
-
-// SetBuilder constructs message bonanza.model.starlark.Set.
-type SetBuilder struct {
-	f1    []protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*SetBuilder)(nil)
-
-// AddElements appends an element to repeated field elements.
-func (b *SetBuilder) AddElements(value protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]) *SetBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetElements replaces the elements of repeated field elements.
-func (b *SetBuilder) SetElements(values []protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]) *SetBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
-	return b
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *SetBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *SetBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *SetBuilder) Build() protorecord.Built[SetView] {
-	if b == nil {
-		return protorecord.Built[SetView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[SetView](b)
 }
 
 // SourceFileTargetBuilder constructs message bonanza.model.starlark.SourceFileTarget.

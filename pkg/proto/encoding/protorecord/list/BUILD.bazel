@@ -1,0 +1,16 @@
+load("//tools/pr:defs.bzl", "go_pr_library", "pr_library")
+
+pr_library(
+    name = "list_pr",
+    src = "list.pr",
+    import_prefix = "bonanza.build",
+    importpath = "bonanza.build/pkg/proto/encoding/protorecord/list",
+    visibility = ["//visibility:public"],
+)
+
+go_pr_library(
+    name = "list",
+    importpath = "bonanza.build/pkg/proto/encoding/protorecord/list",
+    pr = ":list_pr",
+    visibility = ["//visibility:public"],
+)

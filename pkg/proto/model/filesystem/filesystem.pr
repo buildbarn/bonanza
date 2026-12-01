@@ -1,5 +1,6 @@
 package bonanza.model.filesystem;
 
+import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
 import "bonanza.build/pkg/proto/model/chunking/chunking.proto";
 import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 import "bonanza.build/pkg/proto/model/core/core.proto";
@@ -54,11 +55,6 @@ message DirectoryProperties {
 // in the second section. Its index among the subdirectory nodes yields
 // the index of the subdirectory's contents in the first section.
 message DirectoryLeaf {
-  message DirectoryContents {
-    // The top level of the subdirectory's B-tree.
-    repeated DirectoryEntry entries = 1;
-  }
-
   message Node {
     // The name of the file, symbolic link or subdirectory.
     string name = 1;
@@ -85,7 +81,7 @@ message DirectoryLeaf {
     // maximum_symlink_escapement_levels of parent nodes contained
     // within are relative to the subdirectory, not to the directory
     // containing this entry.
-    DirectoryContents directory_contents = 1;
+    bonanza.encoding.protorecord.list.List<DirectoryEntry> directory_contents = 1;
 
     // A file, symbolic link or subdirectory contained in the directory.
     // Only permitted in the second section.

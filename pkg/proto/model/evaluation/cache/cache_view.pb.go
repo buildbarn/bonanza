@@ -6,6 +6,7 @@ package cache
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	list "bonanza.build/pkg/proto/encoding/protorecord/list"
 	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	chunking "bonanza.build/pkg/proto/model/chunking"
 	core "bonanza.build/pkg/proto/model/core"
@@ -558,7 +559,7 @@ func (LookupResultView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.evaluation.cache.LookupResult", "initial", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[LookupResult_MissingDependenciesView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.cache.LookupResult", "missing_dependencies", err)
 			}
 		case 3:
@@ -621,8 +622,8 @@ func (v LookupResultView) GetInitial() LookupResult_InitialView {
 }
 
 // GetMissingDependencies returns the value of field missing_dependencies.
-func (v LookupResultView) GetMissingDependencies() LookupResult_MissingDependenciesView {
-	return LookupResult_MissingDependenciesView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+func (v LookupResultView) GetMissingDependencies() list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]] {
+	return list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
 // GetHitGraphlet returns the value of field hit_graphlet.
@@ -657,7 +658,7 @@ func (v LookupResultView) HasUnknownFields() bool {
 		case 1:
 			return LookupResult_InitialView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
-			return LookupResult_MissingDependenciesView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 3:
 			return evaluation.GraphletView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 4:
@@ -778,100 +779,6 @@ func (v LookupResult_InitialView) HasUnknownFields() bool {
 			return btree.NodeView[core.AnyView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 3:
 			return wellknown.TimestampView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// LookupResult_MissingDependenciesView is a read-only view of message bonanza.model.evaluation.cache.LookupResult.MissingDependencies.
-type LookupResult_MissingDependenciesView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (LookupResult_MissingDependenciesView) FromValidatedMessage(m protorecord.Message) LookupResult_MissingDependenciesView {
-	return LookupResult_MissingDependenciesView{Message: m}
-}
-
-// Type returns the type of message bonanza.model.evaluation.cache.LookupResult.MissingDependencies. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (LookupResult_MissingDependenciesView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation.cache").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("LookupResult").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("MissingDependencies").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.evaluation.cache.LookupResult.MissingDependencies,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v LookupResult_MissingDependenciesView) Parse(b []byte, depth, linkTableSize int) (LookupResult_MissingDependenciesView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return LookupResult_MissingDependenciesView{}, err
-	}
-	return LookupResult_MissingDependenciesView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.evaluation.cache.LookupResult.MissingDependencies.
-func (LookupResult_MissingDependenciesView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if err := protorecord.ValidateMessageField[btree.NodeView[core.AnyView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.evaluation.cache.LookupResult.MissingDependencies", "additional_variable_dependency_keys", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetAdditionalVariableDependencyKeys returns the value of field additional_variable_dependency_keys.
-func (v LookupResult_MissingDependenciesView) GetAdditionalVariableDependencyKeys() protorecord.Repeated[btree.NodeView[core.AnyView, wellknown.EmptyView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[core.AnyView, wellknown.EmptyView]](v.Raw(), 1)
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v LookupResult_MissingDependenciesView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v LookupResult_MissingDependenciesView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v LookupResult_MissingDependenciesView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 1:
-			return btree.NodeView[core.AnyView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

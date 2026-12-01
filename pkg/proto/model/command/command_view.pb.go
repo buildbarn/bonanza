@@ -6,6 +6,7 @@ package command
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	list "bonanza.build/pkg/proto/encoding/protorecord/list"
 	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	core "bonanza.build/pkg/proto/model/core"
 	btree "bonanza.build/pkg/proto/model/core/btree"
@@ -258,7 +259,7 @@ func (PathPatternView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.command.PathPattern", "children_external", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[PathPattern_ChildrenView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[list.ListView[PathPattern_ChildView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.command.PathPattern", "children_inline", err)
 			}
 		default:
@@ -307,8 +308,8 @@ func (v PathPatternView) GetChildrenExternal() core.DecodableReferenceView {
 }
 
 // GetChildrenInline returns the value of field children_inline.
-func (v PathPatternView) GetChildrenInline() PathPattern_ChildrenView {
-	return PathPattern_ChildrenView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+func (v PathPatternView) GetChildrenInline() list.ListView[PathPattern_ChildView] {
+	return list.ListView[PathPattern_ChildView]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -333,7 +334,7 @@ func (v PathPatternView) HasUnknownFields() bool {
 		case 1:
 			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
-			return PathPattern_ChildrenView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return list.ListView[PathPattern_ChildView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
@@ -446,100 +447,6 @@ func (v PathPattern_ChildView) HasUnknownFields() bool {
 		switch num {
 		case 2:
 			return PathPatternView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// PathPattern_ChildrenView is a read-only view of message bonanza.model.command.PathPattern.Children.
-type PathPattern_ChildrenView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (PathPattern_ChildrenView) FromValidatedMessage(m protorecord.Message) PathPattern_ChildrenView {
-	return PathPattern_ChildrenView{Message: m}
-}
-
-// Type returns the type of message bonanza.model.command.PathPattern.Children. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (PathPattern_ChildrenView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PathPattern").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Children").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.command.PathPattern.Children,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v PathPattern_ChildrenView) Parse(b []byte, depth, linkTableSize int) (PathPattern_ChildrenView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return PathPattern_ChildrenView{}, err
-	}
-	return PathPattern_ChildrenView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.command.PathPattern.Children.
-func (PathPattern_ChildrenView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if err := protorecord.ValidateMessageField[PathPattern_ChildView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.command.PathPattern.Children", "children", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetChildren returns the value of field children.
-func (v PathPattern_ChildrenView) GetChildren() protorecord.Repeated[PathPattern_ChildView] {
-	return protorecord.NewRepeatedFromValidatedField[PathPattern_ChildView](v.Raw(), 1)
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v PathPattern_ChildrenView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v PathPattern_ChildrenView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v PathPattern_ChildrenView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 1:
-			return PathPattern_ChildView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

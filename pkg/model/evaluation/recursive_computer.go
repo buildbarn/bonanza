@@ -21,6 +21,7 @@ import (
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_tag "bonanza.build/pkg/model/tag"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	model_evaluation_cache_pb "bonanza.build/pkg/proto/model/evaluation/cache"
@@ -1986,7 +1987,7 @@ func (vs *lookingUpValueState[TReference, TMetadata]) evaluate(ctx context.Conte
 			// The dependencies gathered up to this point
 			// are insufficient to obtain a hit. Extend the
 			// set of dependencies and perform another lookup.
-			additionalDependencies, ok, err := rc.resolveCachedKeys(ctx, model_core.Nested(lookupResult, lookupResult.Message.GetMissingDependencies().GetAdditionalVariableDependencyKeys()))
+			additionalDependencies, ok, err := rc.resolveCachedKeys(ctx, model_core.Nested(lookupResult, lookupResult.Message.GetMissingDependencies().GetElements()))
 			if err != nil {
 				return &earlyFailedValueState[TReference, TMetadata]{
 					err: err,
@@ -2460,7 +2461,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) uploadLookupResultChain(
 			if missingDependencies := existingLookupResult.Message.GetMissingDependencies(); missingDependencies.IsSet() {
 				existingKeyReferences, ok, err := rc.getCachedKeyReferences(
 					ctx,
-					model_core.Nested(existingLookupResult, missingDependencies.GetAdditionalVariableDependencyKeys()),
+					model_core.Nested(existingLookupResult, missingDependencies.GetElements()),
 				)
 				if err != nil {
 					return badReference, false, err
@@ -2593,15 +2594,15 @@ func (rc *RecursiveComputer[TReference, TMetadata]) storeMissingDependenciesLook
 		ctx,
 		rc,
 		additionalVariableDependencies,
-		func(missingDependencies *model_evaluation_cache_pb.LookupResult_MissingDependenciesBuilder, keys []keysNode) {
-			missingDependencies.SetAdditionalVariableDependencyKeys(btree.BuildAll(keys))
+		func(missingDependencies *list_pb.ListBuilder[model_evaluation_pb.KeysView], keys []keysNode) {
+			missingDependencies.SetElements(btree.BuildAll(keys))
 		},
 	)
 	if err != nil {
 		return err
 	}
 	lookupResultMissingDependencies, err := inlinedtree.Build(
-		inlinedtree.CandidateList[*model_evaluation_cache_pb.LookupResult_MissingDependenciesBuilder, TMetadata]{keysCandidate},
+		inlinedtree.CandidateList[*list_pb.ListBuilder[model_evaluation_pb.KeysView], TMetadata]{keysCandidate},
 		rc.chunkingParameters.GetInlinedTreeOptions(),
 	)
 	if err != nil {

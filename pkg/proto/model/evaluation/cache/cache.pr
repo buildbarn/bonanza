@@ -1,5 +1,6 @@
 package bonanza.model.evaluation.cache;
 
+import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
 import "bonanza.build/pkg/proto/model/chunking/chunking.proto";
 import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 import "bonanza.build/pkg/proto/model/core/core.proto";
@@ -98,15 +99,6 @@ message LookupResult {
     google.protobuf.Timestamp contains_indirection_since = 3;
   }
 
-  message MissingDependencies {
-    // Non-empty set of additional dependencies for which values needs
-    // to be computed, so that another lookup can be attempted. Only
-    // keys whose values are variable (i.e., transitively dependent on
-    // keys for which overrides are present) are included.
-    repeated bonanza.model.evaluation.Keys additional_variable_dependency_keys =
-        1;
-  }
-
   oneof result {
     // The entry that is returned when an initial lookup is performed,
     // and the key has a non-empty set of dependencies. It stores the
@@ -120,7 +112,12 @@ message LookupResult {
     // keys that are shared by all evaluations. Now an additional lookup
     // needs to be performed, incorporating the values of even more
     // dependencies.
-    MissingDependencies missing_dependencies = 2;
+    //
+    // The list contains a non-empty set of additional dependencies for
+    // which values needs to be computed, so that another lookup can be
+    // attempted. Only keys whose values are variable (i.e., transitively
+    // dependent on keys for which overrides are present) are included.
+    bonanza.encoding.protorecord.list.List<bonanza.model.evaluation.Keys> missing_dependencies = 2;
 
     // All provided dependencies of the graphlet rooted at the current
     // key match previously observed values, meaning that a previously

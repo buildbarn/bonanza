@@ -16,6 +16,7 @@ import (
 	"bonanza.build/pkg/model/core/inlinedtree"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/starlark/eval"
@@ -140,7 +141,7 @@ func TestMacro(t *testing.T) {
 					SetLabel(l).Build()))
 		}
 		return (&model_starlark_pb.ValueBuilder{}).
-			SetList((&model_starlark_pb.ListBuilder{}).
+			SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 				SetElements(protorecord.BuildAll(elements)).Build())
 	}
 
@@ -1146,7 +1147,7 @@ outer = macro(implementation = _impl, inherit_attrs = inner)
 							SetName("srcs").
 							SetAttr((&model_starlark_pb.AttrBuilder{}).
 								SetDefault((&model_starlark_pb.ValueBuilder{}).
-									SetList((&model_starlark_pb.ListBuilder{}).Build()).Build()).
+									SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).Build()).Build()).
 								SetStringList((&model_starlark_pb.Attr_StringListTypeBuilder{}).Build()).
 								SetConfigurable(true).Build()).Build()).Build()).Build()))), nil
 		}))

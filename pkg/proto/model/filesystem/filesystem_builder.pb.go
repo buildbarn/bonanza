@@ -6,6 +6,7 @@ package filesystem
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	list "bonanza.build/pkg/proto/encoding/protorecord/list"
 	chunking "bonanza.build/pkg/proto/model/chunking"
 	core "bonanza.build/pkg/proto/model/core"
 	btree "bonanza.build/pkg/proto/model/core/btree"
@@ -255,7 +256,7 @@ type DirectoryLeafBuilder struct {
 var _ protorecord.MessageBuilder = (*DirectoryLeafBuilder)(nil)
 
 // SetDirectoryContents sets field directory_contents. Providing an unset value clears the field.
-func (b *DirectoryLeafBuilder) SetDirectoryContents(value protorecord.Built[DirectoryLeaf_DirectoryContentsView]) *DirectoryLeafBuilder {
+func (b *DirectoryLeafBuilder) SetDirectoryContents(value protorecord.Built[list.ListView[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]]) *DirectoryLeafBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
 		b.oneofKindPayload = value.BuiltPayload
@@ -345,77 +346,6 @@ func (b *DirectoryLeafBuilder) Build() protorecord.Built[DirectoryLeafView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[DirectoryLeafView](b)
-}
-
-// DirectoryLeaf_DirectoryContentsBuilder constructs message bonanza.model.filesystem.DirectoryLeaf.DirectoryContents.
-type DirectoryLeaf_DirectoryContentsBuilder struct {
-	f1    []protorecord.Built[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*DirectoryLeaf_DirectoryContentsBuilder)(nil)
-
-// AddEntries appends an element to repeated field entries.
-func (b *DirectoryLeaf_DirectoryContentsBuilder) AddEntries(value protorecord.Built[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]) *DirectoryLeaf_DirectoryContentsBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetEntries replaces the elements of repeated field entries.
-func (b *DirectoryLeaf_DirectoryContentsBuilder) SetEntries(values []protorecord.Built[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]) *DirectoryLeaf_DirectoryContentsBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
-	return b
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *DirectoryLeaf_DirectoryContentsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *DirectoryLeaf_DirectoryContentsBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *DirectoryLeaf_DirectoryContentsBuilder) Build() protorecord.Built[DirectoryLeaf_DirectoryContentsView] {
-	if b == nil {
-		return protorecord.Built[DirectoryLeaf_DirectoryContentsView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryLeaf_DirectoryContentsView](b)
 }
 
 // DirectoryLeaf_NodeBuilder constructs message bonanza.model.filesystem.DirectoryLeaf.Node.

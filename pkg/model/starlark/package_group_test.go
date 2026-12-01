@@ -10,6 +10,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/inlinedtree"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	object_pb "bonanza.build/pkg/proto/storage/object"
@@ -148,55 +149,55 @@ func TestNewPackageGroupFromVisibility(t *testing.T) {
 		require.NoError(t, err)
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.PackageGroupBuilder{}).
 			SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-				SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
-					AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+				SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
+					AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
 						SetComponent("collapse1+").
 						SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-							SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
-								AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+							SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
+								AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
 									SetComponent("foo").
 									SetIncludePackage(true).
 									SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
 										SetIncludeSubpackages(true).Build()).Build()).Build()).Build()).Build()).
-					AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+					AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
 						SetComponent("collapse2+").
 						SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-							SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
-								AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+							SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
+								AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
 									SetComponent("foo").
 									SetIncludePackage(true).
 									SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
 										SetIncludeSubpackages(true).Build()).Build()).Build()).Build()).Build()).
-					AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+					AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
 						SetComponent("nested+").
 						SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-							SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
-								AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+							SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
+								AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
 									SetComponent("foo").
 									SetIncludePackage(true).
 									SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-										SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
-											AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+										SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
+											AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
 												SetComponent("bar").
 												SetIncludePackage(true).
 												SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).Build()).Build()).Build()).Build()).Build()).Build()).Build()).Build()).
-					AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+					AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
 						SetComponent("skip+").
 						SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-							SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
-								AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+							SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
+								AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
 									SetComponent("foo").
 									SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-										SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
-											AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+										SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
+											AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
 												SetComponent("bar").
 												SetIncludePackage(true).
 												SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).Build()).Build()).Build()).Build()).Build()).Build()).Build()).Build()).
-					AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+					AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
 						SetComponent("toplevel1+").
 						SetIncludePackage(true).
 						SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).Build()).Build()).
-					AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+					AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
 						SetComponent("toplevel2+").
 						SetIncludePackage(true).
 						SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
@@ -211,13 +212,13 @@ func TestNewPackageGroupFromVisibility(t *testing.T) {
 // fakeOverridesReader is a reader of PackageGroup.Subpackages.Overrides
 // objects that always returns the same object.
 type fakeOverridesReader struct {
-	overrides model_starlark_pb.PackageGroup_Subpackages_OverridesView
+	overrides list_pb.ListView[model_starlark_pb.PackageGroup_PackageView]
 	err       error
 }
 
-func (r *fakeOverridesReader) ReadObject(ctx context.Context, reference model_core.Decodable[object.LocalReference]) (model_core.Message[model_starlark_pb.PackageGroup_Subpackages_OverridesView, object.LocalReference], error) {
+func (r *fakeOverridesReader) ReadObject(ctx context.Context, reference model_core.Decodable[object.LocalReference]) (model_core.Message[list_pb.ListView[model_starlark_pb.PackageGroup_PackageView], object.LocalReference], error) {
 	if r.err != nil {
-		return model_core.Message[model_starlark_pb.PackageGroup_Subpackages_OverridesView, object.LocalReference]{}, r.err
+		return model_core.Message[list_pb.ListView[model_starlark_pb.PackageGroup_PackageView], object.LocalReference]{}, r.err
 	}
 	return model_core.NewSimpleMessage[object.LocalReference](r.overrides), nil
 }

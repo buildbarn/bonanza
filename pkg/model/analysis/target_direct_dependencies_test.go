@@ -6,6 +6,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
@@ -140,9 +141,9 @@ func TestTargetDirectDependencies(t *testing.T) {
 							AddConditions((&model_starlark_pb.Select_ConditionBuilder{}).
 								SetConditionIdentifier("@@main+//:verbose").
 								SetValue((&model_starlark_pb.ValueBuilder{}).
-									SetList((&model_starlark_pb.ListBuilder{}).Build()).Build()).Build()).
+									SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).Build()).Build()).Build()).
 							SetNoMatchValue((&model_starlark_pb.ValueBuilder{}).
-								SetList((&model_starlark_pb.ListBuilder{}).Build()).Build()).Build()).Build()).Build()).Build()))))
+								SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).Build()).Build()).Build()).Build()).Build()).Build()))))
 		e.EXPECT().GetCompiledBzlFileGlobalValue(
 			eqKey((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).SetIdentifier("@@rules+//:defs.bzl%my_test")),
 		).Return(testMessageBuilderView[model_analysis_pb.CompiledBzlFileGlobal_ValueView](newRuleDefinitionValue(model_starlark_pb.Rule_Definition_TEST)))

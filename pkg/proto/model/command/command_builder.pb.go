@@ -6,6 +6,7 @@ package command
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	list "bonanza.build/pkg/proto/encoding/protorecord/list"
 	core "bonanza.build/pkg/proto/model/core"
 	btree "bonanza.build/pkg/proto/model/core/btree"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
@@ -300,7 +301,7 @@ func (b *PathPatternBuilder) SetChildrenExternal(value protorecord.Built[core.De
 }
 
 // SetChildrenInline sets field children_inline. Providing an unset value clears the field.
-func (b *PathPatternBuilder) SetChildrenInline(value protorecord.Built[PathPattern_ChildrenView]) *PathPatternBuilder {
+func (b *PathPatternBuilder) SetChildrenInline(value protorecord.Built[list.ListView[PathPattern_ChildView]]) *PathPatternBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
 		b.oneofChildrenPayload = value.BuiltPayload
@@ -474,77 +475,6 @@ func (b *PathPattern_ChildBuilder) Build() protorecord.Built[PathPattern_ChildVi
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[PathPattern_ChildView](b)
-}
-
-// PathPattern_ChildrenBuilder constructs message bonanza.model.command.PathPattern.Children.
-type PathPattern_ChildrenBuilder struct {
-	f1    []protorecord.Built[PathPattern_ChildView]
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*PathPattern_ChildrenBuilder)(nil)
-
-// AddChildren appends an element to repeated field children.
-func (b *PathPattern_ChildrenBuilder) AddChildren(value protorecord.Built[PathPattern_ChildView]) *PathPattern_ChildrenBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetChildren replaces the elements of repeated field children.
-func (b *PathPattern_ChildrenBuilder) SetChildren(values []protorecord.Built[PathPattern_ChildView]) *PathPattern_ChildrenBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
-	return b
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *PathPattern_ChildrenBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *PathPattern_ChildrenBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *PathPattern_ChildrenBuilder) Build() protorecord.Built[PathPattern_ChildrenView] {
-	if b == nil {
-		return protorecord.Built[PathPattern_ChildrenView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[PathPattern_ChildrenView](b)
 }
 
 // EnvironmentVariableBuilder constructs message bonanza.model.command.EnvironmentVariable.

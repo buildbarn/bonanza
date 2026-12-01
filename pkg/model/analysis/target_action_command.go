@@ -18,6 +18,7 @@ import (
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_format "bonanza.build/pkg/model/format"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -600,11 +601,11 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 	if err != nil {
 		return PatchedTargetActionCommandValue[TMetadata]{}, err
 	}
-	outputPathPatternChildren := model_core.NewSimplePatchedMessage[TMetadata]((*model_command_pb.PathPattern_ChildrenBuilder)(nil))
+	outputPathPatternChildren := model_core.NewSimplePatchedMessage[TMetadata]((*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView])(nil))
 	if packageRelativeOutputPathPatternChildren.IsSet() {
-		children := &model_command_pb.PathPattern_ChildrenBuilder{}
-		for child := range packageRelativeOutputPathPatternChildren.Message.GetChildren().Values() {
-			children.AddChildren(model_core.Patch(e, model_core.Nested(packageRelativeOutputPathPatternChildren, child)).Merge(outputPathPatternChildren.Patcher))
+		children := &list_pb.ListBuilder[model_command_pb.PathPattern_ChildView]{}
+		for child := range packageRelativeOutputPathPatternChildren.Message.GetElements().Values() {
+			children.AddElements(model_core.Patch(e, model_core.Nested(packageRelativeOutputPathPatternChildren, child)).Merge(outputPathPatternChildren.Patcher))
 		}
 		outputPathPatternChildren.Message = children
 	}

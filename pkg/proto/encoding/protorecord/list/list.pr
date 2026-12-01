@@ -1,0 +1,13 @@
+// Generic message types that are not specific to the data model.
+package bonanza.encoding.protorecord.list;
+
+// A list of messages of a given type.
+//
+// Prefer declaring repeated fields directly. Only use this message where
+// a repeated field cannot be used, such as members of oneofs, arguments
+// to templates, or fields for which an empty list needs to be
+// distinguished from an absent one. Unlike repeated fields, fields of
+// this type have explicit presence.
+message List<T> {
+  repeated T elements = 1;
+}

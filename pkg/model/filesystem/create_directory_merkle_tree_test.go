@@ -5,6 +5,7 @@ import (
 
 	model_core "bonanza.build/pkg/model/core"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/dag"
@@ -38,9 +39,9 @@ func directoryNodeEntry(name string, directoriesCount uint32) *model_filesystem_
 // directoryContentsEntry creates a DirectoryEntry containing the
 // contents of a subdirectory.
 func directoryContentsEntry(entries ...*model_filesystem_pb.DirectoryEntryBuilder) *model_filesystem_pb.DirectoryEntryBuilder {
-	contents := &model_filesystem_pb.DirectoryLeaf_DirectoryContentsBuilder{}
+	contents := &list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}
 	for _, entry := range entries {
-		contents.AddEntries(entry.Build())
+		contents.AddElements(entry.Build())
 	}
 	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
 		SetLeaf((&model_filesystem_pb.DirectoryLeafBuilder{}).

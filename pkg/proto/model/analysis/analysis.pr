@@ -1,5 +1,6 @@
 package bonanza.model.analysis;
 
+import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
 import "bonanza.build/pkg/proto/model/command/command.pr";
 import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 import "bonanza.build/pkg/proto/model/core/core.proto";
@@ -598,11 +599,6 @@ message TargetActionDefinition {
 }
 
 message TargetOutputDefinition {
-  message StaticPackageDirectory {
-    // The top level of the B-tree of the directory hierarchy.
-    repeated bonanza.model.filesystem.DirectoryEntry entries = 1;
-  }
-
   message ExpandTemplate {
     // File that contains the template for the output file's
     // contents.
@@ -653,8 +649,9 @@ message TargetOutputDefinition {
     // ctx.actions.write(content=<str>), provided in the form of a
     // directory hierarchy containing the file or symlink in question,
     // rooted at the output directory of the current package and
-    // configuration.
-    StaticPackageDirectory static_package_directory = 4;
+    // configuration. It contains the top level of the B-tree of the
+    // directory hierarchy.
+    bonanza.encoding.protorecord.list.List<bonanza.model.filesystem.DirectoryEntry> static_package_directory = 4;
 
     // Output of ctx.actions.symlink(target_file=...).
     Symlink symlink = 5;
@@ -2584,11 +2581,6 @@ message RepoPlatformHostPath {
   }
 
   message Value {
-    message Directory {
-      // The top level of the B-tree of the directory hierarchy.
-      repeated bonanza.model.filesystem.DirectoryEntry entries = 1;
-    }
-
     oneof captured_path {
       // The provided path corresponds to (a symlink pointing to) a
       // file. The contents of the file are provided.
@@ -2598,7 +2590,9 @@ message RepoPlatformHostPath {
       // directory. The resulting directory may not contain any symlinks
       // that escape the directory hierarchy. If such symlinks are
       // encountered when creating this directory, they are expanded.
-      Directory directory = 2;
+      // The top level of the B-tree of the directory hierarchy is
+      // provided.
+      bonanza.encoding.protorecord.list.List<bonanza.model.filesystem.DirectoryEntry> directory = 2;
     }
   }
 }

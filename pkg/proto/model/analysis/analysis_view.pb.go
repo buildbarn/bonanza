@@ -6,6 +6,7 @@ package analysis
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	list "bonanza.build/pkg/proto/encoding/protorecord/list"
 	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	command "bonanza.build/pkg/proto/model/command"
 	core "bonanza.build/pkg/proto/model/core"
@@ -5303,7 +5304,7 @@ func (TargetOutputDefinitionView) validate(b []byte, depth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.model.analysis.TargetOutputDefinition", "expand_template", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[TargetOutputDefinition_StaticPackageDirectoryView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.TargetOutputDefinition", "static_package_directory", err)
 			}
 		case 5:
@@ -5375,8 +5376,8 @@ func (v TargetOutputDefinitionView) GetExpandTemplate() TargetOutputDefinition_E
 }
 
 // GetStaticPackageDirectory returns the value of field static_package_directory.
-func (v TargetOutputDefinitionView) GetStaticPackageDirectory() TargetOutputDefinition_StaticPackageDirectoryView {
-	return TargetOutputDefinition_StaticPackageDirectoryView{Message: protorecord.GetRecordMessage(v.Raw(), 4)}
+func (v TargetOutputDefinitionView) GetStaticPackageDirectory() list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]] {
+	return list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]{Message: protorecord.GetRecordMessage(v.Raw(), 4)}
 }
 
 // GetSymlink returns the value of field symlink.
@@ -5411,105 +5412,11 @@ func (v TargetOutputDefinitionView) HasUnknownFields() bool {
 		case 3:
 			return TargetOutputDefinition_ExpandTemplateView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 4:
-			return TargetOutputDefinition_StaticPackageDirectoryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 5:
 			return TargetOutputDefinition_SymlinkView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 6:
 			return TargetOutputDefinition_WriteView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// TargetOutputDefinition_StaticPackageDirectoryView is a read-only view of message bonanza.model.analysis.TargetOutputDefinition.StaticPackageDirectory.
-type TargetOutputDefinition_StaticPackageDirectoryView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (TargetOutputDefinition_StaticPackageDirectoryView) FromValidatedMessage(m protorecord.Message) TargetOutputDefinition_StaticPackageDirectoryView {
-	return TargetOutputDefinition_StaticPackageDirectoryView{Message: m}
-}
-
-// Type returns the type of message bonanza.model.analysis.TargetOutputDefinition.StaticPackageDirectory. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (TargetOutputDefinition_StaticPackageDirectoryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.analysis").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("TargetOutputDefinition").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("StaticPackageDirectory").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.analysis.TargetOutputDefinition.StaticPackageDirectory,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v TargetOutputDefinition_StaticPackageDirectoryView) Parse(b []byte, depth, linkTableSize int) (TargetOutputDefinition_StaticPackageDirectoryView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return TargetOutputDefinition_StaticPackageDirectoryView{}, err
-	}
-	return TargetOutputDefinition_StaticPackageDirectoryView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.analysis.TargetOutputDefinition.StaticPackageDirectory.
-func (TargetOutputDefinition_StaticPackageDirectoryView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if err := protorecord.ValidateMessageField[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.analysis.TargetOutputDefinition.StaticPackageDirectory", "entries", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetEntries returns the value of field entries.
-func (v TargetOutputDefinition_StaticPackageDirectoryView) GetEntries() protorecord.Repeated[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]](v.Raw(), 1)
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v TargetOutputDefinition_StaticPackageDirectoryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v TargetOutputDefinition_StaticPackageDirectoryView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v TargetOutputDefinition_StaticPackageDirectoryView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 1:
-			return btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
@@ -25503,7 +25410,7 @@ func (RepoPlatformHostPath_ValueView) validate(b []byte, depth, linkTableSize in
 				return protorecord.FieldError("bonanza.model.analysis.RepoPlatformHostPath.Value", "file", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[RepoPlatformHostPath_Value_DirectoryView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.RepoPlatformHostPath.Value", "directory", err)
 			}
 		default:
@@ -25552,8 +25459,8 @@ func (v RepoPlatformHostPath_ValueView) GetFile() filesystem.FilePropertiesView 
 }
 
 // GetDirectory returns the value of field directory.
-func (v RepoPlatformHostPath_ValueView) GetDirectory() RepoPlatformHostPath_Value_DirectoryView {
-	return RepoPlatformHostPath_Value_DirectoryView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+func (v RepoPlatformHostPath_ValueView) GetDirectory() list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]] {
+	return list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -25578,101 +25485,7 @@ func (v RepoPlatformHostPath_ValueView) HasUnknownFields() bool {
 		case 1:
 			return filesystem.FilePropertiesView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
-			return RepoPlatformHostPath_Value_DirectoryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// RepoPlatformHostPath_Value_DirectoryView is a read-only view of message bonanza.model.analysis.RepoPlatformHostPath.Value.Directory.
-type RepoPlatformHostPath_Value_DirectoryView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (RepoPlatformHostPath_Value_DirectoryView) FromValidatedMessage(m protorecord.Message) RepoPlatformHostPath_Value_DirectoryView {
-	return RepoPlatformHostPath_Value_DirectoryView{Message: m}
-}
-
-// Type returns the type of message bonanza.model.analysis.RepoPlatformHostPath.Value.Directory. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (RepoPlatformHostPath_Value_DirectoryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.analysis").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("RepoPlatformHostPath").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Value").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Directory").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.analysis.RepoPlatformHostPath.Value.Directory,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v RepoPlatformHostPath_Value_DirectoryView) Parse(b []byte, depth, linkTableSize int) (RepoPlatformHostPath_Value_DirectoryView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return RepoPlatformHostPath_Value_DirectoryView{}, err
-	}
-	return RepoPlatformHostPath_Value_DirectoryView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.analysis.RepoPlatformHostPath.Value.Directory.
-func (RepoPlatformHostPath_Value_DirectoryView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if err := protorecord.ValidateMessageField[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.analysis.RepoPlatformHostPath.Value.Directory", "entries", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetEntries returns the value of field entries.
-func (v RepoPlatformHostPath_Value_DirectoryView) GetEntries() protorecord.Repeated[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]](v.Raw(), 1)
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v RepoPlatformHostPath_Value_DirectoryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v RepoPlatformHostPath_Value_DirectoryView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v RepoPlatformHostPath_Value_DirectoryView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 1:
-			return btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

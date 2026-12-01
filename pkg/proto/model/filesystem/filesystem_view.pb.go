@@ -6,6 +6,7 @@ package filesystem
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	list "bonanza.build/pkg/proto/encoding/protorecord/list"
 	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	chunking "bonanza.build/pkg/proto/model/chunking"
 	core "bonanza.build/pkg/proto/model/core"
@@ -367,7 +368,7 @@ func (DirectoryLeafView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[DirectoryLeaf_DirectoryContentsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[list.ListView[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryLeaf", "directory_contents", err)
 			}
 		case 2:
@@ -415,8 +416,8 @@ func (v DirectoryLeafView) WhichKind() case_DirectoryLeaf_Kind {
 }
 
 // GetDirectoryContents returns the value of field directory_contents.
-func (v DirectoryLeafView) GetDirectoryContents() DirectoryLeaf_DirectoryContentsView {
-	return DirectoryLeaf_DirectoryContentsView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+func (v DirectoryLeafView) GetDirectoryContents() list.ListView[btree.NodeView[DirectoryLeafView, DirectorySummaryView]] {
+	return list.ListView[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
 }
 
 // GetNode returns the value of field node.
@@ -444,103 +445,9 @@ func (v DirectoryLeafView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return DirectoryLeaf_DirectoryContentsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return list.ListView[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
 			return DirectoryLeaf_NodeView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// DirectoryLeaf_DirectoryContentsView is a read-only view of message bonanza.model.filesystem.DirectoryLeaf.DirectoryContents.
-type DirectoryLeaf_DirectoryContentsView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (DirectoryLeaf_DirectoryContentsView) FromValidatedMessage(m protorecord.Message) DirectoryLeaf_DirectoryContentsView {
-	return DirectoryLeaf_DirectoryContentsView{Message: m}
-}
-
-// Type returns the type of message bonanza.model.filesystem.DirectoryLeaf.DirectoryContents. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (DirectoryLeaf_DirectoryContentsView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DirectoryLeaf").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DirectoryContents").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryLeaf.DirectoryContents,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v DirectoryLeaf_DirectoryContentsView) Parse(b []byte, depth, linkTableSize int) (DirectoryLeaf_DirectoryContentsView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return DirectoryLeaf_DirectoryContentsView{}, err
-	}
-	return DirectoryLeaf_DirectoryContentsView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.filesystem.DirectoryLeaf.DirectoryContents.
-func (DirectoryLeaf_DirectoryContentsView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if err := protorecord.ValidateMessageField[btree.NodeView[DirectoryLeafView, DirectorySummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.filesystem.DirectoryLeaf.DirectoryContents", "entries", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetEntries returns the value of field entries.
-func (v DirectoryLeaf_DirectoryContentsView) GetEntries() protorecord.Repeated[btree.NodeView[DirectoryLeafView, DirectorySummaryView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[DirectoryLeafView, DirectorySummaryView]](v.Raw(), 1)
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v DirectoryLeaf_DirectoryContentsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v DirectoryLeaf_DirectoryContentsView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v DirectoryLeaf_DirectoryContentsView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 1:
-			return btree.NodeView[DirectoryLeafView, DirectorySummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

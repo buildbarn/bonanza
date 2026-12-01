@@ -1,5 +1,6 @@
 package bonanza.model.command;
 
+import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
 import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 import "bonanza.build/pkg/proto/model/core/core.proto";
 import "bonanza.build/pkg/proto/model/filesystem/filesystem.pr";
@@ -75,12 +76,6 @@ message PathPattern {
     PathPattern pattern = 2;
   }
 
-  message Children {
-    // The children that should be selectively matched. These MUST be
-    // sorted by name.
-    repeated Child children = 1;
-  }
-
   // If the current path is not a directory, it is matched.
   //
   // If the current path is a directory and this field is not set, the
@@ -89,15 +84,15 @@ message PathPattern {
   // If the current path is a directory and this field is set, the
   // directory itself is matched. The matching process will traverse
   // into the directory and attempt to selectively match any of the
-  // children specified.
+  // children specified. The children MUST be sorted by name.
   oneof children {
     // Set if there are too many children to store in the current
     // object.
     bonanza.model.core.DecodableReference children_external = 1
-        [(bonanza.model.core.object_format) = { proto: .bonanza.model.command.PathPattern.Children }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.command.PathPattern.Child> }];
 
     // Set if there are only few children to match.
-    Children children_inline = 2;
+    bonanza.encoding.protorecord.list.List<Child> children_inline = 2;
   }
 }
 

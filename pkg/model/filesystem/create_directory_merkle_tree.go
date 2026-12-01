@@ -10,6 +10,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_format "bonanza.build/pkg/model/format"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
@@ -396,8 +397,8 @@ func newDirectoryEntryLeaf(entry *model_filesystem_pb.DirectoryLeafBuilder, info
 	)
 }
 
-func newDirectoryContents(entries []directoryEntry) *model_filesystem_pb.DirectoryLeaf_DirectoryContentsBuilder {
-	return (&model_filesystem_pb.DirectoryLeaf_DirectoryContentsBuilder{}).SetEntries(btree.BuildAll(entries))
+func newDirectoryContents(entries []directoryEntry) *list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView] {
+	return (&list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}).SetElements(btree.BuildAll(entries))
 }
 
 // CreateDirectory creates the B-tree of a single directory, given its

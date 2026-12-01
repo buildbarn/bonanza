@@ -5,6 +5,7 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
@@ -19,8 +20,8 @@ func TestPackageGroupContains(t *testing.T) {
 
 	newOverridesObject := func(build func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.PackageGroup_PackageBuilder) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
 		return newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
-			return (&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
-				SetPackages(protorecord.BuildAll(build(patcher)))
+			return (&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
+				SetElements(protorecord.BuildAll(build(patcher)))
 		})
 	}
 

@@ -84,7 +84,7 @@ func (c *DirectoryCluster) addDirectory(entries protorecord.Repeated[model_files
 			childDirectoryIndices = append(childDirectoryIndices, -1)
 		case leaf.WhichKind() == model_filesystem_pb.DirectoryLeaf_DirectoryContents_case:
 			childDirectoryIndices = append(childDirectoryIndices, len(c.Directories))
-			if err := c.addDirectory(leaf.GetDirectoryContents().GetEntries()); err != nil {
+			if err := c.addDirectory(leaf.GetDirectoryContents().GetElements()); err != nil {
 				return err
 			}
 		default:

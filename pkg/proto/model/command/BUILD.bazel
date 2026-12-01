@@ -7,6 +7,7 @@ pr_library(
     importpath = "bonanza.build/pkg/proto/model/command",
     visibility = ["//visibility:public"],
     deps = [
+        "//pkg/proto/encoding/protorecord/list:list_pr",
         "//pkg/proto/model/core:core_proto",
         "//pkg/proto/model/core/btree:btree_pr",
         "//pkg/proto/model/filesystem:filesystem_pr",
@@ -24,6 +25,7 @@ go_pr_library(
     pr = ":command_pr",
     visibility = ["//visibility:public"],
     deps = [
+        "//pkg/proto/encoding/protorecord/list",
         "//pkg/proto/model/core",
         "//pkg/proto/model/core/btree",
         "//pkg/proto/model/filesystem",

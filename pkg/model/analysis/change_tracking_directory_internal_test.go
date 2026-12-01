@@ -8,6 +8,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_format "bonanza.build/pkg/model/format"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	object_pb "bonanza.build/pkg/proto/storage/object"
@@ -241,8 +242,8 @@ func testDirectoryNodeEntry(name string, directoriesCount uint32) *model_filesys
 func testDirectoryContentsEntry(entries ...protorecord.Built[model_filesystem_pb.DirectoryEntryView]) *model_filesystem_pb.DirectoryEntryBuilder {
 	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
 		SetLeaf((&model_filesystem_pb.DirectoryLeafBuilder{}).
-			SetDirectoryContents((&model_filesystem_pb.DirectoryLeaf_DirectoryContentsBuilder{}).
-				SetEntries(entries).Build()).Build())
+			SetDirectoryContents((&list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}).
+				SetElements(entries).Build()).Build())
 }
 
 func TestChangeTrackingDirectoryMergeContents(t *testing.T) {

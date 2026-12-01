@@ -9,6 +9,7 @@ import (
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/storage/object"
@@ -431,7 +432,7 @@ func TestVisitAttrValueLabels(t *testing.T) {
 
 	t.Run("List", func(t *testing.T) {
 		require.Equal(t, []string{"@@a+//:b", "@@a+//:c"}, visitLabels((&model_starlark_pb.ValueBuilder{}).
-			SetList((&model_starlark_pb.ListBuilder{}).
+			SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 				AddElements((&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf(labelValue("@@a+//:b").Build()).Build()).
 				AddElements((&model_starlark_pb.ValueListBuilder{}).

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
@@ -27,9 +28,9 @@ func TestRepeated(t *testing.T) {
 	for i := uint32(1); i <= 5; i++ {
 		elements = append(elements, newElement(i).Build())
 	}
-	data := protorecord.Marshal((&model_starlark_pb.ListBuilder{}).
+	data := protorecord.Marshal((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 		SetElements(elements))
-	list, err := protorecord.Parse[model_starlark_pb.ListView](data, protorecord.UnknownLinkTableSize)
+	list, err := protorecord.Parse[list_pb.ListView[model_starlark_pb.ValueListView]](data, protorecord.UnknownLinkTableSize)
 	require.NoError(t, err)
 
 	getIndex := func(element model_starlark_pb.ValueListView) uint32 {
@@ -109,9 +110,9 @@ func TestRepeated(t *testing.T) {
 		// Repeated fields holding a single element are stored
 		// as if they were singular. Repeated obtained from the
 		// same message should still be identical.
-		data := protorecord.Marshal((&model_starlark_pb.ListBuilder{}).
+		data := protorecord.Marshal((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 			SetElements(elements[:1]))
-		list, err := protorecord.Parse[model_starlark_pb.ListView](data, protorecord.UnknownLinkTableSize)
+		list, err := protorecord.Parse[list_pb.ListView[model_starlark_pb.ValueListView]](data, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
 		require.Equal(t, 1, list.GetElements().Len())
 		require.True(t, list.GetElements().Identity() == list.GetElements().Identity())
@@ -121,7 +122,7 @@ func TestRepeated(t *testing.T) {
 	t.Run("Empty", func(t *testing.T) {
 		for name, r := range map[string]protorecord.Repeated[model_starlark_pb.ValueListView]{
 			"ZeroValue": {},
-			"Field":     model_starlark_pb.ListView{}.GetElements(),
+			"Field":     list_pb.ListView[model_starlark_pb.ValueListView]{}.GetElements(),
 			"List":      util.Must(parseList(nil)),
 			"Built":     protorecord.ToView(protorecord.BuildList[model_starlark_pb.ValueListView](nil)),
 		} {

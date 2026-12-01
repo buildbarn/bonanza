@@ -6,6 +6,7 @@ package analysis
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	list "bonanza.build/pkg/proto/encoding/protorecord/list"
 	command "bonanza.build/pkg/proto/model/command"
 	core "bonanza.build/pkg/proto/model/core"
 	btree "bonanza.build/pkg/proto/model/core/btree"
@@ -4199,7 +4200,7 @@ func (b *TargetOutputDefinitionBuilder) SetExpandTemplate(value protorecord.Buil
 }
 
 // SetStaticPackageDirectory sets field static_package_directory. Providing an unset value clears the field.
-func (b *TargetOutputDefinitionBuilder) SetStaticPackageDirectory(value protorecord.Built[TargetOutputDefinition_StaticPackageDirectoryView]) *TargetOutputDefinitionBuilder {
+func (b *TargetOutputDefinitionBuilder) SetStaticPackageDirectory(value protorecord.Built[list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]]) *TargetOutputDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
 		b.oneofSourcePayload = value.BuiltPayload
@@ -4332,77 +4333,6 @@ func (b *TargetOutputDefinitionBuilder) Build() protorecord.Built[TargetOutputDe
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[TargetOutputDefinitionView](b)
-}
-
-// TargetOutputDefinition_StaticPackageDirectoryBuilder constructs message bonanza.model.analysis.TargetOutputDefinition.StaticPackageDirectory.
-type TargetOutputDefinition_StaticPackageDirectoryBuilder struct {
-	f1    []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*TargetOutputDefinition_StaticPackageDirectoryBuilder)(nil)
-
-// AddEntries appends an element to repeated field entries.
-func (b *TargetOutputDefinition_StaticPackageDirectoryBuilder) AddEntries(value protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *TargetOutputDefinition_StaticPackageDirectoryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetEntries replaces the elements of repeated field entries.
-func (b *TargetOutputDefinition_StaticPackageDirectoryBuilder) SetEntries(values []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *TargetOutputDefinition_StaticPackageDirectoryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
-	return b
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *TargetOutputDefinition_StaticPackageDirectoryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *TargetOutputDefinition_StaticPackageDirectoryBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *TargetOutputDefinition_StaticPackageDirectoryBuilder) Build() protorecord.Built[TargetOutputDefinition_StaticPackageDirectoryView] {
-	if b == nil {
-		return protorecord.Built[TargetOutputDefinition_StaticPackageDirectoryView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[TargetOutputDefinition_StaticPackageDirectoryView](b)
 }
 
 // TargetOutputDefinition_ExpandTemplateBuilder constructs message bonanza.model.analysis.TargetOutputDefinition.ExpandTemplate.
@@ -18574,7 +18504,7 @@ func (b *RepoPlatformHostPath_ValueBuilder) SetFile(value protorecord.Built[file
 }
 
 // SetDirectory sets field directory. Providing an unset value clears the field.
-func (b *RepoPlatformHostPath_ValueBuilder) SetDirectory(value protorecord.Built[RepoPlatformHostPath_Value_DirectoryView]) *RepoPlatformHostPath_ValueBuilder {
+func (b *RepoPlatformHostPath_ValueBuilder) SetDirectory(value protorecord.Built[list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]]) *RepoPlatformHostPath_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
 		b.oneofCapturedPathPayload = value.BuiltPayload
@@ -18652,77 +18582,6 @@ func (b *RepoPlatformHostPath_ValueBuilder) Build() protorecord.Built[RepoPlatfo
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[RepoPlatformHostPath_ValueView](b)
-}
-
-// RepoPlatformHostPath_Value_DirectoryBuilder constructs message bonanza.model.analysis.RepoPlatformHostPath.Value.Directory.
-type RepoPlatformHostPath_Value_DirectoryBuilder struct {
-	f1    []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*RepoPlatformHostPath_Value_DirectoryBuilder)(nil)
-
-// AddEntries appends an element to repeated field entries.
-func (b *RepoPlatformHostPath_Value_DirectoryBuilder) AddEntries(value protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *RepoPlatformHostPath_Value_DirectoryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetEntries replaces the elements of repeated field entries.
-func (b *RepoPlatformHostPath_Value_DirectoryBuilder) SetEntries(values []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *RepoPlatformHostPath_Value_DirectoryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
-	return b
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *RepoPlatformHostPath_Value_DirectoryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *RepoPlatformHostPath_Value_DirectoryBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *RepoPlatformHostPath_Value_DirectoryBuilder) Build() protorecord.Built[RepoPlatformHostPath_Value_DirectoryView] {
-	if b == nil {
-		return protorecord.Built[RepoPlatformHostPath_Value_DirectoryView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[RepoPlatformHostPath_Value_DirectoryView](b)
 }
 
 // RepoPlatformLabelBuilder constructs message bonanza.model.analysis.RepoPlatformLabel.

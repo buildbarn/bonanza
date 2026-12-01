@@ -88,7 +88,7 @@ func (directoryEntrySummarizer) LeafFromView(entry model_filesystem_pb.Directory
 			counts: directoryEntryCounts{directoryContents: 1},
 		}
 		var child maximumSymlinkEscapementLevels
-		if err := child.raiseEntryViews(entry.GetDirectoryContents().GetEntries()); err != nil {
+		if err := child.raiseEntryViews(entry.GetDirectoryContents().GetElements()); err != nil {
 			return directoryEntrySummary{}, err
 		}
 		summary.escapementLevels.raiseChild(&child)

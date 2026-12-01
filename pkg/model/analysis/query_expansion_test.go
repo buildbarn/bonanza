@@ -19,6 +19,7 @@ import (
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -83,7 +84,7 @@ func labelListValue(labels ...string) *model_starlark_pb.ValueBuilder {
 			SetLeaf(labelValue(l).Build()))
 	}
 	return (&model_starlark_pb.ValueBuilder{}).
-		SetList((&model_starlark_pb.ListBuilder{}).
+		SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 			SetElements(protorecord.BuildAll(elements)).Build())
 }
 
@@ -1363,7 +1364,7 @@ func TestQueryExpansion(t *testing.T) {
 		}
 		newTestTarget := func(test *model_starlark_pb.RuleTarget_TestBuilder) model_core.Message[*model_analysis_pb.Target_ValueBuilder, model_core.CreatedObjectTree] {
 			test.SetArgs(protorecord.BuildAll([]*model_starlark_pb.Select_GroupBuilder{valueSelectGroup((&model_starlark_pb.ValueBuilder{}).
-				SetList((&model_starlark_pb.ListBuilder{}).Build()))}))
+				SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).Build()))}))
 			return model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.Target_ValueBuilder{}).
 				SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 					SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
@@ -1533,12 +1534,12 @@ func TestQueryExpansion(t *testing.T) {
 			}
 			return (&model_starlark_pb.PackageGroupBuilder{}).
 				SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-					SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
-						AddPackages((&model_starlark_pb.PackageGroup_PackageBuilder{}).
+					SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
+						AddElements((&model_starlark_pb.PackageGroup_PackageBuilder{}).
 							SetComponent("main+").
 							SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-								SetOverridesInline((&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
-									SetPackages(protorecord.BuildAll(overrides)).Build()).Build()).Build()).Build()).Build())
+								SetOverridesInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageView]{}).
+									SetElements(protorecord.BuildAll(overrides)).Build()).Build()).Build()).Build()).Build())
 		}
 		ruleTargetVisibleTo := func(packages ...string) *model_starlark_pb.Target_DefinitionBuilder {
 			return (&model_starlark_pb.Target_DefinitionBuilder{}).

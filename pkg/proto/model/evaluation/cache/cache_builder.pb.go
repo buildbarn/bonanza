@@ -6,6 +6,7 @@ package cache
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
+	list "bonanza.build/pkg/proto/encoding/protorecord/list"
 	chunking "bonanza.build/pkg/proto/model/chunking"
 	core "bonanza.build/pkg/proto/model/core"
 	btree "bonanza.build/pkg/proto/model/core/btree"
@@ -481,7 +482,7 @@ func (b *LookupResultBuilder) SetInitial(value protorecord.Built[LookupResult_In
 }
 
 // SetMissingDependencies sets field missing_dependencies. Providing an unset value clears the field.
-func (b *LookupResultBuilder) SetMissingDependencies(value protorecord.Built[LookupResult_MissingDependenciesView]) *LookupResultBuilder {
+func (b *LookupResultBuilder) SetMissingDependencies(value protorecord.Built[list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]) *LookupResultBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
 		b.oneofResultPayload = value.BuiltPayload
@@ -722,75 +723,4 @@ func (b *LookupResult_InitialBuilder) Build() protorecord.Built[LookupResult_Ini
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[LookupResult_InitialView](b)
-}
-
-// LookupResult_MissingDependenciesBuilder constructs message bonanza.model.evaluation.cache.LookupResult.MissingDependencies.
-type LookupResult_MissingDependenciesBuilder struct {
-	f1    []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*LookupResult_MissingDependenciesBuilder)(nil)
-
-// AddAdditionalVariableDependencyKeys appends an element to repeated field additional_variable_dependency_keys.
-func (b *LookupResult_MissingDependenciesBuilder) AddAdditionalVariableDependencyKeys(value protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *LookupResult_MissingDependenciesBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetAdditionalVariableDependencyKeys replaces the elements of repeated field additional_variable_dependency_keys.
-func (b *LookupResult_MissingDependenciesBuilder) SetAdditionalVariableDependencyKeys(values []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *LookupResult_MissingDependenciesBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
-	return b
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *LookupResult_MissingDependenciesBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *LookupResult_MissingDependenciesBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
-	n := 0
-	if len(b.f1) > 0 {
-		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *LookupResult_MissingDependenciesBuilder) Build() protorecord.Built[LookupResult_MissingDependenciesView] {
-	if b == nil {
-		return protorecord.Built[LookupResult_MissingDependenciesView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[LookupResult_MissingDependenciesView](b)
 }

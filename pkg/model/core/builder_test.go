@@ -5,6 +5,7 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
@@ -29,8 +30,8 @@ func TestEmbedView(t *testing.T) {
 					SetDecodingParameters([]byte{decodingParameter}).Build()).
 				SetSummary((&model_starlark_pb.ValueListSummaryBuilder{}).SetCount(count).Build()).Build())
 	}
-	sourceList := func(indexA, indexC uint32) *model_starlark_pb.ListBuilder {
-		return (&model_starlark_pb.ListBuilder{}).
+	sourceList := func(indexA, indexC uint32) *list_pb.ListBuilder[model_starlark_pb.ValueListView] {
+		return (&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 			AddElements(parent(indexC, 2, 10).Build()).
 			AddElements((&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf((&model_starlark_pb.ValueBuilder{}).
@@ -51,7 +52,7 @@ func TestEmbedView(t *testing.T) {
 	// Expected outcome: references in the copied list are
 	// renumbered to account for referenceZ, while referenceB is
 	// dropped, as it is not used.
-	expectedData := protorecord.Marshal((&model_starlark_pb.ListBuilder{}).
+	expectedData := protorecord.Marshal((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 		AddElements(parent(0, 'z', 7).Build()).
 		AddElements((&model_starlark_pb.ValueListBuilder{}).
 			SetLeaf((&model_starlark_pb.ValueBuilder{}).
@@ -59,10 +60,10 @@ func TestEmbedView(t *testing.T) {
 
 	// Actual outcome: copy the list as is using a view, and
 	// construct the new message using builders.
-	sourceView := model_core.MustBuildView[model_starlark_pb.ListView](sourceList(0, 2))
+	sourceView := model_core.MustBuildView[list_pb.ListView[model_starlark_pb.ValueListView]](sourceList(0, 2))
 	patcher := model_core.NewReferenceMessagePatcher[model_core.NoopReferenceMetadata]()
 	embedded := model_core.EmbedView(patcher, model_core.NewMessage(sourceView, sourceReferences), createMetadata)
-	builder := (&model_starlark_pb.ListBuilder{}).
+	builder := (&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 		AddElements((&model_starlark_pb.ValueListBuilder{}).
 			SetParent((&model_starlark_pb.ValueList_ParentBuilder{}).
 				SetReference(patcher.AddDecodableReference(util.Must(model_core.NewDecodable(

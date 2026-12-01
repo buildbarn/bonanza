@@ -17,6 +17,7 @@ import (
 	"bonanza.build/pkg/model/core/btree"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/storage/object"
@@ -214,7 +215,7 @@ func EncodeValue[TReference any, TMetadata model_core.ReferenceMetadata](thread 
 		if err != nil {
 			return EncodedValue[TMetadata]{}, err
 		}
-		list := &model_starlark_pb.ListBuilder{}
+		list := &list_pb.ListBuilder[model_starlark_pb.ValueListView]{}
 		AddListElements(elements.Message, list.AddElements)
 		return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetList(list.Build()), elements.Patcher), nil
 	case eval.Set:
@@ -222,7 +223,7 @@ func EncodeValue[TReference any, TMetadata model_core.ReferenceMetadata](thread 
 		if err != nil {
 			return EncodedValue[TMetadata]{}, err
 		}
-		set := &model_starlark_pb.SetBuilder{}
+		set := &list_pb.ListBuilder[model_starlark_pb.ValueListView]{}
 		AddListElements(elements.Message, set.AddElements)
 		return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetSet(set.Build()), elements.Patcher), nil
 	case eval.Tuple:
@@ -230,7 +231,7 @@ func EncodeValue[TReference any, TMetadata model_core.ReferenceMetadata](thread 
 		if err != nil {
 			return EncodedValue[TMetadata]{}, err
 		}
-		tuple := &model_starlark_pb.TupleBuilder{}
+		tuple := &list_pb.ListBuilder[model_starlark_pb.ValueView]{}
 		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 		for i, element := range elements {
 			encodedElement, err := EncodeValue(thread, element, path, nil, options)

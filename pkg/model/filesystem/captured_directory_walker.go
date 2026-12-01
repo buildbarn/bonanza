@@ -260,7 +260,7 @@ func (o *capturedDirectoryWalkerOptions) gatherWalkersForEntries(object *model_c
 				return status.Errorf(codes.InvalidArgument, "Directory %#v contains a subdirectory with invalid name %#v", pathTrace.GetUNIXString(), names[0])
 			}
 			names = names[1:]
-			if err := o.gatherWalkersForDirectory(object, leaf.GetDirectoryContents().GetEntries(), pathTrace.Append(name), walkers); err != nil {
+			if err := o.gatherWalkersForDirectory(object, leaf.GetDirectoryContents().GetElements(), pathTrace.Append(name), walkers); err != nil {
 				return err
 			}
 		default:

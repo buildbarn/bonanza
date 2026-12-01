@@ -13,6 +13,7 @@ import (
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -72,8 +73,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 		SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersMessage.Message.GetFileCreationParameters())).
 		SetWorkingDirectory((*path.Trace)(nil).GetUNIXString()).
 		SetOutputPathPattern((&model_command_pb.PathPatternBuilder{}).
-			SetChildrenInline((&model_command_pb.PathPattern_ChildrenBuilder{}).
-				AddChildren((&model_command_pb.PathPattern_ChildBuilder{}).
+			SetChildrenInline((&list_pb.ListBuilder[model_command_pb.PathPattern_ChildView]{}).
+				AddElements((&model_command_pb.PathPattern_ChildBuilder{}).
 					SetName(capturedFilename).
 					SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build()).Build()).Build())
 	command.SetEnvironmentVariables(btree.BuildAll(environmentVariableList.Message))
@@ -214,8 +215,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 		}
 
 		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-		directory := &model_analysis_pb.RepoPlatformHostPath_Value_DirectoryBuilder{}
-		model_filesystem.AddCreatedDirectoryEntries(&createdRootDirectory, patcher, directory.AddEntries)
+		directory := &list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}
+		model_filesystem.AddCreatedDirectoryEntries(&createdRootDirectory, patcher, directory.AddElements)
 		return model_core.NewPatchedMessage(
 			(&model_analysis_pb.RepoPlatformHostPath_ValueBuilder{}).SetDirectory(directory.Build()),
 			patcher,
@@ -404,7 +405,7 @@ func (sr *changeTrackingDirectorySymlinksRelativizer[TReference, TMetadata]) rel
 					d.setDirectorySimple(
 						name,
 						&changeTrackingDirectory[TReference, TMetadata]{
-							unmodifiedDirectory: newUnmodifiedDirectoryFromContents(model_core.Nested(replacement, replacement.Message.GetDirectory().GetEntries())),
+							unmodifiedDirectory: newUnmodifiedDirectoryFromContents(model_core.Nested(replacement, replacement.Message.GetDirectory().GetElements())),
 						},
 					)
 				default:

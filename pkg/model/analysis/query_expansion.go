@@ -19,6 +19,7 @@ import (
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -112,7 +113,7 @@ func newQueryValue[TReference any](value *model_starlark_pb.ValueBuilder) model_
 // newQueryListValue creates a Value message containing a list, for
 // use in attributes of query targets.
 func newQueryListValue[TReference, T any](elements []T, newElement func(T) *model_starlark_pb.ValueBuilder) model_core.Message[model_starlark_pb.ValueView, TReference] {
-	list := &model_starlark_pb.ListBuilder{}
+	list := &list_pb.ListBuilder[model_starlark_pb.ValueListView]{}
 	for _, element := range elements {
 		list.AddElements((&model_starlark_pb.ValueListBuilder{}).SetLeaf(newElement(element).Build()).Build())
 	}

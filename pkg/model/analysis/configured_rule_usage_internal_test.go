@@ -9,6 +9,7 @@ import (
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -492,7 +493,7 @@ func TestGetDefaultValueLabels(t *testing.T) {
 		t.Context(),
 		&model_starlark.ValueReaders[model_core.CreatedObjectTree]{},
 		testMessageBuilderView[model_starlark_pb.ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_starlark_pb.ValueBuilder{}).
-			SetList((&model_starlark_pb.ListBuilder{}).
+			SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 				AddElements(labelElement("@@rules+//:c").Build()).
 				AddElements(labelElement("@@rules+//:a").Build()).
 				AddElements(labelElement("@@rules+//:c").Build()).
