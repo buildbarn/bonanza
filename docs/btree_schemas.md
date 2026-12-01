@@ -3,7 +3,7 @@
 Status: partially implemented. The compiler, templates and the
 migration of all B-trees to the `Node` template (steps 1 to 3 of the
 [Migration plan](#migration-plan)) are done. `Spillable`,
-`BuildWithin()` and cumulative values are not implemented yet.
+`spill.Build()` and cumulative values are not implemented yet.
 
 ## Motivation
 
@@ -165,7 +165,8 @@ The design consists of the following layers:
    expressions**, which have a canonical string form.
 4. **Templates for the data model**, declared in schemas owned by the
    model layer: `Node`, the node type of a B-tree, and `Spillable`, a
-   message that is either stored inline or in a separate object (not
+   field that is either stored inline or in an object containing a
+   message of the same type as the one containing the field (not
    implemented yet).
    Together with a version of `bonanza.model.format.Format` that uses
    type expressions, this is all that is needed to describe B-trees in
@@ -180,8 +181,9 @@ The design consists of the following layers:
      that B-tree nodes can be binary searched by position (not
      implemented yet).
    - A function for building a message that **fits within a given
-     size**, by collapsing B-tree roots and spilling `Spillable`
-     fields, replaces `inlinedtree` (not implemented yet).
+     size**, by spilling `Spillable` fields, including fields holding
+     the roots of B-trees, replaces `inlinedtree` (not implemented
+     yet).
 
 Layer 5 does not depend on the schema syntax. It was nevertheless
 implemented after the compiler and templates, so that B-trees only
@@ -466,6 +468,23 @@ keeps aliases that are only used by a single message next to it. They
 are lowered to Go type aliases named like nested messages (e.g.,
 `Graphlet_EvaluationsView`).
 
+Aliases may declare type parameters of their own, which can be used in
+the type expression:
+
+```
+alias SpillableList<TOuter, TElement> =
+    Spillable<TOuter, bonanza.encoding.protorecord.list.List<TElement>>;
+```
+
+Such an alias must be used with type arguments, and writing
+`SpillableList<Graphlet, Evaluations>` is equivalent to writing the
+type expression with the type arguments substituted. The type
+expression must be an instance of a template, as is the case for
+aliases without type parameters. Aliases with type parameters are
+lowered to generic Go type aliases (e.g., `type
+SpillableListView[TOuter ..., TElement ...] = SpillableView[TOuter,
+list.ListView[TElement]]`).
+
 ### Type expressions
 
 In the IR and in stored data, types are named using a message declared
@@ -595,8 +614,8 @@ generating code for every instance:
 - Fields whose type is an instance use the instantiated generic type,
   e.g., `model_core_btree_pb.NodeView[model_starlark_pb.ValueView,
   model_starlark_pb.ValueListSummaryView]`. Instantiations of
-  instantiations (e.g., `Spillable<Node<...>>`) map onto nested Go
-  instantiations.
+  instantiations (e.g., `Spillable<Graphlet, Pair<A, B>>`) map onto
+  nested Go instantiations.
 - Constants of oneofs are declared once per template (e.g.,
   `model_core_btree_pb.Node_Leaf_case`), meaning that generic code can use
   `WhichLevel()`.
@@ -808,24 +827,110 @@ is deliberately not done:
 
 This template has not been implemented yet.
 
-Messages that are either stored inline or in a separate object (e.g.,
+Fields that are either stored inline or in a separate object (e.g.,
 `Graphlet.evaluation_inline` and `Graphlet.evaluation_external`, and
 `PackageGroup.Subpackages.overrides_inline` and
-`PackageGroup.Subpackages.overrides_external`) can be expressed using a
-second template:
+`PackageGroup.Subpackages.overrides_external`), and fields holding the
+roots of B-trees that may need to be moved out of a message, can be
+expressed using a second template, declared in a schema owned by the
+model layer:
 
 ```
-message Spillable<T> {
+package bonanza.model.core.spill;
+
+message Spillable<TOuter, TInner> {
   oneof location {
-    T inline = 1;
-    bonanza.model.core.DecodableReference external = 2 [
-      (bonanza.model.core.object_format) = { proto: T }
+    // The value of the field, stored inline.
+    TInner inline = 1;
+
+    // Reference to an object containing a message of type TOuter,
+    // in which the value of the field is stored inline.
+    bonanza.model.core.DecodableReference spilled = 2 [
+      (bonanza.model.core.object_format) = { proto: TOuter }
     ];
   }
 }
 ```
 
-This is used by `BuildWithin()` (see
+`TOuter` is the message containing the field, and `TInner` is the type
+of the field's value. For example:
+
+```
+message Graphlet {
+  bonanza.model.core.spill.Spillable<Graphlet, Evaluation> evaluation = 1;
+  bonanza.model.core.spill.SpillableList<
+    Graphlet,
+    Evaluations
+  > dependency_evaluations = 2;
+}
+```
+
+The roots of B-trees are stored in repeated fields, which can't be
+members of oneofs. Fields holding the root of a B-tree that may need to
+be spilled therefore use `List<T>` as the type of the value, where `T`
+is the node type of the B-tree. As this is common, `spill.pr` declares
+the alias `SpillableList<TOuter, TElement>` for
+`Spillable<TOuter, List<TElement>>`. B-trees stored elsewhere, such as
+in the leaves of other B-trees, remain plain repeated fields.
+
+A field that has no value is left unset. If a `Spillable` is set,
+exactly one of its members must be set, meaning that readers reject a
+`Spillable` that is set without either `inline` or `spilled` being
+set. `Spillable` thus doesn't introduce any additional ways of
+encoding a value.
+
+`List<T>` does, as it has explicit presence: an empty list may be
+stored, or the field may be left unset. Whether these mean different
+things is up to the field, as is the case for any field of type
+`List<T>`. Fields holding the roots of B-trees only use `List<T>`
+because repeated fields can't be passed as type arguments. Like plain
+repeated fields, they represent an empty list by leaving the field
+unset, so that each value has exactly one encoding, which is required
+as objects are content addressed.
+
+A spilled field does not refer to an object containing just the
+field's value. It refers to an object containing a message of the same
+type as the one containing the field, in which the field is stored
+inline. This permits multiple spilled fields of a message to be stored
+in a single object, instead of each of them being stored in a small
+object of its own, which is the main weakness of `inlinedtree`. Objects
+containing spilled fields are referred to as *spill objects* below.
+
+Spilling never adds more than one level of indirection:
+
+- A message is either stored with all of its fields inline, or some of
+  its `Spillable` fields refer to spill objects.
+- In a spill object, the fields that were spilled into it are stored
+  inline, and all other fields are left unset. Spill objects thus never
+  refer to other spill objects.
+
+One level is always sufficient. Once all `Spillable` fields of a
+message are spilled, the message only holds references, and the value
+of each field fits in an object of its own. For the roots of B-trees,
+this is guaranteed by `FinalizeList()`, which yields roots that are
+smaller than the minimum object size. For other values, it is already a
+requirement today. Reading a field therefore requires at most one
+additional object to be loaded.
+
+Spilling never changes the value of a field. In particular, the root of
+a B-tree is moved into the spill object as is. This differs from the
+way `inlinedtree` stores the roots of B-trees out of line today, which
+is by collapsing them into a single parent node using
+`btree.MaybeMergeNodes()`. That adds a parent node that `FinalizeList()`
+never produced, meaning that the same list can be stored in two
+different shapes. As fields are copied into other messages (e.g., using
+`model_core.Patch()`) in the shape they have, equal lists end up being
+encoded differently, which prevents objects from being deduplicated and
+causes keys containing them to differ. With spilling, B-trees always
+remain in normal form.
+
+Nothing in the schema enforces that `TOuter` is the message containing
+the field. As the code generators don't know what `Spillable` means,
+this is checked by a test in the model layer, which uses
+`reflection.Registry` to find all fields whose types are instances of
+`Spillable`, and compares `TOuter` against the message containing them.
+
+`Spillable` is used by `spill.Build()` and `spill.Get()` (see
 [Fitting messages into objects](#fitting-messages-into-objects)).
 
 ## Go code
@@ -1089,9 +1194,9 @@ This doesn't work well:
   into other messages: the contents of a subdirectory are embedded
   into the B-tree of its parent directory, `PrependDirectory()` wraps a
   path pattern, elements of Starlark lists are copied into other lists
-  and depsets using `EmbedView()`, and `btree.MaybeMergeNodes()` moves
-  roots into separate objects. Every move would require cumulative
-  values to be recomputed, which prevents copying nodes verbatim.
+  and depsets using `EmbedView()`, and spilling moves roots into spill
+  objects. Every move would require cumulative values to be
+  recomputed, which prevents copying nodes verbatim.
 - **Redundant data needs to be validated.** Views reject data that is
   not in canonical form. Cumulative values that are stored would need
   to be checked against the summaries of the entries, which takes
@@ -1272,38 +1377,175 @@ This section has not been implemented yet.
 2. Deciding whether a singular message field is inlined, or stored in
    a separate object.
 
-`pkg/model/core/btree` provides a function for building a message that
-fits within a given size, which takes over both purposes:
+Both are taken over by spilling `Spillable` fields. Collapsing the
+roots of B-trees is no longer needed, meaning that `MaybeMergeNodes()`
+can be removed as well.
+
+### Building
+
+`pkg/model/core/spill` provides a function for building a message
+containing `Spillable` fields. As builders can't be read back, the
+values of the `Spillable` fields are provided separately, together with
+the generated setters of the fields:
 
 ```go
-graphlet, err := btree.BuildWithin(graphletBuilder, maximumSizeBytes, btreeContext)
+graphlet, err := spill.Build(
+	ctx,
+	spillOptions,
+	// The message, with all fields that are not spillable set.
+	model_core.NewPatchedMessage(&model_evaluation_pb.GraphletBuilder{}, patcher),
+	spill.NewField((*model_evaluation_pb.GraphletBuilder).SetEvaluation, evaluation),
+	spill.NewListField((*model_evaluation_pb.GraphletBuilder).SetDependencyEvaluations, dependencyEvaluations),
+)
 ```
 
-It first attempts to build the message with everything inlined, which
-is the common case. If the message is too large, it collapses B-tree
-roots and spills fields, starting with the largest, until the message
-fits. As B-tree roots are already smaller than the minimum object size
-(this is guaranteed by `FinalizeList()`), the number of fields that is
-collapsed is bounded by the size of the message divided by the minimum
-object size, instead of by the number of elements. The exact size of
-the message can be computed using the utilities for computing the size
-of records composed of parts, currently on the
+`spill.NewField()` takes the generated setter of a field, followed by
+its value, mirroring a call to the setter. Fields may be provided in
+any order: `spill.Build()` determines the number of each field by
+setting it on an empty message and inspecting the record header, and
+sorts the fields by number, so that their order can't affect how they
+are placed in spill objects. The value is provided as a
+`model_core.PatchedMessage` of a `protorecord.Built`, meaning that its
+size is known without marshaling it. The type of the setter permits
+`TOuter` and `TInner` to be inferred, and as the builder's `Build()`
+method yields a view of type `TOuter`, the compiler checks that `TOuter`
+is the message containing the field. This permits both members of the
+`oneof` to be constructed without reflection, and without the code
+generators providing anything specific to spilling. If the value is not
+set, the field is left unset.
+
+`spill.NewListField()` is used for fields holding the root of a B-tree,
+whose type is `SpillableList<TOuter, TElement>`. It takes the nodes
+of the root, and wraps them in a `List`. If there are no nodes, the
+field is left unset, so that empty B-trees are always encoded the same
+way.
+
+Ownership of the message is transferred to `spill.Build()`, which
+returns it with the `Spillable` fields set. Like `btree.Options`, the
+options provided to it contain the chunking parameters, which
+determine the minimum and maximum size of objects. Similar to how the
+nodes of B-trees are formed, the minimum size determines which fields
+are spilled.
+
+Before applying these rules, fields that take up no more space inline
+than when spilled are stored inline, and are treated as fields that
+aren't spillable from then on, as spilling them would only make the
+message larger and add an indirection. Both sizes include the encoding
+of the `Spillable`, but not the reference to the spill object, as that
+is shared by all fields stored in it. The remaining fields are spilled
+as follows:
+
+1. If the message is smaller than the minimum size with all fields
+   stored inline, nothing is spilled. This is the common case.
+2. Let `H` be the greatest height among the values of the fields. If
+   the message is smaller than the minimum size when only the fields
+   whose values have height `H` are stored inline, all other fields are
+   spilled. This is only done if the fields that are spilled are
+   themselves at least the minimum size, so that no small spill objects
+   are created.
+3. Otherwise, all fields are spilled. If the fields that are spilled
+   are smaller than the minimum size, they are only spilled if the
+   message would otherwise exceed the maximum size.
+
+Messages containing spilled fields are thus generally smaller than the
+minimum size, and spill objects at least the minimum size. Fields that
+aren't spillable may still cause a message to exceed the maximum size,
+in which case it is returned regardless.
+
+The spilled fields are placed in spill objects, in order of field
+number. Fields are added to a spill object until it is at
+least the minimum size, or until adding the next field would cause it
+to exceed the maximum size. If the last spill object ends up being
+smaller than the minimum size, it is merged into the one before it,
+unless that causes the maximum size to be exceeded. In practice, all
+spilled fields of a message fit in a single spill object. Each spilled
+field is set to a reference to the spill object containing it. Fields
+stored in the same spill object share a single outgoing reference,
+meaning that each of them only adds a link index and decoding
+parameters to the message.
+
+The process is fully deterministic, which is required, as objects are
+content addressed and messages may be part of evaluation keys. The
+exact size of the message can be computed using the utilities for
+computing the size of records composed of parts, currently on the
 `eschouten/20261129-inlinedtree` branch (`protorecord.RecordSizer`).
 
-`BuildWithin()` needs to know which fields of a message are B-tree
-roots or spillable, and how to access them. Fields whose types are
-instances of `Node` or `Spillable` can be recognized from their Go
-types, as these are instantiations of `model_core_btree_pb.NodeView` and
-`model_core_btree_pb.SpillableView`. Code generators can emit a list of accessors
-for all fields of a message whose types are instances of templates,
-without knowing what the templates mean.
+As builders are mutable, the sizes of candidate messages can also be
+computed by setting the `Spillable` fields of the message that is
+provided, and recomputing its size. Spill objects are built using new
+builders of the same type, containing only the fields that are spilled
+into them. The patchers of the values of spilled fields are merged into
+those of the spill objects, while the patcher of the message and those
+of fields stored inline end up in the message.
 
-Compared to `inlinedtree.Build()`, this drops the preference for
-inlining the candidates with the greatest height. That preference
-minimizes the height of the resulting object graph, at the cost of
-spilling many small candidates into objects of their own. With all
-unbounded lists stored in B-trees, the remaining fields of a message
-are few, so the effect on height is expected to be limited.
+The second case is similar to how `inlinedtree.Build()` prefers keeping
+the fields with the greatest height inline. Spilling a field whose
+value has height `H` puts it in a spill object of height `H + 1`,
+increasing the height of the message by one. Spilling a field whose
+value has a lower height doesn't change the height of the message. If
+storing the fields of height `H` inline leaves the message at least the
+minimum size, the height increases regardless, meaning there is no
+longer any reason to prefer spilling fields of lower height. Keeping
+heights low matters, as references can only express heights of up to
+255, and messages such as graphlets are nested into each other: if
+every level of nesting added a level of spill objects, the height of
+deep dependency chains would grow accordingly.
+
+### Reading
+
+Reading a `Spillable` field is the same for all messages: if the value
+is stored inline, it is returned. Otherwise the spill object is loaded,
+and the value is read from the same field of the message contained in
+it:
+
+```go
+evaluation, err := spill.Get(ctx, graphletReader, graphlet, model_evaluation_pb.GraphletView.GetEvaluation)
+```
+
+As spill objects contain messages of the same type as the one
+containing the field, a single reader per message type suffices. If the
+field is unset, `Get()` returns an unset message. If the field in the
+spill object is not stored inline, `Get()` returns an error, as spill
+objects never refer to other spill objects.
+
+For fields of type `SpillableList`, `spill.GetList()` returns the
+elements of the list instead, which is what callers typically need to
+traverse the B-tree. If the field is unset, no elements are returned:
+
+```go
+dependencyEvaluations, err := spill.GetList(ctx, graphletReader, graphlet, model_evaluation_pb.GraphletView.GetDependencyEvaluations)
+```
+
+### Copying
+
+A spilled field refers to an object of type `TOuter`, in which the
+value is stored in the same field. Copying a message as a whole (e.g.,
+using `model_core.Patch()`) is therefore always safe, as the copy
+refers to the same spill objects, which still contain the values in the
+same fields.
+
+Copying an individual `Spillable` field into another field is not, as
+the field the value is copied into may belong to a different message
+type, or be a different field of the same type. The value is therefore
+obtained using `spill.Get()`, which loads it from the spill object if
+needed, and embedded using `model_core.Patch()`. The result can be
+provided to `spill.Build()` of the message it is copied into, which may
+spill it again in its own way:
+
+```go
+evaluation, err := spill.Get(ctx, graphletReader, graphlet, model_evaluation_pb.GraphletView.GetEvaluation)
+if err != nil {
+	return err
+}
+lookupResult, err := spill.Build(
+	ctx,
+	spillOptions,
+	model_core.NewPatchedMessage(&model_evaluation_cache_pb.LookupResultBuilder{}, patcher),
+	spill.NewField((*model_evaluation_cache_pb.LookupResultBuilder).SetEvaluation, model_core.Patch(objectCapturer, evaluation)),
+)
+```
+
+If the value is stored inline already, no objects need to be loaded.
 
 Once all callers of `inlinedtree.Build()` have been migrated,
 `pkg/model/core/inlinedtree` can be removed.
@@ -1358,10 +1600,14 @@ as remaining.
    and converting the affected files to the schema language. Then
    migrate the remaining B-trees. *Remaining:* the generic reader
    constructor.
-4. **Fitting messages into objects.** Add the `Spillable` template and
-   `BuildWithin()`, carrying over `protorecord.RecordSizer` from the
-   `eschouten/20261129-inlinedtree` branch. Migrate the callers of
-   `inlinedtree.Build()`, and remove `pkg/model/core/inlinedtree`.
+4. **Fitting messages into objects.** Add the `Spillable` template,
+   `spill.Build()` and `spill.Get()`, carrying over
+   `protorecord.RecordSizer` from the `eschouten/20261129-inlinedtree`
+   branch. Migrate the callers of `inlinedtree.Build()`, replacing
+   pairs of inline and external fields, and fields holding the roots
+   of B-trees that may need to be moved out of a message, by
+   `Spillable` fields. Remove `pkg/model/core/inlinedtree` and
+   `btree.MaybeMergeNodes()`.
 5. **Cumulative values.** Add `Positioner`,
    `NewCumulativeListObjectParser()` and `Seek()`, computing cumulative
    values eagerly. Use them for indexing Starlark lists and structs,
@@ -1414,10 +1660,16 @@ as remaining.
   is why B-trees need to opt in by providing a positioner, and why
   `ParsedObjectPool` needs to account for the size of parsed objects
   (see [Fitting this into object parsing](#fitting-this-into-object-parsing)).
-- **Limits of `BuildWithin()`.** Like `inlinedtree.Build()`, it can
+- **Limits of `spill.Build()`.** Like `inlinedtree.Build()`, it can
   only spill top-level fields of the message being built, as nested
   messages are frozen when they are set. Messages whose unbounded
   fields are nested deeper need to be built in multiple steps.
+- **Dependence on chunking parameters.** Which fields are spilled
+  depends on the chunking parameters that are provided to
+  `spill.Build()`. Messages that are embedded into others, such as
+  keys, should therefore be built with the same chunking parameters,
+  so that equal messages are encoded identically, regardless of where
+  they are embedded.
 
 ## Alternatives considered
 
@@ -1474,6 +1726,49 @@ As nested messages are natural in the schema language, are lowered to
 Go as easily as separate templates (see
 [Lowering to Go](#lowering-to-go)), and a list of messages makes type
 expressions self-describing, this was not pursued.
+
+### Spilling fields until a message fits within a maximum size
+
+An earlier version of `spill.Build()` took a maximum size, and spilled
+fields starting with the largest until the message fit. This causes
+messages that contain spilled fields to have a size close to the
+maximum, and the remainder of their fields to be split between the
+message and the spill object in a way that is sensitive to small
+changes in the sizes of fields. Basing the decision on the minimum size
+is in line with how B-trees are constructed, and yields messages that
+either contain no spilled fields, or are small.
+
+Using a content-defined chunker such as the one of B-trees to place
+fields in spill objects was considered, but provides no benefit, as
+messages only have a small number of `Spillable` fields, and in practice
+all of them fit in a single spill object.
+
+### Spilling fields into objects of their own
+
+An earlier version of this design declared `Spillable<T>`, whose
+`external` member referred to an object containing just the value of
+type `T`. This is what `inlinedtree` does today. A message whose fields
+are too large to be stored inline together would then be split into an
+object for every spilled field, potentially creating many small
+objects. Referring to an object containing a message of the outer type
+permits all spilled fields to share an object, at the cost of every
+`Spillable` field naming its outer type as a type argument.
+
+Letting spill objects refer to other spill objects, forming a chain of
+messages of the same type, was also considered. As a single level is
+always sufficient, this was not pursued: it would add cases to readers
+and builders, while making lookups slower.
+
+Giving `Spillable` a summary, like the parent nodes of B-trees, was
+considered as well. When the root of a B-tree is collapsed into a
+parent node, its summary permits questions such as the length of a list
+to be answered without loading any objects. With spilling, this
+requires the spill object to be loaded. Lookups that descend into a
+B-tree need to load an object either way, spilling is uncommon, and all
+spilled fields of a message share a spill object. As most `Spillable`
+fields have nothing to summarize, and every instance would need a
+summarizer, this was not pursued. Messages that need such information
+without loading the spill object can store it in a field of their own.
 
 ### Generating Go code for every instance
 
