@@ -725,6 +725,11 @@ func NewObjectManager(pool *ObjectPool) model_core.ObjectManager[Reference, Refe
 }
 
 func (om *objectManager) CaptureCreatedObject(ctx context.Context, createdObject model_core.CreatedObject[ReferenceMetadata]) (ReferenceMetadata, error) {
+	// The pool only retains the contents of objects. The metadata
+	// of their children is not needed, regardless of whether
+	// capturing succeeds.
+	defer createdObject.Discard()
+
 	op := om.pool
 	contents := createdObject.Contents
 	reference := contents.LocalReference

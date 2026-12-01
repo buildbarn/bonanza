@@ -17,7 +17,7 @@ import (
 //
 // The methods below return metadata. The metadata for the root object
 // will be returned by CreateFileMerkleTree.
-type FileMerkleTreeCapturer[TMetadata any] interface {
+type FileMerkleTreeCapturer[TMetadata model_core.ReferenceMetadata] interface {
 	CaptureChunk(ctx context.Context, contents *object.Contents) (TMetadata, error)
 	CaptureFileContentsList(ctx context.Context, createdObject model_core.CreatedObject[TMetadata]) (TMetadata, error)
 }
@@ -45,14 +45,14 @@ func (chunkDiscardingFileMerkleTreeCapturer) CaptureFileContentsList(ctx context
 	return o, nil
 }
 
-type simpleFileMerkleTreeCapturer[TMetadata any] struct {
+type simpleFileMerkleTreeCapturer[TMetadata model_core.ReferenceMetadata] struct {
 	capturer model_core.CreatedObjectCapturer[TMetadata]
 }
 
 // NewSimpleFileMerkleTreeCapturer creates a FileMerkleTreeCapturer that
 // assumes that chunks and file contents lists need to be captured the
 // same way.
-func NewSimpleFileMerkleTreeCapturer[TMetadata any](capturer model_core.CreatedObjectCapturer[TMetadata]) FileMerkleTreeCapturer[TMetadata] {
+func NewSimpleFileMerkleTreeCapturer[TMetadata model_core.ReferenceMetadata](capturer model_core.CreatedObjectCapturer[TMetadata]) FileMerkleTreeCapturer[TMetadata] {
 	return simpleFileMerkleTreeCapturer[TMetadata]{
 		capturer: capturer,
 	}

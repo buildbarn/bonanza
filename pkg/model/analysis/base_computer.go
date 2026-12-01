@@ -138,7 +138,7 @@ func getStringValue[TReference object.BasicReference](ctx context.Context, fileR
 
 // valueEncodingEnvironment contains the methods of an Environment
 // that are needed to encode Starlark values.
-type valueEncodingEnvironment[TReference, TMetadata any] interface {
+type valueEncodingEnvironment[TReference any, TMetadata model_core.ReferenceMetadata] interface {
 	model_core.ObjectCapturer[TReference, TMetadata]
 	FileCreationParametersObjectGetter
 }

@@ -11,7 +11,13 @@ import (
 // CreatedObjectCapturer can be used as a factory type for reference
 // metadata. Given the contents of an object and the metadata of all of
 // its children, it may yield new metadata.
-type CreatedObjectCapturer[TMetadata any] interface {
+//
+// Ownership of the metadata of the children is transferred to the
+// capturer, even if capturing fails. Implementations that don't retain
+// the metadata, or that fail, should discard it (e.g., by calling
+// CreatedObject.Discard()). Implementations that forward the object to
+// another capturer transfer ownership to that capturer.
+type CreatedObjectCapturer[TMetadata ReferenceMetadata] interface {
 	CaptureCreatedObject(ctx context.Context, createdObject CreatedObject[TMetadata]) (TMetadata, error)
 }
 
@@ -19,7 +25,7 @@ type CreatedObjectCapturer[TMetadata any] interface {
 // CreatedObjectCapturer.CaptureCreatedObject(). It is provided to allow
 // a single type to provide multiple capturing functions, and to pass
 // each of these methods to a function taking a CreatedObjectCapturer.
-type CreatedObjectCapturerFunc[TMetadata any] func(ctx context.Context, createdObject CreatedObject[TMetadata]) (TMetadata, error)
+type CreatedObjectCapturerFunc[TMetadata ReferenceMetadata] func(ctx context.Context, createdObject CreatedObject[TMetadata]) (TMetadata, error)
 
 // CaptureCreatedObject forwards the call to create reference metadata
 // to the underlying CreatedObjectCapturerFunc.
@@ -76,7 +82,7 @@ func CaptureExistingObject[TReference object.BasicReference, TMetadata any](
 // ObjectCapturer is a combination of CreatedObjectCapturer and
 // ExistingObjectCapturer, allowing the construction of metadata both
 // for newly created objects and ones that exist in storage.
-type ObjectCapturer[TReference, TMetadata any] interface {
+type ObjectCapturer[TReference any, TMetadata ReferenceMetadata] interface {
 	CreatedObjectCapturer[TMetadata]
 	ExistingObjectCapturer[TReference, TMetadata]
 }
@@ -141,7 +147,7 @@ func UnpatchPayload[TReference any, TMetadata ReferenceMetadata](
 
 // ObjectManager represents an environment in which references and
 // metadata can be interchanged freely.
-type ObjectManager[TReference, TMetadata any] interface {
+type ObjectManager[TReference any, TMetadata ReferenceMetadata] interface {
 	ObjectCapturer[TReference, TMetadata]
 	ObjectReferencer[TReference, TMetadata]
 }

@@ -603,7 +603,7 @@ func (r *changeTrackingDirectoryResolver[TReference, TMetadata]) OnUp() (path.Co
 	return r, nil
 }
 
-type capturableChangeTrackingDirectoryOptions[TReference, TMetadata any] struct {
+type capturableChangeTrackingDirectoryOptions[TReference any, TMetadata model_core.ReferenceMetadata] struct {
 	context                context.Context
 	directoryEntriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]]
 	fileCreationParameters *model_filesystem.FileCreationParameters
@@ -1214,7 +1214,7 @@ type patchToApply[TReference object.BasicReference] struct {
 	fileContentsEntry model_filesystem.FileContentsEntry[TReference]
 }
 
-type applyPatchesEnvironment[TReference object.BasicReference, TMetadata any] interface {
+type applyPatchesEnvironment[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] interface {
 	model_core.ObjectCapturer[TReference, TMetadata]
 
 	DirectoryCreationParametersObjectGetter

@@ -11,7 +11,7 @@ import (
 // ReferenceMessagePatcher. It also holds the metadata that was provided
 // to ReferenceMessagePatcher.AddReference(), provided in the same order
 // as the outgoing references of the created object.
-type CreatedObject[TMetadata any] struct {
+type CreatedObject[TMetadata ReferenceMetadata] struct {
 	*object.Contents
 	Metadata []TMetadata
 }
@@ -20,6 +20,9 @@ type CreatedObject[TMetadata any] struct {
 // the object in the form of a MetadataEntry[TMetadata], which can be
 // provided to ReferenceMessagePatcher.AddReference() to let a message
 // refer to the object.
+//
+// Ownership of the metadata of the object's outgoing references is
+// transferred to the capturer, even if capturing fails.
 func (o CreatedObject[TMetadata]) Capture(ctx context.Context, capturer CreatedObjectCapturer[TMetadata]) (MetadataEntry[TMetadata], error) {
 	capturedObject, err := capturer.CaptureCreatedObject(ctx, o)
 	if err != nil {
@@ -29,6 +32,15 @@ func (o CreatedObject[TMetadata]) Capture(ctx context.Context, capturer CreatedO
 		LocalReference: o.GetLocalReference(),
 		Metadata:       capturedObject,
 	}, nil
+}
+
+// Discard the metadata of the object's outgoing references. This can be
+// used by implementations of CreatedObjectCapturer that don't retain
+// the metadata, or that fail to capture the object.
+func (o CreatedObject[TMetadata]) Discard() {
+	for _, metadata := range o.Metadata {
+		metadata.Discard()
+	}
 }
 
 // CreatedObjectTree is CreatedObject applied recursively. Namely, it

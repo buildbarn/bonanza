@@ -15,7 +15,7 @@ import (
 // be used to that stores all data in memory. For large directories it
 // is suggested to discard file nodes and only keep directory objects in
 // memory, as Merkle trees for files can always be recomputed if needed.
-type DirectoryMerkleTreeCapturer[TDirectory, TFile any] interface {
+type DirectoryMerkleTreeCapturer[TDirectory model_core.ReferenceMetadata, TFile any] interface {
 	CaptureFileNode(TFile) TDirectory
 	CaptureDirectory(ctx context.Context, createdObject model_core.CreatedObject[TDirectory]) (TDirectory, error)
 }
@@ -39,14 +39,14 @@ func (fileDiscardingDirectoryMerkleTreeCapturer) CaptureDirectory(ctx context.Co
 	return model_core.CreatedObjectTree(createdObject), nil
 }
 
-type simpleDirectoryMerkleTreeCapturer[TMetadata any] struct {
+type simpleDirectoryMerkleTreeCapturer[TMetadata model_core.ReferenceMetadata] struct {
 	capturer model_core.CreatedObjectCapturer[TMetadata]
 }
 
 // NewSimpleDirectoryMerkleTreeCapturer creates a
 // DirectoryMerkleTreeCapturer that assumes that file metadata uses the
 // same type as directory metadata.
-func NewSimpleDirectoryMerkleTreeCapturer[TMetadata any](capturer model_core.CreatedObjectCapturer[TMetadata]) DirectoryMerkleTreeCapturer[TMetadata, TMetadata] {
+func NewSimpleDirectoryMerkleTreeCapturer[TMetadata model_core.ReferenceMetadata](capturer model_core.CreatedObjectCapturer[TMetadata]) DirectoryMerkleTreeCapturer[TMetadata, TMetadata] {
 	return simpleDirectoryMerkleTreeCapturer[TMetadata]{
 		capturer: capturer,
 	}
