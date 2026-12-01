@@ -112,7 +112,8 @@ func convertDictToEnvironmentVariableList[TMetadata model_core.ReferenceMetadata
 	summarizer := btree.NoSummarizer[model_command_pb.EnvironmentVariableView]{}
 	parentNodeComputer := btree.NewParentNodeComputer[model_command_pb.EnvironmentVariableView, wellknown.EmptyView, struct{}, TMetadata](ctx, capturer, summarizer)
 	environmentVariablesBuilder := btree.NewBuilder(
-		newActionBTreeContext(ctx, actionEncoder, referenceFormat, capturer),
+		ctx,
+		newActionBTreeOptions(actionEncoder, referenceFormat, capturer),
 		btree.Summarizer[model_command_pb.EnvironmentVariableView, wellknown.EmptyView, struct{}](summarizer),
 	)
 	defer environmentVariablesBuilder.Discard()

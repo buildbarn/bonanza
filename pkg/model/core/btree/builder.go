@@ -1,6 +1,8 @@
 package btree
 
 import (
+	"context"
+
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
@@ -42,23 +44,26 @@ type Builder[
 }
 
 // NewBuilder creates a Builder that is in the initial state (i.e., does
-// not contain any nodes).
+// not contain any nodes). The provided context is used to capture the
+// objects that are created, until the Builder is finalized or
+// discarded.
 func NewBuilder[
 	TLeafView messagetype.MessageView[TLeafView],
 	TSummaryView messagetype.MessageView[TSummaryView],
 	TSummary any,
 	TMetadata model_core.ReferenceMetadata,
 ](
-	btreeContext Context[TMetadata],
+	ctx context.Context,
+	options Options[TMetadata],
 	summarizer Summarizer[TLeafView, TSummaryView, TSummary],
 ) Builder[TLeafView, TSummaryView, TSummary, TMetadata] {
 	return Builder[TLeafView, TSummaryView, TSummary, TMetadata]{
 		treeBuilder: NewHeightAwareBuilder(
-			NewProllyChunkerFactory[Node[TLeafView, TSummaryView, TSummary], TMetadata](btreeContext.ChunkingParameters),
+			NewProllyChunkerFactory[Node[TLeafView, TSummaryView, TSummary], TMetadata](options.ChunkingParameters),
 			newObjectCreatingNodeMerger(
-				btreeContext.Encoder,
-				btreeContext.ReferenceFormat,
-				NewParentNodeComputer(btreeContext.Context, btreeContext.Capturer, summarizer),
+				options.Encoder,
+				options.ReferenceFormat,
+				NewParentNodeComputer(ctx, options.Capturer, summarizer),
 			),
 		),
 	}

@@ -88,6 +88,10 @@ type RecursiveComputer[TReference object.BasicReference, TMetadata model_core.Re
 	cacheKeyedEncoder         model_encoding.KeyedBinaryEncoder
 	clock                     clock.Clock
 
+	// Options that are needed to construct B-trees that are stored
+	// in evaluation results.
+	btreeOptions btree.Options[TMetadata]
+
 	// The maximum amount of time an initial lookup result may
 	// indicate that it contains indirection. After this amount of
 	// time has passed, lookup results are no longer merged.
@@ -152,6 +156,13 @@ func NewRecursiveComputer[TReference object.BasicReference, TMetadata model_core
 		clock:                     clock,
 
 		cacheLookupResultIndirectionMaximumAge: cacheLookupResultIndirectionMaximumAge,
+
+		btreeOptions: btree.Options[TMetadata]{
+			Capturer:           objectManager,
+			Encoder:            cacheDeterministicEncoder,
+			ReferenceFormat:    referenceFormat,
+			ChunkingParameters: chunkingParameters,
+		},
 
 		keys: map[object.LocalReference]*KeyState[TReference, TMetadata]{},
 	}
@@ -622,18 +633,6 @@ type evaluationsNode = btree.Node[model_evaluation_pb.EvaluatedKeyView, model_ev
 // construction.
 type keysNode = btree.Node[model_core_pb.AnyView, wellknown.EmptyView, struct{}]
 
-// btreeContext returns the context that is needed to construct B-trees
-// that are stored in evaluation results.
-func (rc *RecursiveComputer[TReference, TMetadata]) btreeContext(ctx context.Context) btree.Context[TMetadata] {
-	return btree.Context[TMetadata]{
-		Context:            ctx,
-		Capturer:           rc.objectManager,
-		Encoder:            rc.cacheDeterministicEncoder,
-		ReferenceFormat:    rc.referenceFormat,
-		ChunkingParameters: rc.chunkingParameters,
-	}
-}
-
 func (rc *RecursiveComputer[TReference, TMetadata]) getEvaluationsParentNodeComputer(ctx context.Context) btree.ParentNodeComputer[evaluationsNode, TMetadata] {
 	return btree.NewParentNodeComputer[model_evaluation_pb.EvaluatedKeyView, model_evaluation_pb.EvaluationsSummaryView, []byte, TMetadata](ctx, rc.objectManager, EvaluationsSummarizer)
 }
@@ -648,7 +647,8 @@ func (rc *RecursiveComputer[TReference, TMetadata]) getEvaluationsParentNodeComp
 // along the way.
 func (rc *RecursiveComputer[TReference, TMetadata]) getEvaluationsForSortedList(ctx context.Context, sortedKeyStates []*KeyState[TReference, TMetadata]) (model_core.PatchedMessage[[]evaluationsNode, TMetadata], error) {
 	evaluationsBuilder := btree.NewBuilder(
-		rc.btreeContext(ctx),
+		ctx,
+		rc.btreeOptions,
 		btree.Summarizer[model_evaluation_pb.EvaluatedKeyView, model_evaluation_pb.EvaluationsSummaryView, []byte](EvaluationsSummarizer),
 	)
 	defer evaluationsBuilder.Discard()
@@ -702,7 +702,8 @@ func (rc *RecursiveComputer[TReference, TMetadata]) getKeysParentNodeComputer(ct
 
 func (rc *RecursiveComputer[TReference, TMetadata]) getKeysForSortedList(ctx context.Context, sortedKeyStates []*KeyState[TReference, TMetadata]) (model_core.PatchedMessage[[]keysNode, TMetadata], error) {
 	keysBuilder := btree.NewBuilder(
-		rc.btreeContext(ctx),
+		ctx,
+		rc.btreeOptions,
 		btree.Summarizer[model_core_pb.AnyView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_core_pb.AnyView]{}),
 	)
 	defer keysBuilder.Discard()

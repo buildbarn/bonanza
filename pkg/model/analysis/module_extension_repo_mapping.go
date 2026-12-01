@@ -58,7 +58,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoMappingV
 	// Store all mappings in a B-tree, as module extensions may
 	// declare many repos.
 	treeBuilder := btree.NewBuilder(
-		c.btreeContext(ctx, e, analysisEncoders),
+		ctx,
+		c.btreeOptions(e, analysisEncoders),
 		btree.Summarizer[model_analysis_pb.RepoMappingView, model_analysis_pb.RepoMappingListSummaryView, string](repoMappingListSummarizer),
 	)
 	defer treeBuilder.Discard()

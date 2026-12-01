@@ -275,7 +275,8 @@ type StringListEntry = btree.Node[wellknown.StringValueView, wellknown.EmptyView
 // NewStringListBuilder creates a B-tree builder for lists of strings.
 func NewStringListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.Builder[wellknown.StringValueView, wellknown.EmptyView, struct{}, TMetadata] {
 	return btree.NewBuilder(
-		options.btreeContext(),
+		options.Context,
+		options.btreeOptions(),
 		btree.Summarizer[wellknown.StringValueView, wellknown.EmptyView, struct{}](btree.NoSummarizer[wellknown.StringValueView]{}),
 	)
 }

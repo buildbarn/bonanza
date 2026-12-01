@@ -204,7 +204,8 @@ type compiledFunctionEntry = btree.Node[model_starlark_pb.CompiledProgram_Functi
 // are declared, in the same order as the B-tree.
 func encodeCompiledProgramFunctions[TReference any, TMetadata model_core.ReferenceMetadata](program *compile.Program, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[[]compiledFunctionEntry, TMetadata], []uint32, error) {
 	treeBuilder := btree.NewBuilder(
-		options.btreeContext(),
+		options.Context,
+		options.btreeOptions(),
 		btree.Summarizer[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView, compiledFunctionSummary](compiledFunctionSummarizer{}),
 	)
 	defer treeBuilder.Discard()

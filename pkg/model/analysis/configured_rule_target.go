@@ -1169,9 +1169,10 @@ func (c *baseComputer[TReference, TMetadata]) encodeTargetOutputsAndActions(
 	value model_core.PatchedMessage[*model_analysis_pb.ConfiguredTarget_ValueBuilder, TMetadata],
 ) error {
 	// Construct list of outputs of the target.
-	btreeContext := c.btreeContext(ctx, e, analysisEncoders)
+	btreeOptions := c.btreeOptions(e, analysisEncoders)
 	outputsTreeBuilder := btree.NewBuilder(
-		btreeContext,
+		ctx,
+		btreeOptions,
 		btree.Summarizer[model_analysis_pb.ConfiguredTarget_Value_OutputView, model_analysis_pb.ConfiguredTargetOutputListSummaryView, string](configuredTargetOutputListSummarizer),
 	)
 	defer outputsTreeBuilder.Discard()
@@ -1205,7 +1206,8 @@ func (c *baseComputer[TReference, TMetadata]) encodeTargetOutputsAndActions(
 
 	// Construct list of actions of the target.
 	actionsTreeBuilder := btree.NewBuilder(
-		btreeContext,
+		ctx,
+		btreeOptions,
 		btree.Summarizer[model_analysis_pb.ConfiguredTarget_Value_ActionView, model_analysis_pb.ConfiguredTargetActionListSummaryView, []byte](configuredTargetActionListSummarizer),
 	)
 	defer actionsTreeBuilder.Discard()
@@ -2240,8 +2242,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 
 	valueEncodingOptions := rc.valueEncodingOptionsFactory.newValueEncodingOptions(rc.context, nil)
 	var inputsDirect []eval.Value
-	btreeContext := btree.Context[TMetadata]{
-		Context:            rc.context,
+	btreeOptions := btree.Options[TMetadata]{
 		Capturer:           valueEncodingOptions.ObjectCapturer,
 		Encoder:            rc.analysisEncoders.Encoder,
 		ReferenceFormat:    valueEncodingOptions.ObjectReferenceFormat,
@@ -2250,7 +2251,8 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 	toolsSummarizer := btree.NoSummarizer[model_analysis_pb.FilesToRunProviderView]{}
 	toolsParentNodeComputer := btree.NewParentNodeComputer[model_analysis_pb.FilesToRunProviderView, wellknown.EmptyView, struct{}, TMetadata](rc.context, valueEncodingOptions.ObjectCapturer, toolsSummarizer)
 	toolsBuilder := btree.NewBuilder(
-		btreeContext,
+		rc.context,
+		btreeOptions,
 		btree.Summarizer[model_analysis_pb.FilesToRunProviderView, wellknown.EmptyView, struct{}](toolsSummarizer),
 	)
 	defer toolsBuilder.Discard()
@@ -2322,7 +2324,8 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 	argsSummarizer := btree.NoSummarizer[model_analysis_pb.ArgsView]{}
 	argsParentNodeComputer := btree.NewParentNodeComputer[model_analysis_pb.ArgsView, wellknown.EmptyView, struct{}, TMetadata](rc.context, valueEncodingOptions.ObjectCapturer, argsSummarizer)
 	argsListBuilder := btree.NewBuilder(
-		btreeContext,
+		rc.context,
+		btreeOptions,
 		btree.Summarizer[model_analysis_pb.ArgsView, wellknown.EmptyView, struct{}](argsSummarizer),
 	)
 	defer argsListBuilder.Discard()
@@ -3102,8 +3105,8 @@ func (a *args[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Va
 	}
 
 	addsListBuilder := btree.NewBuilder(
-		btree.Context[TMetadata]{
-			Context:            options.Context,
+		options.Context,
+		btree.Options[TMetadata]{
 			Capturer:           options.ObjectCapturer,
 			Encoder:            a.encoder,
 			ReferenceFormat:    options.ObjectReferenceFormat,

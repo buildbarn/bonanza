@@ -545,8 +545,8 @@ func newDirectoryEntriesBTreeBuilder[TMetadata model_core.ReferenceMetadata](
 	capturer model_core.CreatedObjectCapturer[TMetadata],
 ) btree.Builder[model_filesystem_pb.DirectoryLeafView, model_filesystem_pb.DirectorySummaryView, directoryEntrySummary, TMetadata] {
 	return btree.NewBuilder(
-		btree.Context[TMetadata]{
-			Context:            ctx,
+		ctx,
+		btree.Options[TMetadata]{
 			Capturer:           capturer,
 			Encoder:            parameters.encoder,
 			ReferenceFormat:    parameters.referenceFormat,

@@ -953,7 +953,7 @@ target, err := btree.Find(
 )
 
 // Writing.
-builder := btree.NewBuilder(btreeContext, model_starlark.ValueListSummarizer{})
+builder := btree.NewBuilder(ctx, btreeOptions, model_starlark.ValueListSummarizer{})
 err := builder.PushLeaf(leaf, 1)
 root, err := builder.FinalizeList()
 ```
@@ -988,19 +988,22 @@ as they depend on where the B-tree is stored:
   need to construct identical B-trees. Objects belonging to actions use
   hardcoded parameters (`chunking.NewParameters(1<<16, 8<<16, ...)`),
   while analysis objects use the parameters provided to the computer.
-- **The capturer** that stores created objects, and the context.
+- **The capturer** that stores created objects.
 
-The builder therefore takes a context consisting of these values:
+The builder therefore takes options consisting of these values:
 
 ```go
-type Context[TMetadata model_core.ReferenceMetadata] struct {
-	Context            context.Context
+type Options[TMetadata model_core.ReferenceMetadata] struct {
 	Capturer           model_core.CreatedObjectCapturer[TMetadata]
 	Encoder            model_encoding.DeterministicBinaryEncoder
 	ReferenceFormat    object.ReferenceFormat
 	ChunkingParameters chunking.Parameters
 }
 ```
+
+As these options don't depend on the operation that is being
+performed, the `context.Context` is provided to `btree.NewBuilder()`
+separately. It is used until the builder is finalized or discarded.
 
 Similarly, readers depend on the decoder. A reader for any B-tree could
 be constructed generically, given a parsed object pool and an encoder,

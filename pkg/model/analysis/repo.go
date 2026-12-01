@@ -1975,12 +1975,11 @@ type (
 	environmentVariableListNode = btree.Node[model_command_pb.EnvironmentVariableView, wellknown.EmptyView, struct{}]
 )
 
-// newActionBTreeContext returns the context that is needed to
+// newActionBTreeOptions returns the options that are needed to
 // construct B-trees that are stored in commands of actions. These use
 // fixed chunking parameters.
-func newActionBTreeContext[TMetadata model_core.ReferenceMetadata](ctx context.Context, actionEncoder model_encoding.DeterministicBinaryEncoder, referenceFormat object.ReferenceFormat, capturer model_core.CreatedObjectCapturer[TMetadata]) btree.Context[TMetadata] {
-	return btree.Context[TMetadata]{
-		Context:            ctx,
+func newActionBTreeOptions[TMetadata model_core.ReferenceMetadata](actionEncoder model_encoding.DeterministicBinaryEncoder, referenceFormat object.ReferenceFormat, capturer model_core.CreatedObjectCapturer[TMetadata]) btree.Options[TMetadata] {
+	return btree.Options[TMetadata]{
 		Capturer:           capturer,
 		Encoder:            actionEncoder,
 		ReferenceFormat:    referenceFormat,
@@ -1997,7 +1996,8 @@ func newArgumentListLeaf(argument string) argumentListNode {
 func newArgumentsBuilder[TMetadata model_core.ReferenceMetadata](ctx context.Context, actionEncoder model_encoding.DeterministicBinaryEncoder, referenceFormat object.ReferenceFormat, objectCapturer model_core.CreatedObjectCapturer[TMetadata]) (btree.Builder[wellknown.StringValueView, wellknown.EmptyView, struct{}, TMetadata], btree.ParentNodeComputer[argumentListNode, TMetadata]) {
 	summarizer := btree.NoSummarizer[wellknown.StringValueView]{}
 	return btree.NewBuilder(
-			newActionBTreeContext(ctx, actionEncoder, referenceFormat, objectCapturer),
+			ctx,
+			newActionBTreeOptions(actionEncoder, referenceFormat, objectCapturer),
 			btree.Summarizer[wellknown.StringValueView, wellknown.EmptyView, struct{}](summarizer),
 		),
 		btree.NewParentNodeComputer[wellknown.StringValueView, wellknown.EmptyView, struct{}, TMetadata](ctx, objectCapturer, summarizer)

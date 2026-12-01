@@ -51,8 +51,8 @@ func TestHeightAwareBuilderRootSize(t *testing.T) {
 
 	newBuilder := func() btree.Builder[model_filesystem_pb.FilePartView, model_filesystem_pb.FileSummaryView, uint64, model_core.CreatedObjectTree] {
 		return btree.NewBuilder(
-			btree.Context[model_core.CreatedObjectTree]{
-				Context: t.Context(),
+			t.Context(),
+			btree.Options[model_core.CreatedObjectTree]{
 				Capturer: model_core.CreatedObjectCapturerFunc[model_core.CreatedObjectTree](
 					func(ctx context.Context, createdObject model_core.CreatedObject[model_core.CreatedObjectTree]) (model_core.CreatedObjectTree, error) {
 						return model_core.CreatedObjectTree(createdObject), nil

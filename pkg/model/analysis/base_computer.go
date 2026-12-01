@@ -154,13 +154,10 @@ type valueEncodingOptionsFactory[TReference object.BasicReference, TMetadata mod
 	objectEncoder          model_encoding.DeterministicBinaryEncoder
 }
 
-// newValueEncodingOptionsFactory creates a valueEncodingOptionsFactory,
-// obtaining all of its dependencies from the environment.
-// btreeContext returns the context that is needed to construct B-trees
+// btreeOptions returns the options that are needed to construct B-trees
 // that are stored in analysis objects.
-func (c *baseComputer[TReference, TMetadata]) btreeContext(ctx context.Context, capturer model_core.CreatedObjectCapturer[TMetadata], analysisEncoders *Encoders[TReference]) btree.Context[TMetadata] {
-	return btree.Context[TMetadata]{
-		Context:            ctx,
+func (c *baseComputer[TReference, TMetadata]) btreeOptions(capturer model_core.CreatedObjectCapturer[TMetadata], analysisEncoders *Encoders[TReference]) btree.Options[TMetadata] {
+	return btree.Options[TMetadata]{
 		Capturer:           capturer,
 		Encoder:            analysisEncoders.Encoder,
 		ReferenceFormat:    c.referenceFormat,
@@ -168,6 +165,8 @@ func (c *baseComputer[TReference, TMetadata]) btreeContext(ctx context.Context, 
 	}
 }
 
+// newValueEncodingOptionsFactory creates a valueEncodingOptionsFactory,
+// obtaining all of its dependencies from the environment.
 func (c *baseComputer[TReference, TMetadata]) newValueEncodingOptionsFactory(e valueEncodingEnvironment[TReference, TMetadata], starlarkValueEncoders *StarlarkValueEncoders[TReference]) (*valueEncodingOptionsFactory[TReference, TMetadata], error) {
 	// Strings that are too large to be stored inline are stored
 	// using the same parameters as files, so that they can share

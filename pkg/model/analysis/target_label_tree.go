@@ -86,7 +86,8 @@ func newTargetLabelLeafViews[TReference any](labels []label.CanonicalLabel) mode
 // TargetDirectDependencies.
 func (c *baseComputer[TReference, TMetadata]) newTargetLabelTreeBuilder(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata]) btree.Builder[wellknown.StringValueView, model_analysis_pb.TargetLabelListSummaryView, targetLabelListSummary, TMetadata] {
 	return btree.NewBuilder(
-		c.btreeContext(ctx, capturer, analysisEncoders),
+		ctx,
+		c.btreeOptions(capturer, analysisEncoders),
 		btree.Summarizer[wellknown.StringValueView, model_analysis_pb.TargetLabelListSummaryView, targetLabelListSummary](targetLabelListSummarizer{}),
 	)
 }

@@ -557,7 +557,8 @@ type MacroExpansionContextEntry = btree.Node[model_starlark_pb.MacroExpansionCon
 // be provided in the order of CompareMacroInstanceNames().
 func NewMacroExpansionContextListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.Builder[model_starlark_pb.MacroExpansionContextView, model_starlark_pb.MacroExpansionContextListSummaryView, string, TMetadata] {
 	return btree.NewBuilder(
-		options.btreeContext(),
+		options.Context,
+		options.btreeOptions(),
 		btree.Summarizer[model_starlark_pb.MacroExpansionContextView, model_starlark_pb.MacroExpansionContextListSummaryView, string](MacroExpansionContextListSummarizer),
 	)
 }
@@ -570,7 +571,8 @@ type MacroInstanceListEntry = btree.Node[model_starlark_pb.MacroInstanceView, we
 // macro instances, sorted by name suffix.
 func NewMacroInstanceListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.Builder[model_starlark_pb.MacroInstanceView, wellknown.EmptyView, struct{}, TMetadata] {
 	return btree.NewBuilder(
-		options.btreeContext(),
+		options.Context,
+		options.btreeOptions(),
 		btree.Summarizer[model_starlark_pb.MacroInstanceView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_starlark_pb.MacroInstanceView]{}),
 	)
 }

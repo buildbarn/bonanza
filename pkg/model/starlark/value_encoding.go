@@ -115,11 +115,10 @@ func NewListElementParentNodeComputer[TMetadata model_core.ReferenceMetadata](ct
 	return btree.NewParentNodeComputer[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64, TMetadata](ctx, capturer, ValueListSummarizer{})
 }
 
-// btreeContext returns the context that is needed to construct B-trees
+// btreeOptions returns the options that are needed to construct B-trees
 // that are stored next to encoded Starlark values.
-func (o *ValueEncodingOptions[TReference, TMetadata]) btreeContext() btree.Context[TMetadata] {
-	return btree.Context[TMetadata]{
-		Context:            o.Context,
+func (o *ValueEncodingOptions[TReference, TMetadata]) btreeOptions() btree.Options[TMetadata] {
+	return btree.Options[TMetadata]{
 		Capturer:           o.ObjectCapturer,
 		Encoder:            o.ObjectEncoder,
 		ReferenceFormat:    o.ObjectReferenceFormat,
@@ -130,7 +129,7 @@ func (o *ValueEncodingOptions[TReference, TMetadata]) btreeContext() btree.Conte
 // NewListBuilder creates a B-tree builder for writing Starlark lists to
 // storage.
 func NewListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](options *ValueEncodingOptions[TReference, TMetadata]) btree.Builder[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64, TMetadata] {
-	return btree.NewBuilder(options.btreeContext(), btree.Summarizer[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64](ValueListSummarizer{}))
+	return btree.NewBuilder(options.Context, options.btreeOptions(), btree.Summarizer[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64](ValueListSummarizer{}))
 }
 
 // AddListElements adds the elements of a Starlark list under
@@ -310,7 +309,8 @@ func EncodeListElements[TReference any, TMetadata model_core.ReferenceMetadata](
 // preserving insertion order.
 func encodeDict[TReference any, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, d eval.Dict, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
 	treeBuilder := btree.NewBuilder(
-		options.btreeContext(),
+		options.Context,
+		options.btreeOptions(),
 		btree.Summarizer[model_starlark_pb.Dict_EntryView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_starlark_pb.Dict_EntryView]{}),
 	)
 	defer treeBuilder.Discard()

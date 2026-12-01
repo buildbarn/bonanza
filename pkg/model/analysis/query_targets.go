@@ -59,7 +59,8 @@ func newQueryTargetNode(queryTarget protorecord.Built[model_analysis_pb.QueryTar
 // QueryTargets.
 func (c *baseComputer[TReference, TMetadata]) newQueryTargetTreeBuilder(ctx context.Context, analysisEncoders *Encoders[TReference], capturer model_core.CreatedObjectCapturer[TMetadata]) btree.Builder[model_analysis_pb.QueryTargetView, wellknown.EmptyView, struct{}, TMetadata] {
 	return btree.NewBuilder(
-		c.btreeContext(ctx, capturer, analysisEncoders),
+		ctx,
+		c.btreeOptions(capturer, analysisEncoders),
 		btree.Summarizer[model_analysis_pb.QueryTargetView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_analysis_pb.QueryTargetView]{}),
 	)
 }

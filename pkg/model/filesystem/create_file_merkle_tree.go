@@ -72,8 +72,8 @@ func maybeWriteHole[T model_core.ReferenceMetadata](treeBuilder btree.Builder[mo
 func CreateFileMerkleTree[T model_core.ReferenceMetadata](ctx context.Context, parameters *FileCreationParameters, f cdc.Peeker, capturer FileMerkleTreeCapturer[T]) (model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], T], error) {
 	chunkReader := parameters.contentDefinedChunker.NewChunkReader(f)
 	treeBuilder := btree.NewBuilder(
-		btree.Context[T]{
-			Context:            ctx,
+		ctx,
+		btree.Options[T]{
 			Capturer:           model_core.CreatedObjectCapturerFunc[T](capturer.CaptureFileContentsList),
 			Encoder:            parameters.fileContentsListEncoder,
 			ReferenceFormat:    parameters.referenceFormat,
