@@ -10,7 +10,6 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_command "bonanza.build/pkg/model/command"
 	model_core "bonanza.build/pkg/model/core"
-	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_format "bonanza.build/pkg/model/format"
@@ -51,7 +50,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 		}
 	}
 	referenceFormat := c.referenceFormat
-	environmentVariableList, _, err := convertDictToEnvironmentVariableList(
+	environmentVariableList, err := convertDictToEnvironmentVariableList(
 		ctx,
 		environment,
 		actionEncoders.Encoder,
@@ -75,7 +74,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 			SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersMessage.Message.GetFileCreationParameters())).
 			SetWorkingDirectory((*path.Trace)(nil).GetUNIXString()),
 		newPlainArgumentList[TMetadata]("cp", "-RH", key.GetAbsolutePath(), capturedFilename),
-		model_core.NewPatchedMessage(btree.BuildAll(environmentVariableList.Message), environmentVariableList.Patcher),
+		environmentVariableList,
 		model_command.NewPathPatternWithInlineChildren(model_core.NewSimplePatchedMessage[TMetadata](
 			(&list_pb.ListBuilder[model_command_pb.PathPattern_ChildView]{}).
 				AddElements((&model_command_pb.PathPattern_ChildBuilder{}).

@@ -21,7 +21,7 @@ type NodeMergerForTesting NodeMerger[NodeForTesting, model_core.ReferenceMetadat
 
 // newObjectCreatingNodeMerger creates a NodeMerger that stores nodes in
 // an object, and computes a parent node referring to it.
-func newObjectCreatingNodeMerger[TNode builderNode, TMetadata model_core.ReferenceMetadata](encoder model_encoding.DeterministicBinaryEncoder, referenceFormat object.ReferenceFormat, parentNodeComputer ParentNodeComputer[TNode, TMetadata]) NodeMerger[TNode, TMetadata] {
+func newObjectCreatingNodeMerger[TNode builderNode, TMetadata model_core.ReferenceMetadata](encoder model_encoding.DeterministicBinaryEncoder, referenceFormat object.ReferenceFormat, computeParentNode parentNodeComputer[TNode, TMetadata]) NodeMerger[TNode, TMetadata] {
 	return func(list model_core.PatchedMessage[[]TNode, TMetadata]) (model_core.PatchedMessage[TNode, TMetadata], error) {
 		// Marshal each of the messages, prepending its size.
 		createdObject, err := model_core.MarshalAndEncodeDeterministic(list.ToMarshaler(model_format.MessageListMarshaler[TNode]{}), referenceFormat, encoder)
@@ -31,6 +31,6 @@ func newObjectCreatingNodeMerger[TNode builderNode, TMetadata model_core.Referen
 
 		// Construct a parent node that references the object
 		// containing the children.
-		return parentNodeComputer(createdObject, list.Message)
+		return computeParentNode(createdObject, list.Message)
 	}
 }

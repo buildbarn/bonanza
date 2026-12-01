@@ -525,18 +525,6 @@ func CreateDirectory[TDirectory model_core.ReferenceMetadata](
 	}, nil
 }
 
-// newDirectoryEntryBuilderParentNodeComputer creates a
-// ParentNodeComputer for the B-trees of directories under construction.
-// Parent nodes contain the number of nodes and subdirectories contained
-// in the part of the B-tree, the name of its first node, and the
-// maximum symlink escapement levels.
-func newDirectoryEntryBuilderParentNodeComputer[TMetadata model_core.ReferenceMetadata](
-	ctx context.Context,
-	capturer model_core.CreatedObjectCapturer[TMetadata],
-) btree.ParentNodeComputer[directoryEntry, TMetadata] {
-	return btree.NewParentNodeComputer[model_filesystem_pb.DirectoryLeafView, model_filesystem_pb.DirectorySummaryView, directoryEntrySummary, TMetadata](ctx, capturer, directoryEntrySummarizer{})
-}
-
 // newDirectoryEntriesBTreeBuilder creates a B-tree builder that is
 // capable of constructing the B-trees of directories.
 func newDirectoryEntriesBTreeBuilder[TMetadata model_core.ReferenceMetadata](
@@ -662,9 +650,7 @@ func (cd *CreatedDirectory[TDirectory]) ToMarshaler() model_core.PatchedMessage[
 
 // NewInlineCandidateMarshaler returns a MessageBuilder of the top level
 // of the directory's B-tree, which shares its references with the
-// directory. It can be used in combination with
-// AppendCreatedDirectoryToParent() to construct an
-// inlinedtree.Candidate.
+// directory.
 func (cd *CreatedDirectory[TDirectory]) NewInlineCandidateMarshaler() model_core.PatchedMessage[protorecord.MessageBuilder, TDirectory] {
 	return cd.entries.ToMarshaler(model_format.MessageListMarshaler[directoryEntry]{})
 }
@@ -693,36 +679,13 @@ func addDirectoryEntries[TBuilder any](
 	}
 }
 
-// AppendCreatedDirectoryToParent can be used as the body of an
-// inlinedtree.ParentAppender to either inline the top level of a
-// directory's B-tree into a message under construction, or to emit a
-// single parent entry that refers to an object containing it. The
-// object is expected to contain the data returned by
-// NewInlineCandidateMarshaler().
-//
-// If the entries are inlined, their references are managed by the
-// patcher of the message returned by NewInlineCandidateMarshaler().
-// Otherwise, references of the parent entry are added to the provided
-// ReferenceMessagePatcher.
-func AppendCreatedDirectoryToParent[TDirectory model_core.ReferenceMetadata, TBuilder any](
-	ctx context.Context,
-	capturer model_core.CreatedObjectCapturer[TDirectory],
-	cd *CreatedDirectory[TDirectory],
-	externalObject *model_core.Decodable[model_core.CreatedObject[TDirectory]],
-	patcher *model_core.ReferenceMessagePatcher[TDirectory],
-	addEntry func(protorecord.Built[model_filesystem_pb.DirectoryEntryView]) TBuilder,
-) error {
-	if externalObject == nil || len(cd.entries.Message) == 0 {
-		addDirectoryEntries(cd.entries.Message, addEntry)
-		return nil
-	}
-	parent, err := newDirectoryEntryBuilderParentNodeComputer(ctx, capturer)(*externalObject, cd.entries.Message)
-	if err != nil {
-		return err
-	}
-	patcher.Merge(parent.Patcher)
-	addDirectoryEntries([]directoryEntry{parent.Message}, addEntry)
-	return nil
+// MoveEntries moves the top level of a directory's B-tree out of the
+// created directory, so that it can be stored in a field of type
+// List<DirectoryEntry>, such as a SpillableList. Ownership of the
+// references is transferred to the caller.
+func (cd *CreatedDirectory[TDirectory]) MoveEntries() model_core.PatchedMessage[[]protorecord.Built[model_filesystem_pb.DirectoryEntryView], TDirectory] {
+	entries := cd.entries.Move()
+	return model_core.NewPatchedMessage(btree.BuildAll(entries.Message), entries.Patcher)
 }
 
 // ToDirectoryReference constructs the reference to a created directory.

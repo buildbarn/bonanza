@@ -3904,43 +3904,29 @@ func (b *FilesToRunProviderBuilder) Build() protorecord.Built[FilesToRunProvider
 
 // TargetActionDefinitionBuilder constructs message bonanza.model.analysis.TargetActionDefinition.
 type TargetActionDefinitionBuilder struct {
-	f1    []protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]
-	f2    []protorecord.Built[btree.NodeView[FilesToRunProviderView, wellknown.EmptyView]]
+	f1    protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]]
+	f2    protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[FilesToRunProviderView, wellknown.EmptyView]]]]
 	f3    []byte
-	f4    []protorecord.Built[btree.NodeView[ArgsView, wellknown.EmptyView]]
-	f5    protorecord.Built[command.PathPatternView]
-	f6    []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]
-	f7    []protorecord.Built[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]
+	f4    protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[ArgsView, wellknown.EmptyView]]]]
+	f5    protorecord.Built[spill.SpillableView[TargetActionDefinitionView, command.PathPatternView]]
+	f6    protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]]]
+	f7    protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]]
 	state uint16
 }
 
 var _ protorecord.MessageBuilder = (*TargetActionDefinitionBuilder)(nil)
 
-// AddInputs appends an element to repeated field inputs.
-func (b *TargetActionDefinitionBuilder) AddInputs(value protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]) *TargetActionDefinitionBuilder {
+// SetInputs sets field inputs. Providing an unset value clears the field.
+func (b *TargetActionDefinitionBuilder) SetInputs(value protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]]) *TargetActionDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
+	b.f1 = value
 	return b
 }
 
-// SetInputs replaces the elements of repeated field inputs.
-func (b *TargetActionDefinitionBuilder) SetInputs(values []protorecord.Built[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]) *TargetActionDefinitionBuilder {
+// SetTools sets field tools. Providing an unset value clears the field.
+func (b *TargetActionDefinitionBuilder) SetTools(value protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[FilesToRunProviderView, wellknown.EmptyView]]]]) *TargetActionDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
-	return b
-}
-
-// AddTools appends an element to repeated field tools.
-func (b *TargetActionDefinitionBuilder) AddTools(value protorecord.Built[btree.NodeView[FilesToRunProviderView, wellknown.EmptyView]]) *TargetActionDefinitionBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetTools replaces the elements of repeated field tools.
-func (b *TargetActionDefinitionBuilder) SetTools(values []protorecord.Built[btree.NodeView[FilesToRunProviderView, wellknown.EmptyView]]) *TargetActionDefinitionBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
@@ -3951,52 +3937,31 @@ func (b *TargetActionDefinitionBuilder) SetPlatformPkixPublicKey(value []byte) *
 	return b
 }
 
-// AddArguments appends an element to repeated field arguments.
-func (b *TargetActionDefinitionBuilder) AddArguments(value protorecord.Built[btree.NodeView[ArgsView, wellknown.EmptyView]]) *TargetActionDefinitionBuilder {
+// SetArguments sets field arguments. Providing an unset value clears the field.
+func (b *TargetActionDefinitionBuilder) SetArguments(value protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[ArgsView, wellknown.EmptyView]]]]) *TargetActionDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f4 = append(b.f4, value)
-	return b
-}
-
-// SetArguments replaces the elements of repeated field arguments.
-func (b *TargetActionDefinitionBuilder) SetArguments(values []protorecord.Built[btree.NodeView[ArgsView, wellknown.EmptyView]]) *TargetActionDefinitionBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f4 = values
+	b.f4 = value
 	return b
 }
 
 // SetOutputPathPattern sets field output_path_pattern. Providing an unset value clears the field.
-func (b *TargetActionDefinitionBuilder) SetOutputPathPattern(value protorecord.Built[command.PathPatternView]) *TargetActionDefinitionBuilder {
+func (b *TargetActionDefinitionBuilder) SetOutputPathPattern(value protorecord.Built[spill.SpillableView[TargetActionDefinitionView, command.PathPatternView]]) *TargetActionDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f5 = value
 	return b
 }
 
-// AddInitialOutputDirectory appends an element to repeated field initial_output_directory.
-func (b *TargetActionDefinitionBuilder) AddInitialOutputDirectory(value protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *TargetActionDefinitionBuilder {
+// SetInitialOutputDirectory sets field initial_output_directory. Providing an unset value clears the field.
+func (b *TargetActionDefinitionBuilder) SetInitialOutputDirectory(value protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]]]) *TargetActionDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f6 = append(b.f6, value)
+	b.f6 = value
 	return b
 }
 
-// SetInitialOutputDirectory replaces the elements of repeated field initial_output_directory.
-func (b *TargetActionDefinitionBuilder) SetInitialOutputDirectory(values []protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *TargetActionDefinitionBuilder {
+// SetEnv sets field env. Providing an unset value clears the field.
+func (b *TargetActionDefinitionBuilder) SetEnv(value protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]]) *TargetActionDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f6 = values
-	return b
-}
-
-// AddEnv appends an element to repeated field env.
-func (b *TargetActionDefinitionBuilder) AddEnv(value protorecord.Built[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]) *TargetActionDefinitionBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f7 = append(b.f7, value)
-	return b
-}
-
-// SetEnv replaces the elements of repeated field env.
-func (b *TargetActionDefinitionBuilder) SetEnv(values []protorecord.Built[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]) *TargetActionDefinitionBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f7 = values
+	b.f7 = value
 	return b
 }
 
@@ -4011,14 +3976,39 @@ func (b *TargetActionDefinitionBuilder) SetUseDefaultShellEnv(value bool) *Targe
 	return b
 }
 
+// HasInputs returns whether field inputs is set.
+func (b *TargetActionDefinitionBuilder) HasInputs() bool {
+	return b.f1.IsSet()
+}
+
+// HasTools returns whether field tools is set.
+func (b *TargetActionDefinitionBuilder) HasTools() bool {
+	return b.f2.IsSet()
+}
+
 // GetPlatformPkixPublicKey returns the value of field platform_pkix_public_key.
 func (b *TargetActionDefinitionBuilder) GetPlatformPkixPublicKey() []byte {
 	return b.f3
 }
 
+// HasArguments returns whether field arguments is set.
+func (b *TargetActionDefinitionBuilder) HasArguments() bool {
+	return b.f4.IsSet()
+}
+
 // HasOutputPathPattern returns whether field output_path_pattern is set.
 func (b *TargetActionDefinitionBuilder) HasOutputPathPattern() bool {
 	return b.f5.IsSet()
+}
+
+// HasInitialOutputDirectory returns whether field initial_output_directory is set.
+func (b *TargetActionDefinitionBuilder) HasInitialOutputDirectory() bool {
+	return b.f6.IsSet()
+}
+
+// HasEnv returns whether field env is set.
+func (b *TargetActionDefinitionBuilder) HasEnv() bool {
+	return b.f7.IsSet()
 }
 
 // GetUseDefaultShellEnv returns the value of field use_default_shell_env.
@@ -4032,44 +4022,39 @@ func (b *TargetActionDefinitionBuilder) ComputeSize() (int, protorecord.PayloadF
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		payloadsSize += b.f1.SizeBytes()
+		flags |= b.f1.Flags()
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		payloadsSize += b.f2.SizeBytes()
+		flags |= b.f2.Flags()
 	}
 	if !(len(b.f3) == 0) {
 		mask |= 0x10
 		payloadsSize += len(b.f3)
 	}
-	if len(b.f4) > 0 {
+	if b.f4.IsSet() {
 		mask |= 0x20
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f4)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		payloadsSize += b.f4.SizeBytes()
+		flags |= b.f4.Flags()
 	}
 	if b.f5.IsSet() {
 		mask |= 0x40
 		payloadsSize += b.f5.SizeBytes()
 		flags |= b.f5.Flags()
 	}
-	if len(b.f6) > 0 {
+	if b.f6.IsSet() {
 		mask |= 0x80
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f6)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		payloadsSize += b.f6.SizeBytes()
+		flags |= b.f6.Flags()
 	}
-	if len(b.f7) > 0 {
+	if b.f7.IsSet() {
 		mask |= 0x100
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f7)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		payloadsSize += b.f7.SizeBytes()
+		flags |= b.f7.Flags()
 	}
 	if b.state&0x200 != 0 {
 		mask |= 0x200
@@ -4084,14 +4069,20 @@ func (b *TargetActionDefinitionBuilder) AppendTo(dst []byte) []byte {
 	var sizes [8]int
 	var kinds [8]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
+		sizes[n] = b.f1.SizeBytes()
+		if b.f1.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f2)
+		sizes[n] = b.f2.SizeBytes()
+		if b.f2.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
 		n++
 	}
 	if !(len(b.f3) == 0) {
@@ -4099,9 +4090,12 @@ func (b *TargetActionDefinitionBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = len(b.f3)
 		n++
 	}
-	if len(b.f4) > 0 {
+	if b.f4.IsSet() {
 		mask |= 0x20
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f4)
+		sizes[n] = b.f4.SizeBytes()
+		if b.f4.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
 		n++
 	}
 	if b.f5.IsSet() {
@@ -4112,14 +4106,20 @@ func (b *TargetActionDefinitionBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f6) > 0 {
+	if b.f6.IsSet() {
 		mask |= 0x80
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f6)
+		sizes[n] = b.f6.SizeBytes()
+		if b.f6.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
 		n++
 	}
-	if len(b.f7) > 0 {
+	if b.f7.IsSet() {
 		mask |= 0x100
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f7)
+		sizes[n] = b.f7.SizeBytes()
+		if b.f7.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
 		n++
 	}
 	if b.state&0x200 != 0 {
@@ -4132,25 +4132,25 @@ func (b *TargetActionDefinitionBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
+		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f2)
+		dst = b.f2.AppendTo(dst)
 	}
 	if mask&0x10 != 0 {
 		dst = append(dst, b.f3...)
 	}
 	if mask&0x20 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f4)
+		dst = b.f4.AppendTo(dst)
 	}
 	if mask&0x40 != 0 {
 		dst = b.f5.AppendTo(dst)
 	}
 	if mask&0x80 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f6)
+		dst = b.f6.AppendTo(dst)
 	}
 	if mask&0x100 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f7)
+		dst = b.f7.AppendTo(dst)
 	}
 	if mask&0x200 != 0 {
 		dst = protorecord.AppendBool(dst, (b.state&0x200 != 0))

@@ -14,6 +14,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/core/inlinedtree"
+	"bonanza.build/pkg/model/core/spill"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_format "bonanza.build/pkg/model/format"
@@ -294,8 +295,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 		return PatchedTargetActionCommandValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	actionDefinition := action.Message.GetDefinition()
-	if !actionDefinition.IsSet() {
+	actionDefinition := model_core.Nested(action, action.Message.GetDefinition())
+	if !actionDefinition.Message.IsSet() {
 		return PatchedTargetActionCommandValue[TMetadata]{}, errors.New("action definition missing")
 	}
 
@@ -311,8 +312,12 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 	if err != nil {
 		return PatchedTargetActionCommandValue[TMetadata]{}, err
 	}
+	actionArguments, err := spill.GetList(ctx, analysisReaders.TargetActionDefinition, actionDefinition, model_analysis_pb.TargetActionDefinitionView.GetArguments)
+	if err != nil {
+		return PatchedTargetActionCommandValue[TMetadata]{}, fmt.Errorf("failed to get arguments: %w", err)
+	}
 	var errIterArgs error
-	for argsView := range btree.AllLeaves(ctx, analysisReaders.Args, model_core.Nested(action, actionDefinition.GetArguments()), &errIterArgs) {
+	for argsView := range btree.AllLeaves(ctx, analysisReaders.Args, actionArguments, &errIterArgs) {
 		var errIterAdd error
 		for addView := range btree.AllLeaves(ctx, analysisReaders.ArgsAdd, model_core.Nested(argsView, argsView.Message.GetAdds()), &errIterAdd) {
 			values, err := model_starlark.DecodeValue[TReference, TMetadata](
@@ -580,23 +585,32 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 		return PatchedTargetActionCommandValue[TMetadata]{}, err
 	}
 
-	// TODO: This might need to reload the list if it's just a
-	// single parent element constructed through MaybeMergeNodes().
+	// Copy the root of the B-tree of environment variables into
+	// the command. As B-trees are in normal form, the root can be
+	// copied as is.
 	// TODO: Also respect use_default_shell_env.
+	env, err := spill.GetList(ctx, analysisReaders.TargetActionDefinition, actionDefinition, model_analysis_pb.TargetActionDefinitionView.GetEnv)
+	if err != nil {
+		return PatchedTargetActionCommandValue[TMetadata]{}, fmt.Errorf("failed to get environment variables: %w", err)
+	}
 	environmentVariablesPatcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 	var environmentVariables []protorecord.Built[model_command_pb.EnvironmentVariableListView]
-	createEnvironmentMetadata := model_core.NewExistingObjectMetadataCreator(action.OutgoingReferences, e)
-	for variable := range actionDefinition.GetEnv().Values() {
-		environmentVariables = append(environmentVariables, model_core.EmbedView(environmentVariablesPatcher, model_core.Nested(action, variable), createEnvironmentMetadata))
+	createEnvironmentMetadata := model_core.NewExistingObjectMetadataCreator(env.OutgoingReferences, e)
+	for variable := range env.Message.Values() {
+		environmentVariables = append(environmentVariables, model_core.EmbedView(environmentVariablesPatcher, model_core.Nested(env, variable), createEnvironmentMetadata))
 	}
 
 	// The provided output path pattern is relative to the output
 	// directory of the current configuration and package. Prepend
 	// pathname components to make it relative to the input root.
+	packageRelativeOutputPathPattern, err := spill.Get(ctx, analysisReaders.TargetActionDefinition, actionDefinition, model_analysis_pb.TargetActionDefinitionView.GetOutputPathPattern)
+	if err != nil {
+		return PatchedTargetActionCommandValue[TMetadata]{}, fmt.Errorf("failed to get output path pattern: %w", err)
+	}
 	packageRelativeOutputPathPatternChildren, err := model_command.PathPatternGetChildren(
 		ctx,
 		actionEncoders.Readers.CommandPathPatternChildren,
-		model_core.Nested(action, actionDefinition.GetOutputPathPattern()),
+		packageRelativeOutputPathPattern,
 	)
 	if err != nil {
 		return PatchedTargetActionCommandValue[TMetadata]{}, err
@@ -665,7 +679,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 			SetDirectoryCreationParameters(model_core.EmbedViewWithoutReferences(directoryCreationParametersMessage.Message.GetDirectoryCreationParameters())).
 			SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersMessage.Message.GetFileCreationParameters())).
 			SetWorkingDirectory((*path.Trace)(nil).GetUNIXString()),
-		model_core.NewPatchedMessage(btree.BuildAll(argumentsList.Message), argumentsList.Patcher),
+		buildAllPatched(argumentsList),
 		model_core.NewPatchedMessage(environmentVariables, environmentVariablesPatcher),
 		model_command.NewPathPatternWithInlineChildren(outputPathPatternChildren),
 	)

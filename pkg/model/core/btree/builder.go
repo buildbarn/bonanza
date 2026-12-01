@@ -40,7 +40,7 @@ func NewBuilder[
 			newObjectCreatingNodeMerger(
 				options.Encoder,
 				options.ReferenceFormat,
-				NewParentNodeComputer(ctx, options.Capturer, summarizer),
+				newParentNodeComputer(ctx, options.Capturer, summarizer),
 			),
 		),
 	}

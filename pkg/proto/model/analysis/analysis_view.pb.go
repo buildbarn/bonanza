@@ -5108,11 +5108,11 @@ func (TargetActionDefinitionView) validate(b []byte, depth, linkTableSize int) e
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.TargetActionDefinition", "inputs", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[btree.NodeView[FilesToRunProviderView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[FilesToRunProviderView, wellknown.EmptyView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.TargetActionDefinition", "tools", err)
 			}
 		case 3:
@@ -5128,19 +5128,19 @@ func (TargetActionDefinitionView) validate(b []byte, depth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.model.analysis.TargetActionDefinition", "platform_pkix_public_key", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[btree.NodeView[ArgsView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[ArgsView, wellknown.EmptyView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.TargetActionDefinition", "arguments", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[command.PathPatternView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[TargetActionDefinitionView, command.PathPatternView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.TargetActionDefinition", "output_path_pattern", err)
 			}
 		case 6:
-			if err := protorecord.ValidateMessageField[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.TargetActionDefinition", "initial_output_directory", err)
 			}
 		case 7:
-			if err := protorecord.ValidateMessageField[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.TargetActionDefinition", "env", err)
 			}
 		case 8:
@@ -5166,13 +5166,13 @@ func (TargetActionDefinitionView) validate(b []byte, depth, linkTableSize int) e
 }
 
 // GetInputs returns the value of field inputs.
-func (v TargetActionDefinitionView) GetInputs() protorecord.Repeated[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]](v.Raw(), 1)
+func (v TargetActionDefinitionView) GetInputs() spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]] {
+	return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
 }
 
 // GetTools returns the value of field tools.
-func (v TargetActionDefinitionView) GetTools() protorecord.Repeated[btree.NodeView[FilesToRunProviderView, wellknown.EmptyView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[FilesToRunProviderView, wellknown.EmptyView]](v.Raw(), 2)
+func (v TargetActionDefinitionView) GetTools() spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[FilesToRunProviderView, wellknown.EmptyView]]] {
+	return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[FilesToRunProviderView, wellknown.EmptyView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
 // GetPlatformPkixPublicKey returns the value of field platform_pkix_public_key.
@@ -5182,23 +5182,23 @@ func (v TargetActionDefinitionView) GetPlatformPkixPublicKey() []byte {
 }
 
 // GetArguments returns the value of field arguments.
-func (v TargetActionDefinitionView) GetArguments() protorecord.Repeated[btree.NodeView[ArgsView, wellknown.EmptyView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[ArgsView, wellknown.EmptyView]](v.Raw(), 4)
+func (v TargetActionDefinitionView) GetArguments() spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[ArgsView, wellknown.EmptyView]]] {
+	return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[ArgsView, wellknown.EmptyView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 4)}
 }
 
 // GetOutputPathPattern returns the value of field output_path_pattern.
-func (v TargetActionDefinitionView) GetOutputPathPattern() command.PathPatternView {
-	return command.PathPatternView{Message: protorecord.GetRecordMessage(v.Raw(), 5)}
+func (v TargetActionDefinitionView) GetOutputPathPattern() spill.SpillableView[TargetActionDefinitionView, command.PathPatternView] {
+	return spill.SpillableView[TargetActionDefinitionView, command.PathPatternView]{Message: protorecord.GetRecordMessage(v.Raw(), 5)}
 }
 
 // GetInitialOutputDirectory returns the value of field initial_output_directory.
-func (v TargetActionDefinitionView) GetInitialOutputDirectory() protorecord.Repeated[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]](v.Raw(), 6)
+func (v TargetActionDefinitionView) GetInitialOutputDirectory() spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]] {
+	return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 6)}
 }
 
 // GetEnv returns the value of field env.
-func (v TargetActionDefinitionView) GetEnv() protorecord.Repeated[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]](v.Raw(), 7)
+func (v TargetActionDefinitionView) GetEnv() spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]] {
+	return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 7)}
 }
 
 // GetUseDefaultShellEnv returns the value of field use_default_shell_env.
@@ -5227,17 +5227,17 @@ func (v TargetActionDefinitionView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3fc, 0x1ec, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
-			return btree.NodeView[FilesToRunProviderView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[FilesToRunProviderView, wellknown.EmptyView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 4:
-			return btree.NodeView[ArgsView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[ArgsView, wellknown.EmptyView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 5:
-			return command.PathPatternView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[TargetActionDefinitionView, command.PathPatternView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 6:
-			return btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 7:
-			return btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

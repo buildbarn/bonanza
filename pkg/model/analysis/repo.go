@@ -33,8 +33,10 @@ import (
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
+	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_fetch_pb "bonanza.build/pkg/proto/model/fetch"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -1974,6 +1976,18 @@ type (
 	environmentVariableListNode = btree.Node[model_command_pb.EnvironmentVariableView, wellknown.EmptyView, struct{}]
 )
 
+// buildAllPatched converts the nodes of the root of a B-tree to their
+// built form, so that they can be provided to spill.NewListField().
+// Ownership of the references is transferred to the returned message.
+func buildAllPatched[
+	TLeafView messagetype.MessageView[TLeafView],
+	TSummaryView messagetype.MessageView[TSummaryView],
+	TSummary any,
+	TMetadata model_core.ReferenceMetadata,
+](nodes model_core.PatchedMessage[[]btree.Node[TLeafView, TSummaryView, TSummary], TMetadata]) model_core.PatchedMessage[[]protorecord.Built[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TMetadata] {
+	return model_core.NewPatchedMessage(btree.BuildAll(nodes.Message), nodes.Patcher)
+}
+
 // newArgumentListLeaf creates a leaf of a B-tree of type Command.ArgumentNode
 // that is under construction.
 func newArgumentListLeaf(argument string) argumentListNode {
@@ -2067,7 +2081,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 		return nil, err
 	}
 
-	environmentVariableList, _, err := convertDictToEnvironmentVariableList(
+	environmentVariableList, err := convertDictToEnvironmentVariableList(
 		mrc.context,
 		environment,
 		mrc.actionEncoder,
@@ -2129,8 +2143,8 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 			SetWorkingDirectory(workingDirectory.GetUNIXString()).
 			SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID).
 			SetNeedsWritableInputFiles(true),
-		model_core.NewPatchedMessage(btree.BuildAll(argumentList.Message), argumentList.Patcher),
-		model_core.NewPatchedMessage(btree.BuildAll(environmentVariableList.Message), environmentVariableList.Patcher),
+		buildAllPatched(argumentList),
+		environmentVariableList,
 		model_command.NewPathPatternWithInlineChildren(outputPathPatternChildren),
 	)
 	if err != nil {
@@ -2437,7 +2451,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doRead(thread *eval
 		}
 	}
 	referenceFormat := mrc.computer.referenceFormat
-	environmentVariableList, _, err := convertDictToEnvironmentVariableList(
+	environmentVariableList, err := convertDictToEnvironmentVariableList(
 		mrc.context,
 		environment,
 		mrc.actionEncoder,
@@ -2459,7 +2473,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doRead(thread *eval
 			SetWorkingDirectory("/").
 			SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID),
 		newPlainArgumentList[TMetadata]("cat", filePath.GetUNIXString()),
-		model_core.NewPatchedMessage(btree.BuildAll(environmentVariableList.Message), environmentVariableList.Patcher),
+		environmentVariableList,
 		model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{},
 	)
 	if err != nil {
@@ -2586,7 +2600,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doWhich(thread *eva
 		environment[environmentVariable.GetName()] = environmentVariable.GetValue()
 	}
 	referenceFormat := mrc.computer.referenceFormat
-	environmentVariableList, _, err := convertDictToEnvironmentVariableList(
+	environmentVariableList, err := convertDictToEnvironmentVariableList(
 		mrc.context,
 		environment,
 		mrc.actionEncoder,
@@ -2607,7 +2621,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doWhich(thread *eva
 			SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
 			SetWorkingDirectory(path.EmptyBuilder.GetUNIXString()),
 		newPlainArgumentList[TMetadata]("sh", "-c", shellquote.Join("command", "-v", "--", program)),
-		model_core.NewPatchedMessage(btree.BuildAll(environmentVariableList.Message), environmentVariableList.Patcher),
+		environmentVariableList,
 		model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{},
 	)
 	if err != nil {
@@ -2788,7 +2802,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) newHostCommandExecu
 		}
 	}
 	referenceFormat := mrc.computer.referenceFormat
-	environmentVariableList, _, err := convertDictToEnvironmentVariableList(
+	environmentVariableList, err := convertDictToEnvironmentVariableList(
 		mrc.context,
 		environment,
 		mrc.actionEncoder,
@@ -2810,7 +2824,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) newHostCommandExecu
 			SetWorkingDirectory(workingDirectory).
 			SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID),
 		newPlainArgumentList[TMetadata](arguments...),
-		model_core.NewPatchedMessage(btree.BuildAll(environmentVariableList.Message), environmentVariableList.Patcher),
+		environmentVariableList,
 		model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{},
 	)
 	if err != nil {

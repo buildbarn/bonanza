@@ -110,12 +110,6 @@ func newListElementFromProto[TReference object.BasicReference, TMetadata model_c
 	return btree.NewNodeFromView(ValueListSummarizer{}, element, options.ObjectCapturer)
 }
 
-// NewListElementParentNodeComputer creates a ParentNodeComputer for
-// Starlark lists under construction that are stored in a B-tree.
-func NewListElementParentNodeComputer[TMetadata model_core.ReferenceMetadata](ctx context.Context, capturer model_core.CreatedObjectCapturer[TMetadata]) btree.ParentNodeComputer[ListElement, TMetadata] {
-	return btree.NewParentNodeComputer[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64, TMetadata](ctx, capturer, ValueListSummarizer{})
-}
-
 // btreeOptions returns the options that are needed to construct B-trees
 // that are stored next to encoded Starlark values.
 func (o *ValueEncodingOptions[TReference, TMetadata]) btreeOptions() btree.Options[TMetadata] {

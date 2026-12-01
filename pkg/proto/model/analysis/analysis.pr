@@ -566,13 +566,21 @@ message TargetActionDefinition {
   // A node of a B-tree containing Args objects.
   alias ArgsNode = bonanza.model.core.btree.Node<Args, google.protobuf.Empty>;
 
-  // Depset of File objects of the input files of the action.
-  repeated bonanza.model.starlark.ValueList inputs = 1;
+  // Depset of File objects of the input files of the action. If the
+  // depset is empty, this field is left unset. This also applies to
+  // the other lists below.
+  bonanza.model.core.spill.SpillableList<
+    TargetActionDefinition,
+    bonanza.model.starlark.ValueList
+  > inputs = 1;
 
   // Tools used by the action. For each of these tools, the executable
   // and a corresponding runfiles directory needs to be added to the
   // input root.
-  repeated FilesToRunProviderNode tools = 2;
+  bonanza.model.core.spill.SpillableList<
+    TargetActionDefinition,
+    FilesToRunProviderNode
+  > tools = 2;
 
   // The elliptic-curve public key that identifies the platform that
   // should be used to execute the action in PKIX, ASN.1 DER form.
@@ -581,27 +589,39 @@ message TargetActionDefinition {
   // Command line arguments of the action. Whereas ctx.actions.run()
   // takes argv[0] and argv[1:] separately, this field contains all of
   // the arguments.
-  repeated ArgsNode arguments = 4;
+  bonanza.model.core.spill.SpillableList<
+    TargetActionDefinition,
+    ArgsNode
+  > arguments = 4;
 
   // Pattern of output paths that this action is expected to generate
   // when executed. Output paths are relative to the output directory of
   // the current configuration and package.
   //
-  // As this pattern is intended to be directly embeddable into a
-  // Command, any objects contained in the pattern should be encoded
-  // using the command encoder.
-  bonanza.model.command.PathPattern output_path_pattern = 5;
+  // As this pattern is intended to be embedded into a Command, any
+  // objects contained in the pattern should be encoded using the
+  // command encoder.
+  bonanza.model.core.spill.Spillable<
+    TargetActionDefinition,
+    bonanza.model.command.PathPattern
+  > output_path_pattern = 5;
 
   // Directories that should be present in the output directory prior to
   // running the action. For example, if this action is expected to
   // write to output file "a/b.txt", the initial output directory will
   // contain an empty directory named "a".
-  repeated bonanza.model.filesystem.DirectoryEntry initial_output_directory = 6;
+  bonanza.model.core.spill.SpillableList<
+    TargetActionDefinition,
+    bonanza.model.filesystem.DirectoryEntry
+  > initial_output_directory = 6;
 
   // Additional environments that need to be present when executing the
   // action. These have a higher precedence than the ones provided by
   // use_default_shell_env or configured on workers.
-  repeated bonanza.model.command.EnvironmentVariableList env = 7;
+  bonanza.model.core.spill.SpillableList<
+    TargetActionDefinition,
+    bonanza.model.command.EnvironmentVariableList
+  > env = 7;
 
   // If set, use the default shell environment, which consists of a few
   // operating system dependent variables as well as variables set via

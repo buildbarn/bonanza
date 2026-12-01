@@ -9,7 +9,6 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_command "bonanza.build/pkg/model/command"
 	model_core "bonanza.build/pkg/model/core"
-	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/evaluation"
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
@@ -44,7 +43,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ct
 		environment[environmentVariable.GetName()] = environmentVariable.GetValue()
 	}
 	referenceFormat := c.referenceFormat
-	environmentVariableList, _, err := convertDictToEnvironmentVariableList(
+	environmentVariableList, err := convertDictToEnvironmentVariableList(
 		ctx,
 		environment,
 		actionEncoders.Encoder,
@@ -66,7 +65,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ct
 			SetWorkingDirectory(path.EmptyBuilder.GetUNIXString()).
 			SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID),
 		newPlainArgumentList[TMetadata]("pwd"),
-		model_core.NewPatchedMessage(btree.BuildAll(environmentVariableList.Message), environmentVariableList.Patcher),
+		environmentVariableList,
 		model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{},
 	)
 	if err != nil {

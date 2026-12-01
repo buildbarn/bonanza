@@ -8,19 +8,18 @@ import (
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 )
 
-// ParentNodeComputer combines the nodes stored in an object into a
+// parentNodeComputer combines the nodes stored in an object into a
 // single parent node that refers to the object, so that it can be
 // stored in its parent.
-type ParentNodeComputer[TNode builderNode, TMetadata model_core.ReferenceMetadata] func(
+type parentNodeComputer[TNode builderNode, TMetadata model_core.ReferenceMetadata] func(
 	createdObject model_core.Decodable[model_core.CreatedObject[TMetadata]],
 	childNodes []TNode,
 ) (model_core.PatchedMessage[TNode, TMetadata], error)
 
-// NewParentNodeComputer returns a ParentNodeComputer that captures the
+// newParentNodeComputer returns a parentNodeComputer that captures the
 // object containing the children, and creates a parent node whose
-// summary is computed by combining the summaries of the children. It
-// can be used in combination with MaybeMergeNodes().
-func NewParentNodeComputer[
+// summary is computed by combining the summaries of the children.
+func newParentNodeComputer[
 	TLeafView messagetype.MessageView[TLeafView],
 	TSummaryView messagetype.MessageView[TSummaryView],
 	TSummary any,
@@ -29,7 +28,7 @@ func NewParentNodeComputer[
 	ctx context.Context,
 	capturer model_core.CreatedObjectCapturer[TMetadata],
 	summarizer Summarizer[TLeafView, TSummaryView, TSummary],
-) ParentNodeComputer[Node[TLeafView, TSummaryView, TSummary], TMetadata] {
+) parentNodeComputer[Node[TLeafView, TSummaryView, TSummary], TMetadata] {
 	return func(
 		createdObject model_core.Decodable[model_core.CreatedObject[TMetadata]],
 		childNodes []Node[TLeafView, TSummaryView, TSummary],
@@ -64,30 +63,4 @@ func NewParentNodeComputer[
 			patcher,
 		), nil
 	}
-}
-
-// MaybeMergeNodes either returns the top-level nodes of a B-tree in
-// literal form, or emits a single parent node referring to the nodes
-// stored in a separate object.
-//
-// This function is typically used in combination with
-// inlinedtree.Build() to spill the top-level nodes of a B-tree into a
-// separate object, if storing them inline would cause the parent
-// object to become too large.
-func MaybeMergeNodes[TNode builderNode, TMetadata model_core.ReferenceMetadata](
-	nodes []TNode,
-	externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
-	patcher *model_core.ReferenceMessagePatcher[TMetadata],
-	parentNodeComputer ParentNodeComputer[TNode, TMetadata],
-) ([]TNode, error) {
-	if externalObject == nil || len(nodes) < 1 {
-		return nodes, nil
-	}
-
-	merged, err := parentNodeComputer(*externalObject, nodes)
-	if err != nil {
-		return nil, err
-	}
-	patcher.Merge(merged.Patcher)
-	return []TNode{merged.Message}, nil
 }

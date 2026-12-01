@@ -18,12 +18,10 @@ import (
 	model_command "bonanza.build/pkg/model/command"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
-	"bonanza.build/pkg/model/core/inlinedtree"
 	"bonanza.build/pkg/model/core/spill"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
-	model_format "bonanza.build/pkg/model/format"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
@@ -2202,7 +2200,6 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 		ChunkingParameters: valueEncodingOptions.ObjectChunkingParameters,
 	}
 	toolsSummarizer := btree.NoSummarizer[model_analysis_pb.FilesToRunProviderView]{}
-	toolsParentNodeComputer := btree.NewParentNodeComputer[model_analysis_pb.FilesToRunProviderView, wellknown.EmptyView, struct{}, TMetadata](rc.context, valueEncodingOptions.ObjectCapturer, toolsSummarizer)
 	toolsBuilder := btree.NewBuilder(
 		rc.context,
 		btreeOptions,
@@ -2275,7 +2272,6 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 	}
 
 	argsSummarizer := btree.NoSummarizer[model_analysis_pb.ArgsView]{}
-	argsParentNodeComputer := btree.NewParentNodeComputer[model_analysis_pb.ArgsView, wellknown.EmptyView, struct{}, TMetadata](rc.context, valueEncodingOptions.ObjectCapturer, argsSummarizer)
 	argsListBuilder := btree.NewBuilder(
 		rc.context,
 		btreeOptions,
@@ -2334,7 +2330,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 	}
 	defer argsList.Discard()
 
-	envList, envParentNodeComputer, err := convertDictToEnvironmentVariableList(
+	envList, err := convertDictToEnvironmentVariableList(
 		rc.context,
 		env,
 		rc.actionEncoder,
@@ -2472,134 +2468,43 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 	}
 	defer toolsList.Discard()
 
-	actionDefinition, err := inlinedtree.Build(
-		inlinedtree.CandidateList[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata]{
-			// Fields that should always be inlined into the
-			// action definition.
-			inlinedtree.AlwaysInline(
-				model_core.NewReferenceMessagePatcher[TMetadata](),
-				func(actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata]) {
-					actionDefinition.Message.
-						SetPlatformPkixPublicKey(rc.execGroups[execGroupIndex].platformPkixPublicKey).
-						SetUseDefaultShellEnv(useDefaultShellEnv)
-				},
-			),
-			// Fields that can be stored externally if needed.
-			{
-				ExternalMessage: argsList.ToMarshaler(model_format.MessageListMarshaler[argsListNode]{}),
-				Encoder:         rc.analysisEncoders.Encoder,
-				ParentAppender: func(
-					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata],
-					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
-				) error {
-					arguments, err := btree.MaybeMergeNodes(
-						argsList.Message,
-						externalObject,
-						actionDefinition.Patcher,
-						argsParentNodeComputer,
-					)
-					if err != nil {
-						return err
-					}
-					actionDefinition.Message.SetArguments(btree.BuildAll(arguments))
-					return nil
-				},
-			},
-			{
-				ExternalMessage: envList.ToMarshaler(model_format.MessageListMarshaler[environmentVariableListNode]{}),
-				Encoder:         rc.actionEncoder,
-				ParentAppender: func(
-					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata],
-					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
-				) error {
-					env, err := btree.MaybeMergeNodes(
-						envList.Message,
-						externalObject,
-						actionDefinition.Patcher,
-						envParentNodeComputer,
-					)
-					if err != nil {
-						return err
-					}
-					actionDefinition.Message.SetEnv(btree.BuildAll(env))
-					return nil
-				},
-			},
-			{
-				ExternalMessage: encodedInputs.ToMarshaler(model_format.MessageListMarshaler[model_starlark.ListElement]{}),
-				Encoder:         rc.analysisEncoders.Encoder,
-				ParentAppender: func(
-					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata],
-					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
-				) error {
-					inputs, err := btree.MaybeMergeNodes(
-						encodedInputs.Message,
-						externalObject,
-						actionDefinition.Patcher,
-						model_starlark.NewListElementParentNodeComputer[TMetadata](rc.context, valueEncodingOptions.ObjectCapturer),
-					)
-					if err != nil {
-						return err
-					}
-					model_starlark.AddListElements(inputs, actionDefinition.Message.AddInputs)
-					return nil
-				},
-			},
-			{
-				ExternalMessage: toolsList.ToMarshaler(model_format.MessageListMarshaler[filesToRunProviderListNode]{}),
-				Encoder:         rc.analysisEncoders.Encoder,
-				ParentAppender: func(
-					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata],
-					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
-				) error {
-					tools, err := btree.MaybeMergeNodes(
-						toolsList.Message,
-						externalObject,
-						actionDefinition.Patcher,
-						toolsParentNodeComputer,
-					)
-					if err != nil {
-						return err
-					}
-					actionDefinition.Message.SetTools(btree.BuildAll(tools))
-					return nil
-				},
-			},
-			{
-				ExternalMessage: model_command.PathPatternChildrenMarshaler(outputPathPatternChildren),
-				Encoder:         rc.actionEncoder,
-				ParentAppender: inlinedtree.Capturing(rc.context, rc.environment, func(
-					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata],
-					externalObject *model_core.Decodable[model_core.MetadataEntry[TMetadata]],
-				) {
-					if outputPathPattern := model_command.GetPathPatternWithChildren(
-						outputPathPatternChildren,
-						externalObject,
-						actionDefinition.Patcher,
-					); outputPathPattern != nil {
-						actionDefinition.Message.SetOutputPathPattern(outputPathPattern.Build())
-					}
-				}),
-			},
-			{
-				ExternalMessage: createdInitialOutputDirectory.NewInlineCandidateMarshaler(),
-				Encoder:         rc.directoryCreationParameters.GetEncoder(),
-				ParentAppender: func(
-					actionDefinition model_core.PatchedMessage[*model_analysis_pb.TargetActionDefinitionBuilder, TMetadata],
-					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
-				) error {
-					return model_filesystem.AppendCreatedDirectoryToParent(
-						rc.context,
-						rc.environment,
-						&createdInitialOutputDirectory,
-						externalObject,
-						actionDefinition.Patcher,
-						actionDefinition.Message.AddInitialOutputDirectory,
-					)
-				},
-			},
+	actionDefinition, err := spill.Build(
+		rc.context,
+		spill.Options[TMetadata]{
+			Capturer:         valueEncodingOptions.ObjectCapturer,
+			Encoder:          rc.analysisEncoders.Encoder,
+			ReferenceFormat:  valueEncodingOptions.ObjectReferenceFormat,
+			MinimumSizeBytes: rc.computer.chunkingParameters.GetMinimumSizeBytes(),
 		},
-		rc.computer.chunkingParameters.GetInlinedTreeOptions(),
+		model_core.NewSimplePatchedMessage[TMetadata](
+			(&model_analysis_pb.TargetActionDefinitionBuilder{}).
+				SetPlatformPkixPublicKey(rc.execGroups[execGroupIndex].platformPkixPublicKey).
+				SetUseDefaultShellEnv(useDefaultShellEnv),
+		),
+		spill.NewListField(
+			(*model_analysis_pb.TargetActionDefinitionBuilder).SetInputs,
+			buildAllPatched(encodedInputs.Move()),
+		),
+		spill.NewListField(
+			(*model_analysis_pb.TargetActionDefinitionBuilder).SetTools,
+			buildAllPatched(toolsList.Move()),
+		),
+		spill.NewListField(
+			(*model_analysis_pb.TargetActionDefinitionBuilder).SetArguments,
+			buildAllPatched(argsList.Move()),
+		),
+		spill.NewField(
+			(*model_analysis_pb.TargetActionDefinitionBuilder).SetOutputPathPattern,
+			model_command.NewPathPatternWithInlineChildren(outputPathPatternChildren.Move()),
+		),
+		spill.NewListField(
+			(*model_analysis_pb.TargetActionDefinitionBuilder).SetInitialOutputDirectory,
+			createdInitialOutputDirectory.MoveEntries(),
+		),
+		spill.NewListField(
+			(*model_analysis_pb.TargetActionDefinitionBuilder).SetEnv,
+			envList.Move(),
+		),
 	)
 	if err != nil {
 		return nil, err

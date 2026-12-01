@@ -113,13 +113,11 @@ func convertDictToEnvironmentVariableList[TMetadata model_core.ReferenceMetadata
 	actionEncoder model_encoding.DeterministicBinaryEncoder,
 	referenceFormat object.ReferenceFormat,
 	capturer model_core.CreatedObjectCapturer[TMetadata],
-) (model_core.PatchedMessage[[]environmentVariableListNode, TMetadata], btree.ParentNodeComputer[environmentVariableListNode, TMetadata], error) {
-	summarizer := btree.NoSummarizer[model_command_pb.EnvironmentVariableView]{}
-	parentNodeComputer := btree.NewParentNodeComputer[model_command_pb.EnvironmentVariableView, wellknown.EmptyView, struct{}, TMetadata](ctx, capturer, summarizer)
+) (model_core.PatchedMessage[[]protorecord.Built[model_command_pb.EnvironmentVariableListView], TMetadata], error) {
 	environmentVariablesBuilder := btree.NewBuilder(
 		ctx,
 		newActionBTreeOptions(actionEncoder, referenceFormat, capturer),
-		btree.Summarizer[model_command_pb.EnvironmentVariableView, wellknown.EmptyView, struct{}](summarizer),
+		btree.Summarizer[model_command_pb.EnvironmentVariableView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_command_pb.EnvironmentVariableView]{}),
 	)
 	defer environmentVariablesBuilder.Discard()
 	for _, name := range slices.Sorted(maps.Keys(environment)) {
@@ -132,11 +130,14 @@ func convertDictToEnvironmentVariableList[TMetadata model_core.ReferenceMetadata
 			),
 			struct{}{},
 		); err != nil {
-			return model_core.PatchedMessage[[]environmentVariableListNode, TMetadata]{}, nil, err
+			return model_core.PatchedMessage[[]protorecord.Built[model_command_pb.EnvironmentVariableListView], TMetadata]{}, err
 		}
 	}
 	envList, err := environmentVariablesBuilder.FinalizeList()
-	return envList, parentNodeComputer, err
+	if err != nil {
+		return model_core.PatchedMessage[[]protorecord.Built[model_command_pb.EnvironmentVariableListView], TMetadata]{}, err
+	}
+	return buildAllPatched(envList), nil
 }
 
 // newActionBTreeOptions returns the options that are needed to

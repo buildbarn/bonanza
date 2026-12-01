@@ -43,14 +43,15 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetActionInputRootValue(ct
 	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_KeyBuilder{})
 	fileCreationParametersMessage := e.GetFileCreationParametersValue(&model_analysis_pb.FileCreationParameters_KeyBuilder{})
 	if !action.IsSet() ||
+		!gotAnalysisReaders ||
 		!gotDirectoryCreationParameters ||
 		!gotDirectoryReaders ||
 		!fileCreationParametersMessage.IsSet() {
 		return PatchedTargetActionInputRootValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	actionDefinition := action.Message.GetDefinition()
-	if !actionDefinition.IsSet() {
+	actionDefinition := model_core.Nested(action, action.Message.GetDefinition())
+	if !actionDefinition.Message.IsSet() {
 		return PatchedTargetActionInputRootValue[TMetadata]{}, errors.New("action definition missing")
 	}
 
@@ -70,25 +71,33 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetActionInputRootValue(ct
 	for _, component := range components {
 		outputDirectory = outputDirectory.GetOrCreateDirectory(component)
 	}
-	outputDirectory.MergeDirectoryContents(model_core.Nested(action, actionDefinition.GetInitialOutputDirectory()))
+	initialOutputDirectory, err := spill.GetList(ctx, analysisReaders.TargetActionDefinition, actionDefinition, model_analysis_pb.TargetActionDefinitionView.GetInitialOutputDirectory)
+	if err != nil {
+		return PatchedTargetActionInputRootValue[TMetadata]{}, fmt.Errorf("failed to get initial output directory: %w", err)
+	}
+	outputDirectory.MergeDirectoryContents(initialOutputDirectory)
 
 	// Add input files.
+	inputs, err := spill.GetList(ctx, analysisReaders.TargetActionDefinition, actionDefinition, model_analysis_pb.TargetActionDefinitionView.GetInputs)
+	if err != nil {
+		return PatchedTargetActionInputRootValue[TMetadata]{}, fmt.Errorf("failed to get input files: %w", err)
+	}
 	if err := addFilesToMergedDirectory(
 		e,
-		model_core.Nested(action, actionDefinition.GetInputs()),
+		inputs,
 		&rootDirectory,
 		model_analysis_pb.DirectoryLayout_INPUT_ROOT,
 	); err != nil {
 		return PatchedTargetActionInputRootValue[TMetadata]{}, fmt.Errorf("failed to add input files to input root: %w", err)
 	}
 
-	if !gotAnalysisReaders {
-		return PatchedTargetActionInputRootValue[TMetadata]{}, evaluation.ErrMissingDependency
-	}
-
 	// Add tools.
+	tools, err := spill.GetList(ctx, analysisReaders.TargetActionDefinition, actionDefinition, model_analysis_pb.TargetActionDefinitionView.GetTools)
+	if err != nil {
+		return PatchedTargetActionInputRootValue[TMetadata]{}, fmt.Errorf("failed to get tools: %w", err)
+	}
 	var errIter error
-	for tool := range btree.AllLeaves(ctx, analysisReaders.FilesToRunProviderList, model_core.Nested(action, actionDefinition.GetTools()), &errIter) {
+	for tool := range btree.AllLeaves(ctx, analysisReaders.FilesToRunProviderList, tools, &errIter) {
 		toolLeaf := tool.Message
 
 		// Add the tool's executable to the input root.
