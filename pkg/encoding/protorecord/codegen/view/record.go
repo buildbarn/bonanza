@@ -410,7 +410,16 @@ func (gen *generator) generateLinkAccessors(message *schema.Message, viewName st
 // generateRecordLinkSlots generates a method for obtaining the
 // locations of all indices of links contained in a message stored in
 // the record layout.
+//
+// Views of messages that have option not_directly_embeddable set don't
+// provide this method, meaning that they don't implement
+// protorecord.Embeddable, and can't be used as elements of lists or as
+// type arguments. Messages containing them locate their links without
+// calling this method, meaning that they can still be embedded.
 func (gen *generator) generateRecordLinkSlots(message *schema.Message, viewName string) {
+	if message.NotDirectlyEmbeddable {
+		return
+	}
 	g := gen.g
 	slot := gen.pv("LinkSlot")
 	g.P("// AppendLinkSlots appends the locations of the indices of all links")

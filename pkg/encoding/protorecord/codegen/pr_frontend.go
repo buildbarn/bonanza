@@ -40,9 +40,10 @@ var scalarKinds = map[string]protoreflect.Kind{
 // pkg/proto/encoding/protorecord/protorecord.proto, which are stored in
 // the schema explicitly.
 const (
-	linkOptionName            = "bonanza.encoding.protorecord.link"
-	linkSetOptionName         = "bonanza.encoding.protorecord.link_set"
-	deferredPayloadOptionName = "bonanza.encoding.protorecord.deferred_payload"
+	linkOptionName                  = "bonanza.encoding.protorecord.link"
+	linkSetOptionName               = "bonanza.encoding.protorecord.link_set"
+	deferredPayloadOptionName       = "bonanza.encoding.protorecord.deferred_payload"
+	notDirectlyEmbeddableOptionName = "bonanza.encoding.protorecord.not_directly_embeddable"
 )
 
 // PrFrontend converts the syntax trees of .pr files to the intermediate
@@ -932,6 +933,8 @@ func (c *prFileConverter) applyMessageOptions(message *schema.Message, options [
 			message.IsLink = true
 		case linkSetOptionName:
 			message.IsLinkSet = true
+		case notDirectlyEmbeddableOptionName:
+			message.NotDirectlyEmbeddable = true
 		default:
 			message.Options = append(message.Options, schema.Option{Name: name, Value: value})
 		}

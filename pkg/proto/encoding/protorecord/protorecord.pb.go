@@ -40,6 +40,14 @@ var file_bonanza_build_pkg_proto_encoding_protorecord_protorecord_proto_extTypes
 		Filename:      "bonanza.build/pkg/proto/encoding/protorecord/protorecord.proto",
 	},
 	{
+		ExtendedType:  (*descriptorpb.MessageOptions)(nil),
+		ExtensionType: (*emptypb.Empty)(nil),
+		Field:         66947,
+		Name:          "bonanza.encoding.protorecord.not_directly_embeddable",
+		Tag:           "bytes,66947,opt,name=not_directly_embeddable",
+		Filename:      "bonanza.build/pkg/proto/encoding/protorecord/protorecord.proto",
+	},
+	{
 		ExtendedType:  (*descriptorpb.FieldOptions)(nil),
 		ExtensionType: (*emptypb.Empty)(nil),
 		Field:         66946,
@@ -55,12 +63,14 @@ var (
 	E_Link = &file_bonanza_build_pkg_proto_encoding_protorecord_protorecord_proto_extTypes[0]
 	// optional google.protobuf.Empty link_set = 66945;
 	E_LinkSet = &file_bonanza_build_pkg_proto_encoding_protorecord_protorecord_proto_extTypes[1]
+	// optional google.protobuf.Empty not_directly_embeddable = 66947;
+	E_NotDirectlyEmbeddable = &file_bonanza_build_pkg_proto_encoding_protorecord_protorecord_proto_extTypes[2]
 )
 
 // Extension fields to descriptorpb.FieldOptions.
 var (
 	// optional google.protobuf.Empty deferred_payload = 66946;
-	E_DeferredPayload = &file_bonanza_build_pkg_proto_encoding_protorecord_protorecord_proto_extTypes[2]
+	E_DeferredPayload = &file_bonanza_build_pkg_proto_encoding_protorecord_protorecord_proto_extTypes[3]
 )
 
 var File_bonanza_build_pkg_proto_encoding_protorecord_protorecord_proto protoreflect.FileDescriptor
@@ -69,7 +79,8 @@ const file_bonanza_build_pkg_proto_encoding_protorecord_protorecord_proto_rawDes
 	"\n" +
 	">bonanza.build/pkg/proto/encoding/protorecord/protorecord.proto\x12\x1cbonanza.encoding.protorecord\x1a google/protobuf/descriptor.proto\x1a\x1bgoogle/protobuf/empty.proto:M\n" +
 	"\x04link\x12\x1f.google.protobuf.MessageOptions\x18\x80\x8b\x04 \x01(\v2\x16.google.protobuf.EmptyR\x04link:T\n" +
-	"\blink_set\x12\x1f.google.protobuf.MessageOptions\x18\x81\x8b\x04 \x01(\v2\x16.google.protobuf.EmptyR\alinkSet:b\n" +
+	"\blink_set\x12\x1f.google.protobuf.MessageOptions\x18\x81\x8b\x04 \x01(\v2\x16.google.protobuf.EmptyR\alinkSet:q\n" +
+	"\x17not_directly_embeddable\x12\x1f.google.protobuf.MessageOptions\x18\x83\x8b\x04 \x01(\v2\x16.google.protobuf.EmptyR\x15notDirectlyEmbeddable:b\n" +
 	"\x10deferred_payload\x12\x1d.google.protobuf.FieldOptions\x18\x82\x8b\x04 \x01(\v2\x16.google.protobuf.EmptyR\x0fdeferredPayloadB.Z,bonanza.build/pkg/proto/encoding/protorecordb\beditionsp\xe9\a"
 
 var file_bonanza_build_pkg_proto_encoding_protorecord_protorecord_proto_goTypes = []any{
@@ -80,14 +91,16 @@ var file_bonanza_build_pkg_proto_encoding_protorecord_protorecord_proto_goTypes 
 var file_bonanza_build_pkg_proto_encoding_protorecord_protorecord_proto_depIdxs = []int32{
 	0, // 0: bonanza.encoding.protorecord.link:extendee -> google.protobuf.MessageOptions
 	0, // 1: bonanza.encoding.protorecord.link_set:extendee -> google.protobuf.MessageOptions
-	1, // 2: bonanza.encoding.protorecord.deferred_payload:extendee -> google.protobuf.FieldOptions
-	2, // 3: bonanza.encoding.protorecord.link:type_name -> google.protobuf.Empty
-	2, // 4: bonanza.encoding.protorecord.link_set:type_name -> google.protobuf.Empty
-	2, // 5: bonanza.encoding.protorecord.deferred_payload:type_name -> google.protobuf.Empty
-	6, // [6:6] is the sub-list for method output_type
-	6, // [6:6] is the sub-list for method input_type
-	3, // [3:6] is the sub-list for extension type_name
-	0, // [0:3] is the sub-list for extension extendee
+	0, // 2: bonanza.encoding.protorecord.not_directly_embeddable:extendee -> google.protobuf.MessageOptions
+	1, // 3: bonanza.encoding.protorecord.deferred_payload:extendee -> google.protobuf.FieldOptions
+	2, // 4: bonanza.encoding.protorecord.link:type_name -> google.protobuf.Empty
+	2, // 5: bonanza.encoding.protorecord.link_set:type_name -> google.protobuf.Empty
+	2, // 6: bonanza.encoding.protorecord.not_directly_embeddable:type_name -> google.protobuf.Empty
+	2, // 7: bonanza.encoding.protorecord.deferred_payload:type_name -> google.protobuf.Empty
+	8, // [8:8] is the sub-list for method output_type
+	8, // [8:8] is the sub-list for method input_type
+	4, // [4:8] is the sub-list for extension type_name
+	0, // [0:4] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
 }
 
@@ -103,7 +116,7 @@ func file_bonanza_build_pkg_proto_encoding_protorecord_protorecord_proto_init() 
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_bonanza_build_pkg_proto_encoding_protorecord_protorecord_proto_rawDesc), len(file_bonanza_build_pkg_proto_encoding_protorecord_protorecord_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   0,
-			NumExtensions: 3,
+			NumExtensions: 4,
 			NumServices:   0,
 		},
 		GoTypes:           file_bonanza_build_pkg_proto_encoding_protorecord_protorecord_proto_goTypes,

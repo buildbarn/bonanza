@@ -215,6 +215,168 @@ func NewLinkSetBuilderFromProto(m *LinkSet) *LinkSetBuilder {
 	return b
 }
 
+// NotDirectlyEmbeddableBuilder constructs message bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddable.
+type NotDirectlyEmbeddableBuilder struct {
+	f1    string
+	state uint8
+}
+
+var _ protorecord.MessageBuilder = (*NotDirectlyEmbeddableBuilder)(nil)
+
+// SetText sets field text.
+func (b *NotDirectlyEmbeddableBuilder) SetText(value string) *NotDirectlyEmbeddableBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f1 = value
+	return b
+}
+
+// GetText returns the value of field text.
+func (b *NotDirectlyEmbeddableBuilder) GetText() string {
+	return b.f1
+}
+
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *NotDirectlyEmbeddableBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+	var mask uint64
+	payloadsSize := 0
+	var flags protorecord.PayloadFlags
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		payloadsSize += len(b.f1)
+	}
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
+}
+
+// AppendTo appends the marshaled message to a buffer.
+func (b *NotDirectlyEmbeddableBuilder) AppendTo(dst []byte) []byte {
+	var mask uint64
+	var sizes [1]int
+	var kinds [1]protorecord.LinkKind
+	n := 0
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		sizes[n] = len(b.f1)
+		n++
+	}
+	if mask == 0 {
+		return dst
+	}
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	if mask&0x4 != 0 {
+		dst = append(dst, b.f1...)
+	}
+	return dst
+}
+
+// Build freezes the message, so that it can be stored in fields of
+// other messages under construction, or be marshaled. The builder
+// may no longer be modified afterwards. Calling Build() on a nil
+// builder yields an unset message, so that fields set to it are
+// cleared.
+func (b *NotDirectlyEmbeddableBuilder) Build() protorecord.Built[NotDirectlyEmbeddableView] {
+	if b == nil {
+		return protorecord.Built[NotDirectlyEmbeddableView]{}
+	}
+	b.state |= 0x1
+	return protorecord.NewBuilt[NotDirectlyEmbeddableView](b)
+}
+
+// NewNotDirectlyEmbeddableBuilderFromProto converts a regular message to a builder. If
+// the message is nil, nil is returned.
+func NewNotDirectlyEmbeddableBuilderFromProto(m *NotDirectlyEmbeddable) *NotDirectlyEmbeddableBuilder {
+	if m == nil {
+		return nil
+	}
+	b := &NotDirectlyEmbeddableBuilder{}
+	b.f1 = m.GetText()
+	return b
+}
+
+// ContainsNotDirectlyEmbeddableBuilder constructs message bonanza.encoding.protorecord.testmessages.ContainsNotDirectlyEmbeddable.
+type ContainsNotDirectlyEmbeddableBuilder struct {
+	f1    protorecord.Built[NotDirectlyEmbeddableView]
+	state uint8
+}
+
+var _ protorecord.MessageBuilder = (*ContainsNotDirectlyEmbeddableBuilder)(nil)
+
+// SetField sets field field. Providing an unset value clears the field.
+func (b *ContainsNotDirectlyEmbeddableBuilder) SetField(value protorecord.Built[NotDirectlyEmbeddableView]) *ContainsNotDirectlyEmbeddableBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f1 = value
+	return b
+}
+
+// HasField returns whether field field is set.
+func (b *ContainsNotDirectlyEmbeddableBuilder) HasField() bool {
+	return b.f1.IsSet()
+}
+
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *ContainsNotDirectlyEmbeddableBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+	var mask uint64
+	payloadsSize := 0
+	var flags protorecord.PayloadFlags
+	if b.f1.IsSet() {
+		mask |= 0x4
+		payloadsSize += b.f1.SizeBytes()
+		flags |= b.f1.Flags()
+	}
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
+}
+
+// AppendTo appends the marshaled message to a buffer.
+func (b *ContainsNotDirectlyEmbeddableBuilder) AppendTo(dst []byte) []byte {
+	var mask uint64
+	var sizes [1]int
+	var kinds [1]protorecord.LinkKind
+	n := 0
+	if b.f1.IsSet() {
+		mask |= 0x4
+		sizes[n] = b.f1.SizeBytes()
+		if b.f1.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
+		n++
+	}
+	if mask == 0 {
+		return dst
+	}
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	if mask&0x4 != 0 {
+		dst = b.f1.AppendTo(dst)
+	}
+	return dst
+}
+
+// Build freezes the message, so that it can be stored in fields of
+// other messages under construction, or be marshaled. The builder
+// may no longer be modified afterwards. Calling Build() on a nil
+// builder yields an unset message, so that fields set to it are
+// cleared.
+func (b *ContainsNotDirectlyEmbeddableBuilder) Build() protorecord.Built[ContainsNotDirectlyEmbeddableView] {
+	if b == nil {
+		return protorecord.Built[ContainsNotDirectlyEmbeddableView]{}
+	}
+	b.state |= 0x1
+	return protorecord.NewBuilt[ContainsNotDirectlyEmbeddableView](b)
+}
+
+// NewContainsNotDirectlyEmbeddableBuilderFromProto converts a regular message to a builder. If
+// the message is nil, nil is returned.
+func NewContainsNotDirectlyEmbeddableBuilderFromProto(m *ContainsNotDirectlyEmbeddable) *ContainsNotDirectlyEmbeddableBuilder {
+	if m == nil {
+		return nil
+	}
+	b := &ContainsNotDirectlyEmbeddableBuilder{}
+	if value := m.GetField(); value != nil {
+		b.SetField(NewNotDirectlyEmbeddableBuilderFromProto(value).Build())
+	}
+	return b
+}
+
 // ScalarsBuilder constructs message bonanza.encoding.protorecord.testmessages.Scalars.
 type ScalarsBuilder struct {
 	f4    int64

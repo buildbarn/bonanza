@@ -37,6 +37,26 @@ extend google.protobuf.MessageOptions {
   // Generated code provides access to the indices through methods
   // GetIndices() and SetIndices().
   google.protobuf.Empty link_set = 66945;
+
+  // Declares that views of the message can't be embedded into other
+  // messages under construction directly (e.g., using
+  // model_core.Patch()). They can still be embedded as part of an
+  // enclosing message.
+  //
+  // This is used by messages whose contents are only meaningful in the
+  // context of the message containing them. For example, the spilled
+  // value of a bonanza.model.core.spill.Spillable refers to an object
+  // containing the enclosing message, from which the same field is
+  // read. Copying it into another field would cause the wrong field to
+  // be read.
+  //
+  // Views of such messages don't provide method AppendLinkSlots(),
+  // which is required by protorecord.Embeddable. Messages containing
+  // them locate their links without calling it, meaning that they can
+  // still be embedded. As AppendLinkSlots() is also required by
+  // protorecord.MessageView, such messages can't be used as elements
+  // of repeated fields, or as type arguments of templates.
+  google.protobuf.Empty not_directly_embeddable = 66947;
 }
 
 extend google.protobuf.FieldOptions {

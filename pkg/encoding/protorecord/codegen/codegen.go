@@ -244,9 +244,10 @@ func RecordFieldsMask(fields []*schema.Field) string {
 // Field numbers of the options declared in
 // pkg/proto/encoding/protorecord/protorecord.proto.
 const (
-	linkOptionNumber            protowire.Number = 66944
-	linkSetOptionNumber         protowire.Number = 66945
-	deferredPayloadOptionNumber protowire.Number = 66946
+	linkOptionNumber                  protowire.Number = 66944
+	linkSetOptionNumber               protowire.Number = 66945
+	deferredPayloadOptionNumber       protowire.Number = 66946
+	notDirectlyEmbeddableOptionNumber protowire.Number = 66947
 )
 
 // hasMessageOption returns whether an option whose value is a message
@@ -291,6 +292,14 @@ func IsLink(message protoreflect.MessageDescriptor) bool {
 func IsLinkSet(message protoreflect.MessageDescriptor) bool {
 	options, ok := message.Options().(*descriptorpb.MessageOptions)
 	return ok && options != nil && hasMessageOption(options, linkSetOptionNumber)
+}
+
+// IsNotDirectlyEmbeddable returns whether a message has option
+// bonanza.encoding.protorecord.not_directly_embeddable set, meaning that
+// its views can only be embedded as part of an enclosing message.
+func IsNotDirectlyEmbeddable(message protoreflect.MessageDescriptor) bool {
+	options, ok := message.Options().(*descriptorpb.MessageOptions)
+	return ok && options != nil && hasMessageOption(options, notDirectlyEmbeddableOptionNumber)
 }
 
 // IsDeferredPayload returns whether a field has option
@@ -345,6 +354,37 @@ func (p *Packages) CheckRecordFields(message *schema.Message) error {
 			// records, meaning sets of links stored in the
 			// packed layout cannot be told apart.
 			return fmt.Errorf("field %s is a repeated set of links, which is not supported", field.FullName)
+		}
+		if err := checkNotDirectlyEmbeddableUses(field); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkNotDirectlyEmbeddableUses returns an error if a field uses a
+// message that has option not_directly_embeddable set as the element of
+// a list or as a type argument. As views of such messages don't provide
+// AppendLinkSlots(), they can't be used in these places.
+func checkNotDirectlyEmbeddableUses(field *schema.Field) error {
+	if field.IsList && field.Message != nil && field.Message.NotDirectlyEmbeddable {
+		return fmt.Errorf("field %s is a repeated field of message %s, which has option not_directly_embeddable set", field.FullName, field.Message.FullName)
+	}
+	var check func(expression *schema.TypeExpression) error
+	check = func(expression *schema.TypeExpression) error {
+		if expression.Message != nil && expression.Message.NotDirectlyEmbeddable {
+			return fmt.Errorf("field %s has type argument %s, which has option not_directly_embeddable set", field.FullName, TypeExpressionString(expression))
+		}
+		for _, argument := range expression.Arguments {
+			if err := check(argument); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	for _, argument := range field.TypeArguments {
+		if err := check(argument); err != nil {
+			return err
 		}
 	}
 	return nil

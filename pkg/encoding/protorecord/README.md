@@ -330,6 +330,17 @@ copied into a message under construction without unmarshaling them
 (see `EmbedVerbatim()`, and `EmbedView()` in `pkg/model/core`), which
 also yields a `Built`. When using `EmbedView()`, the indices of the
 links contained in them are rewritten.
+Messages declaring option
+`bonanza.encoding.protorecord.not_directly_embeddable` can only be
+copied as part of an enclosing message, as their contents are only
+meaningful in the context of the message containing them. Their views
+don't provide method `AppendLinkSlots()`, which is required by
+`protorecord.Embeddable`, meaning that attempts to embed them on their
+own are rejected at compile time. Messages containing them locate their
+links using the link flags stored in records, meaning that they can
+still be embedded. As `AppendLinkSlots()` is also required by
+`protorecord.MessageView`, such messages can't be used as elements of
+repeated fields, or as type arguments of templates.
 
 For code that needs to process messages whose type is only known at
 runtime (e.g., bonanza_browser), protoc-gen-go-view also emits a

@@ -79,6 +79,11 @@ type Message struct {
 	// index or a set of them in the record layout.
 	IsLink    bool
 	IsLinkSet bool
+	// Whether the message has option
+	// bonanza.encoding.protorecord.not_directly_embeddable set,
+	// meaning that its views can only be embedded as part of an
+	// enclosing message.
+	NotDirectlyEmbeddable bool
 
 	// Values of custom options, sorted by name. Options declared in
 	// package bonanza.encoding.protorecord are not included, as they

@@ -133,6 +133,8 @@ func (f *protoFrontend) newMessage(message *protogen.Message, file *schema.File,
 		IsMapEntry: message.Desc.IsMapEntry(),
 		IsLink:     IsLink(message.Desc),
 		IsLinkSet:  IsLinkSet(message.Desc),
+
+		NotDirectlyEmbeddable: IsNotDirectlyEmbeddable(message.Desc),
 	}
 	for _, enum := range message.Enums {
 		schemaMessage.Enums = append(schemaMessage.Enums, f.newEnum(enum, file, schemaMessage))

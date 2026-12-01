@@ -36,6 +36,21 @@ message LinkSet {
   };
 }
 
+// A message whose views can only be embedded as part of an enclosing
+// message.
+message NotDirectlyEmbeddable {
+  option (bonanza.encoding.protorecord.not_directly_embeddable) = {
+  };
+
+  string text = 1;
+}
+
+// A message containing a message that is not directly embeddable,
+// which itself can be embedded directly.
+message ContainsNotDirectlyEmbeddable {
+  NotDirectlyEmbeddable field = 1;
+}
+
 enum Color {
   COLOR_UNKNOWN = 0;
   COLOR_RED = 1;

@@ -283,6 +283,214 @@ func (v LinkSetView) ToProto() *LinkSet {
 	return m
 }
 
+// NotDirectlyEmbeddableView is a read-only view of message bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddable.
+type NotDirectlyEmbeddableView struct {
+	protorecord.Message
+}
+
+// FromValidatedMessage creates a view of a message that has already
+// been validated. It is provided, so that generic code can create
+// views of a given type.
+func (NotDirectlyEmbeddableView) FromValidatedMessage(m protorecord.Message) NotDirectlyEmbeddableView {
+	return NotDirectlyEmbeddableView{Message: m}
+}
+
+// Type returns the type of message bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddable. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (NotDirectlyEmbeddableView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("NotDirectlyEmbeddable").Build()).Build()
+}
+
+// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddable,
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
+//
+// The depth is the nesting depth of the message, which is zero for
+// top-level messages. All links contained in the message must have
+// an index below linkTableSize, which is the number of entries in the
+// table that links refer to.
+func (v NotDirectlyEmbeddableView) Parse(b []byte, depth, linkTableSize int) (NotDirectlyEmbeddableView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return NotDirectlyEmbeddableView{}, err
+	}
+	return NotDirectlyEmbeddableView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddable.
+func (NotDirectlyEmbeddableView) validate(b []byte, depth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(depth); err != nil {
+		return err
+	}
+	r, err := protorecord.ParseRecord(b)
+	if err != nil {
+		return err
+	}
+	for num, field := range r.Fields() {
+		payload := field.Payload
+		switch num {
+		case 1:
+			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
+				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddable", "text", protorecord.ErrImplicitZeroPresent)
+			}
+			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+				if flagged {
+					return protorecord.ErrLinkFlagMismatch
+				}
+				return protorecord.ValidateUTF8(element)
+			}); err != nil {
+				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddable", "text", err)
+			}
+		default:
+			// Unknown fields can only be validated to the extent needed to locate
+			// the links contained in them.
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// GetText returns the value of field text.
+func (v NotDirectlyEmbeddableView) GetText() string {
+	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	return protorecord.StringFromBytes(payload)
+}
+
+// ContainsLinks returns whether the message contains any links,
+// including those contained in fields that are unknown to the schema.
+func (v NotDirectlyEmbeddableView) ContainsLinks() bool {
+	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v NotDirectlyEmbeddableView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+}
+
+// ToProto converts the view to a regular message, copying all data
+// out of the view. If the view is not set, nil is returned.
+func (v NotDirectlyEmbeddableView) ToProto() *NotDirectlyEmbeddable {
+	if !v.IsSet() {
+		return nil
+	}
+	m := &NotDirectlyEmbeddable{}
+	m.SetText(protorecord.CloneString(v.GetText()))
+	return m
+}
+
+// ContainsNotDirectlyEmbeddableView is a read-only view of message bonanza.encoding.protorecord.testmessages.ContainsNotDirectlyEmbeddable.
+type ContainsNotDirectlyEmbeddableView struct {
+	protorecord.Message
+}
+
+// FromValidatedMessage creates a view of a message that has already
+// been validated. It is provided, so that generic code can create
+// views of a given type.
+func (ContainsNotDirectlyEmbeddableView) FromValidatedMessage(m protorecord.Message) ContainsNotDirectlyEmbeddableView {
+	return ContainsNotDirectlyEmbeddableView{Message: m}
+}
+
+// Type returns the type of message bonanza.encoding.protorecord.testmessages.ContainsNotDirectlyEmbeddable. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (ContainsNotDirectlyEmbeddableView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ContainsNotDirectlyEmbeddable").Build()).Build()
+}
+
+// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.ContainsNotDirectlyEmbeddable,
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
+//
+// The depth is the nesting depth of the message, which is zero for
+// top-level messages. All links contained in the message must have
+// an index below linkTableSize, which is the number of entries in the
+// table that links refer to.
+func (v ContainsNotDirectlyEmbeddableView) Parse(b []byte, depth, linkTableSize int) (ContainsNotDirectlyEmbeddableView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return ContainsNotDirectlyEmbeddableView{}, err
+	}
+	return ContainsNotDirectlyEmbeddableView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.encoding.protorecord.testmessages.ContainsNotDirectlyEmbeddable.
+func (ContainsNotDirectlyEmbeddableView) validate(b []byte, depth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(depth); err != nil {
+		return err
+	}
+	r, err := protorecord.ParseRecord(b)
+	if err != nil {
+		return err
+	}
+	for num, field := range r.Fields() {
+		payload := field.Payload
+		switch num {
+		case 1:
+			if err := protorecord.ValidateMessageField[NotDirectlyEmbeddableView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.ContainsNotDirectlyEmbeddable", "field", err)
+			}
+		default:
+			// Unknown fields can only be validated to the extent needed to locate
+			// the links contained in them.
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// GetField returns the value of field field.
+func (v ContainsNotDirectlyEmbeddableView) GetField() NotDirectlyEmbeddableView {
+	return NotDirectlyEmbeddableView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+}
+
+// AppendLinkSlots appends the locations of the indices of all links
+// contained in the message.
+func (v ContainsNotDirectlyEmbeddableView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	return dst
+}
+
+// ContainsLinks returns whether the message contains any links,
+// including those contained in fields that are unknown to the schema.
+func (v ContainsNotDirectlyEmbeddableView) ContainsLinks() bool {
+	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v ContainsNotDirectlyEmbeddableView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+		switch num {
+		case 1:
+			return NotDirectlyEmbeddableView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
+// ToProto converts the view to a regular message, copying all data
+// out of the view. If the view is not set, nil is returned.
+func (v ContainsNotDirectlyEmbeddableView) ToProto() *ContainsNotDirectlyEmbeddable {
+	if !v.IsSet() {
+		return nil
+	}
+	m := &ContainsNotDirectlyEmbeddable{}
+	if value := v.GetField().ToProto(); value != nil {
+		m.SetField(value)
+	}
+	return m
+}
+
 // ScalarsView is a read-only view of message bonanza.encoding.protorecord.testmessages.Scalars.
 type ScalarsView struct {
 	protorecord.Message
