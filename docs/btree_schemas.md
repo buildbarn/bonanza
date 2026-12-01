@@ -1401,10 +1401,11 @@ graphlet, err := spill.Build(
 
 `spill.NewField()` takes the generated setter of a field, followed by
 its value, mirroring a call to the setter. Fields may be provided in
-any order: `spill.Build()` determines the number of each field by
-setting it on an empty message and inspecting the record header, and
-sorts the fields by number, so that their order can't affect how they
-are placed in spill objects. The value is provided as a
+any order: `spill.Build()` determines the number of each field using
+`protorecord.FieldNumberForSetter()`, which calls the setter on an
+empty builder and inspects the record header, and sorts the fields by
+number, so that their order can't affect how they are placed in spill
+objects. The value is provided as a
 `model_core.PatchedMessage` of a `protorecord.Built`, meaning that its
 size is known without marshaling it. The type of the setter permits
 `TOuter` and `TInner` to be inferred, and as the builder's `Build()`
@@ -1421,11 +1422,15 @@ field is left unset, so that empty B-trees are always encoded the same
 way.
 
 Ownership of the message is transferred to `spill.Build()`, which
-returns it with the `Spillable` fields set. Like `btree.Options`, the
-options provided to it contain the chunking parameters, which
-determine the minimum and maximum size of objects. Similar to how the
+returns it with the `Spillable` fields set. The options provided to it
+contain the minimum size of objects, which is typically that of the
+chunking parameters used to construct B-trees. Other chunking
+parameters, such as the horizon, don't apply, as spill objects are
+formed by cutting at fixed positions (see below). Similar to how the
 nodes of B-trees are formed, the minimum size determines which fields
-are spilled.
+are spilled. Messages are considered too large if they are at least
+twice the minimum size, which is also the limit that chunking imposes
+on the size of objects.
 
 Before applying these rules, fields that take up no more space inline
 than when spilled are stored inline, and are treated as fields that
@@ -1436,7 +1441,9 @@ is shared by all fields stored in it. The remaining fields are spilled
 as follows:
 
 1. If the message is smaller than the minimum size with all fields
-   stored inline, nothing is spilled. This is the common case.
+   stored inline, nothing is spilled. This is the common case, which
+   `spill.Build()` checks first, before determining field numbers or
+   sizes of individual fields.
 2. Let `H` be the greatest height among the values of the fields. If
    the message is smaller than the minimum size when only the fields
    whose values have height `H` are stored inline, all other fields are
@@ -1445,19 +1452,34 @@ as follows:
    are created.
 3. Otherwise, all fields are spilled. If the fields that are spilled
    are smaller than the minimum size, they are only spilled if the
-   message would otherwise exceed the maximum size.
+   message would otherwise be too large.
 
 Messages containing spilled fields are thus generally smaller than the
 minimum size, and spill objects at least the minimum size. Fields that
-aren't spillable may still cause a message to exceed the maximum size,
-in which case it is returned regardless.
+aren't spillable may still cause a message to be too large, in which
+case it is returned regardless.
 
 The spilled fields are placed in spill objects, in order of field
-number. Fields are added to a spill object until it is at
-least the minimum size, or until adding the next field would cause it
-to exceed the maximum size. If the last spill object ends up being
-smaller than the minimum size, it is merged into the one before it,
-unless that causes the maximum size to be exceeded. In practice, all
+number. All spilled fields start out in a single spill object, which
+is then repeatedly split by cutting between two consecutive spilled
+fields, but only if both resulting spill objects are at least the
+minimum size. Cuts are attempted in a fixed order of field numbers:
+first at field number 32, followed by 16 and 48, followed by 8, 40, 24
+and 56, and so on (i.e., the order in which `bits.Reverse()`
+enumerates them). A cut between two consecutive spilled fields is
+attempted at the first field number in this order that lies between
+them. As cuts only split spill objects, each cut only needs to be
+attempted once.
+
+This makes the placement of cuts depend on field numbers, as opposed
+to the sizes of all preceding fields, as would be the case if spill
+objects were filled one by one. Changes to the size of a field thus
+tend to leave the spill objects that don't contain it unchanged,
+which is beneficial for deduplication. No upper bound on the size of
+spill objects is enforced. A spill object can only be twice the minimum
+size or larger if no cut leaves both halves at least the minimum size,
+meaning its size is dominated by a small number of large fields, and
+cutting it would not reduce its size substantially. In practice, all
 spilled fields of a message fit in a single spill object. Each spilled
 field is set to a reference to the spill object containing it. Fields
 stored in the same spill object share a single outgoing reference,
@@ -1465,18 +1487,43 @@ meaning that each of them only adds a link index and decoding
 parameters to the message.
 
 The process is fully deterministic, which is required, as objects are
-content addressed and messages may be part of evaluation keys. The
-exact size of the message can be computed using the utilities for
-computing the size of records composed of parts, currently on the
-`eschouten/20261129-inlinedtree` branch (`protorecord.RecordSizer`).
+content addressed and messages may be part of evaluation keys.
 
-As builders are mutable, the sizes of candidate messages can also be
-computed by setting the `Spillable` fields of the message that is
-provided, and recomputing its size. Spill objects are built using new
-builders of the same type, containing only the fields that are spilled
-into them. The patchers of the values of spilled fields are merged into
-those of the spill objects, while the patcher of the message and those
-of fields stored inline end up in the message.
+The size of the message only needs to be computed by encoding it once:
+with all fields stored inline, which is needed for the common case
+anyway. All other sizes are derived from it, without encoding any
+messages:
+
+- Spilling a field replaces its `Spillable` by one containing a
+  reference, while leaving the set of fields in the message unchanged.
+  The presence mask stays the same, and the width of the cumulative
+  sizes can only decrease. The size of the message with a given set of
+  fields spilled is thus at most the size with all fields stored
+  inline, minus the difference in size between their inline and
+  spilled `Spillable`s.
+- Spill objects contain arbitrary subsets of the fields, which affects
+  the size of the presence mask and the number of cumulative sizes.
+  `protorecord.WorstCaseMessageFieldSize()` returns an upper bound on
+  the number of bytes that a field contributes to a record, given its
+  field number, the size of its payload, and an upper bound on the size
+  of the record, which determines the width of the cumulative sizes.
+  The size of the message with all fields stored inline is used.
+  Spill objects are almost always smaller than it. They can only be
+  larger if the message contains fields that aren't spillable with
+  empty payloads, as leaving those out may cause the presence mask to
+  grow by up to two bytes per field. This only affects the result if
+  it causes a spill object to need wider cumulative sizes, in which
+  case its computed size may be a few bytes too low. The size of a spill
+  object is computed by summing these bounds for the fields it
+  contains. Spill objects may thus be a few bytes per field smaller
+  than computed, meaning that they may end up slightly smaller than the
+  minimum size, which is acceptable.
+
+Spill objects are built using new builders of the same type, containing
+only the fields that are spilled into them. The patchers of the values
+of spilled fields are merged into those of the spill objects, while the
+patcher of the message and those of fields stored inline end up in the
+message.
 
 The second case is similar to how `inlinedtree.Build()` prefers keeping
 the fields with the greatest height inline. Spilling a field whose
@@ -1526,7 +1573,11 @@ same fields.
 
 Copying an individual `Spillable` field into another field is not, as
 the field the value is copied into may belong to a different message
-type, or be a different field of the same type. The value is therefore
+type, or be a different field of the same type. The former is rejected
+by the compiler, as the setter of the field requires `TOuter` to match.
+To also reject the latter, `Spillable` sets option
+`bonanza.encoding.protorecord.not_directly_embeddable`, meaning that
+its views can't be provided to `model_core.Patch()` on their own. The value is therefore
 obtained using `spill.Get()`, which loads it from the spill object if
 needed, and embedded using `model_core.Patch()`. The result can be
 provided to `spill.Build()` of the message it is copied into, which may

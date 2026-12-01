@@ -1,0 +1,23 @@
+// Messages that are used to test package
+// bonanza.build/pkg/model/core/spill.
+package bonanza.model.core.spill.testmessages;
+
+import "bonanza.build/pkg/proto/model/core/core.proto";
+import "bonanza.build/pkg/proto/model/core/spill/spill.pr";
+
+// A message containing multiple fields that may be spilled.
+message Outer {
+  string name = 1;
+  bonanza.model.core.spill.Spillable<Outer, Inner> a = 2;
+  bonanza.model.core.spill.Spillable<Outer, Inner> b = 3;
+  bonanza.model.core.spill.Spillable<Outer, Inner> c = 4;
+}
+
+// The value of a field that may be spilled. Values that refer to a
+// child object have a greater height than those that don't.
+message Inner {
+  bytes data = 1;
+
+  bonanza.model.core.DecodableReference child = 2
+      [(bonanza.model.core.object_format) = { raw: {} }];
+}

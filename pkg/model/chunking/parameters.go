@@ -64,6 +64,14 @@ func (p Parameters) GetMinimumSizeBytes() int {
 	return p.minimumSizeBytes
 }
 
+// GetMaximumSizeBytes returns the maximum size of objects in bytes,
+// which is twice the minimum size, minus one byte. This is the smallest
+// maximum size that permits merging an object that is smaller than the
+// minimum size with one that is at least the minimum size.
+func (p Parameters) GetMaximumSizeBytes() int {
+	return p.minimumSizeBytes*2 - 1
+}
+
 // GetHorizonSizeBytes returns the amount of data in bytes the chunking
 // algorithm may look ahead to determine the optimal set of cutting
 // points.
@@ -78,6 +86,6 @@ func (p Parameters) GetHorizonSizeBytes() int {
 func (p Parameters) GetInlinedTreeOptions() inlinedtree.Options {
 	return inlinedtree.Options{
 		ReferenceFormat:  p.referenceFormat,
-		MaximumSizeBytes: p.minimumSizeBytes*2 - 1,
+		MaximumSizeBytes: p.GetMaximumSizeBytes(),
 	}
 }

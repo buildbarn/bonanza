@@ -1,0 +1,47 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "spill",
+    srcs = [
+        "build.go",
+        "field.go",
+        "field_set.go",
+        "get.go",
+        "options.go",
+    ],
+    importpath = "bonanza.build/pkg/model/core/spill",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/wellknown",
+        "//pkg/model/core",
+        "//pkg/model/encoding",
+        "//pkg/model/parser",
+        "//pkg/proto/encoding/protorecord/list",
+        "//pkg/proto/encoding/protorecord/messagetype",
+        "//pkg/proto/model/core",
+        "//pkg/proto/model/core/spill",
+        "//pkg/storage/object",
+        "@com_github_buildbarn_bb_storage//pkg/util",
+    ],
+)
+
+go_test(
+    name = "spill_test",
+    srcs = ["build_test.go"],
+    deps = [
+        ":spill",
+        "//pkg/encoding/protorecord",
+        "//pkg/model/core",
+        "//pkg/model/encoding",
+        "//pkg/model/format",
+        "//pkg/model/parser",
+        "//pkg/proto/model/core/spill",
+        "//pkg/proto/model/core/spill/testmessages",
+        "//pkg/storage/object",
+        "@com_github_buildbarn_bb_storage//pkg/util",
+        "@com_github_stretchr_testify//require",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//status",
+    ],
+)

@@ -1,0 +1,24 @@
+load("//tools/pr:defs.bzl", "go_pr_library", "pr_library")
+
+pr_library(
+    name = "testmessages_pr",
+    src = "testmessages.pr",
+    import_prefix = "bonanza.build",
+    importpath = "bonanza.build/pkg/proto/model/core/spill/testmessages",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/proto/model/core:core_proto",
+        "//pkg/proto/model/core/spill:spill_pr",
+    ],
+)
+
+go_pr_library(
+    name = "testmessages",
+    importpath = "bonanza.build/pkg/proto/model/core/spill/testmessages",
+    pr = ":testmessages_pr",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/proto/model/core",
+        "//pkg/proto/model/core/spill",
+    ],
+)

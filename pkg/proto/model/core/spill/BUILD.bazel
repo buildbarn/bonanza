@@ -1,0 +1,26 @@
+load("//tools/pr:defs.bzl", "go_pr_library", "pr_library")
+
+pr_library(
+    name = "spill_pr",
+    src = "spill.pr",
+    import_prefix = "bonanza.build",
+    importpath = "bonanza.build/pkg/proto/model/core/spill",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/proto/encoding/protorecord:protorecord_proto",
+        "//pkg/proto/encoding/protorecord/list:list_pr",
+        "//pkg/proto/model/core:core_proto",
+    ],
+)
+
+go_pr_library(
+    name = "spill",
+    importpath = "bonanza.build/pkg/proto/model/core/spill",
+    pr = ":spill_pr",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/proto/encoding/protorecord",
+        "//pkg/proto/encoding/protorecord/list",
+        "//pkg/proto/model/core",
+    ],
+)

@@ -1,0 +1,43 @@
+// Templates for storing fields of messages in separate objects if the
+// message would otherwise become too large.
+package bonanza.model.core.spill;
+
+import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
+import "bonanza.build/pkg/proto/encoding/protorecord/protorecord.proto";
+import "bonanza.build/pkg/proto/model/core/core.proto";
+
+// A field whose value is either stored inline, or in a separate object
+// containing a message of the same type as the one containing the
+// field. Such objects are referred to as spill objects.
+//
+// TOuter is the message containing the field, and TInner is the type
+// of the field's value. Fields without a value are left unset. If the
+// field is set, exactly one of the members of the oneof must be set.
+// In spill objects, the fields that were spilled into them are stored
+// inline, meaning that spill objects never refer to other spill
+// objects.
+//
+// As the spill object only contains the value of the field in which it
+// is referenced, values of this type can only be copied as part of the
+// message containing them. Copying a single field into another field
+// requires obtaining its value using spill.Get(), and providing it to
+// spill.Build() of the message it is copied into.
+message Spillable<TOuter, TInner> {
+  option (bonanza.encoding.protorecord.not_directly_embeddable) = {};
+
+  oneof location {
+    // The value of the field, stored inline.
+    TInner inline = 1;
+
+    // Reference to a spill object, containing a message of type
+    // TOuter, in which the value of the field is stored inline.
+    bonanza.model.core.DecodableReference spilled = 2
+        [(bonanza.model.core.object_format) = { proto: TOuter }];
+  }
+}
+
+// A Spillable field whose value is a list. This is used for fields
+// holding the root of a B-tree, as repeated fields can't be members of
+// oneofs.
+alias SpillableList<TOuter, TElement> =
+    Spillable<TOuter, bonanza.encoding.protorecord.list.List<TElement>>;
