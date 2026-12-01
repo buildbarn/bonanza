@@ -9,9 +9,12 @@ import (
 	"slices"
 
 	"bonanza.build/pkg/crypto"
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
+	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
+	"bonanza.build/pkg/model/core/spill"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	"bonanza.build/pkg/model/evaluation"
 	model_executewithstorage "bonanza.build/pkg/model/executewithstorage"
@@ -21,6 +24,8 @@ import (
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	"bonanza.build/pkg/remoteexecution"
 	"bonanza.build/pkg/storage/object"
+
+	"github.com/buildbarn/bb-storage/pkg/util"
 )
 
 var commandActionObjectFormat = model_format.NewProto[model_command_pb.ActionView]().Format()
@@ -132,4 +137,63 @@ func convertDictToEnvironmentVariableList[TMetadata model_core.ReferenceMetadata
 	}
 	envList, err := environmentVariablesBuilder.FinalizeList()
 	return envList, parentNodeComputer, err
+}
+
+// newActionBTreeOptions returns the options that are needed to
+// construct B-trees that are stored in commands of actions. These use
+// fixed chunking parameters.
+func newActionBTreeOptions[TMetadata model_core.ReferenceMetadata](actionEncoder model_encoding.DeterministicBinaryEncoder, referenceFormat object.ReferenceFormat, capturer model_core.CreatedObjectCapturer[TMetadata]) btree.Options[TMetadata] {
+	return btree.Options[TMetadata]{
+		Capturer:           capturer,
+		Encoder:            actionEncoder,
+		ReferenceFormat:    referenceFormat,
+		ChunkingParameters: newActionChunkingParameters(referenceFormat),
+	}
+}
+
+// newActionChunkingParameters returns the chunking parameters of
+// objects belonging to commands of actions.
+func newActionChunkingParameters(referenceFormat object.ReferenceFormat) chunking.Parameters {
+	return util.Must(chunking.NewParameters(1<<16, 8<<16, referenceFormat))
+}
+
+// newPlainArgumentList creates the root of a B-tree of type
+// Command.ArgumentNode containing a small number of arguments, which
+// are stored as leaves.
+func newPlainArgumentList[TMetadata model_core.ReferenceMetadata](arguments ...string) model_core.PatchedMessage[[]protorecord.Built[model_command_pb.Command_ArgumentNodeView], TMetadata] {
+	elements := make([]protorecord.Built[model_command_pb.Command_ArgumentNodeView], 0, len(arguments))
+	for _, argument := range arguments {
+		elements = append(elements, newArgumentListLeaf(argument).Built)
+	}
+	return model_core.NewSimplePatchedMessage[TMetadata](elements)
+}
+
+// buildCommand builds a Command message, given a builder that has all
+// fields set that are not spillable. The arguments, environment
+// variables and output path pattern are spilled into a separate object
+// if the command is large. Ownership of the values is transferred to
+// buildCommand().
+func buildCommand[TMetadata model_core.ReferenceMetadata](
+	ctx context.Context,
+	actionEncoder model_encoding.DeterministicBinaryEncoder,
+	referenceFormat object.ReferenceFormat,
+	capturer model_core.CreatedObjectCapturer[TMetadata],
+	command *model_command_pb.CommandBuilder,
+	arguments model_core.PatchedMessage[[]protorecord.Built[model_command_pb.Command_ArgumentNodeView], TMetadata],
+	environmentVariables model_core.PatchedMessage[[]protorecord.Built[model_command_pb.EnvironmentVariableListView], TMetadata],
+	outputPathPattern model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata],
+) (model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata], error) {
+	return spill.Build(
+		ctx,
+		spill.Options[TMetadata]{
+			Capturer:         capturer,
+			Encoder:          actionEncoder,
+			ReferenceFormat:  referenceFormat,
+			MinimumSizeBytes: newActionChunkingParameters(referenceFormat).GetMinimumSizeBytes(),
+		},
+		model_core.NewSimplePatchedMessage[TMetadata](command),
+		spill.NewListField((*model_command_pb.CommandBuilder).SetArguments, arguments),
+		spill.NewListField((*model_command_pb.CommandBuilder).SetEnvironmentVariables, environmentVariables),
+		spill.NewField((*model_command_pb.CommandBuilder).SetOutputPathPattern, outputPathPattern),
+	)
 }

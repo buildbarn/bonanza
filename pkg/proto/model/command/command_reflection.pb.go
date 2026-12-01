@@ -9,21 +9,27 @@ import (
 	list "bonanza.build/pkg/proto/encoding/protorecord/list"
 	core "bonanza.build/pkg/proto/model/core"
 	btree "bonanza.build/pkg/proto/model/core/btree"
+	spill "bonanza.build/pkg/proto/model/core/spill"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
 )
 
 const rawCommandFileDescriptor = "" +
-	"\x16\xc8\x15\x12\x008\x02\xec\x03t\x04\xf6\x04\x94\x05\x18\x06z\a\xbe\b\x8e\n" +
-	"\fv\x00bonanza.model.command.Command\x0e\x008\x00\x82\x00\xcc\x00\f\x01>\x01h\x01\xa0\x01" +
-	"\xfc\b$(,06arguments\x01\x11\x01\x02\x02\b" +
-	"\f\x04\b\a" +
-	"\x04\a" +
-	"\xfc\bPTX\\benvironmentVariables\x02\x11\x01\x02\x02\x04" +
+	"\x16\f\x16\x12\x00Z\x02\x0e\x04\x96\x04\x18\x05\xb6\x05:\x06\x9c\a\xe0\b\xb0\n" +
+	"\fv\x00bonanza.model.command.Command\x0e\x00D\x00\x9a\x00\xe4\x00$\x01`\x01\x8a\x01\xc2\x01" +
+	"\xdc\b$(,2arguments\x01\x11\x04\x02\x00" +
+	"$\x04\x01" +
+	"$\x06\x02\x02\b" +
+	"\f\x04\t\a" +
+	"\x04\b" +
+	"\xdc\bPTX^environmentVariables\x02\x11\x04\x02\x00" +
+	"$\x04\x01" +
+	"$\x06\x02\x02\x04" +
 	"\b\x03" +
-	"\x04\a" +
-	"\xdc\x01lptxdirectoryCreationParameters\x03\x11\x04\f" +
-	"\xdc\x01X\\`dfileCreationParameters\x04\x11\x04\x0e" +
-	"\x9c\x01DHLoutputPathPattern\x05\x11\x01" +
+	"\x04\b" +
+	"\xdc\x01lptxdirectoryCreationParameters\x03\x11\x05\f" +
+	"\xdc\x01X\\`dfileCreationParameters\x04\x11\x05\x0e" +
+	"\xdc\bDHLRoutputPathPattern\x05\x11\x04\x02\x00" +
+	"\b\x01" +
 	"\x1c@DworkingDirectory\x06\x0e" +
 	"\x1c\\`stableInputRootPathUuid\a\x0e" +
 	"\x1c\\`needsWritableInputFiles\b\x01" +
@@ -42,15 +48,15 @@ const rawCommandFileDescriptor = "" +
 	"\fv\x00bonanza.model.command.Outputs\x02\x1c" +
 	"\xbc\x01\x10\x14\x18\x1clogs\x01\x11\x01\x05" +
 	"\xfc\b(,04:outputRoot\x02\x11\x01\x02\x02\b" +
-	"\f\x04\x04\x03" +
-	"\f\x04\x04\x05" +
+	"\f\x04\x05\x03" +
+	"\f\x04\x05\x05" +
 	"\ff\x00bonanza.model.command.Log\x02\x12" +
 	"\x1c\x10\x14name\x01\x0e" +
 	"\xdc\b $(.contents\x02\x11\x02\x02\b" +
-	"\f\x04\x04\b" +
-	"\f\x04\x04\t" +
+	"\f\x04\x05\b" +
+	"\f\x04\x05\t" +
 	"\f~\x00bonanza.model.command.LogTiming\x04\x00\"\x00J\x00" +
-	"\\(,0totalDelay\x01\x11\x06" +
+	"\\(,0totalDelay\x01\x11\a" +
 	"<48<logSizesBytes\x02\a\x01" +
 	"\xdc\x03<\x00@\x00D\x00H\x00L\x00parentReference\x03\x11\x03\x01" +
 	"\f\x80\x00bonanza.model.core.object_format\x10\fTbonanza.model.command\x04LogT" +
@@ -59,14 +65,14 @@ const rawCommandFileDescriptor = "" +
 	"\xdc\x03@\x00D\x00H\x00L\x00P\x00commandReference\x01\x11\x03\x01" +
 	"\f\x80\x00bonanza.model.core.object_format\b\fTbonanza.model.command\x04Comm" +
 	"and" +
-	"\xdc\x01HLPTinputRootReference\x02\x11\x04\x06" +
+	"\xdc\x01HLPTinputRootReference\x02\x11\x05\x06" +
 	"\fr\x00bonanza.model.command.Result\n\x00\x1a\x004\x00\xfa\x00.\x01R\x01" +
-	"\\\x18\x1c status\x01\x11\t" +
+	"\\\x18\x1c status\x01\x11\n" +
 	"\x1c $exitCode\x02\x04" +
 	"\xdc\x03@\x00D\x00H\x00L\x00P\x00outputsReference\x03\x11\x03\x01" +
 	"\f\x80\x00bonanza.model.core.object_format\b\fTbonanza.model.command\x04Outp" +
 	"uts" +
-	"|DHLPauxiliaryMetadata\x04\x11\x01\x05" +
+	"|DHLPauxiliaryMetadata\x04\x11\x01\x06" +
 	"\xbc\x01 $(,workerId\x05\x11\x01\t" +
 	"\xbc\x01(,04logTimings\x06\x11\x01\x06" +
 	"\x1aP\x02\x10" +
@@ -74,4 +80,4 @@ const rawCommandFileDescriptor = "" +
 	"\x1c\x14\x18value\x02\x0e\x01bonanza.model.command"
 
 // CommandFileDescriptor contains the schema of bonanza.build/pkg/proto/model/command/command.pr.
-var CommandFileDescriptor = reflection.NewFileDescriptor(rawCommandFileDescriptor, list.ListFileDescriptor, btree.BtreeFileDescriptor, core.CoreFileDescriptor, filesystem.FilesystemFileDescriptor, wellknown.AnyFileDescriptor, wellknown.DurationFileDescriptor, wellknown.EmptyFileDescriptor, wellknown.WrappersFileDescriptor, wellknown.StatusFileDescriptor)
+var CommandFileDescriptor = reflection.NewFileDescriptor(rawCommandFileDescriptor, list.ListFileDescriptor, btree.BtreeFileDescriptor, core.CoreFileDescriptor, spill.SpillFileDescriptor, filesystem.FilesystemFileDescriptor, wellknown.AnyFileDescriptor, wellknown.DurationFileDescriptor, wellknown.EmptyFileDescriptor, wellknown.WrappersFileDescriptor, wellknown.StatusFileDescriptor)

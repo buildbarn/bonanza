@@ -10,6 +10,7 @@ import (
 	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	core "bonanza.build/pkg/proto/model/core"
 	btree "bonanza.build/pkg/proto/model/core/btree"
+	spill "bonanza.build/pkg/proto/model/core/spill"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
 	errors "errors"
 	strconv "strconv"
@@ -64,11 +65,11 @@ func (CommandView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[CommandView, list.ListView[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Command", "arguments", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Command", "environment_variables", err)
 			}
 		case 3:
@@ -80,7 +81,7 @@ func (CommandView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.command.Command", "file_creation_parameters", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[PathPatternView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[CommandView, PathPatternView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Command", "output_path_pattern", err)
 			}
 		case 6:
@@ -130,13 +131,13 @@ func (CommandView) validate(b []byte, depth, linkTableSize int) error {
 }
 
 // GetArguments returns the value of field arguments.
-func (v CommandView) GetArguments() protorecord.Repeated[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]](v.Raw(), 1)
+func (v CommandView) GetArguments() spill.SpillableView[CommandView, list.ListView[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]] {
+	return spill.SpillableView[CommandView, list.ListView[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
 }
 
 // GetEnvironmentVariables returns the value of field environment_variables.
-func (v CommandView) GetEnvironmentVariables() protorecord.Repeated[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]](v.Raw(), 2)
+func (v CommandView) GetEnvironmentVariables() spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]] {
+	return spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
 // GetDirectoryCreationParameters returns the value of field directory_creation_parameters.
@@ -150,8 +151,8 @@ func (v CommandView) GetFileCreationParameters() filesystem.FileCreationParamete
 }
 
 // GetOutputPathPattern returns the value of field output_path_pattern.
-func (v CommandView) GetOutputPathPattern() PathPatternView {
-	return PathPatternView{Message: protorecord.GetRecordMessage(v.Raw(), 5)}
+func (v CommandView) GetOutputPathPattern() spill.SpillableView[CommandView, PathPatternView] {
+	return spill.SpillableView[CommandView, PathPatternView]{Message: protorecord.GetRecordMessage(v.Raw(), 5)}
 }
 
 // GetWorkingDirectory returns the value of field working_directory.
@@ -192,15 +193,15 @@ func (v CommandView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3fc, 0x7c, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[CommandView, list.ListView[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
-			return btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 3:
 			return filesystem.DirectoryCreationParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 4:
 			return filesystem.FileCreationParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 5:
-			return PathPatternView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[CommandView, PathPatternView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

@@ -9,6 +9,7 @@ import (
 	list "bonanza.build/pkg/proto/encoding/protorecord/list"
 	core "bonanza.build/pkg/proto/model/core"
 	btree "bonanza.build/pkg/proto/model/core/btree"
+	spill "bonanza.build/pkg/proto/model/core/spill"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
 	maps "maps"
 	bits "math/bits"
@@ -17,11 +18,11 @@ import (
 
 // CommandBuilder constructs message bonanza.model.command.Command.
 type CommandBuilder struct {
-	f1    []protorecord.Built[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]
-	f2    []protorecord.Built[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]
+	f1    protorecord.Built[spill.SpillableView[CommandView, list.ListView[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]]]
+	f2    protorecord.Built[spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]]]
 	f3    protorecord.Built[filesystem.DirectoryCreationParametersView]
 	f4    protorecord.Built[filesystem.FileCreationParametersView]
-	f5    protorecord.Built[PathPatternView]
+	f5    protorecord.Built[spill.SpillableView[CommandView, PathPatternView]]
 	f6    string
 	f7    string
 	state uint16
@@ -29,31 +30,17 @@ type CommandBuilder struct {
 
 var _ protorecord.MessageBuilder = (*CommandBuilder)(nil)
 
-// AddArguments appends an element to repeated field arguments.
-func (b *CommandBuilder) AddArguments(value protorecord.Built[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]) *CommandBuilder {
+// SetArguments sets field arguments. Providing an unset value clears the field.
+func (b *CommandBuilder) SetArguments(value protorecord.Built[spill.SpillableView[CommandView, list.ListView[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]]]) *CommandBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
+	b.f1 = value
 	return b
 }
 
-// SetArguments replaces the elements of repeated field arguments.
-func (b *CommandBuilder) SetArguments(values []protorecord.Built[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]) *CommandBuilder {
+// SetEnvironmentVariables sets field environment_variables. Providing an unset value clears the field.
+func (b *CommandBuilder) SetEnvironmentVariables(value protorecord.Built[spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]]]) *CommandBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
-	return b
-}
-
-// AddEnvironmentVariables appends an element to repeated field environment_variables.
-func (b *CommandBuilder) AddEnvironmentVariables(value protorecord.Built[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]) *CommandBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetEnvironmentVariables replaces the elements of repeated field environment_variables.
-func (b *CommandBuilder) SetEnvironmentVariables(values []protorecord.Built[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]) *CommandBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
@@ -72,7 +59,7 @@ func (b *CommandBuilder) SetFileCreationParameters(value protorecord.Built[files
 }
 
 // SetOutputPathPattern sets field output_path_pattern. Providing an unset value clears the field.
-func (b *CommandBuilder) SetOutputPathPattern(value protorecord.Built[PathPatternView]) *CommandBuilder {
+func (b *CommandBuilder) SetOutputPathPattern(value protorecord.Built[spill.SpillableView[CommandView, PathPatternView]]) *CommandBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f5 = value
 	return b
@@ -101,6 +88,16 @@ func (b *CommandBuilder) SetNeedsWritableInputFiles(value bool) *CommandBuilder 
 		b.state &^= 0x200
 	}
 	return b
+}
+
+// HasArguments returns whether field arguments is set.
+func (b *CommandBuilder) HasArguments() bool {
+	return b.f1.IsSet()
+}
+
+// HasEnvironmentVariables returns whether field environment_variables is set.
+func (b *CommandBuilder) HasEnvironmentVariables() bool {
+	return b.f2.IsSet()
 }
 
 // HasDirectoryCreationParameters returns whether field directory_creation_parameters is set.
@@ -139,17 +136,15 @@ func (b *CommandBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		payloadsSize += b.f1.SizeBytes()
+		flags |= b.f1.Flags()
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		payloadsSize += b.f2.SizeBytes()
+		flags |= b.f2.Flags()
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
@@ -187,14 +182,20 @@ func (b *CommandBuilder) AppendTo(dst []byte) []byte {
 	var sizes [8]int
 	var kinds [8]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
+		sizes[n] = b.f1.SizeBytes()
+		if b.f1.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f2)
+		sizes[n] = b.f2.SizeBytes()
+		if b.f2.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
 		n++
 	}
 	if b.f3.IsSet() {
@@ -241,10 +242,10 @@ func (b *CommandBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
+		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f2)
+		dst = b.f2.AppendTo(dst)
 	}
 	if mask&0x10 != 0 {
 		dst = b.f3.AppendTo(dst)

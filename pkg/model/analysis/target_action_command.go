@@ -302,7 +302,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 	// Construct the list of command line arguments.
 	// TODO: Respect use_param_file().
 	referenceFormat := c.referenceFormat
-	argumentsBuilder, argumentsParentNodeComputer := newArgumentsBuilder(ctx, actionEncoders.Encoder, referenceFormat, e)
+	argumentsBuilder := newArgumentsBuilder(ctx, actionEncoders.Encoder, referenceFormat, e)
 
 	if !gotAnalysisReaders || !gotStarlarkValueEncoders {
 		return PatchedTargetActionCommandValue[TMetadata]{}, evaluation.ErrMissingDependency
@@ -656,66 +656,18 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 	}
 
 	// Construct the command of the action.
-	command, err := inlinedtree.Build(
-		inlinedtree.CandidateList[*model_command_pb.CommandBuilder, TMetadata]{
-			// Fields that should always be inlined into the
-			// Command message.
-			inlinedtree.AlwaysInline(
-				model_core.NewReferenceMessagePatcher[TMetadata](),
-				func(command model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata]) {
-					command.Message.SetDirectoryCreationParameters(model_core.EmbedViewWithoutReferences(directoryCreationParametersMessage.Message.GetDirectoryCreationParameters()))
-					command.Message.SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersMessage.Message.GetFileCreationParameters()))
-					command.Message.SetWorkingDirectory((*path.Trace)(nil).GetUNIXString())
-				},
-			),
-			// Fields that can be stored externally if needed.
-			{
-				ExternalMessage: argumentsList.ToMarshaler(model_format.MessageListMarshaler[argumentListNode]{}),
-				Encoder:         actionEncoders.Encoder,
-				ParentAppender: func(
-					command model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata],
-					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
-				) error {
-					arguments, err := btree.MaybeMergeNodes(
-						argumentsList.Message,
-						externalObject,
-						command.Patcher,
-						argumentsParentNodeComputer,
-					)
-					if err != nil {
-						return err
-					}
-					command.Message.SetArguments(btree.BuildAll(arguments))
-					return nil
-				},
-			},
-			inlinedtree.AlwaysInline(
-				environmentVariablesPatcher,
-				func(command model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata]) {
-					// TODO: This should push out
-					// the environment variables if
-					// they get too big.
-					for _, variable := range environmentVariables {
-						command.Message.AddEnvironmentVariables(variable)
-					}
-				},
-			),
-			{
-				ExternalMessage: model_command.PathPatternChildrenMarshaler(outputPathPatternChildren),
-				Encoder:         actionEncoders.Encoder,
-				ParentAppender: inlinedtree.Capturing(ctx, e, func(
-					command model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata],
-					externalObject *model_core.Decodable[model_core.MetadataEntry[TMetadata]],
-				) {
-					command.Message.SetOutputPathPattern(model_command.GetPathPatternWithChildren(
-						outputPathPatternChildren,
-						externalObject,
-						command.Patcher,
-					).Build())
-				}),
-			},
-		},
-		inlinedTreeOptions,
+	command, err := buildCommand(
+		ctx,
+		actionEncoders.Encoder,
+		referenceFormat,
+		e,
+		(&model_command_pb.CommandBuilder{}).
+			SetDirectoryCreationParameters(model_core.EmbedViewWithoutReferences(directoryCreationParametersMessage.Message.GetDirectoryCreationParameters())).
+			SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersMessage.Message.GetFileCreationParameters())).
+			SetWorkingDirectory((*path.Trace)(nil).GetUNIXString()),
+		model_core.NewPatchedMessage(btree.BuildAll(argumentsList.Message), argumentsList.Patcher),
+		model_core.NewPatchedMessage(environmentVariables, environmentVariablesPatcher),
+		model_command.NewPathPatternWithInlineChildren(outputPathPatternChildren),
 	)
 	if err != nil {
 		return PatchedTargetActionCommandValue[TMetadata]{}, err

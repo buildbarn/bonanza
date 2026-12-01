@@ -8,10 +8,12 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
+	model_command "bonanza.build/pkg/model/command"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
+	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
@@ -62,27 +64,30 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 
 	// Request that the worker captures a given path by copying it
 	// into its input root directory, using "cp -RH".
-	// TODO: This should use inlinedtree.Build().
 	const capturedFilename = "captured"
-	command := (&model_command_pb.CommandBuilder{}).
-		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue("cp")).Build()).
-		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue("-RH")).Build()).
-		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue(key.GetAbsolutePath())).Build()).
-		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue(capturedFilename)).Build()).
-		SetDirectoryCreationParameters(model_core.EmbedViewWithoutReferences(directoryCreationParametersMessage.Message.GetDirectoryCreationParameters())).
-		SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersMessage.Message.GetFileCreationParameters())).
-		SetWorkingDirectory((*path.Trace)(nil).GetUNIXString()).
-		SetOutputPathPattern((&model_command_pb.PathPatternBuilder{}).
-			SetChildrenInline((&list_pb.ListBuilder[model_command_pb.PathPattern_ChildView]{}).
+	command, err := buildCommand(
+		ctx,
+		actionEncoders.Encoder,
+		referenceFormat,
+		e,
+		(&model_command_pb.CommandBuilder{}).
+			SetDirectoryCreationParameters(model_core.EmbedViewWithoutReferences(directoryCreationParametersMessage.Message.GetDirectoryCreationParameters())).
+			SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersMessage.Message.GetFileCreationParameters())).
+			SetWorkingDirectory((*path.Trace)(nil).GetUNIXString()),
+		newPlainArgumentList[TMetadata]("cp", "-RH", key.GetAbsolutePath(), capturedFilename),
+		model_core.NewPatchedMessage(btree.BuildAll(environmentVariableList.Message), environmentVariableList.Patcher),
+		model_command.NewPathPatternWithInlineChildren(model_core.NewSimplePatchedMessage[TMetadata](
+			(&list_pb.ListBuilder[model_command_pb.PathPattern_ChildView]{}).
 				AddElements((&model_command_pb.PathPattern_ChildBuilder{}).
 					SetName(capturedFilename).
-					SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build()).Build()).Build())
-	command.SetEnvironmentVariables(btree.BuildAll(environmentVariableList.Message))
+					SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build()),
+		)),
+	)
+	if err != nil {
+		return PatchedRepoPlatformHostPathValue[TMetadata]{}, err
+	}
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
-		model_core.NewPatchedMessage(
-			protorecord.MessageBuilder(command),
-			environmentVariableList.Patcher,
-		),
+		command.ToMarshaler(model_format.Builder[*model_command_pb.CommandBuilder]{}),
 		referenceFormat,
 		actionEncoders.Encoder,
 	)

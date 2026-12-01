@@ -11,6 +11,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/evaluation"
+	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
@@ -54,19 +55,25 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ct
 		return PatchedStableInputRootPathValue[TMetadata]{}, err
 	}
 
-	// TODO: This should use inlinedtree.Build().
-	command := (&model_command_pb.CommandBuilder{}).
-		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue("pwd")).Build()).
-		SetDirectoryCreationParameters(model_core.EmbedViewWithoutReferences(directoryCreationParametersValue.Message.GetDirectoryCreationParameters())).
-		SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersValue.Message.GetFileCreationParameters())).
-		SetWorkingDirectory(path.EmptyBuilder.GetUNIXString()).
-		SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID)
-	command.SetEnvironmentVariables(btree.BuildAll(environmentVariableList.Message))
+	command, err := buildCommand(
+		ctx,
+		actionEncoders.Encoder,
+		referenceFormat,
+		e,
+		(&model_command_pb.CommandBuilder{}).
+			SetDirectoryCreationParameters(model_core.EmbedViewWithoutReferences(directoryCreationParametersValue.Message.GetDirectoryCreationParameters())).
+			SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersValue.Message.GetFileCreationParameters())).
+			SetWorkingDirectory(path.EmptyBuilder.GetUNIXString()).
+			SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID),
+		newPlainArgumentList[TMetadata]("pwd"),
+		model_core.NewPatchedMessage(btree.BuildAll(environmentVariableList.Message), environmentVariableList.Patcher),
+		model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{},
+	)
+	if err != nil {
+		return PatchedStableInputRootPathValue[TMetadata]{}, err
+	}
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
-		model_core.NewPatchedMessage(
-			protorecord.MessageBuilder(command),
-			environmentVariableList.Patcher,
-		),
+		command.ToMarshaler(model_format.Builder[*model_command_pb.CommandBuilder]{}),
 		referenceFormat,
 		actionEncoders.Encoder,
 	)

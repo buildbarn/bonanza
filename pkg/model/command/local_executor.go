@@ -15,6 +15,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
+	"bonanza.build/pkg/model/core/spill"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_executewithstorage "bonanza.build/pkg/model/executewithstorage"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
@@ -301,6 +302,11 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 		// Convert arguments and environment variables stored in B-trees
 		// backed by storage to plain lists, so that they can be sent to
 		// the runner.
+		argumentsRoot, err := spill.GetList(ctx, commandReader, command, model_command_pb.CommandView.GetArguments)
+		if err != nil {
+			setStatus(status.Convert(util.StatusWrap(err, "Failed to read arguments")))
+			return result
+		}
 		var arguments []string
 		var errIter error
 		for argument := range btree.AllLeaves(
@@ -312,7 +318,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 					model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.Command_ArgumentNodeView](),
 				),
 			),
-			model_core.Nested(command, command.Message.GetArguments()),
+			argumentsRoot,
 			&errIter,
 		) {
 			arguments = append(arguments, argument.Message.GetValue())
@@ -322,6 +328,11 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 			return result
 		}
 
+		environmentVariablesRoot, err := spill.GetList(ctx, commandReader, command, model_command_pb.CommandView.GetEnvironmentVariables)
+		if err != nil {
+			setStatus(status.Convert(util.StatusWrap(err, "Failed to read environment variables")))
+			return result
+		}
 		environmentVariables := maps.Clone(e.environmentVariables)
 		for environmentVariable := range btree.AllLeaves(
 			ctx,
@@ -332,7 +343,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 					model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.EnvironmentVariableListView](),
 				),
 			),
-			model_core.Nested(command, command.Message.GetEnvironmentVariables()),
+			environmentVariablesRoot,
 			&errIter,
 		) {
 			if environmentVariables == nil {
@@ -605,7 +616,9 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 			}
 		}
 
-		if pattern := command.Message.GetOutputPathPattern(); pattern.IsSet() {
+		if pattern, err := spill.Get(ctx, commandReader, command, model_command_pb.CommandView.GetOutputPathPattern); err != nil {
+			setError(util.StatusWrap(err, "Failed to read output path pattern"))
+		} else if pattern.Message.IsSet() {
 			if inputRoot, err := buildDirectory.LookupChild(inputRootDirectoryComponent); err != nil {
 				setError(util.StatusWrap(err, "Failed to look up input root directory"))
 			} else if inputRootDirectory, _ := inputRoot.GetPair(); inputRootDirectory == nil {
@@ -634,7 +647,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 								fileCreationParameters:  fileCreationParameters,
 							},
 							directory: inputRootDirectory,
-							pattern:   model_core.Nested(command, pattern),
+							pattern:   pattern,
 						},
 						model_filesystem.NewSimpleDirectoryMerkleTreeCapturer(model_core.WalkableCreatedObjectCapturer),
 						&outputRoot,

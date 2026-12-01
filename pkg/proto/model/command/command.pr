@@ -3,6 +3,7 @@ package bonanza.model.command;
 import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
 import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
 import "bonanza.build/pkg/proto/model/core/core.proto";
+import "bonanza.build/pkg/proto/model/core/spill/spill.pr";
 import "bonanza.build/pkg/proto/model/filesystem/filesystem.pr";
 import "google/protobuf/any.proto";
 import "google/protobuf/duration.proto";
@@ -15,10 +16,14 @@ message Command {
   alias ArgumentNode = bonanza.model.core.btree.Node<google.protobuf.StringValue, google.protobuf.Empty>;
 
   // The arguments of the command.
-  repeated ArgumentNode arguments = 1;
+  bonanza.model.core.spill.SpillableList<Command, ArgumentNode> arguments = 1;
 
-  // The environment variables to set when running the program.
-  repeated EnvironmentVariableList environment_variables = 2;
+  // The environment variables to set when running the program. If no
+  // environment variables need to be set, this field is left unset.
+  bonanza.model.core.spill.SpillableList<
+    Command,
+    EnvironmentVariableList
+  > environment_variables = 2;
 
   // Parameters that the client used to create objects containing
   // Directory and Leaves messages. The worker MUST also use these
@@ -40,7 +45,8 @@ message Command {
   // matched by the pattern are captured recursively. The contents of
   // these files are made available through
   // Result.output_root_reference.
-  PathPattern output_path_pattern = 5;
+  bonanza.model.core.spill.Spillable<Command, PathPattern>
+      output_path_pattern = 5;
 
   // The directory in which the command should be executed, relative to
   // the input root. The directory MUST exist within the input root.

@@ -22,7 +22,6 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/label"
-	"bonanza.build/pkg/model/chunking"
 	model_command "bonanza.build/pkg/model/command"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -1975,32 +1974,18 @@ type (
 	environmentVariableListNode = btree.Node[model_command_pb.EnvironmentVariableView, wellknown.EmptyView, struct{}]
 )
 
-// newActionBTreeOptions returns the options that are needed to
-// construct B-trees that are stored in commands of actions. These use
-// fixed chunking parameters.
-func newActionBTreeOptions[TMetadata model_core.ReferenceMetadata](actionEncoder model_encoding.DeterministicBinaryEncoder, referenceFormat object.ReferenceFormat, capturer model_core.CreatedObjectCapturer[TMetadata]) btree.Options[TMetadata] {
-	return btree.Options[TMetadata]{
-		Capturer:           capturer,
-		Encoder:            actionEncoder,
-		ReferenceFormat:    referenceFormat,
-		ChunkingParameters: util.Must(chunking.NewParameters(1<<16, 8<<16, referenceFormat)),
-	}
-}
-
 // newArgumentListLeaf creates a leaf of a B-tree of type Command.ArgumentNode
 // that is under construction.
 func newArgumentListLeaf(argument string) argumentListNode {
 	return btree.NewLeaf[wellknown.StringValueView, wellknown.EmptyView](wellknown.NewStringValue(argument), struct{}{})
 }
 
-func newArgumentsBuilder[TMetadata model_core.ReferenceMetadata](ctx context.Context, actionEncoder model_encoding.DeterministicBinaryEncoder, referenceFormat object.ReferenceFormat, objectCapturer model_core.CreatedObjectCapturer[TMetadata]) (btree.Builder[wellknown.StringValueView, wellknown.EmptyView, struct{}, TMetadata], btree.ParentNodeComputer[argumentListNode, TMetadata]) {
-	summarizer := btree.NoSummarizer[wellknown.StringValueView]{}
+func newArgumentsBuilder[TMetadata model_core.ReferenceMetadata](ctx context.Context, actionEncoder model_encoding.DeterministicBinaryEncoder, referenceFormat object.ReferenceFormat, objectCapturer model_core.CreatedObjectCapturer[TMetadata]) btree.Builder[wellknown.StringValueView, wellknown.EmptyView, struct{}, TMetadata] {
 	return btree.NewBuilder(
-			ctx,
-			newActionBTreeOptions(actionEncoder, referenceFormat, objectCapturer),
-			btree.Summarizer[wellknown.StringValueView, wellknown.EmptyView, struct{}](summarizer),
-		),
-		btree.NewParentNodeComputer[wellknown.StringValueView, wellknown.EmptyView, struct{}, TMetadata](ctx, objectCapturer, summarizer)
+		ctx,
+		newActionBTreeOptions(actionEncoder, referenceFormat, objectCapturer),
+		btree.Summarizer[wellknown.StringValueView, wellknown.EmptyView, struct{}](btree.NoSummarizer[wellknown.StringValueView]{}),
+	)
 }
 
 func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *eval.Thread, b *eval.Builtin, args eval.Args) (eval.Value, error) {
@@ -2060,7 +2045,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 	// variables to B-trees, so that they can
 	// be attached to the Command message.
 	referenceFormat := mrc.computer.referenceFormat
-	argumentsBuilder, argumentsParentNodeComputer := newArgumentsBuilder(mrc.context, mrc.actionEncoder, referenceFormat, mrc.environment)
+	argumentsBuilder := newArgumentsBuilder(mrc.context, mrc.actionEncoder, referenceFormat, mrc.environment)
 	for _, argument := range arguments {
 		var argumentStr string
 		switch typedArgument := argument.(type) {
@@ -2082,7 +2067,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 		return nil, err
 	}
 
-	environmentVariableList, envParentNodeComputer, err := convertDictToEnvironmentVariableList(
+	environmentVariableList, _, err := convertDictToEnvironmentVariableList(
 		mrc.context,
 		environment,
 		mrc.actionEncoder,
@@ -2133,77 +2118,20 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 		}
 	}
 
-	command, err := inlinedtree.Build(
-		inlinedtree.CandidateList[*model_command_pb.CommandBuilder, TMetadata]{
-			// Fields that should always be inlined into the
-			// Command message.
-			inlinedtree.AlwaysInline(
-				model_core.NewReferenceMessagePatcher[TMetadata](),
-				func(command model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata]) {
-					command.Message.SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage))
-					command.Message.SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage))
-					command.Message.SetWorkingDirectory(workingDirectory.GetUNIXString())
-					command.Message.SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID)
-					command.Message.SetNeedsWritableInputFiles(true)
-				},
-			),
-			// Fields that can be stored externally if needed.
-			{
-				ExternalMessage: argumentList.ToMarshaler(model_format.MessageListMarshaler[argumentListNode]{}),
-				Encoder:         mrc.actionEncoder,
-				ParentAppender: func(
-					command model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata],
-					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
-				) error {
-					arguments, err := btree.MaybeMergeNodes(
-						argumentList.Message,
-						externalObject,
-						command.Patcher,
-						argumentsParentNodeComputer,
-					)
-					if err != nil {
-						return err
-					}
-					command.Message.SetArguments(btree.BuildAll(arguments))
-					return nil
-				},
-			},
-			{
-				ExternalMessage: environmentVariableList.ToMarshaler(model_format.MessageListMarshaler[environmentVariableListNode]{}),
-				Encoder:         mrc.actionEncoder,
-				ParentAppender: func(
-					command model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata],
-					externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
-				) error {
-					environmentVariables, err := btree.MaybeMergeNodes(
-						environmentVariableList.Message,
-						externalObject,
-						command.Patcher,
-						envParentNodeComputer,
-					)
-					if err != nil {
-						return err
-					}
-					command.Message.SetEnvironmentVariables(btree.BuildAll(environmentVariables))
-					return nil
-				},
-			},
-			{
-				ExternalMessage: model_command.PathPatternChildrenMarshaler(outputPathPatternChildren),
-				Encoder:         mrc.actionEncoder,
-				ParentAppender: inlinedtree.Capturing(mrc.context, mrc.environment, func(
-					command model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata],
-					externalObject *model_core.Decodable[model_core.MetadataEntry[TMetadata]],
-				) {
-					command.Message.SetOutputPathPattern(model_command.GetPathPatternWithChildren(
-						outputPathPatternChildren,
-						externalObject,
-						command.Patcher,
-					).Build())
-				}),
-			},
-		},
-		inlinedTreeOptions,
+	command, err := buildCommand(
+		mrc.context,
+		mrc.actionEncoder,
+		referenceFormat,
+		mrc.environment,
+		(&model_command_pb.CommandBuilder{}).
+			SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
+			SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
+			SetWorkingDirectory(workingDirectory.GetUNIXString()).
+			SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID).
+			SetNeedsWritableInputFiles(true),
+		model_core.NewPatchedMessage(btree.BuildAll(argumentList.Message), argumentList.Patcher),
+		model_core.NewPatchedMessage(btree.BuildAll(environmentVariableList.Message), environmentVariableList.Patcher),
+		model_command.NewPathPatternWithInlineChildren(outputPathPatternChildren),
 	)
 	if err != nil {
 		return nil, err
@@ -2520,20 +2448,25 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doRead(thread *eval
 		return nil, err
 	}
 
-	// TODO: This should use inlinedtree.Build().
-	command := (&model_command_pb.CommandBuilder{}).
-		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue("cat")).Build()).
-		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue(filePath.GetUNIXString())).Build()).
-		SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
-		SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
-		SetWorkingDirectory("/").
-		SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID)
-	command.SetEnvironmentVariables(btree.BuildAll(environmentVariableList.Message))
+	command, err := buildCommand(
+		mrc.context,
+		mrc.actionEncoder,
+		referenceFormat,
+		mrc.environment,
+		(&model_command_pb.CommandBuilder{}).
+			SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
+			SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
+			SetWorkingDirectory("/").
+			SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID),
+		newPlainArgumentList[TMetadata]("cat", filePath.GetUNIXString()),
+		model_core.NewPatchedMessage(btree.BuildAll(environmentVariableList.Message), environmentVariableList.Patcher),
+		model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{},
+	)
+	if err != nil {
+		return nil, err
+	}
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
-		model_core.NewPatchedMessage(
-			protorecord.MessageBuilder(command),
-			environmentVariableList.Patcher,
-		),
+		command.ToMarshaler(model_format.Builder[*model_command_pb.CommandBuilder]{}),
 		referenceFormat,
 		mrc.actionEncoder,
 	)
@@ -2664,20 +2597,24 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doWhich(thread *eva
 		return nil, err
 	}
 
-	// TODO: This should use inlinedtree.Build().
-	command := (&model_command_pb.CommandBuilder{}).
-		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue("sh")).Build()).
-		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue("-c")).Build()).
-		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue(shellquote.Join("command", "-v", "--", program))).Build()).
-		SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
-		SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
-		SetWorkingDirectory(path.EmptyBuilder.GetUNIXString())
-	command.SetEnvironmentVariables(btree.BuildAll(environmentVariableList.Message))
+	command, err := buildCommand(
+		mrc.context,
+		mrc.actionEncoder,
+		referenceFormat,
+		mrc.environment,
+		(&model_command_pb.CommandBuilder{}).
+			SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
+			SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
+			SetWorkingDirectory(path.EmptyBuilder.GetUNIXString()),
+		newPlainArgumentList[TMetadata]("sh", "-c", shellquote.Join("command", "-v", "--", program)),
+		model_core.NewPatchedMessage(btree.BuildAll(environmentVariableList.Message), environmentVariableList.Patcher),
+		model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{},
+	)
+	if err != nil {
+		return nil, err
+	}
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
-		model_core.NewPatchedMessage(
-			protorecord.MessageBuilder(command),
-			environmentVariableList.Patcher,
-		),
+		command.ToMarshaler(model_format.Builder[*model_command_pb.CommandBuilder]{}),
 		referenceFormat,
 		mrc.actionEncoder,
 	)
@@ -2862,21 +2799,25 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) newHostCommandExecu
 		return model_core.PatchedMessage[*model_analysis_pb.ExecuteRequestBuilder, TMetadata]{}, err
 	}
 
-	// TODO: This should use inlinedtree.Build().
-	command := (&model_command_pb.CommandBuilder{}).
-		SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
-		SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
-		SetWorkingDirectory(workingDirectory).
-		SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID)
-	for _, argument := range arguments {
-		command.AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue(argument)).Build())
+	command, err := buildCommand(
+		mrc.context,
+		mrc.actionEncoder,
+		referenceFormat,
+		mrc.environment,
+		(&model_command_pb.CommandBuilder{}).
+			SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
+			SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
+			SetWorkingDirectory(workingDirectory).
+			SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID),
+		newPlainArgumentList[TMetadata](arguments...),
+		model_core.NewPatchedMessage(btree.BuildAll(environmentVariableList.Message), environmentVariableList.Patcher),
+		model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{},
+	)
+	if err != nil {
+		return model_core.PatchedMessage[*model_analysis_pb.ExecuteRequestBuilder, TMetadata]{}, err
 	}
-	command.SetEnvironmentVariables(btree.BuildAll(environmentVariableList.Message))
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
-		model_core.NewPatchedMessage(
-			protorecord.MessageBuilder(command),
-			environmentVariableList.Patcher,
-		),
+		command.ToMarshaler(model_format.Builder[*model_command_pb.CommandBuilder]{}),
 		referenceFormat,
 		mrc.actionEncoder,
 	)

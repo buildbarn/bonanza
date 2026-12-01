@@ -15,6 +15,7 @@ go_library(
         "//pkg/model/core",
         "//pkg/model/core/btree",
         "//pkg/model/core/inlinedtree",
+        "//pkg/model/core/spill",
         "//pkg/model/encoding",
         "//pkg/model/executewithstorage",
         "//pkg/model/filesystem",

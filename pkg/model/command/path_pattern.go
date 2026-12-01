@@ -34,6 +34,17 @@ func GetPathPatternWithChildren[TMetadata model_core.ReferenceMetadata](
 	return pattern.SetChildrenExternal(patcher.AddDecodableReference(*externalObject).Build())
 }
 
+// NewPathPatternWithInlineChildren returns a PathPattern message that
+// has its children inlined into it. If no children are provided, the
+// pattern matches everything. The result can be stored in a Spillable
+// field, which takes care of storing it in a separate object if
+// needed.
+func NewPathPatternWithInlineChildren[TMetadata model_core.ReferenceMetadata](
+	children model_core.PatchedMessage[*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView], TMetadata],
+) model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata] {
+	return model_core.NewPatchedMessage(GetPathPatternWithChildren(children, nil, children.Patcher).Build(), children.Patcher)
+}
+
 // PathPatternChildrenMarshaler prepares optional children for use as
 // an inlining candidate. A nil builder denotes an unrestricted pattern.
 func PathPatternChildrenMarshaler[TMetadata model_core.ReferenceMetadata](children model_core.PatchedMessage[*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView], TMetadata]) model_core.PatchedMessage[protorecord.MessageBuilder, TMetadata] {
