@@ -2,10 +2,10 @@ package analysis
 
 import (
 	"context"
-	"encoding"
 	"fmt"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_command "bonanza.build/pkg/model/command"
 	model_core "bonanza.build/pkg/model/core"
@@ -64,7 +64,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ct
 	command.SetEnvironmentVariables(btree.BuildAll(environmentVariableList.Message))
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
 		model_core.NewPatchedMessage(
-			encoding.BinaryMarshaler(command),
+			protorecord.MessageBuilder(command),
 			environmentVariableList.Patcher,
 		),
 		referenceFormat,
@@ -74,7 +74,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ct
 		return PatchedStableInputRootPathValue[TMetadata]{}, fmt.Errorf("failed to create command: %w", err)
 	}
 
-	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (encoding.BinaryMarshaler, error) {
+	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (protorecord.MessageBuilder, error) {
 		capturedCommand, err := createdCommand.Value.Capture(ctx, e)
 		if err != nil {
 			return nil, err

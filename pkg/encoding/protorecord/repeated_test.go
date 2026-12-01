@@ -27,9 +27,8 @@ func TestRepeated(t *testing.T) {
 	for i := uint32(1); i <= 5; i++ {
 		elements = append(elements, newElement(i).Build())
 	}
-	data, err := (&model_starlark_pb.ListBuilder{}).
-		SetElements(elements).MarshalBinary()
-	require.NoError(t, err)
+	data := protorecord.Marshal((&model_starlark_pb.ListBuilder{}).
+		SetElements(elements))
 	list, err := protorecord.Parse[model_starlark_pb.ListView](data, protorecord.UnknownLinkTableSize)
 	require.NoError(t, err)
 
@@ -48,8 +47,7 @@ func TestRepeated(t *testing.T) {
 	var elementsData [][]byte
 	var elementSizes []int
 	for _, element := range elements {
-		elementData, err := element.MarshalBinary()
-		require.NoError(t, err)
+		elementData := protorecord.Marshal(element)
 		elementsData = append(elementsData, elementData)
 		elementSizes = append(elementSizes, len(elementData))
 	}
@@ -92,15 +90,6 @@ func TestRepeated(t *testing.T) {
 				require.Panics(t, func() { r.At(5) })
 			})
 
-			t.Run("MarshalBinary", func(t *testing.T) {
-				// Regardless of how the list is stored,
-				// MarshalBinary() should yield the list
-				// layout.
-				marshaled, err := r.MarshalBinary()
-				require.NoError(t, err)
-				require.Equal(t, listData, marshaled)
-			})
-
 			t.Run("Identity", func(t *testing.T) {
 				// Copies of the same Repeated share
 				// their data, while a Repeated with
@@ -120,9 +109,8 @@ func TestRepeated(t *testing.T) {
 		// Repeated fields holding a single element are stored
 		// as if they were singular. Repeated obtained from the
 		// same message should still be identical.
-		data, err := (&model_starlark_pb.ListBuilder{}).
-			SetElements(elements[:1]).MarshalBinary()
-		require.NoError(t, err)
+		data := protorecord.Marshal((&model_starlark_pb.ListBuilder{}).
+			SetElements(elements[:1]))
 		list, err := protorecord.Parse[model_starlark_pb.ListView](data, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
 		require.Equal(t, 1, list.GetElements().Len())
@@ -141,9 +129,6 @@ func TestRepeated(t *testing.T) {
 				require.True(t, r.IsEmpty())
 				require.Equal(t, 0, r.Len())
 				require.Empty(t, getIndices(r))
-				marshaled, err := r.MarshalBinary()
-				require.NoError(t, err)
-				require.Empty(t, marshaled)
 				require.True(t, r.Identity() == protorecord.RepeatedIdentity{})
 			})
 		}

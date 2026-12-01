@@ -103,11 +103,6 @@ func (b *TypeBuilder) Build() protorecord.Built[TypeView] {
 	return protorecord.NewBuilt[TypeView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *TypeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Type_MessageBuilder constructs message bonanza.encoding.protorecord.messagetype.Type.Message.
 type Type_MessageBuilder struct {
 	f1    string
@@ -202,9 +197,4 @@ func (b *Type_MessageBuilder) Build() protorecord.Built[Type_MessageView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Type_MessageView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Type_MessageBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }

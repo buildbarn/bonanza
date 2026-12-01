@@ -109,11 +109,6 @@ func (b *NodeBuilder[TLeaf, TSummary]) Build() protorecord.Built[NodeView[TLeaf,
 	return protorecord.NewBuilt[NodeView[TLeaf, TSummary]](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *NodeBuilder[TLeaf, TSummary]) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Node_ParentBuilder constructs message bonanza.model.core.btree.Node.Parent.
 type Node_ParentBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -210,9 +205,4 @@ func (b *Node_ParentBuilder[TLeaf, TSummary]) Build() protorecord.Built[Node_Par
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Node_ParentView[TLeaf, TSummary]](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Node_ParentBuilder[TLeaf, TSummary]) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }

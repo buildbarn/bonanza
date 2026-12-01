@@ -139,11 +139,6 @@ func (b *ActionTagKeyDataBuilder) Build() protorecord.Built[ActionTagKeyDataView
 	return protorecord.NewBuilt[ActionTagKeyDataView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *ActionTagKeyDataBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // DependenciesHashRecordBuilder constructs message bonanza.model.evaluation.cache.DependenciesHashRecord.
 type DependenciesHashRecordBuilder struct {
 	f1    protorecord.Built[core.ReferenceView]
@@ -242,11 +237,6 @@ func (b *DependenciesHashRecordBuilder) Build() protorecord.Built[DependenciesHa
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[DependenciesHashRecordView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *DependenciesHashRecordBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // LookupTagKeyDataBuilder constructs message bonanza.model.evaluation.cache.LookupTagKeyData.
@@ -378,11 +368,6 @@ func (b *LookupTagKeyDataBuilder) Build() protorecord.Built[LookupTagKeyDataView
 	return protorecord.NewBuilt[LookupTagKeyDataView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *LookupTagKeyDataBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // LookupTagKeyData_SubsequentLookupBuilder constructs message bonanza.model.evaluation.cache.LookupTagKeyData.SubsequentLookup.
 type LookupTagKeyData_SubsequentLookupBuilder struct {
 	f2    []byte
@@ -473,11 +458,6 @@ func (b *LookupTagKeyData_SubsequentLookupBuilder) Build() protorecord.Built[Loo
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[LookupTagKeyData_SubsequentLookupView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *LookupTagKeyData_SubsequentLookupBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // LookupResultBuilder constructs message bonanza.model.evaluation.cache.LookupResult.
@@ -615,11 +595,6 @@ func (b *LookupResultBuilder) Build() protorecord.Built[LookupResultView] {
 	return protorecord.NewBuilt[LookupResultView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *LookupResultBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // LookupResult_InitialBuilder constructs message bonanza.model.evaluation.cache.LookupResult.Initial.
 type LookupResult_InitialBuilder struct {
 	f1    []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]
@@ -749,11 +724,6 @@ func (b *LookupResult_InitialBuilder) Build() protorecord.Built[LookupResult_Ini
 	return protorecord.NewBuilt[LookupResult_InitialView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *LookupResult_InitialBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // LookupResult_MissingDependenciesBuilder constructs message bonanza.model.evaluation.cache.LookupResult.MissingDependencies.
 type LookupResult_MissingDependenciesBuilder struct {
 	f1    []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]
@@ -823,9 +793,4 @@ func (b *LookupResult_MissingDependenciesBuilder) Build() protorecord.Built[Look
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[LookupResult_MissingDependenciesView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *LookupResult_MissingDependenciesBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }

@@ -108,11 +108,6 @@ func (b *CompiledProgramFunctionListSummaryBuilder) Build() protorecord.Built[Co
 	return protorecord.NewBuilt[CompiledProgramFunctionListSummaryView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *CompiledProgramFunctionListSummaryBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // CompiledProgramBuilder constructs message bonanza.model.starlark.CompiledProgram.
 type CompiledProgramBuilder struct {
 	f1    protorecord.Built[Struct_FieldsView]
@@ -267,11 +262,6 @@ func (b *CompiledProgramBuilder) Build() protorecord.Built[CompiledProgramView] 
 	return protorecord.NewBuilt[CompiledProgramView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *CompiledProgramBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // CompiledProgram_FunctionEntryBuilder constructs message bonanza.model.starlark.CompiledProgram.FunctionEntry.
 type CompiledProgram_FunctionEntryBuilder struct {
 	f1    protorecord.Built[Function_NameView]
@@ -370,11 +360,6 @@ func (b *CompiledProgram_FunctionEntryBuilder) Build() protorecord.Built[Compile
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[CompiledProgram_FunctionEntryView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *CompiledProgram_FunctionEntryBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // ValueBuilder constructs message bonanza.model.starlark.Value.
@@ -980,11 +965,6 @@ func (b *ValueBuilder) Build() protorecord.Built[ValueView] {
 	return protorecord.NewBuilt[ValueView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *ValueBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // AliasBuilder constructs message bonanza.model.starlark.Alias.
 type AliasBuilder struct {
 	f1    protorecord.Built[Select_GroupView]
@@ -1083,11 +1063,6 @@ func (b *AliasBuilder) Build() protorecord.Built[AliasView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[AliasView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *AliasBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // AspectBuilder constructs message bonanza.model.starlark.Aspect.
@@ -1202,11 +1177,6 @@ func (b *AspectBuilder) Build() protorecord.Built[AspectView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[AspectView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *AspectBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // Aspect_PropagationEdgesBuilder constructs message bonanza.model.starlark.Aspect.PropagationEdges.
@@ -1327,11 +1297,6 @@ func (b *Aspect_PropagationEdgesBuilder) Build() protorecord.Built[Aspect_Propag
 	return protorecord.NewBuilt[Aspect_PropagationEdgesView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Aspect_PropagationEdgesBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Aspect_PropagationEdges_FixedBuilder constructs message bonanza.model.starlark.Aspect.PropagationEdges.Fixed.
 type Aspect_PropagationEdges_FixedBuilder struct {
 	f1    []string
@@ -1400,11 +1365,6 @@ func (b *Aspect_PropagationEdges_FixedBuilder) Build() protorecord.Built[Aspect_
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Aspect_PropagationEdges_FixedView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Aspect_PropagationEdges_FixedBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // Aspect_DefinitionBuilder constructs message bonanza.model.starlark.Aspect.Definition.
@@ -1793,11 +1753,6 @@ func (b *Aspect_DefinitionBuilder) Build() protorecord.Built[Aspect_DefinitionVi
 	return protorecord.NewBuilt[Aspect_DefinitionView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Aspect_DefinitionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // AppliedAspectBuilder constructs message bonanza.model.starlark.AppliedAspect.
 type AppliedAspectBuilder struct {
 	f1    string
@@ -1892,11 +1847,6 @@ func (b *AppliedAspectBuilder) Build() protorecord.Built[AppliedAspectView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[AppliedAspectView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *AppliedAspectBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // BuildSettingOverrideBuilder constructs message bonanza.model.starlark.BuildSettingOverride.
@@ -1995,11 +1945,6 @@ func (b *BuildSettingOverrideBuilder) Build() protorecord.Built[BuildSettingOver
 	return protorecord.NewBuilt[BuildSettingOverrideView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *BuildSettingOverrideBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // BuildSettingOverrideListSummaryBuilder constructs message bonanza.model.starlark.BuildSettingOverrideListSummary.
 type BuildSettingOverrideListSummaryBuilder struct {
 	f1    string
@@ -2065,11 +2010,6 @@ func (b *BuildSettingOverrideListSummaryBuilder) Build() protorecord.Built[Build
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[BuildSettingOverrideListSummaryView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *BuildSettingOverrideListSummaryBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // TargetVariantBuilder constructs message bonanza.model.starlark.TargetVariant.
@@ -2170,11 +2110,6 @@ func (b *TargetVariantBuilder) Build() protorecord.Built[TargetVariantView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[TargetVariantView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *TargetVariantBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // AttrBuilder constructs message bonanza.model.starlark.Attr.
@@ -2522,11 +2457,6 @@ func (b *AttrBuilder) Build() protorecord.Built[AttrView] {
 	return protorecord.NewBuilt[AttrView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *AttrBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Attr_AllowFilesBuilder constructs message bonanza.model.starlark.Attr.AllowFiles.
 type Attr_AllowFilesBuilder struct {
 	f1    []byte
@@ -2592,11 +2522,6 @@ func (b *Attr_AllowFilesBuilder) Build() protorecord.Built[Attr_AllowFilesView] 
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Attr_AllowFilesView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Attr_AllowFilesBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // Attr_LabelOptionsBuilder constructs message bonanza.model.starlark.Attr.LabelOptions.
@@ -2756,11 +2681,6 @@ func (b *Attr_LabelOptionsBuilder) Build() protorecord.Built[Attr_LabelOptionsVi
 	return protorecord.NewBuilt[Attr_LabelOptionsView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Attr_LabelOptionsBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Attr_CompositeOptionsBuilder constructs message bonanza.model.starlark.Attr.CompositeOptions.
 type Attr_CompositeOptionsBuilder struct {
 	state uint8
@@ -2829,11 +2749,6 @@ func (b *Attr_CompositeOptionsBuilder) Build() protorecord.Built[Attr_CompositeO
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Attr_CompositeOptionsView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Attr_CompositeOptionsBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // Attr_IntTypeBuilder constructs message bonanza.model.starlark.Attr.IntType.
@@ -2932,11 +2847,6 @@ func (b *Attr_IntTypeBuilder) Build() protorecord.Built[Attr_IntTypeView] {
 	return protorecord.NewBuilt[Attr_IntTypeView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Attr_IntTypeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Attr_IntListTypeBuilder constructs message bonanza.model.starlark.Attr.IntListType.
 type Attr_IntListTypeBuilder struct {
 	f1    protorecord.Built[Attr_CompositeOptionsView]
@@ -3006,11 +2916,6 @@ func (b *Attr_IntListTypeBuilder) Build() protorecord.Built[Attr_IntListTypeView
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Attr_IntListTypeView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Attr_IntListTypeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // Attr_LabelTypeBuilder constructs message bonanza.model.starlark.Attr.LabelType.
@@ -3168,11 +3073,6 @@ func (b *Attr_LabelTypeBuilder) Build() protorecord.Built[Attr_LabelTypeView] {
 	return protorecord.NewBuilt[Attr_LabelTypeView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Attr_LabelTypeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Attr_LabelKeyedStringDictTypeBuilder constructs message bonanza.model.starlark.Attr.LabelKeyedStringDictType.
 type Attr_LabelKeyedStringDictTypeBuilder struct {
 	f1    protorecord.Built[Attr_CompositeOptionsView]
@@ -3271,11 +3171,6 @@ func (b *Attr_LabelKeyedStringDictTypeBuilder) Build() protorecord.Built[Attr_La
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Attr_LabelKeyedStringDictTypeView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Attr_LabelKeyedStringDictTypeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // Attr_LabelListTypeBuilder constructs message bonanza.model.starlark.Attr.LabelListType.
@@ -3378,11 +3273,6 @@ func (b *Attr_LabelListTypeBuilder) Build() protorecord.Built[Attr_LabelListType
 	return protorecord.NewBuilt[Attr_LabelListTypeView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Attr_LabelListTypeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Attr_OutputTypeBuilder constructs message bonanza.model.starlark.Attr.OutputType.
 type Attr_OutputTypeBuilder struct {
 	f1    string
@@ -3448,11 +3338,6 @@ func (b *Attr_OutputTypeBuilder) Build() protorecord.Built[Attr_OutputTypeView] 
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Attr_OutputTypeView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Attr_OutputTypeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // Attr_OutputListTypeBuilder constructs message bonanza.model.starlark.Attr.OutputListType.
@@ -3526,11 +3411,6 @@ func (b *Attr_OutputListTypeBuilder) Build() protorecord.Built[Attr_OutputListTy
 	return protorecord.NewBuilt[Attr_OutputListTypeView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Attr_OutputListTypeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Attr_StringTypeBuilder constructs message bonanza.model.starlark.Attr.StringType.
 type Attr_StringTypeBuilder struct {
 	f1    []string
@@ -3599,11 +3479,6 @@ func (b *Attr_StringTypeBuilder) Build() protorecord.Built[Attr_StringTypeView] 
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Attr_StringTypeView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Attr_StringTypeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // Attr_StringDictTypeBuilder constructs message bonanza.model.starlark.Attr.StringDictType.
@@ -3677,11 +3552,6 @@ func (b *Attr_StringDictTypeBuilder) Build() protorecord.Built[Attr_StringDictTy
 	return protorecord.NewBuilt[Attr_StringDictTypeView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Attr_StringDictTypeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Attr_StringListTypeBuilder constructs message bonanza.model.starlark.Attr.StringListType.
 type Attr_StringListTypeBuilder struct {
 	f1    protorecord.Built[Attr_CompositeOptionsView]
@@ -3751,11 +3621,6 @@ func (b *Attr_StringListTypeBuilder) Build() protorecord.Built[Attr_StringListTy
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Attr_StringListTypeView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Attr_StringListTypeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // Attr_StringKeyedLabelDictTypeBuilder constructs message bonanza.model.starlark.Attr.StringKeyedLabelDictType.
@@ -3858,11 +3723,6 @@ func (b *Attr_StringKeyedLabelDictTypeBuilder) Build() protorecord.Built[Attr_St
 	return protorecord.NewBuilt[Attr_StringKeyedLabelDictTypeView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Attr_StringKeyedLabelDictTypeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Attr_StringListDictTypeBuilder constructs message bonanza.model.starlark.Attr.StringListDictType.
 type Attr_StringListDictTypeBuilder struct {
 	f1    protorecord.Built[Attr_CompositeOptionsView]
@@ -3932,11 +3792,6 @@ func (b *Attr_StringListDictTypeBuilder) Build() protorecord.Built[Attr_StringLi
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Attr_StringListDictTypeView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Attr_StringListDictTypeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // BuildSettingBuilder constructs message bonanza.model.starlark.BuildSetting.
@@ -4119,11 +3974,6 @@ func (b *BuildSettingBuilder) Build() protorecord.Built[BuildSettingView] {
 	return protorecord.NewBuilt[BuildSettingView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *BuildSettingBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // BuildSetting_ListTypeBuilder constructs message bonanza.model.starlark.BuildSetting.ListType.
 type BuildSetting_ListTypeBuilder struct {
 	state uint8
@@ -4192,11 +4042,6 @@ func (b *BuildSetting_ListTypeBuilder) Build() protorecord.Built[BuildSetting_Li
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[BuildSetting_ListTypeView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *BuildSetting_ListTypeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // DepsetBuilder constructs message bonanza.model.starlark.Depset.
@@ -4320,11 +4165,6 @@ func (b *DepsetBuilder) Build() protorecord.Built[DepsetView] {
 	return protorecord.NewBuilt[DepsetView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *DepsetBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // DictBuilder constructs message bonanza.model.starlark.Dict.
 type DictBuilder struct {
 	f1    []protorecord.Built[btree.NodeView[Dict_EntryView, wellknown.EmptyView]]
@@ -4394,11 +4234,6 @@ func (b *DictBuilder) Build() protorecord.Built[DictView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[DictView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *DictBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // Dict_EntryBuilder constructs message bonanza.model.starlark.Dict.Entry.
@@ -4501,11 +4336,6 @@ func (b *Dict_EntryBuilder) Build() protorecord.Built[Dict_EntryView] {
 	return protorecord.NewBuilt[Dict_EntryView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Dict_EntryBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // ExecGroupBuilder constructs message bonanza.model.starlark.ExecGroup.
 type ExecGroupBuilder struct {
 	f1    []string
@@ -4605,11 +4435,6 @@ func (b *ExecGroupBuilder) Build() protorecord.Built[ExecGroupView] {
 	return protorecord.NewBuilt[ExecGroupView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *ExecGroupBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // FileBuilder constructs message bonanza.model.starlark.File.
 type FileBuilder struct {
 	f1    protorecord.Built[File_OwnerView]
@@ -4704,11 +4529,6 @@ func (b *FileBuilder) Build() protorecord.Built[FileView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[FileView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *FileBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // File_OwnerBuilder constructs message bonanza.model.starlark.File.Owner.
@@ -4830,11 +4650,6 @@ func (b *File_OwnerBuilder) Build() protorecord.Built[File_OwnerView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[File_OwnerView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *File_OwnerBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // FunctionBuilder constructs message bonanza.model.starlark.Function.
@@ -4962,11 +4777,6 @@ func (b *FunctionBuilder) Build() protorecord.Built[FunctionView] {
 	return protorecord.NewBuilt[FunctionView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *FunctionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Function_NameBuilder constructs message bonanza.model.starlark.Function.Name.
 type Function_NameBuilder struct {
 	f1    string
@@ -5057,11 +4867,6 @@ func (b *Function_NameBuilder) Build() protorecord.Built[Function_NameView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Function_NameView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Function_NameBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // Function_ClosureBuilder constructs message bonanza.model.starlark.Function.Closure.
@@ -5164,11 +4969,6 @@ func (b *Function_ClosureBuilder) Build() protorecord.Built[Function_ClosureView
 	return protorecord.NewBuilt[Function_ClosureView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Function_ClosureBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Function_Closure_DefaultParameterBuilder constructs message bonanza.model.starlark.Function.Closure.DefaultParameter.
 type Function_Closure_DefaultParameterBuilder struct {
 	f1    protorecord.Built[ValueView]
@@ -5238,11 +5038,6 @@ func (b *Function_Closure_DefaultParameterBuilder) Build() protorecord.Built[Fun
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Function_Closure_DefaultParameterView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Function_Closure_DefaultParameterBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // FuncodeBuilder constructs message bonanza.model.starlark.Funcode.
@@ -5798,11 +5593,6 @@ func (b *FuncodeBuilder) Build() protorecord.Built[FuncodeView] {
 	return protorecord.NewBuilt[FuncodeView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *FuncodeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Funcode_NestedFunctionBuilder constructs message bonanza.model.starlark.Funcode.NestedFunction.
 type Funcode_NestedFunctionBuilder struct {
 	f1    string
@@ -5922,11 +5712,6 @@ func (b *Funcode_NestedFunctionBuilder) Build() protorecord.Built[Funcode_Nested
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Funcode_NestedFunctionView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Funcode_NestedFunctionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // InheritableAttrsBuilder constructs message bonanza.model.starlark.InheritableAttrs.
@@ -6137,11 +5922,6 @@ func (b *InheritableAttrsBuilder) Build() protorecord.Built[InheritableAttrsView
 	return protorecord.NewBuilt[InheritableAttrsView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *InheritableAttrsBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // LabelSettingBuilder constructs message bonanza.model.starlark.LabelSetting.
 type LabelSettingBuilder struct {
 	f1    string
@@ -6348,11 +6128,6 @@ func (b *LabelSettingBuilder) Build() protorecord.Built[LabelSettingView] {
 	return protorecord.NewBuilt[LabelSettingView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *LabelSettingBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // BuildSettingScopeBuilder constructs message bonanza.model.starlark.BuildSettingScope.
 type BuildSettingScopeBuilder struct {
 	oneofKindPayload protorecord.BuiltPayload
@@ -6501,11 +6276,6 @@ func (b *BuildSettingScopeBuilder) Build() protorecord.Built[BuildSettingScopeVi
 	return protorecord.NewBuilt[BuildSettingScopeView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *BuildSettingScopeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // ListBuilder constructs message bonanza.model.starlark.List.
 type ListBuilder struct {
 	f1    []protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]
@@ -6577,11 +6347,6 @@ func (b *ListBuilder) Build() protorecord.Built[ListView] {
 	return protorecord.NewBuilt[ListView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *ListBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // ValueListSummaryBuilder constructs message bonanza.model.starlark.ValueListSummary.
 type ValueListSummaryBuilder struct {
 	f1    uint64
@@ -6647,11 +6412,6 @@ func (b *ValueListSummaryBuilder) Build() protorecord.Built[ValueListSummaryView
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[ValueListSummaryView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *ValueListSummaryBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // MacroBuilder constructs message bonanza.model.starlark.Macro.
@@ -6766,11 +6526,6 @@ func (b *MacroBuilder) Build() protorecord.Built[MacroView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[MacroView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *MacroBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // Macro_DefinitionBuilder constructs message bonanza.model.starlark.Macro.Definition.
@@ -6901,11 +6656,6 @@ func (b *Macro_DefinitionBuilder) Build() protorecord.Built[Macro_DefinitionView
 	return protorecord.NewBuilt[Macro_DefinitionView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Macro_DefinitionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // MacroExpansionContextBuilder constructs message bonanza.model.starlark.MacroExpansionContext.
 type MacroExpansionContextBuilder struct {
 	f1    string
@@ -7000,11 +6750,6 @@ func (b *MacroExpansionContextBuilder) Build() protorecord.Built[MacroExpansionC
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[MacroExpansionContextView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *MacroExpansionContextBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // MacroExpansionContext_DefinitionBuilder constructs message bonanza.model.starlark.MacroExpansionContext.Definition.
@@ -7163,11 +6908,6 @@ func (b *MacroExpansionContext_DefinitionBuilder) Build() protorecord.Built[Macr
 	return protorecord.NewBuilt[MacroExpansionContext_DefinitionView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *MacroExpansionContext_DefinitionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // MacroExpansionContextListSummaryBuilder constructs message bonanza.model.starlark.MacroExpansionContextListSummary.
 type MacroExpansionContextListSummaryBuilder struct {
 	f1    string
@@ -7233,11 +6973,6 @@ func (b *MacroExpansionContextListSummaryBuilder) Build() protorecord.Built[Macr
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[MacroExpansionContextListSummaryView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *MacroExpansionContextListSummaryBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // MacroInstanceBuilder constructs message bonanza.model.starlark.MacroInstance.
@@ -7334,11 +7069,6 @@ func (b *MacroInstanceBuilder) Build() protorecord.Built[MacroInstanceView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[MacroInstanceView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *MacroInstanceBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // MacroInstance_DefinitionBuilder constructs message bonanza.model.starlark.MacroInstance.Definition.
@@ -7491,11 +7221,6 @@ func (b *MacroInstance_DefinitionBuilder) Build() protorecord.Built[MacroInstanc
 	return protorecord.NewBuilt[MacroInstance_DefinitionView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *MacroInstance_DefinitionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // ModuleExtensionBuilder constructs message bonanza.model.starlark.ModuleExtension.
 type ModuleExtensionBuilder struct {
 	f1    protorecord.Built[FunctionView]
@@ -7596,11 +7321,6 @@ func (b *ModuleExtensionBuilder) Build() protorecord.Built[ModuleExtensionView] 
 	return protorecord.NewBuilt[ModuleExtensionView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *ModuleExtensionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // ModuleExtension_NamedTagClassBuilder constructs message bonanza.model.starlark.ModuleExtension.NamedTagClass.
 type ModuleExtension_NamedTagClassBuilder struct {
 	f1    string
@@ -7697,11 +7417,6 @@ func (b *ModuleExtension_NamedTagClassBuilder) Build() protorecord.Built[ModuleE
 	return protorecord.NewBuilt[ModuleExtension_NamedTagClassView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *ModuleExtension_NamedTagClassBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // PredeclaredOutputFileTargetBuilder constructs message bonanza.model.starlark.PredeclaredOutputFileTarget.
 type PredeclaredOutputFileTargetBuilder struct {
 	f1    string
@@ -7767,11 +7482,6 @@ func (b *PredeclaredOutputFileTargetBuilder) Build() protorecord.Built[Predeclar
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[PredeclaredOutputFileTargetView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *PredeclaredOutputFileTargetBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // PackageGroupBuilder constructs message bonanza.model.starlark.PackageGroup.
@@ -7871,11 +7581,6 @@ func (b *PackageGroupBuilder) Build() protorecord.Built[PackageGroupView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[PackageGroupView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *PackageGroupBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // PackageGroup_PackageBuilder constructs message bonanza.model.starlark.PackageGroup.Package.
@@ -8000,11 +7705,6 @@ func (b *PackageGroup_PackageBuilder) Build() protorecord.Built[PackageGroup_Pac
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[PackageGroup_PackageView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *PackageGroup_PackageBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // PackageGroup_SubpackagesBuilder constructs message bonanza.model.starlark.PackageGroup.Subpackages.
@@ -8136,11 +7836,6 @@ func (b *PackageGroup_SubpackagesBuilder) Build() protorecord.Built[PackageGroup
 	return protorecord.NewBuilt[PackageGroup_SubpackagesView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *PackageGroup_SubpackagesBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // PackageGroup_Subpackages_OverridesBuilder constructs message bonanza.model.starlark.PackageGroup.Subpackages.Overrides.
 type PackageGroup_Subpackages_OverridesBuilder struct {
 	f1    []protorecord.Built[PackageGroup_PackageView]
@@ -8210,11 +7905,6 @@ func (b *PackageGroup_Subpackages_OverridesBuilder) Build() protorecord.Built[Pa
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[PackageGroup_Subpackages_OverridesView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *PackageGroup_Subpackages_OverridesBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // ProviderBuilder constructs message bonanza.model.starlark.Provider.
@@ -8343,11 +8033,6 @@ func (b *ProviderBuilder) Build() protorecord.Built[ProviderView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[ProviderView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *ProviderBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // Provider_InstancePropertiesBuilder constructs message bonanza.model.starlark.Provider.InstanceProperties.
@@ -8499,11 +8184,6 @@ func (b *Provider_InstancePropertiesBuilder) Build() protorecord.Built[Provider_
 	return protorecord.NewBuilt[Provider_InstancePropertiesView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Provider_InstancePropertiesBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Provider_InstanceProperties_ComputedFieldBuilder constructs message bonanza.model.starlark.Provider.InstanceProperties.ComputedField.
 type Provider_InstanceProperties_ComputedFieldBuilder struct {
 	f1    string
@@ -8598,11 +8278,6 @@ func (b *Provider_InstanceProperties_ComputedFieldBuilder) Build() protorecord.B
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Provider_InstanceProperties_ComputedFieldView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Provider_InstanceProperties_ComputedFieldBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // StructBuilder constructs message bonanza.model.starlark.Struct.
@@ -8705,11 +8380,6 @@ func (b *StructBuilder) Build() protorecord.Built[StructView] {
 	return protorecord.NewBuilt[StructView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *StructBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Struct_FieldsBuilder constructs message bonanza.model.starlark.Struct.Fields.
 type Struct_FieldsBuilder struct {
 	f1    []string
@@ -8809,11 +8479,6 @@ func (b *Struct_FieldsBuilder) Build() protorecord.Built[Struct_FieldsView] {
 	return protorecord.NewBuilt[Struct_FieldsView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Struct_FieldsBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // TagClassBuilder constructs message bonanza.model.starlark.TagClass.
 type TagClassBuilder struct {
 	f1    []protorecord.Built[NamedAttrView]
@@ -8883,11 +8548,6 @@ func (b *TagClassBuilder) Build() protorecord.Built[TagClassView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[TagClassView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *TagClassBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // TargetReferenceBuilder constructs message bonanza.model.starlark.TargetReference.
@@ -8986,11 +8646,6 @@ func (b *TargetReferenceBuilder) Build() protorecord.Built[TargetReferenceView] 
 	return protorecord.NewBuilt[TargetReferenceView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *TargetReferenceBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // TargetReference_ConfiguredBuilder constructs message bonanza.model.starlark.TargetReference.Configured.
 type TargetReference_ConfiguredBuilder struct {
 	f1    string
@@ -9087,11 +8742,6 @@ func (b *TargetReference_ConfiguredBuilder) Build() protorecord.Built[TargetRefe
 	return protorecord.NewBuilt[TargetReference_ConfiguredView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *TargetReference_ConfiguredBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // ProviderSetBuilder constructs message bonanza.model.starlark.ProviderSet.
 type ProviderSetBuilder struct {
 	f1    []string
@@ -9160,11 +8810,6 @@ func (b *ProviderSetBuilder) Build() protorecord.Built[ProviderSetView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[ProviderSetView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *ProviderSetBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // ToolchainTypeBuilder constructs message bonanza.model.starlark.ToolchainType.
@@ -9262,11 +8907,6 @@ func (b *ToolchainTypeBuilder) Build() protorecord.Built[ToolchainTypeView] {
 	return protorecord.NewBuilt[ToolchainTypeView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *ToolchainTypeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // TupleBuilder constructs message bonanza.model.starlark.Tuple.
 type TupleBuilder struct {
 	f1    []protorecord.Built[ValueView]
@@ -9336,11 +8976,6 @@ func (b *TupleBuilder) Build() protorecord.Built[TupleView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[TupleView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *TupleBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // NamedAttrBuilder constructs message bonanza.model.starlark.NamedAttr.
@@ -9439,11 +9074,6 @@ func (b *NamedAttrBuilder) Build() protorecord.Built[NamedAttrView] {
 	return protorecord.NewBuilt[NamedAttrView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *NamedAttrBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NamedExecGroupBuilder constructs message bonanza.model.starlark.NamedExecGroup.
 type NamedExecGroupBuilder struct {
 	f1    string
@@ -9538,11 +9168,6 @@ func (b *NamedExecGroupBuilder) Build() protorecord.Built[NamedExecGroupView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[NamedExecGroupView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *NamedExecGroupBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // RepoBuilder constructs message bonanza.model.starlark.Repo.
@@ -9641,11 +9266,6 @@ func (b *RepoBuilder) Build() protorecord.Built[RepoView] {
 	return protorecord.NewBuilt[RepoView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *RepoBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Repo_DefinitionBuilder constructs message bonanza.model.starlark.Repo.Definition.
 type Repo_DefinitionBuilder struct {
 	f1    string
@@ -9740,11 +9360,6 @@ func (b *Repo_DefinitionBuilder) Build() protorecord.Built[Repo_DefinitionView] 
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Repo_DefinitionView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Repo_DefinitionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // RepositoryRuleBuilder constructs message bonanza.model.starlark.RepositoryRule.
@@ -9861,11 +9476,6 @@ func (b *RepositoryRuleBuilder) Build() protorecord.Built[RepositoryRuleView] {
 	return protorecord.NewBuilt[RepositoryRuleView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *RepositoryRuleBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // RepositoryRule_DefinitionBuilder constructs message bonanza.model.starlark.RepositoryRule.Definition.
 type RepositoryRule_DefinitionBuilder struct {
 	f1    []protorecord.Built[NamedAttrView]
@@ -9964,11 +9574,6 @@ func (b *RepositoryRule_DefinitionBuilder) Build() protorecord.Built[RepositoryR
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[RepositoryRule_DefinitionView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *RepositoryRule_DefinitionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // RuleBuilder constructs message bonanza.model.starlark.Rule.
@@ -10083,11 +9688,6 @@ func (b *RuleBuilder) Build() protorecord.Built[RuleView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[RuleView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *RuleBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // Rule_DefinitionBuilder constructs message bonanza.model.starlark.Rule.Definition.
@@ -10387,11 +9987,6 @@ func (b *Rule_DefinitionBuilder) Build() protorecord.Built[Rule_DefinitionView] 
 	return protorecord.NewBuilt[Rule_DefinitionView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Rule_DefinitionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // RuleTargetBuilder constructs message bonanza.model.starlark.RuleTarget.
 type RuleTargetBuilder struct {
 	f1    string
@@ -10660,11 +10255,6 @@ func (b *RuleTargetBuilder) Build() protorecord.Built[RuleTargetView] {
 	return protorecord.NewBuilt[RuleTargetView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *RuleTargetBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // RuleTarget_PublicAttrValueBuilder constructs message bonanza.model.starlark.RuleTarget.PublicAttrValue.
 type RuleTarget_PublicAttrValueBuilder struct {
 	f2    []protorecord.Built[Select_GroupView]
@@ -10734,11 +10324,6 @@ func (b *RuleTarget_PublicAttrValueBuilder) Build() protorecord.Built[RuleTarget
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[RuleTarget_PublicAttrValueView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *RuleTarget_PublicAttrValueBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // RuleTarget_BuildSettingBuilder constructs message bonanza.model.starlark.RuleTarget.BuildSetting.
@@ -10868,11 +10453,6 @@ func (b *RuleTarget_BuildSettingBuilder) Build() protorecord.Built[RuleTarget_Bu
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[RuleTarget_BuildSettingView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *RuleTarget_BuildSettingBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // RuleTarget_TestBuilder constructs message bonanza.model.starlark.RuleTarget.Test.
@@ -11079,11 +10659,6 @@ func (b *RuleTarget_TestBuilder) Build() protorecord.Built[RuleTarget_TestView] 
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[RuleTarget_TestView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *RuleTarget_TestBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // TestSuiteBuilder constructs message bonanza.model.starlark.TestSuite.
@@ -11324,11 +10899,6 @@ func (b *TestSuiteBuilder) Build() protorecord.Built[TestSuiteView] {
 	return protorecord.NewBuilt[TestSuiteView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *TestSuiteBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // SelectBuilder constructs message bonanza.model.starlark.Select.
 type SelectBuilder struct {
 	f1    []protorecord.Built[Select_GroupView]
@@ -11425,11 +10995,6 @@ func (b *SelectBuilder) Build() protorecord.Built[SelectView] {
 	return protorecord.NewBuilt[SelectView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *SelectBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Select_ConditionBuilder constructs message bonanza.model.starlark.Select.Condition.
 type Select_ConditionBuilder struct {
 	f1    string
@@ -11524,11 +11089,6 @@ func (b *Select_ConditionBuilder) Build() protorecord.Built[Select_ConditionView
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Select_ConditionView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Select_ConditionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // Select_GroupBuilder constructs message bonanza.model.starlark.Select.Group.
@@ -11674,11 +11234,6 @@ func (b *Select_GroupBuilder) Build() protorecord.Built[Select_GroupView] {
 	return protorecord.NewBuilt[Select_GroupView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Select_GroupBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // SetBuilder constructs message bonanza.model.starlark.Set.
 type SetBuilder struct {
 	f1    []protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]
@@ -11750,11 +11305,6 @@ func (b *SetBuilder) Build() protorecord.Built[SetView] {
 	return protorecord.NewBuilt[SetView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *SetBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // SourceFileTargetBuilder constructs message bonanza.model.starlark.SourceFileTarget.
 type SourceFileTargetBuilder struct {
 	f4    protorecord.Built[PackageGroupView]
@@ -11824,11 +11374,6 @@ func (b *SourceFileTargetBuilder) Build() protorecord.Built[SourceFileTargetView
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[SourceFileTargetView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *SourceFileTargetBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // SubruleBuilder constructs message bonanza.model.starlark.Subrule.
@@ -11943,11 +11488,6 @@ func (b *SubruleBuilder) Build() protorecord.Built[SubruleView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[SubruleView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *SubruleBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // Subrule_DefinitionBuilder constructs message bonanza.model.starlark.Subrule.Definition.
@@ -12078,11 +11618,6 @@ func (b *Subrule_DefinitionBuilder) Build() protorecord.Built[Subrule_Definition
 	return protorecord.NewBuilt[Subrule_DefinitionView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Subrule_DefinitionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // TargetBuilder constructs message bonanza.model.starlark.Target.
 type TargetBuilder struct {
 	f1    string
@@ -12177,11 +11712,6 @@ func (b *TargetBuilder) Build() protorecord.Built[TargetView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[TargetView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *TargetBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // Target_DefinitionBuilder constructs message bonanza.model.starlark.Target.Definition.
@@ -12370,11 +11900,6 @@ func (b *Target_DefinitionBuilder) Build() protorecord.Built[Target_DefinitionVi
 	return protorecord.NewBuilt[Target_DefinitionView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Target_DefinitionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // TransitionBuilder constructs message bonanza.model.starlark.Transition.
 type TransitionBuilder struct {
 	oneofKindString  string
@@ -12540,11 +12065,6 @@ func (b *TransitionBuilder) Build() protorecord.Built[TransitionView] {
 	return protorecord.NewBuilt[TransitionView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *TransitionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Transition_UserDefinedBuilder constructs message bonanza.model.starlark.Transition.UserDefined.
 type Transition_UserDefinedBuilder struct {
 	oneofKindString  string
@@ -12657,11 +12177,6 @@ func (b *Transition_UserDefinedBuilder) Build() protorecord.Built[Transition_Use
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Transition_UserDefinedView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Transition_UserDefinedBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // Transition_UserDefined_DefinitionBuilder constructs message bonanza.model.starlark.Transition.UserDefined.Definition.
@@ -12814,11 +12329,6 @@ func (b *Transition_UserDefined_DefinitionBuilder) Build() protorecord.Built[Tra
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Transition_UserDefined_DefinitionView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Transition_UserDefined_DefinitionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // CompiledProgramFunctionListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.CompiledProgram.FunctionEntry,bonanza.model.starlark.CompiledProgramFunctionListSummary>.

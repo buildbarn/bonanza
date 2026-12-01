@@ -2,10 +2,10 @@ package analysis
 
 import (
 	"context"
-	"encoding"
 	"errors"
 	"fmt"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -56,7 +56,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionResultValue(ctx
 
 	referenceFormat := c.referenceFormat
 	createdAction, err := model_core.MarshalAndEncodeDeterministic(
-		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) encoding.BinaryMarshaler {
+		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) protorecord.MessageBuilder {
 			return (&model_command_pb.ActionBuilder{}).
 				SetCommandReference(model_core.Patch(e, model_core.Nested(command, command.Message.GetCommandReference())).Merge(patcher)).
 				SetInputRootReference(model_core.Patch(e, model_core.Nested(inputRoot, inputRoot.Message.GetInputRootReference())).Merge(patcher))

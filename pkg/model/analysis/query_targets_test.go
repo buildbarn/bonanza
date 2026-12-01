@@ -1,9 +1,9 @@
 package analysis_test
 
 import (
-	"encoding"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	model_format "bonanza.build/pkg/model/format"
@@ -20,7 +20,7 @@ func TestQueryTargets(t *testing.T) {
 	bct := newBaseComputerTester(ctrl)
 
 	newTargetLabelsObject := func(build func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
-		return newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+		return newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 			return model_format.MessageListMarshaler[*model_analysis_pb.TargetLabelListBuilder]{}.NewMarshaler(build(patcher))
 		})
 	}

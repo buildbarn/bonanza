@@ -112,11 +112,6 @@ func (b *FilePropertiesBuilder) Build() protorecord.Built[FilePropertiesView] {
 	return protorecord.NewBuilt[FilePropertiesView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *FilePropertiesBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // SymlinkPropertiesBuilder constructs message bonanza.model.filesystem.SymlinkProperties.
 type SymlinkPropertiesBuilder struct {
 	f1    string
@@ -184,11 +179,6 @@ func (b *SymlinkPropertiesBuilder) Build() protorecord.Built[SymlinkPropertiesVi
 	return protorecord.NewBuilt[SymlinkPropertiesView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *SymlinkPropertiesBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // DirectoryPropertiesBuilder constructs message bonanza.model.filesystem.DirectoryProperties.
 type DirectoryPropertiesBuilder struct {
 	f1    uint32
@@ -254,11 +244,6 @@ func (b *DirectoryPropertiesBuilder) Build() protorecord.Built[DirectoryProperti
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[DirectoryPropertiesView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *DirectoryPropertiesBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // DirectoryLeafBuilder constructs message bonanza.model.filesystem.DirectoryLeaf.
@@ -362,11 +347,6 @@ func (b *DirectoryLeafBuilder) Build() protorecord.Built[DirectoryLeafView] {
 	return protorecord.NewBuilt[DirectoryLeafView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *DirectoryLeafBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // DirectoryLeaf_DirectoryContentsBuilder constructs message bonanza.model.filesystem.DirectoryLeaf.DirectoryContents.
 type DirectoryLeaf_DirectoryContentsBuilder struct {
 	f1    []protorecord.Built[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]
@@ -436,11 +416,6 @@ func (b *DirectoryLeaf_DirectoryContentsBuilder) Build() protorecord.Built[Direc
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[DirectoryLeaf_DirectoryContentsView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *DirectoryLeaf_DirectoryContentsBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // DirectoryLeaf_NodeBuilder constructs message bonanza.model.filesystem.DirectoryLeaf.Node.
@@ -584,11 +559,6 @@ func (b *DirectoryLeaf_NodeBuilder) Build() protorecord.Built[DirectoryLeaf_Node
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[DirectoryLeaf_NodeView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *DirectoryLeaf_NodeBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // DirectorySummaryBuilder constructs message bonanza.model.filesystem.DirectorySummary.
@@ -759,11 +729,6 @@ func (b *DirectorySummaryBuilder) Build() protorecord.Built[DirectorySummaryView
 	return protorecord.NewBuilt[DirectorySummaryView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *DirectorySummaryBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // DirectoryReferenceBuilder constructs message bonanza.model.filesystem.DirectoryReference.
 type DirectoryReferenceBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -886,11 +851,6 @@ func (b *DirectoryReferenceBuilder) Build() protorecord.Built[DirectoryReference
 	return protorecord.NewBuilt[DirectoryReferenceView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *DirectoryReferenceBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // FileContentsStatsBuilder constructs message bonanza.model.filesystem.FileContentsStats.
 type FileContentsStatsBuilder struct {
 	f1    uint64
@@ -981,11 +941,6 @@ func (b *FileContentsStatsBuilder) Build() protorecord.Built[FileContentsStatsVi
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[FileContentsStatsView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *FileContentsStatsBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // FilePartBuilder constructs message bonanza.model.filesystem.FilePart.
@@ -1118,11 +1073,6 @@ func (b *FilePartBuilder) Build() protorecord.Built[FilePartView] {
 	return protorecord.NewBuilt[FilePartView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *FilePartBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // FileSummaryBuilder constructs message bonanza.model.filesystem.FileSummary.
 type FileSummaryBuilder struct {
 	f1    protorecord.Built[FileContentsStatsView]
@@ -1220,11 +1170,6 @@ func (b *FileSummaryBuilder) Build() protorecord.Built[FileSummaryView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[FileSummaryView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *FileSummaryBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // MaybeInlineFileContentsBuilder constructs message bonanza.model.filesystem.MaybeInlineFileContents.
@@ -1341,11 +1286,6 @@ func (b *MaybeInlineFileContentsBuilder) Build() protorecord.Built[MaybeInlineFi
 	return protorecord.NewBuilt[MaybeInlineFileContentsView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *MaybeInlineFileContentsBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // DirectoryAccessParametersBuilder constructs message bonanza.model.filesystem.DirectoryAccessParameters.
 type DirectoryAccessParametersBuilder struct {
 	f1    []protorecord.Built[encoding.BinaryEncoderView]
@@ -1415,11 +1355,6 @@ func (b *DirectoryAccessParametersBuilder) Build() protorecord.Built[DirectoryAc
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[DirectoryAccessParametersView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *DirectoryAccessParametersBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // DirectoryCreationParametersBuilder constructs message bonanza.model.filesystem.DirectoryCreationParameters.
@@ -1522,11 +1457,6 @@ func (b *DirectoryCreationParametersBuilder) Build() protorecord.Built[Directory
 	return protorecord.NewBuilt[DirectoryCreationParametersView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *DirectoryCreationParametersBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // FileAccessParametersBuilder constructs message bonanza.model.filesystem.FileAccessParameters.
 type FileAccessParametersBuilder struct {
 	f1    []protorecord.Built[encoding.BinaryEncoderView]
@@ -1625,11 +1555,6 @@ func (b *FileAccessParametersBuilder) Build() protorecord.Built[FileAccessParame
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[FileAccessParametersView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *FileAccessParametersBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // FileCreationParametersBuilder constructs message bonanza.model.filesystem.FileCreationParameters.
@@ -1784,11 +1709,6 @@ func (b *FileCreationParametersBuilder) Build() protorecord.Built[FileCreationPa
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[FileCreationParametersView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *FileCreationParametersBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // DirectoryEntryBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.filesystem.DirectoryLeaf,bonanza.model.filesystem.DirectorySummary>.

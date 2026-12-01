@@ -464,11 +464,6 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	g.P("return ", gen.pv("NewBuilt"), "[", viewType, "](b)")
 	g.P("}")
 	g.P()
-	g.P("// MarshalBinary marshals the message.")
-	g.P("func (b *", builderType, ") MarshalBinary() ([]byte, error) {")
-	g.P("return ", gen.pv("Marshal"), "(b), nil")
-	g.P("}")
-	g.P()
 	if !message.IsMapEntry && !gen.packages.OmitRegularMessages() {
 		if err := gen.generateFromProto(message, builderName); err != nil {
 			return err

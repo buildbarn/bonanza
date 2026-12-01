@@ -2,7 +2,6 @@ package inlinedtree
 
 import (
 	"container/heap"
-	"encoding"
 
 	"bonanza.build/pkg/ds"
 	"bonanza.build/pkg/encoding/protorecord"
@@ -32,7 +31,7 @@ type ParentAppender[TParentMessage any, TMetadata model_core.ReferenceMetadata] 
 type Candidate[TParentMessage any, TMetadata model_core.ReferenceMetadata] struct {
 	// Message to store in a child object if no space is present to
 	// inline it into the parent object.
-	ExternalMessage model_core.PatchedMessage[encoding.BinaryMarshaler, TMetadata]
+	ExternalMessage model_core.PatchedMessage[protorecord.MessageBuilder, TMetadata]
 	// Encoder to use when storing ExternalMessage in a child object.
 	Encoder model_encoding.DeterministicBinaryEncoder
 	// Function to invoke to either inline the message into the
@@ -48,7 +47,7 @@ func AlwaysInline[TParentMessage any, TMetadata model_core.ReferenceMetadata](
 	parentAppender func(parent model_core.PatchedMessage[TParentMessage, TMetadata]),
 ) Candidate[TParentMessage, TMetadata] {
 	return Candidate[TParentMessage, TMetadata]{
-		ExternalMessage: model_core.NewPatchedMessage(encoding.BinaryMarshaler(nil), patcher),
+		ExternalMessage: model_core.NewPatchedMessage(protorecord.MessageBuilder(nil), patcher),
 		ParentAppender: func(
 			out model_core.PatchedMessage[TParentMessage, TMetadata],
 			externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],

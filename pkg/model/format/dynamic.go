@@ -1,7 +1,6 @@
 package format
 
 import (
-	"encoding"
 	"fmt"
 
 	"bonanza.build/pkg/encoding/protorecord"
@@ -66,9 +65,10 @@ func (f Dynamic) Unmarshal(data []byte, degree int) (reflection.DynamicMessage, 
 	return m, nil
 }
 
-// NewMarshaler converts a message to a BinaryMarshaler.
-func (Dynamic) NewMarshaler(value reflection.DynamicMessage) encoding.BinaryMarshaler {
-	return rawBinaryMarshaler{data: value.Raw()}
+// NewMarshaler converts a message to a MessageBuilder that yields the
+// message in marshaled form.
+func (Dynamic) NewMarshaler(value reflection.DynamicMessage) protorecord.MessageBuilder {
+	return protorecord.BuildBytes(value.Raw())
 }
 
 // DynamicList is an Unmarshaler for payloads containing a list of

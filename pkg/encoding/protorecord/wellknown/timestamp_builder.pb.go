@@ -100,11 +100,6 @@ func (b *TimestampBuilder) Build() protorecord.Built[TimestampView] {
 	return protorecord.NewBuilt[TimestampView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *TimestampBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewTimestampBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewTimestampBuilderFromProto(m *timestamppb.Timestamp) *TimestampBuilder {

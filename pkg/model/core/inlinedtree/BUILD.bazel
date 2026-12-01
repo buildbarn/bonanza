@@ -30,6 +30,7 @@ go_test(
     ],
     embed = [":inlinedtree"],
     deps = [
+        "//pkg/encoding/protorecord",
         "//pkg/encoding/protorecord/protorecordtest",
         "//pkg/model/core",
         "//pkg/proto/model/command",

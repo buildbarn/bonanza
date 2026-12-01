@@ -100,11 +100,6 @@ func (b *DurationBuilder) Build() protorecord.Built[DurationView] {
 	return protorecord.NewBuilt[DurationView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *DurationBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewDurationBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewDurationBuilderFromProto(m *durationpb.Duration) *DurationBuilder {

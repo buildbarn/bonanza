@@ -41,11 +41,6 @@ func (b *ReferenceFormatBuilder) Build() protorecord.Built[ReferenceFormatView] 
 	return protorecord.NewBuilt[ReferenceFormatView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *ReferenceFormatBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewReferenceFormatBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewReferenceFormatBuilderFromProto(m *ReferenceFormat) *ReferenceFormatBuilder {
@@ -146,11 +141,6 @@ func (b *NamespaceBuilder) Build() protorecord.Built[NamespaceView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[NamespaceView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *NamespaceBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // NewNamespaceBuilderFromProto converts a regular message to a builder. If
@@ -261,11 +251,6 @@ func (b *DownloadObjectRequestBuilder) Build() protorecord.Built[DownloadObjectR
 	return protorecord.NewBuilt[DownloadObjectRequestView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *DownloadObjectRequestBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewDownloadObjectRequestBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewDownloadObjectRequestBuilderFromProto(m *DownloadObjectRequest) *DownloadObjectRequestBuilder {
@@ -345,11 +330,6 @@ func (b *DownloadObjectResponseBuilder) Build() protorecord.Built[DownloadObject
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[DownloadObjectResponseView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *DownloadObjectResponseBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // NewDownloadObjectResponseBuilderFromProto converts a regular message to a builder. If
@@ -569,11 +549,6 @@ func (b *UploadObjectRequestBuilder) Build() protorecord.Built[UploadObjectReque
 	return protorecord.NewBuilt[UploadObjectRequestView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *UploadObjectRequestBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewUploadObjectRequestBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewUploadObjectRequestBuilderFromProto(m *UploadObjectRequest) *UploadObjectRequestBuilder {
@@ -695,11 +670,6 @@ func (b *UploadObjectResponseBuilder) Build() protorecord.Built[UploadObjectResp
 	return protorecord.NewBuilt[UploadObjectResponseView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *UploadObjectResponseBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewUploadObjectResponseBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewUploadObjectResponseBuilderFromProto(m *UploadObjectResponse) *UploadObjectResponseBuilder {
@@ -781,11 +751,6 @@ func (b *UploadObjectResponse_CompleteBuilder) Build() protorecord.Built[UploadO
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[UploadObjectResponse_CompleteView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *UploadObjectResponse_CompleteBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // NewUploadObjectResponse_CompleteBuilderFromProto converts a regular message to a builder. If
@@ -920,11 +885,6 @@ func (b *UploadObjectResponse_IncompleteBuilder) Build() protorecord.Built[Uploa
 	return protorecord.NewBuilt[UploadObjectResponse_IncompleteView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *UploadObjectResponse_IncompleteBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewUploadObjectResponse_IncompleteBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewUploadObjectResponse_IncompleteBuilderFromProto(m *UploadObjectResponse_Incomplete) *UploadObjectResponse_IncompleteBuilder {
@@ -1031,11 +991,6 @@ func (b *GetWatermarkResponseBuilder) Build() protorecord.Built[GetWatermarkResp
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[GetWatermarkResponseView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *GetWatermarkResponseBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // NewGetWatermarkResponseBuilderFromProto converts a regular message to a builder. If
@@ -1150,11 +1105,6 @@ func (b *WatermarkBuilder) Build() protorecord.Built[WatermarkView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[WatermarkView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *WatermarkBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // NewWatermarkBuilderFromProto converts a regular message to a builder. If
@@ -1294,11 +1244,6 @@ func (b *LeaseValidationContextBuilder) Build() protorecord.Built[LeaseValidatio
 	return protorecord.NewBuilt[LeaseValidationContextView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *LeaseValidationContextBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewLeaseValidationContextBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewLeaseValidationContextBuilderFromProto(m *LeaseValidationContext) *LeaseValidationContextBuilder {
@@ -1383,11 +1328,6 @@ func (b *IncarnationsHashInputBuilder) Build() protorecord.Built[IncarnationsHas
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[IncarnationsHashInputView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *IncarnationsHashInputBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // NewIncarnationsHashInputBuilderFromProto converts a regular message to a builder. If
@@ -1520,11 +1460,6 @@ func (b *IncarnationsHashInput_ShardBuilder) Build() protorecord.Built[Incarnati
 	return protorecord.NewBuilt[IncarnationsHashInput_ShardView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *IncarnationsHashInput_ShardBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewIncarnationsHashInput_ShardBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewIncarnationsHashInput_ShardBuilderFromProto(m *IncarnationsHashInput_Shard) *IncarnationsHashInput_ShardBuilder {
@@ -1628,11 +1563,6 @@ func (b *LimitBuilder) Build() protorecord.Built[LimitView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[LimitView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *LimitBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // NewLimitBuilderFromProto converts a regular message to a builder. If

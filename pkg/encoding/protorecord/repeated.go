@@ -207,22 +207,6 @@ func (r Repeated[T]) ToSlice() []T {
 	return elements
 }
 
-// MarshalBinary returns the elements in the list layout. This permits
-// lists of messages to be written to storage in the same way as
-// individual messages. If the Repeated refers to a list that is
-// already stored in the list layout, its data is returned as is.
-func (r Repeated[T]) MarshalBinary() ([]byte, error) {
-	if !r.single {
-		return r.list.data, nil
-	}
-	return AppendList(
-		make([]byte, 0, ComputeListSizeBytes(1, len(r.data))),
-		[]int{len(r.data)},
-		func(int) bool { return r.singleHasLinks },
-		func(dst []byte, _ int) []byte { return append(dst, r.data...) },
-	), nil
-}
-
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the elements of the list. offset is the offset of the
 // list relative to the start of the enclosing object.

@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"encoding"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -2222,7 +2221,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 		return nil, fmt.Errorf("failed to create Merkle tree of root directory: %w", err)
 	}
 
-	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (encoding.BinaryMarshaler, error) {
+	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (protorecord.MessageBuilder, error) {
 		capturedCommand, err := createdCommand.Value.Capture(mrc.context, mrc.environment)
 		if err != nil {
 			return nil, err
@@ -2531,7 +2530,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doRead(thread *eval
 	command.SetEnvironmentVariables(btree.BuildAll(environmentVariableList.Message))
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
 		model_core.NewPatchedMessage(
-			encoding.BinaryMarshaler(command),
+			protorecord.MessageBuilder(command),
 			environmentVariableList.Patcher,
 		),
 		referenceFormat,
@@ -2546,7 +2545,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doRead(thread *eval
 		return nil, fmt.Errorf("failed to create Merkle tree of root directory: %w", err)
 	}
 
-	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (encoding.BinaryMarshaler, error) {
+	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (protorecord.MessageBuilder, error) {
 		capturedCommand, err := createdCommand.Value.Capture(mrc.context, mrc.environment)
 		if err != nil {
 			return nil, err
@@ -2675,7 +2674,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doWhich(thread *eva
 	command.SetEnvironmentVariables(btree.BuildAll(environmentVariableList.Message))
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
 		model_core.NewPatchedMessage(
-			encoding.BinaryMarshaler(command),
+			protorecord.MessageBuilder(command),
 			environmentVariableList.Patcher,
 		),
 		referenceFormat,
@@ -2685,7 +2684,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doWhich(thread *eva
 		return nil, fmt.Errorf("failed to create command: %w", err)
 	}
 
-	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (encoding.BinaryMarshaler, error) {
+	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (protorecord.MessageBuilder, error) {
 		capturedCommand, err := createdCommand.Value.Capture(mrc.context, mrc.environment)
 		if err != nil {
 			return nil, err
@@ -2874,7 +2873,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) newHostCommandExecu
 	command.SetEnvironmentVariables(btree.BuildAll(environmentVariableList.Message))
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
 		model_core.NewPatchedMessage(
-			encoding.BinaryMarshaler(command),
+			protorecord.MessageBuilder(command),
 			environmentVariableList.Patcher,
 		),
 		referenceFormat,
@@ -2889,7 +2888,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) newHostCommandExecu
 		return model_core.PatchedMessage[*model_analysis_pb.ExecuteRequestBuilder, TMetadata]{}, fmt.Errorf("failed to create Merkle tree of root directory: %w", err)
 	}
 
-	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (encoding.BinaryMarshaler, error) {
+	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (protorecord.MessageBuilder, error) {
 		capturedCommand, err := createdCommand.Value.Capture(mrc.context, mrc.environment)
 		if err != nil {
 			return nil, err

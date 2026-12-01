@@ -1,9 +1,9 @@
 package analysis_test
 
 import (
-	"encoding"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -21,7 +21,7 @@ func TestTargetIncomingEdgeTransition(t *testing.T) {
 	bct := newBaseComputerTester(ctrl)
 
 	newConfiguration := func(platform string) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
-		return newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+		return newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 			return model_format.MessageListMarshaler[*model_starlark_pb.BuildSettingOverrideListBuilder]{}.NewMarshaler([]*model_starlark_pb.BuildSettingOverrideListBuilder{
 				(&model_starlark_pb.BuildSettingOverrideListBuilder{}).
 					SetLeaf((&model_starlark_pb.BuildSettingOverrideBuilder{}).

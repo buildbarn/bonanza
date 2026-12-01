@@ -26,7 +26,7 @@ func TestStarlarkRendererTarget(t *testing.T) {
 			render.Layout(
 				sr.TargetView(
 					util.Must(label.NewCanonicalLabel(targetLabel)),
-					model_core.NewSimpleMessage[object.LocalReference](util.Must(protorecord.Parse[model_starlark_pb.Target_DefinitionView](util.Must(definition.MarshalBinary()), protorecord.UnknownLinkTableSize))),
+					model_core.NewSimpleMessage[object.LocalReference](util.Must(protorecord.Parse[model_starlark_pb.Target_DefinitionView](protorecord.Marshal(definition), protorecord.UnknownLinkTableSize))),
 					publicAttrNames,
 				),
 				render.LayoutOptions{Width: width, IndentWidth: 4},
@@ -273,8 +273,7 @@ func TestStarlarkRendererExternalListViews(t *testing.T) {
 				SetReference((&model_core_pb.ReferenceBuilder{}).
 					SetIndex(0).Build()).Build()).Build())
 	view := func(element *model_starlark_pb.ValueListBuilder) model_starlark_pb.ValueListView {
-		data, err := element.MarshalBinary()
-		require.NoError(t, err)
+		data := protorecord.Marshal(element)
 		elementView, err := protorecord.Parse[model_starlark_pb.ValueListView](data, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
 		return elementView
@@ -297,7 +296,7 @@ func TestStarlarkRendererExternalListViews(t *testing.T) {
 			AddElements(leaf("before").Build()).
 			AddElements(parent.Build()).
 			AddElements(leaf("after").Build()).Build())
-	doc := sr.ValueView(model_core.NewMessage(util.Must(protorecord.Parse[model_starlark_pb.ValueView](util.Must(root.MarshalBinary()), protorecord.UnknownLinkTableSize)), object.OutgoingReferencesList[object.LocalReference]{child}))
+	doc := sr.ValueView(model_core.NewMessage(util.Must(protorecord.Parse[model_starlark_pb.ValueView](protorecord.Marshal(root), protorecord.UnknownLinkTableSize)), object.OutgoingReferencesList[object.LocalReference]{child}))
 	require.Equal(t, `["before", "child", "grandchild", "after"]`, render.PlainText(
 		render.Layout(doc, render.LayoutOptions{Width: 80, IndentWidth: 4}), "    ",
 	))

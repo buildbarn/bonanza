@@ -1,10 +1,10 @@
 package core
 
 import (
-	"encoding"
 	"math/bits"
 	"sync/atomic"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/reflection"
 	"bonanza.build/pkg/encoding/varint"
 	model_format "bonanza.build/pkg/model/format"
@@ -54,20 +54,8 @@ func NewSimpleTopLevelMessage[TReference, TMessage any](m TMessage) TopLevelMess
 
 // ToMarshaler converts a TopLevelMessage to one that is marshalable,
 // using a given marshaler.
-func (m TopLevelMessage[TMessage, TReference]) ToMarshaler(marshaler model_format.Marshaler[TMessage]) TopLevelMessage[encoding.BinaryMarshaler, TReference] {
+func (m TopLevelMessage[TMessage, TReference]) ToMarshaler(marshaler model_format.Marshaler[TMessage]) TopLevelMessage[protorecord.MessageBuilder, TReference] {
 	return NewTopLevelMessage(marshaler.NewMarshaler(m.Message), m.OutgoingReferences)
-}
-
-// MarshalTopLevelBinary marshals the contents of a TopLevelMessage,
-// while leaving its outgoing references intact. The resulting payload
-// can be stored in a model_core_pb.Opaque by calling
-// WrapTopLevelOpaque().
-func MarshalTopLevelBinary[TMessage encoding.BinaryMarshaler, TReference any](m TopLevelMessage[TMessage, TReference]) (TopLevelMessage[[]byte, TReference], error) {
-	data, err := m.Message.MarshalBinary()
-	if err != nil {
-		return TopLevelMessage[[]byte, TReference]{}, err
-	}
-	return NewTopLevelMessage(data, m.OutgoingReferences), nil
 }
 
 // IsSet returns true if the instance of TopLevelMessage is

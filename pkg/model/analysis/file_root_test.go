@@ -1,7 +1,6 @@
 package analysis_test
 
 import (
-	"encoding"
 	"sort"
 	"testing"
 
@@ -116,7 +115,7 @@ func testDirectoryDirectoriesCount(directory []*model_filesystem_pb.DirectoryEnt
 
 // testDirectoryMarshaler marshals a directory into an object that can
 // be referenced by a DirectoryReference.
-func testDirectoryMarshaler(directory []*model_filesystem_pb.DirectoryEntryBuilder) encoding.BinaryMarshaler {
+func testDirectoryMarshaler(directory []*model_filesystem_pb.DirectoryEntryBuilder) protorecord.MessageBuilder {
 	return model_format.MessageListMarshaler[*model_filesystem_pb.DirectoryEntryBuilder]{}.NewMarshaler(directory)
 }
 
@@ -176,7 +175,7 @@ func TestFileRoot(t *testing.T) {
 	ctrl, ctx := gomock.WithContext(t.Context(), t)
 	bct := newBaseComputerTester(ctrl)
 
-	exampleConfiguration := newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+	exampleConfiguration := newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 		return model_format.MessageListMarshaler[*model_starlark_pb.BuildSettingOverrideListBuilder]{}.NewMarshaler([]*model_starlark_pb.BuildSettingOverrideListBuilder{
 			(&model_starlark_pb.BuildSettingOverrideListBuilder{}).
 				SetLeaf((&model_starlark_pb.BuildSettingOverrideBuilder{}).
@@ -234,7 +233,7 @@ func TestFileRoot(t *testing.T) {
 			).Return(testMessageBuilderView[model_analysis_pb.Repo_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_ValueBuilder {
 				return (&model_analysis_pb.Repo_ValueBuilder{}).
 					SetRootDirectoryReference((&model_filesystem_pb.DirectoryReferenceBuilder{}).
-						SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+						SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 							return testDirectoryMarshaler(newTestDirectory(&testLeaves{
 								Files: []*testFileNode{{
 									Name:       "bar",
@@ -273,7 +272,7 @@ func TestFileRoot(t *testing.T) {
 				).Return(testMessageBuilderView[model_analysis_pb.Repo_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_ValueBuilder {
 					return (&model_analysis_pb.Repo_ValueBuilder{}).
 						SetRootDirectoryReference((&model_filesystem_pb.DirectoryReferenceBuilder{}).
-							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 								return testDirectoryMarshaler(newTestDirectory(&testLeaves{
 									Files: []*testFileNode{
 										{
@@ -371,7 +370,7 @@ func TestFileRoot(t *testing.T) {
 				).Return(testMessageBuilderView[model_analysis_pb.Repo_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_ValueBuilder {
 					return (&model_analysis_pb.Repo_ValueBuilder{}).
 						SetRootDirectoryReference((&model_filesystem_pb.DirectoryReferenceBuilder{}).
-							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 								return testDirectoryMarshaler(withDirectories(newTestDirectory(&testLeaves{
 									Files: []*testFileNode{
 										{Name: "file1", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
@@ -415,7 +414,7 @@ func TestFileRoot(t *testing.T) {
 				).Return(testMessageBuilderView[model_analysis_pb.Repo_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_ValueBuilder {
 					return (&model_analysis_pb.Repo_ValueBuilder{}).
 						SetRootDirectoryReference((&model_filesystem_pb.DirectoryReferenceBuilder{}).
-							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 								return testDirectoryMarshaler(newTestDirectory(&testLeaves{
 									Files: []*testFileNode{
 										{Name: "file5", Properties: &model_filesystem_pb.FilePropertiesBuilder{}},
@@ -576,7 +575,7 @@ func TestFileRoot(t *testing.T) {
 												{
 													Name: "foo.o",
 													Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
-														SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+														SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 															return model_format.Raw{}.NewMarshaler([]byte("File contents go here"))
 														})).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(21).SetUtf8Stat(1).Build()).Build()).Build()),
 												},
@@ -625,7 +624,7 @@ func TestFileRoot(t *testing.T) {
 											Files: []*testFileNode{{
 												Name: "foo.o",
 												Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
-													SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+													SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 														return model_format.Raw{}.NewMarshaler([]byte("File contents go here"))
 													})).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(21).SetUtf8Stat(1).Build()).Build()).Build()),
 											}},
@@ -649,7 +648,7 @@ func TestFileRoot(t *testing.T) {
 								{
 									Name: "foo.o",
 									Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
-										SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+										SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 											return model_format.Raw{}.NewMarshaler([]byte("File contents go here"))
 										})).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(21).SetUtf8Stat(1).Build()).Build()).Build()),
 								},
@@ -1020,7 +1019,7 @@ func TestFileRoot(t *testing.T) {
 				).Return(testMessageBuilderView[model_analysis_pb.TargetActionInputRoot_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetActionInputRoot_ValueBuilder {
 					return (&model_analysis_pb.TargetActionInputRoot_ValueBuilder{}).
 						SetInputRootReference((&model_filesystem_pb.DirectoryReferenceBuilder{}).
-							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 								return testDirectoryMarshaler(singleChildDirectoryContents(
 									"bazel-out",
 									singleChildDirectoryContents(
@@ -1360,7 +1359,7 @@ func TestFileRoot(t *testing.T) {
 									{
 										Name: "template",
 										Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
-											SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+											SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 												return model_format.Raw{}.NewMarshaler([]byte("{{first_name}} {{last_name}}"))
 											})).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(28).SetUtf8Stat(1).Build()).Build()).Build()),
 									},
@@ -1408,7 +1407,7 @@ func TestFileRoot(t *testing.T) {
 												{
 													Name: "output",
 													Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
-														SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+														SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 															return model_format.Raw{}.NewMarshaler([]byte("Albert Einstein"))
 														})).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(15).SetUtf8Stat(1).Build()).Build()).Build()).
 														SetIsExecutable(true),
@@ -1434,7 +1433,7 @@ func TestFileRoot(t *testing.T) {
 								{
 									Name: "output",
 									Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
-										SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+										SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 											return model_format.Raw{}.NewMarshaler([]byte("Albert Einstein"))
 										})).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(15).SetUtf8Stat(1).Build()).Build()).Build()).
 										SetIsExecutable(true),

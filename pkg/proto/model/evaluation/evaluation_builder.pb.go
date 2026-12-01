@@ -129,11 +129,6 @@ func (b *ProgressCounterBuilder) Build() protorecord.Built[ProgressCounterView] 
 	return protorecord.NewBuilt[ProgressCounterView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *ProgressCounterBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // EvaluationBuilder constructs message bonanza.model.evaluation.Evaluation.
 type EvaluationBuilder struct {
 	f1    protorecord.Built[core.OpaqueView]
@@ -232,11 +227,6 @@ func (b *EvaluationBuilder) Build() protorecord.Built[EvaluationView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[EvaluationView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *EvaluationBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // GraphletBuilder constructs message bonanza.model.evaluation.Graphlet.
@@ -369,11 +359,6 @@ func (b *GraphletBuilder) Build() protorecord.Built[GraphletView] {
 	return protorecord.NewBuilt[GraphletView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *GraphletBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // EvaluationsSummaryBuilder constructs message bonanza.model.evaluation.EvaluationsSummary.
 type EvaluationsSummaryBuilder struct {
 	f1    []byte
@@ -439,11 +424,6 @@ func (b *EvaluationsSummaryBuilder) Build() protorecord.Built[EvaluationsSummary
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[EvaluationsSummaryView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *EvaluationsSummaryBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // EvaluatedKeyBuilder constructs message bonanza.model.evaluation.EvaluatedKey.
@@ -540,11 +520,6 @@ func (b *EvaluatedKeyBuilder) Build() protorecord.Built[EvaluatedKeyView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[EvaluatedKeyView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *EvaluatedKeyBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // ActionBuilder constructs message bonanza.model.evaluation.Action.
@@ -674,11 +649,6 @@ func (b *ActionBuilder) Build() protorecord.Built[ActionView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[ActionView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *ActionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // ProgressBuilder constructs message bonanza.model.evaluation.Progress.
@@ -902,11 +872,6 @@ func (b *ProgressBuilder) Build() protorecord.Built[ProgressView] {
 	return protorecord.NewBuilt[ProgressView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *ProgressBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Progress_EvaluatingKeyBuilder constructs message bonanza.model.evaluation.Progress.EvaluatingKey.
 type Progress_EvaluatingKeyBuilder struct {
 	f1    protorecord.Built[core.AnyView]
@@ -1087,11 +1052,6 @@ func (b *Progress_EvaluatingKeyBuilder) Build() protorecord.Built[Progress_Evalu
 	return protorecord.NewBuilt[Progress_EvaluatingKeyView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Progress_EvaluatingKeyBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // ResultBuilder constructs message bonanza.model.evaluation.Result.
 type ResultBuilder struct {
 	f1    protorecord.Built[Result_FailureView]
@@ -1192,11 +1152,6 @@ func (b *ResultBuilder) Build() protorecord.Built[ResultView] {
 	return protorecord.NewBuilt[ResultView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *ResultBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Result_FailureBuilder constructs message bonanza.model.evaluation.Result.Failure.
 type Result_FailureBuilder struct {
 	f1    []protorecord.Built[core.AnyView]
@@ -1295,11 +1250,6 @@ func (b *Result_FailureBuilder) Build() protorecord.Built[Result_FailureView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Result_FailureView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Result_FailureBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // KeysBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.core.Any,google.protobuf.Empty>.

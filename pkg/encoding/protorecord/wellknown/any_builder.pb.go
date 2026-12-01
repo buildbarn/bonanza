@@ -100,11 +100,6 @@ func (b *AnyBuilder) Build() protorecord.Built[AnyView] {
 	return protorecord.NewBuilt[AnyView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *AnyBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewAnyBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewAnyBuilderFromProto(m *anypb.Any) *AnyBuilder {

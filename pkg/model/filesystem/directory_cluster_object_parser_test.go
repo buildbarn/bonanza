@@ -3,6 +3,7 @@ package filesystem_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_format "bonanza.build/pkg/model/format"
@@ -46,8 +47,7 @@ func TestDirectoryClusterObjectParser(t *testing.T) {
 			directoryNodeEntry("a", 1),
 			directoryNodeEntry("c", 0),
 		}
-		data, err := model_format.MessageListMarshaler[*model_filesystem_pb.DirectoryEntryBuilder]{}.NewMarshaler(entries).MarshalBinary()
-		require.NoError(t, err)
+		data := protorecord.Marshal(model_format.MessageListMarshaler[*model_filesystem_pb.DirectoryEntryBuilder]{}.NewMarshaler(entries))
 
 		// Directory "c" refers to the object holding its
 		// entries.

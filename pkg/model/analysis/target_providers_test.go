@@ -1,9 +1,9 @@
 package analysis_test
 
 import (
-	"encoding"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_format "bonanza.build/pkg/model/format"
@@ -154,7 +154,7 @@ func TestTargetProviders(t *testing.T) {
 		// The values of struct fields are stored in B-trees,
 		// meaning they may not be stored inline. Merging
 		// instances of OutputGroupInfo should still work.
-		valuesObject := newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+		valuesObject := newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 			return model_format.MessageListMarshaler[*model_starlark_pb.ValueListBuilder]{}.NewMarshaler([]*model_starlark_pb.ValueListBuilder{
 				(&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf(boolValue(false).Build()),

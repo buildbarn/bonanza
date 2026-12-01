@@ -130,11 +130,6 @@ func (b *PreviousExecutionBuilder) Build() protorecord.Built[PreviousExecutionVi
 	return protorecord.NewBuilt[PreviousExecutionView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *PreviousExecutionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // PerSizeClassStatsBuilder constructs message bonanza.model.initialsizeclass.PerSizeClassStats.
 type PerSizeClassStatsBuilder struct {
 	f1    []protorecord.Built[PreviousExecutionView]
@@ -229,11 +224,6 @@ func (b *PerSizeClassStatsBuilder) Build() protorecord.Built[PerSizeClassStatsVi
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[PerSizeClassStatsView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *PerSizeClassStatsBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // PreviousExecutionStatsBuilder constructs message bonanza.model.initialsizeclass.PreviousExecutionStats.
@@ -346,11 +336,6 @@ func (b *PreviousExecutionStatsBuilder) Build() protorecord.Built[PreviousExecut
 	return protorecord.NewBuilt[PreviousExecutionStatsView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *PreviousExecutionStatsBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // PreviousExecutionStats_SizeClassesEntryBuilder constructs message bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry.
 type PreviousExecutionStats_SizeClassesEntryBuilder struct {
 	f2    protorecord.Built[PerSizeClassStatsView]
@@ -445,11 +430,6 @@ func (b *PreviousExecutionStats_SizeClassesEntryBuilder) Build() protorecord.Bui
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[PreviousExecutionStats_SizeClassesEntryView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *PreviousExecutionStats_SizeClassesEntryBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // TagKeyDataBuilder constructs message bonanza.model.initialsizeclass.TagKeyData.
@@ -571,9 +551,4 @@ func (b *TagKeyDataBuilder) Build() protorecord.Built[TagKeyDataView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[TagKeyDataView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *TagKeyDataBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }

@@ -1,7 +1,7 @@
 package format
 
 import (
-	"encoding"
+	"bonanza.build/pkg/encoding/protorecord"
 )
 
 // Raw is a Format for payloads containing
@@ -24,16 +24,8 @@ func (Raw) Unmarshal(data []byte, degree int) ([]byte, error) {
 	return data, nil
 }
 
-// NewMarshaler converts a byte slice to a BinaryMarshaler that returns
+// NewMarshaler converts a byte slice to a MessageBuilder that yields
 // the original byte slice when marshaled.
-func (Raw) NewMarshaler(value []byte) encoding.BinaryMarshaler {
-	return rawBinaryMarshaler{data: value}
-}
-
-type rawBinaryMarshaler struct {
-	data []byte
-}
-
-func (rm rawBinaryMarshaler) MarshalBinary() ([]byte, error) {
-	return rm.data, nil
+func (Raw) NewMarshaler(value []byte) protorecord.MessageBuilder {
+	return protorecord.BuildBytes(value)
 }

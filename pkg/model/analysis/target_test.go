@@ -1,10 +1,10 @@
 package analysis_test
 
 import (
-	"encoding"
 	"errors"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_format "bonanza.build/pkg/model/format"
@@ -309,7 +309,7 @@ func newMacroExpansionContextsParent(patcher *model_core.ReferenceMessagePatcher
 	}
 	return (&model_starlark_pb.MacroExpansionContextListBuilder{}).
 		SetParent((&model_starlark_pb.MacroExpansionContextList_ParentBuilder{}).
-			SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+			SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 				return model_format.MessageListMarshaler[*model_starlark_pb.MacroExpansionContextListBuilder]{}.NewMarshaler(children)
 			})).Build()).
 			SetSummary((&model_starlark_pb.MacroExpansionContextListSummaryBuilder{}).SetFirstNameSuffix(nameSuffixes[0]).Build()).Build())
@@ -335,7 +335,7 @@ func newMacroInstancesParent(patcher *model_core.ReferenceMessagePatcher[model_c
 	}
 	return (&model_starlark_pb.MacroInstanceListBuilder{}).
 		SetParent((&model_starlark_pb.MacroInstanceList_ParentBuilder{}).
-			SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+			SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 				return model_format.MessageListMarshaler[*model_starlark_pb.MacroInstanceListBuilder]{}.NewMarshaler(children)
 			})).Build()).Build())
 }

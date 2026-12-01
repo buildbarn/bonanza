@@ -2,7 +2,6 @@ package command
 
 import (
 	"context"
-	"encoding"
 	"maps"
 	"slices"
 	"sort"
@@ -652,7 +651,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 			// Action has one or more outputs. Upload them and
 			// attach a reference to the result message.
 			if createdObject, err := model_core.MarshalAndEncodeDeterministic(
-				model_core.NewPatchedMessage[encoding.BinaryMarshaler](builtOutputs, outputsPatcher),
+				model_core.NewPatchedMessage[protorecord.MessageBuilder](builtOutputs, outputsPatcher),
 				referenceFormat,
 				directoryEncoder,
 			); err != nil {

@@ -1,7 +1,6 @@
 package initialsizeclass
 
 import (
-	"encoding"
 	"math"
 	"slices"
 	"time"
@@ -57,7 +56,7 @@ func (s *PreviousExecutionStats) Clone() *PreviousExecutionStats {
 }
 
 // Builder prepares a snapshot for serialization.
-func (s *PreviousExecutionStats) Builder() encoding.BinaryMarshaler {
+func (s *PreviousExecutionStats) Builder() protorecord.MessageBuilder {
 	builder := (&model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}).
 		SetLastSeenFailure(model_core.EmbedViewWithoutReferences(s.LastSeenFailure))
 	for sizeClass, stats := range s.SizeClasses {

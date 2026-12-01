@@ -110,11 +110,6 @@ func (b *PairBuilder[TFirst, TSecond]) Build() protorecord.Built[PairView[TFirst
 	return protorecord.NewBuilt[PairView[TFirst, TSecond]](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *PairBuilder[TFirst, TSecond]) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // TreeBuilder constructs message bonanza.encoding.protorecord.testtemplates.Tree.
 type TreeBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
 	f3                map[string]protorecord.Built[TLeaf]
@@ -321,11 +316,6 @@ func (b *TreeBuilder[TLeaf, TSummary]) Build() protorecord.Built[TreeView[TLeaf,
 	return protorecord.NewBuilt[TreeView[TLeaf, TSummary]](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *TreeBuilder[TLeaf, TSummary]) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Tree_ParentBuilder constructs message bonanza.encoding.protorecord.testtemplates.Tree.Parent.
 type Tree_ParentBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
 	f1    []protorecord.Built[TreeView[TLeaf, TSummary]]
@@ -453,11 +443,6 @@ func (b *Tree_ParentBuilder[TLeaf, TSummary]) Build() protorecord.Built[Tree_Par
 	return protorecord.NewBuilt[Tree_ParentView[TLeaf, TSummary]](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Tree_ParentBuilder[TLeaf, TSummary]) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Tree_LeavesByNameEntryBuilder constructs message bonanza.encoding.protorecord.testtemplates.Tree.LeavesByNameEntry.
 type Tree_LeavesByNameEntryBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
 	f1    string
@@ -552,11 +537,6 @@ func (b *Tree_LeavesByNameEntryBuilder[TLeaf, TSummary]) Build() protorecord.Bui
 	return protorecord.NewBuilt[Tree_LeavesByNameEntryView[TLeaf, TSummary]](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Tree_LeavesByNameEntryBuilder[TLeaf, TSummary]) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Tree_CountsEntryBuilder constructs message bonanza.encoding.protorecord.testtemplates.Tree.CountsEntry.
 type Tree_CountsEntryBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
 	f1    string
@@ -645,11 +625,6 @@ func (b *Tree_CountsEntryBuilder[TLeaf, TSummary]) Build() protorecord.Built[Tre
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Tree_CountsEntryView[TLeaf, TSummary]](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Tree_CountsEntryBuilder[TLeaf, TSummary]) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // ContainerBuilder constructs message bonanza.encoding.protorecord.testtemplates.Container.
@@ -837,11 +812,6 @@ func (b *ContainerBuilder) Build() protorecord.Built[ContainerView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[ContainerView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *ContainerBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // ScalarsTreeBuilder is an alias of bonanza.encoding.protorecord.testtemplates.Tree<bonanza.encoding.protorecord.testmessages.Scalars,bonanza.encoding.protorecord.testmessages.Annotation>.

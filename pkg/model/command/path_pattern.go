@@ -2,11 +2,11 @@ package command
 
 import (
 	"context"
-	"encoding"
 	"iter"
 	"maps"
 	"slices"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/inlinedtree"
 	model_encoding "bonanza.build/pkg/model/encoding"
@@ -35,9 +35,9 @@ func GetPathPatternWithChildren[TMetadata model_core.ReferenceMetadata](
 
 // PathPatternChildrenMarshaler prepares optional children for use as
 // an inlining candidate. A nil builder denotes an unrestricted pattern.
-func PathPatternChildrenMarshaler[TMetadata model_core.ReferenceMetadata](children model_core.PatchedMessage[*model_command_pb.PathPattern_ChildrenBuilder, TMetadata]) model_core.PatchedMessage[encoding.BinaryMarshaler, TMetadata] {
+func PathPatternChildrenMarshaler[TMetadata model_core.ReferenceMetadata](children model_core.PatchedMessage[*model_command_pb.PathPattern_ChildrenBuilder, TMetadata]) model_core.PatchedMessage[protorecord.MessageBuilder, TMetadata] {
 	if children.Message == nil {
-		return model_core.NewPatchedMessage(encoding.BinaryMarshaler(nil), children.Patcher)
+		return model_core.NewPatchedMessage(protorecord.MessageBuilder(nil), children.Patcher)
 	}
 	return children.ToMarshaler(model_format.Builder[*model_command_pb.PathPattern_ChildrenBuilder]{})
 }

@@ -103,11 +103,6 @@ func (b *SubresourceIntegrityBuilder) Build() protorecord.Built[SubresourceInteg
 	return protorecord.NewBuilt[SubresourceIntegrityView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *SubresourceIntegrityBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // TargetBuilder constructs message bonanza.model.fetch.Target.
 type TargetBuilder struct {
 	f1    []string
@@ -236,11 +231,6 @@ func (b *TargetBuilder) Build() protorecord.Built[TargetView] {
 	return protorecord.NewBuilt[TargetView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *TargetBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Target_HeaderBuilder constructs message bonanza.model.fetch.Target.Header.
 type Target_HeaderBuilder struct {
 	f1    string
@@ -331,11 +321,6 @@ func (b *Target_HeaderBuilder) Build() protorecord.Built[Target_HeaderView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Target_HeaderView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Target_HeaderBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // ActionBuilder constructs message bonanza.model.fetch.Action.
@@ -436,11 +421,6 @@ func (b *ActionBuilder) Build() protorecord.Built[ActionView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[ActionView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *ActionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // EventBuilder constructs message bonanza.model.fetch.Event.
@@ -560,11 +540,6 @@ func (b *EventBuilder) Build() protorecord.Built[EventView] {
 	return protorecord.NewBuilt[EventView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *EventBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // ResultBuilder constructs message bonanza.model.fetch.Result.
 type ResultBuilder struct {
 	oneofOutcomePayload protorecord.BuiltPayload
@@ -666,11 +641,6 @@ func (b *ResultBuilder) Build() protorecord.Built[ResultView] {
 	return protorecord.NewBuilt[ResultView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *ResultBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Result_SuccessBuilder constructs message bonanza.model.fetch.Result.Success.
 type Result_SuccessBuilder struct {
 	f1    protorecord.Built[btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]]
@@ -765,9 +735,4 @@ func (b *Result_SuccessBuilder) Build() protorecord.Built[Result_SuccessView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Result_SuccessView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Result_SuccessBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }

@@ -3,10 +3,10 @@ package tag_test
 import (
 	"context"
 	"crypto/ed25519"
-	"encoding"
 	"testing"
 	"time"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
@@ -48,7 +48,7 @@ func TestStorageBackedMutableProtoStore(t *testing.T) {
 			0xa8, 0x97, 0x1d, 0x97, 0x1d, 0x60, 0x75, 0x39,
 		},
 		messageObjectReader,
-		func(b *model_initialsizeclass_pb.PreviousExecutionStatsBuilder) encoding.BinaryMarshaler { return b },
+		func(b *model_initialsizeclass_pb.PreviousExecutionStatsBuilder) protorecord.MessageBuilder { return b },
 		func(b *model_initialsizeclass_pb.PreviousExecutionStatsBuilder) *model_initialsizeclass_pb.PreviousExecutionStatsBuilder {
 			clone := *b
 			return &clone

@@ -1,7 +1,6 @@
 package analysis_test
 
 import (
-	"encoding"
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
@@ -157,7 +156,7 @@ func TestTestSuiteTests(t *testing.T) {
 				SetDefinition(testSuiteDefinition((&model_starlark_pb.TestSuiteBuilder{}).
 					AddTests((&model_starlark_pb.StringListBuilder{}).
 						SetParent((&model_starlark_pb.StringList_ParentBuilder{}).
-							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 								return model_format.MessageListMarshaler[*model_starlark_pb.StringListBuilder]{}.NewMarshaler(newTestSuiteTests("@@main+//foo:a", "@@main+//foo:b"))
 							})).Build()).Build()).Build()).
 					AddTests((&model_starlark_pb.StringListBuilder{}).

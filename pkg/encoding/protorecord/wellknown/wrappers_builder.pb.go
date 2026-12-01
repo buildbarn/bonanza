@@ -75,11 +75,6 @@ func (b *DoubleValueBuilder) Build() protorecord.Built[DoubleValueView] {
 	return protorecord.NewBuilt[DoubleValueView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *DoubleValueBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewDoubleValueBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewDoubleValueBuilderFromProto(m *wrapperspb.DoubleValue) *DoubleValueBuilder {
@@ -156,11 +151,6 @@ func (b *FloatValueBuilder) Build() protorecord.Built[FloatValueView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[FloatValueView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *FloatValueBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // NewFloatValueBuilderFromProto converts a regular message to a builder. If
@@ -241,11 +231,6 @@ func (b *Int64ValueBuilder) Build() protorecord.Built[Int64ValueView] {
 	return protorecord.NewBuilt[Int64ValueView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Int64ValueBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewInt64ValueBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewInt64ValueBuilderFromProto(m *wrapperspb.Int64Value) *Int64ValueBuilder {
@@ -322,11 +307,6 @@ func (b *UInt64ValueBuilder) Build() protorecord.Built[UInt64ValueView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[UInt64ValueView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *UInt64ValueBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // NewUInt64ValueBuilderFromProto converts a regular message to a builder. If
@@ -407,11 +387,6 @@ func (b *Int32ValueBuilder) Build() protorecord.Built[Int32ValueView] {
 	return protorecord.NewBuilt[Int32ValueView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Int32ValueBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewInt32ValueBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewInt32ValueBuilderFromProto(m *wrapperspb.Int32Value) *Int32ValueBuilder {
@@ -488,11 +463,6 @@ func (b *UInt32ValueBuilder) Build() protorecord.Built[UInt32ValueView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[UInt32ValueView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *UInt32ValueBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // NewUInt32ValueBuilderFromProto converts a regular message to a builder. If
@@ -576,11 +546,6 @@ func (b *BoolValueBuilder) Build() protorecord.Built[BoolValueView] {
 	return protorecord.NewBuilt[BoolValueView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *BoolValueBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewBoolValueBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewBoolValueBuilderFromProto(m *wrapperspb.BoolValue) *BoolValueBuilder {
@@ -659,11 +624,6 @@ func (b *StringValueBuilder) Build() protorecord.Built[StringValueView] {
 	return protorecord.NewBuilt[StringValueView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *StringValueBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewStringValueBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewStringValueBuilderFromProto(m *wrapperspb.StringValue) *StringValueBuilder {
@@ -740,11 +700,6 @@ func (b *BytesValueBuilder) Build() protorecord.Built[BytesValueView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[BytesValueView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *BytesValueBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // NewBytesValueBuilderFromProto converts a regular message to a builder. If

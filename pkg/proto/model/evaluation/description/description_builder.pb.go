@@ -73,8 +73,3 @@ func (b *MessageDescriptionBuilder) Build() protorecord.Built[MessageDescription
 	b.state |= 0x1
 	return protorecord.NewBuilt[MessageDescriptionView](b)
 }
-
-// MarshalBinary marshals the message.
-func (b *MessageDescriptionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}

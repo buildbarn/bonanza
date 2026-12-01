@@ -44,6 +44,7 @@ go_test(
     ],
     embed = [":tag"],
     deps = [
+        "//pkg/encoding/protorecord",
         "//pkg/encoding/protorecord/protorecordtest",
         "//pkg/encoding/protorecord/wellknown",
         "//pkg/model/core",

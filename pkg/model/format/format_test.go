@@ -30,8 +30,7 @@ func TestProto(t *testing.T) {
 	})
 
 	t.Run("RoundTrip", func(t *testing.T) {
-		data, err := model_format.Builder[*wellknown.StringValueBuilder]{}.NewMarshaler((&wellknown.StringValueBuilder{}).SetValue("a")).MarshalBinary()
-		require.NoError(t, err)
+		data := protorecord.Marshal(model_format.Builder[*wellknown.StringValueBuilder]{}.NewMarshaler((&wellknown.StringValueBuilder{}).SetValue("a")))
 		// Field 1 is stored in bit 2 of the presence mask.
 		require.Equal(t, []byte{0x04, 0x61}, data)
 
@@ -64,8 +63,7 @@ func TestDynamic(t *testing.T) {
 		require.True(t, ok)
 		require.Equal(t, "a", m.Get(field).String())
 
-		data, err := f.NewMarshaler(m).MarshalBinary()
-		require.NoError(t, err)
+		data := protorecord.Marshal(f.NewMarshaler(m))
 		require.Equal(t, original, data)
 	})
 
@@ -89,8 +87,7 @@ func TestProtoList(t *testing.T) {
 	})
 
 	t.Run("Empty", func(t *testing.T) {
-		data, err := m.NewMarshaler(nil).MarshalBinary()
-		require.NoError(t, err)
+		data := protorecord.Marshal(m.NewMarshaler(nil))
 		require.Empty(t, data)
 
 		elements, err := f.Unmarshal(nil, 0)
@@ -102,12 +99,11 @@ func TestProtoList(t *testing.T) {
 		// Lists are stored in the list layout: k = n - 1, the
 		// offsets at which the second and third element start,
 		// followed by the payloads.
-		data, err := m.NewMarshaler([]protorecord.MessageBuilder{
+		data := protorecord.Marshal(m.NewMarshaler([]protorecord.MessageBuilder{
 			(&wellknown.StringValueBuilder{}).SetValue("a"),
 			(&wellknown.StringValueBuilder{}).SetValue("bc"),
 			&wellknown.StringValueBuilder{},
-		}).MarshalBinary()
-		require.NoError(t, err)
+		}))
 		require.Equal(t, []byte{
 			0x04, 0x04, 0x0a,
 			0x04, 0x61,
@@ -132,8 +128,7 @@ func TestProtoList(t *testing.T) {
 			elements = append(elements, (&wellknown.StringValueBuilder{}).SetValue(strings.Repeat("x", 2*i)))
 		}
 		marshaler := model_format.MessageListMarshaler[*wellknown.StringValueBuilder]{}.NewMarshaler(elements)
-		data, err := marshaler.MarshalBinary()
-		require.NoError(t, err)
+		data := protorecord.Marshal(marshaler)
 		require.Equal(t, len(data), cap(data))
 
 		views, err := f.Unmarshal(data, 0)
@@ -170,8 +165,7 @@ func TestRaw(t *testing.T) {
 	})
 
 	t.Run("RoundTrip", func(t *testing.T) {
-		data, err := model_format.Raw{}.NewMarshaler([]byte("Hello")).MarshalBinary()
-		require.NoError(t, err)
+		data := protorecord.Marshal(model_format.Raw{}.NewMarshaler([]byte("Hello")))
 		require.Equal(t, []byte("Hello"), data)
 
 		value, err := model_format.Raw{}.Unmarshal(data, 0)
@@ -290,7 +284,7 @@ func TestEraseUnmarshaler(t *testing.T) {
 	})
 }
 
-func BenchmarkMessageListMarshalBinary(b *testing.B) {
+func BenchmarkMessageListMarshal(b *testing.B) {
 	elements := make([]*wellknown.StringValueBuilder, 0, 1000)
 	for i := range 1000 {
 		elements = append(elements, (&wellknown.StringValueBuilder{}).SetValue(strings.Repeat("x", i%200)))
@@ -298,8 +292,6 @@ func BenchmarkMessageListMarshalBinary(b *testing.B) {
 	marshaler := model_format.MessageListMarshaler[*wellknown.StringValueBuilder]{}.NewMarshaler(elements)
 	b.ReportAllocs()
 	for b.Loop() {
-		if _, err := marshaler.MarshalBinary(); err != nil {
-			b.Fatal(err)
-		}
+		protorecord.Marshal(marshaler)
 	}
 }

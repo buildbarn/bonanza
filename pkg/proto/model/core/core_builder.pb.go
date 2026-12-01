@@ -59,11 +59,6 @@ func (b *ReferenceBuilder) Build() protorecord.Built[ReferenceView] {
 	return protorecord.NewBuilt[ReferenceView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *ReferenceBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // DecodableReferenceBuilder constructs message bonanza.model.core.DecodableReference.
 type DecodableReferenceBuilder struct {
 	f1    protorecord.Built[ReferenceView]
@@ -160,11 +155,6 @@ func (b *DecodableReferenceBuilder) Build() protorecord.Built[DecodableReference
 	return protorecord.NewBuilt[DecodableReferenceView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *DecodableReferenceBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // WeakDecodableReferenceBuilder constructs message bonanza.model.core.WeakDecodableReference.
 type WeakDecodableReferenceBuilder struct {
 	f1    []byte
@@ -257,11 +247,6 @@ func (b *WeakDecodableReferenceBuilder) Build() protorecord.Built[WeakDecodableR
 	return protorecord.NewBuilt[WeakDecodableReferenceView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *WeakDecodableReferenceBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // ReferenceSetBuilder constructs message bonanza.model.core.ReferenceSet.
 type ReferenceSetBuilder struct {
 	indices []uint32
@@ -316,11 +301,6 @@ func (b *ReferenceSetBuilder) Build() protorecord.Built[ReferenceSetView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[ReferenceSetView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *ReferenceSetBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // TopLevelAnyBuilder constructs message bonanza.model.core.TopLevelAny.
@@ -426,11 +406,6 @@ func (b *TopLevelAnyBuilder) Build() protorecord.Built[TopLevelAnyView] {
 	return protorecord.NewBuilt[TopLevelAnyView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *TopLevelAnyBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // AnyBuilder constructs message bonanza.model.core.Any.
 type AnyBuilder struct {
 	f1    protorecord.Built[TopLevelAnyView]
@@ -529,11 +504,6 @@ func (b *AnyBuilder) Build() protorecord.Built[AnyView] {
 	return protorecord.NewBuilt[AnyView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *AnyBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // OpaqueBuilder constructs message bonanza.model.core.Opaque.
 type OpaqueBuilder struct {
 	f1    []byte
@@ -626,9 +596,4 @@ func (b *OpaqueBuilder) Build() protorecord.Built[OpaqueView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[OpaqueView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *OpaqueBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }

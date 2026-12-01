@@ -153,8 +153,7 @@ func directoryEntriesFromData(t *testing.T, data []byte) protorecord.Repeated[mo
 func (mt *mergedDirectoryTester) toView(createdDirectory model_filesystem.CreatedDirectory[model_core.CreatedObjectTree]) model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree] {
 	m := createdDirectory.NewInlineCandidateMarshaler()
 	_, metadata := m.Patcher.SortAndSetReferences()
-	data, err := m.Message.MarshalBinary()
-	require.NoError(mt.t, err)
+	data := protorecord.Marshal(m.Message)
 	return model_core.NewMessage(directoryEntriesFromData(mt.t, data), object.OutgoingReferencesList[model_core.CreatedObjectTree](metadata))
 }
 

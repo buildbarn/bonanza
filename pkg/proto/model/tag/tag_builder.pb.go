@@ -129,8 +129,3 @@ func (b *CommonKeyDataBuilder) Build() protorecord.Built[CommonKeyDataView] {
 	b.state |= 0x1
 	return protorecord.NewBuilt[CommonKeyDataView](b)
 }
-
-// MarshalBinary marshals the message.
-func (b *CommonKeyDataBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}

@@ -129,11 +129,6 @@ func (b *StatusBuilder) Build() protorecord.Built[StatusView] {
 	return protorecord.NewBuilt[StatusView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *StatusBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewStatusBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewStatusBuilderFromProto(m *status.Status) *StatusBuilder {

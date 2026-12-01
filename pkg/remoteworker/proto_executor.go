@@ -2,7 +2,6 @@ package remoteworker
 
 import (
 	"context"
-	"encoding"
 	"time"
 
 	"bonanza.build/pkg/encoding/protorecord"
@@ -19,8 +18,8 @@ import (
 
 type protoExecutor[
 	TAction model_format.ViewParser[TAction],
-	TEvent encoding.BinaryMarshaler,
-	TResult encoding.BinaryMarshaler,
+	TEvent protorecord.MessageBuilder,
+	TResult protorecord.MessageBuilder,
 ] struct {
 	Executor[TAction, TEvent, TResult]
 }
@@ -37,8 +36,8 @@ type protoExecutor[
 // can be denied reliably.
 func NewProtoExecutor[
 	TAction model_format.ViewParser[TAction],
-	TEvent encoding.BinaryMarshaler,
-	TResult encoding.BinaryMarshaler,
+	TEvent protorecord.MessageBuilder,
+	TResult protorecord.MessageBuilder,
 ](
 	base Executor[TAction, TEvent, TResult],
 ) Executor[[]byte, []byte, []byte] {
@@ -70,21 +69,8 @@ func (e *protoExecutor[TAction, TEvent, TResult]) Execute(ctx context.Context, a
 	executionEventMessages := make(chan TEvent, 1)
 	group, groupCtx := errgroup.WithContext(ctx)
 	group.Go(func() error {
-		gotError := false
 		for executionEventMessage := range executionEventMessages {
-			if !gotError {
-				if executionEvent, err := executionEventMessage.MarshalBinary(); err == nil {
-					executionEvents <- executionEvent
-				} else {
-					// Stop processing any further
-					// execution events and propagate
-					// the error to the caller.
-					gotError = true
-					group.Go(func() error {
-						return util.StatusWrapWithCode(err, codes.Internal, "Failed to marshal execution event")
-					})
-				}
-			}
+			executionEvents <- protorecord.Marshal(executionEventMessage)
 		}
 		return nil
 	})
@@ -97,10 +83,5 @@ func (e *protoExecutor[TAction, TEvent, TResult]) Execute(ctx context.Context, a
 		return nil, 0, 0, err
 	}
 
-	// Marshal the completion event.
-	marshaledCompletedEvent, err := completedEvent.MarshalBinary()
-	if err != nil {
-		return nil, 0, 0, util.StatusWrapWithCode(err, codes.Internal, "Failed to marshal result")
-	}
-	return marshaledCompletedEvent, virtualExecutionDuration, result, nil
+	return protorecord.Marshal(completedEvent), virtualExecutionDuration, result, nil
 }

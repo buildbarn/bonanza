@@ -1,9 +1,9 @@
 package analysis_test
 
 import (
-	"encoding"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/glob"
 	"bonanza.build/pkg/model/analysis"
 	model_core "bonanza.build/pkg/model/core"
@@ -53,7 +53,7 @@ func TestPackagesAtAndBelow(t *testing.T) {
 		).Return(testMessageBuilderView[model_analysis_pb.Repo_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_ValueBuilder {
 			return (&model_analysis_pb.Repo_ValueBuilder{}).
 				SetRootDirectoryReference((&model_filesystem_pb.DirectoryReferenceBuilder{}).
-					SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+					SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 						return testDirectoryMarshaler(plainDirectory(
 							directoryNode("foo", packageDirectory(fooChildren...)),
 						))

@@ -3,6 +3,7 @@ package filesystem_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_format "bonanza.build/pkg/model/format"
@@ -19,11 +20,7 @@ import (
 )
 
 func marshalFileContentsList(entries []*model_filesystem_pb.FileContentsBuilder) []byte {
-	out, err := model_format.MessageListMarshaler[*model_filesystem_pb.FileContentsBuilder]{}.NewMarshaler(entries).MarshalBinary()
-	if err != nil {
-		panic(err)
-	}
-	return out
+	return protorecord.Marshal(model_format.MessageListMarshaler[*model_filesystem_pb.FileContentsBuilder]{}.NewMarshaler(entries))
 }
 
 func TestFileContentsListObjectParser(t *testing.T) {

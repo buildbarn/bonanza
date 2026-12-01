@@ -98,8 +98,3 @@ func (b *ParametersBuilder) Build() protorecord.Built[ParametersView] {
 	b.state |= 0x1
 	return protorecord.NewBuilt[ParametersView](b)
 }
-
-// MarshalBinary marshals the message.
-func (b *ParametersBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}

@@ -1,9 +1,9 @@
 package inlinedtree_test
 
 import (
-	"encoding"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/inlinedtree"
@@ -72,7 +72,7 @@ func TestBuild(t *testing.T) {
 
 		output, err := inlinedtree.Build(
 			inlinedtree.CandidateList[*model_command_pb.PathPatternBuilder, model_core.ReferenceMetadata]{{
-				ExternalMessage: model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](encoding.BinaryMarshaler(leaves)),
+				ExternalMessage: model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](protorecord.MessageBuilder(leaves)),
 				Encoder:         encoder,
 				ParentAppender:  parentAppender.Call,
 			}},
@@ -131,7 +131,7 @@ func TestBuild(t *testing.T) {
 
 		output, err := inlinedtree.Build(
 			inlinedtree.CandidateList[*model_command_pb.PathPatternBuilder, model_core.ReferenceMetadata]{{
-				ExternalMessage: model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](encoding.BinaryMarshaler(leaves)),
+				ExternalMessage: model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](protorecord.MessageBuilder(leaves)),
 				Encoder:         encoder,
 				ParentAppender:  parentAppender.Call,
 			}},
@@ -178,7 +178,7 @@ func TestBuild(t *testing.T) {
 
 		output, err := inlinedtree.Build(
 			inlinedtree.CandidateList[*model_command_pb.PathPatternBuilder, model_core.ReferenceMetadata]{{
-				ExternalMessage: model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](encoding.BinaryMarshaler(leaves)),
+				ExternalMessage: model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](protorecord.MessageBuilder(leaves)),
 				Encoder:         encoder,
 				ParentAppender:  parentAppender.Call,
 			}},
@@ -217,7 +217,7 @@ func TestBuild(t *testing.T) {
 
 		output, err := inlinedtree.Build(
 			inlinedtree.CandidateList[*model_command_pb.PathPatternBuilder, model_core.ReferenceMetadata]{{
-				ExternalMessage: model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](encoding.BinaryMarshaler(nil)),
+				ExternalMessage: model_core.NewSimplePatchedMessage[model_core.ReferenceMetadata](protorecord.MessageBuilder(nil)),
 				ParentAppender:  parentAppender.Call,
 			}},
 			inlinedtree.Options{

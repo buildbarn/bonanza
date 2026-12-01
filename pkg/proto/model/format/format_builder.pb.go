@@ -127,8 +127,3 @@ func (b *FormatBuilder) Build() protorecord.Built[FormatView] {
 	b.state |= 0x1
 	return protorecord.NewBuilt[FormatView](b)
 }
-
-// MarshalBinary marshals the message.
-func (b *FormatBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}

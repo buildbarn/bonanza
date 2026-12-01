@@ -76,11 +76,6 @@ func (b *EncryptingBinaryEncoderBuilder) Build() protorecord.Built[EncryptingBin
 	return protorecord.NewBuilt[EncryptingBinaryEncoderView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *EncryptingBinaryEncoderBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewEncryptingBinaryEncoderBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewEncryptingBinaryEncoderBuilderFromProto(m *EncryptingBinaryEncoder) *EncryptingBinaryEncoderBuilder {
@@ -186,11 +181,6 @@ func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) Build() protorecord.
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[EncryptingBinaryEncoderAdditionalDataInputView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // NewEncryptingBinaryEncoderAdditionalDataInputBuilderFromProto converts a regular message to a builder. If
@@ -306,11 +296,6 @@ func (b *BinaryEncoderBuilder) Build() protorecord.Built[BinaryEncoderView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[BinaryEncoderView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *BinaryEncoderBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // NewBinaryEncoderBuilderFromProto converts a regular message to a builder. If

@@ -3,9 +3,9 @@ package tag
 import (
 	"context"
 	"crypto/ed25519"
-	"encoding"
 	"sync"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_parser "bonanza.build/pkg/model/parser"
@@ -67,7 +67,7 @@ type storageBackedMutableProtoStore[T any, TProto *T] struct {
 	tagSignaturePrivateKey ed25519.PrivateKey
 	tagSignaturePublicKey  [ed25519.PublicKeySize]byte
 	messageObjectReader    model_parser.MessageObjectReader[object.LocalReference, TProto]
-	marshalMessage         func(TProto) encoding.BinaryMarshaler
+	marshalMessage         func(TProto) protorecord.MessageBuilder
 	cloneMessage           func(TProto) TProto
 	objectEncoder          model_encoding.KeyedBinaryEncoder
 	dagUploader            dag.Uploader[struct{}, object.LocalReference]
@@ -93,7 +93,7 @@ func NewStorageBackedMutableProtoStore[T any, TProto *T](
 	tagResolver tag.Resolver[struct{}],
 	tagSignaturePrivateKey ed25519.PrivateKey,
 	messageObjectReader model_parser.MessageObjectReader[object.LocalReference, TProto],
-	marshalMessage func(TProto) encoding.BinaryMarshaler,
+	marshalMessage func(TProto) protorecord.MessageBuilder,
 	cloneMessage func(TProto) TProto,
 	objectEncoder model_encoding.KeyedBinaryEncoder,
 	dagUploader dag.Uploader[struct{}, object.LocalReference],

@@ -3,7 +3,6 @@ package analysis_test
 import (
 	"bytes"
 	"context"
-	"encoding"
 	"fmt"
 	"reflect"
 	"slices"
@@ -236,7 +235,7 @@ func newBuilderView[TView model_format.ViewParser[TView], TBuilder protorecord.M
 
 // newMessage creates a new storage object as part of tests.
 func newObject(
-	builder func(childPatcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler,
+	builder func(childPatcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder,
 ) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
 	return util.Must(
 		model_core.MarshalAndEncodeDeterministic(

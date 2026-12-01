@@ -115,11 +115,6 @@ func (m BuiltPayload) AppendTo(dst []byte) []byte {
 	return m.message.AppendTo(dst)
 }
 
-// MarshalBinary marshals the payload.
-func (m BuiltPayload) MarshalBinary() ([]byte, error) {
-	return m.AppendTo(make([]byte, 0, m.sizeBytes)), nil
-}
-
 // Built is a BuiltPayload that is known to be of a given type. The type
 // of the payload is identified by the type of its view (e.g., FooView
 // for a message, or Repeated[FooView] for a list of messages), which is

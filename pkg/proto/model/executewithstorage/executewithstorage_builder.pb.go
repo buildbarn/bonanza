@@ -169,11 +169,6 @@ func (b *ActionBuilder) Build() protorecord.Built[ActionView] {
 	return protorecord.NewBuilt[ActionView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *ActionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // EventBuilder constructs message bonanza.model.executewithstorage.Event.
 type EventBuilder struct {
 	f1    protorecord.Built[core.WeakDecodableReferenceView]
@@ -245,11 +240,6 @@ func (b *EventBuilder) Build() protorecord.Built[EventView] {
 	return protorecord.NewBuilt[EventView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *EventBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // ResultBuilder constructs message bonanza.model.executewithstorage.Result.
 type ResultBuilder struct {
 	f1    protorecord.Built[core.WeakDecodableReferenceView]
@@ -319,9 +309,4 @@ func (b *ResultBuilder) Build() protorecord.Built[ResultView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[ResultView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *ResultBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }

@@ -78,11 +78,6 @@ func (b *AnnotationBuilder) Build() protorecord.Built[AnnotationView] {
 	return protorecord.NewBuilt[AnnotationView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *AnnotationBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewAnnotationBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewAnnotationBuilderFromProto(m *Annotation) *AnnotationBuilder {
@@ -142,11 +137,6 @@ func (b *LinkBuilder) Build() protorecord.Built[LinkView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[LinkView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *LinkBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // NewLinkBuilderFromProto converts a regular message to a builder. If
@@ -213,11 +203,6 @@ func (b *LinkSetBuilder) Build() protorecord.Built[LinkSetView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[LinkSetView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *LinkSetBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // NewLinkSetBuilderFromProto converts a regular message to a builder. If
@@ -675,11 +660,6 @@ func (b *ScalarsBuilder) Build() protorecord.Built[ScalarsView] {
 	return protorecord.NewBuilt[ScalarsView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *ScalarsBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewScalarsBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewScalarsBuilderFromProto(m *Scalars) *ScalarsBuilder {
@@ -932,11 +912,6 @@ func (b *ExplicitPresenceBuilder) Build() protorecord.Built[ExplicitPresenceView
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[ExplicitPresenceView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *ExplicitPresenceBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // NewExplicitPresenceBuilderFromProto converts a regular message to a builder. If
@@ -1788,11 +1763,6 @@ func (b *RepeatedScalarsBuilder) Build() protorecord.Built[RepeatedScalarsView] 
 	return protorecord.NewBuilt[RepeatedScalarsView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *RepeatedScalarsBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewRepeatedScalarsBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewRepeatedScalarsBuilderFromProto(m *RepeatedScalars) *RepeatedScalarsBuilder {
@@ -2322,11 +2292,6 @@ func (b *NestedBuilder) Build() protorecord.Built[NestedView] {
 	return protorecord.NewBuilt[NestedView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *NestedBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // NewNestedBuilderFromProto converts a regular message to a builder. If
 // the message is nil, nil is returned.
 func NewNestedBuilderFromProto(m *Nested) *NestedBuilder {
@@ -2471,11 +2436,6 @@ func (b *Nested_CountsEntryBuilder) Build() protorecord.Built[Nested_CountsEntry
 	return protorecord.NewBuilt[Nested_CountsEntryView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Nested_CountsEntryBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Nested_NestedByIdEntryBuilder constructs message bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry.
 type Nested_NestedByIdEntryBuilder struct {
 	f2    protorecord.Built[NestedView]
@@ -2572,11 +2532,6 @@ func (b *Nested_NestedByIdEntryBuilder) Build() protorecord.Built[Nested_NestedB
 	return protorecord.NewBuilt[Nested_NestedByIdEntryView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *Nested_NestedByIdEntryBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Nested_ColorsEntryBuilder constructs message bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry.
 type Nested_ColorsEntryBuilder struct {
 	f1    int64
@@ -2667,9 +2622,4 @@ func (b *Nested_ColorsEntryBuilder) Build() protorecord.Built[Nested_ColorsEntry
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Nested_ColorsEntryView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Nested_ColorsEntryBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }

@@ -1,7 +1,6 @@
 package analysis_test
 
 import (
-	"encoding"
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
@@ -19,7 +18,7 @@ func TestPackageGroupContains(t *testing.T) {
 	bct := newBaseComputerTester(ctrl)
 
 	newOverridesObject := func(build func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.PackageGroup_PackageBuilder) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
-		return newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) encoding.BinaryMarshaler {
+		return newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
 			return (&model_starlark_pb.PackageGroup_Subpackages_OverridesBuilder{}).
 				SetPackages(protorecord.BuildAll(build(patcher)))
 		})

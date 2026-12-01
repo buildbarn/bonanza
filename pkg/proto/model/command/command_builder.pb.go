@@ -279,11 +279,6 @@ func (b *CommandBuilder) Build() protorecord.Built[CommandView] {
 	return protorecord.NewBuilt[CommandView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *CommandBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // PathPatternBuilder constructs message bonanza.model.command.PathPattern.
 type PathPatternBuilder struct {
 	oneofChildrenPayload protorecord.BuiltPayload
@@ -385,11 +380,6 @@ func (b *PathPatternBuilder) Build() protorecord.Built[PathPatternView] {
 	return protorecord.NewBuilt[PathPatternView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *PathPatternBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // PathPattern_ChildBuilder constructs message bonanza.model.command.PathPattern.Child.
 type PathPattern_ChildBuilder struct {
 	f1    string
@@ -486,11 +476,6 @@ func (b *PathPattern_ChildBuilder) Build() protorecord.Built[PathPattern_ChildVi
 	return protorecord.NewBuilt[PathPattern_ChildView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *PathPattern_ChildBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // PathPattern_ChildrenBuilder constructs message bonanza.model.command.PathPattern.Children.
 type PathPattern_ChildrenBuilder struct {
 	f1    []protorecord.Built[PathPattern_ChildView]
@@ -560,11 +545,6 @@ func (b *PathPattern_ChildrenBuilder) Build() protorecord.Built[PathPattern_Chil
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[PathPattern_ChildrenView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *PathPattern_ChildrenBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // EnvironmentVariableBuilder constructs message bonanza.model.command.EnvironmentVariable.
@@ -657,11 +637,6 @@ func (b *EnvironmentVariableBuilder) Build() protorecord.Built[EnvironmentVariab
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[EnvironmentVariableView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *EnvironmentVariableBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // OutputsBuilder constructs message bonanza.model.command.Outputs.
@@ -764,11 +739,6 @@ func (b *OutputsBuilder) Build() protorecord.Built[OutputsView] {
 	return protorecord.NewBuilt[OutputsView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *OutputsBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // LogBuilder constructs message bonanza.model.command.Log.
 type LogBuilder struct {
 	f1    string
@@ -863,11 +833,6 @@ func (b *LogBuilder) Build() protorecord.Built[LogView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[LogView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *LogBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // LogTimingBuilder constructs message bonanza.model.command.LogTiming.
@@ -1024,11 +989,6 @@ func (b *LogTimingBuilder) Build() protorecord.Built[LogTimingView] {
 	return protorecord.NewBuilt[LogTimingView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *LogTimingBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // ActionBuilder constructs message bonanza.model.command.Action.
 type ActionBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
@@ -1127,11 +1087,6 @@ func (b *ActionBuilder) Build() protorecord.Built[ActionView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[ActionView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *ActionBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // ResultBuilder constructs message bonanza.model.command.Result.
@@ -1356,11 +1311,6 @@ func (b *ResultBuilder) Build() protorecord.Built[ResultView] {
 	return protorecord.NewBuilt[ResultView](b)
 }
 
-// MarshalBinary marshals the message.
-func (b *ResultBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
-}
-
 // Result_WorkerIdEntryBuilder constructs message bonanza.model.command.Result.WorkerIdEntry.
 type Result_WorkerIdEntryBuilder struct {
 	f1    string
@@ -1451,11 +1401,6 @@ func (b *Result_WorkerIdEntryBuilder) Build() protorecord.Built[Result_WorkerIdE
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Result_WorkerIdEntryView](b)
-}
-
-// MarshalBinary marshals the message.
-func (b *Result_WorkerIdEntryBuilder) MarshalBinary() ([]byte, error) {
-	return protorecord.Marshal(b), nil
 }
 
 // ArgumentListBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.
