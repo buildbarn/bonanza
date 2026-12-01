@@ -613,6 +613,35 @@ func testFileContents(totalSizeBytes, utf8Stat uint64) protorecord.Built[model_f
 				SetUtf8Stat(utf8Stat).Build()).Build()).Build()
 }
 
+func TestRendererDirectoryChunkReference(t *testing.T) {
+	// Files whose contents consist of a single chunk should link to
+	// the chunk. The format of the chunk is obtained from the field
+	// of FilePart that refers to it.
+	directory := []*model_filesystem_pb.DirectoryEntryBuilder{
+		fileEntry("chunked", (&model_filesystem_pb.FilePropertiesBuilder{}).
+			SetContents((&model_filesystem_pb.FileContentsBuilder{}).
+				SetLeaf((&model_filesystem_pb.FilePartBuilder{}).
+					SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+						SetReference((&model_core_pb.ReferenceBuilder{}).SetIndex(0).Build()).Build()).
+					SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).
+						SetTotalSizeBytes(5).Build()).Build()).Build())),
+	}
+
+	r := render.Renderer{Pretty: true}
+	blocks := render.Layout(
+		r.MessageList(model_core.NewMessage(
+			directoryEntriesToProtoReflect(directory),
+			object.OutgoingReferencesList[object.LocalReference]{
+				object.MustNewSHA256V1LocalReference("9f2bba8ba9c9a3e2a1e6b4c5c1a5cc0b8ef3f0f2d4f5e6c7b8a9d0e1f2a3b4c5", 5, 0, 0, 0),
+			},
+		)),
+		render.LayoutOptions{Width: 80},
+	)
+	require.Len(t, blocks, 1)
+	require.Equal(t, "-r--\t5   B\t\tchunked", render.PlainText(blocks, ""))
+	require.NotNil(t, blocks[0].Table.Rows[0][3][0].Link)
+}
+
 func TestRendererDirectory(t *testing.T) {
 	directory := []*model_filesystem_pb.DirectoryEntryBuilder{
 		directoryContentsEntry(symlinkEntry("link", "../file").Build()),

@@ -200,7 +200,7 @@ func renderDirectoryRows(dirMessage model_core.Message[[]model_filesystem_pb.Dir
 					case leaf.WhichKind() == model_filesystem_pb.FilePart_ChunkReference_case:
 						pathDoc = fieldReferenceLink(
 							model_core.Nested(dirMessage, leaf.GetChunkReference()),
-							model_format.TypeName((model_filesystem_pb.FileContentsView{}).Type()), "chunkReference",
+							model_format.TypeName((model_filesystem_pb.FilePartView{}).Type()), "chunkReference",
 							pathDoc,
 						)
 					case contents.WhichLevel() == model_core_btree_pb.Node_Parent_case:
