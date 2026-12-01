@@ -106,19 +106,30 @@ func EmbedTopLevelAny[TReference object.BasicReference, TMetadata ReferenceMetad
 		SetReferences(addTopLevelReferences(patcher, capturer, message.OutgoingReferences).Build())
 }
 
-// EmbedTopLevelOpaque embeds an already-encoded payload and remaps its reference table.
+// EmbedTopLevelOpaque embeds an already-encoded payload and remaps its
+// reference table. If the payload is not set, nil is returned, causing
+// the field it is assigned to to be left unset. This permits
+// distinguishing it from a payload that is empty.
 func EmbedTopLevelOpaque[TReference object.BasicReference, TMetadata ReferenceMetadata](
 	patcher *ReferenceMessagePatcher[TMetadata],
 	capturer ExistingObjectCapturer[TReference, TMetadata],
 	message TopLevelMessage[[]byte, TReference],
 ) *model_core_pb.OpaqueBuilder {
+	if !message.IsSet() {
+		return nil
+	}
 	return (&model_core_pb.OpaqueBuilder{}).
 		SetValue(message.Message).
 		SetReferences(addTopLevelReferences(patcher, capturer, message.OutgoingReferences).Build())
 }
 
-// WrapTopLevelOpaque wraps an encoded payload with its original reference table.
+// WrapTopLevelOpaque wraps an encoded payload with its original
+// reference table. If the payload is not set, the resulting message
+// is not set either.
 func WrapTopLevelOpaque[TReference any](message TopLevelMessage[[]byte, TReference]) TopLevelMessage[*model_core_pb.OpaqueBuilder, TReference] {
+	if !message.IsSet() {
+		return TopLevelMessage[*model_core_pb.OpaqueBuilder, TReference]{}
+	}
 	return NewTopLevelMessage(
 		(&model_core_pb.OpaqueBuilder{}).
 			SetValue(message.Message).

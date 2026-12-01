@@ -106,3 +106,38 @@ func TestWrapTopLevelOpaque(t *testing.T) {
 		}
 	}
 }
+
+func TestWrapTopLevelOpaqueNotSet(t *testing.T) {
+	// If the payload is not set, the resulting message should not
+	// be set either, so that it can be distinguished from an empty
+	// payload.
+	wrapped := model_core.WrapTopLevelOpaque(model_core.TopLevelMessage[[]byte, object.LocalReference]{})
+	require.False(t, wrapped.IsSet())
+	require.False(t, wrapped.Message.Build().IsSet())
+}
+
+func TestEmbedTopLevelOpaque(t *testing.T) {
+	t.Run("Empty", func(t *testing.T) {
+		// Empty payloads should yield a set message, so that
+		// they can be distinguished from payloads that are not
+		// set.
+		patcher := model_core.NewReferenceMessagePatcher[model_core.NoopReferenceMetadata]()
+		embedded := model_core.EmbedTopLevelOpaque(
+			patcher,
+			model_core.NewDiscardingObjectCapturer[object.LocalReference](),
+			model_core.NewTopLevelMessage([]byte{}, object.OutgoingReferences[object.LocalReference](object.OutgoingReferencesList[object.LocalReference]{})),
+		)
+		require.True(t, embedded.Build().IsSet())
+	})
+
+	t.Run("NotSet", func(t *testing.T) {
+		patcher := model_core.NewReferenceMessagePatcher[model_core.NoopReferenceMetadata]()
+		embedded := model_core.EmbedTopLevelOpaque(
+			patcher,
+			model_core.NewDiscardingObjectCapturer[object.LocalReference](),
+			model_core.TopLevelMessage[[]byte, object.LocalReference]{},
+		)
+		require.Nil(t, embedded)
+		require.False(t, embedded.Build().IsSet())
+	})
+}
