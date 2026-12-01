@@ -233,7 +233,7 @@ func (EvaluationView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.evaluation.Evaluation", "value", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[btree.NodeView[core.AnyView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[EvaluationView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.Evaluation", "direct_variable_dependency_keys", err)
 			}
 		default:
@@ -253,8 +253,8 @@ func (v EvaluationView) GetValue() core.OpaqueView {
 }
 
 // GetDirectVariableDependencyKeys returns the value of field direct_variable_dependency_keys.
-func (v EvaluationView) GetDirectVariableDependencyKeys() protorecord.Repeated[btree.NodeView[core.AnyView, wellknown.EmptyView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[core.AnyView, wellknown.EmptyView]](v.Raw(), 2)
+func (v EvaluationView) GetDirectVariableDependencyKeys() spill.SpillableView[EvaluationView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]] {
+	return spill.SpillableView[EvaluationView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -279,7 +279,7 @@ func (v EvaluationView) HasUnknownFields() bool {
 		case 1:
 			return core.OpaqueView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
-			return btree.NodeView[core.AnyView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[EvaluationView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

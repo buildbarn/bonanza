@@ -4,7 +4,7 @@ Status: partially implemented. The compiler, templates and the
 migration of all B-trees to the `Node` template (steps 1 to 3 of the
 [Migration plan](#migration-plan)) are done. `Spillable`,
 `spill.Build()` and `spill.Get()` are implemented, and used by
-`Graphlet`. Other callers of `inlinedtree` have not been migrated yet.
+`Graphlet` and `Evaluation`. Other callers of `inlinedtree` have not been migrated yet.
 Cumulative values are not implemented yet.
 
 ## Motivation

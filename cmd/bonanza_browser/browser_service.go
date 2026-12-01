@@ -857,6 +857,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	// succeeds for decoding all other objects as well.
 	ctx := r.Context()
 	var graphletReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[model_evaluation_pb.GraphletView, object.LocalReference]]
+	var evaluationReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[model_evaluation_pb.EvaluationView, object.LocalReference]]
 	var evaluationsReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[protorecord.Repeated[model_evaluation_pb.EvaluationsView], object.LocalReference]]
 	var keysReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[protorecord.Repeated[model_evaluation_pb.KeysView], object.LocalReference]]
 	var evaluationsList model_core.Message[protorecord.Repeated[model_evaluation_pb.EvaluationsView], object.LocalReference]
@@ -894,6 +895,13 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](binaryEncoder),
 				model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_pb.GraphletView](),
+			),
+		)
+		evaluationReader = model_parser.LookupParsedObjectReader(
+			parsedObjectPoolIngester,
+			model_parser.NewChainedObjectParser(
+				model_parser.NewEncodedObjectParser[object.LocalReference](binaryEncoder),
+				model_parser.NewProtoObjectParser[object.LocalReference, model_evaluation_pb.EvaluationView](),
 			),
 		)
 		evaluationsReader = candidateEvaluationsReader
@@ -1097,39 +1105,41 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			}
 		}
 
-		var errIter error
 		var nodes []g.Node
-		for dependency := range btree.AllLeaves(ctx, keysReader, model_core.Nested(evaluation, evaluation.Message.GetDirectVariableDependencyKeys()), &errIter) {
-			if dependencyLeaf := dependency.Message; dependencyLeaf.IsSet() {
-				cardNodes := []g.Node{
-					h.Class("block card my-2 p-4 bg-neutral text-neutral-content font-mono h-auto! overflow-x-auto"),
-				}
-				if dependencyKey, err := model_core.FlattenAny(model_core.Nested(dependency, dependencyLeaf)); err == nil {
-					marshaledDependencyKey := model_core.MarshalTopLevelMessage(dependencyKey)
-					formNodes := []g.Node{
-						h.Action(base64.RawURLEncoding.EncodeToString(keyReference.GetRawReference()) + "/" + base64.RawURLEncoding.EncodeToString(marshaledDependencyKey)),
-						h.Button(
-							h.Class("btn btn-primary btn-square float-right inline-block"),
-							g.Text("↗"),
-						),
+		directVariableDependencyKeys, errIter := spill.GetList(ctx, evaluationReader, evaluation, model_evaluation_pb.EvaluationView.GetDirectVariableDependencyKeys)
+		if errIter == nil {
+			for dependency := range btree.AllLeaves(ctx, keysReader, directVariableDependencyKeys, &errIter) {
+				if dependencyLeaf := dependency.Message; dependencyLeaf.IsSet() {
+					cardNodes := []g.Node{
+						h.Class("block card my-2 p-4 bg-neutral text-neutral-content font-mono h-auto! overflow-x-auto"),
 					}
-					if formatParameter != "" {
-						// Submitting a form discards the
-						// query of the action URL. Pass the
-						// format along explicitly.
-						formNodes = append(formNodes, h.Input(
-							h.Type("hidden"),
-							h.Name("format"),
-							h.Value(formatParameter),
-						))
+					if dependencyKey, err := model_core.FlattenAny(model_core.Nested(dependency, dependencyLeaf)); err == nil {
+						marshaledDependencyKey := model_core.MarshalTopLevelMessage(dependencyKey)
+						formNodes := []g.Node{
+							h.Action(base64.RawURLEncoding.EncodeToString(keyReference.GetRawReference()) + "/" + base64.RawURLEncoding.EncodeToString(marshaledDependencyKey)),
+							h.Button(
+								h.Class("btn btn-primary btn-square float-right inline-block"),
+								g.Text("↗"),
+							),
+						}
+						if formatParameter != "" {
+							// Submitting a form discards the
+							// query of the action URL. Pass the
+							// format along explicitly.
+							formNodes = append(formNodes, h.Input(
+								h.Type("hidden"),
+								h.Name("format"),
+								h.Value(formatParameter),
+							))
+						}
+						cardNodes = append(cardNodes, h.Form(formNodes...))
 					}
-					cardNodes = append(cardNodes, h.Form(formNodes...))
+					cardNodes = append(
+						cardNodes,
+						jsonRenderer.renderView(model_core.Nested(dependency, typedView(dependencyLeaf)))...,
+					)
+					nodes = append(nodes, h.Div(cardNodes...))
 				}
-				cardNodes = append(
-					cardNodes,
-					jsonRenderer.renderView(model_core.Nested(dependency, typedView(dependencyLeaf)))...,
-				)
-				nodes = append(nodes, h.Div(cardNodes...))
 			}
 		}
 		if errIter == nil {

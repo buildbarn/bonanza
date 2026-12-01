@@ -133,7 +133,7 @@ func (b *ProgressCounterBuilder) Build() protorecord.Built[ProgressCounterView] 
 // EvaluationBuilder constructs message bonanza.model.evaluation.Evaluation.
 type EvaluationBuilder struct {
 	f1    protorecord.Built[core.OpaqueView]
-	f2    []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]
+	f2    protorecord.Built[spill.SpillableView[EvaluationView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]]
 	state uint8
 }
 
@@ -146,23 +146,21 @@ func (b *EvaluationBuilder) SetValue(value protorecord.Built[core.OpaqueView]) *
 	return b
 }
 
-// AddDirectVariableDependencyKeys appends an element to repeated field direct_variable_dependency_keys.
-func (b *EvaluationBuilder) AddDirectVariableDependencyKeys(value protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *EvaluationBuilder {
+// SetDirectVariableDependencyKeys sets field direct_variable_dependency_keys. Providing an unset value clears the field.
+func (b *EvaluationBuilder) SetDirectVariableDependencyKeys(value protorecord.Built[spill.SpillableView[EvaluationView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]]) *EvaluationBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetDirectVariableDependencyKeys replaces the elements of repeated field direct_variable_dependency_keys.
-func (b *EvaluationBuilder) SetDirectVariableDependencyKeys(values []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *EvaluationBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
 // HasValue returns whether field value is set.
 func (b *EvaluationBuilder) HasValue() bool {
 	return b.f1.IsSet()
+}
+
+// HasDirectVariableDependencyKeys returns whether field direct_variable_dependency_keys is set.
+func (b *EvaluationBuilder) HasDirectVariableDependencyKeys() bool {
+	return b.f2.IsSet()
 }
 
 // ComputeSize returns the size of the marshaled message, and its
@@ -176,11 +174,10 @@ func (b *EvaluationBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += b.f1.SizeBytes()
 		flags |= b.f1.Flags()
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		payloadsSize += b.f2.SizeBytes()
+		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -199,9 +196,12 @@ func (b *EvaluationBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f2)
+		sizes[n] = b.f2.SizeBytes()
+		if b.f2.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
 		n++
 	}
 	if mask == 0 {
@@ -212,7 +212,7 @@ func (b *EvaluationBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f2)
+		dst = b.f2.AppendTo(dst)
 	}
 	return dst
 }

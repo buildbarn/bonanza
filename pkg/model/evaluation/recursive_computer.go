@@ -927,53 +927,27 @@ func (rc *RecursiveComputer[TReference, TMetadata]) getCachedKeyReferences(ctx c
 	return keyReferences, true, nil
 }
 
+// buildEvaluation builds an evaluation containing the value of a key,
+// and the keys of its direct variable dependencies. If the evaluation
+// is large, the keys are spilled into a separate object.
 func (rc *RecursiveComputer[TReference, TMetadata]) buildEvaluation(ctx context.Context, value model_core.TopLevelMessage[[]byte, TReference], directVariableDependencies []*KeyState[TReference, TMetadata]) (model_core.PatchedMessage[*model_evaluation_pb.EvaluationBuilder, TMetadata], error) {
-	inlineCandidates := make(inlinedtree.CandidateList[*model_evaluation_pb.EvaluationBuilder, TMetadata], 0, 2)
-	defer inlineCandidates.Discard()
-
-	// Attach the computed value, if any.
-	if value.IsSet() {
-		patchedValue := model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_core_pb.OpaqueBuilder {
-			return model_core.EmbedTopLevelOpaque(patcher, rc.objectManager, value)
-		})
-		inlineCandidates = append(inlineCandidates, inlinedtree.AlwaysInline(
-			patchedValue.Patcher,
-			func(evaluation model_core.PatchedMessage[*model_evaluation_pb.EvaluationBuilder, TMetadata]) {
-				evaluation.Message.SetValue(patchedValue.Message.Build())
-			},
-		))
-	}
-
-	// Attach the keys of the direct variable dependencies.
-	keysParentNodeComputer := rc.getKeysParentNodeComputer(ctx)
-	directVariableDependenciesList, err := rc.getKeysForSortedList(ctx, directVariableDependencies)
+	directVariableDependencyKeys, err := rc.getKeysForSortedList(ctx, directVariableDependencies)
 	if err != nil {
 		return model_core.PatchedMessage[*model_evaluation_pb.EvaluationBuilder, TMetadata]{}, err
 	}
-	inlineCandidates = append(inlineCandidates, inlinedtree.Candidate[*model_evaluation_pb.EvaluationBuilder, TMetadata]{
-		ExternalMessage: directVariableDependenciesList.ToMarshaler(model_format.MessageListMarshaler[keysNode]{}),
-		Encoder:         rc.cacheDeterministicEncoder,
-		ParentAppender: func(
-			evaluation model_core.PatchedMessage[*model_evaluation_pb.EvaluationBuilder, TMetadata],
-			externalObject *model_core.Decodable[model_core.CreatedObject[TMetadata]],
-		) error {
-			directVariableDependencies, err := btree.MaybeMergeNodes(
-				directVariableDependenciesList.Message,
-				externalObject,
-				evaluation.Patcher,
-				keysParentNodeComputer,
-			)
-			if err != nil {
-				return err
-			}
-			evaluation.Message.SetDirectVariableDependencyKeys(btree.BuildAll(directVariableDependencies))
-			return nil
-		},
-	})
 
-	return inlinedtree.Build(
-		inlineCandidates,
-		rc.chunkingParameters.GetInlinedTreeOptions(),
+	// Attach the computed value, if any.
+	evaluation := model_core.NewSimplePatchedMessage[TMetadata](&model_evaluation_pb.EvaluationBuilder{})
+	evaluation.Message.SetValue(model_core.EmbedTopLevelOpaque(evaluation.Patcher, rc.objectManager, value).Build())
+
+	return spill.Build(
+		ctx,
+		rc.spillOptions,
+		evaluation,
+		spill.NewListField(
+			(*model_evaluation_pb.EvaluationBuilder).SetDirectVariableDependencyKeys,
+			model_core.NewPatchedMessage(btree.BuildAll(directVariableDependencyKeys.Message), directVariableDependencyKeys.Patcher),
+		),
 	)
 }
 

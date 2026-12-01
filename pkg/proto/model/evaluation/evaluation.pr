@@ -75,8 +75,12 @@ message Evaluation {
   // Keys of dependencies that were accessed by the computer while
   // processing the current key. Only keys whose values are variable
   // (i.e., transitively dependent on keys for which overrides are
-  // present) are included.
-  repeated Keys direct_variable_dependency_keys = 2;
+  // present) are included. If there are no such keys, this field is
+  // left unset.
+  bonanza.model.core.spill.SpillableList<
+    Evaluation,
+    Keys
+  > direct_variable_dependency_keys = 2;
 }
 
 // Graphlet contains the evaluation results of a key. Depending on
