@@ -830,9 +830,11 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 		&referenceFormat,
 		evaluationFormats[currentFormatIndex].pretty,
 	)
+	// Render the key as a TopLevelAny, as opposed to unmarshaling
+	// it first. This causes its type to be rendered as "@type".
 	var keyNodes []g.Node
-	if key, err := model_core.UnmarshalTopLevelAny(s.registry, keyAny); err == nil {
-		keyNodes = jsonRenderer.renderTopLevelMessage(key)
+	if key, err := s.registry.DynamicMessageFromView(model_format.TypeName(keyAny.Message.Type()), keyAny.Message); err == nil {
+		keyNodes = jsonRenderer.renderTopLevelMessage(model_core.NewTopLevelMessage(key, keyAny.OutgoingReferences))
 	} else {
 		keyNodes = renderErrorAlert(err)
 	}
@@ -1791,8 +1793,11 @@ func (s *BrowserService) doOperation(w http.ResponseWriter, r *http.Request) (g.
 			jsonRenderer.renderer.ReferenceFormat = &namespace.ReferenceFormat
 		}
 		var renderedAction []g.Node
-		if action, err := model_core.UnmarshalTopLevelAny(s.registry, model_core.NewSimpleTopLevelMessage[object.LocalReference](actionAny)); err == nil {
-			renderedAction = jsonRenderer.renderTopLevelMessage(action)
+		// Render the action as a TopLevelAny, as opposed to
+		// unmarshaling it first. This causes its type to be
+		// rendered as "@type".
+		if action, err := s.registry.DynamicMessageFromView(model_format.TypeName(actionAny.Type()), actionAny); err == nil {
+			renderedAction = jsonRenderer.renderTopLevelMessage(model_core.NewSimpleTopLevelMessage[object.LocalReference](action))
 		} else {
 			renderedAction = renderErrorAlert(fmt.Errorf("action of type %#v cannot be displayed: %w", actionFormat.View().GetProto().String(), err))
 		}

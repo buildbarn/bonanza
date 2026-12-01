@@ -478,6 +478,28 @@ func TestRendererJSON(t *testing.T) {
 	})
 }
 
+func TestRendererTopLevelAny(t *testing.T) {
+	// Messages of type TopLevelAny, such as keys of evaluations,
+	// should be rendered as their payload, with an added "@type"
+	// field containing the name of its message type.
+	r := render.Renderer{Registry: testRegistry}
+	m := toDynamicFromBuilt(model_core.NewTopLevelAny(
+		(model_starlark_pb.ValueView{}).Type(),
+		(&model_starlark_pb.ValueBuilder{}).SetBool(true),
+	))
+	require.Equal(
+		t,
+		`{"@type": "bonanza.model.starlark.Value", "bool": true}`,
+		render.PlainText(
+			render.Layout(
+				r.TopLevelMessage(model_core.NewSimpleTopLevelMessage[object.LocalReference](m)),
+				render.LayoutOptions{SingleLine: true},
+			),
+			"    ",
+		),
+	)
+}
+
 func TestRendererOpaque(t *testing.T) {
 	// Instead of rendering the indices contained in the reference
 	// set, the references themselves should be rendered, linking to
