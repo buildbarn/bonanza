@@ -441,8 +441,10 @@ parents carry counts. Everything else that needs random access, such as
 copy on first use. That copy belongs to the wrapper, and so to the
 thread. Switching to the sorted layout described in
 [Stored dicts and sets](#stored-dicts-and-sets) removes the need for
-it. Tuples are stored inline, so they decode to in-memory tuples
-whose elements may in turn be storage-backed.
+it. Tuples are stored as B-trees, like lists, as they may be as large.
+A stored tuple reads elements on demand, and loads all of them into an
+in-memory tuple for operations that need them, such as hashing and
+comparison, so that it behaves identically to an equal in-memory tuple.
 
 ### Memoization and dependency tracking
 
@@ -755,10 +757,9 @@ including errors on mixed types.
    message (filename, name path and closure). Depsets and other
    reference-equal values order by their reference-equal identifier.
 
-Tuples are stored inline (`repeated Value elements`), so comparing
-tuple keys never reads storage. Only struct keys with fields stored
-out of line might. That is why the comparison takes a `*Thread` and
-can fail:
+Tuples are stored as B-trees, like lists, so comparing tuple keys may
+read storage, as may comparing struct keys with fields stored out of
+line. That is why the comparison takes a `*Thread` and can fail:
 
 ```go
 func CompareKeys(t *Thread, x, y Value) (int, error)

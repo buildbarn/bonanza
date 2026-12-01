@@ -699,7 +699,7 @@ func (b *ValueBuilder) SetTransition(value protorecord.Built[TransitionView]) *V
 }
 
 // SetTuple sets field tuple. Providing an unset value clears the field.
-func (b *ValueBuilder) SetTuple(value protorecord.Built[list.ListView[ValueView]]) *ValueBuilder {
+func (b *ValueBuilder) SetTuple(value protorecord.Built[list.ListView[btree.NodeView[ValueView, ValueListSummaryView]]]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
 		b.oneofKindPayload = value.BuiltPayload

@@ -277,9 +277,12 @@ func TestExistingRules(t *testing.T) {
 		))
 		require.NoError(t, err)
 		tuple := func(elements ...*model_starlark_pb.ValueBuilder) *model_starlark_pb.ValueBuilder {
-			return (&model_starlark_pb.ValueBuilder{}).
-				SetTuple((&list_pb.ListBuilder[model_starlark_pb.ValueView]{}).
-					SetElements(protorecord.BuildAll(elements)).Build())
+			tuple := &list_pb.ListBuilder[model_starlark_pb.ValueListView]{}
+			for _, element := range elements {
+				tuple.AddElements((&model_starlark_pb.ValueListBuilder{}).
+					SetLeaf(element.Build()).Build())
+			}
+			return (&model_starlark_pb.ValueBuilder{}).SetTuple(tuple.Build())
 		}
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.ValueBuilder{}).
 			SetSelect((&model_starlark_pb.SelectBuilder{}).

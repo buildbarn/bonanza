@@ -805,7 +805,7 @@ func (ValueView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "transition", err)
 			}
 		case 29:
-			if err := protorecord.ValidateMessageField[list.ListView[ValueView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[list.ListView[btree.NodeView[ValueView, ValueListSummaryView]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "tuple", err)
 			}
 		default:
@@ -1074,8 +1074,8 @@ func (v ValueView) GetTransition() TransitionView {
 }
 
 // GetTuple returns the value of field tuple.
-func (v ValueView) GetTuple() list.ListView[ValueView] {
-	return list.ListView[ValueView]{Message: protorecord.GetRecordMessage(v.Raw(), 29)}
+func (v ValueView) GetTuple() list.ListView[btree.NodeView[ValueView, ValueListSummaryView]] {
+	return list.ListView[btree.NodeView[ValueView, ValueListSummaryView]]{Message: protorecord.GetRecordMessage(v.Raw(), 29)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -1146,7 +1146,7 @@ func (v ValueView) HasUnknownFields() bool {
 		case 28:
 			return TransitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 29:
-			return list.ListView[ValueView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return list.ListView[btree.NodeView[ValueView, ValueListSummaryView]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

@@ -227,21 +227,13 @@ func EncodeValue[TReference any, TMetadata model_core.ReferenceMetadata](thread 
 		AddListElements(elements.Message, set.AddElements)
 		return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetSet(set.Build()), elements.Patcher), nil
 	case eval.Tuple:
-		elements, err := eval.Elements(thread, typedValue)
+		elements, err := encodeIterable(thread, typedValue, path, options)
 		if err != nil {
 			return EncodedValue[TMetadata]{}, err
 		}
-		tuple := &list_pb.ListBuilder[model_starlark_pb.ValueView]{}
-		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-		for i, element := range elements {
-			encodedElement, err := EncodeValue(thread, element, path, nil, options)
-			if err != nil {
-				patcher.Discard()
-				return EncodedValue[TMetadata]{}, fmt.Errorf("at index %d: %w", i, err)
-			}
-			tuple.AddElements(encodedElement.Merge(patcher))
-		}
-		return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetTuple(tuple.Build()), patcher), nil
+		tuple := &list_pb.ListBuilder[model_starlark_pb.ValueListView]{}
+		AddListElements(elements.Message, tuple.AddElements)
+		return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetTuple(tuple.Build()), elements.Patcher), nil
 	case eval.Dict:
 		return encodeDict(thread, typedValue, path, options)
 	case nil:
@@ -271,7 +263,7 @@ func EncodeStructFields[TReference any, TMetadata model_core.ReferenceMetadata](
 }
 
 // encodeIterable encodes the elements of an iterable value, such as a
-// list or set, to a B-tree of Protobuf messages.
+// list, set or tuple, to a B-tree of Protobuf messages.
 func encodeIterable[TReference any, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, iterable eval.Iterable, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[[]ListElement, TMetadata], error) {
 	var errIter error
 	elements, err := EncodeListElements(thread, iterable.Iterate(thread, &errIter), path, options)

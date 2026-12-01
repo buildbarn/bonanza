@@ -121,18 +121,13 @@ func DecodeValue[TReference object.BasicReference, TMetadata model_core.Referenc
 			dict:  model_core.Nested(value, value.Message.GetDict()),
 		}, nil
 	case model_starlark_pb.Value_Tuple_case:
-		// Tuples are stored inline, so there is no need to defer
-		// decoding of their elements.
-		encodedElements := value.Message.GetTuple().GetElements()
-		elements := make([]eval.Value, 0, encodedElements.Len())
-		for i, element := range encodedElements.All() {
-			decodedElement, err := DecodeValue[TReference, TMetadata](thread, model_core.Nested(value, element), nil)
-			if err != nil {
-				return nil, fmt.Errorf("at index %d: %w", i, err)
-			}
-			elements = append(elements, decodedElement)
-		}
-		return eval.NewTuple(elements), nil
+		return &storedTuple[TReference, TMetadata]{
+			storedSequence: storedSequence[TReference, TMetadata]{
+				value:    value,
+				elements: model_core.Nested(value, value.Message.GetTuple().GetElements()),
+				length:   -1,
+			},
+		}, nil
 	case model_starlark_pb.Value_Builtin_case:
 		options, err := getValueDecodingOptions[TReference](thread)
 		if err != nil {
@@ -431,16 +426,17 @@ func (l *storedList[TReference, TMetadata]) Repr(t *eval.Thread, p *eval.Printer
 	return nil
 }
 
-// Index returns the element at a given index. It descends into the
+// index returns the element at a given index. It descends into the
 // B-tree using the element counts stored in parents, meaning that only
-// the objects on the path to the element are read.
-func (l *storedList[TReference, TMetadata]) Index(t *eval.Thread, i int) (eval.Value, error) {
+// the objects on the path to the element are read. It is not provided
+// as a method named Index(), as that would make sets indexable.
+func (s *storedSequence[TReference, TMetadata]) index(t *eval.Thread, i int) (eval.Value, error) {
 	options, err := getValueDecodingOptions[TReference](t)
 	if err != nil {
 		return nil, err
 	}
 	remaining := uint64(i)
-	elements := l.elements
+	elements := s.elements
 descend:
 	for {
 		for element := range elements.Message.Values() {
@@ -467,6 +463,11 @@ descend:
 		}
 		return nil, errors.New("list element counts stored in parents are inconsistent with the actual number of elements")
 	}
+}
+
+// Index returns the element at a given index.
+func (l *storedList[TReference, TMetadata]) Index(t *eval.Thread, i int) (eval.Value, error) {
+	return l.index(t, i)
 }
 
 func (l *storedList[TReference, TMetadata]) Slice(t *eval.Thread, start, end, step int) (eval.Value, error) {
@@ -503,6 +504,77 @@ func (*storedList[TReference, TMetadata]) RemoveIndex(*eval.Thread, int) error {
 
 func (*storedList[TReference, TMetadata]) Clear(*eval.Thread) error {
 	return eval.NewFrozenError("list")
+}
+
+// storedTuple is a tuple that is backed by storage. Its elements are
+// stored as a B-tree, as tuples may be as large as lists.
+type storedTuple[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
+	eval.TupleMarker
+	storedSequence[TReference, TMetadata]
+}
+
+var (
+	_ eval.Tuple             = (*storedTuple[object.LocalReference, model_core.NoopReferenceMetadata])(nil)
+	_ eval.PartiallyHashable = (*storedTuple[object.LocalReference, model_core.NoopReferenceMetadata])(nil)
+)
+
+func (*storedTuple[TReference, TMetadata]) Type() string { return "tuple" }
+
+// Index returns the element at a given index.
+func (tu *storedTuple[TReference, TMetadata]) Index(t *eval.Thread, i int) (eval.Value, error) {
+	return tu.index(t, i)
+}
+
+// toMemory loads all elements of the tuple, and returns them as an
+// in-memory tuple. Operations that need all elements, such as hashing
+// and comparison, are delegated to it, so that their results are
+// identical to those of equal tuples that reside in memory.
+func (tu *storedTuple[TReference, TMetadata]) toMemory(t *eval.Thread) (eval.Tuple, error) {
+	elements, err := eval.Elements(t, tu)
+	if err != nil {
+		return nil, err
+	}
+	return eval.NewTuple(elements), nil
+}
+
+func (tu *storedTuple[TReference, TMetadata]) Repr(t *eval.Thread, p *eval.Printer) error {
+	m, err := tu.toMemory(t)
+	if err != nil {
+		return err
+	}
+	return m.Repr(t, p)
+}
+
+func (tu *storedTuple[TReference, TMetadata]) Slice(t *eval.Thread, start, end, step int) (eval.Value, error) {
+	m, err := tu.toMemory(t)
+	if err != nil {
+		return nil, err
+	}
+	return m.Slice(t, start, end, step)
+}
+
+func (tu *storedTuple[TReference, TMetadata]) Hash(t *eval.Thread) (uint32, error) {
+	m, err := tu.toMemory(t)
+	if err != nil {
+		return 0, err
+	}
+	return m.(eval.Hashable).Hash(t)
+}
+
+func (tu *storedTuple[TReference, TMetadata]) PartialHash(t *eval.Thread, depth int) (uint32, error) {
+	m, err := tu.toMemory(t)
+	if err != nil {
+		return 0, err
+	}
+	return m.(eval.PartiallyHashable).PartialHash(t, depth)
+}
+
+func (tu *storedTuple[TReference, TMetadata]) CompareSameType(t *eval.Thread, op syntax.Token, y eval.Value, depth int) (bool, error) {
+	m, err := tu.toMemory(t)
+	if err != nil {
+		return false, err
+	}
+	return m.(eval.Comparable).CompareSameType(t, op, y, depth)
 }
 
 // storedSet is an immutable set that is backed by storage. Its

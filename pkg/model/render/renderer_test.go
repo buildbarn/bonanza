@@ -114,8 +114,9 @@ func TestRendererStarlarkValues(t *testing.T) {
 		{
 			name: "TupleWithSingleElement",
 			value: (&model_starlark_pb.ValueBuilder{}).
-				SetTuple((&list_pb.ListBuilder[model_starlark_pb.ValueView]{}).
-					AddElements(str("a\n\"b").Build()).Build()),
+				SetTuple((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
+					AddElements((&model_starlark_pb.ValueListBuilder{}).
+						SetLeaf(str("a\n\"b").Build()).Build()).Build()),
 			expected: `("a\n\"b",)`,
 		},
 		{
@@ -427,15 +428,17 @@ func TestRendererJSON(t *testing.T) {
 	// When pretty printing is disabled, Starlark values should be
 	// rendered as JSON.
 	value := (&model_starlark_pb.ValueBuilder{}).
-		SetTuple((&list_pb.ListBuilder[model_starlark_pb.ValueView]{}).
-			AddElements(str("a").Build()).
-			AddElements((&model_starlark_pb.ValueBuilder{}).
-				SetBool(true).Build()).Build())
+		SetTuple((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
+			AddElements((&model_starlark_pb.ValueListBuilder{}).
+				SetLeaf(str("a").Build()).Build()).
+			AddElements((&model_starlark_pb.ValueListBuilder{}).
+				SetLeaf((&model_starlark_pb.ValueBuilder{}).
+					SetBool(true).Build()).Build()).Build())
 
 	t.Run("SingleLine", func(t *testing.T) {
 		require.Equal(
 			t,
-			`{"tuple": {"elements": [{"str": {"contentsInline": "YQ=="}}, {"bool": true}]}}`,
+			`{"tuple": {"elements": [{"leaf": {"str": {"contentsInline": "YQ=="}}}, {"leaf": {"bool": true}}]}}`,
 			renderMessage(value, false, render.LayoutOptions{SingleLine: true}),
 		)
 	})
@@ -447,8 +450,14 @@ func TestRendererJSON(t *testing.T) {
 			"{\n"+
 				"    \"tuple\": {\n"+
 				"        \"elements\": [\n"+
-				"            {\"str\": {\"contentsInline\": \"YQ==\"}},\n"+
-				"            {\"bool\": true}\n"+
+				"            {\n"+
+				"                \"leaf\": {\n"+
+				"                    \"str\": {\n"+
+				"                        \"contentsInline\": \"YQ==\"\n"+
+				"                    }\n"+
+				"                }\n"+
+				"            },\n"+
+				"            {\"leaf\": {\"bool\": true}}\n"+
 				"        ]\n"+
 				"    }\n"+
 				"}",
@@ -464,7 +473,8 @@ func TestRendererJSON(t *testing.T) {
 			},
 		}
 		r.Message(model_core.NewSimpleMessage[object.LocalReference](toDynamic(value)))
-		require.Equal(t, []string{"Value", "List<bonanza.model.starlark.Value>", "Value", "MaybeInlineFileContents", "Value"}, observed)
+		const valueList = "Node<bonanza.model.starlark.Value,bonanza.model.starlark.ValueListSummary>"
+		require.Equal(t, []string{"Value", "List<bonanza.model.core.btree." + valueList + ">", valueList, "Value", "MaybeInlineFileContents", valueList, "Value"}, observed)
 	})
 }
 

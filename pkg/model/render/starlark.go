@@ -164,12 +164,7 @@ func (sr *StarlarkRenderer) ValueView(value model_core.Message[model_starlark_pb
 	case model_starlark_pb.Value_Struct_case:
 		return sr.renderStruct(model_core.Nested(value, value.Message.GetStruct()))
 	case model_starlark_pb.Value_Tuple_case:
-		elements := value.Message.GetTuple().GetElements()
-		docs := make([]Doc, 0, elements.Len())
-		for element := range elements.Values() {
-			docs = append(docs, sr.ValueView(model_core.Nested(value, element)))
-		}
-		return Sequence(Text("("), Text(")"), docs, true, true)
+		return Sequence(Text("("), Text(")"), renderStarlarkViews(sr.Context, sr.ListReader, model_core.Nested(value, value.Message.GetTuple().GetElements()), sr.ValueView, renderListElementParent, "tuple elements"), true, true)
 	case model_starlark_pb.Value_Aspect_case:
 		return sr.renderAspect(model_core.Nested(value, value.Message.GetAspect()))
 	case model_starlark_pb.Value_Attr_case:

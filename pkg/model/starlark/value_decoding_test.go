@@ -82,11 +82,17 @@ func TestDecodeValue(t *testing.T) {
 		require.NoError(t, set.Add(thread, eval.MakeInt(j)))
 	}
 	list := eval.NewList(listElements)
+	// Tuples may be as large as lists, so they are stored as B-trees
+	// as well.
+	tuple := eval.NewTuple(listElements)
 	nested := eval.NewList([]eval.Value{
 		eval.None,
 		eval.True,
 		eval.NewTuple([]eval.Value{eval.MakeInt(1), eval.String("two")}),
+		eval.NewTuple([]eval.Value{eval.MakeInt(3)}),
+		eval.NewTuple(nil),
 		list,
+		tuple,
 		dict,
 		set,
 		eval.NewDict(),
@@ -138,6 +144,44 @@ func TestDecodeValue(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, want, got)
 		}
+	})
+
+	t.Run("TupleIndex", func(t *testing.T) {
+		decoded, _ := roundTrip(t, tuple)
+		decodedTuple := decoded.(eval.Tuple)
+		require.Equal(t, "tuple", decodedTuple.Type())
+		n, err := decodedTuple.Len(thread)
+		require.NoError(t, err)
+		require.Equal(t, 1000, n)
+		for i, want := range listElements {
+			got, err := decodedTuple.Index(thread, i)
+			require.NoError(t, err)
+			require.Equal(t, want, got)
+		}
+	})
+
+	t.Run("TupleSlice", func(t *testing.T) {
+		decoded, _ := roundTrip(t, tuple)
+		got, err := decoded.(eval.Tuple).Slice(thread, 10, 500, 7)
+		require.NoError(t, err)
+		want, err := tuple.Slice(thread, 10, 500, 7)
+		require.NoError(t, err)
+		equal, err := eval.Equal(thread, want, got)
+		require.NoError(t, err)
+		require.True(t, equal)
+	})
+
+	t.Run("TupleHash", func(t *testing.T) {
+		// Tuples backed by storage should hash identically to
+		// equal tuples residing in memory, so that they can be
+		// used interchangeably as keys of dicts.
+		decoded, _ := roundTrip(t, tuple)
+		d := eval.NewDict()
+		require.NoError(t, d.SetKey(thread, tuple, eval.String("value")))
+		got, found, err := d.Get(thread, decoded)
+		require.NoError(t, err)
+		require.True(t, found)
+		require.Equal(t, eval.String("value"), got)
 	})
 
 	t.Run("Reencode", func(t *testing.T) {

@@ -81,7 +81,7 @@ message Value {
     TargetReference target_reference = 26;
     ToolchainType toolchain_type = 27;
     Transition transition = 28;
-    bonanza.encoding.protorecord.list.List<Value> tuple = 29;
+    bonanza.encoding.protorecord.list.List<ValueList> tuple = 29;
   }
 }
 
