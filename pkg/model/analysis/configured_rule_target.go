@@ -2366,16 +2366,14 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 		}
 		outputPathPatternSet.Add(strings.SplitSeq(output.packageRelativePath.String(), "/"))
 	}
-	outputPathPatternChildren, err := outputPathPatternSet.ToBuilder(
+	outputPathPattern, err := outputPathPatternSet.Build(
 		rc.context,
-		rc.actionEncoder,
-		rc.computer.chunkingParameters.GetInlinedTreeOptions(),
-		rc.environment,
+		newActionBTreeOptions(rc.actionEncoder, valueEncodingOptions.ObjectReferenceFormat, rc.environment),
 	)
 	if err != nil {
 		return nil, err
 	}
-	defer outputPathPatternChildren.Discard()
+	defer outputPathPattern.Discard()
 
 	// Tools such as compilers tend to expect that parent
 	// directories of output files already exist. Create a directory
@@ -2495,7 +2493,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 		),
 		spill.NewField(
 			(*model_analysis_pb.TargetActionDefinitionBuilder).SetOutputPathPattern,
-			model_command.NewPathPatternWithInlineChildren(outputPathPatternChildren.Move()),
+			outputPathPattern.Move(),
 		),
 		spill.NewListField(
 			(*model_analysis_pb.TargetActionDefinitionBuilder).SetInitialOutputDirectory,

@@ -25,14 +25,12 @@ import (
 	model_command "bonanza.build/pkg/model/command"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
-	"bonanza.build/pkg/model/core/inlinedtree"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
-	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
@@ -2110,22 +2108,13 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 	// any subsequent command and also become part of the repo's
 	// final contents. Construct a pattern for capturing the
 	// directory in the input root belonging to the repo.
-	outputPathPatternChildren := model_core.NewSimplePatchedMessage[TMetadata]((*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView])(nil))
-	// TODO: These objects are part of actions that are sent to
-	// workers. Their size should be configured in the same way as
-	// other objects belonging to actions.
-	inlinedTreeOptions := inlinedtree.Options{
-		ReferenceFormat:  mrc.computer.referenceFormat,
-		MaximumSizeBytes: 32 * 1024,
-	}
+	outputPathPattern := model_command.NewPathPatternMatchingEverything[TMetadata]()
 	for i := len(mrc.subdirectoryComponents); i > 0; i-- {
-		outputPathPatternChildren, err = model_command.PrependDirectoryToPathPatternChildren(
+		outputPathPattern, err = model_command.PrependDirectoryToPathPattern(
 			mrc.context,
+			newActionBTreeOptions(mrc.actionEncoder, referenceFormat, mrc.environment),
 			mrc.subdirectoryComponents[i-1].String(),
-			outputPathPatternChildren,
-			mrc.actionEncoder,
-			inlinedTreeOptions,
-			mrc.environment,
+			outputPathPattern,
 		)
 		if err != nil {
 			return nil, err
@@ -2145,7 +2134,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 			SetNeedsWritableInputFiles(true),
 		buildAllPatched(argumentList),
 		environmentVariableList,
-		model_command.NewPathPatternWithInlineChildren(outputPathPatternChildren),
+		outputPathPattern,
 	)
 	if err != nil {
 		return nil, err

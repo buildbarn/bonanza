@@ -22,7 +22,6 @@ import (
 	model_filesystem_virtual "bonanza.build/pkg/model/filesystem/virtual"
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
-	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	remoteworker_pb "bonanza.build/pkg/proto/remoteworker"
@@ -636,11 +635,18 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 						&prepopulatedCapturableDirectory{
 							options: &prepopulatedCapturableDirectoryOptions{
 								context: groupCtx,
-								pathPatternChildrenReader: model_parser.LookupParsedObjectReader[object.LocalReference](
+								pathPatternReader: model_parser.LookupParsedObjectReader[object.LocalReference](
 									parsedObjectPoolIngester,
 									model_parser.NewChainedObjectParser(
 										model_parser.NewEncodedObjectParser[object.LocalReference](actionEncoder),
-										model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_command_pb.PathPattern_ChildView]](),
+										model_parser.NewProtoObjectParser[object.LocalReference, model_command_pb.PathPatternView](),
+									),
+								),
+								pathPatternChildListReader: model_parser.LookupParsedObjectReader[object.LocalReference](
+									parsedObjectPoolIngester,
+									model_parser.NewChainedObjectParser(
+										model_parser.NewEncodedObjectParser[object.LocalReference](actionEncoder),
+										model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.PathPattern_ChildNodeView](),
 									),
 								),
 								writableFileUploadDelay: writableFileUploadDelayChan,
@@ -735,8 +741,9 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 }
 
 type prepopulatedCapturableDirectoryOptions struct {
-	context                   context.Context
-	pathPatternChildrenReader model_parser.MessageObjectReader[object.LocalReference, list_pb.ListView[model_command_pb.PathPattern_ChildView]]
+	context                    context.Context
+	pathPatternReader          model_parser.MessageObjectReader[object.LocalReference, model_command_pb.PathPatternView]
+	pathPatternChildListReader model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_command_pb.PathPattern_ChildNodeView]]
 
 	writableFileUploadDelay <-chan struct{}
 	fileCreationParameters  *model_filesystem.FileCreationParameters
@@ -746,17 +753,20 @@ type prepopulatedCapturableDirectory struct {
 	options         *prepopulatedCapturableDirectoryOptions
 	directory       virtual.PrepopulatedDirectory
 	pattern         model_core.Message[model_command_pb.PathPatternView, object.LocalReference]
-	patternChildren atomic.Pointer[model_core.Message[list_pb.ListView[model_command_pb.PathPattern_ChildView], object.LocalReference]]
+	patternChildren atomic.Pointer[[]model_core.Message[model_command_pb.PathPattern_ChildView, object.LocalReference]]
 }
 
-func (d *prepopulatedCapturableDirectory) getPatternChildren() (model_core.Message[list_pb.ListView[model_command_pb.PathPattern_ChildView], object.LocalReference], error) {
+// getPatternChildren returns the children of the path pattern that
+// applies to the current directory, sorted by name. If all children
+// of the directory should be captured, nil is returned.
+func (d *prepopulatedCapturableDirectory) getPatternChildren() ([]model_core.Message[model_command_pb.PathPattern_ChildView, object.LocalReference], error) {
 	if patternChildren := d.patternChildren.Load(); patternChildren != nil {
 		return *patternChildren, nil
 	}
 
-	patternChildren, err := PathPatternGetChildren(d.options.context, d.options.pathPatternChildrenReader, d.pattern)
+	patternChildren, err := PathPatternGetChildren(d.options.context, d.options.pathPatternReader, d.options.pathPatternChildListReader, d.pattern)
 	if err != nil {
-		return model_core.Message[list_pb.ListView[model_command_pb.PathPattern_ChildView], object.LocalReference]{}, err
+		return nil, err
 	}
 
 	d.patternChildren.Store(&patternChildren)
@@ -777,18 +787,17 @@ func (d *prepopulatedCapturableDirectory) ReadDir() ([]filesystem.FileInfo, erro
 	if err != nil {
 		return nil, err
 	}
-	if !patternChildren.IsSet() {
+	if patternChildren == nil {
 		// We should capture the entire directory.
 		return entries, nil
 	}
 
 	// We should only capture certain children. Filter the results
 	// of ReadDir() by name.
-	permittedEntries := patternChildren.Message.GetElements()
 	var filteredEntries []filesystem.FileInfo
 	permittedEntryIndex := 0
-	for len(entries) > 0 && permittedEntryIndex < permittedEntries.Len() {
-		if cmp := strings.Compare(entries[0].Name().String(), permittedEntries.At(permittedEntryIndex).GetName()); cmp < 0 {
+	for len(entries) > 0 && permittedEntryIndex < len(patternChildren) {
+		if cmp := strings.Compare(entries[0].Name().String(), patternChildren[permittedEntryIndex].Message.GetName()); cmp < 0 {
 			entries = entries[1:]
 		} else if cmp > 0 {
 			permittedEntryIndex++
@@ -828,25 +837,25 @@ func (d *prepopulatedCapturableDirectory) EnterCapturableDirectory(name path.Com
 	}
 
 	var childPattern model_core.Message[model_command_pb.PathPatternView, object.LocalReference]
-	if patternChildren.IsSet() {
+	if patternChildren != nil {
 		// Determine if the requested directory is part of the
 		// path pattern. If not, hide it.
 		nameStr := name.String()
-		children := patternChildren.Message.GetElements()
 		index, ok := sort.Find(
-			children.Len(),
-			func(i int) int { return strings.Compare(nameStr, children.At(i).GetName()) },
+			len(patternChildren),
+			func(i int) int { return strings.Compare(nameStr, patternChildren[i].Message.GetName()) },
 		)
 		if !ok {
 			return nil, nil, syscall.ENOENT
 		}
 
 		// Extract the pattern to apply to the child.
-		childPatternMessage := children.At(index).GetPattern()
+		patternChild := patternChildren[index]
+		childPatternMessage := patternChild.Message.GetPattern()
 		if !childPatternMessage.IsSet() {
 			return nil, nil, status.Error(codes.InvalidArgument, "Missing path pattern")
 		}
-		childPattern = model_core.Nested(patternChildren, childPatternMessage)
+		childPattern = model_core.Nested(patternChild, childPatternMessage)
 	} else {
 		// The current directory should be captured without any
 		// filtering. Also don't apply any filtering in the

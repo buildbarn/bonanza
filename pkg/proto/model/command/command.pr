@@ -74,6 +74,11 @@ message Command {
 }
 
 message PathPattern {
+  // A node of a B-tree containing the children of a PathPattern, sorted
+  // by name. As patterns are only traversed in order, no summaries are
+  // needed.
+  alias ChildNode = bonanza.model.core.btree.Node<Child, google.protobuf.Empty>;
+
   message Child {
     // The name of the directory, regular file, or symbolic link to
     // search for in the current directory. If a file of a different
@@ -93,16 +98,12 @@ message PathPattern {
   // If the current path is a directory and this field is set, the
   // directory itself is matched. The matching process will traverse
   // into the directory and attempt to selectively match any of the
-  // children specified. The children MUST be sorted by name.
-  oneof children {
-    // Set if there are too many children to store in the current
-    // object.
-    bonanza.model.core.DecodableReference children_external = 1
-        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.command.PathPattern.Child> }];
-
-    // Set if there are only few children to match.
-    bonanza.encoding.protorecord.list.List<Child> children_inline = 2;
-  }
+  // children specified. The children MUST be sorted by name, and MUST
+  // NOT be empty.
+  bonanza.model.core.spill.SpillableList<
+    PathPattern,
+    ChildNode
+  > children = 1;
 }
 
 // An environment variable to set when running a command.

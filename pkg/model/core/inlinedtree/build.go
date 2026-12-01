@@ -7,7 +7,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
-	model_command_pb "bonanza.build/pkg/proto/model/command"
+	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
@@ -296,4 +296,4 @@ func Build[
 
 // ParentAppenderForTesting is an instantiation of ParentAppender for
 // generating mocks to be used by tests.
-type ParentAppenderForTesting ParentAppender[*model_command_pb.PathPatternBuilder, model_core.ReferenceMetadata]
+type ParentAppenderForTesting ParentAppender[*model_starlark_pb.PackageGroup_SubpackagesBuilder, model_core.ReferenceMetadata]

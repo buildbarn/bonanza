@@ -64,6 +64,16 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 	// Request that the worker captures a given path by copying it
 	// into its input root directory, using "cp -RH".
 	const capturedFilename = "captured"
+	outputPathPattern, err := model_command.PrependDirectoryToPathPattern(
+		ctx,
+		newActionBTreeOptions(actionEncoders.Encoder, referenceFormat, e),
+		capturedFilename,
+		model_command.NewPathPatternMatchingEverything[TMetadata](),
+	)
+	if err != nil {
+		environmentVariableList.Discard()
+		return PatchedRepoPlatformHostPathValue[TMetadata]{}, err
+	}
 	command, err := buildCommand(
 		ctx,
 		actionEncoders.Encoder,
@@ -75,12 +85,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 			SetWorkingDirectory((*path.Trace)(nil).GetUNIXString()),
 		newPlainArgumentList[TMetadata]("cp", "-RH", key.GetAbsolutePath(), capturedFilename),
 		environmentVariableList,
-		model_command.NewPathPatternWithInlineChildren(model_core.NewSimplePatchedMessage[TMetadata](
-			(&list_pb.ListBuilder[model_command_pb.PathPattern_ChildView]{}).
-				AddElements((&model_command_pb.PathPattern_ChildBuilder{}).
-					SetName(capturedFilename).
-					SetPattern((&model_command_pb.PathPatternBuilder{}).Build()).Build()),
-		)),
+		outputPathPattern,
 	)
 	if err != nil {
 		return PatchedRepoPlatformHostPathValue[TMetadata]{}, err

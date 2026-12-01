@@ -12,7 +12,6 @@ import (
 	spill "bonanza.build/pkg/proto/model/core/spill"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
 	maps "maps"
-	bits "math/bits"
 	slices "slices"
 )
 
@@ -283,52 +282,22 @@ func (b *CommandBuilder) Build() protorecord.Built[CommandView] {
 
 // PathPatternBuilder constructs message bonanza.model.command.PathPattern.
 type PathPatternBuilder struct {
-	oneofChildrenPayload protorecord.BuiltPayload
-	state                uint8
+	f1    protorecord.Built[spill.SpillableView[PathPatternView, list.ListView[btree.NodeView[PathPattern_ChildView, wellknown.EmptyView]]]]
+	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*PathPatternBuilder)(nil)
 
-// SetChildrenExternal sets field children_external. Providing an unset value clears the field.
-func (b *PathPatternBuilder) SetChildrenExternal(value protorecord.Built[core.DecodableReferenceView]) *PathPatternBuilder {
+// SetChildren sets field children. Providing an unset value clears the field.
+func (b *PathPatternBuilder) SetChildren(value protorecord.Built[spill.SpillableView[PathPatternView, list.ListView[btree.NodeView[PathPattern_ChildView, wellknown.EmptyView]]]]) *PathPatternBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofChildrenPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x4
-	} else {
-		b.state &^= 0x4
-	}
+	b.f1 = value
 	return b
 }
 
-// SetChildrenInline sets field children_inline. Providing an unset value clears the field.
-func (b *PathPatternBuilder) SetChildrenInline(value protorecord.Built[list.ListView[PathPattern_ChildView]]) *PathPatternBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofChildrenPayload = value.BuiltPayload
-		b.state = b.state&^0xc | 0x8
-	} else {
-		b.state &^= 0x8
-	}
-	return b
-}
-
-// HasChildrenExternal returns whether field children_external is set.
-func (b *PathPatternBuilder) HasChildrenExternal() bool {
-	return b.state&0x4 != 0
-}
-
-// HasChildrenInline returns whether field children_inline is set.
-func (b *PathPatternBuilder) HasChildrenInline() bool {
-	return b.state&0x8 != 0
-}
-
-// WhichChildren returns which member of oneof children is set.
-func (b *PathPatternBuilder) WhichChildren() case_PathPattern_Children {
-	if members := uint64(b.state & 0xc); members != 0 {
-		return case_PathPattern_Children(bits.TrailingZeros64(members) - 1)
-	}
-	return 0
+// HasChildren returns whether field children is set.
+func (b *PathPatternBuilder) HasChildren() bool {
+	return b.f1.IsSet()
 }
 
 // ComputeSize returns the size of the marshaled message, and its
@@ -337,10 +306,10 @@ func (b *PathPatternBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		payloadsSize += b.oneofChildrenPayload.SizeBytes()
-		flags |= b.oneofChildrenPayload.Flags()
+	if b.f1.IsSet() {
+		mask |= 0x4
+		payloadsSize += b.f1.SizeBytes()
+		flags |= b.f1.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -351,10 +320,10 @@ func (b *PathPatternBuilder) AppendTo(dst []byte) []byte {
 	var sizes [1]int
 	var kinds [1]protorecord.LinkKind
 	n := 0
-	if members := b.state & 0xc; members != 0 {
-		mask |= uint64(members)
-		sizes[n] = b.oneofChildrenPayload.SizeBytes()
-		if b.oneofChildrenPayload.ContainsLinks() {
+	if b.f1.IsSet() {
+		mask |= 0x4
+		sizes[n] = b.f1.SizeBytes()
+		if b.f1.ContainsLinks() {
 			kinds[n] = protorecord.LinkKindSingle
 		}
 		n++
@@ -363,8 +332,8 @@ func (b *PathPatternBuilder) AppendTo(dst []byte) []byte {
 		return dst
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0xc != 0 {
-		dst = b.oneofChildrenPayload.AppendTo(dst)
+	if mask&0x4 != 0 {
+		dst = b.f1.AppendTo(dst)
 	}
 	return dst
 }
@@ -1345,3 +1314,9 @@ type Command_ArgumentNodeBuilder = btree.NodeBuilder[wellknown.StringValueView, 
 
 // Command_ArgumentNode_ParentBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.Parent.
 type Command_ArgumentNode_ParentBuilder = btree.Node_ParentBuilder[wellknown.StringValueView, wellknown.EmptyView]
+
+// PathPattern_ChildNodeBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.command.PathPattern.Child,google.protobuf.Empty>.
+type PathPattern_ChildNodeBuilder = btree.NodeBuilder[PathPattern_ChildView, wellknown.EmptyView]
+
+// PathPattern_ChildNode_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.command.PathPattern.Child,google.protobuf.Empty>.Parent.
+type PathPattern_ChildNode_ParentBuilder = btree.Node_ParentBuilder[PathPattern_ChildView, wellknown.EmptyView]

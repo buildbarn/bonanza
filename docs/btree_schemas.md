@@ -5,10 +5,11 @@ migration of all B-trees to the `Node` template (steps 1 to 3 of the
 [Migration plan](#migration-plan)) are done. `Spillable`,
 `spill.Build()` and `spill.Get()` are implemented, and used by
 `Graphlet`, `Evaluation`, `LookupResult.Initial`, `CompiledProgram`,
-`FilesToRunProvider`, `Command` and `TargetActionDefinition`.
+`FilesToRunProvider`, `Command`, `TargetActionDefinition` and
+`PathPattern`, whose children are now stored in a B-tree.
 `btree.MaybeMergeNodes()` has been removed, meaning that all B-trees
-remain in normal form. `inlinedtree` is still used by `PathPattern` and
-`PackageGroup`, to decide whether nested messages are stored inline.
+remain in normal form. `inlinedtree` is still used by `PackageGroup`,
+to decide whether nested messages are stored inline.
 Cumulative values are not implemented yet.
 
 ## Motivation

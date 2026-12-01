@@ -13,7 +13,6 @@ import (
 	spill "bonanza.build/pkg/proto/model/core/spill"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
 	errors "errors"
-	strconv "strconv"
 )
 
 // CommandView is a read-only view of message bonanza.model.command.Command.
@@ -256,12 +255,8 @@ func (PathPatternView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.command.PathPattern", "children_external", err)
-			}
-		case 2:
-			if err := protorecord.ValidateMessageField[list.ListView[PathPattern_ChildView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.command.PathPattern", "children_inline", err)
+			if err := protorecord.ValidateMessageField[spill.SpillableView[PathPatternView, list.ListView[btree.NodeView[PathPattern_ChildView, wellknown.EmptyView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+				return protorecord.FieldError("bonanza.model.command.PathPattern", "children", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
@@ -271,46 +266,12 @@ func (PathPatternView) validate(b []byte, depth, linkTableSize int) error {
 			}
 		}
 	}
-	if err := r.CheckOneof(0xc); err != nil {
-		return protorecord.FieldError("bonanza.model.command.PathPattern", "children", err)
-	}
 	return nil
 }
 
-// case_PathPattern_Children indicates which member of oneof bonanza.model.command.PathPattern.children is set.
-type case_PathPattern_Children protorecord.Number
-
-const PathPattern_Children_not_set_case case_PathPattern_Children = 0
-const PathPattern_ChildrenExternal_case case_PathPattern_Children = 1
-const PathPattern_ChildrenInline_case case_PathPattern_Children = 2
-
-// String returns the name of the member of the oneof.
-func (x case_PathPattern_Children) String() string {
-	switch x {
-	case PathPattern_Children_not_set_case:
-		return "not set"
-	case PathPattern_ChildrenExternal_case:
-		return "children_external"
-	case PathPattern_ChildrenInline_case:
-		return "children_inline"
-	default:
-		return strconv.Itoa(int(x))
-	}
-}
-
-// WhichChildren returns which member of oneof children is set.
-func (v PathPatternView) WhichChildren() case_PathPattern_Children {
-	return case_PathPattern_Children(protorecord.WhichRecordField(v.Raw(), 0xc))
-}
-
-// GetChildrenExternal returns the value of field children_external.
-func (v PathPatternView) GetChildrenExternal() core.DecodableReferenceView {
-	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
-}
-
-// GetChildrenInline returns the value of field children_inline.
-func (v PathPatternView) GetChildrenInline() list.ListView[PathPattern_ChildView] {
-	return list.ListView[PathPattern_ChildView]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+// GetChildren returns the value of field children.
+func (v PathPatternView) GetChildren() spill.SpillableView[PathPatternView, list.ListView[btree.NodeView[PathPattern_ChildView, wellknown.EmptyView]]] {
+	return spill.SpillableView[PathPatternView, list.ListView[btree.NodeView[PathPattern_ChildView, wellknown.EmptyView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -330,12 +291,10 @@ func (v PathPatternView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v PathPatternView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		case 2:
-			return list.ListView[PathPattern_ChildView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[PathPatternView, list.ListView[btree.NodeView[PathPattern_ChildView, wellknown.EmptyView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
@@ -1301,3 +1260,9 @@ type Command_ArgumentNodeView = btree.NodeView[wellknown.StringValueView, wellkn
 
 // Command_ArgumentNode_ParentView is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.Parent.
 type Command_ArgumentNode_ParentView = btree.Node_ParentView[wellknown.StringValueView, wellknown.EmptyView]
+
+// PathPattern_ChildNodeView is an alias of bonanza.model.core.btree.Node<bonanza.model.command.PathPattern.Child,google.protobuf.Empty>.
+type PathPattern_ChildNodeView = btree.NodeView[PathPattern_ChildView, wellknown.EmptyView]
+
+// PathPattern_ChildNode_ParentView is an alias of bonanza.model.core.btree.Node<bonanza.model.command.PathPattern.Child,google.protobuf.Empty>.Parent.
+type PathPattern_ChildNode_ParentView = btree.Node_ParentView[PathPattern_ChildView, wellknown.EmptyView]

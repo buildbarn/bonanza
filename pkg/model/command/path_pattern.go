@@ -7,98 +7,108 @@ import (
 	"slices"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
-	"bonanza.build/pkg/model/core/inlinedtree"
-	model_encoding "bonanza.build/pkg/model/encoding"
-	model_format "bonanza.build/pkg/model/format"
+	"bonanza.build/pkg/model/core/btree"
+	"bonanza.build/pkg/model/core/spill"
 	model_parser "bonanza.build/pkg/model/parser"
-	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
-// GetPathPatternWithChildren returns a PathPattern message that either
-// has its children inlined into it, or referenced as an external
-// object.
-func GetPathPatternWithChildren[TMetadata model_core.ReferenceMetadata](
-	children model_core.PatchedMessage[*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView], TMetadata],
-	externalObject *model_core.Decodable[model_core.MetadataEntry[TMetadata]],
-	patcher *model_core.ReferenceMessagePatcher[TMetadata],
-) *model_command_pb.PathPatternBuilder {
-	pattern := &model_command_pb.PathPatternBuilder{}
-	if children.Message == nil {
-		return pattern
-	}
-	if externalObject == nil {
-		return pattern.SetChildrenInline(children.Message.Build())
-	}
-	return pattern.SetChildrenExternal(patcher.AddDecodableReference(*externalObject).Build())
+// pathPatternChild is a child of a PathPattern under construction.
+type pathPatternChild[TMetadata model_core.ReferenceMetadata] struct {
+	name    string
+	pattern model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]
 }
 
-// NewPathPatternWithInlineChildren returns a PathPattern message that
-// has its children inlined into it. If no children are provided, the
-// pattern matches everything. The result can be stored in a Spillable
-// field, which takes care of storing it in a separate object if
-// needed.
-func NewPathPatternWithInlineChildren[TMetadata model_core.ReferenceMetadata](
-	children model_core.PatchedMessage[*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView], TMetadata],
-) model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata] {
-	return model_core.NewPatchedMessage(GetPathPatternWithChildren(children, nil, children.Patcher).Build(), children.Patcher)
+// NewPathPatternMatchingEverything returns a PathPattern message that
+// matches a path, and if it is a directory, all of its children.
+func NewPathPatternMatchingEverything[TMetadata model_core.ReferenceMetadata]() model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata] {
+	return model_core.NewSimplePatchedMessage[TMetadata]((&model_command_pb.PathPatternBuilder{}).Build())
 }
 
-// PathPatternChildrenMarshaler prepares optional children for use as
-// an inlining candidate. A nil builder denotes an unrestricted pattern.
-func PathPatternChildrenMarshaler[TMetadata model_core.ReferenceMetadata](children model_core.PatchedMessage[*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView], TMetadata]) model_core.PatchedMessage[protorecord.MessageBuilder, TMetadata] {
-	if children.Message == nil {
-		return model_core.NewPatchedMessage(protorecord.MessageBuilder(nil), children.Patcher)
-	}
-	return children.ToMarshaler(model_format.Builder[*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView]]{})
-}
-
-// GetPathPatternInlineCandidate creates a candidate for either inlining
-// a path pattern child, or storing it externally. This candidate can be
-// provided to inlinedtree.Build() to construct a PathPattern, which may
-// get spread out across multiple objects if it gets too big.
-func GetPathPatternInlineCandidate[TMetadata model_core.ReferenceMetadata](
+// newPathPattern creates a PathPattern message, given its children
+// sorted by name. The children are stored in a B-tree, whose root is
+// spilled into a separate object if the pattern is large. If no
+// children are provided, the pattern matches everything. Ownership of
+// the patterns of the children is transferred to newPathPattern().
+func newPathPattern[TMetadata model_core.ReferenceMetadata](
 	ctx context.Context,
-	name string,
-	grandChildren model_core.PatchedMessage[*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView], TMetadata],
-	encoder model_encoding.DeterministicBinaryEncoder,
-	objectCapturer model_core.CreatedObjectCapturer[TMetadata],
-) inlinedtree.Candidate[*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView], TMetadata] {
-	return inlinedtree.Candidate[*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView], TMetadata]{
-		ExternalMessage: PathPatternChildrenMarshaler(grandChildren),
-		Encoder:         encoder,
-		ParentAppender: inlinedtree.Capturing(ctx, objectCapturer, func(
-			children model_core.PatchedMessage[*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView], TMetadata],
-			externalObject *model_core.Decodable[model_core.MetadataEntry[TMetadata]],
-		) {
-			children.Message.AddElements((&model_command_pb.PathPattern_ChildBuilder{}).
-				SetName(name).
-				SetPattern(GetPathPatternWithChildren(grandChildren, externalObject, children.Patcher).Build()).Build())
-		}),
+	options btree.Options[TMetadata],
+	children []pathPatternChild[TMetadata],
+) (model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata], error) {
+	if len(children) == 0 {
+		return NewPathPatternMatchingEverything[TMetadata](), nil
 	}
-}
 
-// PrependDirectoryToPathPatternChildren prepends a single pathname
-// component to a PathPattern.
-//
-// One use case for this is when a target action's comand is computed. A
-// PathPattern will already be present, but it does not yet have the
-// "bazel-out/${configuration}/bin" path prefix.
-func PrependDirectoryToPathPatternChildren[TMetadata model_core.ReferenceMetadata](
-	ctx context.Context,
-	name string,
-	grandChildren model_core.PatchedMessage[*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView], TMetadata],
-	encoder model_encoding.DeterministicBinaryEncoder,
-	inlinedTreeOptions inlinedtree.Options,
-	objectCapturer model_core.CreatedObjectCapturer[TMetadata],
-) (model_core.PatchedMessage[*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView], TMetadata], error) {
-	return inlinedtree.Build(
-		inlinedtree.CandidateList[*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView], TMetadata]{
-			GetPathPatternInlineCandidate(ctx, name, grandChildren, encoder, objectCapturer),
-		},
-		inlinedTreeOptions,
+	childrenBuilder := btree.NewBuilder(
+		ctx,
+		options,
+		btree.Summarizer[model_command_pb.PathPattern_ChildView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_command_pb.PathPattern_ChildView]{}),
 	)
+	defer childrenBuilder.Discard()
+	for i, child := range children {
+		if err := childrenBuilder.PushLeaf(
+			model_core.NewPatchedMessage(
+				(&model_command_pb.PathPattern_ChildBuilder{}).
+					SetName(child.name).
+					SetPattern(child.pattern.Message).
+					Build(),
+				child.pattern.Patcher,
+			),
+			struct{}{},
+		); err != nil {
+			for _, remainingChild := range children[i+1:] {
+				remainingChild.pattern.Discard()
+			}
+			return model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{}, err
+		}
+	}
+	childList, err := childrenBuilder.FinalizeList()
+	if err != nil {
+		return model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{}, err
+	}
+
+	pattern, err := spill.Build(
+		ctx,
+		spill.Options[TMetadata]{
+			Capturer:         options.Capturer,
+			Encoder:          options.Encoder,
+			ReferenceFormat:  options.ReferenceFormat,
+			MinimumSizeBytes: options.ChunkingParameters.GetMinimumSizeBytes(),
+		},
+		model_core.NewSimplePatchedMessage[TMetadata](&model_command_pb.PathPatternBuilder{}),
+		spill.NewListField(
+			(*model_command_pb.PathPatternBuilder).SetChildren,
+			model_core.NewPatchedMessage(btree.BuildAll(childList.Message), childList.Patcher),
+		),
+	)
+	if err != nil {
+		return model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{}, err
+	}
+	return model_core.NewPatchedMessage(pattern.Message.Build(), pattern.Patcher), nil
+}
+
+// PrependDirectoryToPathPattern prepends a single pathname component
+// to a PathPattern, by creating a pattern that only matches a child
+// with a given name, to which the provided pattern is applied.
+//
+// One use case for this is when a target action's command is
+// computed. A PathPattern will already be present, but it does not yet
+// have the "bazel-out/${configuration}/bin" path prefix.
+func PrependDirectoryToPathPattern[TMetadata model_core.ReferenceMetadata](
+	ctx context.Context,
+	options btree.Options[TMetadata],
+	name string,
+	pattern model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata],
+) (model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata], error) {
+	return newPathPattern(ctx, options, []pathPatternChild[TMetadata]{{
+		name:    name,
+		pattern: pattern,
+	}})
 }
 
 // PathPatternSet is a set of relative pathname strings that should be
@@ -124,48 +134,63 @@ func (s *PathPatternSet[TMetadata]) Add(path iter.Seq[string]) {
 	s.included = true
 }
 
-// ToBuilder converts the set of relative pathname strings contained in
-// the set to a PathPattern message that can be embedded in a Command
-// message, which is to be processed by a remote worker.
-func (s *PathPatternSet[TMetadata]) ToBuilder(
+// Build converts the set of relative pathname strings to a PathPattern
+// message that can be embedded in a Command message, which is to be
+// processed by a remote worker.
+func (s *PathPatternSet[TMetadata]) Build(
 	ctx context.Context,
-	encoder model_encoding.DeterministicBinaryEncoder,
-	inlinedTreeOptions inlinedtree.Options,
-	objectCapturer model_core.CreatedObjectCapturer[TMetadata],
-) (model_core.PatchedMessage[*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView], TMetadata], error) {
+	options btree.Options[TMetadata],
+) (model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata], error) {
 	if s.included {
-		return model_core.NewSimplePatchedMessage[TMetadata]((*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView])(nil)), nil
+		return NewPathPatternMatchingEverything[TMetadata](), nil
 	}
-
 	if len(s.children) == 0 {
 		panic("leaf path should have been included in the path pattern set")
 	}
 
-	inlineCandidates := make(inlinedtree.CandidateList[*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView], TMetadata], 0, len(s.children))
-	defer inlineCandidates.Discard()
-
+	children := make([]pathPatternChild[TMetadata], 0, len(s.children))
 	for _, name := range slices.Sorted(maps.Keys(s.children)) {
-		grandChildren, err := s.children[name].ToBuilder(ctx, encoder, inlinedTreeOptions, objectCapturer)
+		pattern, err := s.children[name].Build(ctx, options)
 		if err != nil {
-			return model_core.PatchedMessage[*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView], TMetadata]{}, err
+			for _, child := range children {
+				child.pattern.Discard()
+			}
+			return model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{}, err
 		}
-		inlineCandidates = append(inlineCandidates, GetPathPatternInlineCandidate(ctx, name, grandChildren, encoder, objectCapturer))
+		children = append(children, pathPatternChild[TMetadata]{
+			name:    name,
+			pattern: pattern,
+		})
 	}
-	return inlinedtree.Build(inlineCandidates, inlinedTreeOptions)
+	return newPathPattern(ctx, options, children)
 }
 
-// PathPatternGetChildren reads the children of a path pattern view.
+// PathPatternGetChildren returns the children of a path pattern,
+// sorted by name. If the pattern matches everything, nil is returned.
+// Patterns that don't match everything always have at least one child.
 func PathPatternGetChildren[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_command_pb.PathPattern_ChildView]],
-	pathPattern model_core.Message[model_command_pb.PathPatternView, TReference],
-) (model_core.Message[list_pb.ListView[model_command_pb.PathPattern_ChildView], TReference], error) {
-	switch pathPattern.Message.WhichChildren() {
-	case model_command_pb.PathPattern_ChildrenExternal_case:
-		return model_parser.Dereference(ctx, reader, model_core.Nested(pathPattern, pathPattern.Message.GetChildrenExternal()))
-	case model_command_pb.PathPattern_ChildrenInline_case:
-		return model_core.Nested(pathPattern, pathPattern.Message.GetChildrenInline()), nil
-	default:
-		return model_core.Message[list_pb.ListView[model_command_pb.PathPattern_ChildView], TReference]{}, nil
+	patternReader model_parser.MessageObjectReader[TReference, model_command_pb.PathPatternView],
+	childListReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_command_pb.PathPattern_ChildNodeView]],
+	pattern model_core.Message[model_command_pb.PathPatternView, TReference],
+) ([]model_core.Message[model_command_pb.PathPattern_ChildView, TReference], error) {
+	if !pattern.Message.GetChildren().IsSet() {
+		return nil, nil
 	}
+	childList, err := spill.GetList(ctx, patternReader, pattern, model_command_pb.PathPatternView.GetChildren)
+	if err != nil {
+		return nil, err
+	}
+	var children []model_core.Message[model_command_pb.PathPattern_ChildView, TReference]
+	var errIter error
+	for child := range btree.AllLeaves(ctx, childListReader, childList, &errIter) {
+		children = append(children, child)
+	}
+	if errIter != nil {
+		return nil, errIter
+	}
+	if len(children) == 0 {
+		return nil, status.Error(codes.InvalidArgument, "Path pattern has an empty list of children")
+	}
+	return children, nil
 }

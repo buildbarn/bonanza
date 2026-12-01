@@ -13,13 +13,11 @@ import (
 	model_command "bonanza.build/pkg/model/command"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
-	"bonanza.build/pkg/model/core/inlinedtree"
 	"bonanza.build/pkg/model/core/spill"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_format "bonanza.build/pkg/model/format"
 	model_starlark "bonanza.build/pkg/model/starlark"
-	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -607,39 +605,21 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 	if err != nil {
 		return PatchedTargetActionCommandValue[TMetadata]{}, fmt.Errorf("failed to get output path pattern: %w", err)
 	}
-	packageRelativeOutputPathPatternChildren, err := model_command.PathPatternGetChildren(
-		ctx,
-		actionEncoders.Readers.CommandPathPatternChildren,
-		packageRelativeOutputPathPattern,
-	)
-	if err != nil {
-		return PatchedTargetActionCommandValue[TMetadata]{}, err
+	// The pattern refers to objects created using the action
+	// encoder, meaning it can be embedded into the command as is.
+	outputPathPattern := model_command.NewPathPatternMatchingEverything[TMetadata]()
+	if packageRelativeOutputPathPattern.Message.IsSet() {
+		outputPathPattern = model_core.Patch(e, packageRelativeOutputPathPattern)
 	}
-	outputPathPatternChildren := model_core.NewSimplePatchedMessage[TMetadata]((*list_pb.ListBuilder[model_command_pb.PathPattern_ChildView])(nil))
-	if packageRelativeOutputPathPatternChildren.IsSet() {
-		children := &list_pb.ListBuilder[model_command_pb.PathPattern_ChildView]{}
-		for child := range packageRelativeOutputPathPatternChildren.Message.GetElements().Values() {
-			children.AddElements(model_core.Patch(e, model_core.Nested(packageRelativeOutputPathPatternChildren, child)).Merge(outputPathPatternChildren.Patcher))
-		}
-		outputPathPatternChildren.Message = children
-	}
-	// TODO: These objects are part of actions that are sent to
-	// workers. Their size should be configured in the same way as
-	// other objects belonging to actions.
-	inlinedTreeOptions := inlinedtree.Options{
-		ReferenceFormat:  c.referenceFormat,
-		MaximumSizeBytes: 32 * 1024,
-	}
+	actionBTreeOptions := newActionBTreeOptions(actionEncoders.Encoder, referenceFormat, e)
 	targetPackage := targetLabel.GetCanonicalPackage()
 	packageComponents := strings.FieldsFunc(targetPackage.GetPackagePath(), func(r rune) bool { return r == '/' })
 	for i := len(packageComponents) - 1; i >= 0; i-- {
-		outputPathPatternChildren, err = model_command.PrependDirectoryToPathPatternChildren(
+		outputPathPattern, err = model_command.PrependDirectoryToPathPattern(
 			ctx,
+			actionBTreeOptions,
 			packageComponents[i],
-			outputPathPatternChildren,
-			actionEncoders.Encoder,
-			inlinedTreeOptions,
-			e,
+			outputPathPattern,
 		)
 		if err != nil {
 			return PatchedTargetActionCommandValue[TMetadata]{}, err
@@ -656,13 +636,11 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 		configurationReferenceComponent,
 		model_starlark.ComponentStrBazelOut,
 	} {
-		outputPathPatternChildren, err = model_command.PrependDirectoryToPathPatternChildren(
+		outputPathPattern, err = model_command.PrependDirectoryToPathPattern(
 			ctx,
+			actionBTreeOptions,
 			component,
-			outputPathPatternChildren,
-			actionEncoders.Encoder,
-			inlinedTreeOptions,
-			e,
+			outputPathPattern,
 		)
 		if err != nil {
 			return PatchedTargetActionCommandValue[TMetadata]{}, err
@@ -681,7 +659,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 			SetWorkingDirectory((*path.Trace)(nil).GetUNIXString()),
 		buildAllPatched(argumentsList),
 		model_core.NewPatchedMessage(environmentVariables, environmentVariablesPatcher),
-		model_command.NewPathPatternWithInlineChildren(outputPathPatternChildren),
+		outputPathPattern,
 	)
 	if err != nil {
 		return PatchedTargetActionCommandValue[TMetadata]{}, err

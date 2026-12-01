@@ -158,6 +158,18 @@ func newActionChunkingParameters(referenceFormat object.ReferenceFormat) chunkin
 	return util.Must(chunking.NewParameters(1<<16, 8<<16, referenceFormat))
 }
 
+// newActionSpillOptions returns the options that are needed to
+// construct messages containing Spillable fields that are stored in
+// commands of actions.
+func newActionSpillOptions[TMetadata model_core.ReferenceMetadata](actionEncoder model_encoding.DeterministicBinaryEncoder, referenceFormat object.ReferenceFormat, capturer model_core.CreatedObjectCapturer[TMetadata]) spill.Options[TMetadata] {
+	return spill.Options[TMetadata]{
+		Capturer:         capturer,
+		Encoder:          actionEncoder,
+		ReferenceFormat:  referenceFormat,
+		MinimumSizeBytes: newActionChunkingParameters(referenceFormat).GetMinimumSizeBytes(),
+	}
+}
+
 // newPlainArgumentList creates the root of a B-tree of type
 // Command.ArgumentNode containing a small number of arguments, which
 // are stored as leaves.
@@ -186,12 +198,7 @@ func buildCommand[TMetadata model_core.ReferenceMetadata](
 ) (model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata], error) {
 	return spill.Build(
 		ctx,
-		spill.Options[TMetadata]{
-			Capturer:         capturer,
-			Encoder:          actionEncoder,
-			ReferenceFormat:  referenceFormat,
-			MinimumSizeBytes: newActionChunkingParameters(referenceFormat).GetMinimumSizeBytes(),
-		},
+		newActionSpillOptions(actionEncoder, referenceFormat, capturer),
 		model_core.NewSimplePatchedMessage[TMetadata](command),
 		spill.NewListField((*model_command_pb.CommandBuilder).SetArguments, arguments),
 		spill.NewListField((*model_command_pb.CommandBuilder).SetEnvironmentVariables, environmentVariables),
