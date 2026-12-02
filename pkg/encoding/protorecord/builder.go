@@ -146,6 +146,48 @@ func BuildAll[TView any, TBuilder interface{ Build() Built[TView] }](builders []
 	return built
 }
 
+// FieldNumberForSetter returns the number of the field that is set by a
+// setter of a generated builder, provided as a method expression (e.g.,
+// (*FooBuilder).SetBar). This permits generic code that is provided
+// with setters to determine the numbers of the fields they set, without
+// requiring the code generators to emit any additional metadata.
+//
+// Only setters of fields whose values are messages or lists are
+// supported. The field number is determined by calling the setter on
+// an empty builder with an empty value, and inspecting the header of
+// the resulting record.
+func FieldNumberForSetter[
+	TBuilder any,
+	TBuilderPtr interface {
+		*TBuilder
+		MessageBuilder
+	},
+	TView any,
+](setter func(TBuilderPtr, Built[TView]) TBuilderPtr) Number {
+	b := TBuilderPtr(new(TBuilder))
+	setter(b, Built[TView]{BuiltPayload: BuildPayload(emptyMessage{})})
+	for fieldNumber := range RecordFieldNumbers(Marshal(b)) {
+		if fieldNumber == 0 {
+			panic("setter sets a field whose number exceeds MaximumRecordFieldNumber")
+		}
+		return fieldNumber
+	}
+	panic("setter does not set any field")
+}
+
+// emptyMessage is a message that has no fields. It is used by
+// FieldNumberForSetter() to provide a value to setters that is set,
+// regardless of the type of the field.
+type emptyMessage struct{}
+
+func (emptyMessage) ComputeSize() (int, PayloadFlags) {
+	return 0, 0
+}
+
+func (emptyMessage) AppendTo(dst []byte) []byte {
+	return dst
+}
+
 // ViewConstructor is the constraint for views that can be created from
 // messages that have already been validated. It is implemented by all
 // generated views. As FromValidatedMessage() has a value receiver, it

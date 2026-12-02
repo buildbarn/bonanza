@@ -23,6 +23,7 @@ go_library(
 go_test(
     name = "protorecord_test",
     srcs = [
+        "builder_test.go",
         "embeddable_test.go",
         "export_test.go",
         "field_test.go",
