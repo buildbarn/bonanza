@@ -115,6 +115,30 @@ alias ValueList = btree.Node<Value, ValueListSummary>.Parent;
 		require.Equal(t, "Parent", alias.Type.Suffix)
 	})
 
+	t.Run("NestedAliases", func(t *testing.T) {
+		file, err := pr.Parse("example.pr", []byte(`package example.v1;
+
+message Graphlet {
+  // Evaluations of the graphlet.
+  alias Evaluations<T> = List<T>;
+
+  Evaluations<Graphlet> evaluations = 1;
+}
+`))
+		require.NoError(t, err)
+		require.Len(t, file.Declarations, 1)
+
+		graphlet := file.Declarations[0].(*pr.Message)
+		require.Len(t, graphlet.Elements, 2)
+		alias := graphlet.Elements[0].(*pr.Alias)
+		require.Equal(t, "Evaluations", alias.Name)
+		require.Equal(t, []string{" Evaluations of the graphlet."}, alias.Doc)
+		require.Len(t, alias.TypeParameters, 1)
+		require.Equal(t, "List<T>", alias.Type.String())
+		field := graphlet.Elements[1].(*pr.Field)
+		require.Equal(t, "Evaluations<Graphlet>", field.Type.String())
+	})
+
 	t.Run("Errors", func(t *testing.T) {
 		for name, test := range map[string]struct {
 			source string

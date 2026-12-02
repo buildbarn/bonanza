@@ -32,9 +32,12 @@ alias ScalarsTree = Tree<testmessages.Scalars, testmessages.Annotation>;
 
 // A message holding instances of templates.
 message Container {
+  // A pair of annotations, declared as an alias nested in a message.
+  alias AnnotationPair = Pair<testmessages.Annotation, testmessages.Annotation>;
+
   ScalarsTree tree = 1;
   repeated Pair<testmessages.Scalars, ScalarsTree> pairs = 2;
   ScalarsTree.Parent parent = 3;
-  Pair<Pair<testmessages.Annotation, testmessages.Annotation>, testmessages.Annotation> nested_pair = 4;
+  Pair<AnnotationPair, testmessages.Annotation> nested_pair = 4;
   testmessages.Scalars plain = 5;
 }

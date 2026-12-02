@@ -819,3 +819,6 @@ type ScalarsTreeBuilder = TreeBuilder[testmessages.ScalarsView, testmessages.Ann
 
 // ScalarsTree_ParentBuilder is an alias of bonanza.encoding.protorecord.testtemplates.Tree<bonanza.encoding.protorecord.testmessages.Scalars,bonanza.encoding.protorecord.testmessages.Annotation>.Parent.
 type ScalarsTree_ParentBuilder = Tree_ParentBuilder[testmessages.ScalarsView, testmessages.AnnotationView]
+
+// Container_AnnotationPairBuilder is an alias of bonanza.encoding.protorecord.testtemplates.Pair<bonanza.encoding.protorecord.testmessages.Annotation,bonanza.encoding.protorecord.testmessages.Annotation>.
+type Container_AnnotationPairBuilder = PairBuilder[testmessages.AnnotationView, testmessages.AnnotationView]

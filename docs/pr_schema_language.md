@@ -299,7 +299,16 @@ nested in an instance are referred to by appending their names (e.g.,
 if an alias is declared for the instance). From within a template,
 messages nested in it can be referred to by name, in which case the
 template's own type parameters are used as arguments. Aliases can only
-be declared at the top level of a file, and only for instances.
+be declared for instances.
+
+Aliases can be declared at the top level of a file, or be nested in
+messages, in which case they are named and looked up like nested
+messages (e.g., `Graphlet.Evaluations` for an alias `Evaluations`
+nested in `Graphlet`), and the names in their type expressions are
+resolved relative to the message. Aliases cannot be nested in
+templates, as they would implicitly need to take the template's type
+parameters, and could only be referred to through instances of the
+template.
 
 Aliases may declare type parameters, using the same syntax as
 templates. These may be used in the type expression, and type

@@ -461,6 +461,73 @@ message Container {
 		require.Equal(t, "example.v1.Pair<example.v1.Leaf,example.v1.Wrapper<example.v1.Container>>", codegen.TypeExpressionString(container.Fields[1].Type()))
 	})
 
+	t.Run("NestedAliases", func(t *testing.T) {
+		file, err := convert(t, frontend, "example/v1/v1.pr", `package example.v1;
+
+message Pair<TFirst, TSecond> {
+  TFirst first = 1;
+  TSecond second = 2;
+}
+
+message Leaf {}
+
+message Outer {
+  alias Pairs = Pair<Leaf, Inner>;
+  alias WrappedPair<T> = Pair<T, Inner>;
+
+  message Inner {
+    Pairs a = 1;
+  }
+
+  Pairs b = 1;
+  WrappedPair<Leaf> c = 2;
+}
+
+message Other {
+  Outer.Pairs a = 1;
+  Outer.WrappedPair<Other> b = 2;
+}
+`, map[string]*schema.File{})
+		require.NoError(t, err)
+
+		// Nested aliases are declared as part of the message
+		// in which they are nested, and are named after it.
+		outer := file.Messages[2]
+		require.Empty(t, file.Aliases)
+		require.Len(t, outer.Aliases, 2)
+		pairs := outer.Aliases[0]
+		require.Equal(t, "example.v1.Outer.Pairs", pairs.FullName)
+		require.Equal(t, outer, pairs.Parent)
+		require.Equal(t, "Outer_Pairs", pairs.GoIdent.GoName)
+		require.Equal(t, outer.Aliases, codegen.AllAliases(file))
+
+		// Names in the type expressions of nested aliases are
+		// resolved relative to the message in which they are
+		// nested. Nested aliases can be referred to from within
+		// the message, and by qualifying them.
+		require.Equal(t, "example.v1.Pair<example.v1.Leaf,example.v1.Outer.Inner>", codegen.TypeExpressionString(pairs.Type))
+		inner := outer.Messages[0]
+		require.Equal(t, "example.v1.Pair<example.v1.Leaf,example.v1.Outer.Inner>", codegen.TypeExpressionString(inner.Fields[0].Type()))
+		require.Equal(t, "example.v1.Pair<example.v1.Leaf,example.v1.Outer.Inner>", codegen.TypeExpressionString(outer.Fields[0].Type()))
+		require.Equal(t, "example.v1.Pair<example.v1.Leaf,example.v1.Outer.Inner>", codegen.TypeExpressionString(outer.Fields[1].Type()))
+		other := file.Messages[3]
+		require.Equal(t, "example.v1.Pair<example.v1.Leaf,example.v1.Outer.Inner>", codegen.TypeExpressionString(other.Fields[0].Type()))
+		require.Equal(t, "example.v1.Pair<example.v1.Other,example.v1.Outer.Inner>", codegen.TypeExpressionString(other.Fields[1].Type()))
+
+		// Nested aliases declared in imported files can be used
+		// as well.
+		importer, err := convert(t, frontend, "example/v2/v2.pr", `package example.v2;
+
+import "example/v1/v1.pr";
+
+message Foo {
+  example.v1.Outer.WrappedPair<Foo> a = 1;
+}
+`, map[string]*schema.File{"example/v1/v1.pr": file})
+		require.NoError(t, err)
+		require.Equal(t, "example.v1.Pair<example.v2.Foo,example.v1.Outer.Inner>", codegen.TypeExpressionString(importer.Messages[0].Fields[0].Type()))
+	})
+
 	t.Run("Errors", func(t *testing.T) {
 		for name, test := range map[string]struct {
 			source string
@@ -553,6 +620,18 @@ message Container {
 			"AliasOfPlainMessage": {
 				"package example.v1;\nmessage Foo {}\nalias Bar = Foo;",
 				"example/v1/v1.pr:3:13: alias example.v1.Bar refers to example.v1.Foo, while aliases can only be declared for instances of templates",
+			},
+			"AliasInTemplate": {
+				"package example.v1;\nmessage Pair<T> { T a = 1; alias Self = Pair<T>; }",
+				"example/v1/v1.pr:2:28: alias example.v1.Pair.Self cannot be nested in template example.v1.Pair, and needs to be declared outside of it",
+			},
+			"AliasInMessageNestedInTemplate": {
+				"package example.v1;\nmessage Pair<T> { message Inner { T b = 1; alias Self = Pair<T>; } }",
+				"example/v1/v1.pr:2:44: alias example.v1.Pair.Inner.Self cannot be nested in template example.v1.Pair, and needs to be declared outside of it",
+			},
+			"DuplicateNestedAlias": {
+				"package example.v1;\nmessage Pair<T> { T a = 1; }\nmessage Foo { message Bar {} alias Bar = Pair<Foo>; }",
+				"example/v1/v1.pr:3:30: example.v1.Foo.Bar is already declared",
 			},
 			"AliasOfTypeParameter": {
 				"package example.v1;\nalias Foo<T> = T;",

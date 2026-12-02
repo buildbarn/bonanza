@@ -134,7 +134,7 @@ func (f *PrFrontend) ConvertFile(syntax *pr.File, filePath string, goImportPath 
 		for _, enum := range AllEnums(imported) {
 			c.enums[enum.FullName] = enum
 		}
-		for _, alias := range imported.Aliases {
+		for _, alias := range AllAliases(imported) {
 			c.aliases[alias.FullName] = &aliasState{alias: alias}
 		}
 	}
@@ -155,29 +155,16 @@ func (f *PrFrontend) ConvertFile(syntax *pr.File, filePath string, goImportPath 
 			}
 			c.file.Enums = append(c.file.Enums, enum)
 		case *pr.Alias:
-			fullName := c.fullName(nil, d.Name)
-			if err := c.checkUnique(d.Position, fullName); err != nil {
+			alias, err := c.declareAlias(d, nil)
+			if err != nil {
 				return nil, err
 			}
-			alias := &schema.Alias{
-				File:     c.file,
-				FullName: fullName,
-				GoIdent:  c.goIdent(fullName),
-			}
-			var err error
-			if alias.TypeParameters, err = declareTypeParameters(d.TypeParameters, "alias "+fullName); err != nil {
-				return nil, err
-			}
-			for _, parameter := range alias.TypeParameters {
-				parameter.Alias = alias
-			}
-			c.aliases[fullName] = &aliasState{alias: alias, syntax: d}
 			c.file.Aliases = append(c.file.Aliases, alias)
 		}
 	}
 
 	// Second pass: convert aliases, fields, oneofs and options.
-	for _, alias := range c.file.Aliases {
+	for _, alias := range AllAliases(c.file) {
 		if _, err := c.resolveAlias(c.aliases[alias.FullName]); err != nil {
 			return nil, err
 		}
@@ -303,6 +290,12 @@ func (c *prFileConverter) declareMessage(syntax *pr.Message, parent *schema.Mess
 				return nil, err
 			}
 			message.Enums = append(message.Enums, enum)
+		case *pr.Alias:
+			alias, err := c.declareAlias(e, message)
+			if err != nil {
+				return nil, err
+			}
+			message.Aliases = append(message.Aliases, alias)
 		case *pr.MapField:
 			entryFullName := c.fullName(message, mapEntryName(e.Name))
 			if err := c.checkUnique(e.Position, entryFullName); err != nil {
@@ -322,6 +315,34 @@ func (c *prFileConverter) declareMessage(syntax *pr.Message, parent *schema.Mess
 		}
 	}
 	return message, nil
+}
+
+// declareAlias declares an alias at the top level of the file, or
+// nested in a message. Its type expression is resolved later on, as it
+// may refer to declarations that follow it.
+func (c *prFileConverter) declareAlias(syntax *pr.Alias, parent *schema.Message) (*schema.Alias, error) {
+	fullName := c.fullName(parent, syntax.Name)
+	if err := c.checkUnique(syntax.Position, fullName); err != nil {
+		return nil, err
+	}
+	if template := parent.Template(); template != nil {
+		return nil, syntax.Position.Errorf("alias %s cannot be nested in template %s, and needs to be declared outside of it", fullName, template.FullName)
+	}
+	alias := &schema.Alias{
+		File:     c.file,
+		Parent:   parent,
+		FullName: fullName,
+		GoIdent:  c.goIdent(fullName),
+	}
+	var err error
+	if alias.TypeParameters, err = declareTypeParameters(syntax.TypeParameters, "alias "+fullName); err != nil {
+		return nil, err
+	}
+	for _, parameter := range alias.TypeParameters {
+		parameter.Alias = alias
+	}
+	c.aliases[fullName] = &aliasState{alias: alias, syntax: syntax}
+	return alias, nil
 }
 
 func (c *prFileConverter) declareEnum(syntax *pr.Enum, parent *schema.Message) (*schema.Enum, error) {
@@ -465,7 +486,11 @@ func (c *prFileConverter) resolveAlias(state *aliasState) (*schema.TypeExpressio
 		return nil, state.syntax.Position.Errorf("alias %s refers to itself", state.alias.FullName)
 	}
 	state.resolving = true
-	expression, err := c.resolveMessageType(typeContext{scope: c.file.Package, alias: state.alias}, state.syntax.Type)
+	scope := c.file.Package
+	if parent := state.alias.Parent; parent != nil {
+		scope = parent.FullName
+	}
+	expression, err := c.resolveMessageType(typeContext{scope: scope, alias: state.alias}, state.syntax.Type)
 	if err != nil {
 		return nil, err
 	}

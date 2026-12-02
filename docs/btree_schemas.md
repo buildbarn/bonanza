@@ -461,6 +461,11 @@ ValueListSummaryView]`). It does not affect the name under which the
 instance is known in stored data (see
 [Canonical names](#canonical-names)).
 
+Aliases may also be nested in messages that are not templates, which
+keeps aliases that are only used by a single message next to it. They
+are lowered to Go type aliases named like nested messages (e.g.,
+`Graphlet_EvaluationsView`).
+
 ### Type expressions
 
 In the IR and in stored data, types are named using a message declared

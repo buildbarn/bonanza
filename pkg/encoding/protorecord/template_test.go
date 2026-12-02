@@ -78,11 +78,11 @@ func TestTemplate(t *testing.T) {
 		).
 		SetNestedPair(
 			(&testtemplates.PairBuilder[
-				testtemplates.PairView[testmessages.AnnotationView, testmessages.AnnotationView],
+				testtemplates.Container_AnnotationPairView,
 				testmessages.AnnotationView,
 			]{}).
 				SetFirst(
-					(&testtemplates.PairBuilder[testmessages.AnnotationView, testmessages.AnnotationView]{}).
+					(&testtemplates.Container_AnnotationPairBuilder{}).
 						SetFirst(annotation("inner")).
 						Build(),
 				).

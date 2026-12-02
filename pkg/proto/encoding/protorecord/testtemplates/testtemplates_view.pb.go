@@ -791,3 +791,6 @@ type ScalarsTreeView = TreeView[testmessages.ScalarsView, testmessages.Annotatio
 
 // ScalarsTree_ParentView is an alias of bonanza.encoding.protorecord.testtemplates.Tree<bonanza.encoding.protorecord.testmessages.Scalars,bonanza.encoding.protorecord.testmessages.Annotation>.Parent.
 type ScalarsTree_ParentView = Tree_ParentView[testmessages.ScalarsView, testmessages.AnnotationView]
+
+// Container_AnnotationPairView is an alias of bonanza.encoding.protorecord.testtemplates.Pair<bonanza.encoding.protorecord.testmessages.Annotation,bonanza.encoding.protorecord.testmessages.Annotation>.
+type Container_AnnotationPairView = PairView[testmessages.AnnotationView, testmessages.AnnotationView]

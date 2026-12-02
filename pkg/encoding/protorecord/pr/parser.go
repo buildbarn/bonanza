@@ -427,6 +427,8 @@ func (p *parser) parseMessage() (*Message, error) {
 			element, err = p.parseMessage()
 		case p.is("enum"):
 			element, err = p.parseEnum()
+		case p.is("alias"):
+			element, err = p.parseAlias()
 		case p.is("oneof"):
 			element, err = p.parseOneof()
 		case p.is("map"):

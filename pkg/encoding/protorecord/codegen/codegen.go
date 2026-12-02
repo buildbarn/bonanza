@@ -480,7 +480,7 @@ func (p *Packages) GeneratedType(g *protogen.GeneratedFile, expression *schema.T
 // ValueList_ParentView for btree.Node<...>.Parent). Aliases declaring
 // type parameters are emitted as generic type aliases.
 func (p *Packages) GenerateAliases(g *protogen.GeneratedFile, file *schema.File, suffix string) {
-	for _, alias := range file.Aliases {
+	for _, alias := range AllAliases(file) {
 		name := alias.GoIdent.GoName + suffix
 		typeParametersDeclaration, _ := p.typeParameterLists(g, alias.TypeParameters)
 		g.P("// ", name, " is an alias of ", TypeExpressionString(alias.Type), ".")
@@ -620,6 +620,17 @@ func AllEnums(file *schema.File) []*schema.Enum {
 	all := append([]*schema.Enum(nil), file.Enums...)
 	for _, message := range AllMessages(file) {
 		all = append(all, message.Enums...)
+	}
+	return all
+}
+
+// AllAliases returns all aliases declared in a file, including nested
+// ones. Top-level aliases come first, followed by the aliases nested in
+// each of the messages returned by AllMessages().
+func AllAliases(file *schema.File) []*schema.Alias {
+	all := append([]*schema.Alias(nil), file.Aliases...)
+	for _, message := range AllMessages(file) {
+		all = append(all, message.Aliases...)
 	}
 	return all
 }

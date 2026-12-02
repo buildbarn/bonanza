@@ -48,7 +48,8 @@ type Declaration interface {
 }
 
 // MessageElement is an element contained in a message: a field, a map
-// field, a oneof, a nested message, a nested enum, or an option.
+// field, a oneof, a nested message, a nested enum, a nested alias, or
+// an option.
 type MessageElement interface {
 	isMessageElement()
 }
@@ -72,7 +73,8 @@ type TypeParameter struct {
 
 // Alias declaration, declaring a name for a type expression. Aliases
 // declaring type parameters may use them in the type expression, and
-// require type arguments to be provided when used.
+// require type arguments to be provided when used. Aliases may be
+// declared at the top level of a file, or be nested in messages.
 type Alias struct {
 	Position       Position
 	Doc            []string
@@ -81,7 +83,8 @@ type Alias struct {
 	Type           TypeReference
 }
 
-func (*Alias) isDeclaration() {}
+func (*Alias) isDeclaration()    {}
+func (*Alias) isMessageElement() {}
 
 func (*Message) isDeclaration()    {}
 func (*Message) isMessageElement() {}

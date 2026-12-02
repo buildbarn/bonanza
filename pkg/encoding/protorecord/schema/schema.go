@@ -71,6 +71,7 @@ type Message struct {
 	Messages   []*Message
 	Enums      []*Enum
 	Extensions []*Extension
+	Aliases    []*Alias
 
 	// Whether the message is the synthetic entry message of a map.
 	IsMapEntry bool
@@ -142,7 +143,11 @@ type TypeExpression struct {
 // expression. Referring to such an alias is equivalent to writing the
 // type expression with the type arguments substituted.
 type Alias struct {
-	File           *File
+	File *File
+	// The message in which this alias is nested, if any. Aliases
+	// cannot be nested in templates or in messages nested in them.
+	Parent *Message
+
 	FullName       string
 	TypeParameters []*TypeParameter
 	// The Go identifier of the alias, to which suffixes like "View"
