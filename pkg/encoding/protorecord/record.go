@@ -409,6 +409,43 @@ func ComputeRecordSizeBytes(mask uint64, payloadsSizeBytes int) int {
 	return computeContainerSizeBytes(presenceMaskSizeBytes(mask), count-1, payloadsSizeBytes, 2)
 }
 
+// WorstCaseMessageFieldSize returns an upper bound on the number of
+// bytes that a field contributes to the size of a record, given the
+// field's number and the size of its payload. The size of any record
+// is at most the sum of these bounds for the fields it contains.
+//
+// The bound includes the payload, a cumulative size, and the token of
+// the presence mask that introduces the field. Fields whose bits lie
+// in the first token of the presence mask are always introduced by a
+// group, taking up a single byte. Other fields may be introduced by a
+// skip, taking up two bytes. The width of the cumulative sizes depends
+// on the size of the record, which messageSizeBytes must be an upper
+// bound of. The widths of the cumulative sizes of a record only
+// decrease as it gets smaller, meaning that the bound remains valid if
+// messageSizeBytes is larger than needed.
+//
+// Removing fields from a record generally makes it smaller, but not
+// always: removing a field can cause the presence mask to grow by up
+// to two bytes. If the field has an empty payload, this may exceed the
+// space saved by removing its cumulative size. Using the size of a
+// record as messageSizeBytes for records containing a subset of its
+// fields is thus only approximately correct. If this underestimates
+// the width of the cumulative sizes, the sum of the bounds may be a few
+// bytes too low.
+//
+// This function can be used to estimate the size of records containing
+// arbitrary subsets of a given set of fields, without encoding them.
+func WorstCaseMessageFieldSize(messageSizeBytes int, fieldNumber Number, fieldSizeBytes int) int {
+	if fieldNumber < 1 || fieldNumber > MaximumRecordFieldNumber {
+		panic(fmt.Sprintf("field number %d is not between 1 and %d", fieldNumber, MaximumRecordFieldNumber))
+	}
+	maskSizeBytes := 2
+	if RecordFieldBit(fieldNumber) < 1<<minimumSkipBits {
+		maskSizeBytes = 1
+	}
+	return maskSizeBytes + widthBytes(messageSizeBytes, 2) + fieldSizeBytes
+}
+
 // AppendRecordHeader appends the presence mask and the cumulative sizes
 // of a record to a byte slice. The sizes and link kinds of the fields
 // that are present must be provided in field number order. The payloads

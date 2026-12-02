@@ -254,6 +254,53 @@ func appendLargeTestRecord(dst []byte, nums []protorecord.Number, fields map[pro
 	return dst
 }
 
+func TestWorstCaseMessageFieldSize(t *testing.T) {
+	t.Run("Examples", func(t *testing.T) {
+		// Fields 1 to 5 lie in the first token of the presence
+		// mask, which is always a group.
+		require.Equal(t, 1+1+10, protorecord.WorstCaseMessageFieldSize(20, 5, 10))
+		require.Equal(t, 2+1+10, protorecord.WorstCaseMessageFieldSize(20, 6, 10))
+		require.Equal(t, 2+2+10, protorecord.WorstCaseMessageFieldSize(1<<6, 62, 10))
+		require.Equal(t, 2+3+10, protorecord.WorstCaseMessageFieldSize(1<<14, 62, 10))
+	})
+
+	t.Run("Subsets", func(t *testing.T) {
+		// For random records, the sum of the worst-case sizes of
+		// the fields of any subset of their fields should be an
+		// upper bound of the size of a record containing them.
+		random := rand.New(rand.NewPCG(1, 2))
+		for range 10000 {
+			var mask uint64
+			payloadSizes := map[protorecord.Number]int{}
+			for num := protorecord.Number(1); num <= protorecord.MaximumRecordFieldNumber; num++ {
+				if random.IntN(4) == 0 {
+					mask |= protorecord.RecordFieldBit(num)
+					payloadSizes[num] = random.IntN(1 << random.IntN(17))
+				}
+			}
+			totalPayloadsSizeBytes := 0
+			for _, size := range payloadSizes {
+				totalPayloadsSizeBytes += size
+			}
+			messageSizeBytes := protorecord.ComputeRecordSizeBytes(mask, totalPayloadsSizeBytes)
+
+			for range 10 {
+				var subsetMask uint64
+				subsetPayloadsSizeBytes := 0
+				worstCaseSizeBytes := 0
+				for num, size := range payloadSizes {
+					if random.IntN(2) == 0 {
+						subsetMask |= protorecord.RecordFieldBit(num)
+						subsetPayloadsSizeBytes += size
+						worstCaseSizeBytes += protorecord.WorstCaseMessageFieldSize(messageSizeBytes, num, size)
+					}
+				}
+				require.LessOrEqual(t, protorecord.ComputeRecordSizeBytes(subsetMask, subsetPayloadsSizeBytes), worstCaseSizeBytes)
+			}
+		}
+	})
+}
+
 func TestRecordLargeFieldNumbers(t *testing.T) {
 	// Records may contain fields whose numbers exceed the maximum
 	// supported by generated code. These need to be parsed
