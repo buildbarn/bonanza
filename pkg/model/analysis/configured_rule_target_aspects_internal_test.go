@@ -38,7 +38,6 @@ func TestRuleTargetAnalysisGetAspectParameters(t *testing.T) {
 	valueEncodingOptions := &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{
 		Context:                  t.Context(),
 		ObjectEncoder:            encoder,
-		ObjectReferenceFormat:    referenceFormat,
 		ObjectChunkingParameters: util.Must(chunking.NewParameters(32*1024, 8*32*1024, referenceFormat)),
 	}
 	boolAttr := func(defaultValue bool) *model_starlark_pb.AttrBuilder {

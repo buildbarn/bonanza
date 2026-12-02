@@ -97,7 +97,6 @@ adder = make_adder(3)
 				CurrentFilename:          &filename,
 				Context:                  t.Context(),
 				ObjectEncoder:            encoder,
-				ObjectReferenceFormat:    util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
 				ObjectCapturer:           store,
 				ObjectChunkingParameters: util.Must(chunking.NewParameters(uint32(minimumSizeBytes), uint32(8*minimumSizeBytes), util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
 			}
@@ -232,7 +231,6 @@ func TestFunctionStorageLines(t *testing.T) {
 			CurrentFilename:          &filename,
 			Context:                  t.Context(),
 			ObjectEncoder:            encoder,
-			ObjectReferenceFormat:    util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
 			ObjectCapturer:           store,
 			ObjectChunkingParameters: util.Must(chunking.NewParameters(uint32(objectMinimumSizeBytes), uint32(8*objectMinimumSizeBytes), util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
 		}))
@@ -368,7 +366,6 @@ def factorial(n):
 			CurrentFilename:          &filename,
 			Context:                  t.Context(),
 			ObjectEncoder:            encoder,
-			ObjectReferenceFormat:    util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
 			ObjectCapturer:           store,
 			ObjectChunkingParameters: util.Must(chunking.NewParameters(1024, 8*1024, util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
 		}))
@@ -422,7 +419,6 @@ func TestFunctionNamePaths(t *testing.T) {
 		CurrentFilename:          &filename,
 		Context:                  t.Context(),
 		ObjectEncoder:            encoder,
-		ObjectReferenceFormat:    util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
 		ObjectCapturer:           store,
 		ObjectChunkingParameters: util.Must(chunking.NewParameters(1024, 8*1024, util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
 	}

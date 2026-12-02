@@ -57,7 +57,6 @@ func TestTestSuite(t *testing.T) {
 		thread.SetLocal(model_starlark.ValueEncodingOptionsKey, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{
 			Context:                  ctx,
 			ObjectEncoder:            encoder,
-			ObjectReferenceFormat:    referenceFormat,
 			ObjectCapturer:           objectManager,
 			ObjectChunkingParameters: util.Must(chunking.NewParameters(32*1024, 8*32*1024, referenceFormat)),
 		})

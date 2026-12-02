@@ -82,7 +82,6 @@ func newPackageGroupBTreeOptions[TMetadata model_core.ReferenceMetadata](encoder
 	return btree.Options[TMetadata]{
 		Capturer:           objectCapturer,
 		Encoder:            encoder,
-		ReferenceFormat:    chunkingParameters.GetReferenceFormat(),
 		ChunkingParameters: chunkingParameters,
 	}
 }
@@ -135,7 +134,7 @@ func packageGroupNodeToBuilder[TMetadata model_core.ReferenceMetadata](ctx conte
 		spill.Options[TMetadata]{
 			Capturer:         options.Capturer,
 			Encoder:          options.Encoder,
-			ReferenceFormat:  options.ReferenceFormat,
+			ReferenceFormat:  options.ChunkingParameters.GetReferenceFormat(),
 			MinimumSizeBytes: options.ChunkingParameters.GetMinimumSizeBytes(),
 		},
 		subpackages,

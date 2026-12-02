@@ -161,7 +161,6 @@ func (c *baseComputer[TReference, TMetadata]) btreeOptions(capturer model_core.C
 	return btree.Options[TMetadata]{
 		Capturer:           capturer,
 		Encoder:            analysisEncoders.Encoder,
-		ReferenceFormat:    c.referenceFormat,
 		ChunkingParameters: c.chunkingParameters,
 	}
 }
@@ -191,7 +190,6 @@ func (f *valueEncodingOptionsFactory[TReference, TMetadata]) newValueEncodingOpt
 		CurrentFilename:          currentFilename,
 		Context:                  ctx,
 		ObjectEncoder:            f.objectEncoder,
-		ObjectReferenceFormat:    f.computer.referenceFormat,
 		ObjectCapturer:           f.objectCapturer,
 		ObjectChunkingParameters: f.computer.chunkingParameters,
 		FileCreationParameters:   f.fileCreationParameters,

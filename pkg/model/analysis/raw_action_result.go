@@ -147,7 +147,6 @@ func newActionBTreeOptions[TMetadata model_core.ReferenceMetadata](actionEncoder
 	return btree.Options[TMetadata]{
 		Capturer:           capturer,
 		Encoder:            actionEncoder,
-		ReferenceFormat:    referenceFormat,
 		ChunkingParameters: newActionChunkingParameters(referenceFormat),
 	}
 }

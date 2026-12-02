@@ -39,7 +39,7 @@ func NewBuilder[
 			NewProllyChunkerFactory[Node[TLeafView, TSummaryView, TSummary], TMetadata](options.ChunkingParameters),
 			newObjectCreatingNodeMerger(
 				options.Encoder,
-				options.ReferenceFormat,
+				options.ChunkingParameters.GetReferenceFormat(),
 				newParentNodeComputer(ctx, options.Capturer, summarizer),
 			),
 		),

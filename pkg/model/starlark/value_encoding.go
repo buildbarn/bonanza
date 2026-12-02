@@ -41,7 +41,6 @@ type ValueEncodingOptions[TReference any, TMetadata model_core.ReferenceMetadata
 	// Options to use when storing Starlark values in separate objects.
 	Context                  context.Context
 	ObjectEncoder            model_encoding.DeterministicBinaryEncoder
-	ObjectReferenceFormat    object.ReferenceFormat
 	ObjectCapturer           model_core.ObjectCapturer[TReference, TMetadata]
 	ObjectChunkingParameters chunking.Parameters
 
@@ -116,7 +115,6 @@ func (o *ValueEncodingOptions[TReference, TMetadata]) btreeOptions() btree.Optio
 	return btree.Options[TMetadata]{
 		Capturer:           o.ObjectCapturer,
 		Encoder:            o.ObjectEncoder,
-		ReferenceFormat:    o.ObjectReferenceFormat,
 		ChunkingParameters: o.ObjectChunkingParameters,
 	}
 }
@@ -128,7 +126,7 @@ func (o *ValueEncodingOptions[TReference, TMetadata]) spillOptions() spill.Optio
 	return spill.Options[TMetadata]{
 		Capturer:         o.ObjectCapturer,
 		Encoder:          o.ObjectEncoder,
-		ReferenceFormat:  o.ObjectReferenceFormat,
+		ReferenceFormat:  o.ObjectChunkingParameters.GetReferenceFormat(),
 		MinimumSizeBytes: o.ObjectChunkingParameters.GetMinimumSizeBytes(),
 	}
 }

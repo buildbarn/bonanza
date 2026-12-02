@@ -214,7 +214,7 @@ func (e *depsetChildrenEncoder[TReference, TMetadata]) pushUniqueElement(element
 	defer element.Discard()
 
 	references, _ := element.Patcher.SortAndSetReferences()
-	elementReference, err := object.NewLocalReferenceFromData(e.options.ObjectReferenceFormat, references, protorecord.Marshal(element.Message))
+	elementReference, err := object.NewLocalReferenceFromData(e.options.ObjectChunkingParameters.GetReferenceFormat(), references, protorecord.Marshal(element.Message))
 	if err != nil {
 		return err
 	}

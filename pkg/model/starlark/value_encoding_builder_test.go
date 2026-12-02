@@ -26,7 +26,6 @@ func TestEncodeValueMatchesProto(t *testing.T) {
 	// protobuf-go always emits.
 	options := &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.NoopReferenceMetadata]{
 		ObjectEncoder:            model_encoding.NewChainedDeterministicBinaryEncoder(nil),
-		ObjectReferenceFormat:    object.SHA256V1ReferenceFormat,
 		ObjectChunkingParameters: util.Must(chunking.NewParameters(1024, 8*1024, object.SHA256V1ReferenceFormat)),
 	}
 	for _, tc := range []struct {

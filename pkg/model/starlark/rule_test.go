@@ -47,7 +47,6 @@ func TestRuleCallTest(t *testing.T) {
 		thread.SetLocal(model_starlark.ValueEncodingOptionsKey, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{
 			Context:                  ctx,
 			ObjectEncoder:            encoder,
-			ObjectReferenceFormat:    referenceFormat,
 			ObjectCapturer:           objectManager,
 			ObjectChunkingParameters: util.Must(chunking.NewParameters(32*1024, 8*32*1024, referenceFormat)),
 		})
@@ -173,7 +172,6 @@ func TestRuleCallOutputAttr(t *testing.T) {
 	valueEncodingOptions := &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{
 		Context:                  ctx,
 		ObjectEncoder:            encoder,
-		ObjectReferenceFormat:    referenceFormat,
 		ObjectChunkingParameters: util.Must(chunking.NewParameters(32*1024, 8*32*1024, referenceFormat)),
 	}
 	attr := model_starlark.NewAttr[object.LocalReference, model_core.CreatedObjectTree](
@@ -258,7 +256,6 @@ func TestRuleCallBuildSetting(t *testing.T) {
 		thread.SetLocal(model_starlark.ValueEncodingOptionsKey, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{
 			Context:                  ctx,
 			ObjectEncoder:            encoder,
-			ObjectReferenceFormat:    referenceFormat,
 			ObjectCapturer:           objectManager,
 			ObjectChunkingParameters: util.Must(chunking.NewParameters(32*1024, 8*32*1024, referenceFormat)),
 		})

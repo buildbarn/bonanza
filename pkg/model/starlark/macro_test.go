@@ -58,7 +58,6 @@ func TestMacro(t *testing.T) {
 		thread.SetLocal(model_starlark.ValueEncodingOptionsKey, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{
 			Context:                  ctx,
 			ObjectEncoder:            encoder,
-			ObjectReferenceFormat:    referenceFormat,
 			ObjectCapturer:           objectManager,
 			ObjectChunkingParameters: util.Must(chunking.NewParameters(32*1024, 8*32*1024, referenceFormat)),
 		})
@@ -564,7 +563,6 @@ func TestMacro(t *testing.T) {
 				&model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{
 					Context:                  ctx,
 					ObjectEncoder:            encoder,
-					ObjectReferenceFormat:    referenceFormat,
 					ObjectCapturer:           objectManager,
 					ObjectChunkingParameters: util.Must(chunking.NewParameters(1024, 8*1024, referenceFormat)),
 				},
@@ -873,7 +871,6 @@ func TestMacroExpansionContextListBuilder(t *testing.T) {
 	treeBuilder := model_starlark.NewMacroExpansionContextListBuilder(&model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{
 		Context:                  ctx,
 		ObjectEncoder:            model_encoding.NewChainedDeterministicBinaryEncoder(nil),
-		ObjectReferenceFormat:    util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
 		ObjectCapturer:           objectManager,
 		ObjectChunkingParameters: util.Must(chunking.NewParameters(1024, 8*1024, util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)))),
 	})
@@ -909,7 +906,6 @@ func TestMacroInheritAttrs(t *testing.T) {
 	valueEncodingOptions := &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{
 		Context:                  ctx,
 		ObjectEncoder:            encoder,
-		ObjectReferenceFormat:    referenceFormat,
 		ObjectCapturer:           createdObjectTreeCapturer{},
 		ObjectChunkingParameters: util.Must(chunking.NewParameters(32*1024, 8*32*1024, referenceFormat)),
 	}

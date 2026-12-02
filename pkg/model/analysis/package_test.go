@@ -66,7 +66,6 @@ func TestPackage(t *testing.T) {
 			CurrentFilename:          &filename,
 			Context:                  ctx,
 			ObjectEncoder:            model_encoding.NewChainedDeterministicBinaryEncoder(nil),
-			ObjectReferenceFormat:    object.SHA256V1ReferenceFormat,
 			ObjectCapturer:           capturer,
 			ObjectChunkingParameters: util.Must(chunking.NewParameters(32*1024, 8*32*1024, object.SHA256V1ReferenceFormat)),
 		}

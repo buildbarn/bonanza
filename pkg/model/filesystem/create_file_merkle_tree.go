@@ -76,7 +76,6 @@ func CreateFileMerkleTree[T model_core.ReferenceMetadata](ctx context.Context, p
 		btree.Options[T]{
 			Capturer:           model_core.CreatedObjectCapturerFunc[T](capturer.CaptureFileContentsList),
 			Encoder:            parameters.fileContentsListEncoder,
-			ReferenceFormat:    parameters.referenceFormat,
 			ChunkingParameters: parameters.fileContentsListParameters,
 		},
 		btree.Summarizer[model_filesystem_pb.FilePartView, model_filesystem_pb.FileSummaryView, fileContentsSummary](fileContentsSummarizer{}),

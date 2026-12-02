@@ -100,7 +100,6 @@ my_transition = transition(implementation = _transition_impl, inputs = [], outpu
 		CurrentFilename:          &filename,
 		Context:                  t.Context(),
 		ObjectEncoder:            model_encoding.NewChainedDeterministicBinaryEncoder(nil),
-		ObjectReferenceFormat:    object.SHA256V1ReferenceFormat,
 		ObjectCapturer:           objectManager,
 		ObjectChunkingParameters: util.Must(chunking.NewParameters(1024, 8*1024, object.SHA256V1ReferenceFormat)),
 	}))

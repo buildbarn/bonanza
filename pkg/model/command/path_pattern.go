@@ -77,7 +77,7 @@ func newPathPattern[TMetadata model_core.ReferenceMetadata](
 		spill.Options[TMetadata]{
 			Capturer:         options.Capturer,
 			Encoder:          options.Encoder,
-			ReferenceFormat:  options.ReferenceFormat,
+			ReferenceFormat:  options.ChunkingParameters.GetReferenceFormat(),
 			MinimumSizeBytes: options.ChunkingParameters.GetMinimumSizeBytes(),
 		},
 		model_core.NewSimplePatchedMessage[TMetadata](&model_command_pb.PathPatternBuilder{}),

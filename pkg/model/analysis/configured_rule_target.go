@@ -2106,7 +2106,7 @@ func (rc *targetContext[TReference, TMetadata]) newFilesToRunProviderFromStruct(
 		spill.Options[TMetadata]{
 			Capturer:         valueEncodingOptions.ObjectCapturer,
 			Encoder:          rc.analysisEncoders.Encoder,
-			ReferenceFormat:  valueEncodingOptions.ObjectReferenceFormat,
+			ReferenceFormat:  valueEncodingOptions.ObjectChunkingParameters.GetReferenceFormat(),
 			MinimumSizeBytes: rc.computer.chunkingParameters.GetMinimumSizeBytes(),
 		},
 		model_core.NewPatchedMessage(
@@ -2196,7 +2196,6 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 	btreeOptions := btree.Options[TMetadata]{
 		Capturer:           valueEncodingOptions.ObjectCapturer,
 		Encoder:            rc.analysisEncoders.Encoder,
-		ReferenceFormat:    valueEncodingOptions.ObjectReferenceFormat,
 		ChunkingParameters: valueEncodingOptions.ObjectChunkingParameters,
 	}
 	toolsSummarizer := btree.NoSummarizer[model_analysis_pb.FilesToRunProviderView]{}
@@ -2334,7 +2333,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 		rc.context,
 		env,
 		rc.actionEncoder,
-		valueEncodingOptions.ObjectReferenceFormat,
+		valueEncodingOptions.ObjectChunkingParameters.GetReferenceFormat(),
 		rc.environment,
 	)
 	if err != nil {
@@ -2368,7 +2367,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 	}
 	outputPathPattern, err := outputPathPatternSet.Build(
 		rc.context,
-		newActionBTreeOptions(rc.actionEncoder, valueEncodingOptions.ObjectReferenceFormat, rc.environment),
+		newActionBTreeOptions(rc.actionEncoder, valueEncodingOptions.ObjectChunkingParameters.GetReferenceFormat(), rc.environment),
 	)
 	if err != nil {
 		return nil, err
@@ -2471,7 +2470,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doRun(thread *eval.Threa
 		spill.Options[TMetadata]{
 			Capturer:         valueEncodingOptions.ObjectCapturer,
 			Encoder:          rc.analysisEncoders.Encoder,
-			ReferenceFormat:  valueEncodingOptions.ObjectReferenceFormat,
+			ReferenceFormat:  valueEncodingOptions.ObjectChunkingParameters.GetReferenceFormat(),
 			MinimumSizeBytes: rc.computer.chunkingParameters.GetMinimumSizeBytes(),
 		},
 		model_core.NewSimplePatchedMessage[TMetadata](
@@ -2965,7 +2964,6 @@ func (a *args[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Va
 		btree.Options[TMetadata]{
 			Capturer:           options.ObjectCapturer,
 			Encoder:            a.encoder,
-			ReferenceFormat:    options.ObjectReferenceFormat,
 			ChunkingParameters: options.ObjectChunkingParameters,
 		},
 		btree.Summarizer[model_analysis_pb.Args_AddView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_analysis_pb.Args_AddView]{}),

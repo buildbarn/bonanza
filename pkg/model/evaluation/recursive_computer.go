@@ -164,7 +164,6 @@ func NewRecursiveComputer[TReference object.BasicReference, TMetadata model_core
 		btreeOptions: btree.Options[TMetadata]{
 			Capturer:           objectManager,
 			Encoder:            cacheDeterministicEncoder,
-			ReferenceFormat:    referenceFormat,
 			ChunkingParameters: chunkingParameters,
 		},
 		spillOptions: spill.Options[TMetadata]{
