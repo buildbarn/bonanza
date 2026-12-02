@@ -16,11 +16,11 @@ func TestAllDictLeafEntries(t *testing.T) {
 		return newStringValue(s)
 	}
 	rootDict := model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.DictView]((&model_starlark_pb.DictBuilder{}).
-		AddEntries((&model_starlark_pb.DictEntryListBuilder{}).
+		AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).
 			SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 				SetKey(strValue("a").Build()).
 				SetValue(strValue("1").Build()).Build()).Build()).
-		AddEntries((&model_starlark_pb.DictEntryListBuilder{}).Build())))
+		AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).Build())))
 
 	t.Run("InvalidEntry", func(t *testing.T) {
 		// Errors raised while processing entries should be

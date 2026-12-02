@@ -113,8 +113,8 @@ type StarlarkRenderer struct {
 	// objects. Otherwise, links to these objects are rendered.
 	Context             context.Context
 	ListReader          model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.ValueListView]]
-	DictReader          model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.DictEntryListView]]
-	TestSuiteTestReader model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.StringListView]]
+	DictReader          model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.Dict_EntryNodeView]]
+	TestSuiteTestReader model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView]]
 }
 
 // ValueView renders a stored Starlark value.
@@ -221,11 +221,11 @@ func (sr *StarlarkRenderer) renderDictEntryLeaf(entry model_core.Message[model_s
 	return Concat(sr.ValueView(model_core.Nested(entry, entry.Message.GetKey())), Text(": "), sr.ValueView(model_core.Nested(entry, entry.Message.GetValue())))
 }
 
-func renderDictEntryParent(parent model_core.Message[model_starlark_pb.DictEntryList_ParentView, object.LocalReference]) Doc {
-	return starlarkViewReferenceLink(model_core.Nested(parent, parent.Message.GetReference()), model_format.TypeName((model_starlark_pb.DictEntryList_ParentView{}).Type()), "reference", "more entries")
+func renderDictEntryParent(parent model_core.Message[model_starlark_pb.Dict_EntryNode_ParentView, object.LocalReference]) Doc {
+	return starlarkViewReferenceLink(model_core.Nested(parent, parent.Message.GetReference()), model_format.TypeName((model_starlark_pb.Dict_EntryNode_ParentView{}).Type()), "reference", "more entries")
 }
 
-func (sr *StarlarkRenderer) renderDictEntry(entry model_core.Message[model_starlark_pb.DictEntryListView, object.LocalReference]) Doc {
+func (sr *StarlarkRenderer) renderDictEntry(entry model_core.Message[model_starlark_pb.Dict_EntryNodeView, object.LocalReference]) Doc {
 	return renderStarlarkNode(entry, sr.renderDictEntryLeaf, renderDictEntryParent, "dict entry")
 }
 
@@ -472,13 +472,13 @@ func (*StarlarkRenderer) renderInt(v []byte) Doc {
 	return starlarkLiteral(model_starlark.DecodeInt(v).String())
 }
 
-func (sr *StarlarkRenderer) renderTestSuiteTestViews(tests model_core.Message[protorecord.Repeated[model_starlark_pb.StringListView], object.LocalReference]) Doc {
+func (sr *StarlarkRenderer) renderTestSuiteTestViews(tests model_core.Message[protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView], object.LocalReference]) Doc {
 	docs := renderStarlarkViews(sr.Context, sr.TestSuiteTestReader, tests,
 		func(test model_core.Message[wellknown.StringValueView, object.LocalReference]) Doc {
 			return starlarkString(test.Message.GetValue())
 		},
-		func(parent model_core.Message[model_starlark_pb.StringList_ParentView, object.LocalReference]) Doc {
-			return starlarkViewReferenceLink(model_core.Nested(parent, parent.Message.GetReference()), model_format.TypeName((model_starlark_pb.StringList_ParentView{}).Type()), "reference", "more tests")
+		func(parent model_core.Message[model_starlark_pb.TestSuite_TestNode_ParentView, object.LocalReference]) Doc {
+			return starlarkViewReferenceLink(model_core.Nested(parent, parent.Message.GetReference()), model_format.TypeName((model_starlark_pb.TestSuite_TestNode_ParentView{}).Type()), "reference", "more tests")
 		},
 		"tests",
 	)
@@ -1038,8 +1038,8 @@ func renderStarlark(m model_core.Message[reflection.DynamicMessage, object.Local
 	switch m.Message.Descriptor().FullName() {
 	case model_format.TypeName((model_starlark_pb.AttrView{}).Type()):
 		return renderAsView(m, protorecord.Parse[model_starlark_pb.AttrView], sr.renderAttr)
-	case model_format.TypeName((model_starlark_pb.DictEntryListView{}).Type()):
-		return renderAsView(m, protorecord.Parse[model_starlark_pb.DictEntryListView], sr.renderDictEntry)
+	case model_format.TypeName((model_starlark_pb.Dict_EntryNodeView{}).Type()):
+		return renderAsView(m, protorecord.Parse[model_starlark_pb.Dict_EntryNodeView], sr.renderDictEntry)
 	case model_format.TypeName((model_starlark_pb.FileView{}).Type()):
 		return renderAsView(m, protorecord.Parse[model_starlark_pb.FileView], sr.renderFile)
 	case model_format.TypeName((model_starlark_pb.ValueListView{}).Type()):

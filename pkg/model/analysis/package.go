@@ -378,7 +378,7 @@ type existingRulesResolver[TReference object.BasicReference, TMetadata model_cor
 
 var _ model_starlark.ExistingRulesResolver[object.LocalReference] = (*existingRulesResolver[object.LocalReference, model_core.ReferenceMetadata])(nil)
 
-func (r *existingRulesResolver[TReference, TMetadata]) GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.StringListView]] {
+func (r *existingRulesResolver[TReference, TMetadata]) GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView]] {
 	return r.analysisReaders.TestSuiteTest
 }
 

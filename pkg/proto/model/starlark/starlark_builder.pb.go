@@ -12048,23 +12048,11 @@ func (b *Transition_UserDefined_DefinitionBuilder) Build() protorecord.Built[Tra
 	return protorecord.NewBuilt[Transition_UserDefined_DefinitionView](b)
 }
 
-// CompiledProgramFunctionListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.CompiledProgram.FunctionEntry,bonanza.model.starlark.CompiledProgramFunctionListSummary>.
-type CompiledProgramFunctionListBuilder = btree.NodeBuilder[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]
-
-// CompiledProgramFunctionList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.CompiledProgram.FunctionEntry,bonanza.model.starlark.CompiledProgramFunctionListSummary>.Parent.
-type CompiledProgramFunctionList_ParentBuilder = btree.Node_ParentBuilder[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]
-
 // BuildSettingOverrideListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.BuildSettingOverride,bonanza.model.starlark.BuildSettingOverrideListSummary>.
 type BuildSettingOverrideListBuilder = btree.NodeBuilder[BuildSettingOverrideView, BuildSettingOverrideListSummaryView]
 
 // BuildSettingOverrideList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.BuildSettingOverride,bonanza.model.starlark.BuildSettingOverrideListSummary>.Parent.
 type BuildSettingOverrideList_ParentBuilder = btree.Node_ParentBuilder[BuildSettingOverrideView, BuildSettingOverrideListSummaryView]
-
-// DictEntryListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Dict.Entry,google.protobuf.Empty>.
-type DictEntryListBuilder = btree.NodeBuilder[Dict_EntryView, wellknown.EmptyView]
-
-// DictEntryList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Dict.Entry,google.protobuf.Empty>.Parent.
-type DictEntryList_ParentBuilder = btree.Node_ParentBuilder[Dict_EntryView, wellknown.EmptyView]
 
 // ValueListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Value,bonanza.model.starlark.ValueListSummary>.
 type ValueListBuilder = btree.NodeBuilder[ValueView, ValueListSummaryView]
@@ -12078,14 +12066,26 @@ type MacroExpansionContextListBuilder = btree.NodeBuilder[MacroExpansionContextV
 // MacroExpansionContextList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.MacroExpansionContext,bonanza.model.starlark.MacroExpansionContextListSummary>.Parent.
 type MacroExpansionContextList_ParentBuilder = btree.Node_ParentBuilder[MacroExpansionContextView, MacroExpansionContextListSummaryView]
 
-// MacroInstanceListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.MacroInstance,google.protobuf.Empty>.
-type MacroInstanceListBuilder = btree.NodeBuilder[MacroInstanceView, wellknown.EmptyView]
+// CompiledProgram_FunctionNodeBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.CompiledProgram.FunctionEntry,bonanza.model.starlark.CompiledProgramFunctionListSummary>.
+type CompiledProgram_FunctionNodeBuilder = btree.NodeBuilder[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]
 
-// MacroInstanceList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.MacroInstance,google.protobuf.Empty>.Parent.
-type MacroInstanceList_ParentBuilder = btree.Node_ParentBuilder[MacroInstanceView, wellknown.EmptyView]
+// CompiledProgram_FunctionNode_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.CompiledProgram.FunctionEntry,bonanza.model.starlark.CompiledProgramFunctionListSummary>.Parent.
+type CompiledProgram_FunctionNode_ParentBuilder = btree.Node_ParentBuilder[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]
 
-// StringListBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.
-type StringListBuilder = btree.NodeBuilder[wellknown.StringValueView, wellknown.EmptyView]
+// Dict_EntryNodeBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Dict.Entry,google.protobuf.Empty>.
+type Dict_EntryNodeBuilder = btree.NodeBuilder[Dict_EntryView, wellknown.EmptyView]
 
-// StringList_ParentBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.Parent.
-type StringList_ParentBuilder = btree.Node_ParentBuilder[wellknown.StringValueView, wellknown.EmptyView]
+// Dict_EntryNode_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Dict.Entry,google.protobuf.Empty>.Parent.
+type Dict_EntryNode_ParentBuilder = btree.Node_ParentBuilder[Dict_EntryView, wellknown.EmptyView]
+
+// MacroExpansionContext_Definition_MacroInstanceNodeBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.MacroInstance,google.protobuf.Empty>.
+type MacroExpansionContext_Definition_MacroInstanceNodeBuilder = btree.NodeBuilder[MacroInstanceView, wellknown.EmptyView]
+
+// MacroExpansionContext_Definition_MacroInstanceNode_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.MacroInstance,google.protobuf.Empty>.Parent.
+type MacroExpansionContext_Definition_MacroInstanceNode_ParentBuilder = btree.Node_ParentBuilder[MacroInstanceView, wellknown.EmptyView]
+
+// TestSuite_TestNodeBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.
+type TestSuite_TestNodeBuilder = btree.NodeBuilder[wellknown.StringValueView, wellknown.EmptyView]
+
+// TestSuite_TestNode_ParentBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.Parent.
+type TestSuite_TestNode_ParentBuilder = btree.Node_ParentBuilder[wellknown.StringValueView, wellknown.EmptyView]

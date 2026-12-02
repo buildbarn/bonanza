@@ -118,11 +118,11 @@ func TestTestSuite(t *testing.T) {
 		testSuite, err := callTestSuite(t, eval.NamedArg{Name: "tests", Value: stringList("c", "//bar:b", ":a", "@@main+//foo:a")})
 		require.NoError(t, err)
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
-			AddTests((&model_starlark_pb.StringListBuilder{}).
+			AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 				SetLeaf(wellknown.NewStringValue("@@main+//bar:b")).Build()).
-			AddTests((&model_starlark_pb.StringListBuilder{}).
+			AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 				SetLeaf(wellknown.NewStringValue("@@main+//foo:a")).Build()).
-			AddTests((&model_starlark_pb.StringListBuilder{}).
+			AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 				SetLeaf(wellknown.NewStringValue("@@main+//foo:c")).Build()).
 			SetSizes(allTestSizes), testSuite)
 	})
@@ -137,7 +137,7 @@ func TestTestSuite(t *testing.T) {
 		testSuite, err := callTestSuite(t, eval.NamedArg{Name: "tests", Value: stringList("@dev//:t")})
 		require.NoError(t, err)
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
-			AddTests((&model_starlark_pb.StringListBuilder{}).
+			AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 				SetLeaf(wellknown.NewStringValue("@@[unknown repo 'dev' requested from main+]//:t")).Build()).
 			SetSizes(allTestSizes), testSuite)
 	})
@@ -187,15 +187,15 @@ func TestTestSuite(t *testing.T) {
 		require.NoError(t, finalize(thread, targetRegistrar))
 
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
-			AddTests((&model_starlark_pb.StringListBuilder{}).
+			AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 				SetLeaf(wellknown.NewStringValue("@@main+//foo:a_small")).Build()).
-			AddTests((&model_starlark_pb.StringListBuilder{}).
+			AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 				SetLeaf(wellknown.NewStringValue("@@main+//foo:b_large")).Build()).
-			AddTests((&model_starlark_pb.StringListBuilder{}).
+			AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 				SetLeaf(wellknown.NewStringValue("@@main+//foo:c_flaky")).Build()).
 			SetSizes(allTestSizes), getTestSuite(t, targetRegistrar, "all"))
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
-			AddTests((&model_starlark_pb.StringListBuilder{}).
+			AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 				SetLeaf(wellknown.NewStringValue("@@main+//foo:a_small")).Build()).
 			AddNegativeTags("flaky").
 			AddSizes(model_starlark_pb.TestSize_SMALL), getTestSuite(t, targetRegistrar, "small_without_flaky"))
@@ -203,7 +203,7 @@ func TestTestSuite(t *testing.T) {
 		// Test suites listing tests explicitly should not be
 		// affected.
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
-			AddTests((&model_starlark_pb.StringListBuilder{}).
+			AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 				SetLeaf(wellknown.NewStringValue("@@main+//foo:d_manual")).Build()).
 			SetSizes(allTestSizes), getTestSuite(t, targetRegistrar, "explicit"))
 	})

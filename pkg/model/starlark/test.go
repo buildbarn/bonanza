@@ -268,7 +268,7 @@ func TestSuiteMatchesTest[TTestSuite interface {
 	return true
 }
 
-// StringListEntry is a node of a B-tree of type StringList under
+// StringListEntry is a node of a B-tree of type TestSuite.TestNode under
 // construction.
 type StringListEntry = btree.Node[wellknown.StringValueView, wellknown.EmptyView, struct{}]
 

@@ -56,7 +56,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ct
 
 	// TODO: This should use inlinedtree.Build().
 	command := (&model_command_pb.CommandBuilder{}).
-		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue("pwd")).Build()).
+		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue("pwd")).Build()).
 		SetDirectoryCreationParameters(model_core.EmbedViewWithoutReferences(directoryCreationParametersValue.Message.GetDirectoryCreationParameters())).
 		SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersValue.Message.GetFileCreationParameters())).
 		SetWorkingDirectory(path.EmptyBuilder.GetUNIXString()).

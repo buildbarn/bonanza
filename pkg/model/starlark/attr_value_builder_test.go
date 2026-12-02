@@ -32,7 +32,7 @@ func TestAttrValueBuilder(t *testing.T) {
 	dict := func(keysAndValues ...*model_starlark_pb.ValueBuilder) *model_starlark_pb.ValueBuilder {
 		d := &model_starlark_pb.DictBuilder{}
 		for i := 0; i < len(keysAndValues); i += 2 {
-			d.AddEntries((&model_starlark_pb.DictEntryListBuilder{}).
+			d.AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).
 				SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 					SetKey(keysAndValues[i].Build()).
 					SetValue(keysAndValues[i+1].Build()).Build()).Build())

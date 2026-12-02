@@ -445,11 +445,11 @@ func TestVisitAttrValueLabels(t *testing.T) {
 		// attr.string_keyed_label_dict()).
 		require.Equal(t, []string{"@@a+//:b", "@@a+//:c"}, visitLabels((&model_starlark_pb.ValueBuilder{}).
 			SetDict((&model_starlark_pb.DictBuilder{}).
-				AddEntries((&model_starlark_pb.DictEntryListBuilder{}).
+				AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).
 					SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 						SetKey(labelValue("@@a+//:b").Build()).
 						SetValue(strValue("x").Build()).Build()).Build()).
-				AddEntries((&model_starlark_pb.DictEntryListBuilder{}).
+				AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).
 					SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 						SetKey(strValue("y").Build()).
 						SetValue(labelValue("@@a+//:c").Build()).Build()).Build()).Build())))

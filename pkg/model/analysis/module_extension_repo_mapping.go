@@ -81,8 +81,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoMappingV
 }
 
 // repoMappingListSummarizer is the summarizer of B-trees of type
-// RepoMappingList, whose parent nodes hold the apparent name of the
-// first repo contained in them.
+// ModuleExtensionRepoMapping.Value.RepoMappingNode, whose parent nodes
+// hold the apparent name of the first repo contained in them.
 var repoMappingListSummarizer = btree.FirstKeySummarizer[model_analysis_pb.RepoMappingView, model_analysis_pb.RepoMappingListSummaryView, string]{
 	LeafKey:   model_analysis_pb.RepoMappingView.GetFromApparentRepo,
 	ParentKey: model_analysis_pb.RepoMappingListSummaryView.GetFirstFromApparentRepo,

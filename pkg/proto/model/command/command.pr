@@ -11,8 +11,11 @@ import "google/protobuf/wrappers.proto";
 import "google/rpc/status.proto";
 
 message Command {
+  // A node of a B-tree containing the arguments of a command.
+  alias ArgumentNode = bonanza.model.core.btree.Node<google.protobuf.StringValue, google.protobuf.Empty>;
+
   // The arguments of the command.
-  repeated ArgumentList arguments = 1;
+  repeated ArgumentNode arguments = 1;
 
   // The environment variables to set when running the program.
   repeated EnvironmentVariableList environment_variables = 2;
@@ -95,9 +98,6 @@ message PathPattern {
     bonanza.encoding.protorecord.list.List<Child> children_inline = 2;
   }
 }
-
-// The arguments of a command, stored as a B-tree.
-alias ArgumentList = bonanza.model.core.btree.Node<google.protobuf.StringValue, google.protobuf.Empty>;
 
 // An environment variable to set when running a command.
 message EnvironmentVariable {

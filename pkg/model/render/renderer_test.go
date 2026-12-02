@@ -156,7 +156,7 @@ func TestRendererStarlarkValues(t *testing.T) {
 			name: "Dict",
 			value: (&model_starlark_pb.ValueBuilder{}).
 				SetDict((&model_starlark_pb.DictBuilder{}).
-					AddEntries((&model_starlark_pb.DictEntryListBuilder{}).
+					AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).
 						SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 							SetKey(str("k").Build()).
 							SetValue((&model_starlark_pb.ValueBuilder{}).

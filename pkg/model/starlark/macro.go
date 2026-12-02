@@ -564,7 +564,7 @@ func NewMacroExpansionContextListBuilder[TReference any, TMetadata model_core.Re
 }
 
 // MacroInstanceListEntry is a node of a B-tree of type
-// MacroInstanceList under construction.
+// MacroExpansionContext.Definition.MacroInstanceNode under construction.
 type MacroInstanceListEntry = btree.Node[model_starlark_pb.MacroInstanceView, wellknown.EmptyView, struct{}]
 
 // NewMacroInstanceListBuilder creates a B-tree builder for lists of

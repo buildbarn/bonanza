@@ -152,14 +152,14 @@ func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadat
 }
 
 // compiledFunctionSummary is the native representation of the summary
-// of a B-tree of type CompiledProgramFunctionList.
+// of a B-tree of type CompiledProgram.FunctionNode.
 type compiledFunctionSummary struct {
 	firstName protorecord.Built[model_starlark_pb.Function_NameView]
 	count     uint32
 }
 
 // compiledFunctionSummarizer is the summarizer of B-trees of type
-// CompiledProgramFunctionList.
+// CompiledProgram.FunctionNode.
 type compiledFunctionSummarizer struct{}
 
 var _ btree.Summarizer[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView, compiledFunctionSummary] = compiledFunctionSummarizer{}
@@ -194,7 +194,7 @@ func (compiledFunctionSummarizer) ParentFromView(summary model_starlark_pb.Compi
 }
 
 // compiledFunctionEntry is a node of a B-tree of type
-// CompiledProgramFunctionList under construction.
+// CompiledProgram.FunctionNode under construction.
 type compiledFunctionEntry = btree.Node[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView, compiledFunctionSummary]
 
 // encodeCompiledProgramFunctions creates a B-tree containing the code

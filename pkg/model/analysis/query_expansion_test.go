@@ -1331,11 +1331,11 @@ func TestQueryExpansion(t *testing.T) {
 					AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
 						AddValueParts(valueSelectGroup((&model_starlark_pb.ValueBuilder{}).
 							SetDict((&model_starlark_pb.DictBuilder{}).
-								AddEntries((&model_starlark_pb.DictEntryListBuilder{}).
+								AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).
 									SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 										SetKey(stringValue("A").Build()).
 										SetValue(stringValue("1").Build()).Build()).Build()).
-								AddEntries((&model_starlark_pb.DictEntryListBuilder{}).
+								AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).
 									SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 										SetKey(stringValue("B").Build()).
 										SetValue(stringValue("2").Build()).Build()).Build()).Build())).Build()).Build()).Build()).Build())))).Times(2)

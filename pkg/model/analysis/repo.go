@@ -1968,7 +1968,7 @@ func bytesToValidString(p []byte) (string, bool) {
 
 type (
 	// argumentListNode is a node of a B-tree of type
-	// ArgumentList that is under construction.
+	// Command.ArgumentNode that is under construction.
 	argumentListNode = btree.Node[wellknown.StringValueView, wellknown.EmptyView, struct{}]
 	// environmentVariableListNode is a node of a B-tree of type
 	// EnvironmentVariableList that is under construction.
@@ -1987,7 +1987,7 @@ func newActionBTreeOptions[TMetadata model_core.ReferenceMetadata](actionEncoder
 	}
 }
 
-// newArgumentListLeaf creates a leaf of a B-tree of type ArgumentList
+// newArgumentListLeaf creates a leaf of a B-tree of type Command.ArgumentNode
 // that is under construction.
 func newArgumentListLeaf(argument string) argumentListNode {
 	return btree.NewLeaf[wellknown.StringValueView, wellknown.EmptyView](wellknown.NewStringValue(argument), struct{}{})
@@ -2522,8 +2522,8 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doRead(thread *eval
 
 	// TODO: This should use inlinedtree.Build().
 	command := (&model_command_pb.CommandBuilder{}).
-		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue("cat")).Build()).
-		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue(filePath.GetUNIXString())).Build()).
+		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue("cat")).Build()).
+		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue(filePath.GetUNIXString())).Build()).
 		SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
 		SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
 		SetWorkingDirectory("/").
@@ -2666,9 +2666,9 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doWhich(thread *eva
 
 	// TODO: This should use inlinedtree.Build().
 	command := (&model_command_pb.CommandBuilder{}).
-		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue("sh")).Build()).
-		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue("-c")).Build()).
-		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue(shellquote.Join("command", "-v", "--", program))).Build()).
+		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue("sh")).Build()).
+		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue("-c")).Build()).
+		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue(shellquote.Join("command", "-v", "--", program))).Build()).
 		SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
 		SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
 		SetWorkingDirectory(path.EmptyBuilder.GetUNIXString())
@@ -2869,7 +2869,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) newHostCommandExecu
 		SetWorkingDirectory(workingDirectory).
 		SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID)
 	for _, argument := range arguments {
-		command.AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue(argument)).Build())
+		command.AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue(argument)).Build())
 	}
 	command.SetEnvironmentVariables(btree.BuildAll(environmentVariableList.Message))
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(

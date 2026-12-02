@@ -309,7 +309,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 				parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					model_parser.NewEncodedObjectParser[object.LocalReference](actionEncoder),
-					model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.ArgumentListView](),
+					model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.Command_ArgumentNodeView](),
 				),
 			),
 			model_core.Nested(command, command.Message.GetArguments()),

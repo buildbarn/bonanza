@@ -1289,14 +1289,14 @@ func (v Result_WorkerIdEntryView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
 }
 
-// ArgumentListView is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.
-type ArgumentListView = btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]
-
-// ArgumentList_ParentView is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.Parent.
-type ArgumentList_ParentView = btree.Node_ParentView[wellknown.StringValueView, wellknown.EmptyView]
-
 // EnvironmentVariableListView is an alias of bonanza.model.core.btree.Node<bonanza.model.command.EnvironmentVariable,google.protobuf.Empty>.
 type EnvironmentVariableListView = btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]
 
 // EnvironmentVariableList_ParentView is an alias of bonanza.model.core.btree.Node<bonanza.model.command.EnvironmentVariable,google.protobuf.Empty>.Parent.
 type EnvironmentVariableList_ParentView = btree.Node_ParentView[EnvironmentVariableView, wellknown.EmptyView]
+
+// Command_ArgumentNodeView is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.
+type Command_ArgumentNodeView = btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]
+
+// Command_ArgumentNode_ParentView is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.Parent.
+type Command_ArgumentNode_ParentView = btree.Node_ParentView[wellknown.StringValueView, wellknown.EmptyView]

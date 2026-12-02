@@ -405,13 +405,10 @@ message CompiledBzlFileGlobal {
   }
 }
 
-// A list of Args.add*() invocations, stored as a B-tree.
-alias ArgsAddList = bonanza.model.core.btree.Node<Args.Add, google.protobuf.Empty>;
-
-// A list of Args objects, stored as a B-tree.
-alias ArgsList = bonanza.model.core.btree.Node<Args, google.protobuf.Empty>;
-
 message Args {
+  // A node of a B-tree containing Args.add*() invocations.
+  alias AddNode = bonanza.model.core.btree.Node<Add, google.protobuf.Empty>;
+
   message Add {
     // If set, emit a string argument before the values.
     string start_with = 1 [features.field_presence = EXPLICIT];
@@ -486,7 +483,7 @@ message Args {
   }
 
   // List of Args.add*() invocations.
-  repeated ArgsAddList adds = 1;
+  repeated AddNode adds = 1;
 
   message UseParamFile {
     enum Format {
@@ -533,10 +530,6 @@ message Args {
   UseParamFile use_param_file = 2;
 }
 
-// A list of tools to be placed in an action's input root, stored as a
-// B-tree.
-alias FilesToRunProviderList = bonanza.model.core.btree.Node<FilesToRunProvider, google.protobuf.Empty>;
-
 message FilesToRunProvider {
   // The executable to place inside the action's input root.
   bonanza.model.starlark.File executable = 1;
@@ -555,13 +548,20 @@ message FilesToRunProvider {
 }
 
 message TargetActionDefinition {
+  // A node of a B-tree containing tools to be placed in an action's
+  // input root.
+  alias FilesToRunProviderNode = bonanza.model.core.btree.Node<FilesToRunProvider, google.protobuf.Empty>;
+
+  // A node of a B-tree containing Args objects.
+  alias ArgsNode = bonanza.model.core.btree.Node<Args, google.protobuf.Empty>;
+
   // Depset of File objects of the input files of the action.
   repeated bonanza.model.starlark.ValueList inputs = 1;
 
   // Tools used by the action. For each of these tools, the executable
   // and a corresponding runfiles directory needs to be added to the
   // input root.
-  repeated FilesToRunProviderList tools = 2;
+  repeated FilesToRunProviderNode tools = 2;
 
   // The elliptic-curve public key that identifies the platform that
   // should be used to execute the action in PKIX, ASN.1 DER form.
@@ -570,7 +570,7 @@ message TargetActionDefinition {
   // Command line arguments of the action. Whereas ctx.actions.run()
   // takes argv[0] and argv[1:] separately, this field contains all of
   // the arguments.
-  repeated ArgsList arguments = 4;
+  repeated ArgsNode arguments = 4;
 
   // Pattern of output paths that this action is expected to generate
   // when executed. Output paths are relative to the output directory of
@@ -796,28 +796,20 @@ message GeneratingRuleAspects {
 }
 
 // Summary of the outputs contained in parent nodes of
-// ConfiguredTargetOutputList.
+// ConfiguredTarget.Value.OutputNode.
 message ConfiguredTargetOutputListSummary {
   // The package relative path of the first output contained in
   // the B-tree that is referenced.
   string first_package_relative_path = 1;
 }
 
-// The outputs of a configured target, stored as a B-tree sorted
-// alphabetically by package relative path.
-alias ConfiguredTargetOutputList = bonanza.model.core.btree.Node<ConfiguredTarget.Value.Output, ConfiguredTargetOutputListSummary>;
-
 // Summary of the actions contained in parent nodes of
-// ConfiguredTargetActionList.
+// ConfiguredTarget.Value.ActionNode.
 message ConfiguredTargetActionListSummary {
   // The identifier of the first output contained in the B-tree
   // that is referenced.
   bytes first_id = 1;
 }
-
-// The actions of a configured target, stored as a B-tree sorted by
-// identifier.
-alias ConfiguredTargetActionList = bonanza.model.core.btree.Node<ConfiguredTarget.Value.Action, ConfiguredTargetActionListSummary>;
 
 // ConfiguredTarget analyzes a target in a given configuration.
 //
@@ -863,6 +855,14 @@ message ConfiguredTarget {
   }
 
   message Value {
+    // A node of a B-tree containing the actions of a configured target,
+    // sorted by identifier.
+    alias ActionNode = bonanza.model.core.btree.Node<Action, ConfiguredTargetActionListSummary>;
+
+    // A node of a B-tree containing the outputs of a configured target,
+    // sorted alphabetically by package relative path.
+    alias OutputNode = bonanza.model.core.btree.Node<Output, ConfiguredTargetOutputListSummary>;
+
     // The values of the provider instances that were produced by the
     // rule if no aspects are provided, or by the last aspect otherwise,
     // sorted alphabetically by provider identifier. Provider instances
@@ -899,7 +899,7 @@ message ConfiguredTarget {
     //
     // Outputs are stored in a B-tree, where entries are sorted
     // alphabetically by package relative path.
-    repeated ConfiguredTargetOutputList outputs = 2;
+    repeated OutputNode outputs = 2;
 
     message Action {
       // The identifier of the action. This identifier can be used by
@@ -911,7 +911,7 @@ message ConfiguredTarget {
       TargetActionDefinition definition = 2;
     }
 
-    repeated ConfiguredTargetActionList actions = 3;
+    repeated ActionNode actions = 3;
 
     // Whether the target is a file target, being either a source file
     // or a predeclared output file. File targets are subject to
@@ -1689,17 +1689,14 @@ message ModuleExtensionRepo {
   }
 }
 
-// Summary of the mappings contained in parent nodes of RepoMappingList.
+// Summary of the mappings contained in parent nodes of
+// ModuleExtensionRepoMapping.Value.RepoMappingNode.
 message RepoMappingListSummary {
   // The apparent name of the first repo contained in this
   // B-tree. This field can be used to efficiently look up
   // mappings contained in the B-tree.
   string first_from_apparent_repo = 1;
 }
-
-// Mappings of apparent repos to canonical repos, stored as a B-tree
-// sorted alphabetically by apparent repo.
-alias RepoMappingList = bonanza.model.core.btree.Node<RepoMapping, RepoMappingListSummary>;
 
 message ModuleExtensionRepoMapping {
   message Key {
@@ -1712,6 +1709,10 @@ message ModuleExtensionRepoMapping {
   }
 
   message Value {
+    // A node of a B-tree containing mappings of apparent repos to
+    // canonical repos, sorted alphabetically by apparent repo.
+    alias RepoMappingNode = bonanza.model.core.btree.Node<RepoMapping, RepoMappingListSummary>;
+
     // B-tree of repos that can be accessed by their apparent names
     // from within repos declared by the module extension, sorted
     // alphabetically by apparent repo. This includes the repos
@@ -1723,7 +1724,7 @@ message ModuleExtensionRepoMapping {
     // canonical repo "${module_extension}+${from_apparent_repo}", which
     // is the canonical repo of the repo declared by the module
     // extension.
-    repeated RepoMappingList mappings = 1;
+    repeated RepoMappingNode mappings = 1;
   }
 }
 
@@ -1759,17 +1760,14 @@ message ModuleExtensionRepoOverrides {
   }
 }
 
-// Summary of the repos contained in parent nodes of RepoList.
+// Summary of the repos contained in parent nodes of
+// ModuleExtensionRepos.Value.RepoNode.
 message RepoListSummary {
   // The name of the first repo contained in this B-tree.
   // This field can be used to efficiently look up repos
   // contained in the B-tree.
   string first_name = 1;
 }
-
-// Repos declared by a module extension, stored as a B-tree sorted
-// alphabetically by name.
-alias RepoList = bonanza.model.core.btree.Node<bonanza.model.starlark.Repo, RepoListSummary>;
 
 message ModuleExtensionRepos {
   message Key {
@@ -1780,9 +1778,13 @@ message ModuleExtensionRepos {
   }
 
   message Value {
+    // A node of a B-tree containing repos declared by a module
+    // extension, sorted alphabetically by name.
+    alias RepoNode = bonanza.model.core.btree.Node<bonanza.model.starlark.Repo, RepoListSummary>;
+
     // Successfully executed the module extension's implementation
     // function, and extracted the repos declared by it.
-    repeated RepoList repos = 1;
+    repeated RepoNode repos = 1;
   }
 }
 

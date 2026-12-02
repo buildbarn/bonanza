@@ -8,7 +8,7 @@ import "google/protobuf/empty.proto";
 import "google/protobuf/wrappers.proto";
 
 // Summary of the functions contained in parent nodes of
-// CompiledProgramFunctionList.
+// CompiledProgram.FunctionNode.
 message CompiledProgramFunctionListSummary {
   // The name of the first function contained in the object.
   Function.Name first_name = 1;
@@ -19,11 +19,11 @@ message CompiledProgramFunctionListSummary {
   uint32 function_count = 2;
 }
 
-// A list of functions declared in a file, sorted by name and
-// disambiguation index, stored as a B-tree.
-alias CompiledProgramFunctionList = bonanza.model.core.btree.Node<CompiledProgram.FunctionEntry, CompiledProgramFunctionListSummary>;
-
 message CompiledProgram {
+  // A node of a B-tree containing the functions declared in a file,
+  // sorted by name and disambiguation index.
+  alias FunctionNode = bonanza.model.core.btree.Node<FunctionEntry, CompiledProgramFunctionListSummary>;
+
   // Globals of the file that may be accessed by other files, or by
   // functions declared in the file. This includes all public globals,
   // and private globals that are referenced by functions.
@@ -41,7 +41,7 @@ message CompiledProgram {
   // B-tree containing the code of all functions and lambdas that are
   // declared at the top level of the file, sorted by name and
   // disambiguation index.
-  repeated CompiledProgramFunctionList functions = 2;
+  repeated FunctionNode functions = 2;
 
   // The line of the "def" or "lambda" keyword of each of the functions
   // in the B-tree above, in the same order. These are stored separately
@@ -601,16 +601,16 @@ message Depset {
 }
 
 message Dict {
+  // A node of a B-tree containing the entries of a dict.
+  alias EntryNode = bonanza.model.core.btree.Node<Entry, google.protobuf.Empty>;
+
   message Entry {
     Value key = 1;
     Value value = 2;
   }
 
-  repeated DictEntryList entries = 1;
+  repeated EntryNode entries = 1;
 }
-
-// The entries of a dict, stored as a B-tree.
-alias DictEntryList = bonanza.model.core.btree.Node<Dict.Entry, google.protobuf.Empty>;
 
 message ExecGroup {
   // Set of constraints on the execution platform, deduplicated and
@@ -915,6 +915,10 @@ message MacroExpansionContext {
   string name_suffix = 1;
 
   message Definition {
+    // A node of a B-tree containing macro instances, sorted
+    // alphabetically by name suffix.
+    alias MacroInstanceNode = bonanza.model.core.btree.Node<MacroInstance, google.protobuf.Empty>;
+
     // The arguments with which the macro instance to expand was
     // invoked.
     MacroInstance.Definition root_macro_instance_definition = 1;
@@ -958,7 +962,7 @@ message MacroExpansionContext {
     //
     // The name suffixes of these macro instances are relative to the
     // name of the macro instance to expand.
-    repeated MacroInstanceList nested_macro_instances = 4;
+    repeated MacroInstanceNode nested_macro_instances = 4;
   }
 
   // The information that is needed to expand the macro instance.
@@ -1050,10 +1054,6 @@ message MacroInstance {
   Definition definition = 2;
 
 }
-
-// A B-tree containing macro instances, sorted alphabetically by name
-// suffix.
-alias MacroInstanceList = bonanza.model.core.btree.Node<MacroInstance, google.protobuf.Empty>;
 
 message ModuleExtension {
   message NamedTagClass {
@@ -1444,11 +1444,12 @@ enum TestTimeout {
   ETERNAL = 3;
 }
 
-// A list of strings, stored as a B-tree.
-alias StringList = bonanza.model.core.btree.Node<google.protobuf.StringValue, google.protobuf.Empty>;
-
 // A group of tests, declared using test_suite().
 message TestSuite {
+  // A node of a B-tree containing the labels of the tests of a test
+  // suite.
+  alias TestNode = bonanza.model.core.btree.Node<google.protobuf.StringValue, google.protobuf.Empty>;
+
   // Labels of the tests and test suites that are part of this test
   // suite, as provided through the "tests" attribute. If no tests
   // are provided, this field contains all tests in the current
@@ -1457,7 +1458,7 @@ message TestSuite {
   //
   // As this list may be large, it is stored as a B-tree. Labels are
   // sorted alphabetically and deduplicated.
-  repeated StringList tests = 1;
+  repeated TestNode tests = 1;
 
   // Tags that tests need to have to be part of this test suite,
   // corresponding to tags of the test suite that are not prefixed

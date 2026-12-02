@@ -23795,48 +23795,6 @@ func (b *VisibleTarget_ValueBuilder) Build() protorecord.Built[VisibleTarget_Val
 	return protorecord.NewBuilt[VisibleTarget_ValueView](b)
 }
 
-// ArgsAddListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.Args.Add,google.protobuf.Empty>.
-type ArgsAddListBuilder = btree.NodeBuilder[Args_AddView, wellknown.EmptyView]
-
-// ArgsAddList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.Args.Add,google.protobuf.Empty>.Parent.
-type ArgsAddList_ParentBuilder = btree.Node_ParentBuilder[Args_AddView, wellknown.EmptyView]
-
-// ArgsListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.Args,google.protobuf.Empty>.
-type ArgsListBuilder = btree.NodeBuilder[ArgsView, wellknown.EmptyView]
-
-// ArgsList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.Args,google.protobuf.Empty>.Parent.
-type ArgsList_ParentBuilder = btree.Node_ParentBuilder[ArgsView, wellknown.EmptyView]
-
-// FilesToRunProviderListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.FilesToRunProvider,google.protobuf.Empty>.
-type FilesToRunProviderListBuilder = btree.NodeBuilder[FilesToRunProviderView, wellknown.EmptyView]
-
-// FilesToRunProviderList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.FilesToRunProvider,google.protobuf.Empty>.Parent.
-type FilesToRunProviderList_ParentBuilder = btree.Node_ParentBuilder[FilesToRunProviderView, wellknown.EmptyView]
-
-// ConfiguredTargetOutputListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.ConfiguredTarget.Value.Output,bonanza.model.analysis.ConfiguredTargetOutputListSummary>.
-type ConfiguredTargetOutputListBuilder = btree.NodeBuilder[ConfiguredTarget_Value_OutputView, ConfiguredTargetOutputListSummaryView]
-
-// ConfiguredTargetOutputList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.ConfiguredTarget.Value.Output,bonanza.model.analysis.ConfiguredTargetOutputListSummary>.Parent.
-type ConfiguredTargetOutputList_ParentBuilder = btree.Node_ParentBuilder[ConfiguredTarget_Value_OutputView, ConfiguredTargetOutputListSummaryView]
-
-// ConfiguredTargetActionListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.ConfiguredTarget.Value.Action,bonanza.model.analysis.ConfiguredTargetActionListSummary>.
-type ConfiguredTargetActionListBuilder = btree.NodeBuilder[ConfiguredTarget_Value_ActionView, ConfiguredTargetActionListSummaryView]
-
-// ConfiguredTargetActionList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.ConfiguredTarget.Value.Action,bonanza.model.analysis.ConfiguredTargetActionListSummary>.Parent.
-type ConfiguredTargetActionList_ParentBuilder = btree.Node_ParentBuilder[ConfiguredTarget_Value_ActionView, ConfiguredTargetActionListSummaryView]
-
-// RepoMappingListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.RepoMapping,bonanza.model.analysis.RepoMappingListSummary>.
-type RepoMappingListBuilder = btree.NodeBuilder[RepoMappingView, RepoMappingListSummaryView]
-
-// RepoMappingList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.RepoMapping,bonanza.model.analysis.RepoMappingListSummary>.Parent.
-type RepoMappingList_ParentBuilder = btree.Node_ParentBuilder[RepoMappingView, RepoMappingListSummaryView]
-
-// RepoListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Repo,bonanza.model.analysis.RepoListSummary>.
-type RepoListBuilder = btree.NodeBuilder[starlark.RepoView, RepoListSummaryView]
-
-// RepoList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Repo,bonanza.model.analysis.RepoListSummary>.Parent.
-type RepoList_ParentBuilder = btree.Node_ParentBuilder[starlark.RepoView, RepoListSummaryView]
-
 // TargetListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Target,bonanza.model.analysis.TargetListSummary>.
 type TargetListBuilder = btree.NodeBuilder[starlark.TargetView, TargetListSummaryView]
 
@@ -23854,3 +23812,45 @@ type TargetLabelListBuilder = btree.NodeBuilder[wellknown.StringValueView, Targe
 
 // TargetLabelList_ParentBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,bonanza.model.analysis.TargetLabelListSummary>.Parent.
 type TargetLabelList_ParentBuilder = btree.Node_ParentBuilder[wellknown.StringValueView, TargetLabelListSummaryView]
+
+// Args_AddNodeBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.Args.Add,google.protobuf.Empty>.
+type Args_AddNodeBuilder = btree.NodeBuilder[Args_AddView, wellknown.EmptyView]
+
+// Args_AddNode_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.Args.Add,google.protobuf.Empty>.Parent.
+type Args_AddNode_ParentBuilder = btree.Node_ParentBuilder[Args_AddView, wellknown.EmptyView]
+
+// TargetActionDefinition_FilesToRunProviderNodeBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.FilesToRunProvider,google.protobuf.Empty>.
+type TargetActionDefinition_FilesToRunProviderNodeBuilder = btree.NodeBuilder[FilesToRunProviderView, wellknown.EmptyView]
+
+// TargetActionDefinition_FilesToRunProviderNode_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.FilesToRunProvider,google.protobuf.Empty>.Parent.
+type TargetActionDefinition_FilesToRunProviderNode_ParentBuilder = btree.Node_ParentBuilder[FilesToRunProviderView, wellknown.EmptyView]
+
+// TargetActionDefinition_ArgsNodeBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.Args,google.protobuf.Empty>.
+type TargetActionDefinition_ArgsNodeBuilder = btree.NodeBuilder[ArgsView, wellknown.EmptyView]
+
+// TargetActionDefinition_ArgsNode_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.Args,google.protobuf.Empty>.Parent.
+type TargetActionDefinition_ArgsNode_ParentBuilder = btree.Node_ParentBuilder[ArgsView, wellknown.EmptyView]
+
+// ConfiguredTarget_Value_ActionNodeBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.ConfiguredTarget.Value.Action,bonanza.model.analysis.ConfiguredTargetActionListSummary>.
+type ConfiguredTarget_Value_ActionNodeBuilder = btree.NodeBuilder[ConfiguredTarget_Value_ActionView, ConfiguredTargetActionListSummaryView]
+
+// ConfiguredTarget_Value_ActionNode_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.ConfiguredTarget.Value.Action,bonanza.model.analysis.ConfiguredTargetActionListSummary>.Parent.
+type ConfiguredTarget_Value_ActionNode_ParentBuilder = btree.Node_ParentBuilder[ConfiguredTarget_Value_ActionView, ConfiguredTargetActionListSummaryView]
+
+// ConfiguredTarget_Value_OutputNodeBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.ConfiguredTarget.Value.Output,bonanza.model.analysis.ConfiguredTargetOutputListSummary>.
+type ConfiguredTarget_Value_OutputNodeBuilder = btree.NodeBuilder[ConfiguredTarget_Value_OutputView, ConfiguredTargetOutputListSummaryView]
+
+// ConfiguredTarget_Value_OutputNode_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.ConfiguredTarget.Value.Output,bonanza.model.analysis.ConfiguredTargetOutputListSummary>.Parent.
+type ConfiguredTarget_Value_OutputNode_ParentBuilder = btree.Node_ParentBuilder[ConfiguredTarget_Value_OutputView, ConfiguredTargetOutputListSummaryView]
+
+// ModuleExtensionRepoMapping_Value_RepoMappingNodeBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.RepoMapping,bonanza.model.analysis.RepoMappingListSummary>.
+type ModuleExtensionRepoMapping_Value_RepoMappingNodeBuilder = btree.NodeBuilder[RepoMappingView, RepoMappingListSummaryView]
+
+// ModuleExtensionRepoMapping_Value_RepoMappingNode_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.analysis.RepoMapping,bonanza.model.analysis.RepoMappingListSummary>.Parent.
+type ModuleExtensionRepoMapping_Value_RepoMappingNode_ParentBuilder = btree.Node_ParentBuilder[RepoMappingView, RepoMappingListSummaryView]
+
+// ModuleExtensionRepos_Value_RepoNodeBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Repo,bonanza.model.analysis.RepoListSummary>.
+type ModuleExtensionRepos_Value_RepoNodeBuilder = btree.NodeBuilder[starlark.RepoView, RepoListSummaryView]
+
+// ModuleExtensionRepos_Value_RepoNode_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Repo,bonanza.model.analysis.RepoListSummary>.Parent.
+type ModuleExtensionRepos_Value_RepoNode_ParentBuilder = btree.Node_ParentBuilder[starlark.RepoView, RepoListSummaryView]

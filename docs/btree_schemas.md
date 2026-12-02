@@ -765,7 +765,7 @@ Some details:
   oneof (e.g., `DirectoryLeaf` and `FilePart`). Compared to the
   hand-written B-trees, in which leaf kinds were members of the `level`
   oneof directly, this adds a level of nesting.
-- **Scalar leaves** (e.g., the strings of `ArgumentList` and
+- **Scalar leaves** (e.g., the strings of `Command.ArgumentNode` and
   `TestSuite.tests`) are passed using wrapper messages, such as
   `google.protobuf.StringValue`.
 
@@ -784,10 +784,10 @@ B-trees use the following kinds of summaries:
 
 | Summary | Examples |
 | --- | --- |
-| None | `ArgsList`, `DictEntryList`, `Keys`, `QueryTargetList`, `StringList`, `MacroInstanceList`, `ArgumentList` |
-| First key | `RepoList`, `ConfiguredTargetActionList`, `BuildSettingOverrideList`, `ConfiguredTargetOutputList`, `RepoMappingList`, `Evaluations` |
+| None | `TargetActionDefinition.ArgsNode`, `Dict.EntryNode`, `Keys`, `QueryTargetList`, `TestSuite.TestNode`, `MacroExpansionContext.Definition.MacroInstanceNode`, `Command.ArgumentNode` |
+| First key | `ModuleExtensionRepos.Value.RepoNode`, `ConfiguredTarget.Value.ActionNode`, `BuildSettingOverrideList`, `ConfiguredTarget.Value.OutputNode`, `ModuleExtensionRepoMapping.Value.RepoMappingNode`, `Evaluations` |
 | First and last key | `TargetList`, `TargetLabelList` |
-| Counts | `ValueList`, `CompiledProgramFunctionList` (together with a first key) |
+| Counts | `ValueList`, `CompiledProgram.FunctionNode` (together with a first key) |
 | Counts per kind of leaf, sizes, and maxima with special values | `DirectoryEntry`, `FileContents` |
 
 Most of these could be expressed declaratively (e.g., as reductions

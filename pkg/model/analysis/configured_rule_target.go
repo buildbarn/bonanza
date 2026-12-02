@@ -1136,7 +1136,7 @@ type encodedProviderInstance struct {
 }
 
 // configuredTargetOutputListSummarizer is the summarizer of B-trees
-// of type ConfiguredTargetOutputList, whose parent nodes hold the
+// of type ConfiguredTarget.Value.OutputNode, whose parent nodes hold the
 // package relative path of their first output.
 var configuredTargetOutputListSummarizer = btree.FirstKeySummarizer[model_analysis_pb.ConfiguredTarget_Value_OutputView, model_analysis_pb.ConfiguredTargetOutputListSummaryView, string]{
 	LeafKey:   model_analysis_pb.ConfiguredTarget_Value_OutputView.GetPackageRelativePath,
@@ -1147,7 +1147,7 @@ var configuredTargetOutputListSummarizer = btree.FirstKeySummarizer[model_analys
 }
 
 // configuredTargetActionListSummarizer is the summarizer of B-trees
-// of type ConfiguredTargetActionList, whose parent nodes hold the
+// of type ConfiguredTarget.Value.ActionNode, whose parent nodes hold the
 // identifier of their first action.
 var configuredTargetActionListSummarizer = btree.FirstKeySummarizer[model_analysis_pb.ConfiguredTarget_Value_ActionView, model_analysis_pb.ConfiguredTargetActionListSummaryView, []byte]{
 	LeafKey:   model_analysis_pb.ConfiguredTarget_Value_ActionView.GetId,
@@ -2026,14 +2026,15 @@ func (rca *targetContextActions[TReference, TMetadata]) doExpandTemplate(thread 
 }
 
 type (
-	// argsListNode is a node of a B-tree of type ArgsList that is
-	// under construction.
+	// argsListNode is a node of a B-tree of type
+	// TargetActionDefinition.ArgsNode that is under construction.
 	argsListNode = btree.Node[model_analysis_pb.ArgsView, wellknown.EmptyView, struct{}]
-	// argsAddListNode is a node of a B-tree of type ArgsAddList
+	// argsAddListNode is a node of a B-tree of type Args.AddNode
 	// that is under construction.
 	argsAddListNode = btree.Node[model_analysis_pb.Args_AddView, wellknown.EmptyView, struct{}]
 	// filesToRunProviderListNode is a node of a B-tree of type
-	// FilesToRunProviderList that is under construction.
+	// TargetActionDefinition.FilesToRunProviderNode that is under
+	// construction.
 	filesToRunProviderListNode = btree.Node[model_analysis_pb.FilesToRunProviderView, wellknown.EmptyView, struct{}]
 )
 
@@ -2055,7 +2056,7 @@ func promoteStringArgumentsToArgs[TMetadata model_core.ReferenceMetadata](
 		SetSeparate((&model_analysis_pb.Args_Add_SeparateBuilder{}).Build())
 	return argsList.PushChild(model_core.NewPatchedMessage(
 		btree.NewLeaf[model_analysis_pb.ArgsView, wellknown.EmptyView]((&model_analysis_pb.ArgsBuilder{}).
-			AddAdds((&model_analysis_pb.ArgsAddListBuilder{}).SetLeaf(add.Build()).Build()).Build(), struct{}{}),
+			AddAdds((&model_analysis_pb.Args_AddNodeBuilder{}).SetLeaf(add.Build()).Build()).Build(), struct{}{}),
 		elements.Patcher,
 	))
 }

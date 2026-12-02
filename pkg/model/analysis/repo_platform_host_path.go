@@ -65,10 +65,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 	// TODO: This should use inlinedtree.Build().
 	const capturedFilename = "captured"
 	command := (&model_command_pb.CommandBuilder{}).
-		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue("cp")).Build()).
-		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue("-RH")).Build()).
-		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue(key.GetAbsolutePath())).Build()).
-		AddArguments((&model_command_pb.ArgumentListBuilder{}).SetLeaf(wellknown.NewStringValue(capturedFilename)).Build()).
+		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue("cp")).Build()).
+		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue("-RH")).Build()).
+		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue(key.GetAbsolutePath())).Build()).
+		AddArguments((&model_command_pb.Command_ArgumentNodeBuilder{}).SetLeaf(wellknown.NewStringValue(capturedFilename)).Build()).
 		SetDirectoryCreationParameters(model_core.EmbedViewWithoutReferences(directoryCreationParametersMessage.Message.GetDirectoryCreationParameters())).
 		SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersMessage.Message.GetFileCreationParameters())).
 		SetWorkingDirectory((*path.Trace)(nil).GetUNIXString()).

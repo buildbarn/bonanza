@@ -318,8 +318,8 @@ func newMacroExpansionContextsParent(patcher *model_core.ReferenceMessagePatcher
 // newMacroInstanceEntry creates an entry in a list of macro instances
 // of macro "@@rules+//:defs.bzl%my_macro", as stored in macro
 // expansion contexts.
-func newMacroInstanceEntry(nameSuffix string) *model_starlark_pb.MacroInstanceListBuilder {
-	return (&model_starlark_pb.MacroInstanceListBuilder{}).
+func newMacroInstanceEntry(nameSuffix string) *model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder {
+	return (&model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder{}).
 		SetLeaf((&model_starlark_pb.MacroInstanceBuilder{}).
 			SetNameSuffix(nameSuffix).
 			SetDefinition((&model_starlark_pb.MacroInstance_DefinitionBuilder{}).
@@ -328,14 +328,14 @@ func newMacroInstanceEntry(nameSuffix string) *model_starlark_pb.MacroInstanceLi
 
 // newMacroInstancesParent creates a parent node in a list of macro
 // instances, whose children are stored in a separate object.
-func newMacroInstancesParent(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], nameSuffixes ...string) *model_starlark_pb.MacroInstanceListBuilder {
-	children := make([]*model_starlark_pb.MacroInstanceListBuilder, 0, len(nameSuffixes))
+func newMacroInstancesParent(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], nameSuffixes ...string) *model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder {
+	children := make([]*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder, 0, len(nameSuffixes))
 	for _, nameSuffix := range nameSuffixes {
 		children = append(children, newMacroInstanceEntry(nameSuffix))
 	}
-	return (&model_starlark_pb.MacroInstanceListBuilder{}).
-		SetParent((&model_starlark_pb.MacroInstanceList_ParentBuilder{}).
+	return (&model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder{}).
+		SetParent((&model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNode_ParentBuilder{}).
 			SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
-				return model_format.MessageListMarshaler[*model_starlark_pb.MacroInstanceListBuilder]{}.NewMarshaler(children)
+				return model_format.MessageListMarshaler[*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder]{}.NewMarshaler(children)
 			})).Build()).Build())
 }

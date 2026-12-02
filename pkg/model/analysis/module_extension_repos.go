@@ -464,8 +464,9 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 	), nil
 }
 
-// repoListSummarizer is the summarizer of B-trees of type RepoList,
-// whose parent nodes hold the name of the first repo contained in them.
+// repoListSummarizer is the summarizer of B-trees of type
+// ModuleExtensionRepos.Value.RepoNode, whose parent nodes hold the name
+// of the first repo contained in them.
 var repoListSummarizer = btree.FirstKeySummarizer[model_starlark_pb.RepoView, model_analysis_pb.RepoListSummaryView, string]{
 	LeafKey:   model_starlark_pb.RepoView.GetName,
 	ParentKey: model_analysis_pb.RepoListSummaryView.GetFirstName,

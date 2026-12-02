@@ -88,7 +88,7 @@ func TestStringStorage(t *testing.T) {
 		thread.MaximumLargeStringConversionBytes = 1 << 30
 		thread.SetLocal(model_starlark.ValueDecodingOptionsKey, &model_starlark.ValueDecodingOptions[object.LocalReference]{
 			Readers: &model_starlark.ValueReaders[object.LocalReference]{
-				DictView: newViewListReader[model_starlark_pb.DictEntryListView](store, encoder),
+				DictView: newViewListReader[model_starlark_pb.Dict_EntryNodeView](store, encoder),
 				ListView: newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 
 				FileReader: fileReader,

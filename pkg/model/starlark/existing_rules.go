@@ -43,7 +43,7 @@ type ExistingRulesResolver[TReference any] interface {
 	// GetTestSuiteTestReader returns a reader for objects containing
 	// the tests of test_suite() targets, which are needed to report
 	// the value of their "tests" attribute.
-	GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.StringListView]]
+	GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView]]
 }
 
 func getExistingRulesResolver[TReference any](thread *eval.Thread) (ExistingRulesResolver[TReference], error) {
@@ -122,7 +122,7 @@ type existingRuleBuilder[TReference object.BasicReference, TMetadata model_core.
 	thread              *eval.Thread
 	currentPackage      pg_label.CanonicalPackage
 	options             *ValueDecodingOptions[TReference]
-	testSuiteTestReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.StringListView]]
+	testSuiteTestReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView]]
 	attrs               [][2]eval.Value
 }
 

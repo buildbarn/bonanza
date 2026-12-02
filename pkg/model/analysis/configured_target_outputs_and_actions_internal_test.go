@@ -107,8 +107,8 @@ func TestEncodeTargetOutputsAndActions(t *testing.T) {
 	t.Run("Outputs", func(t *testing.T) {
 		var leaves []model_analysis_pb.ConfiguredTarget_Value_OutputView
 		parentsSeen := 0
-		var walk func(outputs protorecord.Repeated[model_analysis_pb.ConfiguredTargetOutputListView], metadata []model_core.CreatedObjectTree)
-		walk = func(outputs protorecord.Repeated[model_analysis_pb.ConfiguredTargetOutputListView], metadata []model_core.CreatedObjectTree) {
+		var walk func(outputs protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_OutputNodeView], metadata []model_core.CreatedObjectTree)
+		walk = func(outputs protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_OutputNodeView], metadata []model_core.CreatedObjectTree) {
 			for output := range outputs.Values() {
 				switch output.WhichLevel() {
 				case model_core_btree_pb.Node_Leaf_case:
@@ -117,7 +117,7 @@ func TestEncodeTargetOutputsAndActions(t *testing.T) {
 					parentsSeen++
 					parent := output.GetParent()
 					child := metadata[parent.GetReference().GetReference().GetIndex()]
-					childOutputs, err := model_format.NewProtoList[model_analysis_pb.ConfiguredTargetOutputListView]().Unmarshal(child.Contents.GetPayload(), child.Contents.GetDegree())
+					childOutputs, err := model_format.NewProtoList[model_analysis_pb.ConfiguredTarget_Value_OutputNodeView]().Unmarshal(child.Contents.GetPayload(), child.Contents.GetDegree())
 					require.NoError(t, err)
 					require.False(t, childOutputs.IsEmpty())
 					firstLeaf := len(leaves)
@@ -139,8 +139,8 @@ func TestEncodeTargetOutputsAndActions(t *testing.T) {
 	t.Run("Actions", func(t *testing.T) {
 		var leaves []model_analysis_pb.ConfiguredTarget_Value_ActionView
 		parentsSeen := 0
-		var walk func(actions protorecord.Repeated[model_analysis_pb.ConfiguredTargetActionListView], metadata []model_core.CreatedObjectTree)
-		walk = func(actions protorecord.Repeated[model_analysis_pb.ConfiguredTargetActionListView], metadata []model_core.CreatedObjectTree) {
+		var walk func(actions protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_ActionNodeView], metadata []model_core.CreatedObjectTree)
+		walk = func(actions protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_ActionNodeView], metadata []model_core.CreatedObjectTree) {
 			for action := range actions.Values() {
 				switch action.WhichLevel() {
 				case model_core_btree_pb.Node_Leaf_case:
@@ -149,7 +149,7 @@ func TestEncodeTargetOutputsAndActions(t *testing.T) {
 					parentsSeen++
 					parent := action.GetParent()
 					child := metadata[parent.GetReference().GetReference().GetIndex()]
-					childActions, err := model_format.NewProtoList[model_analysis_pb.ConfiguredTargetActionListView]().Unmarshal(child.Contents.GetPayload(), child.Contents.GetDegree())
+					childActions, err := model_format.NewProtoList[model_analysis_pb.ConfiguredTarget_Value_ActionNodeView]().Unmarshal(child.Contents.GetPayload(), child.Contents.GetDegree())
 					require.NoError(t, err)
 					require.False(t, childActions.IsEmpty())
 					firstLeaf := len(leaves)

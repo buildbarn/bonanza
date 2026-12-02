@@ -18,10 +18,10 @@ import (
 
 // newTestSuiteTests creates a B-tree containing the labels of tests
 // that are part of a test suite, consisting only of leaves.
-func newTestSuiteTests(labels ...string) []*model_starlark_pb.StringListBuilder {
-	tests := make([]*model_starlark_pb.StringListBuilder, 0, len(labels))
+func newTestSuiteTests(labels ...string) []*model_starlark_pb.TestSuite_TestNodeBuilder {
+	tests := make([]*model_starlark_pb.TestSuite_TestNodeBuilder, 0, len(labels))
 	for _, l := range labels {
-		tests = append(tests, (&model_starlark_pb.StringListBuilder{}).
+		tests = append(tests, (&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 			SetLeaf(wellknown.NewStringValue(l)))
 	}
 	return tests
@@ -154,12 +154,12 @@ func TestTestSuiteTests(t *testing.T) {
 		).Return(testMessageBuilderView[model_analysis_pb.Target_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Target_ValueBuilder {
 			return (&model_analysis_pb.Target_ValueBuilder{}).
 				SetDefinition(testSuiteDefinition((&model_starlark_pb.TestSuiteBuilder{}).
-					AddTests((&model_starlark_pb.StringListBuilder{}).
-						SetParent((&model_starlark_pb.StringList_ParentBuilder{}).
+					AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
+						SetParent((&model_starlark_pb.TestSuite_TestNode_ParentBuilder{}).
 							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
-								return model_format.MessageListMarshaler[*model_starlark_pb.StringListBuilder]{}.NewMarshaler(newTestSuiteTests("@@main+//foo:a", "@@main+//foo:b"))
+								return model_format.MessageListMarshaler[*model_starlark_pb.TestSuite_TestNodeBuilder]{}.NewMarshaler(newTestSuiteTests("@@main+//foo:a", "@@main+//foo:b"))
 							})).Build()).Build()).Build()).
-					AddTests((&model_starlark_pb.StringListBuilder{}).
+					AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 						SetLeaf(wellknown.NewStringValue("@@main+//foo:c")).Build()).
 					SetSizes(allSizes)).Build())
 		})))

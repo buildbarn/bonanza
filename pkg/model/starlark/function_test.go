@@ -115,8 +115,8 @@ adder = make_adder(3)
 			// globals through the GlobalResolver.
 			decodingOptions := &model_starlark.ValueDecodingOptions[object.LocalReference]{
 				Readers: &model_starlark.ValueReaders[object.LocalReference]{
-					CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgramFunctionListView](store, encoder),
-					DictView:                 newViewListReader[model_starlark_pb.DictEntryListView](store, encoder),
+					CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionNodeView](store, encoder),
+					DictView:                 newViewListReader[model_starlark_pb.Dict_EntryNodeView](store, encoder),
 					ListView:                 newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 				},
 				BzlFileBuiltins: bzlFileBuiltins,
@@ -242,7 +242,7 @@ func TestFunctionStorageLines(t *testing.T) {
 		thread := newTestThread(t)
 		thread.SetLocal(model_starlark.ValueDecodingOptionsKey, &model_starlark.ValueDecodingOptions[object.LocalReference]{
 			Readers: &model_starlark.ValueReaders[object.LocalReference]{
-				CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgramFunctionListView](store, encoder),
+				CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionNodeView](store, encoder),
 				ListView:                 newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 			},
 		})
@@ -334,7 +334,7 @@ def factorial(n):
 	store := &inMemoryObjectStore{objects: map[object.LocalReference]*object.Contents{}}
 	decodingOptions := &model_starlark.ValueDecodingOptions[object.LocalReference]{
 		Readers: &model_starlark.ValueReaders[object.LocalReference]{
-			CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgramFunctionListView](store, encoder),
+			CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionNodeView](store, encoder),
 			ListView:                 newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 		},
 	}
@@ -510,7 +510,7 @@ SECOND = lambda: "second"
 		thread := newTestThread(t)
 		thread.SetLocal(model_starlark.ValueDecodingOptionsKey, &model_starlark.ValueDecodingOptions[object.LocalReference]{
 			Readers: &model_starlark.ValueReaders[object.LocalReference]{
-				CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgramFunctionListView](store, encoder),
+				CompiledProgramFunctions: newViewListReader[model_starlark_pb.CompiledProgram_FunctionNodeView](store, encoder),
 				ListView:                 newViewListReader[model_starlark_pb.ValueListView](store, encoder),
 			},
 		})
@@ -560,7 +560,7 @@ SECOND = lambda: "second"
 	t.Run("BodyChangesDoNotAffectFunctionMessage", func(t *testing.T) {
 		// Functions refer to their code by name, so values that
 		// embed a function should not change if its body does.
-		encode := func(t *testing.T, source string) (model_starlark_pb.FunctionView, protorecord.Repeated[model_starlark_pb.CompiledProgramFunctionListView]) {
+		encode := func(t *testing.T, source string) (model_starlark_pb.FunctionView, protorecord.Repeated[model_starlark_pb.CompiledProgram_FunctionNodeView]) {
 			globals, program := execAndEncode(t, source)
 			encoded, err := functionView(model_starlark.EncodeFunction(newTestThread(t), globals["f"].(eval.Function), nil, encodingOptions))
 			require.NoError(t, err)

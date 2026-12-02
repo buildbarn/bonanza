@@ -1333,14 +1333,14 @@ func (b *Result_WorkerIdEntryBuilder) Build() protorecord.Built[Result_WorkerIdE
 	return protorecord.NewBuilt[Result_WorkerIdEntryView](b)
 }
 
-// ArgumentListBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.
-type ArgumentListBuilder = btree.NodeBuilder[wellknown.StringValueView, wellknown.EmptyView]
-
-// ArgumentList_ParentBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.Parent.
-type ArgumentList_ParentBuilder = btree.Node_ParentBuilder[wellknown.StringValueView, wellknown.EmptyView]
-
 // EnvironmentVariableListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.command.EnvironmentVariable,google.protobuf.Empty>.
 type EnvironmentVariableListBuilder = btree.NodeBuilder[EnvironmentVariableView, wellknown.EmptyView]
 
 // EnvironmentVariableList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.command.EnvironmentVariable,google.protobuf.Empty>.Parent.
 type EnvironmentVariableList_ParentBuilder = btree.Node_ParentBuilder[EnvironmentVariableView, wellknown.EmptyView]
+
+// Command_ArgumentNodeBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.
+type Command_ArgumentNodeBuilder = btree.NodeBuilder[wellknown.StringValueView, wellknown.EmptyView]
+
+// Command_ArgumentNode_ParentBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.Parent.
+type Command_ArgumentNode_ParentBuilder = btree.Node_ParentBuilder[wellknown.StringValueView, wellknown.EmptyView]

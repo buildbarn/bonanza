@@ -39,7 +39,7 @@ func (r fakeExistingRulesResolver) LookupExistingRule(targetName label.TargetNam
 	return r.definitionView(targetName.String()), nil
 }
 
-func (fakeExistingRulesResolver) GetTestSuiteTestReader() model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.StringListView]] {
+func (fakeExistingRulesResolver) GetTestSuiteTestReader() model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView]] {
 	// Tests of test_suite() targets are always stored inline.
 	return nil
 }
@@ -171,7 +171,7 @@ func TestExistingRules(t *testing.T) {
 				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
 					SetValueParts(protorecord.BuildAll(valueParts(noMatch((&model_starlark_pb.ValueBuilder{}).
 						SetDict((&model_starlark_pb.DictBuilder{}).
-							AddEntries((&model_starlark_pb.DictEntryListBuilder{}).
+							AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).
 								SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 									SetKey(value("FILES").Build()).
 									SetValue(value([]*model_starlark_pb.ValueBuilder{value(newLabel("@@main+//foo:f"))}).Build()).Build()).Build()).Build()))))).Build()).
@@ -226,7 +226,7 @@ func TestExistingRules(t *testing.T) {
 			SetSourceFileTarget((&model_starlark_pb.SourceFileTargetBuilder{}).Build()),
 		"suite": (&model_starlark_pb.Target_DefinitionBuilder{}).
 			SetTestSuite((&model_starlark_pb.TestSuiteBuilder{}).
-				AddTests((&model_starlark_pb.StringListBuilder{}).
+				AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 					SetLeaf(wellknown.NewStringValue("@@main+//foo:test")).Build()).
 				AddPositiveTags("fast").
 				AddNegativeTags("flaky").
