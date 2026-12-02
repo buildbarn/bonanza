@@ -14,11 +14,11 @@ type ReferenceView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (ReferenceView) FromValidatedMessage(m protorecord.Message) ReferenceView {
-	return ReferenceView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (ReferenceView) FromValidatedRegion(r protorecord.Region) ReferenceView {
+	return ReferenceView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.core.Reference. It is provided,
@@ -28,29 +28,29 @@ func (ReferenceView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Reference").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.core.Reference,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.core.Reference
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v ReferenceView) Parse(b []byte, maximumDepth, linkTableSize int) (ReferenceView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v ReferenceView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (ReferenceView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return ReferenceView{}, err
 	}
-	return ReferenceView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return ReferenceView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.core.Reference.
-func (ReferenceView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (ReferenceView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	if err := protorecord.ValidateLinkIndex(b, linkTableSize); err != nil {
+	if err := protorecord.ValidateLinkIndex(r.Raw(), linkTableSize); err != nil {
 		return err
 	}
 	return nil
@@ -88,11 +88,11 @@ type DecodableReferenceView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (DecodableReferenceView) FromValidatedMessage(m protorecord.Message) DecodableReferenceView {
-	return DecodableReferenceView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (DecodableReferenceView) FromValidatedRegion(r protorecord.Region) DecodableReferenceView {
+	return DecodableReferenceView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.core.DecodableReference. It is provided,
@@ -102,44 +102,44 @@ func (DecodableReferenceView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DecodableReference").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.core.DecodableReference,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.core.DecodableReference
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v DecodableReferenceView) Parse(b []byte, maximumDepth, linkTableSize int) (DecodableReferenceView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v DecodableReferenceView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (DecodableReferenceView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return DecodableReferenceView{}, err
 	}
-	return DecodableReferenceView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return DecodableReferenceView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.core.DecodableReference.
-func (DecodableReferenceView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (DecodableReferenceView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[ReferenceView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[ReferenceView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.DecodableReference", "reference", err)
 			}
 		case 2:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.core.DecodableReference", "decoding_parameters", protorecord.ErrImplicitZeroPresent)
 			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -150,7 +150,7 @@ func (DecodableReferenceView) validate(b []byte, maximumDepth, linkTableSize int
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -160,33 +160,33 @@ func (DecodableReferenceView) validate(b []byte, maximumDepth, linkTableSize int
 
 // GetReference returns the value of field reference.
 func (v DecodableReferenceView) GetReference() ReferenceView {
-	return ReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+	return ReferenceView{Message: protorecord.GetRecordMessage(v.Message, 1)}
 }
 
 // GetDecodingParameters returns the value of field decoding_parameters.
 func (v DecodableReferenceView) GetDecodingParameters() []byte {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
 	return payload
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DecodableReferenceView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v DecodableReferenceView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v DecodableReferenceView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0, nil)
 }
 
 // WeakDecodableReferenceView is a read-only view of message bonanza.model.core.WeakDecodableReference.
@@ -194,11 +194,11 @@ type WeakDecodableReferenceView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (WeakDecodableReferenceView) FromValidatedMessage(m protorecord.Message) WeakDecodableReferenceView {
-	return WeakDecodableReferenceView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (WeakDecodableReferenceView) FromValidatedRegion(r protorecord.Region) WeakDecodableReferenceView {
+	return WeakDecodableReferenceView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.core.WeakDecodableReference. It is provided,
@@ -208,40 +208,40 @@ func (WeakDecodableReferenceView) Type() protorecord.Built[messagetype.TypeView]
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("WeakDecodableReference").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.core.WeakDecodableReference,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.core.WeakDecodableReference
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v WeakDecodableReferenceView) Parse(b []byte, maximumDepth, linkTableSize int) (WeakDecodableReferenceView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v WeakDecodableReferenceView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (WeakDecodableReferenceView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return WeakDecodableReferenceView{}, err
 	}
-	return WeakDecodableReferenceView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return WeakDecodableReferenceView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.core.WeakDecodableReference.
-func (WeakDecodableReferenceView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (WeakDecodableReferenceView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.core.WeakDecodableReference", "reference", protorecord.ErrImplicitZeroPresent)
 			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -250,10 +250,11 @@ func (WeakDecodableReferenceView) validate(b []byte, maximumDepth, linkTableSize
 				return protorecord.FieldError("bonanza.model.core.WeakDecodableReference", "reference", err)
 			}
 		case 2:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.core.WeakDecodableReference", "decoding_parameters", protorecord.ErrImplicitZeroPresent)
 			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -264,7 +265,7 @@ func (WeakDecodableReferenceView) validate(b []byte, maximumDepth, linkTableSize
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -274,34 +275,34 @@ func (WeakDecodableReferenceView) validate(b []byte, maximumDepth, linkTableSize
 
 // GetReference returns the value of field reference.
 func (v WeakDecodableReferenceView) GetReference() []byte {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return payload
 }
 
 // GetDecodingParameters returns the value of field decoding_parameters.
 func (v WeakDecodableReferenceView) GetDecodingParameters() []byte {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
 	return payload
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v WeakDecodableReferenceView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v WeakDecodableReferenceView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v WeakDecodableReferenceView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0, nil)
 }
 
 // ReferenceSetView is a read-only view of message bonanza.model.core.ReferenceSet.
@@ -309,11 +310,11 @@ type ReferenceSetView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (ReferenceSetView) FromValidatedMessage(m protorecord.Message) ReferenceSetView {
-	return ReferenceSetView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (ReferenceSetView) FromValidatedRegion(r protorecord.Region) ReferenceSetView {
+	return ReferenceSetView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.core.ReferenceSet. It is provided,
@@ -323,29 +324,29 @@ func (ReferenceSetView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ReferenceSet").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.core.ReferenceSet,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.core.ReferenceSet
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v ReferenceSetView) Parse(b []byte, maximumDepth, linkTableSize int) (ReferenceSetView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v ReferenceSetView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (ReferenceSetView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return ReferenceSetView{}, err
 	}
-	return ReferenceSetView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return ReferenceSetView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.core.ReferenceSet.
-func (ReferenceSetView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (ReferenceSetView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	if err := protorecord.ValidateLinkSet(b, linkTableSize); err != nil {
+	if err := protorecord.ValidateLinkSet(r.Raw(), linkTableSize); err != nil {
 		return err
 	}
 	return nil
@@ -381,11 +382,11 @@ type TopLevelAnyView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (TopLevelAnyView) FromValidatedMessage(m protorecord.Message) TopLevelAnyView {
-	return TopLevelAnyView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (TopLevelAnyView) FromValidatedRegion(r protorecord.Region) TopLevelAnyView {
+	return TopLevelAnyView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.core.TopLevelAny. It is provided,
@@ -395,44 +396,44 @@ func (TopLevelAnyView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("TopLevelAny").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.core.TopLevelAny,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.core.TopLevelAny
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v TopLevelAnyView) Parse(b []byte, maximumDepth, linkTableSize int) (TopLevelAnyView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v TopLevelAnyView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (TopLevelAnyView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return TopLevelAnyView{}, err
 	}
-	return TopLevelAnyView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return TopLevelAnyView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.core.TopLevelAny.
-func (TopLevelAnyView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (TopLevelAnyView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[format.FormatView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[format.FormatView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.TopLevelAny", "format", err)
 			}
 		case 2:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.core.TopLevelAny", "value", protorecord.ErrImplicitZeroPresent)
 			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -443,7 +444,7 @@ func (TopLevelAnyView) validate(b []byte, maximumDepth, linkTableSize int) error
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -453,36 +454,36 @@ func (TopLevelAnyView) validate(b []byte, maximumDepth, linkTableSize int) error
 
 // GetFormat returns the value of field format.
 func (v TopLevelAnyView) GetFormat() format.FormatView {
-	return format.FormatView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+	return format.FormatView{Message: protorecord.GetRecordMessage(v.Message, 1)}
 }
 
 // GetValue returns the value of field value.
 func (v TopLevelAnyView) GetValue() []byte {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
 	return payload
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v TopLevelAnyView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v TopLevelAnyView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v TopLevelAnyView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0x4, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return format.FormatView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return format.FormatView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
@@ -493,11 +494,11 @@ type AnyView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (AnyView) FromValidatedMessage(m protorecord.Message) AnyView {
-	return AnyView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (AnyView) FromValidatedRegion(r protorecord.Region) AnyView {
+	return AnyView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.core.Any. It is provided,
@@ -507,41 +508,41 @@ func (AnyView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Any").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.core.Any,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.core.Any
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v AnyView) Parse(b []byte, maximumDepth, linkTableSize int) (AnyView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v AnyView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (AnyView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return AnyView{}, err
 	}
-	return AnyView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return AnyView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.core.Any.
-func (AnyView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (AnyView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[TopLevelAnyView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TopLevelAnyView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.Any", "value", err)
 			}
 		case 2:
-			if _, err := (ReferenceSetView{}).Parse(payload, maximumDepth-1, linkTableSize); err != nil {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidateLinkSet(payload, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.Any", "references", err)
 			}
 			if expectedKind := protorecord.LinkSetKind(len(payload)); field.LinkKind != expectedKind {
@@ -550,7 +551,7 @@ func (AnyView) validate(b []byte, maximumDepth, linkTableSize int) error {
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -560,39 +561,35 @@ func (AnyView) validate(b []byte, maximumDepth, linkTableSize int) error {
 
 // GetValue returns the value of field value.
 func (v AnyView) GetValue() TopLevelAnyView {
-	return TopLevelAnyView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+	return TopLevelAnyView{Message: protorecord.GetRecordMessage(v.Message, 1)}
 }
 
 // GetReferences returns the value of field references.
 func (v AnyView) GetReferences() ReferenceSetView {
-	payload, ok := protorecord.GetRecordField(v.Raw(), 2)
-	if !ok {
-		return ReferenceSetView{}
-	}
-	return ReferenceSetView{Message: protorecord.NewValidatedMessage(payload)}
+	return ReferenceSetView{Message: protorecord.GetRecordLinkSet(v.Message, 2)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v AnyView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v AnyView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v AnyView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0x4, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return TopLevelAnyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return TopLevelAnyView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
@@ -603,11 +600,11 @@ type OpaqueView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (OpaqueView) FromValidatedMessage(m protorecord.Message) OpaqueView {
-	return OpaqueView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (OpaqueView) FromValidatedRegion(r protorecord.Region) OpaqueView {
+	return OpaqueView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.core.Opaque. It is provided,
@@ -617,40 +614,40 @@ func (OpaqueView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Opaque").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.core.Opaque,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.core.Opaque
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v OpaqueView) Parse(b []byte, maximumDepth, linkTableSize int) (OpaqueView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v OpaqueView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (OpaqueView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return OpaqueView{}, err
 	}
-	return OpaqueView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return OpaqueView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.core.Opaque.
-func (OpaqueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (OpaqueView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.core.Opaque", "value", protorecord.ErrImplicitZeroPresent)
 			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -659,7 +656,8 @@ func (OpaqueView) validate(b []byte, maximumDepth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.core.Opaque", "value", err)
 			}
 		case 2:
-			if _, err := (ReferenceSetView{}).Parse(payload, maximumDepth-1, linkTableSize); err != nil {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidateLinkSet(payload, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.Opaque", "references", err)
 			}
 			if expectedKind := protorecord.LinkSetKind(len(payload)); field.LinkKind != expectedKind {
@@ -668,7 +666,7 @@ func (OpaqueView) validate(b []byte, maximumDepth, linkTableSize int) error {
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -678,35 +676,31 @@ func (OpaqueView) validate(b []byte, maximumDepth, linkTableSize int) error {
 
 // GetValue returns the value of field value.
 func (v OpaqueView) GetValue() []byte {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return payload
 }
 
 // GetReferences returns the value of field references.
 func (v OpaqueView) GetReferences() ReferenceSetView {
-	payload, ok := protorecord.GetRecordField(v.Raw(), 2)
-	if !ok {
-		return ReferenceSetView{}
-	}
-	return ReferenceSetView{Message: protorecord.NewValidatedMessage(payload)}
+	return ReferenceSetView{Message: protorecord.GetRecordLinkSet(v.Message, 2)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v OpaqueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v OpaqueView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v OpaqueView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0, nil)
 }

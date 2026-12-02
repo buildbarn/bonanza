@@ -169,7 +169,11 @@ func FieldNumberForSetter[
 ](setter func(TBuilderPtr, Built[TView]) TBuilderPtr) FieldNumber {
 	b := TBuilderPtr(new(TBuilder))
 	setter(b, Built[TView](BuildPayload[[]byte](emptyMessage{})))
-	for fieldNumber := range RecordFieldNumbers(BuildPayload[[]byte](b).Marshal()) {
+	r, err := NewRegion(BuildPayload[[]byte](b).Marshal())
+	if err != nil {
+		panic(err)
+	}
+	for fieldNumber := range RecordFieldNumbers(r) {
 		if fieldNumber == 0 {
 			panic("setter sets a field whose number exceeds MaximumRecordFieldNumber")
 		}
@@ -192,11 +196,12 @@ func (emptyMessage) AppendTo(dst []byte) []byte {
 }
 
 // ValidatedViewConstructor is the constraint for views that can be
-// created from messages that have already been validated. It is
-// implemented by all generated views. As FromValidatedMessage() has a
-// value receiver, it can be called against the zero value of the view.
+// created from regions of buffers containing data that has already
+// been validated. It is implemented by all generated views. As
+// FromValidatedRegion() has a value receiver, it can be called against
+// the zero value of the view.
 type ValidatedViewConstructor[TView any] interface {
-	FromValidatedMessage(Message) TView
+	FromValidatedRegion(Region) TView
 }
 
 // ToView marshals a message that has been built, and returns a view of
@@ -210,7 +215,7 @@ func ToView[TView ValidatedViewConstructor[TView]](m Built[TView]) TView {
 	if !m.IsSet() {
 		return view
 	}
-	return view.FromValidatedMessage(NewValidatedMessage(m.Marshal()))
+	return view.FromValidatedRegion(newValidatedRegion(m.Marshal()))
 }
 
 // bytesBuilder is a PayloadBuilder for a payload that has already been

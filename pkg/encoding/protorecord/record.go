@@ -129,8 +129,9 @@ func (h recordHeader) fieldNumbers() iter.Seq2[int, FieldNumber] {
 // RecordFieldNumbers returns the numbers of the fields that are present
 // in a validated record, in increasing order. Fields whose numbers
 // exceed MaximumRecordFieldNumber are reported as having number 0.
-func RecordFieldNumbers(b []byte) iter.Seq[FieldNumber] {
+func RecordFieldNumbers(r Region) iter.Seq[FieldNumber] {
 	return func(yield func(FieldNumber) bool) {
+		b := r.Raw()
 		if len(b) == 0 {
 			return
 		}
@@ -208,14 +209,14 @@ func (h recordHeader) fieldStart(b []byte, i int) int {
 	return h.payloadsStart + h.sizeEntry(b, i)>>2
 }
 
-// fieldPayload returns the payload of the i-th field that is present
-// in the record.
-func (h recordHeader) fieldPayload(b []byte, i int) []byte {
+// fieldSpan returns the span of the payload of the i-th field that is
+// present in the record, relative to the start of the record.
+func (h recordHeader) fieldSpan(b []byte, i int) span {
 	start, end := h.fieldStart(b, i), len(b)
 	if i < h.count-1 {
 		end = h.fieldStart(b, i+1)
 	}
-	return b[start:end:end]
+	return newSpan(start, end)
 }
 
 // fieldKind returns the link kind of the i-th field that is present in
@@ -237,45 +238,30 @@ func (h recordHeader) fieldIndex(num FieldNumber) (int, bool) {
 	return bits.OnesCount64(h.mask & (bit - 1) &^ recordKindMask), true
 }
 
-// GetRecordField returns the payload of a field contained in a
-// validated record. The boolean return value indicates whether the
-// field is present. The payload of a field that is present is never
-// nil, even if it is empty.
-func GetRecordField(b []byte, num FieldNumber) ([]byte, bool) {
-	if len(b) == 0 {
-		return nil, false
-	}
-	h := readRecordHeader(b)
-	i, ok := h.fieldIndex(num)
-	if !ok {
-		return nil, false
-	}
-	return h.fieldPayload(b, i), true
-}
-
 // HasRecordField returns whether a field is present in a validated
 // record.
-func HasRecordField(b []byte, num FieldNumber) bool {
-	return readRecordHeader(b).mask&RecordFieldBit(num) != 0
+func HasRecordField(r Region, num FieldNumber) bool {
+	return readRecordHeader(r.Raw()).mask&RecordFieldBit(num) != 0
 }
 
 // RecordHasLinks returns whether a validated record contains one or
 // more links, either directly or in records nested in it.
-func RecordHasLinks(b []byte) bool {
+func RecordHasLinks(r Region) bool {
+	b := r.Raw()
 	h := readRecordHeader(b)
 	for i := range h.count {
 		switch h.fieldKind(b, i) {
 		case LinkKindSingle:
 			return true
 		case LinkKindList:
-			l := readList(h.fieldPayload(b, i))
+			l := NewValidatedList(r.nested(h.fieldSpan(b, i)))
 			for j := range l.count {
 				if l.elementHasLinks(j) {
 					return true
 				}
 			}
 		case LinkKindPacked:
-			if readPacked(h.fieldPayload(b, i)).hasLinks {
+			if readPacked(h.fieldSpan(b, i).slice(b)).hasLinks {
 				return true
 			}
 		}
@@ -290,7 +276,8 @@ func RecordHasLinks(b []byte) bool {
 // messages. For each element of these fields, elementHasUnknownFields
 // is called to determine whether the element contains unknown fields.
 // It is used by generated code.
-func RecordHasUnknownFields(b []byte, knownFields, messageFields uint64, elementHasUnknownFields func(num FieldNumber, element []byte) bool) bool {
+func RecordHasUnknownFields(m Message, knownFields, messageFields uint64, elementHasUnknownFields func(num FieldNumber, element Message) bool) bool {
+	b := m.Raw()
 	if len(b) == 0 {
 		return false
 	}
@@ -305,15 +292,15 @@ func RecordHasUnknownFields(b []byte, knownFields, messageFields uint64, element
 		if h.mask&RecordFieldBit(num)&messageFields == 0 {
 			continue
 		}
-		payload := h.fieldPayload(b, i)
+		payload := m.region.nested(h.fieldSpan(b, i))
 		if h.fieldKind(b, i) == LinkKindList {
-			l := readList(payload)
+			l := NewValidatedList(payload)
 			for j := range l.count {
-				if elementHasUnknownFields(num, l.element(j)) {
+				if elementHasUnknownFields(num, Message{region: l.At(j)}) {
 					return true
 				}
 			}
-		} else if elementHasUnknownFields(num, payload) {
+		} else if elementHasUnknownFields(num, Message{region: payload}) {
 			return true
 		}
 	}
@@ -336,8 +323,8 @@ func RecordFieldMask(nums ...FieldNumber) uint64 {
 // whose bits are provided. This can be used to determine which member
 // of a oneof is set. If none of the fields are present, zero is
 // returned.
-func WhichRecordField(b []byte, members uint64) FieldNumber {
-	present := readRecordHeader(b).mask & members &^ recordKindMask
+func WhichRecordField(r Region, members uint64) FieldNumber {
+	present := readRecordHeader(r.Raw()).mask & members &^ recordKindMask
 	if present == 0 {
 		return 0
 	}
@@ -346,7 +333,7 @@ func WhichRecordField(b []byte, members uint64) FieldNumber {
 
 // RecordField is a field contained in a record.
 type RecordField struct {
-	Payload  []byte
+	Region   Region
 	LinkKind LinkKind
 }
 
@@ -354,20 +341,22 @@ type RecordField struct {
 // validated. It is used by generated code to validate the payloads of
 // the fields.
 type Record struct {
+	region Region
 	data   []byte
 	header recordHeader
 }
 
-// ParseRecord validates the header of a record.
-func ParseRecord(b []byte) (Record, error) {
+// ParseRecord validates the header of a record contained in a region.
+func ParseRecord(r Region) (Record, error) {
+	b := r.Raw()
 	h, err := parseRecordHeader(b)
 	if err != nil {
 		return Record{}, err
 	}
-	return Record{data: b, header: h}, nil
+	return Record{region: r, data: b, header: h}, nil
 }
 
-// Fields returns an iterator over the numbers, payloads and link kinds
+// Fields returns an iterator over the numbers, regions and link kinds
 // of all fields that are present in the record, in field number order.
 // Fields whose numbers exceed MaximumRecordFieldNumber are reported as
 // having number 0.
@@ -378,7 +367,7 @@ func (r Record) Fields() iter.Seq2[FieldNumber, RecordField] {
 		}
 		for i, num := range r.header.fieldNumbers() {
 			if !yield(num, RecordField{
-				Payload:  r.header.fieldPayload(r.data, i),
+				Region:   r.region.nested(r.header.fieldSpan(r.data, i)),
 				LinkKind: r.header.fieldKind(r.data, i),
 			}) {
 				return
@@ -497,12 +486,30 @@ func AppendRecord(dst []byte, mask uint64, sizes []int, kinds []LinkKind, append
 // GetRecordMessage returns a singular message field contained in a
 // validated record. If the field is absent, the returned Message is not
 // set.
-func GetRecordMessage(b []byte, num FieldNumber) Message {
-	payload, ok := GetRecordSingularField(b, num)
+func GetRecordMessage(m Message, num FieldNumber) Message {
+	payload, kind, ok := GetRecordFieldOfKind(m.region, num)
 	if !ok {
 		return Message{}
 	}
-	return Message{b: payload}
+	if kind == LinkKindList {
+		// The field holds multiple values, as it was written
+		// using a schema in which the field is repeated.
+		l := NewValidatedList(payload)
+		return Message{region: l.At(l.count - 1)}
+	}
+	return Message{region: payload}
+}
+
+// GetRecordLinkSet returns a field containing a set of links contained
+// in a validated record. Unlike GetRecordMessage(), it does not
+// interpret packed lists as multiple values. If the field is absent,
+// the returned Message is not set.
+func GetRecordLinkSet(m Message, num FieldNumber) Message {
+	payload, _, ok := GetRecordFieldOfKind(m.region, num)
+	if !ok {
+		return Message{}
+	}
+	return Message{region: payload}
 }
 
 // ForEachRecordField calls a function for every field that is present
@@ -511,12 +518,13 @@ func GetRecordMessage(b []byte, num FieldNumber) Message {
 // kind. It is used by generated code to locate links. Fields whose
 // numbers exceed MaximumRecordFieldNumber are reported as having number
 // 0.
-func ForEachRecordField(b []byte, offset int, f func(num FieldNumber, payload []byte, payloadOffset int, kind LinkKind)) {
+func ForEachRecordField(r Region, offset int, f func(num FieldNumber, payload Region, payloadOffset int, kind LinkKind)) {
+	b := r.Raw()
 	if len(b) == 0 {
 		return
 	}
 	h := readRecordHeader(b)
 	for i, num := range h.fieldNumbers() {
-		f(num, h.fieldPayload(b, i), offset+h.fieldStart(b, i), h.fieldKind(b, i))
+		f(num, r.nested(h.fieldSpan(b, i)), offset+h.fieldStart(b, i), h.fieldKind(b, i))
 	}
 }

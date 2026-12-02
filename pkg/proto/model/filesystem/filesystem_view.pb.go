@@ -20,11 +20,11 @@ type FilePropertiesView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (FilePropertiesView) FromValidatedMessage(m protorecord.Message) FilePropertiesView {
-	return FilePropertiesView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (FilePropertiesView) FromValidatedRegion(r protorecord.Region) FilePropertiesView {
+	return FilePropertiesView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.filesystem.FileProperties. It is provided,
@@ -34,40 +34,40 @@ func (FilePropertiesView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FileProperties").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.filesystem.FileProperties,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.filesystem.FileProperties
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v FilePropertiesView) Parse(b []byte, maximumDepth, linkTableSize int) (FilePropertiesView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v FilePropertiesView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (FilePropertiesView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return FilePropertiesView{}, err
 	}
-	return FilePropertiesView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return FilePropertiesView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.filesystem.FileProperties.
-func (FilePropertiesView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (FilePropertiesView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[btree.NodeView[FilePartView, FileSummaryView]](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[FilePartView, FileSummaryView]](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FileProperties", "contents", err)
 			}
 		case 2:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.filesystem.FileProperties", "is_executable", protorecord.ErrImplicitZeroPresent)
 			}
@@ -81,7 +81,7 @@ func (FilePropertiesView) validate(b []byte, maximumDepth, linkTableSize int) er
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -91,36 +91,36 @@ func (FilePropertiesView) validate(b []byte, maximumDepth, linkTableSize int) er
 
 // GetContents returns the value of field contents.
 func (v FilePropertiesView) GetContents() btree.NodeView[FilePartView, FileSummaryView] {
-	return btree.NodeView[FilePartView, FileSummaryView]{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+	return btree.NodeView[FilePartView, FileSummaryView]{Message: protorecord.GetRecordMessage(v.Message, 1)}
 }
 
 // GetIsExecutable returns the value of field is_executable.
 func (v FilePropertiesView) GetIsExecutable() bool {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
 	return protorecord.DecodeUint(payload) != 0
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v FilePropertiesView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v FilePropertiesView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FilePropertiesView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0x4, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return btree.NodeView[FilePartView, FileSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[FilePartView, FileSummaryView]{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
@@ -131,11 +131,11 @@ type SymlinkPropertiesView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (SymlinkPropertiesView) FromValidatedMessage(m protorecord.Message) SymlinkPropertiesView {
-	return SymlinkPropertiesView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (SymlinkPropertiesView) FromValidatedRegion(r protorecord.Region) SymlinkPropertiesView {
+	return SymlinkPropertiesView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.filesystem.SymlinkProperties. It is provided,
@@ -145,51 +145,51 @@ func (SymlinkPropertiesView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("SymlinkProperties").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.filesystem.SymlinkProperties,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.filesystem.SymlinkProperties
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v SymlinkPropertiesView) Parse(b []byte, maximumDepth, linkTableSize int) (SymlinkPropertiesView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v SymlinkPropertiesView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (SymlinkPropertiesView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return SymlinkPropertiesView{}, err
 	}
-	return SymlinkPropertiesView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return SymlinkPropertiesView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.filesystem.SymlinkProperties.
-func (SymlinkPropertiesView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (SymlinkPropertiesView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.filesystem.SymlinkProperties", "target", protorecord.ErrImplicitZeroPresent)
 			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
-				return protorecord.ValidateUTF8(element)
+				return protorecord.ValidateUTF8(element.Raw())
 			}); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.SymlinkProperties", "target", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -199,28 +199,28 @@ func (SymlinkPropertiesView) validate(b []byte, maximumDepth, linkTableSize int)
 
 // GetTarget returns the value of field target.
 func (v SymlinkPropertiesView) GetTarget() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return protorecord.StringFromBytes(payload)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v SymlinkPropertiesView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v SymlinkPropertiesView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v SymlinkPropertiesView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0, nil)
 }
 
 // DirectoryPropertiesView is a read-only view of message bonanza.model.filesystem.DirectoryProperties.
@@ -228,11 +228,11 @@ type DirectoryPropertiesView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (DirectoryPropertiesView) FromValidatedMessage(m protorecord.Message) DirectoryPropertiesView {
-	return DirectoryPropertiesView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (DirectoryPropertiesView) FromValidatedRegion(r protorecord.Region) DirectoryPropertiesView {
+	return DirectoryPropertiesView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.filesystem.DirectoryProperties. It is provided,
@@ -242,36 +242,36 @@ func (DirectoryPropertiesView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DirectoryProperties").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryProperties,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryProperties
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v DirectoryPropertiesView) Parse(b []byte, maximumDepth, linkTableSize int) (DirectoryPropertiesView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v DirectoryPropertiesView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (DirectoryPropertiesView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return DirectoryPropertiesView{}, err
 	}
-	return DirectoryPropertiesView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return DirectoryPropertiesView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.filesystem.DirectoryProperties.
-func (DirectoryPropertiesView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (DirectoryPropertiesView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryProperties", "directories_count", protorecord.ErrImplicitZeroPresent)
 			}
@@ -285,7 +285,7 @@ func (DirectoryPropertiesView) validate(b []byte, maximumDepth, linkTableSize in
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -295,28 +295,28 @@ func (DirectoryPropertiesView) validate(b []byte, maximumDepth, linkTableSize in
 
 // GetDirectoriesCount returns the value of field directories_count.
 func (v DirectoryPropertiesView) GetDirectoriesCount() uint32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return uint32(protorecord.DecodeUint(payload))
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DirectoryPropertiesView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v DirectoryPropertiesView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v DirectoryPropertiesView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0, nil)
 }
 
 // DirectoryLeafView is a read-only view of message bonanza.model.filesystem.DirectoryLeaf.
@@ -324,11 +324,11 @@ type DirectoryLeafView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (DirectoryLeafView) FromValidatedMessage(m protorecord.Message) DirectoryLeafView {
-	return DirectoryLeafView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (DirectoryLeafView) FromValidatedRegion(r protorecord.Region) DirectoryLeafView {
+	return DirectoryLeafView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.filesystem.DirectoryLeaf. It is provided,
@@ -338,52 +338,51 @@ func (DirectoryLeafView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DirectoryLeaf").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryLeaf,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryLeaf
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v DirectoryLeafView) Parse(b []byte, maximumDepth, linkTableSize int) (DirectoryLeafView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v DirectoryLeafView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (DirectoryLeafView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return DirectoryLeafView{}, err
 	}
-	return DirectoryLeafView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return DirectoryLeafView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.filesystem.DirectoryLeaf.
-func (DirectoryLeafView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (DirectoryLeafView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[list.ListView[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[list.ListView[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryLeaf", "directory_contents", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[DirectoryLeaf_NodeView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[DirectoryLeaf_NodeView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryLeaf", "node", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
 	}
-	if err := r.CheckOneof(0xc); err != nil {
+	if err := record.CheckOneof(0xc); err != nil {
 		return protorecord.FieldError("bonanza.model.filesystem.DirectoryLeaf", "kind", err)
 	}
 	return nil
@@ -412,42 +411,42 @@ func (x case_DirectoryLeaf_Kind) String() string {
 
 // WhichKind returns which member of oneof kind is set.
 func (v DirectoryLeafView) WhichKind() case_DirectoryLeaf_Kind {
-	return case_DirectoryLeaf_Kind(protorecord.WhichRecordField(v.Raw(), 0xc))
+	return case_DirectoryLeaf_Kind(protorecord.WhichRecordField(v.Region(), 0xc))
 }
 
 // GetDirectoryContents returns the value of field directory_contents.
 func (v DirectoryLeafView) GetDirectoryContents() list.ListView[btree.NodeView[DirectoryLeafView, DirectorySummaryView]] {
-	return list.ListView[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+	return list.ListView[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]{Message: protorecord.GetRecordMessage(v.Message, 1)}
 }
 
 // GetNode returns the value of field node.
 func (v DirectoryLeafView) GetNode() DirectoryLeaf_NodeView {
-	return DirectoryLeaf_NodeView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+	return DirectoryLeaf_NodeView{Message: protorecord.GetRecordMessage(v.Message, 2)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DirectoryLeafView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v DirectoryLeafView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v DirectoryLeafView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0xc, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return list.ListView[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return list.ListView[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]{Message: element}.HasUnknownFields()
 		case 2:
-			return DirectoryLeaf_NodeView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return DirectoryLeaf_NodeView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
@@ -458,11 +457,11 @@ type DirectoryLeaf_NodeView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (DirectoryLeaf_NodeView) FromValidatedMessage(m protorecord.Message) DirectoryLeaf_NodeView {
-	return DirectoryLeaf_NodeView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (DirectoryLeaf_NodeView) FromValidatedRegion(r protorecord.Region) DirectoryLeaf_NodeView {
+	return DirectoryLeaf_NodeView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.filesystem.DirectoryLeaf.Node. It is provided,
@@ -472,68 +471,68 @@ func (DirectoryLeaf_NodeView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DirectoryLeaf").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Node").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryLeaf.Node,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryLeaf.Node
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v DirectoryLeaf_NodeView) Parse(b []byte, maximumDepth, linkTableSize int) (DirectoryLeaf_NodeView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v DirectoryLeaf_NodeView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (DirectoryLeaf_NodeView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return DirectoryLeaf_NodeView{}, err
 	}
-	return DirectoryLeaf_NodeView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return DirectoryLeaf_NodeView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.filesystem.DirectoryLeaf.Node.
-func (DirectoryLeaf_NodeView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (DirectoryLeaf_NodeView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryLeaf.Node", "name", protorecord.ErrImplicitZeroPresent)
 			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
-				return protorecord.ValidateUTF8(element)
+				return protorecord.ValidateUTF8(element.Raw())
 			}); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryLeaf.Node", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[FilePropertiesView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[FilePropertiesView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryLeaf.Node", "file", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[SymlinkPropertiesView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[SymlinkPropertiesView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryLeaf.Node", "symlink", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[DirectoryPropertiesView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[DirectoryPropertiesView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryLeaf.Node", "directory", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
 	}
-	if err := r.CheckOneof(0x38); err != nil {
+	if err := record.CheckOneof(0x38); err != nil {
 		return protorecord.FieldError("bonanza.model.filesystem.DirectoryLeaf.Node", "kind", err)
 	}
 	return nil
@@ -565,55 +564,55 @@ func (x case_DirectoryLeaf_Node_Kind) String() string {
 
 // WhichKind returns which member of oneof kind is set.
 func (v DirectoryLeaf_NodeView) WhichKind() case_DirectoryLeaf_Node_Kind {
-	return case_DirectoryLeaf_Node_Kind(protorecord.WhichRecordField(v.Raw(), 0x38))
+	return case_DirectoryLeaf_Node_Kind(protorecord.WhichRecordField(v.Region(), 0x38))
 }
 
 // GetName returns the value of field name.
 func (v DirectoryLeaf_NodeView) GetName() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return protorecord.StringFromBytes(payload)
 }
 
 // GetFile returns the value of field file.
 func (v DirectoryLeaf_NodeView) GetFile() FilePropertiesView {
-	return FilePropertiesView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+	return FilePropertiesView{Message: protorecord.GetRecordMessage(v.Message, 2)}
 }
 
 // GetSymlink returns the value of field symlink.
 func (v DirectoryLeaf_NodeView) GetSymlink() SymlinkPropertiesView {
-	return SymlinkPropertiesView{Message: protorecord.GetRecordMessage(v.Raw(), 3)}
+	return SymlinkPropertiesView{Message: protorecord.GetRecordMessage(v.Message, 3)}
 }
 
 // GetDirectory returns the value of field directory.
 func (v DirectoryLeaf_NodeView) GetDirectory() DirectoryPropertiesView {
-	return DirectoryPropertiesView{Message: protorecord.GetRecordMessage(v.Raw(), 4)}
+	return DirectoryPropertiesView{Message: protorecord.GetRecordMessage(v.Message, 4)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DirectoryLeaf_NodeView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v DirectoryLeaf_NodeView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v DirectoryLeaf_NodeView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x38, func(num protorecord.FieldNumber, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0x3c, 0x38, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 2:
-			return FilePropertiesView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return FilePropertiesView{Message: element}.HasUnknownFields()
 		case 3:
-			return SymlinkPropertiesView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return SymlinkPropertiesView{Message: element}.HasUnknownFields()
 		case 4:
-			return DirectoryPropertiesView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return DirectoryPropertiesView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
@@ -624,11 +623,11 @@ type DirectorySummaryView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (DirectorySummaryView) FromValidatedMessage(m protorecord.Message) DirectorySummaryView {
-	return DirectorySummaryView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (DirectorySummaryView) FromValidatedRegion(r protorecord.Region) DirectorySummaryView {
+	return DirectorySummaryView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.filesystem.DirectorySummary. It is provided,
@@ -638,48 +637,49 @@ func (DirectorySummaryView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DirectorySummary").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.filesystem.DirectorySummary,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.filesystem.DirectorySummary
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v DirectorySummaryView) Parse(b []byte, maximumDepth, linkTableSize int) (DirectorySummaryView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v DirectorySummaryView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (DirectorySummaryView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return DirectorySummaryView{}, err
 	}
-	return DirectorySummaryView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return DirectorySummaryView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.filesystem.DirectorySummary.
-func (DirectorySummaryView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (DirectorySummaryView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectorySummary", "first_name", protorecord.ErrImplicitZeroPresent)
 			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
-				return protorecord.ValidateUTF8(element)
+				return protorecord.ValidateUTF8(element.Raw())
 			}); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectorySummary", "first_name", err)
 			}
 		case 2:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectorySummary", "leaf_nodes_count", protorecord.ErrImplicitZeroPresent)
 			}
@@ -691,6 +691,7 @@ func (DirectorySummaryView) validate(b []byte, maximumDepth, linkTableSize int) 
 				return protorecord.FieldError("bonanza.model.filesystem.DirectorySummary", "leaf_nodes_count", err)
 			}
 		case 3:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectorySummary", "directory_nodes_count", protorecord.ErrImplicitZeroPresent)
 			}
@@ -702,6 +703,7 @@ func (DirectorySummaryView) validate(b []byte, maximumDepth, linkTableSize int) 
 				return protorecord.FieldError("bonanza.model.filesystem.DirectorySummary", "directory_nodes_count", err)
 			}
 		case 4:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectorySummary", "directory_contents_count", protorecord.ErrImplicitZeroPresent)
 			}
@@ -713,6 +715,7 @@ func (DirectorySummaryView) validate(b []byte, maximumDepth, linkTableSize int) 
 				return protorecord.FieldError("bonanza.model.filesystem.DirectorySummary", "directory_contents_count", err)
 			}
 		case 5:
+			payload := field.Region.Raw()
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
@@ -723,7 +726,7 @@ func (DirectorySummaryView) validate(b []byte, maximumDepth, linkTableSize int) 
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -733,57 +736,57 @@ func (DirectorySummaryView) validate(b []byte, maximumDepth, linkTableSize int) 
 
 // GetFirstName returns the value of field first_name.
 func (v DirectorySummaryView) GetFirstName() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return protorecord.StringFromBytes(payload)
 }
 
 // GetLeafNodesCount returns the value of field leaf_nodes_count.
 func (v DirectorySummaryView) GetLeafNodesCount() uint32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
 	return uint32(protorecord.DecodeUint(payload))
 }
 
 // GetDirectoryNodesCount returns the value of field directory_nodes_count.
 func (v DirectorySummaryView) GetDirectoryNodesCount() uint32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 3)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 3)
 	return uint32(protorecord.DecodeUint(payload))
 }
 
 // GetDirectoryContentsCount returns the value of field directory_contents_count.
 func (v DirectorySummaryView) GetDirectoryContentsCount() uint32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 4)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 4)
 	return uint32(protorecord.DecodeUint(payload))
 }
 
 // GetMaximumSymlinkEscapementLevels returns the value of field maximum_symlink_escapement_levels.
 func (v DirectorySummaryView) GetMaximumSymlinkEscapementLevels() uint32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 5)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 5)
 	return uint32(protorecord.DecodeUint(payload))
 }
 
 // HasMaximumSymlinkEscapementLevels returns whether field maximum_symlink_escapement_levels is set.
 func (v DirectorySummaryView) HasMaximumSymlinkEscapementLevels() bool {
-	return protorecord.HasRecordField(v.Raw(), 5)
+	return protorecord.HasRecordField(v.Region(), 5)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DirectorySummaryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v DirectorySummaryView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v DirectorySummaryView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x7c, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x7c, 0, nil)
 }
 
 // DirectoryReferenceView is a read-only view of message bonanza.model.filesystem.DirectoryReference.
@@ -791,11 +794,11 @@ type DirectoryReferenceView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (DirectoryReferenceView) FromValidatedMessage(m protorecord.Message) DirectoryReferenceView {
-	return DirectoryReferenceView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (DirectoryReferenceView) FromValidatedRegion(r protorecord.Region) DirectoryReferenceView {
+	return DirectoryReferenceView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.filesystem.DirectoryReference. It is provided,
@@ -805,40 +808,40 @@ func (DirectoryReferenceView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DirectoryReference").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryReference,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryReference
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v DirectoryReferenceView) Parse(b []byte, maximumDepth, linkTableSize int) (DirectoryReferenceView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v DirectoryReferenceView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (DirectoryReferenceView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return DirectoryReferenceView{}, err
 	}
-	return DirectoryReferenceView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return DirectoryReferenceView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.filesystem.DirectoryReference.
-func (DirectoryReferenceView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (DirectoryReferenceView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryReference", "reference", err)
 			}
 		case 2:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryReference", "directories_count", protorecord.ErrImplicitZeroPresent)
 			}
@@ -850,6 +853,7 @@ func (DirectoryReferenceView) validate(b []byte, maximumDepth, linkTableSize int
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryReference", "directories_count", err)
 			}
 		case 3:
+			payload := field.Region.Raw()
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
@@ -860,7 +864,7 @@ func (DirectoryReferenceView) validate(b []byte, maximumDepth, linkTableSize int
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -870,47 +874,47 @@ func (DirectoryReferenceView) validate(b []byte, maximumDepth, linkTableSize int
 
 // GetReference returns the value of field reference.
 func (v DirectoryReferenceView) GetReference() core.DecodableReferenceView {
-	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Message, 1)}
 }
 
 // GetDirectoriesCount returns the value of field directories_count.
 func (v DirectoryReferenceView) GetDirectoriesCount() uint32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
 	return uint32(protorecord.DecodeUint(payload))
 }
 
 // GetMaximumSymlinkEscapementLevels returns the value of field maximum_symlink_escapement_levels.
 func (v DirectoryReferenceView) GetMaximumSymlinkEscapementLevels() uint32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 3)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 3)
 	return uint32(protorecord.DecodeUint(payload))
 }
 
 // HasMaximumSymlinkEscapementLevels returns whether field maximum_symlink_escapement_levels is set.
 func (v DirectoryReferenceView) HasMaximumSymlinkEscapementLevels() bool {
-	return protorecord.HasRecordField(v.Raw(), 3)
+	return protorecord.HasRecordField(v.Region(), 3)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DirectoryReferenceView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v DirectoryReferenceView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v DirectoryReferenceView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0x1c, 0x4, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return core.DecodableReferenceView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
@@ -921,11 +925,11 @@ type FileContentsStatsView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (FileContentsStatsView) FromValidatedMessage(m protorecord.Message) FileContentsStatsView {
-	return FileContentsStatsView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (FileContentsStatsView) FromValidatedRegion(r protorecord.Region) FileContentsStatsView {
+	return FileContentsStatsView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.filesystem.FileContentsStats. It is provided,
@@ -935,36 +939,36 @@ func (FileContentsStatsView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FileContentsStats").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.filesystem.FileContentsStats,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.filesystem.FileContentsStats
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v FileContentsStatsView) Parse(b []byte, maximumDepth, linkTableSize int) (FileContentsStatsView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v FileContentsStatsView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (FileContentsStatsView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return FileContentsStatsView{}, err
 	}
-	return FileContentsStatsView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return FileContentsStatsView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.filesystem.FileContentsStats.
-func (FileContentsStatsView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (FileContentsStatsView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.filesystem.FileContentsStats", "total_size_bytes", protorecord.ErrImplicitZeroPresent)
 			}
@@ -976,6 +980,7 @@ func (FileContentsStatsView) validate(b []byte, maximumDepth, linkTableSize int)
 				return protorecord.FieldError("bonanza.model.filesystem.FileContentsStats", "total_size_bytes", err)
 			}
 		case 2:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.filesystem.FileContentsStats", "utf8_stat", protorecord.ErrImplicitZeroPresent)
 			}
@@ -989,7 +994,7 @@ func (FileContentsStatsView) validate(b []byte, maximumDepth, linkTableSize int)
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -999,34 +1004,34 @@ func (FileContentsStatsView) validate(b []byte, maximumDepth, linkTableSize int)
 
 // GetTotalSizeBytes returns the value of field total_size_bytes.
 func (v FileContentsStatsView) GetTotalSizeBytes() uint64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return uint64(protorecord.DecodeUint(payload))
 }
 
 // GetUtf8Stat returns the value of field utf8_stat.
 func (v FileContentsStatsView) GetUtf8Stat() uint64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
 	return uint64(protorecord.DecodeUint(payload))
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v FileContentsStatsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v FileContentsStatsView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FileContentsStatsView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0, nil)
 }
 
 // FilePartView is a read-only view of message bonanza.model.filesystem.FilePart.
@@ -1034,11 +1039,11 @@ type FilePartView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (FilePartView) FromValidatedMessage(m protorecord.Message) FilePartView {
-	return FilePartView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (FilePartView) FromValidatedRegion(r protorecord.Region) FilePartView {
+	return FilePartView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.filesystem.FilePart. It is provided,
@@ -1048,56 +1053,55 @@ func (FilePartView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FilePart").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.filesystem.FilePart,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.filesystem.FilePart
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v FilePartView) Parse(b []byte, maximumDepth, linkTableSize int) (FilePartView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v FilePartView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (FilePartView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return FilePartView{}, err
 	}
-	return FilePartView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return FilePartView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.filesystem.FilePart.
-func (FilePartView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (FilePartView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FilePart", "chunk_reference", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FilePart", "hole", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[FileContentsStatsView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[FileContentsStatsView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FilePart", "stats", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
 	}
-	if err := r.CheckOneof(0xc); err != nil {
+	if err := record.CheckOneof(0xc); err != nil {
 		return protorecord.FieldError("bonanza.model.filesystem.FilePart", "kind", err)
 	}
 	return nil
@@ -1126,49 +1130,49 @@ func (x case_FilePart_Kind) String() string {
 
 // WhichKind returns which member of oneof kind is set.
 func (v FilePartView) WhichKind() case_FilePart_Kind {
-	return case_FilePart_Kind(protorecord.WhichRecordField(v.Raw(), 0xc))
+	return case_FilePart_Kind(protorecord.WhichRecordField(v.Region(), 0xc))
 }
 
 // GetChunkReference returns the value of field chunk_reference.
 func (v FilePartView) GetChunkReference() core.DecodableReferenceView {
-	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Message, 1)}
 }
 
 // GetHole returns the value of field hole.
 func (v FilePartView) GetHole() wellknown.EmptyView {
-	return wellknown.EmptyView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+	return wellknown.EmptyView{Message: protorecord.GetRecordMessage(v.Message, 2)}
 }
 
 // GetStats returns the value of field stats.
 func (v FilePartView) GetStats() FileContentsStatsView {
-	return FileContentsStatsView{Message: protorecord.GetRecordMessage(v.Raw(), 3)}
+	return FileContentsStatsView{Message: protorecord.GetRecordMessage(v.Message, 3)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v FilePartView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v FilePartView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FilePartView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.FieldNumber, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0x1c, 0x1c, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return core.DecodableReferenceView{Message: element}.HasUnknownFields()
 		case 2:
-			return wellknown.EmptyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return wellknown.EmptyView{Message: element}.HasUnknownFields()
 		case 3:
-			return FileContentsStatsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return FileContentsStatsView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
@@ -1179,11 +1183,11 @@ type FileSummaryView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (FileSummaryView) FromValidatedMessage(m protorecord.Message) FileSummaryView {
-	return FileSummaryView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (FileSummaryView) FromValidatedRegion(r protorecord.Region) FileSummaryView {
+	return FileSummaryView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.filesystem.FileSummary. It is provided,
@@ -1193,40 +1197,40 @@ func (FileSummaryView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FileSummary").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.filesystem.FileSummary,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.filesystem.FileSummary
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v FileSummaryView) Parse(b []byte, maximumDepth, linkTableSize int) (FileSummaryView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v FileSummaryView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (FileSummaryView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return FileSummaryView{}, err
 	}
-	return FileSummaryView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return FileSummaryView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.filesystem.FileSummary.
-func (FileSummaryView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (FileSummaryView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[FileContentsStatsView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[FileContentsStatsView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FileSummary", "stats", err)
 			}
 		case 2:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.filesystem.FileSummary", "sparse", protorecord.ErrImplicitZeroPresent)
 			}
@@ -1240,7 +1244,7 @@ func (FileSummaryView) validate(b []byte, maximumDepth, linkTableSize int) error
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -1250,36 +1254,36 @@ func (FileSummaryView) validate(b []byte, maximumDepth, linkTableSize int) error
 
 // GetStats returns the value of field stats.
 func (v FileSummaryView) GetStats() FileContentsStatsView {
-	return FileContentsStatsView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+	return FileContentsStatsView{Message: protorecord.GetRecordMessage(v.Message, 1)}
 }
 
 // GetSparse returns the value of field sparse.
 func (v FileSummaryView) GetSparse() bool {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
 	return protorecord.DecodeUint(payload) != 0
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v FileSummaryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v FileSummaryView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FileSummaryView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0x4, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return FileContentsStatsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return FileContentsStatsView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
@@ -1290,11 +1294,11 @@ type MaybeInlineFileContentsView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (MaybeInlineFileContentsView) FromValidatedMessage(m protorecord.Message) MaybeInlineFileContentsView {
-	return MaybeInlineFileContentsView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (MaybeInlineFileContentsView) FromValidatedRegion(r protorecord.Region) MaybeInlineFileContentsView {
+	return MaybeInlineFileContentsView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.filesystem.MaybeInlineFileContents. It is provided,
@@ -1304,37 +1308,36 @@ func (MaybeInlineFileContentsView) Type() protorecord.Built[messagetype.TypeView
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("MaybeInlineFileContents").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.filesystem.MaybeInlineFileContents,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.filesystem.MaybeInlineFileContents
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v MaybeInlineFileContentsView) Parse(b []byte, maximumDepth, linkTableSize int) (MaybeInlineFileContentsView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v MaybeInlineFileContentsView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (MaybeInlineFileContentsView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return MaybeInlineFileContentsView{}, err
 	}
-	return MaybeInlineFileContentsView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return MaybeInlineFileContentsView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.filesystem.MaybeInlineFileContents.
-func (MaybeInlineFileContentsView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (MaybeInlineFileContentsView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -1343,18 +1346,18 @@ func (MaybeInlineFileContentsView) validate(b []byte, maximumDepth, linkTableSiz
 				return protorecord.FieldError("bonanza.model.filesystem.MaybeInlineFileContents", "contents_inline", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[btree.NodeView[FilePartView, FileSummaryView]](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[FilePartView, FileSummaryView]](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.MaybeInlineFileContents", "contents_external", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
 	}
-	if err := r.CheckOneof(0xc); err != nil {
+	if err := record.CheckOneof(0xc); err != nil {
 		return protorecord.FieldError("bonanza.model.filesystem.MaybeInlineFileContents", "level", err)
 	}
 	return nil
@@ -1383,41 +1386,41 @@ func (x case_MaybeInlineFileContents_Level) String() string {
 
 // WhichLevel returns which member of oneof level is set.
 func (v MaybeInlineFileContentsView) WhichLevel() case_MaybeInlineFileContents_Level {
-	return case_MaybeInlineFileContents_Level(protorecord.WhichRecordField(v.Raw(), 0xc))
+	return case_MaybeInlineFileContents_Level(protorecord.WhichRecordField(v.Region(), 0xc))
 }
 
 // GetContentsInline returns the value of field contents_inline.
 func (v MaybeInlineFileContentsView) GetContentsInline() []byte {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return payload
 }
 
 // GetContentsExternal returns the value of field contents_external.
 func (v MaybeInlineFileContentsView) GetContentsExternal() btree.NodeView[FilePartView, FileSummaryView] {
-	return btree.NodeView[FilePartView, FileSummaryView]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+	return btree.NodeView[FilePartView, FileSummaryView]{Message: protorecord.GetRecordMessage(v.Message, 2)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v MaybeInlineFileContentsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v MaybeInlineFileContentsView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v MaybeInlineFileContentsView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0x8, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 2:
-			return btree.NodeView[FilePartView, FileSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return btree.NodeView[FilePartView, FileSummaryView]{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
@@ -1428,11 +1431,11 @@ type DirectoryAccessParametersView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (DirectoryAccessParametersView) FromValidatedMessage(m protorecord.Message) DirectoryAccessParametersView {
-	return DirectoryAccessParametersView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (DirectoryAccessParametersView) FromValidatedRegion(r protorecord.Region) DirectoryAccessParametersView {
+	return DirectoryAccessParametersView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.filesystem.DirectoryAccessParameters. It is provided,
@@ -1442,43 +1445,42 @@ func (DirectoryAccessParametersView) Type() protorecord.Built[messagetype.TypeVi
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DirectoryAccessParameters").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryAccessParameters,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryAccessParameters
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v DirectoryAccessParametersView) Parse(b []byte, maximumDepth, linkTableSize int) (DirectoryAccessParametersView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v DirectoryAccessParametersView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (DirectoryAccessParametersView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return DirectoryAccessParametersView{}, err
 	}
-	return DirectoryAccessParametersView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return DirectoryAccessParametersView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.filesystem.DirectoryAccessParameters.
-func (DirectoryAccessParametersView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (DirectoryAccessParametersView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[encoding.BinaryEncoderView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[encoding.BinaryEncoderView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryAccessParameters", "encoders", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -1488,30 +1490,30 @@ func (DirectoryAccessParametersView) validate(b []byte, maximumDepth, linkTableS
 
 // GetEncoders returns the value of field encoders.
 func (v DirectoryAccessParametersView) GetEncoders() protorecord.Repeated[encoding.BinaryEncoderView] {
-	return protorecord.NewRepeatedFromValidatedField[encoding.BinaryEncoderView](v.Raw(), 1)
+	return protorecord.NewRepeatedFromValidatedField[encoding.BinaryEncoderView](v.Message, 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DirectoryAccessParametersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v DirectoryAccessParametersView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v DirectoryAccessParametersView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0x4, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return encoding.BinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return encoding.BinaryEncoderView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
@@ -1522,11 +1524,11 @@ type DirectoryCreationParametersView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (DirectoryCreationParametersView) FromValidatedMessage(m protorecord.Message) DirectoryCreationParametersView {
-	return DirectoryCreationParametersView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (DirectoryCreationParametersView) FromValidatedRegion(r protorecord.Region) DirectoryCreationParametersView {
+	return DirectoryCreationParametersView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.filesystem.DirectoryCreationParameters. It is provided,
@@ -1536,47 +1538,46 @@ func (DirectoryCreationParametersView) Type() protorecord.Built[messagetype.Type
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DirectoryCreationParameters").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryCreationParameters,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.filesystem.DirectoryCreationParameters
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v DirectoryCreationParametersView) Parse(b []byte, maximumDepth, linkTableSize int) (DirectoryCreationParametersView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v DirectoryCreationParametersView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (DirectoryCreationParametersView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return DirectoryCreationParametersView{}, err
 	}
-	return DirectoryCreationParametersView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return DirectoryCreationParametersView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.filesystem.DirectoryCreationParameters.
-func (DirectoryCreationParametersView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (DirectoryCreationParametersView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[DirectoryAccessParametersView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[DirectoryAccessParametersView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryCreationParameters", "access", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[chunking.ParametersView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[chunking.ParametersView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryCreationParameters", "directories_parameters", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -1586,37 +1587,37 @@ func (DirectoryCreationParametersView) validate(b []byte, maximumDepth, linkTabl
 
 // GetAccess returns the value of field access.
 func (v DirectoryCreationParametersView) GetAccess() DirectoryAccessParametersView {
-	return DirectoryAccessParametersView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+	return DirectoryAccessParametersView{Message: protorecord.GetRecordMessage(v.Message, 1)}
 }
 
 // GetDirectoriesParameters returns the value of field directories_parameters.
 func (v DirectoryCreationParametersView) GetDirectoriesParameters() chunking.ParametersView {
-	return chunking.ParametersView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+	return chunking.ParametersView{Message: protorecord.GetRecordMessage(v.Message, 2)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DirectoryCreationParametersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v DirectoryCreationParametersView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v DirectoryCreationParametersView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0xc, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return DirectoryAccessParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return DirectoryAccessParametersView{Message: element}.HasUnknownFields()
 		case 2:
-			return chunking.ParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return chunking.ParametersView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
@@ -1627,11 +1628,11 @@ type FileAccessParametersView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (FileAccessParametersView) FromValidatedMessage(m protorecord.Message) FileAccessParametersView {
-	return FileAccessParametersView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (FileAccessParametersView) FromValidatedRegion(r protorecord.Region) FileAccessParametersView {
+	return FileAccessParametersView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.filesystem.FileAccessParameters. It is provided,
@@ -1641,47 +1642,46 @@ func (FileAccessParametersView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FileAccessParameters").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.filesystem.FileAccessParameters,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.filesystem.FileAccessParameters
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v FileAccessParametersView) Parse(b []byte, maximumDepth, linkTableSize int) (FileAccessParametersView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v FileAccessParametersView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (FileAccessParametersView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return FileAccessParametersView{}, err
 	}
-	return FileAccessParametersView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return FileAccessParametersView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.filesystem.FileAccessParameters.
-func (FileAccessParametersView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (FileAccessParametersView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[encoding.BinaryEncoderView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[encoding.BinaryEncoderView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FileAccessParameters", "chunk_encoders", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[encoding.BinaryEncoderView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[encoding.BinaryEncoderView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FileAccessParameters", "file_contents_list_encoders", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -1691,37 +1691,37 @@ func (FileAccessParametersView) validate(b []byte, maximumDepth, linkTableSize i
 
 // GetChunkEncoders returns the value of field chunk_encoders.
 func (v FileAccessParametersView) GetChunkEncoders() protorecord.Repeated[encoding.BinaryEncoderView] {
-	return protorecord.NewRepeatedFromValidatedField[encoding.BinaryEncoderView](v.Raw(), 1)
+	return protorecord.NewRepeatedFromValidatedField[encoding.BinaryEncoderView](v.Message, 1)
 }
 
 // GetFileContentsListEncoders returns the value of field file_contents_list_encoders.
 func (v FileAccessParametersView) GetFileContentsListEncoders() protorecord.Repeated[encoding.BinaryEncoderView] {
-	return protorecord.NewRepeatedFromValidatedField[encoding.BinaryEncoderView](v.Raw(), 2)
+	return protorecord.NewRepeatedFromValidatedField[encoding.BinaryEncoderView](v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v FileAccessParametersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v FileAccessParametersView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FileAccessParametersView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0xc, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return encoding.BinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return encoding.BinaryEncoderView{Message: element}.HasUnknownFields()
 		case 2:
-			return encoding.BinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return encoding.BinaryEncoderView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
@@ -1732,11 +1732,11 @@ type FileCreationParametersView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (FileCreationParametersView) FromValidatedMessage(m protorecord.Message) FileCreationParametersView {
-	return FileCreationParametersView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (FileCreationParametersView) FromValidatedRegion(r protorecord.Region) FileCreationParametersView {
+	return FileCreationParametersView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.filesystem.FileCreationParameters. It is provided,
@@ -1746,48 +1746,48 @@ func (FileCreationParametersView) Type() protorecord.Built[messagetype.TypeView]
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.filesystem").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FileCreationParameters").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.filesystem.FileCreationParameters,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.filesystem.FileCreationParameters
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v FileCreationParametersView) Parse(b []byte, maximumDepth, linkTableSize int) (FileCreationParametersView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v FileCreationParametersView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (FileCreationParametersView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return FileCreationParametersView{}, err
 	}
-	return FileCreationParametersView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return FileCreationParametersView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.filesystem.FileCreationParameters.
-func (FileCreationParametersView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (FileCreationParametersView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[FileAccessParametersView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[FileAccessParametersView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FileCreationParameters", "access", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[chunking.ParametersView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[chunking.ParametersView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FileCreationParameters", "chunk_parameters", err)
 			}
 		case 3:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.filesystem.FileCreationParameters", "chunk_gear_table_seed", protorecord.ErrImplicitZeroPresent)
 			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -1796,13 +1796,13 @@ func (FileCreationParametersView) validate(b []byte, maximumDepth, linkTableSize
 				return protorecord.FieldError("bonanza.model.filesystem.FileCreationParameters", "chunk_gear_table_seed", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[chunking.ParametersView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[chunking.ParametersView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FileCreationParameters", "file_contents_list_parameters", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -1812,50 +1812,50 @@ func (FileCreationParametersView) validate(b []byte, maximumDepth, linkTableSize
 
 // GetAccess returns the value of field access.
 func (v FileCreationParametersView) GetAccess() FileAccessParametersView {
-	return FileAccessParametersView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+	return FileAccessParametersView{Message: protorecord.GetRecordMessage(v.Message, 1)}
 }
 
 // GetChunkParameters returns the value of field chunk_parameters.
 func (v FileCreationParametersView) GetChunkParameters() chunking.ParametersView {
-	return chunking.ParametersView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+	return chunking.ParametersView{Message: protorecord.GetRecordMessage(v.Message, 2)}
 }
 
 // GetChunkGearTableSeed returns the value of field chunk_gear_table_seed.
 func (v FileCreationParametersView) GetChunkGearTableSeed() []byte {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 3)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 3)
 	return payload
 }
 
 // GetFileContentsListParameters returns the value of field file_contents_list_parameters.
 func (v FileCreationParametersView) GetFileContentsListParameters() chunking.ParametersView {
-	return chunking.ParametersView{Message: protorecord.GetRecordMessage(v.Raw(), 4)}
+	return chunking.ParametersView{Message: protorecord.GetRecordMessage(v.Message, 4)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v FileCreationParametersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v FileCreationParametersView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FileCreationParametersView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x2c, func(num protorecord.FieldNumber, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0x3c, 0x2c, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return FileAccessParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return FileAccessParametersView{Message: element}.HasUnknownFields()
 		case 2:
-			return chunking.ParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return chunking.ParametersView{Message: element}.HasUnknownFields()
 		case 4:
-			return chunking.ParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return chunking.ParametersView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})

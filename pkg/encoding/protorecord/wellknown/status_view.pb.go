@@ -14,11 +14,11 @@ type StatusView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (StatusView) FromValidatedMessage(m protorecord.Message) StatusView {
-	return StatusView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (StatusView) FromValidatedRegion(r protorecord.Region) StatusView {
+	return StatusView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message google.rpc.Status. It is provided,
@@ -28,36 +28,36 @@ func (StatusView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("google.rpc").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Status").Build()).Build()
 }
 
-// Parse validates the marshaled form of message google.rpc.Status,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message google.rpc.Status
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v StatusView) Parse(b []byte, maximumDepth, linkTableSize int) (StatusView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v StatusView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (StatusView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return StatusView{}, err
 	}
-	return StatusView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return StatusView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message google.rpc.Status.
-func (StatusView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (StatusView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("google.rpc.Status", "code", protorecord.ErrImplicitZeroPresent)
 			}
@@ -69,25 +69,26 @@ func (StatusView) validate(b []byte, maximumDepth, linkTableSize int) error {
 				return protorecord.FieldError("google.rpc.Status", "code", err)
 			}
 		case 2:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("google.rpc.Status", "message", protorecord.ErrImplicitZeroPresent)
 			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
-				return protorecord.ValidateUTF8(element)
+				return protorecord.ValidateUTF8(element.Raw())
 			}); err != nil {
 				return protorecord.FieldError("google.rpc.Status", "message", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[AnyView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[AnyView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("google.rpc.Status", "details", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -97,42 +98,42 @@ func (StatusView) validate(b []byte, maximumDepth, linkTableSize int) error {
 
 // GetCode returns the value of field code.
 func (v StatusView) GetCode() int32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return int32(protorecord.DecodeInt(payload))
 }
 
 // GetMessage returns the value of field message.
 func (v StatusView) GetMessage() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
 	return protorecord.StringFromBytes(payload)
 }
 
 // GetDetails returns the value of field details.
 func (v StatusView) GetDetails() protorecord.Repeated[AnyView] {
-	return protorecord.NewRepeatedFromValidatedField[AnyView](v.Raw(), 3)
+	return protorecord.NewRepeatedFromValidatedField[AnyView](v.Message, 3)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v StatusView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v StatusView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v StatusView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x10, func(num protorecord.FieldNumber, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0x1c, 0x10, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 3:
-			return AnyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return AnyView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})

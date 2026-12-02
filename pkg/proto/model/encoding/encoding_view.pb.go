@@ -15,11 +15,11 @@ type EncryptingBinaryEncoderView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (EncryptingBinaryEncoderView) FromValidatedMessage(m protorecord.Message) EncryptingBinaryEncoderView {
-	return EncryptingBinaryEncoderView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (EncryptingBinaryEncoderView) FromValidatedRegion(r protorecord.Region) EncryptingBinaryEncoderView {
+	return EncryptingBinaryEncoderView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.encoding.EncryptingBinaryEncoder. It is provided,
@@ -29,40 +29,40 @@ func (EncryptingBinaryEncoderView) Type() protorecord.Built[messagetype.TypeView
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.encoding").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("EncryptingBinaryEncoder").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.encoding.EncryptingBinaryEncoder,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.encoding.EncryptingBinaryEncoder
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v EncryptingBinaryEncoderView) Parse(b []byte, maximumDepth, linkTableSize int) (EncryptingBinaryEncoderView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v EncryptingBinaryEncoderView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (EncryptingBinaryEncoderView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return EncryptingBinaryEncoderView{}, err
 	}
-	return EncryptingBinaryEncoderView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return EncryptingBinaryEncoderView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.encoding.EncryptingBinaryEncoder.
-func (EncryptingBinaryEncoderView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (EncryptingBinaryEncoderView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.encoding.EncryptingBinaryEncoder", "encryption_key", protorecord.ErrImplicitZeroPresent)
 			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -73,7 +73,7 @@ func (EncryptingBinaryEncoderView) validate(b []byte, maximumDepth, linkTableSiz
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -83,28 +83,28 @@ func (EncryptingBinaryEncoderView) validate(b []byte, maximumDepth, linkTableSiz
 
 // GetEncryptionKey returns the value of field encryption_key.
 func (v EncryptingBinaryEncoderView) GetEncryptionKey() []byte {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return payload
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v EncryptingBinaryEncoderView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v EncryptingBinaryEncoderView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v EncryptingBinaryEncoderView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -123,11 +123,11 @@ type EncryptingBinaryEncoderAdditionalDataInputView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (EncryptingBinaryEncoderAdditionalDataInputView) FromValidatedMessage(m protorecord.Message) EncryptingBinaryEncoderAdditionalDataInputView {
-	return EncryptingBinaryEncoderAdditionalDataInputView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (EncryptingBinaryEncoderAdditionalDataInputView) FromValidatedRegion(r protorecord.Region) EncryptingBinaryEncoderAdditionalDataInputView {
+	return EncryptingBinaryEncoderAdditionalDataInputView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput. It is provided,
@@ -137,36 +137,36 @@ func (EncryptingBinaryEncoderAdditionalDataInputView) Type() protorecord.Built[m
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.encoding").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("EncryptingBinaryEncoderAdditionalDataInput").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v EncryptingBinaryEncoderAdditionalDataInputView) Parse(b []byte, maximumDepth, linkTableSize int) (EncryptingBinaryEncoderAdditionalDataInputView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v EncryptingBinaryEncoderAdditionalDataInputView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (EncryptingBinaryEncoderAdditionalDataInputView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return EncryptingBinaryEncoderAdditionalDataInputView{}, err
 	}
-	return EncryptingBinaryEncoderAdditionalDataInputView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return EncryptingBinaryEncoderAdditionalDataInputView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput.
-func (EncryptingBinaryEncoderAdditionalDataInputView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (EncryptingBinaryEncoderAdditionalDataInputView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput", "encoding_mode", protorecord.ErrImplicitZeroPresent)
 			}
@@ -178,13 +178,13 @@ func (EncryptingBinaryEncoderAdditionalDataInputView) validate(b []byte, maximum
 				return protorecord.FieldError("bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput", "encoding_mode", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[BinaryEncoderView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[BinaryEncoderView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput", "additional_encoders", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -194,36 +194,36 @@ func (EncryptingBinaryEncoderAdditionalDataInputView) validate(b []byte, maximum
 
 // GetEncodingMode returns the value of field encoding_mode.
 func (v EncryptingBinaryEncoderAdditionalDataInputView) GetEncodingMode() EncodingMode {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return EncodingMode(protorecord.DecodeInt(payload))
 }
 
 // GetAdditionalEncoders returns the value of field additional_encoders.
 func (v EncryptingBinaryEncoderAdditionalDataInputView) GetAdditionalEncoders() protorecord.Repeated[BinaryEncoderView] {
-	return protorecord.NewRepeatedFromValidatedField[BinaryEncoderView](v.Raw(), 2)
+	return protorecord.NewRepeatedFromValidatedField[BinaryEncoderView](v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v EncryptingBinaryEncoderAdditionalDataInputView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v EncryptingBinaryEncoderAdditionalDataInputView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v EncryptingBinaryEncoderAdditionalDataInputView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0x8, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 2:
-			return BinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return BinaryEncoderView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
@@ -252,11 +252,11 @@ type BinaryEncoderView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (BinaryEncoderView) FromValidatedMessage(m protorecord.Message) BinaryEncoderView {
-	return BinaryEncoderView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (BinaryEncoderView) FromValidatedRegion(r protorecord.Region) BinaryEncoderView {
+	return BinaryEncoderView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.encoding.BinaryEncoder. It is provided,
@@ -266,52 +266,51 @@ func (BinaryEncoderView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.encoding").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("BinaryEncoder").Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.encoding.BinaryEncoder,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.encoding.BinaryEncoder
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v BinaryEncoderView) Parse(b []byte, maximumDepth, linkTableSize int) (BinaryEncoderView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v BinaryEncoderView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (BinaryEncoderView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return BinaryEncoderView{}, err
 	}
-	return BinaryEncoderView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return BinaryEncoderView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.encoding.BinaryEncoder.
-func (BinaryEncoderView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (BinaryEncoderView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.encoding.BinaryEncoder", "zstd_compressing", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[EncryptingBinaryEncoderView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[EncryptingBinaryEncoderView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.encoding.BinaryEncoder", "encrypting", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
 	}
-	if err := r.CheckOneof(0xc); err != nil {
+	if err := record.CheckOneof(0xc); err != nil {
 		return protorecord.FieldError("bonanza.model.encoding.BinaryEncoder", "encoder", err)
 	}
 	return nil
@@ -319,42 +318,42 @@ func (BinaryEncoderView) validate(b []byte, maximumDepth, linkTableSize int) err
 
 // WhichEncoder returns which member of oneof encoder is set.
 func (v BinaryEncoderView) WhichEncoder() case_BinaryEncoder_Encoder {
-	return case_BinaryEncoder_Encoder(protorecord.WhichRecordField(v.Raw(), 0xc))
+	return case_BinaryEncoder_Encoder(protorecord.WhichRecordField(v.Region(), 0xc))
 }
 
 // GetZstdCompressing returns the value of field zstd_compressing.
 func (v BinaryEncoderView) GetZstdCompressing() wellknown.EmptyView {
-	return wellknown.EmptyView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+	return wellknown.EmptyView{Message: protorecord.GetRecordMessage(v.Message, 1)}
 }
 
 // GetEncrypting returns the value of field encrypting.
 func (v BinaryEncoderView) GetEncrypting() EncryptingBinaryEncoderView {
-	return EncryptingBinaryEncoderView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+	return EncryptingBinaryEncoderView{Message: protorecord.GetRecordMessage(v.Message, 2)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v BinaryEncoderView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v BinaryEncoderView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v BinaryEncoderView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0xc, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return wellknown.EmptyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return wellknown.EmptyView{Message: element}.HasUnknownFields()
 		case 2:
-			return EncryptingBinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return EncryptingBinaryEncoderView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})

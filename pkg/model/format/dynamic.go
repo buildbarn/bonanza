@@ -93,13 +93,17 @@ func (f DynamicList) Format() Format {
 // Unmarshal validates a list of messages and provides access to their
 // contents.
 func (f DynamicList) Unmarshal(data []byte, degree int) ([]reflection.DynamicMessage, error) {
-	elements, err := protorecord.ListElements(data)
+	r, err := protorecord.NewRegion(data)
 	if err != nil {
 		return nil, util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to parse list")
 	}
-	messages := make([]reflection.DynamicMessage, 0, len(elements))
-	for i, element := range elements {
-		m, err := reflection.ParseDynamicMessage(f.descriptor, element, degree)
+	l, err := protorecord.ParseList(r)
+	if err != nil {
+		return nil, util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to parse list")
+	}
+	messages := make([]reflection.DynamicMessage, 0, l.Len())
+	for i := range l.Len() {
+		m, err := reflection.ParseDynamicMessage(f.descriptor, l.At(i).Raw(), degree)
 		if err != nil {
 			return nil, util.StatusWrapfWithCode(err, codes.InvalidArgument, "Failed to parse element %d", i)
 		}

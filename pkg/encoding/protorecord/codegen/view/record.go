@@ -112,26 +112,26 @@ func (gen *generator) generateRecordValidate(message *schema.Message, viewName s
 	// obtain views of top-level messages in a single expression.
 	// Parse() has a value receiver, so that generic code can call it
 	// against values of type parameters.
-	g.P("// Parse validates the marshaled form of message ", fullName, ",")
-	g.P("// and returns a view of it. The view refers to the data provided,")
-	g.P("// which must therefore not be modified while the view is in use. As")
-	g.P("// it has a value receiver, it can be called against the zero value of")
-	g.P("// the view.")
+	g.P("// Parse validates the marshaled form of message ", fullName, "")
+	g.P("// contained in a region of a buffer, and returns a view of it. The")
+	g.P("// view refers to the data in the buffer, which must therefore not be")
+	g.P("// modified while the view is in use. As it has a value receiver, it can")
+	g.P("// be called against the zero value of the view.")
 	g.P("//")
 	g.P("// The message may contain up to maximumDepth levels of nested")
 	g.P("// messages. All links contained in the message must have an index")
 	g.P("// below linkTableSize, which is the number of entries in the table")
 	g.P("// that links refer to.")
-	g.P("func (v ", viewName, ") Parse(b []byte, maximumDepth, linkTableSize int) (", viewName, ", error) {")
-	g.P("if err := v.validate(b, maximumDepth, linkTableSize); err != nil {")
+	g.P("func (v ", viewName, ") Parse(r ", gen.pv("Region"), ", maximumDepth, linkTableSize int) (", viewName, ", error) {")
+	g.P("if err := v.validate(r, maximumDepth, linkTableSize); err != nil {")
 	g.P("return ", viewName, "{}, err")
 	g.P("}")
-	g.P("return ", viewName, "{Message: ", gen.pv("NewValidatedMessage"), "(b)}, nil")
+	g.P("return ", viewName, "{Message: r.ValidatedMessage()}, nil")
 	g.P("}")
 	g.P()
 
 	g.P("// validate validates the marshaled form of message ", fullName, ".")
-	g.P("func (", viewName, ") validate(b []byte, maximumDepth, linkTableSize int) error {")
+	g.P("func (", viewName, ") validate(r ", gen.pv("Region"), ", maximumDepth, linkTableSize int) error {")
 	g.P("if err := ", gen.pv("CheckDepth"), "(maximumDepth); err != nil {")
 	g.P("return err")
 	g.P("}")
@@ -143,7 +143,7 @@ func (gen *generator) generateRecordValidate(message *schema.Message, viewName s
 	switch {
 	case message.IsLink:
 		// Links are stored as plain 4-byte indices.
-		g.P("if err := ", gen.pv("ValidateLinkIndex"), "(b, linkTableSize); err != nil {")
+		g.P("if err := ", gen.pv("ValidateLinkIndex"), "(r.Raw(), linkTableSize); err != nil {")
 		g.P("return err")
 		g.P("}")
 		setMessage()
@@ -151,18 +151,17 @@ func (gen *generator) generateRecordValidate(message *schema.Message, viewName s
 	case message.IsLinkSet:
 		// Sets of links are stored as plain 4-byte indices or
 		// packed lists of them.
-		g.P("if err := ", gen.pv("ValidateLinkSet"), "(b, linkTableSize); err != nil {")
+		g.P("if err := ", gen.pv("ValidateLinkSet"), "(r.Raw(), linkTableSize); err != nil {")
 		g.P("return err")
 		g.P("}")
 		setMessage()
 		return nil
 	}
-	g.P("r, err := ", gen.pv("ParseRecord"), "(b)")
+	g.P("record, err := ", gen.pv("ParseRecord"), "(r)")
 	g.P("if err != nil {")
 	g.P("return err")
 	g.P("}")
-	g.P("for num, field := range r.Fields() {")
-	g.P("payload := field.Payload")
+	g.P("for num, field := range record.Fields() {")
 	g.P("switch num {")
 	for _, field := range message.Fields {
 		g.P("case ", field.Number, ":")
@@ -176,7 +175,7 @@ func (gen *generator) generateRecordValidate(message *schema.Message, viewName s
 	g.P("default:")
 	g.P("// Unknown fields can only be validated to the extent needed to locate")
 	g.P("// the links contained in them.")
-	g.P("if err := ", gen.pv("ValidateLinksOfKind"), "(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {")
+	g.P("if err := ", gen.pv("ValidateLinksOfKind"), "(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {")
 	g.P("return err")
 	g.P("}")
 	g.P("}")
@@ -185,7 +184,7 @@ func (gen *generator) generateRecordValidate(message *schema.Message, viewName s
 		if oneof.IsSynthetic {
 			continue
 		}
-		g.P("if err := r.CheckOneof(", gen.oneofMask(oneof), "); err != nil {")
+		g.P("if err := record.CheckOneof(", gen.oneofMask(oneof), "); err != nil {")
 		g.P("return ", gen.pv("FieldError"), "(", fmt.Sprintf("%q, %q", fullName, oneof.Name), ", err)")
 		g.P("}")
 	}
@@ -208,6 +207,13 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 		!field.IsList &&
 		!codegen.HasExplicitPresence(field) &&
 		(field.Oneof == nil || field.Oneof.IsSynthetic)
+	isMessage := field.Kind == protoreflect.MessageKind && !field.IsLinkSet()
+	isBytes := field.Kind == protoreflect.StringKind || field.Kind == protoreflect.BytesKind
+	if implicitPresence || !(isMessage || isBytes) {
+		// The payload is inspected directly, as opposed to
+		// being split up into elements.
+		g.P("payload := field.Region.Raw()")
+	}
 	if implicitPresence {
 		// Fields holding zero values must be omitted.
 		g.P("if field.LinkKind == ", gen.pv("LinkKindNone"), " && len(payload) == 0 {")
@@ -219,7 +225,7 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 	case field.Kind == protoreflect.MessageKind && field.IsLinkSet():
 		// Sets of links have an encoding of their own, which
 		// may use the packed layout.
-		g.P("if _, err := (", g.QualifiedGoIdent(gen.viewIdent(field.Message)), "{}).Parse(payload, maximumDepth-1, linkTableSize); err != nil {")
+		g.P("if err := ", gen.pv("ValidateLinkSet"), "(payload, linkTableSize); err != nil {")
 		g.P("return ", fieldError("err"))
 		g.P("}")
 		g.P("if expectedKind := ", gen.pv("LinkSetKind"), "(len(payload)); field.LinkKind != expectedKind {")
@@ -227,7 +233,7 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 		g.P("}")
 	case field.Kind == protoreflect.MessageKind:
 		childView := gen.fieldViewType(field)
-		g.P("if err := ", gen.pv("ValidateMessageField"), "[", childView, "](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {")
+		g.P("if err := ", gen.pv("ValidateMessageField"), "[", childView, "](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {")
 		g.P("return ", fieldError("err"))
 		g.P("}")
 	case field.Kind == protoreflect.StringKind || field.Kind == protoreflect.BytesKind:
@@ -235,11 +241,11 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 		if err != nil {
 			return err
 		}
-		g.P("if err := ", gen.pv("ValidateFieldElements"), "(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {")
+		g.P("if err := ", gen.pv("ValidateFieldElements"), "(field.Region, field.LinkKind, func(_ int, element ", gen.pv("Region"), ", flagged bool) error {")
 		g.P("if flagged {")
 		g.P("return ", gen.pv("ErrLinkFlagMismatch"))
 		g.P("}")
-		g.P("return ", s.validate("element"))
+		g.P("return ", s.validate("element.Raw()"))
 		g.P("}); err != nil {")
 		g.P("return ", fieldError("err"))
 		g.P("}")
@@ -260,7 +266,7 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 }
 
 func (gen *generator) generateRecordWhich(oneof *schema.Oneof, caseName string) {
-	gen.g.P("return ", caseName, "(", gen.pv("WhichRecordField"), "(v.Raw(), ", gen.oneofMask(oneof), "))")
+	gen.g.P("return ", caseName, "(", gen.pv("WhichRecordField"), "(v.Region(), ", gen.oneofMask(oneof), "))")
 }
 
 func (gen *generator) generateRecordAccessor(viewName string, field *schema.Field) error {
@@ -268,14 +274,14 @@ func (gen *generator) generateRecordAccessor(viewName string, field *schema.Fiel
 	num := field.Number
 	getter := "Get" + field.GoName
 	getPayload := func() {
-		g.P("payload, _ := ", gen.pv("GetRecordSingularField"), "(v.Raw(), ", num, ")")
+		g.P("payload, _ := ", gen.pv("GetRecordSingularField"), "(v.Region(), ", num, ")")
 	}
 	g.P("// ", getter, " returns the value of field ", field.Name, ".")
 	switch {
 	case field.IsList && field.Kind == protoreflect.MessageKind:
 		elementType := gen.fieldViewType(field)
 		g.P("func (v ", viewName, ") ", getter, "() ", gen.pv("Repeated"), "[", elementType, "] {")
-		g.P("return ", gen.pv("NewRepeatedFromValidatedField"), "[", elementType, "](v.Raw(), ", num, ")")
+		g.P("return ", gen.pv("NewRepeatedFromValidatedField"), "[", elementType, "](v.Message, ", num, ")")
 		g.P("}")
 	case field.IsList:
 		s, err := gen.fieldRecordScalar(field)
@@ -285,11 +291,11 @@ func (gen *generator) generateRecordAccessor(viewName string, field *schema.Fiel
 		g.P("func (v ", viewName, ") ", getter, "() []", s.goType, " {")
 		switch field.Kind {
 		case protoreflect.StringKind:
-			g.P("return ", gen.pv("GetValidatedFieldElements"), "(v.Raw(), ", num, ", ", gen.pv("StringFromBytes"), ")")
+			g.P("return ", gen.pv("GetValidatedFieldElements"), "(v.Region(), ", num, ", ", gen.pv("StringFromBytes"), ")")
 		case protoreflect.BytesKind:
-			g.P("return ", gen.pv("GetValidatedFieldElements"), "(v.Raw(), ", num, ", ", gen.pv("BytesFromBytes"), ")")
+			g.P("return ", gen.pv("GetValidatedFieldElements"), "(v.Region(), ", num, ", ", gen.pv("BytesFromBytes"), ")")
 		default:
-			g.P("return ", gen.pv("DecodePackedField"), "(v.Raw(), ", num, ", func(value []byte) ", s.goType, " {")
+			g.P("return ", gen.pv("DecodePackedField"), "(v.Region(), ", num, ", func(value []byte) ", s.goType, " {")
 			g.P("return ", s.decode("value"))
 			g.P("})")
 		}
@@ -301,13 +307,9 @@ func (gen *generator) generateRecordAccessor(viewName string, field *schema.Fiel
 			// Sets of links may use the packed layout,
 			// which is not to be interpreted as multiple
 			// values.
-			g.P("payload, ok := ", gen.pv("GetRecordField"), "(v.Raw(), ", num, ")")
-			g.P("if !ok {")
-			g.P("return ", viewType, "{}")
-			g.P("}")
-			g.P("return ", viewType, "{Message: ", gen.pv("NewValidatedMessage"), "(payload)}")
+			g.P("return ", viewType, "{Message: ", gen.pv("GetRecordLinkSet"), "(v.Message, ", num, ")}")
 		} else {
-			g.P("return ", gen.newFieldView(field, gen.pv("GetRecordMessage")+"(v.Raw(), "+strconv.Itoa(int(num))+")"))
+			g.P("return ", gen.newFieldView(field, gen.pv("GetRecordMessage")+"(v.Message, "+strconv.Itoa(int(num))+")"))
 		}
 		g.P("}")
 	default:
@@ -325,7 +327,7 @@ func (gen *generator) generateRecordAccessor(viewName string, field *schema.Fiel
 	if codegen.HasExplicitPresence(field) {
 		g.P("// Has", field.GoName, " returns whether field ", field.Name, " is set.")
 		g.P("func (v ", viewName, ") Has", field.GoName, "() bool {")
-		g.P("return ", gen.pv("HasRecordField"), "(v.Raw(), ", num, ")")
+		g.P("return ", gen.pv("HasRecordField"), "(v.Region(), ", num, ")")
 		g.P("}")
 		g.P()
 	}
@@ -385,7 +387,7 @@ func (gen *generator) generateRecordLinkSlots(message *schema.Message, viewName 
 	default:
 		// The link kinds stored in records suffice to locate
 		// all links, including those in unknown fields.
-		g.P("dst = ", gen.pv("AppendRecordLinkSlots"), "(dst, v.Raw(), offset)")
+		g.P("dst = ", gen.pv("AppendRecordLinkSlots"), "(dst, v.Region(), offset)")
 	}
 	g.P("return dst")
 	g.P("}")
@@ -408,7 +410,7 @@ func (gen *generator) generateContainsLinks(message *schema.Message, viewName st
 	default:
 		// Unknown fields may contain links, so the link kinds
 		// need to be inspected.
-		g.P("return ", gen.pv("RecordHasLinks"), "(v.Raw())")
+		g.P("return ", gen.pv("RecordHasLinks"), "(v.Region())")
 	}
 	g.P("}")
 	g.P()
@@ -439,13 +441,13 @@ func (gen *generator) generateHasUnknownFields(message *schema.Message, viewName
 		}
 	}
 	if len(messageFields) == 0 {
-		g.P("return ", gen.pv("RecordHasUnknownFields"), "(v.Raw(), ", codegen.RecordFieldsMask(message.Fields), ", 0, nil)")
+		g.P("return ", gen.pv("RecordHasUnknownFields"), "(v.Message, ", codegen.RecordFieldsMask(message.Fields), ", 0, nil)")
 	} else {
-		g.P("return ", gen.pv("RecordHasUnknownFields"), "(v.Raw(), ", codegen.RecordFieldsMask(message.Fields), ", ", codegen.RecordFieldsMask(messageFields), ", func(num ", gen.pv("FieldNumber"), ", element []byte) bool {")
+		g.P("return ", gen.pv("RecordHasUnknownFields"), "(v.Message, ", codegen.RecordFieldsMask(message.Fields), ", ", codegen.RecordFieldsMask(messageFields), ", func(num ", gen.pv("FieldNumber"), ", element ", gen.pv("Message"), ") bool {")
 		g.P("switch num {")
 		for _, field := range messageFields {
 			g.P("case ", field.Number, ":")
-			g.P("return ", gen.newFieldView(field, gen.pv("NewValidatedMessage")+"(element)"), ".HasUnknownFields()")
+			g.P("return ", gen.newFieldView(field, "element"), ".HasUnknownFields()")
 		}
 		g.P("}")
 		g.P("return false")

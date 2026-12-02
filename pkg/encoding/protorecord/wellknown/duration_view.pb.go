@@ -14,11 +14,11 @@ type DurationView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (DurationView) FromValidatedMessage(m protorecord.Message) DurationView {
-	return DurationView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (DurationView) FromValidatedRegion(r protorecord.Region) DurationView {
+	return DurationView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message google.protobuf.Duration. It is provided,
@@ -28,36 +28,36 @@ func (DurationView) Type() protorecord.Built[messagetype.TypeView] {
 	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Duration").Build()).Build()
 }
 
-// Parse validates the marshaled form of message google.protobuf.Duration,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message google.protobuf.Duration
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v DurationView) Parse(b []byte, maximumDepth, linkTableSize int) (DurationView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v DurationView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (DurationView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return DurationView{}, err
 	}
-	return DurationView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return DurationView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.Duration.
-func (DurationView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (DurationView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("google.protobuf.Duration", "seconds", protorecord.ErrImplicitZeroPresent)
 			}
@@ -69,6 +69,7 @@ func (DurationView) validate(b []byte, maximumDepth, linkTableSize int) error {
 				return protorecord.FieldError("google.protobuf.Duration", "seconds", err)
 			}
 		case 2:
+			payload := field.Region.Raw()
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("google.protobuf.Duration", "nanos", protorecord.ErrImplicitZeroPresent)
 			}
@@ -82,7 +83,7 @@ func (DurationView) validate(b []byte, maximumDepth, linkTableSize int) error {
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -92,34 +93,34 @@ func (DurationView) validate(b []byte, maximumDepth, linkTableSize int) error {
 
 // GetSeconds returns the value of field seconds.
 func (v DurationView) GetSeconds() int64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return int64(protorecord.DecodeInt(payload))
 }
 
 // GetNanos returns the value of field nanos.
 func (v DurationView) GetNanos() int32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
 	return int32(protorecord.DecodeInt(payload))
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DurationView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 	return dst
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v DurationView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v DurationView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data

@@ -16,11 +16,11 @@ type SpillableView[TOuter messagetype.TemplateArgument[TOuter], TInner messagety
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (SpillableView[TOuter, TInner]) FromValidatedMessage(m protorecord.Message) SpillableView[TOuter, TInner] {
-	return SpillableView[TOuter, TInner]{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (SpillableView[TOuter, TInner]) FromValidatedRegion(r protorecord.Region) SpillableView[TOuter, TInner] {
+	return SpillableView[TOuter, TInner]{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of the instance of message bonanza.model.core.spill.Spillable,
@@ -31,52 +31,51 @@ func (SpillableView[TOuter, TInner]) Type() protorecord.Built[messagetype.TypeVi
 	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core.spill").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Spillable").AddArguments((*new(TOuter)).Type()).AddArguments((*new(TInner)).Type()).Build()).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.core.spill.Spillable,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.core.spill.Spillable
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v SpillableView[TOuter, TInner]) Parse(b []byte, maximumDepth, linkTableSize int) (SpillableView[TOuter, TInner], error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v SpillableView[TOuter, TInner]) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (SpillableView[TOuter, TInner], error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return SpillableView[TOuter, TInner]{}, err
 	}
-	return SpillableView[TOuter, TInner]{Message: protorecord.NewValidatedMessage(b)}, nil
+	return SpillableView[TOuter, TInner]{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.core.spill.Spillable.
-func (SpillableView[TOuter, TInner]) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (SpillableView[TOuter, TInner]) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[TInner](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TInner](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.spill.Spillable", "inline", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.spill.Spillable", "spilled", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
 	}
-	if err := r.CheckOneof(0xc); err != nil {
+	if err := record.CheckOneof(0xc); err != nil {
 		return protorecord.FieldError("bonanza.model.core.spill.Spillable", "location", err)
 	}
 	return nil
@@ -105,35 +104,35 @@ func (x case_Spillable_Location) String() string {
 
 // WhichLocation returns which member of oneof location is set.
 func (v SpillableView[TOuter, TInner]) WhichLocation() case_Spillable_Location {
-	return case_Spillable_Location(protorecord.WhichRecordField(v.Raw(), 0xc))
+	return case_Spillable_Location(protorecord.WhichRecordField(v.Region(), 0xc))
 }
 
 // GetInline returns the value of field inline.
 func (v SpillableView[TOuter, TInner]) GetInline() TInner {
-	return protorecord.ViewFromValidatedMessage[TInner](protorecord.GetRecordMessage(v.Raw(), 1))
+	return protorecord.ViewFromValidatedRegion[TInner](protorecord.GetRecordMessage(v.Message, 1).Region())
 }
 
 // GetSpilled returns the value of field spilled.
 func (v SpillableView[TOuter, TInner]) GetSpilled() core.DecodableReferenceView {
-	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Message, 2)}
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v SpillableView[TOuter, TInner]) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v SpillableView[TOuter, TInner]) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0xc, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return protorecord.ViewFromValidatedMessage[TInner](protorecord.NewValidatedMessage(element)).HasUnknownFields()
+			return protorecord.ViewFromValidatedRegion[TInner](element.Region()).HasUnknownFields()
 		case 2:
-			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return core.DecodableReferenceView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})

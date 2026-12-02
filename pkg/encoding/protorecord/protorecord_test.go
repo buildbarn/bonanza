@@ -244,9 +244,9 @@ func TestParseMaximumDepth(t *testing.T) {
 		// The maximum depth is the number of levels of nested
 		// messages permitted below the message being parsed.
 		data := nested().SetChild(nested().SetChild(nested().Build()).Build()).Build().Marshal()
-		_, err := (testmessages_pb.NestedView{}).Parse(data, 2, protorecord.UnknownLinkTableSize)
+		_, err := (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 2, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
-		_, err = (testmessages_pb.NestedView{}).Parse(data, 1, protorecord.UnknownLinkTableSize)
+		_, err = (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 1, protorecord.UnknownLinkTableSize)
 		require.ErrorContains(t, err, "message exceeds maximum nesting depth")
 	})
 
@@ -256,9 +256,9 @@ func TestParseMaximumDepth(t *testing.T) {
 		data := nested().
 			AddChildren(nested().SetChild(nested().Build()).Build()).
 			AddChildren(nested().Build()).Build().Marshal()
-		_, err := (testmessages_pb.NestedView{}).Parse(data, 2, protorecord.UnknownLinkTableSize)
+		_, err := (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 2, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
-		_, err = (testmessages_pb.NestedView{}).Parse(data, 1, protorecord.UnknownLinkTableSize)
+		_, err = (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 1, protorecord.UnknownLinkTableSize)
 		require.ErrorContains(t, err, "message exceeds maximum nesting depth")
 	})
 
@@ -266,9 +266,9 @@ func TestParseMaximumDepth(t *testing.T) {
 		// Messages that only contain scalar fields don't have
 		// any levels of nested messages.
 		data := nested().SetText("hello").Build().Marshal()
-		_, err := (testmessages_pb.NestedView{}).Parse(data, 0, protorecord.UnknownLinkTableSize)
+		_, err := (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 0, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
-		_, err = (testmessages_pb.NestedView{}).Parse(data, -1, protorecord.UnknownLinkTableSize)
+		_, err = (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), -1, protorecord.UnknownLinkTableSize)
 		require.ErrorContains(t, err, "message exceeds maximum nesting depth")
 	})
 
@@ -280,11 +280,11 @@ func TestParseMaximumDepth(t *testing.T) {
 		data := nested().SetChild(nested().SetChild(nested().
 			SetLink((&testmessages_pb.LinkBuilder{}).SetIndex(0).Build()).
 			Build()).Build()).Build().Marshal()
-		_, err := (testmessages_pb.NestedView{}).Parse(data, 3, protorecord.UnknownLinkTableSize)
+		_, err := (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 3, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
-		_, err = (testmessages_pb.NestedView{}).Parse(data, 2, protorecord.UnknownLinkTableSize)
+		_, err = (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 2, protorecord.UnknownLinkTableSize)
 		require.ErrorContains(t, err, "message exceeds maximum nesting depth")
-		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, 3, protorecord.UnknownLinkTableSize))
-		require.ErrorContains(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, 2, protorecord.UnknownLinkTableSize), "message exceeds maximum nesting depth")
+		require.NoError(t, protorecord.ValidateLinksOfKind(mustNewRegion(data), protorecord.LinkKindSingle, 3, protorecord.UnknownLinkTableSize))
+		require.ErrorContains(t, protorecord.ValidateLinksOfKind(mustNewRegion(data), protorecord.LinkKindSingle, 2, protorecord.UnknownLinkTableSize), "message exceeds maximum nesting depth")
 	})
 }

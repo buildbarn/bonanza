@@ -10,6 +10,23 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// mustNewRegion places data in a new buffer, returning a region
+// spanning all of it.
+func mustNewRegion(b []byte) protorecord.Region {
+	r, err := protorecord.NewRegion(b)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
+// getRecordField returns the payload of a field contained in a
+// validated record, and whether the field is present.
+func getRecordField(b []byte, num protorecord.FieldNumber) ([]byte, bool) {
+	payload, _, ok := protorecord.GetRecordFieldOfKind(mustNewRegion(b), num)
+	return payload.Raw(), ok
+}
+
 type testField struct {
 	payload []byte
 	kind    protorecord.LinkKind
@@ -42,9 +59,9 @@ func TestRecord(t *testing.T) {
 		require.Empty(t, appendTestRecord(nil, nil))
 		require.Equal(t, 0, protorecord.ComputeRecordSizeBytes(0, 0))
 
-		_, err := protorecord.ParseRecord(nil)
+		_, err := protorecord.ParseRecord(mustNewRegion(nil))
 		require.NoError(t, err)
-		_, ok := protorecord.GetRecordField(nil, 1)
+		_, ok := getRecordField(nil, 1)
 		require.False(t, ok)
 	})
 
@@ -55,12 +72,12 @@ func TestRecord(t *testing.T) {
 		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{3: {payload: []byte("abc")}})
 		require.Equal(t, []byte{0x10, 'a', 'b', 'c'}, data)
 
-		payload, ok := protorecord.GetRecordField(data, 3)
+		payload, ok := getRecordField(data, 3)
 		require.True(t, ok)
 		require.Equal(t, []byte("abc"), payload)
-		_, ok = protorecord.GetRecordField(data, 2)
+		_, ok = getRecordField(data, 2)
 		require.False(t, ok)
-		require.False(t, protorecord.RecordHasLinks(data))
+		require.False(t, protorecord.RecordHasLinks(mustNewRegion(data)))
 	})
 
 	t.Run("PresentButEmpty", func(t *testing.T) {
@@ -69,7 +86,7 @@ func TestRecord(t *testing.T) {
 		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{1: {payload: []byte{}}, 2: {payload: []byte("x")}})
 		require.Equal(t, []byte{0x0c, 0x00, 'x'}, data)
 
-		payload, ok := protorecord.GetRecordField(data, 1)
+		payload, ok := getRecordField(data, 1)
 		require.True(t, ok)
 		require.NotNil(t, payload)
 		require.Empty(t, payload)
@@ -90,9 +107,9 @@ func TestRecord(t *testing.T) {
 			'x',
 			0x03, 0x02, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00,
 		}, data)
-		require.True(t, protorecord.RecordHasLinks(data))
+		require.True(t, protorecord.RecordHasLinks(mustNewRegion(data)))
 
-		r, err := protorecord.ParseRecord(data)
+		r, err := protorecord.ParseRecord(mustNewRegion(data))
 		require.NoError(t, err)
 		var kinds []protorecord.LinkKind
 		for _, field := range r.Fields() {
@@ -105,17 +122,17 @@ func TestRecord(t *testing.T) {
 			{Offset: 3, Index: 1},
 			{Offset: 9, Index: 2},
 			{Offset: 13, Index: 3},
-		}, protorecord.AppendRecordLinkSlots(nil, data, 0))
-		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
+		}, protorecord.AppendRecordLinkSlots(nil, mustNewRegion(data), 0))
+		require.NoError(t, protorecord.ValidateLinksOfKind(mustNewRegion(data), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
 	})
 
 	t.Run("Which", func(t *testing.T) {
 		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{2: {}, 30: {payload: []byte("macro")}})
 		members := protorecord.RecordFieldMask(29, 30)
-		require.Equal(t, protorecord.FieldNumber(30), protorecord.WhichRecordField(data, members))
-		require.Equal(t, protorecord.FieldNumber(0), protorecord.WhichRecordField(data, protorecord.RecordFieldBit(3)))
+		require.Equal(t, protorecord.FieldNumber(30), protorecord.WhichRecordField(mustNewRegion(data), members))
+		require.Equal(t, protorecord.FieldNumber(0), protorecord.WhichRecordField(mustNewRegion(data), protorecord.RecordFieldBit(3)))
 
-		r, err := protorecord.ParseRecord(data)
+		r, err := protorecord.ParseRecord(mustNewRegion(data))
 		require.NoError(t, err)
 		require.NoError(t, r.CheckOneof(members))
 		require.Error(t, r.CheckOneof(protorecord.RecordFieldMask(2, 30)))
@@ -137,17 +154,17 @@ func TestRecord(t *testing.T) {
 			}
 			data := appendTestRecord(nil, fields)
 
-			r, err := protorecord.ParseRecord(data)
+			r, err := protorecord.ParseRecord(mustNewRegion(data))
 			require.NoError(t, err)
 			seen := 0
 			for num, field := range r.Fields() {
-				require.Equal(t, fields[num].payload, field.Payload)
+				require.Equal(t, fields[num].payload, field.Region.Raw())
 				require.Equal(t, fields[num].kind, field.LinkKind)
 				seen++
 			}
 			require.Equal(t, len(fields), seen)
 			for num := protorecord.FieldNumber(1); num <= protorecord.MaximumRecordFieldNumber; num++ {
-				payload, ok := protorecord.GetRecordField(data, num)
+				payload, ok := getRecordField(data, num)
 				expected, expectedOK := fields[num]
 				require.Equal(t, expectedOK, ok)
 				require.Equal(t, expected.payload, payload)
@@ -168,7 +185,7 @@ func TestRecord(t *testing.T) {
 			"OutOfBounds":         {0x0c, 0x0c, 'a', 'b'},
 		} {
 			t.Run(name, func(t *testing.T) {
-				_, err := protorecord.ParseRecord(data)
+				_, err := protorecord.ParseRecord(mustNewRegion(data))
 				require.Error(t, err)
 			})
 		}
@@ -201,7 +218,7 @@ func TestLinks(t *testing.T) {
 	})
 
 	t.Run("Walk", func(t *testing.T) {
-		slots := protorecord.AppendRecordLinkSlots(nil, data, 0)
+		slots := protorecord.AppendRecordLinkSlots(nil, mustNewRegion(data), 0)
 		var indices []uint32
 		for _, slot := range slots {
 			require.Equal(t, []byte{byte(slot.Index), 0x00, 0x00, 0x00}, data[slot.Offset:slot.Offset+4])
@@ -211,14 +228,14 @@ func TestLinks(t *testing.T) {
 	})
 
 	t.Run("Validate", func(t *testing.T) {
-		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
+		require.NoError(t, protorecord.ValidateLinksOfKind(mustNewRegion(data), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
 		// Indices are zero-based, meaning an object containing
 		// index 3 needs to have a degree of at least 4.
-		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, 4))
-		require.ErrorContains(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, 3), "link index 3 is out of range, as the link table only has 3 entries")
-		require.NoError(t, protorecord.ValidateLinksOfKind(link(0), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
+		require.NoError(t, protorecord.ValidateLinksOfKind(mustNewRegion(data), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, 4))
+		require.ErrorContains(t, protorecord.ValidateLinksOfKind(mustNewRegion(data), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, 3), "link index 3 is out of range, as the link table only has 3 entries")
+		require.NoError(t, protorecord.ValidateLinksOfKind(mustNewRegion(link(0)), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
 		// Payloads smaller than a link cannot contain any.
-		require.Error(t, protorecord.ValidateLinksOfKind([]byte{0x01, 0x02}, protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
+		require.Error(t, protorecord.ValidateLinksOfKind(mustNewRegion([]byte{0x01, 0x02}), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
 	})
 }
 
@@ -320,42 +337,42 @@ func TestRecordLargeFieldNumbers(t *testing.T) {
 	reportedNums := []protorecord.FieldNumber{3, 62, 0, 0, 0}
 
 	t.Run("Parse", func(t *testing.T) {
-		_, err := protorecord.ParseRecord(data)
+		_, err := protorecord.ParseRecord(mustNewRegion(data))
 		require.NoError(t, err)
 	})
 
 	t.Run("KnownFields", func(t *testing.T) {
 		// Fields with low numbers can be accessed as usual.
-		payload, ok := protorecord.GetRecordField(data, 3)
+		payload, ok := getRecordField(data, 3)
 		require.True(t, ok)
 		require.Equal(t, []byte("abc"), payload)
 
-		payload, ok = protorecord.GetRecordField(data, 62)
+		payload, ok = getRecordField(data, 62)
 		require.True(t, ok)
 		require.Equal(t, []byte("x"), payload)
 
-		_, ok = protorecord.GetRecordField(data, 4)
+		_, ok = getRecordField(data, 4)
 		require.False(t, ok)
-		require.True(t, protorecord.HasRecordField(data, 62))
-		require.False(t, protorecord.HasRecordField(data, 61))
+		require.True(t, protorecord.HasRecordField(mustNewRegion(data), 62))
+		require.False(t, protorecord.HasRecordField(mustNewRegion(data), 61))
 	})
 
 	t.Run("FieldNumbers", func(t *testing.T) {
 		var actual []protorecord.FieldNumber
-		for num := range protorecord.RecordFieldNumbers(data) {
+		for num := range protorecord.RecordFieldNumbers(mustNewRegion(data)) {
 			actual = append(actual, num)
 		}
 		require.Equal(t, reportedNums, actual)
 	})
 
 	t.Run("Fields", func(t *testing.T) {
-		r, err := protorecord.ParseRecord(data)
+		r, err := protorecord.ParseRecord(mustNewRegion(data))
 		require.NoError(t, err)
 		var actualNums []protorecord.FieldNumber
 		for num, field := range r.Fields() {
 			expected := fields[nums[len(actualNums)]]
 			actualNums = append(actualNums, num)
-			require.Equal(t, expected.payload, field.Payload, "field %d", num)
+			require.Equal(t, expected.payload, field.Region.Raw(), "field %d", num)
 			require.Equal(t, expected.kind, field.LinkKind, "field %d", num)
 		}
 		require.Equal(t, reportedNums, actualNums)
@@ -363,11 +380,11 @@ func TestRecordLargeFieldNumbers(t *testing.T) {
 
 	t.Run("ForEachRecordField", func(t *testing.T) {
 		var actualNums []protorecord.FieldNumber
-		protorecord.ForEachRecordField(data, 10, func(num protorecord.FieldNumber, payload []byte, payloadOffset int, kind protorecord.LinkKind) {
+		protorecord.ForEachRecordField(mustNewRegion(data), 10, func(num protorecord.FieldNumber, payload protorecord.Region, payloadOffset int, kind protorecord.LinkKind) {
 			expected := fields[nums[len(actualNums)]]
 			actualNums = append(actualNums, num)
-			require.Equal(t, expected.payload, payload, "field %d", num)
-			require.Equal(t, payload, data[payloadOffset-10:payloadOffset-10+len(payload)], "field %d", num)
+			require.Equal(t, expected.payload, payload.Raw(), "field %d", num)
+			require.Equal(t, payload.Raw(), data[payloadOffset-10:payloadOffset-10+len(payload.Raw())], "field %d", num)
 		})
 		require.Equal(t, reportedNums, actualNums)
 	})
@@ -375,14 +392,14 @@ func TestRecordLargeFieldNumbers(t *testing.T) {
 	t.Run("Links", func(t *testing.T) {
 		// Links contained in fields with high numbers must be
 		// located and validated.
-		slots := protorecord.AppendRecordLinkSlots(nil, data, 0)
+		slots := protorecord.AppendRecordLinkSlots(nil, mustNewRegion(data), 0)
 		require.Len(t, slots, 1)
 		require.Equal(t, uint32(5), slots[0].Index)
 		require.Equal(t, []byte{5, 0, 0, 0}, data[slots[0].Offset:slots[0].Offset+4])
-		require.True(t, protorecord.RecordHasLinks(data))
+		require.True(t, protorecord.RecordHasLinks(mustNewRegion(data)))
 
-		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, 6))
-		require.ErrorContains(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, 5), "link index 5 is out of range")
+		require.NoError(t, protorecord.ValidateLinksOfKind(mustNewRegion(data), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, 6))
+		require.ErrorContains(t, protorecord.ValidateLinksOfKind(mustNewRegion(data), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, 5), "link index 5 is out of range")
 	})
 
 	t.Run("SingleHighField", func(t *testing.T) {
@@ -392,25 +409,25 @@ func TestRecordLargeFieldNumbers(t *testing.T) {
 		data := appendLargeTestRecord(nil, []protorecord.FieldNumber{70}, map[protorecord.FieldNumber]testField{
 			70: {payload: []byte{1, 0, 0, 0}, kind: protorecord.LinkKindSingle},
 		})
-		_, err := protorecord.ParseRecord(data)
+		_, err := protorecord.ParseRecord(mustNewRegion(data))
 		require.NoError(t, err)
-		_, ok := protorecord.GetRecordField(data, 62)
+		_, ok := getRecordField(data, 62)
 		require.False(t, ok)
 		var actual []protorecord.FieldNumber
-		for num := range protorecord.RecordFieldNumbers(data) {
+		for num := range protorecord.RecordFieldNumbers(mustNewRegion(data)) {
 			actual = append(actual, num)
 		}
 		require.Equal(t, []protorecord.FieldNumber{0}, actual)
-		require.Len(t, protorecord.AppendRecordLinkSlots(nil, data, 0), 1)
+		require.Len(t, protorecord.AppendRecordLinkSlots(nil, mustNewRegion(data), 0), 1)
 	})
 
 	t.Run("InvalidPresenceMask", func(t *testing.T) {
 		// The integers stored in skips must be encoded using
 		// the fewest bytes possible.
-		_, err := protorecord.ParseRecord([]byte{0x84, 0x80, 0x85, 0x00, 0x01})
+		_, err := protorecord.ParseRecord(mustNewRegion([]byte{0x84, 0x80, 0x85, 0x00, 0x01}))
 		require.EqualError(t, err, "presence mask is not encoded using the fewest bytes possible")
 
-		_, err = protorecord.ParseRecord(bytes.Repeat([]byte{0x84}, 12))
+		_, err = protorecord.ParseRecord(mustNewRegion(bytes.Repeat([]byte{0x84}, 12)))
 		require.EqualError(t, err, "presence mask is truncated")
 	})
 }

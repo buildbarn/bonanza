@@ -60,7 +60,11 @@ type recordField struct {
 // readRecordFields returns the fields of a record that does not contain
 // any links.
 func readRecordFields(b []byte) []recordField {
-	r, err := protorecord.ParseRecord(b)
+	region, err := protorecord.NewRegion(b)
+	if err != nil {
+		panic(fmt.Sprintf("invalid record in descriptor: %s", err))
+	}
+	r, err := protorecord.ParseRecord(region)
 	if err != nil {
 		panic(fmt.Sprintf("invalid record in descriptor: %s", err))
 	}
@@ -68,7 +72,7 @@ func readRecordFields(b []byte) []recordField {
 	for number, field := range r.Fields() {
 		fields = append(fields, recordField{
 			number:  number,
-			payload: field.Payload,
+			payload: field.Region.Raw(),
 			kind:    field.LinkKind,
 			present: true,
 		})
@@ -105,7 +109,16 @@ func appendRecordFields(dst []byte, fields []recordField) []byte {
 // a single element is stored as if it were singular.
 func elementsOf(field recordField) [][]byte {
 	if field.kind == protorecord.LinkKindList {
-		return protorecord.GetValidatedListElements(field.payload, func(b []byte) []byte { return b })
+		r, err := protorecord.NewRegion(field.payload)
+		if err != nil {
+			panic(err)
+		}
+		l := protorecord.NewValidatedList(r)
+		elements := make([][]byte, 0, l.Len())
+		for i := range l.Len() {
+			elements = append(elements, l.At(i).Raw())
+		}
+		return elements
 	}
 	return [][]byte{field.payload}
 }

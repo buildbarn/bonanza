@@ -12,10 +12,10 @@ type TemplateArgument[TView any] interface {
 	IsSet() bool
 }
 
-// ViewFromValidatedMessage creates a view of a message that has already
-// been validated. It is used by generated code to create views of type
-// parameters of templates.
-func ViewFromValidatedMessage[TView ValidatedViewConstructor[TView]](m Message) TView {
+// ViewFromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is used by
+// generated code to create views of type parameters of templates.
+func ViewFromValidatedRegion[TView ValidatedViewConstructor[TView]](r Region) TView {
 	var view TView
-	return view.FromValidatedMessage(m)
+	return view.FromValidatedRegion(r)
 }

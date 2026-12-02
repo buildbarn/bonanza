@@ -63,7 +63,7 @@ func TestRecordGenerated(t *testing.T) {
 
 			// The links can be located both with and without a schema.
 			slots := v.AppendLinkSlots(nil, 0)
-			require.Equal(t, slots, protorecord.AppendRecordLinkSlots(nil, data, 0))
+			require.Equal(t, slots, protorecord.AppendRecordLinkSlots(nil, mustNewRegion(data), 0))
 			var found []uint32
 			for _, slot := range slots {
 				found = append(found, slot.Index)

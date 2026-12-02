@@ -138,91 +138,86 @@ func NoLinks(int) bool {
 	return false
 }
 
-// list provides access to the elements of a list that was validated
-// using parseList().
-type list struct {
-	data  []byte
-	width int
-	count int
+// List provides access to the elements of a list stored in the list
+// layout, whose header has been validated.
+type List struct {
+	region Region
+	width  int
+	count  int
 }
 
 var errListTooSmall = errors.New("list is too small to hold its header")
 
-// parseList validates the header of a list. The payloads of the
-// elements are not validated.
-func parseList(data []byte) (list, error) {
+// ParseList validates the header of a list contained in a region. The
+// payloads of the elements are not validated.
+func ParseList(r Region) (List, error) {
+	data := r.Raw()
 	if len(data) == 0 {
-		return list{}, nil
+		return List{region: r}, nil
 	}
 	w := ListWidthBytes(len(data))
 	if len(data) < w {
-		return list{}, errListTooSmall
+		return List{}, errListTooSmall
 	}
 	k := readListInteger(data[:w]) >> 1
 	if k >= len(data)/w {
-		return list{}, fmt.Errorf("list header contains %d sizes, which exceeds the size of the list", k)
+		return List{}, fmt.Errorf("list header contains %d sizes, which exceeds the size of the list", k)
 	}
-	l := list{
-		data:  data,
-		width: w,
-		count: k + 1,
+	l := List{
+		region: r,
+		width:  w,
+		count:  k + 1,
 	}
 	payloadsSizeBytes := len(data) - l.count*w
 	previousOffset := 0
 	for i := 1; i <= k; i++ {
 		offset := readListInteger(data[i*w:(i+1)*w]) >> 1
 		if offset < previousOffset {
-			return list{}, fmt.Errorf("element %d starts at offset %d, which is before the start of the preceding element at offset %d", i, offset, previousOffset)
+			return List{}, fmt.Errorf("element %d starts at offset %d, which is before the start of the preceding element at offset %d", i, offset, previousOffset)
 		}
 		if offset > payloadsSizeBytes {
-			return list{}, fmt.Errorf("element %d starts at offset %d, which exceeds the size of the payloads of %d bytes", i, offset, payloadsSizeBytes)
+			return List{}, fmt.Errorf("element %d starts at offset %d, which exceeds the size of the payloads of %d bytes", i, offset, payloadsSizeBytes)
 		}
 		previousOffset = offset
 	}
 	return l, nil
 }
 
-// readList reads the header of a list that has already been
-// validated.
-func readList(data []byte) list {
+// NewValidatedList provides access to the elements of a list contained
+// in a region, whose header has already been validated.
+func NewValidatedList(r Region) List {
+	data := r.Raw()
 	if len(data) == 0 {
-		return list{}
+		return List{region: r}
 	}
 	w := ListWidthBytes(len(data))
-	return list{
-		data:  data,
-		width: w,
-		count: readListInteger(data[:w])>>1 + 1,
+	return List{
+		region: r,
+		width:  w,
+		count:  readListInteger(data[:w])>>1 + 1,
 	}
-}
-
-// List provides access to the elements of a list that has already been
-// validated.
-type List struct {
-	l list
-}
-
-// NewValidatedList provides access to the elements of a list that has
-// already been validated.
-func NewValidatedList(data []byte) List {
-	return List{l: readList(data)}
 }
 
 // Len returns the number of elements in the list.
-func (l List) Len() int { return l.l.count }
+func (l List) Len() int {
+	return l.count
+}
 
-// At returns the payload of the element at a given index.
-func (l List) At(index int) []byte { return l.l.element(index) }
+// At returns the region of the payload of the element at a given index.
+func (l List) At(index int) Region {
+	return l.region.nested(l.elementSpan(index))
+}
 
 // header returns the integer stored in the header of the list for the
 // element at a given index.
-func (l list) header(index int) int {
-	return readListInteger(l.data[index*l.width : (index+1)*l.width])
+func (l List) header(index int) int {
+	start := int(l.region.span.offset) + index*l.width
+	return readListInteger(l.region.buffer.data[start : start+l.width])
 }
 
 // elementStart returns the offset at which the payload of an element
 // starts, relative to the start of the list.
-func (l list) elementStart(index int) int {
+func (l List) elementStart(index int) int {
 	start := l.count * l.width
 	if index > 0 {
 		start += l.header(index) >> 1
@@ -230,82 +225,39 @@ func (l list) elementStart(index int) int {
 	return start
 }
 
-// element returns the payload of the element at a given index.
-func (l list) element(index int) []byte {
-	start, end := l.elementStart(index), len(l.data)
+// elementSpan returns the span of the payload of the element at a
+// given index, relative to the start of the list.
+func (l List) elementSpan(index int) span {
+	start, end := l.elementStart(index), int(l.region.span.length)
 	if index < l.count-1 {
 		end = l.elementStart(index + 1)
 	}
-	return l.data[start:end:end]
+	return newSpan(start, end)
 }
 
 // elementHasLinks returns whether the element at a given index is
 // flagged as containing links.
-func (l list) elementHasLinks(index int) bool {
+func (l List) elementHasLinks(index int) bool {
 	return l.header(index)&1 != 0
 }
 
-// ListElements validates the header of a list and returns the payloads
-// of its elements. It can be used to process lists whose element type
-// is only known at runtime.
-func ListElements(data []byte) ([][]byte, error) {
-	l, err := parseList(data)
-	if err != nil {
-		return nil, err
-	}
-	elements := make([][]byte, 0, l.count)
-	for i := range l.count {
-		elements = append(elements, l.element(i))
-	}
-	return elements, nil
-}
-
-// ValidateList validates the header of a list, and calls a function
-// to validate each of its elements. It is used by generated code.
-func ValidateList(data []byte, validateElement func(index int, element []byte, hasLinks bool) error) error {
-	l, err := parseList(data)
-	if err != nil {
-		return err
-	}
-	for i := range l.count {
-		if err := validateElement(i, l.element(i), l.elementHasLinks(i)); err != nil {
-			return fmt.Errorf("element %d: %w", i, err)
-		}
-	}
-	return nil
-}
-
-// NewRepeatedFromValidatedList creates a Repeated that provides access
+// newRepeatedFromValidatedList creates a Repeated that provides access
 // to the elements of a list of messages that has already been
-// validated. It is used by generated code.
-func NewRepeatedFromValidatedList[T RepeatedElement[T]](data []byte) Repeated[T] {
-	return Repeated[T]{list: readList(data)}
-}
-
-// GetValidatedListElements converts the elements of a list that has
-// already been validated. It is used by generated code to access
-// repeated string and bytes fields.
-func GetValidatedListElements[T any](data []byte, convert func([]byte) T) []T {
-	l := readList(data)
-	if l.count == 0 {
-		return nil
-	}
-	elements := make([]T, 0, l.count)
-	for i := range l.count {
-		elements = append(elements, convert(l.element(i)))
-	}
-	return elements
+// validated.
+func newRepeatedFromValidatedList[T RepeatedElement[T]](r Region) Repeated[T] {
+	return Repeated[T]{list: NewValidatedList(r)}
 }
 
 // ForEachListElement calls a function for every element of a list that
 // has already been validated and is flagged as containing links,
 // providing the offset of the element relative to the start of the
-// enclosing object. It is used by generated code to locate links.
-func ForEachListElement(data []byte, offset int, f func(element []byte, elementOffset int)) {
-	l := readList(data)
+// enclosing object. offset is the offset of the list relative to the
+// start of the enclosing object. It is used to locate links.
+func ForEachListElement(r Region, offset int, f func(element Region, elementOffset int)) {
+	l := NewValidatedList(r)
 	for i := range l.count {
 		if l.elementHasLinks(i) {
-			f(l.element(i), offset+l.elementStart(i))
+			f(l.At(i), offset+l.elementStart(i))
 		}
 	}
 }

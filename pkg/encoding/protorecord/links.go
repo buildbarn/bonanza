@@ -23,17 +23,17 @@ type LinkSlot struct {
 // links contained in a payload of a given link kind, without relying on
 // a schema. offset is the offset of the payload relative to the start
 // of the enclosing object. The payload must have been validated.
-func AppendLinkSlotsOfKind(dst []LinkSlot, b []byte, offset int, kind LinkKind) []LinkSlot {
+func AppendLinkSlotsOfKind(dst []LinkSlot, r Region, offset int, kind LinkKind) []LinkSlot {
 	switch kind {
 	case LinkKindSingle:
-		if len(b) == LinkSizeBytes {
+		if b := r.Raw(); len(b) == LinkSizeBytes {
 			return append(dst, LinkSlot{Offset: offset, Index: binary.LittleEndian.Uint32(b)})
 		}
-		return AppendRecordLinkSlots(dst, b, offset)
+		return AppendRecordLinkSlots(dst, r, offset)
 	case LinkKindList:
-		return AppendListLinkSlots(dst, b, offset)
+		return AppendListLinkSlots(dst, r, offset)
 	case LinkKindPacked:
-		if readPacked(b).hasLinks {
+		if b := r.Raw(); readPacked(b).hasLinks {
 			ForEachPackedValue(b, offset, func(value []byte, valueOffset int) {
 				dst = append(dst, LinkSlot{Offset: valueOffset, Index: binary.LittleEndian.Uint32(value)})
 			})
@@ -46,8 +46,8 @@ func AppendLinkSlotsOfKind(dst []LinkSlot, b []byte, offset int, kind LinkKind) 
 
 // AppendRecordLinkSlots appends the locations of the indices of all
 // links contained in a record, without relying on a schema.
-func AppendRecordLinkSlots(dst []LinkSlot, b []byte, offset int) []LinkSlot {
-	ForEachRecordField(b, offset, func(_ FieldNumber, payload []byte, payloadOffset int, kind LinkKind) {
+func AppendRecordLinkSlots(dst []LinkSlot, r Region, offset int) []LinkSlot {
+	ForEachRecordField(r, offset, func(_ FieldNumber, payload Region, payloadOffset int, kind LinkKind) {
 		dst = AppendLinkSlotsOfKind(dst, payload, payloadOffset, kind)
 	})
 	return dst
@@ -55,8 +55,8 @@ func AppendRecordLinkSlots(dst []LinkSlot, b []byte, offset int) []LinkSlot {
 
 // AppendListLinkSlots appends the locations of the indices of all links
 // contained in a list, without relying on a schema.
-func AppendListLinkSlots(dst []LinkSlot, b []byte, offset int) []LinkSlot {
-	ForEachListElement(b, offset, func(element []byte, elementOffset int) {
+func AppendListLinkSlots(dst []LinkSlot, r Region, offset int) []LinkSlot {
+	ForEachListElement(r, offset, func(element Region, elementOffset int) {
 		dst = AppendLinkSlotsOfKind(dst, element, elementOffset, LinkKindSingle)
 	})
 	return dst
@@ -72,14 +72,14 @@ const LinkSizeBytes = 4
 // is not known. The maximumDepth is the number of levels of nested
 // messages that are permitted below the payload. It only applies to
 // payloads that are known to be messages, as they contain links.
-func ValidateLinksOfKind(b []byte, kind LinkKind, maximumDepth, linkTableSize int) error {
+func ValidateLinksOfKind(payload Region, kind LinkKind, maximumDepth, linkTableSize int) error {
 	switch kind {
 	case LinkKindNone:
 		return nil
 	case LinkKindSingle:
-		return validateSingleLinks(b, maximumDepth, linkTableSize)
+		return validateSingleLinks(payload, maximumDepth, linkTableSize)
 	case LinkKindList:
-		return ValidateFieldElements(b, kind, func(_ int, element []byte, hasLinks bool) error {
+		return ValidateFieldElements(payload, kind, func(_ int, element Region, hasLinks bool) error {
 			if !hasLinks {
 				return nil
 			}
@@ -89,7 +89,7 @@ func ValidateLinksOfKind(b []byte, kind LinkKind, maximumDepth, linkTableSize in
 		// The type of the values is not known. Only validate
 		// the structure of the list, which suffices to locate
 		// any links.
-		p, err := parsePackedStructure(b)
+		p, err := parsePackedStructure(payload.Raw())
 		if err != nil {
 			return err
 		}
@@ -105,22 +105,23 @@ func ValidateLinksOfKind(b []byte, kind LinkKind, maximumDepth, linkTableSize in
 	}
 }
 
-func validateSingleLinks(b []byte, maximumDepth, linkTableSize int) error {
+func validateSingleLinks(payload Region, maximumDepth, linkTableSize int) error {
 	if err := CheckDepth(maximumDepth); err != nil {
 		return err
 	}
+	b := payload.Raw()
 	if len(b) == LinkSizeBytes {
 		return ValidateLinkIndex(b, linkTableSize)
 	}
 	if len(b) < LinkSizeBytes {
 		return fmt.Errorf("payload of %d bytes is marked as containing links, which is too small to hold a link", len(b))
 	}
-	r, err := ParseRecord(b)
+	r, err := ParseRecord(payload)
 	if err != nil {
 		return err
 	}
 	for num, field := range r.Fields() {
-		if err := ValidateLinksOfKind(field.Payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+		if err := ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 			return fmt.Errorf("field %d: %w", num, err)
 		}
 	}

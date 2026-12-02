@@ -75,7 +75,9 @@ func rawOf(t testing.TB, m any) []byte {
 // used by tests to ignore fields whose values are not of interest.
 func WithoutFields(t testing.TB, b []byte, nums ...protorecord.FieldNumber) []byte {
 	t.Helper()
-	r, err := protorecord.ParseRecord(b)
+	region, err := protorecord.NewRegion(b)
+	require.NoError(t, err)
+	r, err := protorecord.ParseRecord(region)
 	require.NoError(t, err)
 	var mask uint64
 	var sizes []int
@@ -86,9 +88,10 @@ func WithoutFields(t testing.TB, b []byte, nums ...protorecord.FieldNumber) []by
 			continue
 		}
 		mask |= protorecord.RecordFieldBit(num)
-		sizes = append(sizes, len(field.Payload))
+		payload := field.Region.Raw()
+		sizes = append(sizes, len(payload))
 		kinds = append(kinds, field.LinkKind)
-		payloads = append(payloads, field.Payload)
+		payloads = append(payloads, payload)
 	}
 	return protorecord.AppendRecord(nil, mask, sizes, kinds, func(dst []byte, i int) []byte {
 		return append(dst, payloads[i]...)

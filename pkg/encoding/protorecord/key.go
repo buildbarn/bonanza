@@ -53,7 +53,7 @@ func (k Key[TView]) raw() []byte {
 // by the key, so it does not need to be copied.
 func (k Key[TView]) View() TView {
 	var view TView
-	return view.FromValidatedMessage(NewValidatedMessage(k.raw()))
+	return view.FromValidatedRegion(newValidatedRegion(k.raw()))
 }
 
 // Built returns the message in built form, so that it can be stored in

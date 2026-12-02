@@ -138,8 +138,8 @@ func (mt *mergedDirectoryTester) contents(tree testTree) model_core.Message[prot
 func directoryEntriesFromData(t *testing.T, data []byte) protorecord.Repeated[model_filesystem_pb.DirectoryEntryView] {
 	entries, err := protorecord.NewRepeatedFromList[model_filesystem_pb.DirectoryEntryView](
 		data,
-		func(b []byte) error {
-			_, err := protorecord.Parse[model_filesystem_pb.DirectoryEntryView](b, protorecord.UnknownLinkTableSize)
+		func(r protorecord.Region) error {
+			_, err := (model_filesystem_pb.DirectoryEntryView{}).Parse(r, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize)
 			return err
 		},
 	)

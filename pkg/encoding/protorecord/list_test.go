@@ -19,12 +19,26 @@ func appendTestList(dst []byte, elements ...[]byte) []byte {
 	})
 }
 
+// listElements validates a list, and returns the elements contained in
+// it.
+func listElements(b []byte) ([][]byte, error) {
+	l, err := protorecord.ParseList(mustNewRegion(b))
+	if err != nil {
+		return nil, err
+	}
+	elements := make([][]byte, 0, l.Len())
+	for i := range l.Len() {
+		elements = append(elements, l.At(i).Raw())
+	}
+	return elements, nil
+}
+
 func TestList(t *testing.T) {
 	t.Run("Empty", func(t *testing.T) {
 		require.Empty(t, appendTestList(nil))
 		require.Equal(t, 0, protorecord.ComputeListSizeBytes(0, 0))
 
-		elements, err := protorecord.ListElements(nil)
+		elements, err := listElements(nil)
 		require.NoError(t, err)
 		require.Empty(t, elements)
 	})
@@ -41,7 +55,7 @@ func TestList(t *testing.T) {
 		require.Equal(t, append([]byte{0x04, 0x0a, 0x0a}, append(append([]byte(nil), a...), c...)...), data)
 		require.Equal(t, 20, protorecord.ComputeListSizeBytes(3, 17))
 
-		elements, err := protorecord.ListElements(data)
+		elements, err := listElements(data)
 		require.NoError(t, err)
 		require.Equal(t, [][]byte{a, {}, c}, elements)
 	})
@@ -72,7 +86,7 @@ func TestList(t *testing.T) {
 				require.Len(t, data, protorecord.ComputeListSizeBytes(elementsCount, payloadsSizeBytes))
 				require.Len(t, data, elementsCount*protorecord.ListWidthBytes(len(data))+payloadsSizeBytes)
 
-				parsed, err := protorecord.ListElements(data)
+				parsed, err := listElements(data)
 				require.NoError(t, err)
 				require.Len(t, parsed, elementsCount)
 				require.Len(t, parsed[0], payloadsSizeBytes)
@@ -90,7 +104,7 @@ func TestList(t *testing.T) {
 			"OutOfBounds": {0x02, 0x06, 'a', 'b'},
 		} {
 			t.Run(name, func(t *testing.T) {
-				_, err := protorecord.ListElements(data)
+				_, err := listElements(data)
 				require.Error(t, err)
 			})
 		}

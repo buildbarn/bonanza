@@ -169,7 +169,7 @@ func (gen *generator) fieldViewType(field *schema.Field) string {
 func (gen *generator) newFieldView(field *schema.Field, message string) string {
 	viewType := gen.fieldViewType(field)
 	if field.TypeParameter != nil {
-		return gen.pv("ViewFromValidatedMessage") + "[" + viewType + "](" + message + ")"
+		return gen.pv("ViewFromValidatedRegion") + "[" + viewType + "](" + message + ".Region())"
 	}
 	return viewType + "{Message: " + message + "}"
 }
@@ -226,11 +226,11 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	g.P("}")
 	g.P()
 
-	g.P("// FromValidatedMessage creates a view of a message that has already")
-	g.P("// been validated. It is provided, so that generic code can create")
-	g.P("// views of a given type.")
-	g.P("func (", viewType, ") FromValidatedMessage(m ", gen.pv("Message"), ") ", viewType, " {")
-	g.P("return ", viewType, "{Message: m}")
+	g.P("// FromValidatedRegion creates a view of a message contained in a")
+	g.P("// region of a buffer that has already been validated. It is")
+	g.P("// provided, so that generic code can create views of a given type.")
+	g.P("func (", viewType, ") FromValidatedRegion(r ", gen.pv("Region"), ") ", viewType, " {")
+	g.P("return ", viewType, "{Message: r.ValidatedMessage()}")
 	g.P("}")
 	g.P()
 

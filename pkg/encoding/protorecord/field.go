@@ -32,36 +32,37 @@ var (
 	errSingletonPacked = errors.New("packed list contains fewer than two values, meaning it should have been stored as a single value")
 )
 
-// GetRecordFieldOfKind returns the payload and link kind of a field
-// contained in a validated record. The boolean return value indicates
-// whether the field is present.
-func GetRecordFieldOfKind(b []byte, num FieldNumber) ([]byte, LinkKind, bool) {
+// GetRecordFieldOfKind returns the region and link kind of the payload
+// of a field contained in a validated record. The boolean return value
+// indicates whether the field is present.
+func GetRecordFieldOfKind(r Region, num FieldNumber) (Region, LinkKind, bool) {
+	b := r.Raw()
 	if len(b) == 0 {
-		return nil, LinkKindNone, false
+		return Region{}, LinkKindNone, false
 	}
 	h := readRecordHeader(b)
 	i, ok := h.fieldIndex(num)
 	if !ok {
-		return nil, LinkKindNone, false
+		return Region{}, LinkKindNone, false
 	}
-	return h.fieldPayload(b, i), h.fieldKind(b, i), true
+	return r.nested(h.fieldSpan(b, i)), h.fieldKind(b, i), true
 }
 
 // GetRecordSingularField returns the payload of a singular field
-// contained in a validated record. If the field holds multiple values,
-// as it was written using a schema in which the field is repeated, the
-// last value is returned.
-func GetRecordSingularField(b []byte, num FieldNumber) ([]byte, bool) {
-	payload, kind, ok := GetRecordFieldOfKind(b, num)
+// holding a scalar value contained in a validated record. If the field
+// holds multiple values, as it was written using a schema in which the
+// field is repeated, the last value is returned.
+func GetRecordSingularField(r Region, num FieldNumber) ([]byte, bool) {
+	payload, kind, ok := GetRecordFieldOfKind(r, num)
 	switch kind {
 	case LinkKindList:
-		l := readList(payload)
-		return l.element(l.count - 1), true
+		l := NewValidatedList(payload)
+		return l.At(l.count - 1).Raw(), true
 	case LinkKindPacked:
-		p := readPacked(payload)
+		p := readPacked(payload.Raw())
 		return p.At(p.count - 1), true
 	default:
-		return payload, ok
+		return payload.Raw(), ok
 	}
 }
 
@@ -69,12 +70,12 @@ func GetRecordSingularField(b []byte, num FieldNumber) ([]byte, bool) {
 // or more strings, byte sequences or messages, calling a function to
 // validate each of them. It is used by generated code for both
 // singular and repeated fields.
-func ValidateFieldElements(payload []byte, kind LinkKind, validateElement func(index int, element []byte, hasLinks bool) error) error {
+func ValidateFieldElements(payload Region, kind LinkKind, validateElement func(index int, element Region, hasLinks bool) error) error {
 	switch kind {
 	case LinkKindNone, LinkKindSingle:
 		return validateElement(0, payload, kind == LinkKindSingle)
 	case LinkKindList:
-		l, err := parseList(payload)
+		l, err := ParseList(payload)
 		if err != nil {
 			return err
 		}
@@ -82,7 +83,7 @@ func ValidateFieldElements(payload []byte, kind LinkKind, validateElement func(i
 			return errSingletonList
 		}
 		for i := range l.count {
-			if err := validateElement(i, l.element(i), l.elementHasLinks(i)); err != nil {
+			if err := validateElement(i, l.At(i), l.elementHasLinks(i)); err != nil {
 				return fmt.Errorf("element %d: %w", i, err)
 			}
 		}
@@ -123,16 +124,16 @@ func ValidatePackedField(payload []byte, kind LinkKind, width PackedWidth, valid
 // NewRepeatedFromValidatedField creates a Repeated that provides access
 // to the elements of a repeated message field contained in a validated
 // record. It is used by generated code.
-func NewRepeatedFromValidatedField[T RepeatedElement[T]](b []byte, num FieldNumber) Repeated[T] {
-	payload, kind, ok := GetRecordFieldOfKind(b, num)
+func NewRepeatedFromValidatedField[T RepeatedElement[T]](m Message, num FieldNumber) Repeated[T] {
+	payload, kind, ok := GetRecordFieldOfKind(m.region, num)
 	switch {
 	case !ok:
 		return Repeated[T]{}
 	case kind == LinkKindList:
-		return NewRepeatedFromValidatedList[T](payload)
+		return newRepeatedFromValidatedList[T](payload)
 	default:
 		return Repeated[T]{
-			data:           payload,
+			list:           List{region: payload},
 			single:         true,
 			singleHasLinks: kind == LinkKindSingle,
 		}
@@ -140,44 +141,36 @@ func NewRepeatedFromValidatedField[T RepeatedElement[T]](b []byte, num FieldNumb
 }
 
 // GetValidatedFieldElements converts the elements of a repeated field
-// holding strings, byte sequences or messages contained in a validated
-// record. It is used by generated code.
-func GetValidatedFieldElements[T any](b []byte, num FieldNumber, convert func([]byte) T) []T {
-	payload, kind, ok := GetRecordFieldOfKind(b, num)
+// holding strings or byte sequences contained in a validated record. It
+// is used by generated code.
+func GetValidatedFieldElements[T any](r Region, num FieldNumber, convert func([]byte) T) []T {
+	payload, kind, ok := GetRecordFieldOfKind(r, num)
 	switch {
 	case !ok:
 		return nil
 	case kind == LinkKindList:
-		return GetValidatedListElements(payload, convert)
+		l := NewValidatedList(payload)
+		elements := make([]T, 0, l.count)
+		for i := range l.count {
+			elements = append(elements, convert(l.At(i).Raw()))
+		}
+		return elements
 	default:
-		return []T{convert(payload)}
+		return []T{convert(payload.Raw())}
 	}
 }
 
 // DecodePackedField decodes the values of a repeated scalar field
 // contained in a validated record. It is used by generated code.
-func DecodePackedField[T any](b []byte, num FieldNumber, decode func([]byte) T) []T {
-	payload, kind, ok := GetRecordFieldOfKind(b, num)
+func DecodePackedField[T any](r Region, num FieldNumber, decode func([]byte) T) []T {
+	payload, kind, ok := GetRecordFieldOfKind(r, num)
 	switch {
 	case !ok:
 		return nil
 	case kind == LinkKindPacked:
-		return DecodePacked(payload, decode)
+		return DecodePacked(payload.Raw(), decode)
 	default:
-		return []T{decode(payload)}
-	}
-}
-
-// ForEachFieldElement calls a function for every element of a field
-// holding one or more messages that is flagged as containing links.
-// offset is the offset of the payload relative to the start of the
-// enclosing object. It is used by generated code to locate links.
-func ForEachFieldElement(payload []byte, offset int, kind LinkKind, f func(element []byte, elementOffset int)) {
-	switch kind {
-	case LinkKindSingle:
-		f(payload, offset)
-	case LinkKindList:
-		ForEachListElement(payload, offset, f)
+		return []T{decode(payload.Raw())}
 	}
 }
 
@@ -217,8 +210,8 @@ func ValidateLinkSet(b []byte, linkTableSize int) error {
 func ValidateMessageField[TView interface {
 	ParsableView[TView]
 	ContainsLinks() bool
-}](payload []byte, kind LinkKind, maximumDepth, linkTableSize int) error {
-	return ValidateFieldElements(payload, kind, func(_ int, element []byte, flagged bool) error {
+}](payload Region, kind LinkKind, maximumDepth, linkTableSize int) error {
+	return ValidateFieldElements(payload, kind, func(_ int, element Region, flagged bool) error {
 		var zero TView
 		view, err := zero.Parse(element, maximumDepth, linkTableSize)
 		if err != nil {

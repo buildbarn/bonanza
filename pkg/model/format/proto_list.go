@@ -39,9 +39,9 @@ func (ProtoList[T]) Format() Format {
 func (ProtoList[T]) Unmarshal(data []byte, degree int) (protorecord.Repeated[T], error) {
 	list, err := protorecord.NewRepeatedFromList[T](
 		data,
-		func(b []byte) error {
+		func(r protorecord.Region) error {
 			var zero T
-			_, err := zero.Parse(b, protorecord.DefaultMaximumDepth, degree)
+			_, err := zero.Parse(r, protorecord.DefaultMaximumDepth, degree)
 			return err
 		},
 	)

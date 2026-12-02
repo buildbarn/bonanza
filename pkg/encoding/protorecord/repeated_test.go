@@ -59,8 +59,8 @@ func TestRepeated(t *testing.T) {
 	parseList := func(data []byte) (protorecord.Repeated[model_starlark_pb.ValueListView], error) {
 		return protorecord.NewRepeatedFromList[model_starlark_pb.ValueListView](
 			data,
-			func(b []byte) error {
-				_, err := protorecord.Parse[model_starlark_pb.ValueListView](b, protorecord.UnknownLinkTableSize)
+			func(r protorecord.Region) error {
+				_, err := (model_starlark_pb.ValueListView{}).Parse(r, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize)
 				return err
 			},
 		)
