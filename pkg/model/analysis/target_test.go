@@ -95,7 +95,7 @@ func TestTarget(t *testing.T) {
 	}
 	expectMacroInstance := func(e *MockTargetEnvironmentForTesting, macroInstanceNameSuffixes []string, d declarations) {
 		e.EXPECT().GetPackageValue(
-			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo").SetMacroInstanceName(macroInstanceNameSuffixes)),
+			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo").SetMacroInstanceName(protorecord.BuildRepeatedString(macroInstanceNameSuffixes...))),
 		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestMessages(setTestMessages(&model_analysis_pb.Package_ValueBuilder{}, d.targets, (*model_analysis_pb.Package_ValueBuilder).SetTargets), d.macroExpansionContexts, (*model_analysis_pb.Package_ValueBuilder).SetMacroExpansionContexts))))
 	}
 	// getRuleIdentifier returns the identifier of the rule of a
@@ -266,7 +266,7 @@ func TestTarget(t *testing.T) {
 		e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
 		expectPackage(e, newDeclarations().withMacroExpansionContexts("a"))
 		e.EXPECT().GetPackageValue(
-			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo").SetMacroInstanceName([]string{"a"})),
+			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo").SetMacroInstanceName(protorecord.BuildRepeatedString("a"))),
 		).Return(model_core.Message[model_analysis_pb.Package_ValueView, model_core.CreatedObjectTree]{})
 
 		_, err := getRuleIdentifier(t, "@@main+//foo:a_b_c", e)

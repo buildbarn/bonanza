@@ -78,7 +78,7 @@ FindCompatibleToolchains:
 			continue FindCompatibleToolchains
 		}
 
-		for _, targetSetting := range toolchain.GetTargetSettings() {
+		for targetSetting := range toolchain.GetTargetSettings().Values() {
 			targetSettingLabel, err := label.NewCanonicalLabel(targetSetting)
 			if err != nil {
 				return PatchedCompatibleToolchainsForTypeValue[TMetadata]{}, fmt.Errorf("invalid target setting label %#v: %w", targetSettingLabel, err)
@@ -86,7 +86,7 @@ FindCompatibleToolchains:
 			selectValue := e.GetSelectValue(
 				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.Select_KeyBuilder {
 					return (&model_analysis_pb.Select_KeyBuilder{}).
-						SetConditionIdentifiers([]string{targetSetting}).
+						SetConditionIdentifiers(protorecord.BuildRepeatedString(targetSetting)).
 						SetConfigurationReference(model_core.Patch(e, configurationReference).Merge(patcher)).
 						// Visibility for target settings is already
 						// validated when configuring the toolchain target.

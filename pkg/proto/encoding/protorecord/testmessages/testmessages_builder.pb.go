@@ -1120,8 +1120,8 @@ type RepeatedScalarsBuilder struct {
 	f11   []int64
 	f12   []float32
 	f13   []float64
-	f14   []string
-	f15   [][]byte
+	f14   protorecord.Built[protorecord.RepeatedString]
+	f15   protorecord.Built[protorecord.RepeatedBytes]
 	f16   []Color
 	state uint8
 }
@@ -1310,31 +1310,19 @@ func (b *RepeatedScalarsBuilder) SetDouble(values []float64) *RepeatedScalarsBui
 	return b
 }
 
-// AddString_ appends an element to repeated field string.
-func (b *RepeatedScalarsBuilder) AddString_(value string) *RepeatedScalarsBuilder {
+// SetString_ sets repeated field string. Providing an
+// unset value clears the field.
+func (b *RepeatedScalarsBuilder) SetString_(value protorecord.Built[protorecord.RepeatedString]) *RepeatedScalarsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f14 = append(b.f14, value)
+	b.f14 = value
 	return b
 }
 
-// SetString_ sets repeated field string.
-func (b *RepeatedScalarsBuilder) SetString_(values []string) *RepeatedScalarsBuilder {
+// SetBytes sets repeated field bytes. Providing an
+// unset value clears the field.
+func (b *RepeatedScalarsBuilder) SetBytes(value protorecord.Built[protorecord.RepeatedBytes]) *RepeatedScalarsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f14 = values
-	return b
-}
-
-// AddBytes appends an element to repeated field bytes.
-func (b *RepeatedScalarsBuilder) AddBytes(value []byte) *RepeatedScalarsBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f15 = append(b.f15, value)
-	return b
-}
-
-// SetBytes sets repeated field bytes.
-func (b *RepeatedScalarsBuilder) SetBytes(values [][]byte) *RepeatedScalarsBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f15 = values
+	b.f15 = value
 	return b
 }
 
@@ -1501,15 +1489,17 @@ func (b *RepeatedScalarsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		}
 		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f13), valueSize)
 	}
-	if len(b.f14) > 0 {
+	if b.f14.IsSet() {
 		mask |= 0x8000
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f14)
+		elementsSize, _ := b.f14.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f14.Flags()
 	}
-	if len(b.f15) > 0 {
+	if b.f15.IsSet() {
 		mask |= 0x10000
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f15)
+		elementsSize, _ := b.f15.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f15.Flags()
 	}
 	if len(b.f16) == 1 {
 		mask |= 0x20000
@@ -1713,14 +1703,14 @@ func (b *RepeatedScalarsBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f14) > 0 {
+	if b.f14.IsSet() {
 		mask |= 0x8000
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f14)
+		sizes[n], kinds[n] = b.f14.FieldSize()
 		n++
 	}
-	if len(b.f15) > 0 {
+	if b.f15.IsSet() {
 		mask |= 0x10000
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f15)
+		sizes[n], kinds[n] = b.f15.FieldSize()
 		n++
 	}
 	if len(b.f16) > 0 {
@@ -1924,10 +1914,10 @@ func (b *RepeatedScalarsBuilder) AppendTo(dst []byte) []byte {
 		}
 	}
 	if mask&0x8000 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f14)
+		dst = b.f14.AppendFieldTo(dst)
 	}
 	if mask&0x10000 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f15)
+		dst = b.f15.AppendFieldTo(dst)
 	}
 	if mask&0x20000 != 0 {
 		if len(b.f16) == 1 {
@@ -1979,8 +1969,12 @@ func NewRepeatedScalarsBuilderFromProto(m *RepeatedScalars) *RepeatedScalarsBuil
 	b.f11 = m.GetSfixed64()
 	b.f12 = m.GetFloat()
 	b.f13 = m.GetDouble()
-	b.f14 = m.GetString()
-	b.f15 = m.GetBytes()
+	if elements := m.GetString(); len(elements) > 0 {
+		b.SetString_(protorecord.BuildRepeatedString(elements...))
+	}
+	if elements := m.GetBytes(); len(elements) > 0 {
+		b.SetBytes(protorecord.BuildRepeatedBytes(elements...))
+	}
 	b.f16 = m.GetColor()
 	return b
 }

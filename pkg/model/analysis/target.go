@@ -81,7 +81,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetValue(ctx context.Con
 	for {
 		packageValue := e.GetPackageValue((&model_analysis_pb.Package_KeyBuilder{}).
 			SetLabel(canonicalPackage).
-			SetMacroInstanceName(macroInstanceName))
+			SetMacroInstanceName(protorecord.BuildRepeatedString(macroInstanceName...)))
 		if !packageValue.IsSet() {
 			return PatchedTargetValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}

@@ -47,9 +47,9 @@ func TestTargetDirectDependencies(t *testing.T) {
 							// srcs.
 							SetValueParts(protorecord.BuildRepeatedMessage(valueSelectGroup((&model_starlark_pb.ValueBuilder{}).
 								SetNone((&wellknown.EmptyBuilder{}).Build())).Build())).Build())).
-						AddExecCompatibleWith("@@platforms+//os:linux").
+						SetExecCompatibleWith(protorecord.BuildRepeatedString("@@platforms+//os:linux")).
 						SetInheritableAttrs((&model_starlark_pb.InheritableAttrsBuilder{}).
-							AddPackageMetadata("@@main+//:license").Build()).Build()).Build()))))
+							SetPackageMetadata(protorecord.BuildRepeatedString("@@main+//:license")).Build()).Build()).Build()))))
 			e.EXPECT().GetCompiledBzlFileGlobalValue(
 				eqKey((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).SetIdentifier("@@rules+//:defs.bzl%my_rule")),
 			).Return(testMessageBuilderView[model_analysis_pb.CompiledBzlFileGlobal_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.CompiledBzlFileGlobal_ValueBuilder{}).
@@ -206,7 +206,7 @@ func TestTargetDirectDependencies(t *testing.T) {
 				SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 					SetTestSuite((&model_starlark_pb.TestSuiteBuilder{}).
 						SetTests(protorecord.BuildAll(newTestSuiteTests("@@main+//bar:nested_suite", "@@main+//foo:test"))).
-						AddPositiveTags("integration").
+						SetPositiveTags(protorecord.BuildRepeatedString("integration")).
 						AddSizes(model_starlark_pb.TestSize_SMALL).Build()).Build()))))
 			value, err := bct.computer.ComputeTargetDirectDependenciesValue(ctx, testBuilderView[model_analysis_pb.TargetDirectDependencies_KeyView]((&model_analysis_pb.TargetDirectDependencies_KeyBuilder{}).SetLabel("@@main+//foo:suite").SetIncludeImplicitDeps(includeImplicitDeps)), e)
 			require.NoError(t, err)

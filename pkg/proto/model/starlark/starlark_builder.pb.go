@@ -1301,23 +1301,17 @@ func (b *Aspect_PropagationEdgesBuilder) Build() protorecord.Built[Aspect_Propag
 
 // Aspect_PropagationEdges_FixedBuilder constructs message bonanza.model.starlark.Aspect.PropagationEdges.Fixed.
 type Aspect_PropagationEdges_FixedBuilder struct {
-	f1    []string
+	f1    protorecord.Built[protorecord.RepeatedString]
 	state uint8
 }
 
 var _ protorecord.PayloadBuilder = (*Aspect_PropagationEdges_FixedBuilder)(nil)
 
-// AddNames appends an element to repeated field names.
-func (b *Aspect_PropagationEdges_FixedBuilder) AddNames(value string) *Aspect_PropagationEdges_FixedBuilder {
+// SetNames sets repeated field names. Providing an
+// unset value clears the field.
+func (b *Aspect_PropagationEdges_FixedBuilder) SetNames(value protorecord.Built[protorecord.RepeatedString]) *Aspect_PropagationEdges_FixedBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetNames sets repeated field names.
-func (b *Aspect_PropagationEdges_FixedBuilder) SetNames(values []string) *Aspect_PropagationEdges_FixedBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
@@ -1327,10 +1321,11 @@ func (b *Aspect_PropagationEdges_FixedBuilder) ComputeSize() (int, protorecord.P
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f1)
+		elementsSize, _ := b.f1.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f1.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -1341,9 +1336,9 @@ func (b *Aspect_PropagationEdges_FixedBuilder) AppendTo(dst []byte) []byte {
 	var sizes [1]int
 	var kinds [1]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f1)
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -1351,7 +1346,7 @@ func (b *Aspect_PropagationEdges_FixedBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f1)
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -1377,9 +1372,9 @@ type Aspect_DefinitionBuilder struct {
 	f4    protorecord.Built[FunctionView]
 	f5    protorecord.Built[protorecord.RepeatedMessage[ProviderSetView]]
 	f6    protorecord.Built[protorecord.RepeatedMessage[ProviderSetView]]
-	f7    []string
-	f8    []string
-	f10   []string
+	f7    protorecord.Built[protorecord.RepeatedString]
+	f8    protorecord.Built[protorecord.RepeatedString]
+	f10   protorecord.Built[protorecord.RepeatedString]
 	f11   protorecord.Built[Aspect_PropagationEdgesView]
 	f12   protorecord.Built[FunctionView]
 	state uint16
@@ -1433,31 +1428,19 @@ func (b *Aspect_DefinitionBuilder) SetRequiredAspectProviders(value protorecord.
 	return b
 }
 
-// AddProvides appends an element to repeated field provides.
-func (b *Aspect_DefinitionBuilder) AddProvides(value string) *Aspect_DefinitionBuilder {
+// SetProvides sets repeated field provides. Providing an
+// unset value clears the field.
+func (b *Aspect_DefinitionBuilder) SetProvides(value protorecord.Built[protorecord.RepeatedString]) *Aspect_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f7 = append(b.f7, value)
+	b.f7 = value
 	return b
 }
 
-// SetProvides sets repeated field provides.
-func (b *Aspect_DefinitionBuilder) SetProvides(values []string) *Aspect_DefinitionBuilder {
+// SetRequires sets repeated field requires. Providing an
+// unset value clears the field.
+func (b *Aspect_DefinitionBuilder) SetRequires(value protorecord.Built[protorecord.RepeatedString]) *Aspect_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f7 = values
-	return b
-}
-
-// AddRequires appends an element to repeated field requires.
-func (b *Aspect_DefinitionBuilder) AddRequires(value string) *Aspect_DefinitionBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f8 = append(b.f8, value)
-	return b
-}
-
-// SetRequires sets repeated field requires.
-func (b *Aspect_DefinitionBuilder) SetRequires(values []string) *Aspect_DefinitionBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f8 = values
+	b.f8 = value
 	return b
 }
 
@@ -1472,17 +1455,11 @@ func (b *Aspect_DefinitionBuilder) SetApplyToGeneratingRules(value bool) *Aspect
 	return b
 }
 
-// AddSubruleIdentifiers appends an element to repeated field subrule_identifiers.
-func (b *Aspect_DefinitionBuilder) AddSubruleIdentifiers(value string) *Aspect_DefinitionBuilder {
+// SetSubruleIdentifiers sets repeated field subrule_identifiers. Providing an
+// unset value clears the field.
+func (b *Aspect_DefinitionBuilder) SetSubruleIdentifiers(value protorecord.Built[protorecord.RepeatedString]) *Aspect_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f10 = append(b.f10, value)
-	return b
-}
-
-// SetSubruleIdentifiers sets repeated field subrule_identifiers.
-func (b *Aspect_DefinitionBuilder) SetSubruleIdentifiers(values []string) *Aspect_DefinitionBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f10 = values
+	b.f10 = value
 	return b
 }
 
@@ -1565,24 +1542,27 @@ func (b *Aspect_DefinitionBuilder) ComputeSize() (int, protorecord.PayloadFlags)
 		payloadsSize += elementsSize
 		flags |= b.f6.Flags()
 	}
-	if len(b.f7) > 0 {
+	if b.f7.IsSet() {
 		mask |= 0x100
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f7)
+		elementsSize, _ := b.f7.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f7.Flags()
 	}
-	if len(b.f8) > 0 {
+	if b.f8.IsSet() {
 		mask |= 0x200
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f8)
+		elementsSize, _ := b.f8.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f8.Flags()
 	}
 	if b.state&0x400 != 0 {
 		mask |= 0x400
 		payloadsSize += protorecord.SizeBool((b.state&0x400 != 0))
 	}
-	if len(b.f10) > 0 {
+	if b.f10.IsSet() {
 		mask |= 0x800
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f10)
+		elementsSize, _ := b.f10.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f10.Flags()
 	}
 	if b.f11.IsSet() {
 		mask |= 0x1000
@@ -1639,14 +1619,14 @@ func (b *Aspect_DefinitionBuilder) AppendTo(dst []byte) []byte {
 		sizes[n], kinds[n] = b.f6.FieldSize()
 		n++
 	}
-	if len(b.f7) > 0 {
+	if b.f7.IsSet() {
 		mask |= 0x100
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f7)
+		sizes[n], kinds[n] = b.f7.FieldSize()
 		n++
 	}
-	if len(b.f8) > 0 {
+	if b.f8.IsSet() {
 		mask |= 0x200
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f8)
+		sizes[n], kinds[n] = b.f8.FieldSize()
 		n++
 	}
 	if b.state&0x400 != 0 {
@@ -1654,9 +1634,9 @@ func (b *Aspect_DefinitionBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = protorecord.SizeBool((b.state&0x400 != 0))
 		n++
 	}
-	if len(b.f10) > 0 {
+	if b.f10.IsSet() {
 		mask |= 0x800
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f10)
+		sizes[n], kinds[n] = b.f10.FieldSize()
 		n++
 	}
 	if b.f11.IsSet() {
@@ -1698,16 +1678,16 @@ func (b *Aspect_DefinitionBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f6.AppendFieldTo(dst)
 	}
 	if mask&0x100 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f7)
+		dst = b.f7.AppendFieldTo(dst)
 	}
 	if mask&0x200 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f8)
+		dst = b.f8.AppendFieldTo(dst)
 	}
 	if mask&0x400 != 0 {
 		dst = protorecord.AppendBool(dst, (b.state&0x400 != 0))
 	}
 	if mask&0x800 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f10)
+		dst = b.f10.AppendFieldTo(dst)
 	}
 	if mask&0x1000 != 0 {
 		dst = b.f11.AppendTo(dst)
@@ -2499,7 +2479,7 @@ func (b *Attr_AllowFilesBuilder) Build() protorecord.Built[Attr_AllowFilesView] 
 // Attr_LabelOptionsBuilder constructs message bonanza.model.starlark.Attr.LabelOptions.
 type Attr_LabelOptionsBuilder struct {
 	f1    protorecord.Built[protorecord.RepeatedMessage[ProviderSetView]]
-	f2    []string
+	f2    protorecord.Built[protorecord.RepeatedString]
 	f3    protorecord.Built[TransitionView]
 	f4    protorecord.Built[Attr_AllowFilesView]
 	state uint8
@@ -2515,17 +2495,11 @@ func (b *Attr_LabelOptionsBuilder) SetProviders(value protorecord.Built[protorec
 	return b
 }
 
-// AddAspects appends an element to repeated field aspects.
-func (b *Attr_LabelOptionsBuilder) AddAspects(value string) *Attr_LabelOptionsBuilder {
+// SetAspects sets repeated field aspects. Providing an
+// unset value clears the field.
+func (b *Attr_LabelOptionsBuilder) SetAspects(value protorecord.Built[protorecord.RepeatedString]) *Attr_LabelOptionsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetAspects sets repeated field aspects.
-func (b *Attr_LabelOptionsBuilder) SetAspects(values []string) *Attr_LabelOptionsBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
@@ -2565,10 +2539,11 @@ func (b *Attr_LabelOptionsBuilder) ComputeSize() (int, protorecord.PayloadFlags)
 		payloadsSize += elementsSize
 		flags |= b.f1.Flags()
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f2)
+		elementsSize, _ := b.f2.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f2.Flags()
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
@@ -2594,9 +2569,9 @@ func (b *Attr_LabelOptionsBuilder) AppendTo(dst []byte) []byte {
 		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f2)
+		sizes[n], kinds[n] = b.f2.FieldSize()
 		n++
 	}
 	if b.f3.IsSet() {
@@ -2623,7 +2598,7 @@ func (b *Attr_LabelOptionsBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f1.AppendFieldTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f2)
+		dst = b.f2.AppendFieldTo(dst)
 	}
 	if mask&0x10 != 0 {
 		dst = b.f3.AppendTo(dst)
@@ -3379,23 +3354,17 @@ func (b *Attr_OutputListTypeBuilder) Build() protorecord.Built[Attr_OutputListTy
 
 // Attr_StringTypeBuilder constructs message bonanza.model.starlark.Attr.StringType.
 type Attr_StringTypeBuilder struct {
-	f1    []string
+	f1    protorecord.Built[protorecord.RepeatedString]
 	state uint8
 }
 
 var _ protorecord.PayloadBuilder = (*Attr_StringTypeBuilder)(nil)
 
-// AddValues appends an element to repeated field values.
-func (b *Attr_StringTypeBuilder) AddValues(value string) *Attr_StringTypeBuilder {
+// SetValues sets repeated field values. Providing an
+// unset value clears the field.
+func (b *Attr_StringTypeBuilder) SetValues(value protorecord.Built[protorecord.RepeatedString]) *Attr_StringTypeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetValues sets repeated field values.
-func (b *Attr_StringTypeBuilder) SetValues(values []string) *Attr_StringTypeBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
@@ -3405,10 +3374,11 @@ func (b *Attr_StringTypeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f1)
+		elementsSize, _ := b.f1.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f1.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -3419,9 +3389,9 @@ func (b *Attr_StringTypeBuilder) AppendTo(dst []byte) []byte {
 	var sizes [1]int
 	var kinds [1]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f1)
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -3429,7 +3399,7 @@ func (b *Attr_StringTypeBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f1)
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -4292,24 +4262,18 @@ func (b *Dict_EntryBuilder) Build() protorecord.Built[Dict_EntryView] {
 
 // ExecGroupBuilder constructs message bonanza.model.starlark.ExecGroup.
 type ExecGroupBuilder struct {
-	f1    []string
+	f1    protorecord.Built[protorecord.RepeatedString]
 	f2    protorecord.Built[protorecord.RepeatedMessage[ToolchainTypeView]]
 	state uint8
 }
 
 var _ protorecord.PayloadBuilder = (*ExecGroupBuilder)(nil)
 
-// AddExecCompatibleWith appends an element to repeated field exec_compatible_with.
-func (b *ExecGroupBuilder) AddExecCompatibleWith(value string) *ExecGroupBuilder {
+// SetExecCompatibleWith sets repeated field exec_compatible_with. Providing an
+// unset value clears the field.
+func (b *ExecGroupBuilder) SetExecCompatibleWith(value protorecord.Built[protorecord.RepeatedString]) *ExecGroupBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetExecCompatibleWith sets repeated field exec_compatible_with.
-func (b *ExecGroupBuilder) SetExecCompatibleWith(values []string) *ExecGroupBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
@@ -4327,10 +4291,11 @@ func (b *ExecGroupBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f1)
+		elementsSize, _ := b.f1.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
@@ -4347,9 +4312,9 @@ func (b *ExecGroupBuilder) AppendTo(dst []byte) []byte {
 	var sizes [2]int
 	var kinds [2]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f1)
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.f2.IsSet() {
@@ -4362,7 +4327,7 @@ func (b *ExecGroupBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f1)
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	if mask&0x8 != 0 {
 		dst = b.f2.AppendFieldTo(dst)
@@ -4974,14 +4939,14 @@ func (b *Function_Closure_DefaultParameterBuilder) Build() protorecord.Built[Fun
 type FuncodeBuilder struct {
 	f2    []byte
 	f3    []byte
-	f4    [][]byte
-	f5    [][]byte
+	f4    protorecord.Built[protorecord.RepeatedBytes]
+	f5    protorecord.Built[protorecord.RepeatedBytes]
 	f6    []float64
-	f7    []string
-	f8    []string
-	f9    []string
+	f7    protorecord.Built[protorecord.RepeatedString]
+	f8    protorecord.Built[protorecord.RepeatedString]
+	f9    protorecord.Built[protorecord.RepeatedString]
 	f10   []uint32
-	f11   []string
+	f11   protorecord.Built[protorecord.RepeatedString]
 	f17   protorecord.Built[protorecord.RepeatedMessage[Funcode_NestedFunctionView]]
 	state uint32
 	f1    uint32
@@ -5013,31 +4978,19 @@ func (b *FuncodeBuilder) SetLineTable(value []byte) *FuncodeBuilder {
 	return b
 }
 
-// AddStringConstants appends an element to repeated field string_constants.
-func (b *FuncodeBuilder) AddStringConstants(value []byte) *FuncodeBuilder {
+// SetStringConstants sets repeated field string_constants. Providing an
+// unset value clears the field.
+func (b *FuncodeBuilder) SetStringConstants(value protorecord.Built[protorecord.RepeatedBytes]) *FuncodeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f4 = append(b.f4, value)
+	b.f4 = value
 	return b
 }
 
-// SetStringConstants sets repeated field string_constants.
-func (b *FuncodeBuilder) SetStringConstants(values [][]byte) *FuncodeBuilder {
+// SetIntConstants sets repeated field int_constants. Providing an
+// unset value clears the field.
+func (b *FuncodeBuilder) SetIntConstants(value protorecord.Built[protorecord.RepeatedBytes]) *FuncodeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f4 = values
-	return b
-}
-
-// AddIntConstants appends an element to repeated field int_constants.
-func (b *FuncodeBuilder) AddIntConstants(value []byte) *FuncodeBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f5 = append(b.f5, value)
-	return b
-}
-
-// SetIntConstants sets repeated field int_constants.
-func (b *FuncodeBuilder) SetIntConstants(values [][]byte) *FuncodeBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f5 = values
+	b.f5 = value
 	return b
 }
 
@@ -5055,45 +5008,27 @@ func (b *FuncodeBuilder) SetFloatConstants(values []float64) *FuncodeBuilder {
 	return b
 }
 
-// AddNames appends an element to repeated field names.
-func (b *FuncodeBuilder) AddNames(value string) *FuncodeBuilder {
+// SetNames sets repeated field names. Providing an
+// unset value clears the field.
+func (b *FuncodeBuilder) SetNames(value protorecord.Built[protorecord.RepeatedString]) *FuncodeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f7 = append(b.f7, value)
+	b.f7 = value
 	return b
 }
 
-// SetNames sets repeated field names.
-func (b *FuncodeBuilder) SetNames(values []string) *FuncodeBuilder {
+// SetImports sets repeated field imports. Providing an
+// unset value clears the field.
+func (b *FuncodeBuilder) SetImports(value protorecord.Built[protorecord.RepeatedString]) *FuncodeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f7 = values
+	b.f8 = value
 	return b
 }
 
-// AddImports appends an element to repeated field imports.
-func (b *FuncodeBuilder) AddImports(value string) *FuncodeBuilder {
+// SetLocals sets repeated field locals. Providing an
+// unset value clears the field.
+func (b *FuncodeBuilder) SetLocals(value protorecord.Built[protorecord.RepeatedString]) *FuncodeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f8 = append(b.f8, value)
-	return b
-}
-
-// SetImports sets repeated field imports.
-func (b *FuncodeBuilder) SetImports(values []string) *FuncodeBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f8 = values
-	return b
-}
-
-// AddLocals appends an element to repeated field locals.
-func (b *FuncodeBuilder) AddLocals(value string) *FuncodeBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f9 = append(b.f9, value)
-	return b
-}
-
-// SetLocals sets repeated field locals.
-func (b *FuncodeBuilder) SetLocals(values []string) *FuncodeBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f9 = values
+	b.f9 = value
 	return b
 }
 
@@ -5111,17 +5046,11 @@ func (b *FuncodeBuilder) SetCells(values []uint32) *FuncodeBuilder {
 	return b
 }
 
-// AddFreeVariables appends an element to repeated field free_variables.
-func (b *FuncodeBuilder) AddFreeVariables(value string) *FuncodeBuilder {
+// SetFreeVariables sets repeated field free_variables. Providing an
+// unset value clears the field.
+func (b *FuncodeBuilder) SetFreeVariables(value protorecord.Built[protorecord.RepeatedString]) *FuncodeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f11 = append(b.f11, value)
-	return b
-}
-
-// SetFreeVariables sets repeated field free_variables.
-func (b *FuncodeBuilder) SetFreeVariables(values []string) *FuncodeBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f11 = values
+	b.f11 = value
 	return b
 }
 
@@ -5234,15 +5163,17 @@ func (b *FuncodeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		mask |= 0x10
 		payloadsSize += len(b.f3)
 	}
-	if len(b.f4) > 0 {
+	if b.f4.IsSet() {
 		mask |= 0x20
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f4)
+		elementsSize, _ := b.f4.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f4.Flags()
 	}
-	if len(b.f5) > 0 {
+	if b.f5.IsSet() {
 		mask |= 0x40
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f5)
+		elementsSize, _ := b.f5.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f5.Flags()
 	}
 	if len(b.f6) == 1 {
 		mask |= 0x80
@@ -5255,20 +5186,23 @@ func (b *FuncodeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		}
 		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f6), valueSize)
 	}
-	if len(b.f7) > 0 {
+	if b.f7.IsSet() {
 		mask |= 0x100
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f7)
+		elementsSize, _ := b.f7.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f7.Flags()
 	}
-	if len(b.f8) > 0 {
+	if b.f8.IsSet() {
 		mask |= 0x200
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f8)
+		elementsSize, _ := b.f8.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f8.Flags()
 	}
-	if len(b.f9) > 0 {
+	if b.f9.IsSet() {
 		mask |= 0x400
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f9)
+		elementsSize, _ := b.f9.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f9.Flags()
 	}
 	if len(b.f10) == 1 {
 		mask |= 0x800
@@ -5281,10 +5215,11 @@ func (b *FuncodeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		}
 		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f10), valueSize)
 	}
-	if len(b.f11) > 0 {
+	if b.f11.IsSet() {
 		mask |= 0x1000
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f11)
+		elementsSize, _ := b.f11.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f11.Flags()
 	}
 	if !(b.f12 == 0) {
 		mask |= 0x2000
@@ -5336,14 +5271,14 @@ func (b *FuncodeBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = len(b.f3)
 		n++
 	}
-	if len(b.f4) > 0 {
+	if b.f4.IsSet() {
 		mask |= 0x20
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f4)
+		sizes[n], kinds[n] = b.f4.FieldSize()
 		n++
 	}
-	if len(b.f5) > 0 {
+	if b.f5.IsSet() {
 		mask |= 0x40
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f5)
+		sizes[n], kinds[n] = b.f5.FieldSize()
 		n++
 	}
 	if len(b.f6) > 0 {
@@ -5360,19 +5295,19 @@ func (b *FuncodeBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f7) > 0 {
+	if b.f7.IsSet() {
 		mask |= 0x100
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f7)
+		sizes[n], kinds[n] = b.f7.FieldSize()
 		n++
 	}
-	if len(b.f8) > 0 {
+	if b.f8.IsSet() {
 		mask |= 0x200
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f8)
+		sizes[n], kinds[n] = b.f8.FieldSize()
 		n++
 	}
-	if len(b.f9) > 0 {
+	if b.f9.IsSet() {
 		mask |= 0x400
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f9)
+		sizes[n], kinds[n] = b.f9.FieldSize()
 		n++
 	}
 	if len(b.f10) > 0 {
@@ -5389,9 +5324,9 @@ func (b *FuncodeBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f11) > 0 {
+	if b.f11.IsSet() {
 		mask |= 0x1000
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f11)
+		sizes[n], kinds[n] = b.f11.FieldSize()
 		n++
 	}
 	if !(b.f12 == 0) {
@@ -5438,10 +5373,10 @@ func (b *FuncodeBuilder) AppendTo(dst []byte) []byte {
 		dst = append(dst, b.f3...)
 	}
 	if mask&0x20 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f4)
+		dst = b.f4.AppendFieldTo(dst)
 	}
 	if mask&0x40 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f5)
+		dst = b.f5.AppendFieldTo(dst)
 	}
 	if mask&0x80 != 0 {
 		if len(b.f6) == 1 {
@@ -5458,13 +5393,13 @@ func (b *FuncodeBuilder) AppendTo(dst []byte) []byte {
 		}
 	}
 	if mask&0x100 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f7)
+		dst = b.f7.AppendFieldTo(dst)
 	}
 	if mask&0x200 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f8)
+		dst = b.f8.AppendFieldTo(dst)
 	}
 	if mask&0x400 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f9)
+		dst = b.f9.AppendFieldTo(dst)
 	}
 	if mask&0x800 != 0 {
 		if len(b.f10) == 1 {
@@ -5481,7 +5416,7 @@ func (b *FuncodeBuilder) AppendTo(dst []byte) []byte {
 		}
 	}
 	if mask&0x1000 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f11)
+		dst = b.f11.AppendFieldTo(dst)
 	}
 	if mask&0x2000 != 0 {
 		dst = protorecord.AppendUint(dst, uint64(b.f12))
@@ -5641,10 +5576,10 @@ func (b *Funcode_NestedFunctionBuilder) Build() protorecord.Built[Funcode_Nested
 // InheritableAttrsBuilder constructs message bonanza.model.starlark.InheritableAttrs.
 type InheritableAttrsBuilder struct {
 	f1    string
-	f2    []string
+	f2    protorecord.Built[protorecord.RepeatedString]
 	f4    protorecord.Built[PackageGroupView]
-	f5    []string
-	f6    []string
+	f5    protorecord.Built[protorecord.RepeatedString]
+	f6    protorecord.Built[protorecord.RepeatedString]
 	state uint8
 }
 
@@ -5657,17 +5592,11 @@ func (b *InheritableAttrsBuilder) SetDeprecation(value string) *InheritableAttrs
 	return b
 }
 
-// AddPackageMetadata appends an element to repeated field package_metadata.
-func (b *InheritableAttrsBuilder) AddPackageMetadata(value string) *InheritableAttrsBuilder {
+// SetPackageMetadata sets repeated field package_metadata. Providing an
+// unset value clears the field.
+func (b *InheritableAttrsBuilder) SetPackageMetadata(value protorecord.Built[protorecord.RepeatedString]) *InheritableAttrsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetPackageMetadata sets repeated field package_metadata.
-func (b *InheritableAttrsBuilder) SetPackageMetadata(values []string) *InheritableAttrsBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
@@ -5689,31 +5618,19 @@ func (b *InheritableAttrsBuilder) SetVisibility(value protorecord.Built[PackageG
 	return b
 }
 
-// AddEnabledFeatures appends an element to repeated field enabled_features.
-func (b *InheritableAttrsBuilder) AddEnabledFeatures(value string) *InheritableAttrsBuilder {
+// SetEnabledFeatures sets repeated field enabled_features. Providing an
+// unset value clears the field.
+func (b *InheritableAttrsBuilder) SetEnabledFeatures(value protorecord.Built[protorecord.RepeatedString]) *InheritableAttrsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f5 = append(b.f5, value)
+	b.f5 = value
 	return b
 }
 
-// SetEnabledFeatures sets repeated field enabled_features.
-func (b *InheritableAttrsBuilder) SetEnabledFeatures(values []string) *InheritableAttrsBuilder {
+// SetDisabledFeatures sets repeated field disabled_features. Providing an
+// unset value clears the field.
+func (b *InheritableAttrsBuilder) SetDisabledFeatures(value protorecord.Built[protorecord.RepeatedString]) *InheritableAttrsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f5 = values
-	return b
-}
-
-// AddDisabledFeatures appends an element to repeated field disabled_features.
-func (b *InheritableAttrsBuilder) AddDisabledFeatures(value string) *InheritableAttrsBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f6 = append(b.f6, value)
-	return b
-}
-
-// SetDisabledFeatures sets repeated field disabled_features.
-func (b *InheritableAttrsBuilder) SetDisabledFeatures(values []string) *InheritableAttrsBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f6 = values
+	b.f6 = value
 	return b
 }
 
@@ -5742,10 +5659,11 @@ func (b *InheritableAttrsBuilder) ComputeSize() (int, protorecord.PayloadFlags) 
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f2)
+		elementsSize, _ := b.f2.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f2.Flags()
 	}
 	if b.state&0x10 != 0 {
 		mask |= 0x10
@@ -5756,15 +5674,17 @@ func (b *InheritableAttrsBuilder) ComputeSize() (int, protorecord.PayloadFlags) 
 		payloadsSize += b.f4.SizeBytes()
 		flags |= b.f4.Flags()
 	}
-	if len(b.f5) > 0 {
+	if b.f5.IsSet() {
 		mask |= 0x40
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f5)
+		elementsSize, _ := b.f5.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f5.Flags()
 	}
-	if len(b.f6) > 0 {
+	if b.f6.IsSet() {
 		mask |= 0x80
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f6)
+		elementsSize, _ := b.f6.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f6.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -5780,9 +5700,9 @@ func (b *InheritableAttrsBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = len(b.f1)
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f2)
+		sizes[n], kinds[n] = b.f2.FieldSize()
 		n++
 	}
 	if b.state&0x10 != 0 {
@@ -5798,14 +5718,14 @@ func (b *InheritableAttrsBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f5) > 0 {
+	if b.f5.IsSet() {
 		mask |= 0x40
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f5)
+		sizes[n], kinds[n] = b.f5.FieldSize()
 		n++
 	}
-	if len(b.f6) > 0 {
+	if b.f6.IsSet() {
 		mask |= 0x80
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f6)
+		sizes[n], kinds[n] = b.f6.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -5816,7 +5736,7 @@ func (b *InheritableAttrsBuilder) AppendTo(dst []byte) []byte {
 		dst = append(dst, b.f1...)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f2)
+		dst = b.f2.AppendFieldTo(dst)
 	}
 	if mask&0x10 != 0 {
 		dst = protorecord.AppendBool(dst, (b.state&0x10 != 0))
@@ -5825,10 +5745,10 @@ func (b *InheritableAttrsBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f4.AppendTo(dst)
 	}
 	if mask&0x40 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f5)
+		dst = b.f5.AppendFieldTo(dst)
 	}
 	if mask&0x80 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f6)
+		dst = b.f6.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -6602,8 +6522,8 @@ func (b *MacroExpansionContextBuilder) Build() protorecord.Built[MacroExpansionC
 // MacroExpansionContext_DefinitionBuilder constructs message bonanza.model.starlark.MacroExpansionContext.Definition.
 type MacroExpansionContext_DefinitionBuilder struct {
 	f1    protorecord.Built[MacroInstance_DefinitionView]
-	f2    []string
-	f3    []string
+	f2    protorecord.Built[protorecord.RepeatedString]
+	f3    protorecord.Built[protorecord.RepeatedString]
 	f4    protorecord.Built[protorecord.RepeatedMessage[btree.NodeView[MacroInstanceView, wellknown.EmptyView]]]
 	state uint8
 }
@@ -6617,31 +6537,19 @@ func (b *MacroExpansionContext_DefinitionBuilder) SetRootMacroInstanceDefinition
 	return b
 }
 
-// AddReferencedTargetNameSuffixes appends an element to repeated field referenced_target_name_suffixes.
-func (b *MacroExpansionContext_DefinitionBuilder) AddReferencedTargetNameSuffixes(value string) *MacroExpansionContext_DefinitionBuilder {
+// SetReferencedTargetNameSuffixes sets repeated field referenced_target_name_suffixes. Providing an
+// unset value clears the field.
+func (b *MacroExpansionContext_DefinitionBuilder) SetReferencedTargetNameSuffixes(value protorecord.Built[protorecord.RepeatedString]) *MacroExpansionContext_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
+	b.f2 = value
 	return b
 }
 
-// SetReferencedTargetNameSuffixes sets repeated field referenced_target_name_suffixes.
-func (b *MacroExpansionContext_DefinitionBuilder) SetReferencedTargetNameSuffixes(values []string) *MacroExpansionContext_DefinitionBuilder {
+// SetForbiddenTargetNameSuffixes sets repeated field forbidden_target_name_suffixes. Providing an
+// unset value clears the field.
+func (b *MacroExpansionContext_DefinitionBuilder) SetForbiddenTargetNameSuffixes(value protorecord.Built[protorecord.RepeatedString]) *MacroExpansionContext_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
-	return b
-}
-
-// AddForbiddenTargetNameSuffixes appends an element to repeated field forbidden_target_name_suffixes.
-func (b *MacroExpansionContext_DefinitionBuilder) AddForbiddenTargetNameSuffixes(value string) *MacroExpansionContext_DefinitionBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = append(b.f3, value)
-	return b
-}
-
-// SetForbiddenTargetNameSuffixes sets repeated field forbidden_target_name_suffixes.
-func (b *MacroExpansionContext_DefinitionBuilder) SetForbiddenTargetNameSuffixes(values []string) *MacroExpansionContext_DefinitionBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = values
+	b.f3 = value
 	return b
 }
 
@@ -6669,15 +6577,17 @@ func (b *MacroExpansionContext_DefinitionBuilder) ComputeSize() (int, protorecor
 		payloadsSize += b.f1.SizeBytes()
 		flags |= b.f1.Flags()
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f2)
+		elementsSize, _ := b.f2.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f2.Flags()
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f3)
+		elementsSize, _ := b.f3.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f3.Flags()
 	}
 	if b.f4.IsSet() {
 		mask |= 0x20
@@ -6702,14 +6612,14 @@ func (b *MacroExpansionContext_DefinitionBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f2)
+		sizes[n], kinds[n] = b.f2.FieldSize()
 		n++
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f3)
+		sizes[n], kinds[n] = b.f3.FieldSize()
 		n++
 	}
 	if b.f4.IsSet() {
@@ -6725,10 +6635,10 @@ func (b *MacroExpansionContext_DefinitionBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f2)
+		dst = b.f2.AppendFieldTo(dst)
 	}
 	if mask&0x10 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f3)
+		dst = b.f3.AppendFieldTo(dst)
 	}
 	if mask&0x20 != 0 {
 		dst = b.f4.AppendFieldTo(dst)
@@ -7383,7 +7293,7 @@ func (b *PackageGroupPackageNodeSummaryBuilder) Build() protorecord.Built[Packag
 // PackageGroupBuilder constructs message bonanza.model.starlark.PackageGroup.
 type PackageGroupBuilder struct {
 	f1    protorecord.Built[PackageGroup_SubpackagesView]
-	f2    []string
+	f2    protorecord.Built[protorecord.RepeatedString]
 	state uint8
 }
 
@@ -7396,17 +7306,11 @@ func (b *PackageGroupBuilder) SetTree(value protorecord.Built[PackageGroup_Subpa
 	return b
 }
 
-// AddIncludePackageGroups appends an element to repeated field include_package_groups.
-func (b *PackageGroupBuilder) AddIncludePackageGroups(value string) *PackageGroupBuilder {
+// SetIncludePackageGroups sets repeated field include_package_groups. Providing an
+// unset value clears the field.
+func (b *PackageGroupBuilder) SetIncludePackageGroups(value protorecord.Built[protorecord.RepeatedString]) *PackageGroupBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetIncludePackageGroups sets repeated field include_package_groups.
-func (b *PackageGroupBuilder) SetIncludePackageGroups(values []string) *PackageGroupBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
@@ -7426,10 +7330,11 @@ func (b *PackageGroupBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += b.f1.SizeBytes()
 		flags |= b.f1.Flags()
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f2)
+		elementsSize, _ := b.f2.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -7448,9 +7353,9 @@ func (b *PackageGroupBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f2)
+		sizes[n], kinds[n] = b.f2.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -7461,7 +7366,7 @@ func (b *PackageGroupBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f2)
+		dst = b.f2.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -7706,7 +7611,7 @@ func (b *PackageGroup_SubpackagesBuilder) Build() protorecord.Built[PackageGroup
 type ProviderBuilder struct {
 	f1    protorecord.Built[Provider_InstancePropertiesView]
 	f2    protorecord.Built[FunctionView]
-	f3    []string
+	f3    protorecord.Built[protorecord.RepeatedString]
 	state uint8
 }
 
@@ -7726,17 +7631,11 @@ func (b *ProviderBuilder) SetInitFunction(value protorecord.Built[FunctionView])
 	return b
 }
 
-// AddFields appends an element to repeated field fields.
-func (b *ProviderBuilder) AddFields(value string) *ProviderBuilder {
+// SetFields sets repeated field fields. Providing an
+// unset value clears the field.
+func (b *ProviderBuilder) SetFields(value protorecord.Built[protorecord.RepeatedString]) *ProviderBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = append(b.f3, value)
-	return b
-}
-
-// SetFields sets repeated field fields.
-func (b *ProviderBuilder) SetFields(values []string) *ProviderBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = values
+	b.f3 = value
 	return b
 }
 
@@ -7766,10 +7665,11 @@ func (b *ProviderBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += b.f2.SizeBytes()
 		flags |= b.f2.Flags()
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f3)
+		elementsSize, _ := b.f3.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f3.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -7796,9 +7696,9 @@ func (b *ProviderBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f3)
+		sizes[n], kinds[n] = b.f3.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -7812,7 +7712,7 @@ func (b *ProviderBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f2.AppendTo(dst)
 	}
 	if mask&0x10 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f3)
+		dst = b.f3.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -8171,24 +8071,18 @@ func (b *StructBuilder) Build() protorecord.Built[StructView] {
 
 // Struct_FieldsBuilder constructs message bonanza.model.starlark.Struct.Fields.
 type Struct_FieldsBuilder struct {
-	f1    []string
+	f1    protorecord.Built[protorecord.RepeatedString]
 	f2    protorecord.Built[protorecord.RepeatedMessage[btree.NodeView[ValueView, ValueListSummaryView]]]
 	state uint8
 }
 
 var _ protorecord.PayloadBuilder = (*Struct_FieldsBuilder)(nil)
 
-// AddKeys appends an element to repeated field keys.
-func (b *Struct_FieldsBuilder) AddKeys(value string) *Struct_FieldsBuilder {
+// SetKeys sets repeated field keys. Providing an
+// unset value clears the field.
+func (b *Struct_FieldsBuilder) SetKeys(value protorecord.Built[protorecord.RepeatedString]) *Struct_FieldsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetKeys sets repeated field keys.
-func (b *Struct_FieldsBuilder) SetKeys(values []string) *Struct_FieldsBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
@@ -8206,10 +8100,11 @@ func (b *Struct_FieldsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f1)
+		elementsSize, _ := b.f1.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
@@ -8226,9 +8121,9 @@ func (b *Struct_FieldsBuilder) AppendTo(dst []byte) []byte {
 	var sizes [2]int
 	var kinds [2]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f1)
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.f2.IsSet() {
@@ -8241,7 +8136,7 @@ func (b *Struct_FieldsBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f1)
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	if mask&0x8 != 0 {
 		dst = b.f2.AppendFieldTo(dst)
@@ -8515,23 +8410,17 @@ func (b *TargetReference_ConfiguredBuilder) Build() protorecord.Built[TargetRefe
 
 // ProviderSetBuilder constructs message bonanza.model.starlark.ProviderSet.
 type ProviderSetBuilder struct {
-	f1    []string
+	f1    protorecord.Built[protorecord.RepeatedString]
 	state uint8
 }
 
 var _ protorecord.PayloadBuilder = (*ProviderSetBuilder)(nil)
 
-// AddProviderIdentifiers appends an element to repeated field provider_identifiers.
-func (b *ProviderSetBuilder) AddProviderIdentifiers(value string) *ProviderSetBuilder {
+// SetProviderIdentifiers sets repeated field provider_identifiers. Providing an
+// unset value clears the field.
+func (b *ProviderSetBuilder) SetProviderIdentifiers(value protorecord.Built[protorecord.RepeatedString]) *ProviderSetBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetProviderIdentifiers sets repeated field provider_identifiers.
-func (b *ProviderSetBuilder) SetProviderIdentifiers(values []string) *ProviderSetBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
@@ -8541,10 +8430,11 @@ func (b *ProviderSetBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f1)
+		elementsSize, _ := b.f1.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f1.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -8555,9 +8445,9 @@ func (b *ProviderSetBuilder) AppendTo(dst []byte) []byte {
 	var sizes [1]int
 	var kinds [1]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f1)
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -8565,7 +8455,7 @@ func (b *ProviderSetBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f1)
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -9392,8 +9282,8 @@ type Rule_DefinitionBuilder struct {
 	f4    protorecord.Built[protorecord.RepeatedMessage[NamedExecGroupView]]
 	f5    protorecord.Built[FunctionView]
 	f6    protorecord.Built[FunctionView]
-	f7    []string
-	f9    []string
+	f7    protorecord.Built[protorecord.RepeatedString]
+	f9    protorecord.Built[protorecord.RepeatedString]
 	f8    Rule_Definition_Type
 	state uint8
 }
@@ -9444,17 +9334,11 @@ func (b *Rule_DefinitionBuilder) SetInitializer(value protorecord.Built[Function
 	return b
 }
 
-// AddProvides appends an element to repeated field provides.
-func (b *Rule_DefinitionBuilder) AddProvides(value string) *Rule_DefinitionBuilder {
+// SetProvides sets repeated field provides. Providing an
+// unset value clears the field.
+func (b *Rule_DefinitionBuilder) SetProvides(value protorecord.Built[protorecord.RepeatedString]) *Rule_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f7 = append(b.f7, value)
-	return b
-}
-
-// SetProvides sets repeated field provides.
-func (b *Rule_DefinitionBuilder) SetProvides(values []string) *Rule_DefinitionBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f7 = values
+	b.f7 = value
 	return b
 }
 
@@ -9465,17 +9349,11 @@ func (b *Rule_DefinitionBuilder) SetType(value Rule_Definition_Type) *Rule_Defin
 	return b
 }
 
-// AddSubruleIdentifiers appends an element to repeated field subrule_identifiers.
-func (b *Rule_DefinitionBuilder) AddSubruleIdentifiers(value string) *Rule_DefinitionBuilder {
+// SetSubruleIdentifiers sets repeated field subrule_identifiers. Providing an
+// unset value clears the field.
+func (b *Rule_DefinitionBuilder) SetSubruleIdentifiers(value protorecord.Built[protorecord.RepeatedString]) *Rule_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f9 = append(b.f9, value)
-	return b
-}
-
-// SetSubruleIdentifiers sets repeated field subrule_identifiers.
-func (b *Rule_DefinitionBuilder) SetSubruleIdentifiers(values []string) *Rule_DefinitionBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f9 = values
+	b.f9 = value
 	return b
 }
 
@@ -9542,19 +9420,21 @@ func (b *Rule_DefinitionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += b.f6.SizeBytes()
 		flags |= b.f6.Flags()
 	}
-	if len(b.f7) > 0 {
+	if b.f7.IsSet() {
 		mask |= 0x100
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f7)
+		elementsSize, _ := b.f7.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f7.Flags()
 	}
 	if !(b.f8 == 0) {
 		mask |= 0x200
 		payloadsSize += protorecord.SizeInt(int64(b.f8))
 	}
-	if len(b.f9) > 0 {
+	if b.f9.IsSet() {
 		mask |= 0x400
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f9)
+		elementsSize, _ := b.f9.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f9.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -9607,9 +9487,9 @@ func (b *Rule_DefinitionBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f7) > 0 {
+	if b.f7.IsSet() {
 		mask |= 0x100
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f7)
+		sizes[n], kinds[n] = b.f7.FieldSize()
 		n++
 	}
 	if !(b.f8 == 0) {
@@ -9617,9 +9497,9 @@ func (b *Rule_DefinitionBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = protorecord.SizeInt(int64(b.f8))
 		n++
 	}
-	if len(b.f9) > 0 {
+	if b.f9.IsSet() {
 		mask |= 0x400
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f9)
+		sizes[n], kinds[n] = b.f9.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -9645,13 +9525,13 @@ func (b *Rule_DefinitionBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f6.AppendTo(dst)
 	}
 	if mask&0x100 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f7)
+		dst = b.f7.AppendFieldTo(dst)
 	}
 	if mask&0x200 != 0 {
 		dst = protorecord.AppendInt(dst, int64(b.f8))
 	}
 	if mask&0x400 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f9)
+		dst = b.f9.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -9673,8 +9553,8 @@ func (b *Rule_DefinitionBuilder) Build() protorecord.Built[Rule_DefinitionView] 
 type RuleTargetBuilder struct {
 	f1    string
 	f2    protorecord.Built[protorecord.RepeatedMessage[RuleTarget_PublicAttrValueView]]
-	f3    []string
-	f4    []string
+	f3    protorecord.Built[protorecord.RepeatedString]
+	f4    protorecord.Built[protorecord.RepeatedString]
 	f5    protorecord.Built[protorecord.RepeatedMessage[Select_GroupView]]
 	f6    protorecord.Built[InheritableAttrsView]
 	f7    protorecord.Built[RuleTarget_BuildSettingView]
@@ -9699,31 +9579,19 @@ func (b *RuleTargetBuilder) SetPublicAttrValues(value protorecord.Built[protorec
 	return b
 }
 
-// AddExecCompatibleWith appends an element to repeated field exec_compatible_with.
-func (b *RuleTargetBuilder) AddExecCompatibleWith(value string) *RuleTargetBuilder {
+// SetExecCompatibleWith sets repeated field exec_compatible_with. Providing an
+// unset value clears the field.
+func (b *RuleTargetBuilder) SetExecCompatibleWith(value protorecord.Built[protorecord.RepeatedString]) *RuleTargetBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = append(b.f3, value)
+	b.f3 = value
 	return b
 }
 
-// SetExecCompatibleWith sets repeated field exec_compatible_with.
-func (b *RuleTargetBuilder) SetExecCompatibleWith(values []string) *RuleTargetBuilder {
+// SetTags sets repeated field tags. Providing an
+// unset value clears the field.
+func (b *RuleTargetBuilder) SetTags(value protorecord.Built[protorecord.RepeatedString]) *RuleTargetBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = values
-	return b
-}
-
-// AddTags appends an element to repeated field tags.
-func (b *RuleTargetBuilder) AddTags(value string) *RuleTargetBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f4 = append(b.f4, value)
-	return b
-}
-
-// SetTags sets repeated field tags.
-func (b *RuleTargetBuilder) SetTags(values []string) *RuleTargetBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f4 = values
+	b.f4 = value
 	return b
 }
 
@@ -9792,15 +9660,17 @@ func (b *RuleTargetBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += elementsSize
 		flags |= b.f2.Flags()
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f3)
+		elementsSize, _ := b.f3.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f3.Flags()
 	}
-	if len(b.f4) > 0 {
+	if b.f4.IsSet() {
 		mask |= 0x20
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f4)
+		elementsSize, _ := b.f4.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f4.Flags()
 	}
 	if b.f5.IsSet() {
 		mask |= 0x40
@@ -9842,14 +9712,14 @@ func (b *RuleTargetBuilder) AppendTo(dst []byte) []byte {
 		sizes[n], kinds[n] = b.f2.FieldSize()
 		n++
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f3)
+		sizes[n], kinds[n] = b.f3.FieldSize()
 		n++
 	}
-	if len(b.f4) > 0 {
+	if b.f4.IsSet() {
 		mask |= 0x20
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f4)
+		sizes[n], kinds[n] = b.f4.FieldSize()
 		n++
 	}
 	if b.f5.IsSet() {
@@ -9892,10 +9762,10 @@ func (b *RuleTargetBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f2.AppendFieldTo(dst)
 	}
 	if mask&0x10 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f3)
+		dst = b.f3.AppendFieldTo(dst)
 	}
 	if mask&0x20 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f4)
+		dst = b.f4.AppendFieldTo(dst)
 	}
 	if mask&0x40 != 0 {
 		dst = b.f5.AppendFieldTo(dst)
@@ -10316,8 +10186,8 @@ func (b *RuleTarget_TestBuilder) Build() protorecord.Built[RuleTarget_TestView] 
 // TestSuiteBuilder constructs message bonanza.model.starlark.TestSuite.
 type TestSuiteBuilder struct {
 	f1    protorecord.Built[protorecord.RepeatedMessage[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]]
-	f2    []string
-	f3    []string
+	f2    protorecord.Built[protorecord.RepeatedString]
+	f3    protorecord.Built[protorecord.RepeatedString]
 	f4    []TestSize
 	f5    protorecord.Built[PackageGroupView]
 	state uint8
@@ -10333,31 +10203,19 @@ func (b *TestSuiteBuilder) SetTests(value protorecord.Built[protorecord.Repeated
 	return b
 }
 
-// AddPositiveTags appends an element to repeated field positive_tags.
-func (b *TestSuiteBuilder) AddPositiveTags(value string) *TestSuiteBuilder {
+// SetPositiveTags sets repeated field positive_tags. Providing an
+// unset value clears the field.
+func (b *TestSuiteBuilder) SetPositiveTags(value protorecord.Built[protorecord.RepeatedString]) *TestSuiteBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
+	b.f2 = value
 	return b
 }
 
-// SetPositiveTags sets repeated field positive_tags.
-func (b *TestSuiteBuilder) SetPositiveTags(values []string) *TestSuiteBuilder {
+// SetNegativeTags sets repeated field negative_tags. Providing an
+// unset value clears the field.
+func (b *TestSuiteBuilder) SetNegativeTags(value protorecord.Built[protorecord.RepeatedString]) *TestSuiteBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
-	return b
-}
-
-// AddNegativeTags appends an element to repeated field negative_tags.
-func (b *TestSuiteBuilder) AddNegativeTags(value string) *TestSuiteBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = append(b.f3, value)
-	return b
-}
-
-// SetNegativeTags sets repeated field negative_tags.
-func (b *TestSuiteBuilder) SetNegativeTags(values []string) *TestSuiteBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = values
+	b.f3 = value
 	return b
 }
 
@@ -10415,15 +10273,17 @@ func (b *TestSuiteBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += elementsSize
 		flags |= b.f1.Flags()
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f2)
+		elementsSize, _ := b.f2.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f2.Flags()
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f3)
+		elementsSize, _ := b.f3.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f3.Flags()
 	}
 	if len(b.f4) == 1 {
 		mask |= 0x20
@@ -10459,14 +10319,14 @@ func (b *TestSuiteBuilder) AppendTo(dst []byte) []byte {
 		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f2)
+		sizes[n], kinds[n] = b.f2.FieldSize()
 		n++
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f3)
+		sizes[n], kinds[n] = b.f3.FieldSize()
 		n++
 	}
 	if len(b.f4) > 0 {
@@ -10504,10 +10364,10 @@ func (b *TestSuiteBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f1.AppendFieldTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f2)
+		dst = b.f2.AppendFieldTo(dst)
 	}
 	if mask&0x10 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f3)
+		dst = b.f3.AppendFieldTo(dst)
 	}
 	if mask&0x20 != 0 {
 		if len(b.f4) == 1 {
@@ -11057,7 +10917,7 @@ func (b *SubruleBuilder) Build() protorecord.Built[SubruleView] {
 type Subrule_DefinitionBuilder struct {
 	f1    protorecord.Built[protorecord.RepeatedMessage[NamedAttrView]]
 	f2    protorecord.Built[FunctionView]
-	f3    []string
+	f3    protorecord.Built[protorecord.RepeatedString]
 	state uint8
 }
 
@@ -11078,17 +10938,11 @@ func (b *Subrule_DefinitionBuilder) SetImplementation(value protorecord.Built[Fu
 	return b
 }
 
-// AddSubruleIdentifiers appends an element to repeated field subrule_identifiers.
-func (b *Subrule_DefinitionBuilder) AddSubruleIdentifiers(value string) *Subrule_DefinitionBuilder {
+// SetSubruleIdentifiers sets repeated field subrule_identifiers. Providing an
+// unset value clears the field.
+func (b *Subrule_DefinitionBuilder) SetSubruleIdentifiers(value protorecord.Built[protorecord.RepeatedString]) *Subrule_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = append(b.f3, value)
-	return b
-}
-
-// SetSubruleIdentifiers sets repeated field subrule_identifiers.
-func (b *Subrule_DefinitionBuilder) SetSubruleIdentifiers(values []string) *Subrule_DefinitionBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = values
+	b.f3 = value
 	return b
 }
 
@@ -11114,10 +10968,11 @@ func (b *Subrule_DefinitionBuilder) ComputeSize() (int, protorecord.PayloadFlags
 		payloadsSize += b.f2.SizeBytes()
 		flags |= b.f2.Flags()
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f3)
+		elementsSize, _ := b.f3.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f3.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -11141,9 +10996,9 @@ func (b *Subrule_DefinitionBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f3)
+		sizes[n], kinds[n] = b.f3.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -11157,7 +11012,7 @@ func (b *Subrule_DefinitionBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f2.AppendTo(dst)
 	}
 	if mask&0x10 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f3)
+		dst = b.f3.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -11739,8 +11594,8 @@ func (b *Transition_UserDefinedBuilder) Build() protorecord.Built[Transition_Use
 // Transition_UserDefined_DefinitionBuilder constructs message bonanza.model.starlark.Transition.UserDefined.Definition.
 type Transition_UserDefined_DefinitionBuilder struct {
 	f1    protorecord.Built[FunctionView]
-	f2    []string
-	f3    []string
+	f2    protorecord.Built[protorecord.RepeatedString]
+	f3    protorecord.Built[protorecord.RepeatedString]
 	f4    string
 	state uint8
 }
@@ -11754,31 +11609,19 @@ func (b *Transition_UserDefined_DefinitionBuilder) SetImplementation(value proto
 	return b
 }
 
-// AddInputs appends an element to repeated field inputs.
-func (b *Transition_UserDefined_DefinitionBuilder) AddInputs(value string) *Transition_UserDefined_DefinitionBuilder {
+// SetInputs sets repeated field inputs. Providing an
+// unset value clears the field.
+func (b *Transition_UserDefined_DefinitionBuilder) SetInputs(value protorecord.Built[protorecord.RepeatedString]) *Transition_UserDefined_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
+	b.f2 = value
 	return b
 }
 
-// SetInputs sets repeated field inputs.
-func (b *Transition_UserDefined_DefinitionBuilder) SetInputs(values []string) *Transition_UserDefined_DefinitionBuilder {
+// SetOutputs sets repeated field outputs. Providing an
+// unset value clears the field.
+func (b *Transition_UserDefined_DefinitionBuilder) SetOutputs(value protorecord.Built[protorecord.RepeatedString]) *Transition_UserDefined_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
-	return b
-}
-
-// AddOutputs appends an element to repeated field outputs.
-func (b *Transition_UserDefined_DefinitionBuilder) AddOutputs(value string) *Transition_UserDefined_DefinitionBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = append(b.f3, value)
-	return b
-}
-
-// SetOutputs sets repeated field outputs.
-func (b *Transition_UserDefined_DefinitionBuilder) SetOutputs(values []string) *Transition_UserDefined_DefinitionBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = values
+	b.f3 = value
 	return b
 }
 
@@ -11810,15 +11653,17 @@ func (b *Transition_UserDefined_DefinitionBuilder) ComputeSize() (int, protoreco
 		payloadsSize += b.f1.SizeBytes()
 		flags |= b.f1.Flags()
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f2)
+		elementsSize, _ := b.f2.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f2.Flags()
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f3)
+		elementsSize, _ := b.f3.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f3.Flags()
 	}
 	if !(len(b.f4) == 0) {
 		mask |= 0x20
@@ -11841,14 +11686,14 @@ func (b *Transition_UserDefined_DefinitionBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f2)
+		sizes[n], kinds[n] = b.f2.FieldSize()
 		n++
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f3)
+		sizes[n], kinds[n] = b.f3.FieldSize()
 		n++
 	}
 	if !(len(b.f4) == 0) {
@@ -11864,10 +11709,10 @@ func (b *Transition_UserDefined_DefinitionBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f2)
+		dst = b.f2.AppendFieldTo(dst)
 	}
 	if mask&0x10 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f3)
+		dst = b.f3.AppendFieldTo(dst)
 	}
 	if mask&0x20 != 0 {
 		dst = append(dst, b.f4...)

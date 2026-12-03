@@ -241,8 +241,8 @@ func (TargetView) validate(r protorecord.Region, maximumDepth, linkTableSize int
 }
 
 // GetUrls returns the value of field urls.
-func (v TargetView) GetUrls() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 1, protorecord.StringFromBytes)
+func (v TargetView) GetUrls() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 1)
 }
 
 // GetIntegrity returns the value of field integrity.

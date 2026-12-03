@@ -990,7 +990,7 @@ func (c *baseComputer[TReference, TMetadata]) fetchModuleFromRegistry(
 		(&model_analysis_pb.HttpFileContents_KeyBuilder{}).
 			SetFetchOptions((&model_analysis_pb.HttpFetchOptionsBuilder{}).
 				SetTarget((&model_fetch_pb.TargetBuilder{}).
-					AddUrls(sourceJSONURL).Build()).Build()),
+					SetUrls(protorecord.BuildRepeatedString(sourceJSONURL)).Build()).Build()),
 	)
 	if !sourceJSONContentsValue.IsSet() {
 		return PatchedRepoValue[TMetadata]{}, evaluation.ErrMissingDependency
@@ -1032,7 +1032,7 @@ func (c *baseComputer[TReference, TMetadata]) fetchModuleFromRegistry(
 	archiveContentsValue := e.GetHTTPArchiveContentsValue((&model_analysis_pb.HttpArchiveContents_KeyBuilder{}).
 		SetFetchOptions((&model_analysis_pb.HttpFetchOptionsBuilder{}).
 			SetTarget((&model_fetch_pb.TargetBuilder{}).
-				AddUrls(sourceJSON.URL).
+				SetUrls(protorecord.BuildRepeatedString(sourceJSON.URL)).
 				SetIntegrity(integrity.Build()).Build()).Build()).
 		SetFormat(archiveFormat))
 	if !archiveContentsValue.IsSet() {
@@ -1064,7 +1064,7 @@ func (c *baseComputer[TReference, TMetadata]) fetchModuleFromRegistry(
 		overlayContentsValue := e.GetHTTPFileContentsValue((&model_analysis_pb.HttpFileContents_KeyBuilder{}).
 			SetFetchOptions((&model_analysis_pb.HttpFetchOptionsBuilder{}).
 				SetTarget((&model_fetch_pb.TargetBuilder{}).
-					AddUrls(overlayURL).
+					SetUrls(protorecord.BuildRepeatedString(overlayURL)).
 					SetIntegrity(integrity.Build()).Build()).Build()))
 		if !overlayContentsValue.IsSet() {
 			missingDependencies = true
@@ -1113,7 +1113,7 @@ func (c *baseComputer[TReference, TMetadata]) fetchModuleFromRegistry(
 		patchContentsValue := e.GetHTTPFileContentsValue((&model_analysis_pb.HttpFileContents_KeyBuilder{}).
 			SetFetchOptions((&model_analysis_pb.HttpFetchOptionsBuilder{}).
 				SetTarget((&model_fetch_pb.TargetBuilder{}).
-					AddUrls(patchURL).
+					SetUrls(protorecord.BuildRepeatedString(patchURL)).
 					SetIntegrity(integrity.Build()).Build()).Build()))
 		if !patchContentsValue.IsSet() {
 			missingDependencies = true
@@ -1774,7 +1774,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doDownload(thread *
 			SetValue(headers[name]).Build())
 	}
 	target := (&model_fetch_pb.TargetBuilder{}).
-		SetUrls(urls).
+		SetUrls(protorecord.BuildRepeatedString(urls...)).
 		SetIntegrity(integrityMessage.Build()).
 		SetHeaders(protorecord.BuildRepeatedMessage(sortedHeaders...))
 	// TODO: Set auth!
@@ -1905,7 +1905,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doDownloadAndExtrac
 		SetFetchOptions((&model_analysis_pb.HttpFetchOptionsBuilder{}).
 			SetTarget((&model_fetch_pb.TargetBuilder{}).
 				SetIntegrity(integrityMessage.Build()).
-				SetUrls(urls).Build()).
+				SetUrls(protorecord.BuildRepeatedString(urls...)).Build()).
 			SetAllowFail(allowFail).Build()).
 		SetFormat(archiveFormat))
 	if !archiveContentsValue.IsSet() {
@@ -3576,7 +3576,7 @@ func (c *baseComputer[TReference, TMetadata]) fetchRepo(ctx context.Context, can
 	rootRepo := rootModuleName.ToModuleInstance(nil).GetBareCanonicalRepo()
 	rootPackage := rootRepo.GetRootPackage()
 
-	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames())
+	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames().ToSlice())
 	if err != nil {
 		return PatchedRepoValue[TMetadata]{}, err
 	}
@@ -3828,8 +3828,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoValue(ctx context.Conte
 					// TODO: Implement!
 					return PatchedRepoValue[TMetadata]{}, errors.New("single version override with exact version should skip Minimal Version Selection")
 				}
-				singleVersionOverridePatchLabels = override.GetSingleVersion().GetPatchLabels()
-				singleVersionOverridePatchCommands = override.GetSingleVersion().GetPatchCommands()
+				singleVersionOverridePatchLabels = override.GetSingleVersion().GetPatchLabels().ToSlice()
+				singleVersionOverridePatchCommands = override.GetSingleVersion().GetPatchCommands().ToSlice()
 				singleVersionOverridePatchStrip = int(override.GetSingleVersion().GetPatchStrip())
 			case model_analysis_pb.ModuleOverride_Definition_MultipleVersions_case:
 				return PatchedRepoValue[TMetadata]{}, errors.New("module has a multiple version override, meaning that the module instance must contain a version number")

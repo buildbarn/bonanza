@@ -10,7 +10,6 @@ import (
 )
 
 func TestField(t *testing.T) {
-	identity := func(b []byte) []byte { return b }
 	noLinks := func(_ int, _ protorecord.Region, hasLinks bool) error {
 		if hasLinks {
 			return protorecord.ErrLinkFlagMismatch
@@ -23,7 +22,7 @@ func TestField(t *testing.T) {
 		// identically to a singular field.
 		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{1: {payload: []byte("abc")}})
 
-		require.Equal(t, [][]byte{[]byte("abc")}, protorecord.GetValidatedFieldElements(mustNewRegion(data), 1, identity))
+		require.Equal(t, [][]byte{[]byte("abc")}, protorecord.NewRepeatedBytesFromValidatedField(protorecord.NewValidatedMessage(data), 1).ToSlice())
 		// RepeatedMessage does not inspect the contents of
 		// elements, so the payload does not need to be a valid
 		// message.
@@ -35,7 +34,7 @@ func TestField(t *testing.T) {
 		require.True(t, ok)
 		require.Equal(t, []byte("abc"), payload)
 
-		require.Nil(t, protorecord.GetValidatedFieldElements(mustNewRegion(data), 2, identity))
+		require.Nil(t, protorecord.NewRepeatedBytesFromValidatedField(protorecord.NewValidatedMessage(data), 2).ToSlice())
 		require.True(t, protorecord.NewRepeatedMessageFromValidatedField[testmessages_pb.AnnotationView](protorecord.NewValidatedMessage(data), 2).IsEmpty())
 	})
 
@@ -43,7 +42,7 @@ func TestField(t *testing.T) {
 		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
 			1: {payload: appendTestList(nil, []byte("a"), []byte("b")), kind: protorecord.LinkKindList},
 		})
-		require.Equal(t, [][]byte{[]byte("a"), []byte("b")}, protorecord.GetValidatedFieldElements(mustNewRegion(data), 1, identity))
+		require.Equal(t, [][]byte{[]byte("a"), []byte("b")}, protorecord.NewRepeatedBytesFromValidatedField(protorecord.NewValidatedMessage(data), 1).ToSlice())
 		require.False(t, protorecord.RecordHasLinks(mustNewRegion(data)))
 
 		// Singular fields use the last value.

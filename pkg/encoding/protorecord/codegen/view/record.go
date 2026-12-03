@@ -278,10 +278,10 @@ func (gen *generator) generateRecordAccessor(viewName string, field *schema.Fiel
 	}
 	g.P("// ", getter, " returns the value of field ", field.Name, ".")
 	switch {
-	case field.IsList && field.Kind == protoreflect.MessageKind:
-		elementType := gen.fieldViewType(field)
-		g.P("func (v ", viewName, ") ", getter, "() ", gen.pv("RepeatedMessage"), "[", elementType, "] {")
-		g.P("return ", gen.pv("NewRepeatedMessageFromValidatedField"), "[", elementType, "](v.Message, ", num, ")")
+	case codegen.UsesRepeated(field):
+		repeatedType, newRepeated := gen.repeatedType(field)
+		g.P("func (v ", viewName, ") ", getter, "() ", repeatedType, " {")
+		g.P("return ", newRepeated, "(v.Message, ", num, ")")
 		g.P("}")
 	case field.IsList:
 		s, err := gen.fieldRecordScalar(field)
@@ -289,16 +289,9 @@ func (gen *generator) generateRecordAccessor(viewName string, field *schema.Fiel
 			return err
 		}
 		g.P("func (v ", viewName, ") ", getter, "() []", s.goType, " {")
-		switch field.Kind {
-		case protoreflect.StringKind:
-			g.P("return ", gen.pv("GetValidatedFieldElements"), "(v.Region(), ", num, ", ", gen.pv("StringFromBytes"), ")")
-		case protoreflect.BytesKind:
-			g.P("return ", gen.pv("GetValidatedFieldElements"), "(v.Region(), ", num, ", ", gen.pv("BytesFromBytes"), ")")
-		default:
-			g.P("return ", gen.pv("DecodePackedField"), "(v.Region(), ", num, ", func(value []byte) ", s.goType, " {")
-			g.P("return ", s.decode("value"))
-			g.P("})")
-		}
+		g.P("return ", gen.pv("DecodePackedField"), "(v.Region(), ", num, ", func(value []byte) ", s.goType, " {")
+		g.P("return ", s.decode("value"))
+		g.P("})")
 		g.P("}")
 	case field.Kind == protoreflect.MessageKind:
 		viewType := gen.fieldViewType(field)

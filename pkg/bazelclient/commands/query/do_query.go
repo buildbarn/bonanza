@@ -199,7 +199,7 @@ func printQueryResult(ctx context.Context, evaluation *build.Evaluation, output 
 			doc := starlarkRenderer.TargetView(
 				targetLabel,
 				model_core.Nested(entry, entry.Message.GetDefinition()),
-				entry.Message.GetPublicAttrNames(),
+				entry.Message.GetPublicAttrNames().ToSlice(),
 			)
 			if _, err = writeFormatted(build.FormatDoc(doc, width, "    "), w); err == nil {
 				_, err = w.WriteString("\n")

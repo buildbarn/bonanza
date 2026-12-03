@@ -60,7 +60,7 @@ func TestLabelAttrRequirementsAllowFiles(t *testing.T) {
 		}
 		return []*model_starlark_pb.StructBuilder{(&model_starlark_pb.StructBuilder{}).
 			SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).
-				AddKeys("files").
+				SetKeys(protorecord.BuildRepeatedString("files")).
 				SetValues(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf((&model_starlark_pb.ValueBuilder{}).
 						SetDepset((&model_starlark_pb.DepsetBuilder{}).
@@ -190,7 +190,7 @@ func TestLabelAttrRequirementsAllowFiles(t *testing.T) {
 		// the required providers.
 		r := newRequirements(t, &model_starlark_pb.Attr_AllowFilesBuilder{}, false)
 		r.requiredProviders = protosToViews[model_starlark_pb.ProviderSetView]([]*model_starlark_pb.ProviderSetBuilder{(&model_starlark_pb.ProviderSetBuilder{}).
-			AddProviderIdentifiers("@@rules_cc+//cc:defs.bzl%CcInfo")})
+			SetProviderIdentifiers(protorecord.BuildRepeatedString("@@rules_cc+//cc:defs.bzl%CcInfo"))})
 		require.NoError(t, check(r, "@@main+//:foo.cc", true, newSourceFileProviderInstances("@@main+//:foo.cc")))
 		require.EqualError(
 			t,

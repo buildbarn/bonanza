@@ -199,7 +199,7 @@ func (h *registeredToolchainExtractingModuleDotBazelHandler[TReference, TMetadat
 					h.environment,
 					h.valueReaders,
 					toolchainPackage,
-					targetDefinition.GetRuleTarget().GetExecCompatibleWith(),
+					targetDefinition.GetRuleTarget().GetExecCompatibleWith().ToSlice(),
 				)
 				if err != nil {
 					if !errors.Is(err, evaluation.ErrMissingDependency) {
@@ -275,7 +275,7 @@ func (h *registeredToolchainExtractingModuleDotBazelHandler[TReference, TMetadat
 				if !*h.missingDependencies {
 					slices.Sort(targetSettings)
 					registeredToolchain := (&model_analysis_pb.RegisteredToolchainBuilder{}).
-						SetTargetSettings(slices.Compact(targetSettings)).
+						SetTargetSettings(protorecord.BuildRepeatedString(slices.Compact(targetSettings)...)).
 						SetToolchain(*toolchain)
 					if compatibleWith != nil {
 						registeredToolchain.SetCompatibleWith(compatibleWith.Build())

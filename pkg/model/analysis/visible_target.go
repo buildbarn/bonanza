@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -39,7 +40,7 @@ func getValueFromSelectGroup[TReference object.BasicReference, TMetadata model_c
 		selectValue := e.GetSelectValue(
 			model_core.NewPatchedMessage(
 				(&model_analysis_pb.Select_KeyBuilder{}).
-					SetConditionIdentifiers(conditionIdentifiers).
+					SetConditionIdentifiers(protorecord.BuildRepeatedString(conditionIdentifiers...)).
 					SetConfigurationReference(patchedConfigurationReference.Message).
 					SetFromPackage(fromPackage.String()),
 				patchedConfigurationReference.Patcher,

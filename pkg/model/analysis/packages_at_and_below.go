@@ -108,7 +108,7 @@ func (*baseComputer[TReference, TMetadata]) ComputePackagesAtAndBelowValue(ctx c
 
 	return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
 		SetPackageAtBasePackage(packageAtBasePackage).
-		SetPackagesBelowBasePackage(checker.packagesBelowBasePackage)), nil
+		SetPackagesBelowBasePackage(protorecord.BuildRepeatedString(checker.packagesBelowBasePackage...))), nil
 }
 
 // PackagesAtAndBelowEnvironmentForTesting is used to generate mocks

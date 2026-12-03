@@ -3,6 +3,7 @@ package starlark_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/label"
@@ -105,25 +106,22 @@ ARGS = {
 		require.True(t, definition.GetApplyToGeneratingRules())
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.Aspect_PropagationEdgesBuilder{}).
 			SetFixed((&model_starlark_pb.Aspect_PropagationEdges_FixedBuilder{}).
-				AddNames("deps").
-				AddNames("srcs").Build()), definition.GetAttrAspects())
+				SetNames(protorecord.BuildRepeatedString("deps", "srcs")).Build()), definition.GetAttrAspects())
 		require.Equal(t, []string{"__configuration", "__default_toolchains", "__fragments", "__target_platform", "_tool", "count", "flag", "mode"}, attrNames(definition))
 		require.NotNil(t, definition.GetPropagationPredicate())
-		require.Equal(t, []string{"@@rules+//:defs.bzl%A", "@@rules+//:defs.bzl%B"}, definition.GetProvides())
+		require.Equal(t, []string{"@@rules+//:defs.bzl%A", "@@rules+//:defs.bzl%B"}, definition.GetProvides().ToSlice())
 		require.Equal(t, 2, definition.GetRequiredAspectProviders().Len())
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.ProviderSetBuilder{}).
-			AddProviderIdentifiers("@@rules+//:defs.bzl%A").
-			AddProviderIdentifiers("@@rules+//:defs.bzl%B"), definition.GetRequiredAspectProviders().At(0))
+			SetProviderIdentifiers(protorecord.BuildRepeatedString("@@rules+//:defs.bzl%A", "@@rules+//:defs.bzl%B")), definition.GetRequiredAspectProviders().At(0))
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.ProviderSetBuilder{}).
-			AddProviderIdentifiers("@@rules+//:defs.bzl%C"), definition.GetRequiredAspectProviders().At(1))
+			SetProviderIdentifiers(protorecord.BuildRepeatedString("@@rules+//:defs.bzl%C")), definition.GetRequiredAspectProviders().At(1))
 		require.Equal(t, 1, definition.GetRequiredProviders().Len())
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.ProviderSetBuilder{}).
-			AddProviderIdentifiers("@@rules+//:defs.bzl%A"), definition.GetRequiredProviders().At(0))
-		require.Equal(t, []string{"@@rules+//:defs.bzl%_dep"}, definition.GetRequires())
+			SetProviderIdentifiers(protorecord.BuildRepeatedString("@@rules+//:defs.bzl%A")), definition.GetRequiredProviders().At(0))
+		require.Equal(t, []string{"@@rules+//:defs.bzl%_dep"}, definition.GetRequires().ToSlice())
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.Aspect_PropagationEdgesBuilder{}).
 			SetFixed((&model_starlark_pb.Aspect_PropagationEdges_FixedBuilder{}).
-				AddNames("@@rules+//:toolchain_type").
-				AddNames("@@rules+//:z_type").Build()), definition.GetToolchainsAspects())
+				SetNames(protorecord.BuildRepeatedString("@@rules+//:toolchain_type", "@@rules+//:z_type")).Build()), definition.GetToolchainsAspects())
 		require.Equal(t, 1, definition.GetExecGroups().Len())
 		require.Equal(t, 1, definition.GetExecGroups().At(0).GetExecGroup().GetToolchains().Len())
 	})
@@ -194,7 +192,7 @@ ATTR = attr.label_list(aspects = [_b, _a, _b])`)
 		require.Equal(
 			t,
 			[]string{"@@rules+//:defs.bzl%_b", "@@rules+//:defs.bzl%_a"},
-			encodedAttr.Message.GetAttr().GetLabelList().GetListValueOptions().GetAspects(),
+			encodedAttr.Message.GetAttr().GetLabelList().GetListValueOptions().GetAspects().ToSlice(),
 		)
 	})
 }

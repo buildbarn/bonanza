@@ -18,11 +18,11 @@ import (
 
 func (baseComputer[TReference, TMetadata]) ComputeAspectChainValue(ctx context.Context, key model_analysis_pb.AspectChain_KeyView, e AspectChainEnvironment[TReference, TMetadata]) (PatchedAspectChainValue[TMetadata], error) {
 	aspectIdentifiers := key.GetAspectIdentifiers()
-	if len(aspectIdentifiers) == 0 {
+	if aspectIdentifiers.Len() == 0 {
 		return PatchedAspectChainValue[TMetadata]{}, errors.New("no aspects provided")
 	}
-	aspectIndicesByIdentifier := make(map[string]uint32, len(aspectIdentifiers))
-	for i, aspectIdentifier := range aspectIdentifiers {
+	aspectIndicesByIdentifier := make(map[string]uint32, aspectIdentifiers.Len())
+	for i, aspectIdentifier := range aspectIdentifiers.All() {
 		if _, ok := aspectIndicesByIdentifier[aspectIdentifier]; ok {
 			return PatchedAspectChainValue[TMetadata]{}, fmt.Errorf("aspect %#v is applied multiple times", aspectIdentifier)
 		}
@@ -31,8 +31,8 @@ func (baseComputer[TReference, TMetadata]) ComputeAspectChainValue(ctx context.C
 
 	// Load the definitions of all aspects.
 	missingDependencies := false
-	aspectDefinitions := make([]model_starlark_pb.Aspect_DefinitionView, 0, len(aspectIdentifiers))
-	for _, aspectIdentifierStr := range aspectIdentifiers {
+	aspectDefinitions := make([]model_starlark_pb.Aspect_DefinitionView, 0, aspectIdentifiers.Len())
+	for aspectIdentifierStr := range aspectIdentifiers.Values() {
 		aspectIdentifier, err := label.NewCanonicalStarlarkIdentifier(aspectIdentifierStr)
 		if err != nil {
 			return PatchedAspectChainValue[TMetadata]{}, fmt.Errorf("invalid aspect identifier %#v: %w", aspectIdentifierStr, err)
@@ -56,11 +56,11 @@ func (baseComputer[TReference, TMetadata]) ComputeAspectChainValue(ctx context.C
 	requiredAspectIndices := make([][]uint32, 0, len(aspectDefinitions))
 	for i, aspectDefinition := range aspectDefinitions {
 		requiredAspects := aspectDefinition.GetRequires()
-		indices := make([]uint32, 0, len(requiredAspects))
-		for _, requiredAspectIdentifier := range requiredAspects {
+		indices := make([]uint32, 0, requiredAspects.Len())
+		for requiredAspectIdentifier := range requiredAspects.Values() {
 			requiredAspectIndex, ok := aspectIndicesByIdentifier[requiredAspectIdentifier]
 			if !ok || requiredAspectIndex >= uint32(i) {
-				return PatchedAspectChainValue[TMetadata]{}, fmt.Errorf("aspect %#v requires aspect %#v, which is not applied before it", aspectIdentifiers[i], requiredAspectIdentifier)
+				return PatchedAspectChainValue[TMetadata]{}, fmt.Errorf("aspect %#v requires aspect %#v, which is not applied before it", aspectIdentifiers.At(i), requiredAspectIdentifier)
 			}
 			indices = append(indices, requiredAspectIndex)
 		}
@@ -69,7 +69,7 @@ func (baseComputer[TReference, TMetadata]) ComputeAspectChainValue(ctx context.C
 
 	// Determine along which attrs aspects propagate.
 	attrPropagatingAspects, err := computePropagatingAspects(
-		aspectIdentifiers,
+		aspectIdentifiers.ToSlice(),
 		aspectDefinitions,
 		requiredAspectIndices,
 		"attr_aspects",
@@ -83,7 +83,7 @@ func (baseComputer[TReference, TMetadata]) ComputeAspectChainValue(ctx context.C
 
 	// Determine to which toolchains aspects propagate.
 	toolchainPropagatingAspects, err := computePropagatingAspects(
-		aspectIdentifiers,
+		aspectIdentifiers.ToSlice(),
 		aspectDefinitions,
 		requiredAspectIndices,
 		"toolchains_aspects",
@@ -100,7 +100,7 @@ func (baseComputer[TReference, TMetadata]) ComputeAspectChainValue(ctx context.C
 	lastAspectDefinition := aspectDefinitions[len(aspectDefinitions)-1]
 	var visibleAspectIndices []uint32
 	for i, aspectDefinition := range aspectDefinitions[:len(aspectDefinitions)-1] {
-		if model_starlark.ProviderSetsSatisfiedBy(lastAspectDefinition.GetRequiredAspectProviders(), aspectDefinition.GetProvides()) {
+		if model_starlark.ProviderSetsSatisfiedBy(lastAspectDefinition.GetRequiredAspectProviders(), aspectDefinition.GetProvides().ToSlice()) {
 			visibleAspectIndices = append(visibleAspectIndices, uint32(i))
 		}
 	}
@@ -141,7 +141,7 @@ func computePropagatingAspects(
 		if propagationEdges := getPropagationEdges(aspectDefinition); propagationEdges.IsSet() {
 			switch propagationEdges.WhichKind() {
 			case model_starlark_pb.Aspect_PropagationEdges_Fixed_case:
-				for _, name := range propagationEdges.GetFixed().GetNames() {
+				for name := range propagationEdges.GetFixed().GetNames().Values() {
 					aspectIndices, ok := edgeAspects[name]
 					if !ok {
 						aspectIndices = map[uint32]struct{}{}

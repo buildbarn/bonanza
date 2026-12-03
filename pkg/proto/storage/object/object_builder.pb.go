@@ -348,7 +348,7 @@ type UploadObjectRequestBuilder struct {
 	f1    protorecord.Built[NamespaceView]
 	f2    []byte
 	f3    []byte
-	f4    [][]byte
+	f4    protorecord.Built[protorecord.RepeatedBytes]
 	f6    protorecord.Built[LeaseValidationContextView]
 	state uint8
 }
@@ -376,17 +376,11 @@ func (b *UploadObjectRequestBuilder) SetContents(value []byte) *UploadObjectRequ
 	return b
 }
 
-// AddOutgoingReferencesLeases appends an element to repeated field outgoing_references_leases.
-func (b *UploadObjectRequestBuilder) AddOutgoingReferencesLeases(value []byte) *UploadObjectRequestBuilder {
+// SetOutgoingReferencesLeases sets repeated field outgoing_references_leases. Providing an
+// unset value clears the field.
+func (b *UploadObjectRequestBuilder) SetOutgoingReferencesLeases(value protorecord.Built[protorecord.RepeatedBytes]) *UploadObjectRequestBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f4 = append(b.f4, value)
-	return b
-}
-
-// SetOutgoingReferencesLeases sets repeated field outgoing_references_leases.
-func (b *UploadObjectRequestBuilder) SetOutgoingReferencesLeases(values [][]byte) *UploadObjectRequestBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f4 = values
+	b.f4 = value
 	return b
 }
 
@@ -452,10 +446,11 @@ func (b *UploadObjectRequestBuilder) ComputeSize() (int, protorecord.PayloadFlag
 		mask |= 0x10
 		payloadsSize += len(b.f3)
 	}
-	if len(b.f4) > 0 {
+	if b.f4.IsSet() {
 		mask |= 0x20
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f4)
+		elementsSize, _ := b.f4.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f4.Flags()
 	}
 	if b.state&0x40 != 0 {
 		mask |= 0x40
@@ -493,9 +488,9 @@ func (b *UploadObjectRequestBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = len(b.f3)
 		n++
 	}
-	if len(b.f4) > 0 {
+	if b.f4.IsSet() {
 		mask |= 0x20
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f4)
+		sizes[n], kinds[n] = b.f4.FieldSize()
 		n++
 	}
 	if b.state&0x40 != 0 {
@@ -525,7 +520,7 @@ func (b *UploadObjectRequestBuilder) AppendTo(dst []byte) []byte {
 		dst = append(dst, b.f3...)
 	}
 	if mask&0x20 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f4)
+		dst = b.f4.AppendFieldTo(dst)
 	}
 	if mask&0x40 != 0 {
 		dst = protorecord.AppendBool(dst, (b.state&0x40 != 0))
@@ -561,7 +556,9 @@ func NewUploadObjectRequestBuilderFromProto(m *UploadObjectRequest) *UploadObjec
 	}
 	b.f2 = m.GetReference()
 	b.f3 = m.GetContents()
-	b.f4 = m.GetOutgoingReferencesLeases()
+	if elements := m.GetOutgoingReferencesLeases(); len(elements) > 0 {
+		b.SetOutgoingReferencesLeases(protorecord.BuildRepeatedBytes(elements...))
+	}
 	b.SetWantContentsIfIncomplete(m.GetWantContentsIfIncomplete())
 	if value := m.GetLeaseValidationContext(); value != nil {
 		b.SetLeaseValidationContext(NewLeaseValidationContextBuilderFromProto(value).Build())

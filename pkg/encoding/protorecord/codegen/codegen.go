@@ -403,6 +403,23 @@ func UsesAccessors(message *schema.Message) bool {
 	}
 }
 
+// UsesRepeated returns whether the value of a repeated field is exposed
+// as a protorecord.RepeatedMessage, as opposed to a slice. This is the
+// case for repeated fields whose elements are messages, strings or byte
+// sequences, as these are stored in the list layout if the field holds
+// more than one element.
+func UsesRepeated(field *schema.Field) bool {
+	if !field.IsList {
+		return false
+	}
+	switch field.Kind {
+	case protoreflect.MessageKind, protoreflect.StringKind, protoreflect.BytesKind:
+		return true
+	default:
+		return false
+	}
+}
+
 // HasExplicitPresence returns whether a singular scalar field tracks
 // whether it has been set, as is the case for fields declared using
 // the optional keyword or using explicit field presence.

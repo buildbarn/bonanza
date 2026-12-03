@@ -166,7 +166,7 @@ func TestDescribeKey(t *testing.T) {
 		description, ok, err := model_evaluation.DescribeKey(analysisTestMessage(t, model_format.TypeName((model_analysis_pb.HttpFileContents_KeyView{}).Type()),
 			(&model_analysis_pb.HttpFileContents_KeyBuilder{}).SetFetchOptions(
 				(&model_analysis_pb.HttpFetchOptionsBuilder{}).SetTarget(
-					(&model_fetch_pb.TargetBuilder{}).AddUrls("https://example.com/a").AddUrls("https://example.org/a").Build(),
+					(&model_fetch_pb.TargetBuilder{}).SetUrls(protorecord.BuildRepeatedString("https://example.com/a", "https://example.org/a")).Build(),
 				).Build(),
 			)))
 		require.NoError(t, err)

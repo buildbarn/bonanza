@@ -18,7 +18,7 @@ func (baseComputer[TReference, TMetadata]) ComputeLabelAttrAspectsValue(ctx cont
 	// Load the definitions of all aspects, including the ones that
 	// are required by them, directly or indirectly.
 	aspectDefinitions := map[string]model_core.Message[model_starlark_pb.Aspect_DefinitionView, TReference]{}
-	pendingAspectIdentifiers := append([]string(nil), key.GetAspectIdentifiers()...)
+	pendingAspectIdentifiers := key.GetAspectIdentifiers().ToSlice()
 	missingDependencies := false
 	for len(pendingAspectIdentifiers) > 0 {
 		aspectIdentifierStr := pendingAspectIdentifiers[0]
@@ -39,7 +39,7 @@ func (baseComputer[TReference, TMetadata]) ComputeLabelAttrAspectsValue(ctx cont
 			return PatchedLabelAttrAspectsValue[TMetadata]{}, err
 		}
 		aspectDefinitions[aspectIdentifierStr] = aspectDefinition
-		pendingAspectIdentifiers = append(pendingAspectIdentifiers, aspectDefinition.Message.GetRequires()...)
+		pendingAspectIdentifiers = append(pendingAspectIdentifiers, aspectDefinition.Message.GetRequires().ToSlice()...)
 	}
 	if missingDependencies {
 		return PatchedLabelAttrAspectsValue[TMetadata]{}, evaluation.ErrMissingDependency
@@ -58,7 +58,7 @@ func (baseComputer[TReference, TMetadata]) ComputeLabelAttrAspectsValue(ctx cont
 			return nil
 		}
 		states[aspectIdentifier] = false
-		for _, requiredAspectIdentifier := range aspectDefinitions[aspectIdentifier].Message.GetRequires() {
+		for requiredAspectIdentifier := range aspectDefinitions[aspectIdentifier].Message.GetRequires().Values() {
 			if err := visit(requiredAspectIdentifier); err != nil {
 				return err
 			}
@@ -67,7 +67,7 @@ func (baseComputer[TReference, TMetadata]) ComputeLabelAttrAspectsValue(ctx cont
 		orderedAspectIdentifiers = append(orderedAspectIdentifiers, aspectIdentifier)
 		return nil
 	}
-	for _, aspectIdentifier := range key.GetAspectIdentifiers() {
+	for aspectIdentifier := range key.GetAspectIdentifiers().Values() {
 		if err := visit(aspectIdentifier); err != nil {
 			return PatchedLabelAttrAspectsValue[TMetadata]{}, err
 		}

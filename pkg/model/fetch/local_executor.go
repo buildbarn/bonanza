@@ -242,7 +242,7 @@ func (e *localExecutor) Execute(ctx context.Context, namespacedAction *model_exe
 
 		var downloadErrors []error
 	ProcessURLs:
-		for _, url := range target.GetUrls() {
+		for url := range target.GetUrls().Values() {
 			downloadedFile, err := e.filePool.NewFile(pool.ZeroHoleSource, 0)
 			if err != nil {
 				result.SetFailure(wellknown.NewStatusBuilderFromProto(status.Convert(util.StatusWrapWithCode(err, codes.Internal, "Failed to create temporary file for download")).Proto()).Build())

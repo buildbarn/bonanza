@@ -161,7 +161,7 @@ func (r *rule[TReference, TMetadata]) CallInternal(thread *eval.Thread, args eva
 	var compatibleWith []string
 	deprecation := defaultInheritableAttrs.GetDeprecation()
 	var execCompatibleWith []string
-	packageMetadata := defaultInheritableAttrs.GetPackageMetadata()
+	packageMetadata := defaultInheritableAttrs.GetPackageMetadata().ToSlice()
 	var tags []string
 	var targetCompatibleWith *Select[TReference, TMetadata]
 	testOnly := defaultInheritableAttrs.GetTestonly()
@@ -485,13 +485,13 @@ func (r *rule[TReference, TMetadata]) CallInternal(thread *eval.Thread, args eva
 		// TODO: Also set CompatibleWith. How is
 		// it different from ExecCompatibleWith
 		// and TargetWith?
-		SetExecCompatibleWith(execCompatibleWith).
-		SetTags(tags).
+		SetExecCompatibleWith(protorecord.BuildRepeatedString(execCompatibleWith...)).
+		SetTags(protorecord.BuildRepeatedString(tags...)).
 		SetInheritableAttrs((&model_starlark_pb.InheritableAttrsBuilder{}).
 			SetDeprecation(deprecation).
-			SetDisabledFeatures(defaultInheritableAttrs.GetDisabledFeatures()).
-			SetEnabledFeatures(defaultInheritableAttrs.GetEnabledFeatures()).
-			SetPackageMetadata(packageMetadata).
+			SetDisabledFeatures(protorecord.NewEmbedded(defaultInheritableAttrs.GetDisabledFeatures(), noReferences)).
+			SetEnabledFeatures(protorecord.NewEmbedded(defaultInheritableAttrs.GetEnabledFeatures(), noReferences)).
+			SetPackageMetadata(protorecord.BuildRepeatedString(packageMetadata...)).
 			SetTestonly(testOnly).
 			SetVisibility(visibilityPackageGroup.Message).Build())
 	return eval.None, targetRegistrar.registerExplicitTarget(
@@ -645,9 +645,9 @@ func (rd *starlarkRuleDefinition[TReference, TMetadata]) Encode(thread *eval.Thr
 
 	return model_core.NewPatchedMessage(
 		definition.
-			SetProvides(provides).
+			SetProvides(protorecord.BuildRepeatedString(provides...)).
 			SetType(rd.ruleType).
-			SetSubruleIdentifiers(subruleIdentifiers),
+			SetSubruleIdentifiers(protorecord.BuildRepeatedString(subruleIdentifiers...)),
 		patcher,
 	), nil
 }

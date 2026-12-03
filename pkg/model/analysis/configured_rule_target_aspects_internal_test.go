@@ -3,6 +3,7 @@ package analysis
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/label"
 	"bonanza.build/pkg/model/chunking"
@@ -51,7 +52,7 @@ func TestRuleTargetAnalysisGetAspectParameters(t *testing.T) {
 			SetDefault((&model_starlark_pb.ValueBuilder{}).
 				SetStr((&model_filesystem_pb.MaybeInlineFileContentsBuilder{}).Build()).Build()).
 			SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).
-				SetValues(values).Build())
+				SetValues(protorecord.BuildRepeatedString(values...)).Build())
 	}
 	getAspectParameters := func(publicAttrs ...*model_starlark_pb.NamedAttrBuilder) (*model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]], error) {
 		return a.getAspectParameters(

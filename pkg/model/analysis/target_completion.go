@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"sort"
 	"strings"
 
@@ -95,7 +94,11 @@ func buildSelectedOutputs[TReference object.BasicReference, TMetadata model_core
 		if !fields.Message.IsSet() {
 			return false, nil
 		}
-		if _, ok := slices.BinarySearch(fields.Message.GetKeys(), fieldName); !ok {
+		keys := fields.Message.GetKeys()
+		if _, ok := sort.Find(
+			keys.Len(),
+			func(i int) int { return strings.Compare(fieldName, keys.At(i)) },
+		); !ok {
 			return false, nil
 		}
 		value, err := model_starlark.GetStructFieldValue(ctx, valueReaders.ListView, fields, fieldName)
@@ -118,7 +121,7 @@ func buildSelectedOutputs[TReference object.BasicReference, TMetadata model_core
 		}
 	}
 	var providedOutputGroups []string
-	for _, outputGroup := range outputs.GetOutputGroups() {
+	for outputGroup := range outputs.GetOutputGroups().Values() {
 		provided, err := buildField(outputGroupInfoFields, outputGroup, fmt.Sprintf("output group %#v", outputGroup))
 		if err != nil {
 			return nil, err
@@ -164,7 +167,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetCompletionValue(ctx con
 		if outputs.GetDefaultInfoFiles() {
 			defaultInfoFields = getProviderFields(defaultInfoProviderIdentifier.String())
 		}
-		if len(outputs.GetOutputGroups()) > 0 {
+		if outputs.GetOutputGroups().Len() > 0 {
 			outputGroupInfoFields = getProviderFields(outputGroupInfoProviderIdentifier.String())
 		}
 		if missingDependencies {
@@ -212,5 +215,5 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetCompletionValue(ctx con
 		return PatchedTargetCompletionValue[TMetadata]{}, err
 	}
 	return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.TargetCompletion_ValueBuilder{}).
-		SetProvidedOutputGroups(providedOutputGroups)), nil
+		SetProvidedOutputGroups(protorecord.BuildRepeatedString(providedOutputGroups...))), nil
 }

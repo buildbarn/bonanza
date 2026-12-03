@@ -44,18 +44,19 @@ func TestTargetProviders(t *testing.T) {
 		return e
 	}
 	newStruct := func(providerIdentifier string, fields map[string]*model_starlark_pb.ValueBuilder) *model_starlark_pb.StructBuilder {
-		structFields := &model_starlark_pb.Struct_FieldsBuilder{}
+		var keys []string
 		var values []protorecord.Built[model_starlark_pb.ValueListView]
 		for _, key := range []string{"files", "x", "y", "z"} {
 			if value, ok := fields[key]; ok {
-				structFields.AddKeys(key)
+				keys = append(keys, key)
 				values = append(values, (&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf(value.Build()).Build())
 			}
 		}
-		structFields.SetValues(protorecord.BuildRepeatedMessage(values...))
 		return (&model_starlark_pb.StructBuilder{}).
-			SetFields(structFields.Build()).
+			SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).
+				SetKeys(protorecord.BuildRepeatedString(keys...)).
+				SetValues(protorecord.BuildRepeatedMessage(values...)).Build()).
 			SetProviderInstanceProperties((&model_starlark_pb.Provider_InstancePropertiesBuilder{}).
 				SetProviderIdentifier(providerIdentifier).Build())
 	}
@@ -178,8 +179,7 @@ func TestTargetProviders(t *testing.T) {
 		).Return(testMessageBuilderView[model_analysis_pb.ConfiguredTarget_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.ConfiguredTarget_ValueBuilder {
 			return setTestMessages(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}, []*model_starlark_pb.StructBuilder{(&model_starlark_pb.StructBuilder{}).
 				SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).
-					AddKeys("x").
-					AddKeys("z").
+					SetKeys(protorecord.BuildRepeatedString("x", "z")).
 					SetValues(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
 						SetParent((&model_starlark_pb.ValueList_ParentBuilder{}).
 							SetReference(attachObject(patcher, valuesObject).Build()).

@@ -28,7 +28,7 @@ func TestPackageTargets(t *testing.T) {
 
 	expectPackage := func(e *MockPackageTargetsEnvironmentForTesting, d declarations, macroInstanceName ...string) {
 		e.EXPECT().GetPackageValue(
-			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo").SetMacroInstanceName(macroInstanceName)),
+			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo").SetMacroInstanceName(protorecord.BuildRepeatedString(macroInstanceName...))),
 		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestMessages(setTestMessages(&model_analysis_pb.Package_ValueBuilder{}, d.targets, (*model_analysis_pb.Package_ValueBuilder).SetTargets), d.macroExpansionContexts, (*model_analysis_pb.Package_ValueBuilder).SetMacroExpansionContexts))))
 	}
 	// expectMacroInstanceTargets sets up the expectation for
@@ -36,7 +36,7 @@ func TestPackageTargets(t *testing.T) {
 	// PackageTargets computes recursively.
 	expectMacroInstanceTargets := func(e *MockPackageTargetsEnvironmentForTesting, macroInstanceName []string, targets ...*model_analysis_pb.TargetListBuilder) {
 		e.EXPECT().GetPackageTargetsValue(
-			eqKey((&model_analysis_pb.PackageTargets_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName(macroInstanceName)),
+			eqKey((&model_analysis_pb.PackageTargets_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName(protorecord.BuildRepeatedString(macroInstanceName...))),
 		).Return(testMessageBuilderView[model_analysis_pb.PackageTargets_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestMessages(&model_analysis_pb.PackageTargets_ValueBuilder{}, targets, (*model_analysis_pb.PackageTargets_ValueBuilder).SetTargets))))
 	}
 	expectCaptureObjects := func(e *MockPackageTargetsEnvironmentForTesting) {
@@ -106,7 +106,7 @@ func TestPackageTargets(t *testing.T) {
 	}
 
 	computePackageTargets := func(e *MockPackageTargetsEnvironmentForTesting, macroInstanceName ...string) (model_analysis_pb.PackageTargets_ValueView, error) {
-		value, err := bct.computer.ComputePackageTargetsValue(ctx, testBuilderView[model_analysis_pb.PackageTargets_KeyView]((&model_analysis_pb.PackageTargets_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName(macroInstanceName)), e)
+		value, err := bct.computer.ComputePackageTargetsValue(ctx, testBuilderView[model_analysis_pb.PackageTargets_KeyView]((&model_analysis_pb.PackageTargets_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName(protorecord.BuildRepeatedString(macroInstanceName...))), e)
 		if err != nil {
 			return model_analysis_pb.PackageTargets_ValueView{}, err
 		}
@@ -319,7 +319,7 @@ func TestPackageTargets(t *testing.T) {
 			}
 			for _, name := range expectedMacroInstanceNames {
 				e.EXPECT().GetPackageTargetsValue(
-					eqKey((&model_analysis_pb.PackageTargets_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName([]string{name}).SetExcludeFinalizers(excludeFinalizers)),
+					eqKey((&model_analysis_pb.PackageTargets_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName(protorecord.BuildRepeatedString(name)).SetExcludeFinalizers(excludeFinalizers)),
 				).Return(testMessageBuilderView[model_analysis_pb.PackageTargets_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.PackageTargets_ValueBuilder{}).
 					SetTargets(protorecord.BuildRepeatedMessage(newRuleTargetDeclaration(name+"_1", "@@rules+//:defs.bzl%in_"+name).Build())))))
 			}
@@ -346,7 +346,7 @@ func TestPackageTargets(t *testing.T) {
 		expectPackage(e, newDeclarations().withMacroExpansionContexts("a", "b"))
 		for _, name := range []string{"a", "b"} {
 			e.EXPECT().GetPackageTargetsValue(
-				eqKey((&model_analysis_pb.PackageTargets_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName([]string{name})),
+				eqKey((&model_analysis_pb.PackageTargets_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName(protorecord.BuildRepeatedString(name))),
 			).Return(model_core.Message[model_analysis_pb.PackageTargets_ValueView, model_core.CreatedObjectTree]{})
 		}
 

@@ -418,8 +418,8 @@ func TestMacro(t *testing.T) {
 		getNames := func(t *testing.T, targetRegistrar *model_starlark.TargetRegistrar[object.LocalReference, model_core.CreatedObjectTree], name string) names {
 			definition := getMacroExpansionContextProto(t, targetRegistrar, name).GetDefinition()
 			n := names{
-				referenced: definition.GetReferencedTargetNameSuffixes(),
-				forbidden:  definition.GetForbiddenTargetNameSuffixes(),
+				referenced: definition.GetReferencedTargetNameSuffixes().ToSlice(),
+				forbidden:  definition.GetForbiddenTargetNameSuffixes().ToSlice(),
 			}
 			for entry := range definition.GetNestedMacroInstances().Values() {
 				nestedMacroInstance := entry.GetLeaf()
@@ -478,7 +478,7 @@ func TestMacro(t *testing.T) {
 			require.NoError(t, callMacro(thread, "m"))
 			require.NoError(t, finalize(thread, targetRegistrar))
 			require.Equal(t, []string{"m", "m.txt", "m_out"}, targetRegistrar.GetTargetNames())
-			require.Empty(t, getMacroExpansionContextProto(t, targetRegistrar, "m").GetDefinition().GetReferencedTargetNameSuffixes())
+			require.True(t, getMacroExpansionContextProto(t, targetRegistrar, "m").GetDefinition().GetReferencedTargetNameSuffixes().IsEmpty())
 		})
 
 		t.Run("NameClash", func(t *testing.T) {
@@ -499,15 +499,12 @@ func TestMacro(t *testing.T) {
 			// declare them. They should be forwarded to
 			// nested macro instances as well.
 			thread, targetRegistrar := newExpansion(t, (&model_starlark_pb.MacroExpansionContext_DefinitionBuilder{}).
-				AddReferencedTargetNameSuffixes("").
-				AddReferencedTargetNameSuffixes("_a").
-				AddReferencedTargetNameSuffixes("_b_x").
-				AddReferencedTargetNameSuffixes("_c"))
+				SetReferencedTargetNameSuffixes(protorecord.BuildRepeatedString("", "_a", "_b_x", "_c")))
 			require.NoError(t, callAlias(thread, "m_a", "//bar:baz"))
 			require.NoError(t, callMacro(thread, "m_b"))
 			require.NoError(t, finalize(thread, targetRegistrar))
 			require.Equal(t, []string{"m", "m_a", "m_c"}, targetRegistrar.GetTargetNames())
-			require.Equal(t, []string{"_x"}, getMacroExpansionContextProto(t, targetRegistrar, "m_b").GetDefinition().GetReferencedTargetNameSuffixes())
+			require.Equal(t, []string{"_x"}, getMacroExpansionContextProto(t, targetRegistrar, "m_b").GetDefinition().GetReferencedTargetNameSuffixes().ToSlice())
 			require.NotNil(t, targetDefinitionView(t, targetRegistrar.GetAndRemoveTarget("m_a")).GetAlias())
 			require.NotNil(t, targetDefinitionView(t, targetRegistrar.GetAndRemoveTarget("m_c")).GetSourceFileTarget())
 		})
@@ -640,10 +637,8 @@ func TestMacro(t *testing.T) {
 			// them, as long as they are part of their
 			// namespace.
 			thread, targetRegistrar := newExpansion(t, (&model_starlark_pb.MacroExpansionContext_DefinitionBuilder{}).
-				AddReferencedTargetNameSuffixes("_lib_r").
-				AddReferencedTargetNameSuffixes("_r").
-				AddForbiddenTargetNameSuffixes("_lib_a").
-				AddForbiddenTargetNameSuffixes("_other"))
+				SetReferencedTargetNameSuffixes(protorecord.BuildRepeatedString("_lib_r", "_r")).
+				SetForbiddenTargetNameSuffixes(protorecord.BuildRepeatedString("_lib_a", "_other")))
 			for _, nameSuffix := range []string{"_lib", "_lib_x"} {
 				require.NoError(t, targetRegistrar.RegisterNestedMacroInstance(model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.MacroInstanceView]((&model_starlark_pb.MacroInstanceBuilder{}).
 					SetNameSuffix(nameSuffix).
@@ -668,7 +663,7 @@ func TestMacro(t *testing.T) {
 			// Declaring targets that are declared outside
 			// of the macro instance should fail.
 			thread, targetRegistrar := newExpansion(t, (&model_starlark_pb.MacroExpansionContext_DefinitionBuilder{}).
-				AddForbiddenTargetNameSuffixes("_out"))
+				SetForbiddenTargetNameSuffixes(protorecord.BuildRepeatedString("_out")))
 			require.NoError(t, callAlias(thread, "m_outer", "//bar:baz"))
 			require.NoError(t, callMacro(thread, "m_out"))
 			require.EqualError(t, callAlias(thread, "m_out", "//bar:baz"), "target \"m_out\" is already declared outside of this macro instance")

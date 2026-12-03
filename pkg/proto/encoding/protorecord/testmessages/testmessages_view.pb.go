@@ -1426,13 +1426,13 @@ func (v RepeatedScalarsView) GetDouble() []float64 {
 }
 
 // GetString_ returns the value of field string.
-func (v RepeatedScalarsView) GetString_() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 14, protorecord.StringFromBytes)
+func (v RepeatedScalarsView) GetString_() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 14)
 }
 
 // GetBytes returns the value of field bytes.
-func (v RepeatedScalarsView) GetBytes() [][]byte {
-	return protorecord.GetValidatedFieldElements(v.Region(), 15, protorecord.BytesFromBytes)
+func (v RepeatedScalarsView) GetBytes() protorecord.RepeatedBytes {
+	return protorecord.NewRepeatedBytesFromValidatedField(v.Message, 15)
 }
 
 // GetColor returns the value of field color.
@@ -1508,16 +1508,16 @@ func (v RepeatedScalarsView) ToProto() *RepeatedScalars {
 	if elements := v.GetDouble(); len(elements) > 0 {
 		m.SetDouble(elements)
 	}
-	if elements := v.GetString_(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
+	if elements := v.GetString_(); !elements.IsEmpty() {
+		values := make([]string, 0, elements.Len())
+		for element := range elements.Values() {
 			values = append(values, protorecord.CloneString(element))
 		}
 		m.SetString(values)
 	}
-	if elements := v.GetBytes(); len(elements) > 0 {
-		values := make([][]byte, 0, len(elements))
-		for _, element := range elements {
+	if elements := v.GetBytes(); !elements.IsEmpty() {
+		values := make([][]byte, 0, elements.Len())
+		for element := range elements.Values() {
 			values = append(values, protorecord.CloneBytes(element))
 		}
 		m.SetBytes(values)

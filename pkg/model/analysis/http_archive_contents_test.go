@@ -95,7 +95,7 @@ func testRandomData(sizeBytes int) string {
 
 func testFetchOptions() *model_analysis_pb.HttpFetchOptionsBuilder {
 	return (&model_analysis_pb.HttpFetchOptionsBuilder{}).SetTarget(
-		(&model_fetch_pb.TargetBuilder{}).AddUrls("https://example.com/archive").Build(),
+		(&model_fetch_pb.TargetBuilder{}).SetUrls(protorecord.BuildRepeatedString("https://example.com/archive")).Build(),
 	)
 }
 

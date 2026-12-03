@@ -84,15 +84,9 @@ func bytesToString(b []byte) string {
 }
 
 // StringFromBytes converts bytes to a string without copying them. It
-// can be provided to GetRepeatedBytes() for repeated string fields.
+// is used by generated code.
 func StringFromBytes(b []byte) string {
 	return bytesToString(b)
-}
-
-// BytesFromBytes returns bytes as is. It can be provided to
-// GetRepeatedBytes() for repeated bytes fields.
-func BytesFromBytes(b []byte) []byte {
-	return b
 }
 
 // Buffer holds the marshaled data of a top-level message, or of a list

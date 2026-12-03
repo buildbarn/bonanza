@@ -91,7 +91,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileValue(ctx co
 		return PatchedCompiledBzlFileValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 	valueReaders := &starlarkValueEncoders.Readers
-	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, key.GetBuiltinsModuleNames())
+	builtinsModuleNames := key.GetBuiltinsModuleNames().ToSlice()
+	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, builtinsModuleNames)
 	if err != nil {
 		return PatchedCompiledBzlFileValue[TMetadata]{}, err
 	}
@@ -100,7 +101,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileValue(ctx co
 		SetCanonicalRepo(canonicalRepo.String()).
 		SetPath(canonicalLabel.GetRepoRelativePath()))
 	fileReader, gotFileReader := e.GetFileAccessParametersObject(&model_analysis_pb.FileAccessParameters_KeyBuilder{})
-	bzlFileBuiltins, bzlFileBuiltinsErr := c.getBzlFileBuiltins(thread, e, valueReaders, key.GetBuiltinsModuleNames())
+	bzlFileBuiltins, bzlFileBuiltinsErr := c.getBzlFileBuiltins(thread, e, valueReaders, builtinsModuleNames)
 	if !bzlFileProperties.IsSet() || !gotFileReader {
 		return PatchedCompiledBzlFileValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -123,7 +124,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileValue(ctx co
 		return PatchedCompiledBzlFileValue[TMetadata]{}, err
 	}
 
-	program, err := loadProgram(ctx, e, valueReaders, canonicalLabel, bzlFileData, &resolve.BzlDialect, bzlFileBuiltins, key.GetBuiltinsModuleNames())
+	program, err := loadProgram(ctx, e, valueReaders, canonicalLabel, bzlFileData, &resolve.BzlDialect, bzlFileBuiltins, builtinsModuleNames)
 	if err != nil {
 		return PatchedCompiledBzlFileValue[TMetadata]{}, err
 	}
@@ -134,7 +135,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileValue(ctx co
 	}
 	thread.SetLocal(model_starlark.ReferenceEqualIdentifierGeneratorKey, identifierGenerator)
 
-	module := model_starlark.NewBzlModule(canonicalLabel, bzlFileBuiltins, newBzlImporter[TReference, TMetadata](ctx, e, valueReaders, key.GetBuiltinsModuleNames()))
+	module := model_starlark.NewBzlModule(canonicalLabel, bzlFileBuiltins, newBzlImporter[TReference, TMetadata](ctx, e, valueReaders, builtinsModuleNames))
 	if err := eval.ExecFile(thread, program, module); err != nil {
 		return PatchedCompiledBzlFileValue[TMetadata]{}, formatStarlarkError(err)
 	}
@@ -165,7 +166,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileGlobalValue(ct
 
 	compiledBzlFile := e.GetCompiledBzlFileValue((&model_analysis_pb.CompiledBzlFile_KeyBuilder{}).
 		SetLabel(identifier.GetCanonicalLabel().String()).
-		SetBuiltinsModuleNames(allBuiltinsModulesNames.Message.GetBuiltinsModuleNames()))
+		SetBuiltinsModuleNames(protorecord.NewEmbedded(allBuiltinsModulesNames.Message.GetBuiltinsModuleNames(), noReferences)))
 	if !compiledBzlFile.IsSet() {
 		return PatchedCompiledBzlFileGlobalValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}

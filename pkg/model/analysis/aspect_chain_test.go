@@ -36,7 +36,7 @@ func TestAspectChain(t *testing.T) {
 					SetDefinition(definition.Build()).Build()).Build()))))
 	}
 	compute := func(e *MockAspectChainEnvironmentForTesting, aspectIdentifiers ...string) (model_core.PatchedMessage[*model_analysis_pb.AspectChain_ValueBuilder, model_core.CreatedObjectTree], error) {
-		return bct.computer.ComputeAspectChainValue(ctx, testBuilderView[model_analysis_pb.AspectChain_KeyView]((&model_analysis_pb.AspectChain_KeyBuilder{}).SetAspectIdentifiers(aspectIdentifiers)), e)
+		return bct.computer.ComputeAspectChainValue(ctx, testBuilderView[model_analysis_pb.AspectChain_KeyView]((&model_analysis_pb.AspectChain_KeyBuilder{}).SetAspectIdentifiers(protorecord.BuildRepeatedString(aspectIdentifiers...))), e)
 	}
 
 	t.Run("Success", func(t *testing.T) {
@@ -45,32 +45,30 @@ func TestAspectChain(t *testing.T) {
 		expectAspect(e, aspect1, (&model_starlark_pb.Aspect_DefinitionBuilder{}).
 			SetAttrAspects((&model_starlark_pb.Aspect_PropagationEdgesBuilder{}).
 				SetFixed((&model_starlark_pb.Aspect_PropagationEdges_FixedBuilder{}).
-					AddNames("deps").Build()).Build()).
-			AddProvides(aInfo))
+					SetNames(protorecord.BuildRepeatedString("deps")).Build()).Build()).
+			SetProvides(protorecord.BuildRepeatedString(aInfo)))
 		// Doesn't propagate itself, but is required by aspect3,
 		// meaning it propagates along the same attrs. Provides
 		// AInfo and BInfo.
 		expectAspect(e, aspect2, (&model_starlark_pb.Aspect_DefinitionBuilder{}).
-			AddProvides(aInfo).
-			AddProvides(bInfo))
+			SetProvides(protorecord.BuildRepeatedString(aInfo, bInfo)))
 		// Propagates along all attrs and to toolchains of a
 		// single type.
 		expectAspect(e, aspect3, (&model_starlark_pb.Aspect_DefinitionBuilder{}).
 			SetAttrAspects((&model_starlark_pb.Aspect_PropagationEdgesBuilder{}).
 				SetAll((&wellknown.EmptyBuilder{}).Build()).Build()).
-			AddRequires(aspect2).
+			SetRequires(protorecord.BuildRepeatedString(aspect2)).
 			SetToolchainsAspects((&model_starlark_pb.Aspect_PropagationEdgesBuilder{}).
 				SetFixed((&model_starlark_pb.Aspect_PropagationEdges_FixedBuilder{}).
-					AddNames("@@rules+//:toolchain_type").Build()).Build()))
+					SetNames(protorecord.BuildRepeatedString("@@rules+//:toolchain_type")).Build()).Build()))
 		// The last aspect only sees aspects providing BInfo.
 		// It propagates to all toolchains.
 		expectAspect(e, aspect4, (&model_starlark_pb.Aspect_DefinitionBuilder{}).
 			SetAttrAspects((&model_starlark_pb.Aspect_PropagationEdgesBuilder{}).
 				SetFixed((&model_starlark_pb.Aspect_PropagationEdges_FixedBuilder{}).
-					AddNames("deps").
-					AddNames("srcs").Build()).Build()).
+					SetNames(protorecord.BuildRepeatedString("deps", "srcs")).Build()).Build()).
 			SetRequiredAspectProviders(protorecord.BuildRepeatedMessage((&model_starlark_pb.ProviderSetBuilder{}).
-				AddProviderIdentifiers(bInfo).Build())).
+				SetProviderIdentifiers(protorecord.BuildRepeatedString(bInfo)).Build())).
 			SetToolchainsAspects((&model_starlark_pb.Aspect_PropagationEdgesBuilder{}).
 				SetAll((&wellknown.EmptyBuilder{}).Build()).Build()))
 
@@ -119,7 +117,7 @@ func TestAspectChain(t *testing.T) {
 	t.Run("RequiredAspectNotPreceding", func(t *testing.T) {
 		e := NewMockAspectChainEnvironmentForTesting(ctrl)
 		expectAspect(e, aspect1, (&model_starlark_pb.Aspect_DefinitionBuilder{}).
-			AddRequires(aspect2))
+			SetRequires(protorecord.BuildRepeatedString(aspect2)))
 		expectAspect(e, aspect2, &model_starlark_pb.Aspect_DefinitionBuilder{})
 
 		_, err := compute(e, aspect1, aspect2)

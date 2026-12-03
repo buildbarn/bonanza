@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"sort"
 	"strings"
 
@@ -39,10 +38,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputePackageValue(ctx context.Co
 	if !gotAnalysisEncoders || !gotStarlarkValueEncoders {
 		return PatchedPackageValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	if len(key.GetMacroInstanceName()) > 0 {
-		value, err := c.computeMacroInstancePackageValue(ctx, canonicalPackage, key.GetMacroInstanceName(), e, analysisEncoders, starlarkValueEncoders)
+	if key.GetMacroInstanceName().Len() > 0 {
+		value, err := c.computeMacroInstancePackageValue(ctx, canonicalPackage, key.GetMacroInstanceName().ToSlice(), e, analysisEncoders, starlarkValueEncoders)
 		if err != nil && !errors.Is(err, evaluation.ErrMissingDependency) {
-			return PatchedPackageValue[TMetadata]{}, fmt.Errorf("macro instance %#v: %w", strings.Join(key.GetMacroInstanceName(), ""), err)
+			return PatchedPackageValue[TMetadata]{}, fmt.Errorf("macro instance %#v: %w", strings.Join(key.GetMacroInstanceName().ToSlice(), ""), err)
 		}
 		return value, err
 	}
@@ -69,7 +68,7 @@ func (c *baseComputer[TReference, TMetadata]) computeTopLevelPackageValue(ctx co
 		return PatchedPackageValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	builtinsModuleNames := allBuiltinsModulesNames.Message.GetBuiltinsModuleNames()
+	builtinsModuleNames := allBuiltinsModulesNames.Message.GetBuiltinsModuleNames().ToSlice()
 	valueReaders := &starlarkValueEncoders.Readers
 	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, builtinsModuleNames)
 	if err != nil {
@@ -127,7 +126,7 @@ func (c *baseComputer[TReference, TMetadata]) computeTopLevelPackageValue(ctx co
 			if !globValue.IsSet() {
 				return nil, evaluation.ErrMissingDependency
 			}
-			return globValue.Message.GetMatchedPaths(), nil
+			return globValue.Message.GetMatchedPaths().ToSlice(), nil
 		})
 		thread.SetLocal(model_starlark.SubpackagesExpanderKey, func(includePatterns, excludePatterns []string) ([]string, error) {
 			nfa, err := glob.NewNFAFromPatterns(includePatterns, excludePatterns)
@@ -141,7 +140,7 @@ func (c *baseComputer[TReference, TMetadata]) computeTopLevelPackageValue(ctx co
 				return nil, evaluation.ErrMissingDependency
 			}
 			// Sort results in the same way as glob().
-			packagePaths := slices.Clone(packagesAtAndBelowValue.Message.GetPackagesBelowBasePackage())
+			packagePaths := packagesAtAndBelowValue.Message.GetPackagesBelowBasePackage().ToSlice()
 			sort.Strings(packagePaths)
 			return packagePaths, nil
 		})
@@ -290,7 +289,7 @@ func newGlobalResolver[TReference object.BasicReference](ctx context.Context, e 
 		canonicalLabel := identifier.GetCanonicalLabel()
 		compiledBzlFile := e.GetCompiledBzlFileValue((&model_analysis_pb.CompiledBzlFile_KeyBuilder{}).
 			SetLabel(canonicalLabel.String()).
-			SetBuiltinsModuleNames(trimBuiltinModuleNames(builtinsModuleNames, canonicalLabel.GetCanonicalRepo().GetModuleInstance().GetModule())))
+			SetBuiltinsModuleNames(protorecord.BuildRepeatedString(trimBuiltinModuleNames(builtinsModuleNames, canonicalLabel.GetCanonicalRepo().GetModuleInstance().GetModule())...)))
 		if !compiledBzlFile.IsSet() {
 			return model_core.Message[model_starlark_pb.ValueView, TReference]{}, evaluation.ErrMissingDependency
 		}
@@ -314,7 +313,7 @@ func newCompiledProgramResolver[TReference object.BasicReference](e CompiledBzlF
 	return func(filename label.CanonicalLabel) (model_core.Message[model_starlark_pb.CompiledProgramView, TReference], error) {
 		compiledBzlFile := e.GetCompiledBzlFileValue((&model_analysis_pb.CompiledBzlFile_KeyBuilder{}).
 			SetLabel(filename.String()).
-			SetBuiltinsModuleNames(trimBuiltinModuleNames(builtinsModuleNames, filename.GetCanonicalPackage().GetCanonicalRepo().GetModuleInstance().GetModule())))
+			SetBuiltinsModuleNames(protorecord.BuildRepeatedString(trimBuiltinModuleNames(builtinsModuleNames, filename.GetCanonicalPackage().GetCanonicalRepo().GetModuleInstance().GetModule())...)))
 		if !compiledBzlFile.IsSet() {
 			return model_core.Message[model_starlark_pb.CompiledProgramView, TReference]{}, evaluation.ErrMissingDependency
 		}
@@ -445,7 +444,7 @@ func (c *baseComputer[TReference, TMetadata]) computeMacroInstancePackageValue(c
 	// don't cause the macro instance to be expanded again.
 	macroExpansionContextValue := e.GetMacroExpansionContextValue((&model_analysis_pb.MacroExpansionContext_KeyBuilder{}).
 		SetPackage(canonicalPackage.String()).
-		SetMacroInstanceName(macroInstanceNameSuffixes))
+		SetMacroInstanceName(protorecord.BuildRepeatedString(macroInstanceNameSuffixes...)))
 	if !macroExpansionContextValue.IsSet() {
 		return PatchedPackageValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -454,7 +453,7 @@ func (c *baseComputer[TReference, TMetadata]) computeMacroInstancePackageValue(c
 	if !rootMacroInstanceDefinition.Message.GetInheritableAttrs().GetVisibility().IsSet() {
 		return PatchedPackageValue[TMetadata]{}, errors.New("does not have a visibility")
 	}
-	for _, suffix := range macroExpansionContextDefinition.Message.GetReferencedTargetNameSuffixes() {
+	for suffix := range macroExpansionContextDefinition.Message.GetReferencedTargetNameSuffixes().Values() {
 		if name := macroInstanceName + suffix; !model_starlark.IsValidMacroDeclarationName(macroInstanceName, name) {
 			return PatchedPackageValue[TMetadata]{}, fmt.Errorf("invalid referenced target name suffix %#v", suffix)
 		}
@@ -475,7 +474,7 @@ func (c *baseComputer[TReference, TMetadata]) computeMacroInstancePackageValue(c
 		return PatchedPackageValue[TMetadata]{}, fmt.Errorf("identifier %#v: %w", macroIdentifier.String(), err)
 	}
 
-	builtinsModuleNames := allBuiltinsModulesNames.Message.GetBuiltinsModuleNames()
+	builtinsModuleNames := allBuiltinsModulesNames.Message.GetBuiltinsModuleNames().ToSlice()
 	valueReaders := &starlarkValueEncoders.Readers
 	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, builtinsModuleNames)
 	if err != nil {

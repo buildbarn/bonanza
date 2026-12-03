@@ -18,7 +18,7 @@ func (baseComputer[TReference, TMetadata]) ComputeModulesWithOverridesValue(ctx 
 	}
 
 	moduleOverrides := remoteOverrides.Message.GetModuleOverrides()
-	clientOverrides := localOverrides.Message.GetModuleNames()
+	clientOverrides := localOverrides.Message.GetModuleNames().ToSlice()
 	overrideList := make([]*model_analysis_pb.OverridesListModuleBuilder, 0, moduleOverrides.Len()+len(clientOverrides))
 
 	// Merge sort - both lists are already sorted for caching.
@@ -57,7 +57,7 @@ func moduleOverrideToOverrideModule(mo model_analysis_pb.ModuleOverrideView) []*
 	olm := (&model_analysis_pb.OverridesListModuleBuilder{}).SetName(mo.GetName())
 	switch definition := mo.GetDefinition(); definition.WhichKind() {
 	case model_analysis_pb.ModuleOverride_Definition_MultipleVersions_case:
-		olm.SetVersions(definition.GetMultipleVersions().GetVersions())
+		olm.SetVersions(protorecord.NewEmbedded(definition.GetMultipleVersions().GetVersions(), noReferences))
 	case model_analysis_pb.ModuleOverride_Definition_SingleVersion_case:
 		if definition.GetSingleVersion().GetVersion() == "" {
 			// If no version number is specified, we must

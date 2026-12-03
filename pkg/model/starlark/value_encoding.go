@@ -262,7 +262,7 @@ func EncodeStructFields[TReference any, TMetadata model_core.ReferenceMetadata](
 		return model_core.PatchedMessage[*model_starlark_pb.Struct_FieldsBuilder, TMetadata]{}, err
 	}
 	structFields := (&model_starlark_pb.Struct_FieldsBuilder{}).
-		SetKeys(keys).
+		SetKeys(protorecord.BuildRepeatedString(keys...)).
 		SetValues(BuildListElements(values.Message))
 	return model_core.NewPatchedMessage(structFields, values.Patcher), nil
 }

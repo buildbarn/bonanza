@@ -37,7 +37,7 @@ func TestQueryTargets(t *testing.T) {
 	ruleTargetDefinition := (&model_starlark_pb.Target_DefinitionBuilder{}).
 		SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
 			SetRuleIdentifier("@@rules_cc+//cc:defs.bzl%cc_library").
-			AddTags("manual").Build())
+			SetTags(protorecord.BuildRepeatedString("manual")).Build())
 	ruleTargetKindDefinition := (&model_starlark_pb.Target_DefinitionBuilder{}).
 		SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
 			SetRuleIdentifier("@@rules_cc+//cc:defs.bzl%cc_library").Build())
@@ -114,9 +114,9 @@ func TestQueryTargets(t *testing.T) {
 		require.NoError(t, err)
 		requireEqualBuilders(t, (&model_analysis_pb.QueryTargets_ValueBuilder{}).
 			SetTargets(protorecord.BuildRepeatedMessage((&model_analysis_pb.QueryTargetListBuilder{}).
-				SetLeaf(addTestFields((&model_analysis_pb.QueryTargetBuilder{}).
+				SetLeaf(setTestStrings((&model_analysis_pb.QueryTargetBuilder{}).
 					SetLabel("@@main+//:a").
-					SetDefinition(ruleTargetDefinition.Build()), []string{"deps", "srcs"}, (*model_analysis_pb.QueryTargetBuilder).AddPublicAttrNames).Build()).Build(), leafQueryTarget("@@main+//:b", newSourceFileTargetDefinition()).Build())), value.Message)
+					SetDefinition(ruleTargetDefinition.Build()), []string{"deps", "srcs"}, (*model_analysis_pb.QueryTargetBuilder).SetPublicAttrNames).Build()).Build(), leafQueryTarget("@@main+//:b", newSourceFileTargetDefinition()).Build())), value.Message)
 	})
 
 	t.Run("DoesNotExist", func(t *testing.T) {

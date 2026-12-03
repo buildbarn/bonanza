@@ -35,7 +35,3 @@ type repeated[T any] interface {
 	// used if this is unavoidable.
 	ToSlice() []T
 }
-
-func _[T RepeatedMessageElement[T]]() {
-	var _ repeated[T] = RepeatedMessage[T]{}
-}

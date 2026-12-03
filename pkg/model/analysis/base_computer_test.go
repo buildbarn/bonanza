@@ -311,6 +311,13 @@ func testBuilderView[TView model_format.ViewParser[TView]](builder protorecord.P
 	return util.Must(protorecord.Parse[TView](protorecord.BuildPayload[[]byte](builder).Marshal(), protorecord.UnknownLinkTableSize))
 }
 
+// setTestStrings sets a repeated string field of a builder to the
+// provided values. It can be used in combination with method
+// expressions of setters.
+func setTestStrings[TBuilder any](builder TBuilder, values []string, set func(TBuilder, protorecord.Built[protorecord.RepeatedString]) TBuilder) TBuilder {
+	return set(builder, protorecord.BuildRepeatedString(values...))
+}
+
 func setTestMessages[TBuilder, TMessage any, TView protorecord.RepeatedMessageElement[TView]](builder TBuilder, messages []TMessage, set func(TBuilder, protorecord.Built[protorecord.RepeatedMessage[TView]]) TBuilder) TBuilder {
 	built := make([]protorecord.Built[TView], 0, len(messages))
 	for _, message := range messages {

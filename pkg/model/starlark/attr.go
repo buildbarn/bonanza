@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
@@ -344,11 +345,11 @@ func DecodeLabelOptions[TReference object.BasicReference, TMetadata model_core.R
 	providerSetsList := labelOptions.Message.GetProviders()
 	providerSets := make([][]string, 0, providerSetsList.Len())
 	for providerSet := range providerSetsList.Values() {
-		providerSets = append(providerSets, providerSet.GetProviderIdentifiers())
+		providerSets = append(providerSets, providerSet.GetProviderIdentifiers().ToSlice())
 	}
 	return LabelOptions[TReference, TMetadata]{
 		AllowFiles: allowFiles,
-		Aspects:    labelOptions.Message.GetAspects(),
+		Aspects:    labelOptions.Message.GetAspects().ToSlice(),
 		Cfg:        decodedCfg,
 		Providers:  providerSets,
 	}, nil
@@ -360,7 +361,7 @@ func (lo *LabelOptions[TReference, TMetadata]) encode(thread *eval.Thread, path 
 		return model_core.PatchedMessage[*model_starlark_pb.Attr_LabelOptionsBuilder, TMetadata]{}, err
 	}
 	labelOptions := (&model_starlark_pb.Attr_LabelOptionsBuilder{}).
-		SetAspects(lo.Aspects).
+		SetAspects(protorecord.BuildRepeatedString(lo.Aspects...)).
 		SetCfg(cfg.Message.Build())
 	if lo.AllowFiles != nil {
 		labelOptions.SetAllowFiles((&model_starlark_pb.Attr_AllowFilesBuilder{}).SetFilenamePattern(lo.AllowFiles.FilenamePattern).Build())
@@ -591,7 +592,7 @@ func (stringAttrType[TReference, TMetadata]) Type() string {
 }
 
 func (at *stringAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferenceMessagePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
-	out.SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).SetValues(at.values).Build())
+	out.SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).SetValues(protorecord.BuildRepeatedString(at.values...)).Build())
 	return nil
 }
 

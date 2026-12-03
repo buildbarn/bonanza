@@ -28,7 +28,7 @@ func (c *baseComputer[TReference, TMetadata]) getTopLevelAspects(
 	rootRepo label.CanonicalRepo,
 	key model_analysis_pb.BuildResult_KeyView,
 ) (model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView]], TMetadata], error) {
-	if len(key.GetAspects()) == 0 {
+	if key.GetAspects().Len() == 0 {
 		if !key.GetAspectParameters().IsEmpty() {
 			return model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView]], TMetadata]{}, errors.New("aspect parameters were provided, while no aspects were provided")
 		}
@@ -38,8 +38,8 @@ func (c *baseComputer[TReference, TMetadata]) getTopLevelAspects(
 	// Resolve the identifiers of the aspects. Labels of .bzl files
 	// are resolved from the perspective of the root module.
 	missingDependencies := false
-	aspectIdentifiers := make([]string, 0, len(key.GetAspects()))
-	for _, aspect := range key.GetAspects() {
+	aspectIdentifiers := make([]string, 0, key.GetAspects().Len())
+	for aspect := range key.GetAspects().Values() {
 		separator := strings.LastIndexByte(aspect, '%')
 		if separator < 0 {
 			return model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView]], TMetadata]{}, fmt.Errorf("invalid aspect %#v: expected <bzl-file-label>%%<aspect_name>", aspect)
@@ -69,7 +69,7 @@ func (c *baseComputer[TReference, TMetadata]) getTopLevelAspects(
 	// Expand the list of aspects, so that each aspect is preceded
 	// by the aspects that it requires.
 	labelAttrAspects := e.GetLabelAttrAspectsValue((&model_analysis_pb.LabelAttrAspects_KeyBuilder{}).
-		SetAspectIdentifiers(aspectIdentifiers))
+		SetAspectIdentifiers(protorecord.BuildRepeatedString(aspectIdentifiers...)))
 	valueEncodingOptionsFactory, err := c.newValueEncodingOptionsFactory(e, starlarkValueEncoders)
 	if err != nil {
 		return model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView]], TMetadata]{}, err

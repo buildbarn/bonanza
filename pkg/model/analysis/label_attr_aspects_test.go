@@ -42,7 +42,7 @@ func TestLabelAttrAspects(t *testing.T) {
 					SetDefinition(definition.Build()).Build()).Build())))).AnyTimes()
 	}
 	compute := func(e *MockLabelAttrAspectsEnvironmentForTesting, aspectIdentifiers ...string) (model_core.PatchedMessage[*model_analysis_pb.LabelAttrAspects_ValueBuilder, model_core.CreatedObjectTree], error) {
-		return bct.computer.ComputeLabelAttrAspectsValue(ctx, testBuilderView[model_analysis_pb.LabelAttrAspects_KeyView]((&model_analysis_pb.LabelAttrAspects_KeyBuilder{}).SetAspectIdentifiers(aspectIdentifiers)), e)
+		return bct.computer.ComputeLabelAttrAspectsValue(ctx, testBuilderView[model_analysis_pb.LabelAttrAspects_KeyView]((&model_analysis_pb.LabelAttrAspects_KeyBuilder{}).SetAspectIdentifiers(protorecord.BuildRepeatedString(aspectIdentifiers...))), e)
 	}
 	boolAttr := (&model_starlark_pb.AttrBuilder{}).
 		SetDefault((&model_starlark_pb.ValueBuilder{}).
@@ -62,9 +62,9 @@ func TestLabelAttrAspects(t *testing.T) {
 				SetName("public").
 				SetAttr(boolAttr.Build()).Build())))
 		expectAspect(e, aspect2, (&model_starlark_pb.Aspect_DefinitionBuilder{}).
-			AddRequires(aspect1))
+			SetRequires(protorecord.BuildRepeatedString(aspect1)))
 		expectAspect(e, aspect3, (&model_starlark_pb.Aspect_DefinitionBuilder{}).
-			AddRequires(aspect2))
+			SetRequires(protorecord.BuildRepeatedString(aspect2)))
 
 		value, err := compute(e, aspect3, aspect1)
 		require.NoError(t, err)
@@ -91,9 +91,9 @@ func TestLabelAttrAspects(t *testing.T) {
 	t.Run("Cycle", func(t *testing.T) {
 		e := newEnvironment()
 		expectAspect(e, aspect1, (&model_starlark_pb.Aspect_DefinitionBuilder{}).
-			AddRequires(aspect2))
+			SetRequires(protorecord.BuildRepeatedString(aspect2)))
 		expectAspect(e, aspect2, (&model_starlark_pb.Aspect_DefinitionBuilder{}).
-			AddRequires(aspect1))
+			SetRequires(protorecord.BuildRepeatedString(aspect1)))
 
 		_, err := compute(e, aspect1)
 		require.EqualError(t, err, "aspect \"@@rules+//:defs.bzl%aspect1\" requires itself, either directly or indirectly")

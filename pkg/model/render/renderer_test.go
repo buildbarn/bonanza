@@ -186,8 +186,7 @@ func TestRendererStarlarkValues(t *testing.T) {
 				SetAttr((&model_starlark_pb.AttrBuilder{}).
 					SetDefault(str("d").Build()).
 					SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).
-						AddValues("d").
-						AddValues("e").Build()).
+						SetValues(protorecord.BuildRepeatedString("d", "e")).Build()).
 					SetConfigurable(true).Build()),
 			expected: `attr.string(default = "d", values = ["d", "e"])`,
 		},
@@ -242,8 +241,7 @@ func TestRendererStarlarkValues(t *testing.T) {
 					SetInstanceProperties((&model_starlark_pb.Provider_InstancePropertiesBuilder{}).
 						SetProviderIdentifier("@@//foo:defs.bzl%FooInfo").
 						SetTypeName("Foo").Build()).
-					AddFields("a").
-					AddFields("b").
+					SetFields(protorecord.BuildRepeatedString("a", "b")).
 					SetInitFunction(function("_init").Build()).Build()),
 			expected: `provider(fields = ["a", "b"], init = <function _init>, type_name = "Foo")`,
 		},
@@ -260,10 +258,7 @@ func TestRendererStarlarkStruct(t *testing.T) {
 			SetProviderInstanceProperties((&model_starlark_pb.Provider_InstancePropertiesBuilder{}).
 				SetProviderIdentifier("@@rules_cc+//cc:defs.bzl%CcInfo").Build()).
 			SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).
-				AddKeys("a").
-				AddKeys("b").
-				AddKeys("c").
-				AddKeys("long").
+				SetKeys(protorecord.BuildRepeatedString("a", "b", "c", "long")).
 				SetValues(protorecord.BuildRepeatedMessage(
 					leaf(str("x")).Build(),
 					// Fields "b" and "c" are stored in a
@@ -313,7 +308,7 @@ func TestRendererStarlarkRule(t *testing.T) {
 								SetAllowEmpty(true).Build()).
 							SetListValueOptions((&model_starlark_pb.Attr_LabelOptionsBuilder{}).
 								SetProviders(protorecord.BuildRepeatedMessage((&model_starlark_pb.ProviderSetBuilder{}).
-									AddProviderIdentifiers("@@rules_cc+//cc:defs.bzl%CcInfo").Build())).Build()).Build()).
+									SetProviderIdentifiers(protorecord.BuildRepeatedString("@@rules_cc+//cc:defs.bzl%CcInfo")).Build())).Build()).Build()).
 						SetConfigurable(true).Build()).Build(), (&model_starlark_pb.NamedAttrBuilder{}).
 					SetName("_tool").
 					SetAttr((&model_starlark_pb.AttrBuilder{}).
@@ -333,8 +328,8 @@ func TestRendererStarlarkRule(t *testing.T) {
 				SetCfgTransition((&model_starlark_pb.Transition_UserDefinedBuilder{}).
 					SetDefinition((&model_starlark_pb.Transition_UserDefined_DefinitionBuilder{}).
 						SetImplementation(function("_transition").Build()).
-						AddInputs("//command_line_option:cpu").Build()).Build()).
-				AddProvides("@@//foo:defs.bzl%FooInfo").
+						SetInputs(protorecord.BuildRepeatedString("//command_line_option:cpu")).Build()).Build()).
+				SetProvides(protorecord.BuildRepeatedString("@@//foo:defs.bzl%FooInfo")).
 				SetType(model_starlark_pb.Rule_Definition_TEST).Build()).Build())
 
 	require.Equal(
@@ -370,7 +365,7 @@ func TestRendererStarlarkAspect(t *testing.T) {
 				SetApplyToGeneratingRules(true).
 				SetAttrAspects((&model_starlark_pb.Aspect_PropagationEdgesBuilder{}).
 					SetFixed((&model_starlark_pb.Aspect_PropagationEdges_FixedBuilder{}).
-						AddNames("deps").Build()).Build()).
+						SetNames(protorecord.BuildRepeatedString("deps")).Build()).Build()).
 				SetAttrs(protorecord.BuildRepeatedMessage((&model_starlark_pb.NamedAttrBuilder{}).
 					SetName("_srcs").
 					SetAttr((&model_starlark_pb.AttrBuilder{}).
@@ -379,14 +374,14 @@ func TestRendererStarlarkAspect(t *testing.T) {
 						SetLabelList((&model_starlark_pb.Attr_LabelListTypeBuilder{}).
 							SetListValueOptions((&model_starlark_pb.Attr_LabelOptionsBuilder{}).
 								SetAllowFiles((&model_starlark_pb.Attr_AllowFilesBuilder{}).Build()).
-								AddAspects("@@//foo:defs.bzl%other_aspect").
+								SetAspects(protorecord.BuildRepeatedString("@@//foo:defs.bzl%other_aspect")).
 								SetProviders(protorecord.BuildRepeatedMessage((&model_starlark_pb.ProviderSetBuilder{}).Build())).Build()).Build()).
 						SetConfigurable(true).Build()).Build())).
-				AddProvides("@@//foo:defs.bzl%FooInfo").
+				SetProvides(protorecord.BuildRepeatedString("@@//foo:defs.bzl%FooInfo")).
 				SetRequiredAspectProviders(protorecord.BuildRepeatedMessage((&model_starlark_pb.ProviderSetBuilder{}).
-					AddProviderIdentifiers("@@//foo:defs.bzl%BarInfo").Build())).
+					SetProviderIdentifiers(protorecord.BuildRepeatedString("@@//foo:defs.bzl%BarInfo")).Build())).
 				SetRequiredProviders(protorecord.BuildRepeatedMessage((&model_starlark_pb.ProviderSetBuilder{}).Build())).
-				AddRequires("@@//foo:defs.bzl%other_aspect").
+				SetRequires(protorecord.BuildRepeatedString("@@//foo:defs.bzl%other_aspect")).
 				SetToolchainsAspects((&model_starlark_pb.Aspect_PropagationEdgesBuilder{}).
 					SetAll((&wellknown.EmptyBuilder{}).Build()).Build()).Build()).Build())
 
@@ -852,15 +847,15 @@ func TestRendererFunctionEntryLeaf(t *testing.T) {
 				// Position of the instruction at offset 4, as
 				// accessing parameters cannot fail.
 				SetLineTable([]byte{0x83, 0x85}).
-				SetStringConstants([][]byte{[]byte("hello\n")}).
-				AddLocals("name").
+				SetStringConstants(protorecord.BuildRepeatedBytes([]byte("hello\n"))).
+				SetLocals(protorecord.BuildRepeatedString("name")).
 				SetNumParams(1).
 				SetMaxStack(2).
 				SetFunctions(protorecord.BuildRepeatedMessage((&model_starlark_pb.Funcode_NestedFunctionBuilder{}).
 					SetRelativeLine(2).
 					SetFuncode((&model_starlark_pb.FuncodeBuilder{}).
 						SetCode([]byte{byte(compile.FREECELL), 0x80, byte(compile.RETURN)}).
-						AddFreeVariables("captured").
+						SetFreeVariables(protorecord.BuildRepeatedString("captured")).
 						SetColumn(5).
 						SetLineTable([]byte{0x80}).
 						SetMaxStack(1).Build()).Build())).Build())

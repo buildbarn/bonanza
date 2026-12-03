@@ -40,7 +40,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeSelectValue(ctx context.Con
 		return PatchedSelectValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 CheckConditions:
-	for i, conditionIdentifier := range key.Message.GetConditionIdentifiers() {
+	for i, conditionIdentifier := range key.Message.GetConditionIdentifiers().All() {
 		configSettingInfo, configSettingLabelStr, err := getProviderFromVisibleConfiguredTarget(
 			e,
 			fromPackage.String(),

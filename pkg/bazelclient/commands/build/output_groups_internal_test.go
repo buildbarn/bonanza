@@ -17,7 +17,7 @@ func requireOutputSelection(t *testing.T, defaultInfoFiles bool, outputGroups []
 	t.Helper()
 	view := protorecord.ToView(selection.Build())
 	require.Equal(t, defaultInfoFiles, view.GetDefaultInfoFiles())
-	require.Equal(t, outputGroups, append([]string{}, view.GetOutputGroups()...))
+	require.Equal(t, outputGroups, append([]string{}, view.GetOutputGroups().ToSlice()...))
 }
 
 func TestGetOutputSelection(t *testing.T) {

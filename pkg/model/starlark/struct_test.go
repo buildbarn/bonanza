@@ -36,8 +36,7 @@ func TestAllStructFields(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		var errIter error
 		require.Equal(t, []string{"a", "b"}, allFieldNames((&model_starlark_pb.Struct_FieldsBuilder{}).
-			AddKeys("a").
-			AddKeys("b").
+			SetKeys(protorecord.BuildRepeatedString("a", "b")).
 			SetValues(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf(strValue("1").Build()).Build(), (&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf(strValue("2").Build()).Build())), &errIter))
@@ -49,8 +48,7 @@ func TestAllStructFields(t *testing.T) {
 		// reported, as opposed to the struct being truncated.
 		var errIter error
 		require.Equal(t, []string{"a"}, allFieldNames((&model_starlark_pb.Struct_FieldsBuilder{}).
-			AddKeys("a").
-			AddKeys("b").
+			SetKeys(protorecord.BuildRepeatedString("a", "b")).
 			SetValues(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf(strValue("1").Build()).Build(), (&model_starlark_pb.ValueListBuilder{}).Build())), &errIter))
 		require.EqualError(t, errIter, "node is neither a leaf nor a parent")
@@ -59,7 +57,7 @@ func TestAllStructFields(t *testing.T) {
 	t.Run("FewerKeysThanValues", func(t *testing.T) {
 		var errIter error
 		require.Equal(t, []string{"a"}, allFieldNames((&model_starlark_pb.Struct_FieldsBuilder{}).
-			AddKeys("a").
+			SetKeys(protorecord.BuildRepeatedString("a")).
 			SetValues(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf(strValue("1").Build()).Build(), (&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf(strValue("2").Build()).Build())), &errIter))

@@ -162,10 +162,7 @@ func TestNewPackageGroupFromVisibility(t *testing.T) {
 				newPackage("toplevel1+", true, newSubpackages(false)),
 				newPackage("toplevel2+", true, newSubpackages(true)),
 			)).
-			AddIncludePackageGroups("@@packagegroups+//:group1").
-			AddIncludePackageGroups("@@packagegroups+//:group2").
-			AddIncludePackageGroups("@@packagegroups+//:group3").
-			AddIncludePackageGroups("@@packagegroups+//:group4"), packageGroup.Message)
+			SetIncludePackageGroups(protorecord.BuildRepeatedString("@@packagegroups+//:group1", "@@packagegroups+//:group2", "@@packagegroups+//:group3", "@@packagegroups+//:group4")), packageGroup.Message)
 	})
 }
 
@@ -295,7 +292,7 @@ func TestAddPackageToPackageGroup(t *testing.T) {
 						SetSpilled((&model_core_pb.DecodableReferenceBuilder{}).
 							SetReference((&model_core_pb.ReferenceBuilder{}).
 								SetIndex(0).Build()).Build()).Build()).Build()).
-				AddIncludePackageGroups("@@a+//:group")),
+				SetIncludePackageGroups(protorecord.BuildRepeatedString("@@a+//:group"))),
 			object.OutgoingReferencesList[object.LocalReference]{
 				object.MustNewSHA256V1LocalReference("629db2c2c2a8ae9445ffed22cbf2f3b5a89d7062a7eb4cbdf369217b10e99838", 1337, 0, 0, 0),
 			},

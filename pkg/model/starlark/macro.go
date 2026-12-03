@@ -206,9 +206,9 @@ func (m *macro[TReference, TMetadata]) CallInternal(thread *eval.Thread, args ev
 		SetFinalizer(finalizerKind).
 		SetInheritableAttrs((&model_starlark_pb.InheritableAttrsBuilder{}).
 			SetDeprecation(defaultInheritableAttrs.GetDeprecation()).
-			SetDisabledFeatures(defaultInheritableAttrs.GetDisabledFeatures()).
-			SetEnabledFeatures(defaultInheritableAttrs.GetEnabledFeatures()).
-			SetPackageMetadata(defaultInheritableAttrs.GetPackageMetadata()).
+			SetDisabledFeatures(protorecord.NewEmbedded(defaultInheritableAttrs.GetDisabledFeatures(), noReferences)).
+			SetEnabledFeatures(protorecord.NewEmbedded(defaultInheritableAttrs.GetEnabledFeatures(), noReferences)).
+			SetPackageMetadata(protorecord.NewEmbedded(defaultInheritableAttrs.GetPackageMetadata(), noReferences)).
 			SetTestonly(defaultInheritableAttrs.GetTestonly()).
 			SetVisibility(visibilityPackageGroup.Merge(patcher)).Build())
 	definition.SetPublicAttrValues(protorecord.BuildAll(publicAttrValues))

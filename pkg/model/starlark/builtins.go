@@ -7,6 +7,7 @@ import (
 	"slices"
 	"sort"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/glob"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
@@ -1598,7 +1599,7 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 							(&model_starlark_pb.Target_DefinitionBuilder{}).SetPackageGroup(
 								(&model_starlark_pb.PackageGroupBuilder{}).
 									SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).SetIncludeSubpackages(true).Build()).
-									SetIncludePackageGroups(slices.Compact(includes)).Build(),
+									SetIncludePackageGroups(protorecord.BuildRepeatedString(slices.Compact(includes)...)).Build(),
 							),
 						),
 						nil,

@@ -148,7 +148,7 @@ func TestQueryExpansion(t *testing.T) {
 		return (&model_starlark_pb.Target_DefinitionBuilder{}).
 			SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
 				SetRuleIdentifier("@@rules+//:defs.bzl%my_rule").
-				SetTags(tags).Build())
+				SetTags(protorecord.BuildRepeatedString(tags...)).Build())
 	}
 	ruleTarget := func(name string, tags ...string) *model_starlark_pb.TargetBuilder {
 		return (&model_starlark_pb.TargetBuilder{}).
@@ -306,8 +306,8 @@ func TestQueryExpansion(t *testing.T) {
 		e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 		e.EXPECT().GetPackagesAtAndBelowValue(
 			eqKey((&model_analysis_pb.PackagesAtAndBelow_KeyBuilder{}).SetBasePackage("@@main+//foo").SetPattern(allPackagesPattern)),
-		).Return(testMessageBuilderView[model_analysis_pb.PackagesAtAndBelow_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestFields((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
-			SetPackageAtBasePackage(true), []string{"bar", "bar2"}, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).AddPackagesBelowBasePackage))))
+		).Return(testMessageBuilderView[model_analysis_pb.PackagesAtAndBelow_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestStrings((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
+			SetPackageAtBasePackage(true), []string{"bar", "bar2"}, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).SetPackagesBelowBasePackage))))
 		expectPackage(e, "@@main+//foo", ruleTarget("x"))
 		expectQueryExpansion(e, "@@main+//foo/bar/...", newQueryExpansionValue("@@main+//foo/bar:y"))
 		expectQueryExpansion(e, "@@main+//foo/bar2/...", newQueryExpansionValue("@@main+//foo/bar2:z"))
@@ -360,8 +360,8 @@ func TestQueryExpansion(t *testing.T) {
 		expectPackagesAtAndBelow := func(e *MockQueryExpansionEnvironmentForTesting, packageAtBasePackage bool) {
 			e.EXPECT().GetPackagesAtAndBelowValue(
 				eqKey((&model_analysis_pb.PackagesAtAndBelow_KeyBuilder{}).SetBasePackage("@@main+//foo").SetPattern(allPackagesPattern)),
-			).Return(testMessageBuilderView[model_analysis_pb.PackagesAtAndBelow_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestFields((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
-				SetPackageAtBasePackage(packageAtBasePackage), []string{"bar"}, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).AddPackagesBelowBasePackage))))
+			).Return(testMessageBuilderView[model_analysis_pb.PackagesAtAndBelow_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestStrings((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
+				SetPackageAtBasePackage(packageAtBasePackage), []string{"bar"}, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).SetPackagesBelowBasePackage))))
 		}
 
 		t.Run("Kind", func(t *testing.T) {
@@ -1029,8 +1029,8 @@ func TestQueryExpansion(t *testing.T) {
 		expectPackagesAtAndBelow := func(e *MockQueryExpansionEnvironmentForTesting, basePackage string, packageAtBasePackage bool, packagesBelowBasePackage ...string) {
 			e.EXPECT().GetPackagesAtAndBelowValue(
 				eqKey((&model_analysis_pb.PackagesAtAndBelow_KeyBuilder{}).SetBasePackage(basePackage).SetPattern(allPackagesPattern)),
-			).Return(testMessageBuilderView[model_analysis_pb.PackagesAtAndBelow_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestFields((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
-				SetPackageAtBasePackage(packageAtBasePackage), packagesBelowBasePackage, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).AddPackagesBelowBasePackage))))
+			).Return(testMessageBuilderView[model_analysis_pb.PackagesAtAndBelow_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestStrings((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
+				SetPackageAtBasePackage(packageAtBasePackage), packagesBelowBasePackage, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).SetPackagesBelowBasePackage))))
 		}
 
 		t.Run("Subpackage", func(t *testing.T) {
@@ -1501,8 +1501,8 @@ func TestQueryExpansion(t *testing.T) {
 			SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 				SetTestSuite((&model_starlark_pb.TestSuiteBuilder{}).
 					SetTests(protorecord.BuildAll(newTestSuiteTests("@@main+//:a"))).
-					AddPositiveTags("integration").
-					AddNegativeTags("flaky").
+					SetPositiveTags(protorecord.BuildRepeatedString("integration")).
+					SetNegativeTags(protorecord.BuildRepeatedString("flaky")).
 					AddSizes(model_starlark_pb.TestSize_SMALL).
 					SetManual(true).Build()).Build())))).AnyTimes()
 

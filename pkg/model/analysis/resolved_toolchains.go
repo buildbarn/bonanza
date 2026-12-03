@@ -243,7 +243,7 @@ CheckExecutionPlatform:
 			return PatchedResolvedToolchainsValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
 		return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.ResolvedToolchains_ValueBuilder{}).
-			SetToolchainIdentifiers(toolchainIdentifiers).
+			SetToolchainIdentifiers(protorecord.BuildRepeatedString(toolchainIdentifiers...)).
 			SetPlatformLabel(executionPlatform.GetLabel()).
 			SetPlatformPkixPublicKey(executionPlatform.GetExecPkixPublicKey())), nil
 	}

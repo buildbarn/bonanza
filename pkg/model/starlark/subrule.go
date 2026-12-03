@@ -225,7 +225,7 @@ func (sd *starlarkSubruleDefinition[TReference, TMetadata]) Encode(thread *eval.
 	return model_core.NewPatchedMessage(
 		definition.
 			SetImplementation(implementation.Message).
-			SetSubruleIdentifiers(subruleIdentifiers),
+			SetSubruleIdentifiers(protorecord.BuildRepeatedString(subruleIdentifiers...)),
 		patcher,
 	), nil
 }

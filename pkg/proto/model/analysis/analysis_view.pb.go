@@ -1490,8 +1490,8 @@ func (v BuildSpecification_ValueView) GetUseLockfile() BuildSpecification_Value_
 }
 
 // GetModuleRegistryUrls returns the value of field module_registry_urls.
-func (v BuildSpecification_ValueView) GetModuleRegistryUrls() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 7, protorecord.StringFromBytes)
+func (v BuildSpecification_ValueView) GetModuleRegistryUrls() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 7)
 }
 
 // GetIgnoreRootModuleDevDependencies returns the value of field ignore_root_module_dev_dependencies.
@@ -1501,8 +1501,8 @@ func (v BuildSpecification_ValueView) GetIgnoreRootModuleDevDependencies() bool 
 }
 
 // GetBuiltinsModuleNames returns the value of field builtins_module_names.
-func (v BuildSpecification_ValueView) GetBuiltinsModuleNames() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 9, protorecord.StringFromBytes)
+func (v BuildSpecification_ValueView) GetBuiltinsModuleNames() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 9)
 }
 
 // GetRepoPlatformLabel returns the value of field repo_platform_label.
@@ -2035,8 +2035,8 @@ func (BuiltinsModuleNames_ValueView) validate(r protorecord.Region, maximumDepth
 }
 
 // GetBuiltinsModuleNames returns the value of field builtins_module_names.
-func (v BuiltinsModuleNames_ValueView) GetBuiltinsModuleNames() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 1, protorecord.StringFromBytes)
+func (v BuiltinsModuleNames_ValueView) GetBuiltinsModuleNames() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -2145,8 +2145,8 @@ func (v OutputSelectionView) GetDefaultInfoFiles() bool {
 }
 
 // GetOutputGroups returns the value of field output_groups.
-func (v OutputSelectionView) GetOutputGroups() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 2, protorecord.StringFromBytes)
+func (v OutputSelectionView) GetOutputGroups() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -2360,8 +2360,8 @@ func (v BuildResult_KeyView) GetQuery() string {
 }
 
 // GetAspects returns the value of field aspects.
-func (v BuildResult_KeyView) GetAspects() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 3, protorecord.StringFromBytes)
+func (v BuildResult_KeyView) GetAspects() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 3)
 }
 
 // GetAspectParameters returns the value of field aspect_parameters.
@@ -2375,8 +2375,8 @@ func (v BuildResult_KeyView) GetOutputs() OutputSelectionView {
 }
 
 // GetRequiredOutputGroups returns the value of field required_output_groups.
-func (v BuildResult_KeyView) GetRequiredOutputGroups() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 6, protorecord.StringFromBytes)
+func (v BuildResult_KeyView) GetRequiredOutputGroups() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 6)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -3815,8 +3815,8 @@ func (v CompiledBzlFile_KeyView) GetLabel() string {
 }
 
 // GetBuiltinsModuleNames returns the value of field builtins_module_names.
-func (v CompiledBzlFile_KeyView) GetBuiltinsModuleNames() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 2, protorecord.StringFromBytes)
+func (v CompiledBzlFile_KeyView) GetBuiltinsModuleNames() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -6015,8 +6015,8 @@ func (LabelAttrAspects_KeyView) validate(r protorecord.Region, maximumDepth, lin
 }
 
 // GetAspectIdentifiers returns the value of field aspect_identifiers.
-func (v LabelAttrAspects_KeyView) GetAspectIdentifiers() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 1, protorecord.StringFromBytes)
+func (v LabelAttrAspects_KeyView) GetAspectIdentifiers() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -6390,8 +6390,8 @@ func (AspectChain_KeyView) validate(r protorecord.Region, maximumDepth, linkTabl
 }
 
 // GetAspectIdentifiers returns the value of field aspect_identifiers.
-func (v AspectChain_KeyView) GetAspectIdentifiers() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 1, protorecord.StringFromBytes)
+func (v AspectChain_KeyView) GetAspectIdentifiers() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -6902,8 +6902,8 @@ func (GeneratingRuleAspects_KeyView) validate(r protorecord.Region, maximumDepth
 }
 
 // GetAspectIdentifiers returns the value of field aspect_identifiers.
-func (v GeneratingRuleAspects_KeyView) GetAspectIdentifiers() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 1, protorecord.StringFromBytes)
+func (v GeneratingRuleAspects_KeyView) GetAspectIdentifiers() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -7968,8 +7968,8 @@ func (v ConfiguredLabelAttr_EntryView) GetOutputConfigurationReference() core.De
 }
 
 // GetResolvedLabels returns the value of field resolved_labels.
-func (v ConfiguredLabelAttr_EntryView) GetResolvedLabels() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 3, protorecord.StringFromBytes)
+func (v ConfiguredLabelAttr_EntryView) GetResolvedLabels() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 3)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -8092,8 +8092,8 @@ func (ConfiguredExecGroupView) validate(r protorecord.Region, maximumDepth, link
 }
 
 // GetToolchainIdentifiers returns the value of field toolchain_identifiers.
-func (v ConfiguredExecGroupView) GetToolchainIdentifiers() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 1, protorecord.StringFromBytes)
+func (v ConfiguredExecGroupView) GetToolchainIdentifiers() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 1)
 }
 
 // GetPlatformLabel returns the value of field platform_label.
@@ -13111,8 +13111,8 @@ func (Glob_ValueView) validate(r protorecord.Region, maximumDepth, linkTableSize
 }
 
 // GetMatchedPaths returns the value of field matched_paths.
-func (v Glob_ValueView) GetMatchedPaths() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 1, protorecord.StringFromBytes)
+func (v Glob_ValueView) GetMatchedPaths() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -14255,8 +14255,8 @@ func (v MacroExpansionContext_KeyView) GetPackage() string {
 }
 
 // GetMacroInstanceName returns the value of field macro_instance_name.
-func (v MacroExpansionContext_KeyView) GetMacroInstanceName() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 2, protorecord.StringFromBytes)
+func (v MacroExpansionContext_KeyView) GetMacroInstanceName() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -14864,8 +14864,8 @@ func (ModuleRegistryUrls_ValueView) validate(r protorecord.Region, maximumDepth,
 }
 
 // GetRegistryUrls returns the value of field registry_urls.
-func (v ModuleRegistryUrls_ValueView) GetRegistryUrls() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 1, protorecord.StringFromBytes)
+func (v ModuleRegistryUrls_ValueView) GetRegistryUrls() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -17637,8 +17637,8 @@ func (v OverridesListModuleView) GetName() string {
 }
 
 // GetVersions returns the value of field versions.
-func (v OverridesListModuleView) GetVersions() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 2, protorecord.StringFromBytes)
+func (v OverridesListModuleView) GetVersions() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -18153,8 +18153,8 @@ func (ModulesWithLocalOverrides_ValueView) validate(r protorecord.Region, maximu
 }
 
 // GetModuleNames returns the value of field module_names.
-func (v ModulesWithLocalOverrides_ValueView) GetModuleNames() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 1, protorecord.StringFromBytes)
+func (v ModulesWithLocalOverrides_ValueView) GetModuleNames() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -18914,13 +18914,13 @@ func (v ModuleOverride_SingleVersionView) GetRegistry() string {
 }
 
 // GetPatchLabels returns the value of field patch_labels.
-func (v ModuleOverride_SingleVersionView) GetPatchLabels() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 4, protorecord.StringFromBytes)
+func (v ModuleOverride_SingleVersionView) GetPatchLabels() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 4)
 }
 
 // GetPatchCommands returns the value of field patch_commands.
-func (v ModuleOverride_SingleVersionView) GetPatchCommands() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 5, protorecord.StringFromBytes)
+func (v ModuleOverride_SingleVersionView) GetPatchCommands() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 5)
 }
 
 // GetPatchStrip returns the value of field patch_strip.
@@ -19030,8 +19030,8 @@ func (ModuleOverride_MultipleVersionsView) validate(r protorecord.Region, maximu
 }
 
 // GetVersions returns the value of field versions.
-func (v ModuleOverride_MultipleVersionsView) GetVersions() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 1, protorecord.StringFromBytes)
+func (v ModuleOverride_MultipleVersionsView) GetVersions() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 1)
 }
 
 // GetRegistry returns the value of field registry.
@@ -20005,8 +20005,8 @@ func (v Package_KeyView) GetLabel() string {
 }
 
 // GetMacroInstanceName returns the value of field macro_instance_name.
-func (v Package_KeyView) GetMacroInstanceName() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 2, protorecord.StringFromBytes)
+func (v Package_KeyView) GetMacroInstanceName() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -20600,8 +20600,8 @@ func (v PackageTargets_KeyView) GetPackage() string {
 }
 
 // GetMacroInstanceName returns the value of field macro_instance_name.
-func (v PackageTargets_KeyView) GetMacroInstanceName() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 2, protorecord.StringFromBytes)
+func (v PackageTargets_KeyView) GetMacroInstanceName() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 2)
 }
 
 // GetExcludeFinalizers returns the value of field exclude_finalizers.
@@ -21003,8 +21003,8 @@ func (v PackagesAtAndBelow_ValueView) GetPackageAtBasePackage() bool {
 }
 
 // GetPackagesBelowBasePackage returns the value of field packages_below_base_package.
-func (v PackagesAtAndBelow_ValueView) GetPackagesBelowBasePackage() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 2, protorecord.StringFromBytes)
+func (v PackagesAtAndBelow_ValueView) GetPackagesBelowBasePackage() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -21713,8 +21713,8 @@ func (v QueryTargetView) GetDefinition() starlark.Target_DefinitionView {
 }
 
 // GetPublicAttrNames returns the value of field public_attr_names.
-func (v QueryTargetView) GetPublicAttrNames() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 3, protorecord.StringFromBytes)
+func (v QueryTargetView) GetPublicAttrNames() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 3)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -23646,8 +23646,8 @@ func (v RegisteredToolchainView) GetCompatibleWith() RegisteredToolchain_Compati
 }
 
 // GetTargetSettings returns the value of field target_settings.
-func (v RegisteredToolchainView) GetTargetSettings() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 2, protorecord.StringFromBytes)
+func (v RegisteredToolchainView) GetTargetSettings() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 2)
 }
 
 // GetToolchain returns the value of field toolchain.
@@ -25915,8 +25915,8 @@ func (ResolvedToolchains_ValueView) validate(r protorecord.Region, maximumDepth,
 }
 
 // GetToolchainIdentifiers returns the value of field toolchain_identifiers.
-func (v ResolvedToolchains_ValueView) GetToolchainIdentifiers() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 1, protorecord.StringFromBytes)
+func (v ResolvedToolchains_ValueView) GetToolchainIdentifiers() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 1)
 }
 
 // GetPlatformLabel returns the value of field platform_label.
@@ -26947,8 +26947,8 @@ func (Select_KeyView) validate(r protorecord.Region, maximumDepth, linkTableSize
 }
 
 // GetConditionIdentifiers returns the value of field condition_identifiers.
-func (v Select_KeyView) GetConditionIdentifiers() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 1, protorecord.StringFromBytes)
+func (v Select_KeyView) GetConditionIdentifiers() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 1)
 }
 
 // GetConfigurationReference returns the value of field configuration_reference.
@@ -29583,8 +29583,8 @@ func (TargetCompletion_ValueView) validate(r protorecord.Region, maximumDepth, l
 }
 
 // GetProvidedOutputGroups returns the value of field provided_output_groups.
-func (v TargetCompletion_ValueView) GetProvidedOutputGroups() []string {
-	return protorecord.GetValidatedFieldElements(v.Region(), 1, protorecord.StringFromBytes)
+func (v TargetCompletion_ValueView) GetProvidedOutputGroups() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links

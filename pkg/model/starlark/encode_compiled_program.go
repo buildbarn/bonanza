@@ -95,7 +95,7 @@ func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadat
 
 	// Keys of globals are stored next to their values, so that
 	// they are spilled together.
-	globalsFields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(globalsKeys).
+	globalsFields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(protorecord.BuildRepeatedString(globalsKeys...)).
 		SetValues(BuildListElements(globalsValues.Message))
 
 	return spill.Build(
@@ -313,7 +313,7 @@ func DecodeAttrType[TReference object.BasicReference, TMetadata model_core.Refer
 	case model_starlark_pb.Attr_OutputList_case:
 		return NewOutputListAttrType[TReference, TMetadata](v.GetOutputList().GetListOptions().GetAllowEmpty()), nil
 	case model_starlark_pb.Attr_String__case:
-		return NewStringAttrType[TReference, TMetadata](v.GetString_().GetValues()), nil
+		return NewStringAttrType[TReference, TMetadata](v.GetString_().GetValues().ToSlice()), nil
 	case model_starlark_pb.Attr_StringDict_case:
 		return NewStringDictAttrType[TReference, TMetadata](v.GetStringDict().GetDictOptions().GetAllowEmpty()), nil
 	case model_starlark_pb.Attr_StringKeyedLabelDict_case:

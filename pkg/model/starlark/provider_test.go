@@ -14,7 +14,7 @@ import (
 func TestProviderSetsSatisfiedBy(t *testing.T) {
 	newProviderSet := func(providerIdentifiers ...string) model_starlark_pb.ProviderSetView {
 		return model_core.MustBuildView[model_starlark_pb.ProviderSetView]((&model_starlark_pb.ProviderSetBuilder{}).
-			SetProviderIdentifiers(providerIdentifiers))
+			SetProviderIdentifiers(protorecord.BuildRepeatedString(providerIdentifiers...)))
 	}
 	providerIdentifiers := []string{"A", "C", "D"}
 

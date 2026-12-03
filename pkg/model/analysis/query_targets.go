@@ -138,7 +138,7 @@ func newQueryTargetLeaf[TReference object.BasicReference, TMetadata model_core.R
 			(&model_analysis_pb.QueryTargetBuilder{}).
 				SetLabel(targetLabel).
 				SetDefinition(definition.Message).
-				SetPublicAttrNames(publicAttrNames).Build(),
+				SetPublicAttrNames(protorecord.BuildRepeatedString(publicAttrNames...)).Build(),
 		),
 		definition.Patcher,
 	), nil

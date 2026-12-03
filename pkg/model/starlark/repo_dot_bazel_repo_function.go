@@ -77,7 +77,7 @@ func getDefaultInheritableAttrs[TReference object.BasicReference, TMetadata mode
 
 	var applicableLicenses []string
 	deprecation := previousInheritableAttrs.Message.GetDeprecation()
-	packageMetadata := previousInheritableAttrs.Message.GetPackageMetadata()
+	packageMetadata := previousInheritableAttrs.Message.GetPackageMetadata().ToSlice()
 	testOnly := previousInheritableAttrs.Message.GetTestonly()
 	var visibility []pg_label.ResolvedLabel
 	canonicalPackage, err := CurrentFilePackage(thread)
@@ -110,8 +110,8 @@ func getDefaultInheritableAttrs[TReference object.BasicReference, TMetadata mode
 	// Features provided to package() are merged on top of the
 	// ones provided to repo().
 	previousFeatures, err := NewFeatureSet(
-		previousInheritableAttrs.Message.GetEnabledFeatures(),
-		previousInheritableAttrs.Message.GetDisabledFeatures(),
+		previousInheritableAttrs.Message.GetEnabledFeatures().ToSlice(),
+		previousInheritableAttrs.Message.GetDisabledFeatures().ToSlice(),
 	)
 	if err != nil {
 		return model_core.PatchedMessage[*model_starlark_pb.InheritableAttrsBuilder, TMetadata]{}, fmt.Errorf("%s: %w", b.Name(), err)
@@ -133,9 +133,9 @@ func getDefaultInheritableAttrs[TReference object.BasicReference, TMetadata mode
 	return model_core.NewPatchedMessage(
 		(&model_starlark_pb.InheritableAttrsBuilder{}).
 			SetDeprecation(deprecation).
-			SetDisabledFeatures(mergedFeatures.GetDisabled()).
-			SetEnabledFeatures(mergedFeatures.GetEnabled()).
-			SetPackageMetadata(packageMetadata).
+			SetDisabledFeatures(protorecord.BuildRepeatedString(mergedFeatures.GetDisabled()...)).
+			SetEnabledFeatures(protorecord.BuildRepeatedString(mergedFeatures.GetEnabled()...)).
+			SetPackageMetadata(protorecord.BuildRepeatedString(packageMetadata...)).
 			SetTestonly(testOnly).
 			SetVisibility(visibilityPackageGroup),
 		patcher,

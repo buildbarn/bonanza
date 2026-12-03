@@ -369,9 +369,9 @@ func (sr *StarlarkRenderer) renderAttr(attr model_core.Message[model_starlark_pb
 		if providerSets := labelOptions.GetProviders(); !isAnyProviderSets(providerSets) {
 			arguments = append(arguments, starlarkKeywordArgument("providers", renderProviderSets(providerSets)))
 		}
-		if aspects := labelOptions.GetAspects(); len(aspects) > 0 {
-			elements := make([]Doc, 0, len(aspects))
-			for _, aspect := range aspects {
+		if aspects := labelOptions.GetAspects(); aspects.Len() > 0 {
+			elements := make([]Doc, 0, aspects.Len())
+			for aspect := range aspects.Values() {
 				elements = append(elements, starlarkOpaqueIdentifier("aspect", aspect))
 			}
 			arguments = append(arguments, starlarkKeywordArgument("aspects", Sequence(Text("["), Text("]"), elements, true, false)))
@@ -408,8 +408,8 @@ func (sr *StarlarkRenderer) renderAttr(attr model_core.Message[model_starlark_pb
 	case model_starlark_pb.Attr_LabelList_case:
 		addLabelOptions(attr.Message.GetLabelList().GetListValueOptions(), "allow_files")
 	case model_starlark_pb.Attr_String__case:
-		if values := attr.Message.GetString_().GetValues(); len(values) > 0 {
-			arguments = append(arguments, starlarkKeywordArgument("values", starlarkStringList(values)))
+		if values := attr.Message.GetString_().GetValues(); values.Len() > 0 {
+			arguments = append(arguments, starlarkKeywordArgument("values", starlarkStringList(values.ToSlice())))
 		}
 	case model_starlark_pb.Attr_StringKeyedLabelDict_case:
 		addLabelOptions(attr.Message.GetStringKeyedLabelDict().GetDictValueOptions(), "allow_files")
@@ -420,8 +420,8 @@ func (sr *StarlarkRenderer) renderAttr(attr model_core.Message[model_starlark_pb
 
 func (*StarlarkRenderer) renderExecGroup(execGroup model_starlark_pb.ExecGroupView) Doc {
 	var arguments []Doc
-	if execCompatibleWith := execGroup.GetExecCompatibleWith(); len(execCompatibleWith) > 0 {
-		arguments = append(arguments, starlarkKeywordArgument("exec_compatible_with", starlarkStringList(execCompatibleWith)))
+	if execCompatibleWith := execGroup.GetExecCompatibleWith(); execCompatibleWith.Len() > 0 {
+		arguments = append(arguments, starlarkKeywordArgument("exec_compatible_with", starlarkStringList(execCompatibleWith.ToSlice())))
 	}
 	if !execGroup.GetToolchains().IsEmpty() {
 		toolchains := make([]Doc, 0, execGroup.GetToolchains().Len())
@@ -558,36 +558,39 @@ func (sr *StarlarkRenderer) renderStructFieldViews(callee Doc, fields model_core
 	keys := fields.Message.GetKeys()
 	values := fields.Message.GetValues()
 	arguments := make([]Doc, 0, values.Len())
+	// Index of the first key whose value has not been rendered.
+	keyIndex := 0
 	for value := range values.Values() {
+		remainingKeys := uint64(keys.Len() - keyIndex)
 		switch value.WhichLevel() {
 		case model_core_btree_pb.Node_Leaf_case:
-			if len(keys) == 0 {
+			if remainingKeys == 0 {
 				return starlarkErrorf("Struct has fewer keys than values")
 			}
-			arguments = append(arguments, starlarkKeywordArgument(keys[0], sr.ValueView(model_core.Nested(fields, value.GetLeaf()))))
-			keys = keys[1:]
+			arguments = append(arguments, starlarkKeywordArgument(keys.At(keyIndex), sr.ValueView(model_core.Nested(fields, value.GetLeaf()))))
+			keyIndex++
 		case model_core_btree_pb.Node_Parent_case:
 			// Values are stored in a separate object. Display
 			// the range of keys whose values are stored there.
 			parent := value.GetParent()
 			count := parent.GetSummary().GetCount()
-			if count == 0 || uint64(len(keys)) < count {
+			if count == 0 || remainingKeys < count {
 				return starlarkErrorf("Struct has fewer keys than values")
 			}
-			description := "field " + keys[0]
+			description := "field " + keys.At(keyIndex)
 			if count > 1 {
-				description = fmt.Sprintf("fields %s to %s", keys[0], keys[count-1])
+				description = fmt.Sprintf("fields %s to %s", keys.At(keyIndex), keys.At(keyIndex+int(count)-1))
 			}
 			arguments = append(
 				arguments,
 				starlarkViewReferenceLink(model_core.Nested(fields, parent.GetReference()), model_format.TypeName((model_starlark_pb.ValueList_ParentView{}).Type()), "reference", description),
 			)
-			keys = keys[count:]
+			keyIndex += int(count)
 		default:
 			return starlarkErrorf("Unknown list element level")
 		}
 	}
-	if len(keys) > 0 {
+	if keyIndex < keys.Len() {
 		return starlarkErrorf("Struct has more keys than values")
 	}
 	return starlarkCall(callee, arguments)
@@ -764,8 +767,8 @@ func (sr *StarlarkRenderer) renderModuleExtension(moduleExtension model_core.Mes
 func (*StarlarkRenderer) renderProvider(provider model_core.Message[model_starlark_pb.ProviderView, object.LocalReference]) Doc {
 	properties := provider.Message.GetInstanceProperties()
 	var arguments []Doc
-	if fields := provider.Message.GetFields(); len(fields) > 0 {
-		arguments = append(arguments, starlarkKeywordArgument("fields", starlarkStringList(fields)))
+	if fields := provider.Message.GetFields(); fields.Len() > 0 {
+		arguments = append(arguments, starlarkKeywordArgument("fields", starlarkStringList(fields.ToSlice())))
 	}
 	if initFunction := provider.Message.GetInitFunction(); initFunction.IsSet() {
 		arguments = append(arguments, starlarkKeywordArgument("init", renderFunction(initFunction)))
@@ -841,7 +844,7 @@ func (sr *StarlarkRenderer) renderMacro(macro model_core.Message[model_starlark_
 // isAnyProviderSets returns true if a list of provider sets only
 // contains a single empty set, meaning it is satisfied by any target.
 func isAnyProviderSets(providerSets protorecord.RepeatedMessage[model_starlark_pb.ProviderSetView]) bool {
-	return providerSets.Len() == 1 && len(providerSets.At(0).GetProviderIdentifiers()) == 0
+	return providerSets.Len() == 1 && providerSets.At(0).GetProviderIdentifiers().Len() == 0
 }
 
 // renderProviderSets renders a list of provider sets, as accepted by
@@ -850,7 +853,7 @@ func isAnyProviderSets(providerSets protorecord.RepeatedMessage[model_starlark_p
 func renderProviderSets(providerSets protorecord.RepeatedMessage[model_starlark_pb.ProviderSetView]) Doc {
 	elements := make([]Doc, 0, providerSets.Len())
 	for providerSet := range providerSets.Values() {
-		elements = append(elements, starlarkIdentifierList("provider", providerSet.GetProviderIdentifiers()))
+		elements = append(elements, starlarkIdentifierList("provider", providerSet.GetProviderIdentifiers().ToSlice()))
 	}
 	return Sequence(Text("["), Text("]"), elements, true, false)
 }
@@ -880,8 +883,8 @@ func (sr *StarlarkRenderer) renderAspect(aspect model_core.Message[model_starlar
 		if propagationPredicate := definition.GetPropagationPredicate(); propagationPredicate.IsSet() {
 			arguments = append(arguments, starlarkKeywordArgument("propagation_predicate", renderFunction(propagationPredicate)))
 		}
-		if len(definition.GetProvides()) > 0 {
-			arguments = append(arguments, starlarkKeywordArgument("provides", starlarkIdentifierList("provider", definition.GetProvides())))
+		if definition.GetProvides().Len() > 0 {
+			arguments = append(arguments, starlarkKeywordArgument("provides", starlarkIdentifierList("provider", definition.GetProvides().ToSlice())))
 		}
 		if providerSets := definition.GetRequiredAspectProviders(); !providerSets.IsEmpty() {
 			arguments = append(arguments, starlarkKeywordArgument("required_aspect_providers", renderProviderSets(providerSets)))
@@ -889,11 +892,11 @@ func (sr *StarlarkRenderer) renderAspect(aspect model_core.Message[model_starlar
 		if providerSets := definition.GetRequiredProviders(); !isAnyProviderSets(providerSets) {
 			arguments = append(arguments, starlarkKeywordArgument("required_providers", renderProviderSets(providerSets)))
 		}
-		if len(definition.GetRequires()) > 0 {
-			arguments = append(arguments, starlarkKeywordArgument("requires", starlarkIdentifierList("aspect", definition.GetRequires())))
+		if definition.GetRequires().Len() > 0 {
+			arguments = append(arguments, starlarkKeywordArgument("requires", starlarkIdentifierList("aspect", definition.GetRequires().ToSlice())))
 		}
-		if len(definition.GetSubruleIdentifiers()) > 0 {
-			arguments = append(arguments, starlarkKeywordArgument("subrules", starlarkIdentifierList("subrule", definition.GetSubruleIdentifiers())))
+		if definition.GetSubruleIdentifiers().Len() > 0 {
+			arguments = append(arguments, starlarkKeywordArgument("subrules", starlarkIdentifierList("subrule", definition.GetSubruleIdentifiers().ToSlice())))
 		}
 		if toolchainsAspects := definition.GetToolchainsAspects(); toolchainsAspects.IsSet() {
 			arguments = append(arguments, starlarkKeywordArgument("toolchains_aspects", sr.renderAspectPropagationEdges(toolchainsAspects)))
@@ -909,7 +912,7 @@ func (sr *StarlarkRenderer) renderAspect(aspect model_core.Message[model_starlar
 func (*StarlarkRenderer) renderAspectPropagationEdges(propagationEdges model_starlark_pb.Aspect_PropagationEdgesView) Doc {
 	switch propagationEdges.WhichKind() {
 	case model_starlark_pb.Aspect_PropagationEdges_Fixed_case:
-		return starlarkStringList(propagationEdges.GetFixed().GetNames())
+		return starlarkStringList(propagationEdges.GetFixed().GetNames().ToSlice())
 	case model_starlark_pb.Aspect_PropagationEdges_All_case:
 		return starlarkStringList([]string{"*"})
 	case model_starlark_pb.Aspect_PropagationEdges_Function_case:
@@ -967,11 +970,11 @@ func (sr *StarlarkRenderer) renderRule(rule model_core.Message[model_starlark_pb
 		if initializer := definition.GetInitializer(); initializer.IsSet() {
 			arguments = append(arguments, starlarkKeywordArgument("initializer", renderFunction(initializer)))
 		}
-		if len(definition.GetProvides()) > 0 {
-			arguments = append(arguments, starlarkKeywordArgument("provides", starlarkIdentifierList("provider", definition.GetProvides())))
+		if definition.GetProvides().Len() > 0 {
+			arguments = append(arguments, starlarkKeywordArgument("provides", starlarkIdentifierList("provider", definition.GetProvides().ToSlice())))
 		}
-		if len(definition.GetSubruleIdentifiers()) > 0 {
-			arguments = append(arguments, starlarkKeywordArgument("subrules", starlarkIdentifierList("subrule", definition.GetSubruleIdentifiers())))
+		if definition.GetSubruleIdentifiers().Len() > 0 {
+			arguments = append(arguments, starlarkKeywordArgument("subrules", starlarkIdentifierList("subrule", definition.GetSubruleIdentifiers().ToSlice())))
 		}
 		return starlarkDefinitionCall("rule", "", arguments)
 	default:
@@ -992,8 +995,8 @@ func (sr *StarlarkRenderer) renderSubrule(subrule model_core.Message[model_starl
 		if !definition.GetAttrs().IsEmpty() {
 			arguments = append(arguments, starlarkKeywordArgument("attrs", sr.renderNamedAttrs(model_core.Nested(subrule, definition.GetAttrs()))))
 		}
-		if len(definition.GetSubruleIdentifiers()) > 0 {
-			arguments = append(arguments, starlarkKeywordArgument("subrules", starlarkIdentifierList("subrule", definition.GetSubruleIdentifiers())))
+		if definition.GetSubruleIdentifiers().Len() > 0 {
+			arguments = append(arguments, starlarkKeywordArgument("subrules", starlarkIdentifierList("subrule", definition.GetSubruleIdentifiers().ToSlice())))
 		}
 		return starlarkDefinitionCall("subrule", "", arguments)
 	default:
@@ -1021,8 +1024,8 @@ func (*StarlarkRenderer) renderUserDefinedTransition(transition model_starlark_p
 		}
 		arguments = append(
 			arguments,
-			starlarkKeywordArgument("inputs", starlarkStringList(definition.GetInputs())),
-			starlarkKeywordArgument("outputs", starlarkStringList(definition.GetOutputs())),
+			starlarkKeywordArgument("inputs", starlarkStringList(definition.GetInputs().ToSlice())),
+			starlarkKeywordArgument("outputs", starlarkStringList(definition.GetOutputs().ToSlice())),
 		)
 		return starlarkDefinitionCall("transition", "", arguments)
 	default:

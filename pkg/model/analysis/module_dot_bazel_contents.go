@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"bonanza.build/pkg/dotbazel"
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -300,7 +301,7 @@ func (baseComputer[TReference, TMetadata]) ComputeModuleDotBazelContentsValue(ct
 				(&model_analysis_pb.HttpFileContents_KeyBuilder{}).
 					SetFetchOptions((&model_analysis_pb.HttpFetchOptionsBuilder{}).
 						SetTarget((&model_fetch_pb.TargetBuilder{}).
-							AddUrls(moduleFileURL).Build()).Build()),
+							SetUrls(protorecord.BuildRepeatedString(moduleFileURL)).Build()).Build()),
 			)
 			if !fileContentsValue.IsSet() {
 				return PatchedModuleDotBazelContentsValue[TMetadata]{}, evaluation.ErrMissingDependency

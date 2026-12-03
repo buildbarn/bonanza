@@ -63,7 +63,7 @@ func encodeAspectParameters[TReference object.BasicReference, TMetadata model_co
 			if err := unpack.String.UnpackInto(thread, value, &v); err != nil {
 				return nil, fmt.Errorf("attr %#v of aspect %#v: %w", publicAttr.GetName(), aspectIdentifier, err)
 			}
-			if values := attr.GetString_().GetValues(); len(values) > 0 && !slices.Contains(values, v) {
+			if values := attr.GetString_().GetValues(); values.Len() > 0 && !slices.Contains(values.ToSlice(), v) {
 				return nil, fmt.Errorf("attr %#v of aspect %#v does not permit value %#v", publicAttr.GetName(), aspectIdentifier, v)
 			}
 		default:

@@ -128,7 +128,7 @@ func (h *overrideExtractingModuleDotBazelHandler[TReference, TMetadata]) Multipl
 			SetDefinition(
 				(&model_analysis_pb.ModuleOverride_DefinitionBuilder{}).SetMultipleVersions(
 					(&model_analysis_pb.ModuleOverride_MultipleVersionsBuilder{}).
-						SetVersions(vers).
+						SetVersions(protorecord.BuildRepeatedString(vers...)).
 						SetRegistry(registry).Build(),
 				).Build(),
 			),
@@ -180,8 +180,8 @@ func (h *overrideExtractingModuleDotBazelHandler[TReference, TMetadata]) SingleV
 					(&model_analysis_pb.ModuleOverride_SingleVersionBuilder{}).
 						SetVersion(vers).
 						SetRegistry(registry).
-						SetPatchLabels(stringersToStrings(patchOptions.Patches)).
-						SetPatchCommands(patchOptions.PatchCmds).
+						SetPatchLabels(protorecord.BuildRepeatedString(stringersToStrings(patchOptions.Patches)...)).
+						SetPatchCommands(protorecord.BuildRepeatedString(patchOptions.PatchCmds...)).
 						SetPatchStrip(int64(patchOptions.PatchStrip)).Build(),
 				).Build(),
 			),

@@ -105,7 +105,7 @@ func (b *SubresourceIntegrityBuilder) Build() protorecord.Built[SubresourceInteg
 
 // TargetBuilder constructs message bonanza.model.fetch.Target.
 type TargetBuilder struct {
-	f1    []string
+	f1    protorecord.Built[protorecord.RepeatedString]
 	f2    protorecord.Built[SubresourceIntegrityView]
 	f3    protorecord.Built[protorecord.RepeatedMessage[Target_HeaderView]]
 	state uint8
@@ -113,17 +113,11 @@ type TargetBuilder struct {
 
 var _ protorecord.PayloadBuilder = (*TargetBuilder)(nil)
 
-// AddUrls appends an element to repeated field urls.
-func (b *TargetBuilder) AddUrls(value string) *TargetBuilder {
+// SetUrls sets repeated field urls. Providing an
+// unset value clears the field.
+func (b *TargetBuilder) SetUrls(value protorecord.Built[protorecord.RepeatedString]) *TargetBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetUrls sets repeated field urls.
-func (b *TargetBuilder) SetUrls(values []string) *TargetBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
@@ -153,10 +147,11 @@ func (b *TargetBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _ := protorecord.RepeatedBytesFieldSize(b.f1)
+		elementsSize, _ := b.f1.FieldSize()
 		payloadsSize += elementsSize
+		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
@@ -178,9 +173,9 @@ func (b *TargetBuilder) AppendTo(dst []byte) []byte {
 	var sizes [3]int
 	var kinds [3]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = protorecord.RepeatedBytesFieldSize(b.f1)
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.f2.IsSet() {
@@ -201,7 +196,7 @@ func (b *TargetBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedBytesField(dst, b.f1)
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	if mask&0x8 != 0 {
 		dst = b.f2.AppendTo(dst)

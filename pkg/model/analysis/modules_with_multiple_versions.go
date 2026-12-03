@@ -18,7 +18,7 @@ func (baseComputer[TReference, TMetadata]) ComputeModulesWithMultipleVersionsVal
 	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 	var overridesList []protorecord.Built[model_analysis_pb.OverridesListModuleView]
 	for module := range modulesWithOverridesValue.Message.GetOverridesList().Values() {
-		if len(module.GetVersions()) > 0 {
+		if module.GetVersions().Len() > 0 {
 			overridesList = append(overridesList, model_core.Patch(e, model_core.Nested(modulesWithOverridesValue, module)).Merge(patcher))
 		}
 	}

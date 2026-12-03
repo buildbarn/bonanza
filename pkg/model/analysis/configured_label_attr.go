@@ -84,7 +84,7 @@ func newLabelAttrConfigurationFromProto[TReference any](configured model_core.Me
 		entries = append(entries, labelAttrConfigurationEntry[TReference]{
 			key:                          entry.GetKey(),
 			outputConfigurationReference: model_core.Nested(configured, entry.GetOutputConfigurationReference()),
-			resolvedLabels:               entry.GetResolvedLabels(),
+			resolvedLabels:               entry.GetResolvedLabels().ToSlice(),
 		})
 	}
 	return labelAttrConfiguration[TReference]{
@@ -175,7 +175,7 @@ func checkRequiredProviders(
 ) error {
 	// Empty sets are satisfied by any target.
 	for providerSet := range requiredProviders.Values() {
-		if len(providerSet.GetProviderIdentifiers()) == 0 {
+		if providerSet.GetProviderIdentifiers().Len() == 0 {
 			return nil
 		}
 	}
@@ -193,7 +193,7 @@ func checkRequiredProviders(
 			if nextIndex < 0 {
 				continue
 			}
-			switch strings.Compare(providerSet.GetProviderIdentifiers()[nextIndex], providerIdentifier) {
+			switch strings.Compare(providerSet.GetProviderIdentifiers().At(nextIndex), providerIdentifier) {
 			case -1:
 				// The provider to match sorts before the
 				// current provider instance, meaning it
@@ -201,7 +201,7 @@ func checkRequiredProviders(
 				nextIndices[i] = -1
 			case 0:
 				nextIndex++
-				if nextIndex == len(providerSet.GetProviderIdentifiers()) {
+				if nextIndex == providerSet.GetProviderIdentifiers().Len() {
 					return nil
 				}
 				nextIndices[i] = nextIndex
@@ -211,7 +211,7 @@ func checkRequiredProviders(
 
 	sets := make([]string, 0, requiredProviders.Len())
 	for providerSet := range requiredProviders.Values() {
-		sets = append(sets, "["+strings.Join(providerSet.GetProviderIdentifiers(), ", ")+"]")
+		sets = append(sets, "["+strings.Join(providerSet.GetProviderIdentifiers().ToSlice(), ", ")+"]")
 	}
 	return fmt.Errorf("target %#v does not have all mandatory providers of any of the sets %s", resolvedLabel, strings.Join(sets, ", "))
 }

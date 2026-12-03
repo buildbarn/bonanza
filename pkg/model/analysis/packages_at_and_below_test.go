@@ -109,8 +109,8 @@ func TestPackagesAtAndBelow(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			value, err := compute(t, fooChildren, testCase.includes, testCase.excludes)
 			require.NoError(t, err)
-			requireEqualBuilders(t, addTestFields((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
-				SetPackageAtBasePackage(true), testCase.expected, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).AddPackagesBelowBasePackage), value)
+			requireEqualBuilders(t, setTestStrings((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
+				SetPackageAtBasePackage(true), testCase.expected, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).SetPackagesBelowBasePackage), value)
 		})
 	}
 
@@ -127,7 +127,7 @@ func TestPackagesAtAndBelow(t *testing.T) {
 
 		value, err := compute(t, children, []string{"a", "b/**"}, nil)
 		require.NoError(t, err)
-		requireEqualBuilders(t, addTestFields((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
-			SetPackageAtBasePackage(true), []string{"a", "b/c", "b/d/e"}, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).AddPackagesBelowBasePackage), value)
+		requireEqualBuilders(t, setTestStrings((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
+			SetPackageAtBasePackage(true), []string{"a", "b/c", "b/d/e"}, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).SetPackagesBelowBasePackage), value)
 	})
 }

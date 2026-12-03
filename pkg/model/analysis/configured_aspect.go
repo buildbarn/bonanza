@@ -62,7 +62,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeConfiguredAspectValue(ctx con
 		model_core.Nested(aspectDefinition, aspectDefinition.Message.GetExecGroups()),
 		configurationReference,
 	)
-	subruleDefinitions, subrulesErr := getSubruleDefinitions(e, aspectDefinition.Message.GetSubruleIdentifiers())
+	subruleDefinitions, subrulesErr := getSubruleDefinitions(e, aspectDefinition.Message.GetSubruleIdentifiers().ToSlice())
 	for _, err := range []error{execGroupsErr, subrulesErr} {
 		if err != nil && !errors.Is(err, evaluation.ErrMissingDependency) {
 			return PatchedConfiguredAspectValue[TMetadata]{}, err

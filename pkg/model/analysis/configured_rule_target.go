@@ -123,13 +123,13 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) getLabelAttrAspects(namedAtt
 	propagatedAspects := a.getPropagatedAspects(namedAttr.GetName())
 	labelOptions, _, _ := getLabelAttrOptions(namedAttr.GetAttr())
 	attrAspectIdentifiers := labelOptions.GetAspects()
-	if len(attrAspectIdentifiers) == 0 {
+	if attrAspectIdentifiers.Len() == 0 {
 		return propagatedAspects, nil
 	}
 
 	e := a.environment
 	labelAttrAspects := e.GetLabelAttrAspectsValue((&model_analysis_pb.LabelAttrAspects_KeyBuilder{}).
-		SetAspectIdentifiers(attrAspectIdentifiers))
+		SetAspectIdentifiers(protorecord.NewEmbedded(attrAspectIdentifiers, noReferences)))
 	valueEncodingOptionsFactory, err := a.computer.newValueEncodingOptionsFactory(e, a.starlarkValueEncoders)
 	if err != nil {
 		return model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference]{}, err
@@ -386,7 +386,7 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) getFeatures() (model_starlar
 	}
 
 	inheritableAttrs := a.ruleTarget.Message.GetInheritableAttrs()
-	inheritedFeatures, err := model_starlark.NewFeatureSet(inheritableAttrs.GetEnabledFeatures(), inheritableAttrs.GetDisabledFeatures())
+	inheritedFeatures, err := model_starlark.NewFeatureSet(inheritableAttrs.GetEnabledFeatures().ToSlice(), inheritableAttrs.GetDisabledFeatures().ToSlice())
 	if err != nil {
 		return model_starlark.FeatureSet{}, fmt.Errorf("features provided to repo() and package(): %w", err)
 	}
@@ -762,7 +762,7 @@ func registerSubruleInvoker[TReference object.BasicReference, TMetadata model_co
 			subrule.kwargs...,
 		)
 
-		permittedSubruleIdentifiersStack = append(permittedSubruleIdentifiersStack, subrule.definition.Message.GetSubruleIdentifiers())
+		permittedSubruleIdentifiersStack = append(permittedSubruleIdentifiersStack, subrule.definition.Message.GetSubruleIdentifiers().ToSlice())
 		defer func() {
 			permittedSubruleIdentifiersStack = permittedSubruleIdentifiersStack[:len(permittedSubruleIdentifiersStack)-1]
 		}()
@@ -932,8 +932,8 @@ func (c *baseComputer[TReference, TMetadata]) configureRuleTargetAttrs(
 	for execGroup := range configuredRule.Message.GetExecGroups().Values() {
 		execGroups = append(execGroups, targetContextExecGroupState{
 			platformPkixPublicKey: execGroup.GetPlatformPkixPublicKey(),
-			toolchainIdentifiers:  execGroup.GetToolchainIdentifiers(),
-			toolchainInfos:        make([]eval.Value, len(execGroup.GetToolchainIdentifiers())),
+			toolchainIdentifiers:  execGroup.GetToolchainIdentifiers().ToSlice(),
+			toolchainInfos:        make([]eval.Value, execGroup.GetToolchainIdentifiers().Len()),
 		})
 	}
 
@@ -1016,7 +1016,7 @@ func (c *baseComputer[TReference, TMetadata]) computeRuleTargetValue(
 		return PatchedConfiguredTargetValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames())
+	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames().ToSlice())
 	if err != nil {
 		return PatchedConfiguredTargetValue[TMetadata]{}, err
 	}
@@ -1097,7 +1097,7 @@ func (c *baseComputer[TReference, TMetadata]) computeRuleTargetValue(
 		rc.actions.Discard()
 	}()
 
-	registerSubruleInvoker(thread, rc.targetContext, ruleDefinition.Message.GetSubruleIdentifiers(), subrules, ruleImplementationWrappers)
+	registerSubruleInvoker(thread, rc.targetContext, ruleDefinition.Message.GetSubruleIdentifiers().ToSlice(), subrules, ruleImplementationWrappers)
 	identifierGenerator, err := c.getReferenceEqualIdentifierGenerator(key)
 	if err != nil {
 		return PatchedConfiguredTargetValue[TMetadata]{}, err
@@ -1108,7 +1108,7 @@ func (c *baseComputer[TReference, TMetadata]) computeRuleTargetValue(
 	if err != nil {
 		return PatchedConfiguredTargetValue[TMetadata]{}, err
 	}
-	return c.encodeRuleTargetValue(ctx, e, thread, analysisEncoders, valueEncodingOptionsFactory, emptyDefaultInfo, providerInstances, ruleDefinition.Message.GetProvides(), outputRegistrar, rc.targetContext)
+	return c.encodeRuleTargetValue(ctx, e, thread, analysisEncoders, valueEncodingOptionsFactory, emptyDefaultInfo, providerInstances, ruleDefinition.Message.GetProvides().ToSlice(), outputRegistrar, rc.targetContext)
 }
 
 // checkProvides checks whether the implementation function of a rule
@@ -1382,8 +1382,8 @@ func getConfigurationFreeAttrValues[TReference object.BasicReference, TMetadata 
 	attrValues = make(map[string]any, ruleDefinition.Message.GetAttrs().Len()+2)
 	attrValues["name"] = eval.String(targetLabel.GetTargetName().String())
 
-	tags := make([]eval.Value, 0, len(ruleTarget.Message.GetTags()))
-	for _, tag := range ruleTarget.Message.GetTags() {
+	tags := make([]eval.Value, 0, ruleTarget.Message.GetTags().Len())
+	for tag := range ruleTarget.Message.GetTags().Values() {
 		tags = append(tags, eval.String(tag))
 	}
 	attrValues["tags"] = eval.NewList(tags)

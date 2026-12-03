@@ -157,7 +157,7 @@ func (rr *repositoryRule[TReference, TMetadata]) CallInternal(thread *eval.Threa
 	if err != nil {
 		return nil, err
 	}
-	fields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(attrKeys).
+	fields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(protorecord.BuildRepeatedString(attrKeys...)).
 		SetValues(BuildListElements(attrValuesBuilders.Message))
 
 	return eval.None, repoRegistrar.registerRepo(

@@ -33,7 +33,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 	rootRepo := rootModule.ToModuleInstance(nil).GetBareCanonicalRepo()
 	rootPackage := rootRepo.GetRootPackage()
 
-	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames())
+	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames().ToSlice())
 	if err != nil {
 		return PatchedBuildResultValue[TMetadata]{}, err
 	}
@@ -114,7 +114,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 				}),
 			)
 			if targetCompletionValue.IsSet() {
-				for _, outputGroup := range targetCompletionValue.Message.GetProvidedOutputGroups() {
+				for outputGroup := range targetCompletionValue.Message.GetProvidedOutputGroups().Values() {
 					providedOutputGroups[outputGroup] = struct{}{}
 				}
 			} else {
@@ -138,7 +138,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 					}),
 				)
 				if aspectCompletionValue.IsSet() {
-					for _, outputGroup := range aspectCompletionValue.Message.GetProvidedOutputGroups() {
+					for outputGroup := range aspectCompletionValue.Message.GetProvidedOutputGroups().Values() {
 						providedOutputGroups[outputGroup] = struct{}{}
 					}
 				} else {
@@ -161,7 +161,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 	// explicitly that are not provided by any of the targets or
 	// aspects.
 	var unknownOutputGroups []string
-	for _, outputGroup := range key.GetRequiredOutputGroups() {
+	for outputGroup := range key.GetRequiredOutputGroups().Values() {
 		if _, ok := providedOutputGroups[outputGroup]; !ok {
 			unknownOutputGroups = append(unknownOutputGroups, fmt.Sprintf("%#v", outputGroup))
 		}

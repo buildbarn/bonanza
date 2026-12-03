@@ -125,39 +125,7 @@ func ValidatePackedField(payload []byte, kind LinkKind, width PackedWidth, valid
 // provides access to the elements of a repeated message field contained
 // in a validated record. It is used by generated code.
 func NewRepeatedMessageFromValidatedField[T RepeatedMessageElement[T]](m Message, num FieldNumber) RepeatedMessage[T] {
-	payload, kind, ok := GetRecordFieldOfKind(m.region, num)
-	switch {
-	case !ok:
-		return RepeatedMessage[T]{}
-	case kind == LinkKindList:
-		return newRepeatedMessageFromValidatedList[T](payload)
-	default:
-		return RepeatedMessage[T]{
-			list:           List{region: payload},
-			single:         true,
-			singleHasLinks: kind == LinkKindSingle,
-		}
-	}
-}
-
-// GetValidatedFieldElements converts the elements of a repeated field
-// holding strings or byte sequences contained in a validated record. It
-// is used by generated code.
-func GetValidatedFieldElements[T any](r Region, num FieldNumber, convert func([]byte) T) []T {
-	payload, kind, ok := GetRecordFieldOfKind(r, num)
-	switch {
-	case !ok:
-		return nil
-	case kind == LinkKindList:
-		l := NewValidatedList(payload)
-		elements := make([]T, 0, l.count)
-		for i := range l.count {
-			elements = append(elements, convert(l.At(i).Raw()))
-		}
-		return elements
-	default:
-		return []T{convert(payload.Raw())}
-	}
+	return RepeatedMessage[T]{repeatedList: newRepeatedListFromValidatedField(m, num)}
 }
 
 // DecodePackedField decodes the values of a repeated scalar field

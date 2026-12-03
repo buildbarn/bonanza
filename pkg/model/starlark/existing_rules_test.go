@@ -179,8 +179,8 @@ func TestExistingRules(t *testing.T) {
 						value(newLabel("@@main+//bar:b.c")),
 						value(newLabel("@@other+//baz:c.c")),
 					}))))).Build())).
-				AddExecCompatibleWith("@@main+//foo:exec").
-				AddTags("manual").
+				SetExecCompatibleWith(protorecord.BuildRepeatedString("@@main+//foo:exec")).
+				SetTags(protorecord.BuildRepeatedString("manual")).
 				SetInheritableAttrs((&model_starlark_pb.InheritableAttrsBuilder{}).
 					SetDeprecation("Don't use this").
 					SetTestonly(true).Build()).Build()),
@@ -215,8 +215,8 @@ func TestExistingRules(t *testing.T) {
 			SetTestSuite((&model_starlark_pb.TestSuiteBuilder{}).
 				SetTests(protorecord.BuildRepeatedMessage((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 					SetLeaf(wellknown.NewStringValue("@@main+//foo:test")).Build())).
-				AddPositiveTags("fast").
-				AddNegativeTags("flaky").
+				SetPositiveTags(protorecord.BuildRepeatedString("fast")).
+				SetNegativeTags(protorecord.BuildRepeatedString("flaky")).
 				AddSizes(model_starlark_pb.TestSize_SMALL).
 				SetManual(true).Build()),
 	}

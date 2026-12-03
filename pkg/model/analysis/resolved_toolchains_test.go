@@ -58,8 +58,7 @@ func TestResolvedToolchains(t *testing.T) {
 			}),
 		).Return(testMessageBuilderView[model_analysis_pb.TargetProvider_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.TargetProvider_ValueBuilder{}).
 			SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).
-				AddKeys("no_match_error").
-				AddKeys("type_label").
+				SetKeys(protorecord.BuildRepeatedString("no_match_error", "type_label")).
 				SetValues(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf(newStringValue(noMatchError).Build()).Build(), (&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf((&model_starlark_pb.ValueBuilder{}).
@@ -84,8 +83,8 @@ func TestResolvedToolchains(t *testing.T) {
 
 		value, err := compute(e, false)
 		require.NoError(t, err)
-		requireEqualBuilders(t, addTestFields((&model_analysis_pb.ResolvedToolchains_ValueBuilder{}).
-			SetPlatformLabel("@@platforms//host"), []string{""}, (*model_analysis_pb.ResolvedToolchains_ValueBuilder).AddToolchainIdentifiers), value)
+		requireEqualBuilders(t, setTestStrings((&model_analysis_pb.ResolvedToolchains_ValueBuilder{}).
+			SetPlatformLabel("@@platforms//host"), []string{""}, (*model_analysis_pb.ResolvedToolchains_ValueBuilder).SetToolchainIdentifiers), value)
 	})
 
 	t.Run("MandatoryWithoutToolchains", func(t *testing.T) {

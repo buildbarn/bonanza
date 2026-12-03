@@ -433,7 +433,7 @@ func (b *existingRuleBuilder[TReference, TMetadata]) addRuleTargetAttrs(ruleTarg
 	if err := b.set("deprecation", deprecation); err != nil {
 		return err
 	}
-	execCompatibleWith, err := b.labelStringsToTuple(ruleTarget.Message.GetExecCompatibleWith())
+	execCompatibleWith, err := b.labelStringsToTuple(ruleTarget.Message.GetExecCompatibleWith().ToSlice())
 	if err != nil {
 		return fmt.Errorf("attr \"exec_compatible_with\": %w", err)
 	}
@@ -441,8 +441,8 @@ func (b *existingRuleBuilder[TReference, TMetadata]) addRuleTargetAttrs(ruleTarg
 		return err
 	}
 	ruleTags := ruleTarget.Message.GetTags()
-	tags := make([]eval.Value, 0, len(ruleTags))
-	for _, tag := range ruleTags {
+	tags := make([]eval.Value, 0, ruleTags.Len())
+	for tag := range ruleTags.Values() {
 		tags = append(tags, eval.String(tag))
 	}
 	if err := b.set("tags", eval.NewTuple(tags)); err != nil {
@@ -526,10 +526,10 @@ func (b *existingRuleBuilder[TReference, TMetadata]) addTestSuiteAttrs(testSuite
 	// Test suites store their tags in a decomposed form.
 	// Reconstruct them.
 	var tags []eval.Value
-	for _, tag := range testSuite.Message.GetPositiveTags() {
+	for tag := range testSuite.Message.GetPositiveTags().Values() {
 		tags = append(tags, eval.String(tag))
 	}
-	for _, tag := range testSuite.Message.GetNegativeTags() {
+	for tag := range testSuite.Message.GetNegativeTags().Values() {
 		tags = append(tags, eval.String("-"+tag))
 	}
 	if sizes := testSuite.Message.GetSizes(); len(sizes) < len(testSizeNames) {

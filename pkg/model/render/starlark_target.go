@@ -115,16 +115,16 @@ func (sr *StarlarkRenderer) renderRuleTargetArguments(ruleTarget model_core.Mess
 	}
 
 	// Attributes that are common to all rules.
-	if l := ruleTarget.Message.GetExecCompatibleWith(); len(l) > 0 {
+	if l := ruleTarget.Message.GetExecCompatibleWith(); l.Len() > 0 {
 		arguments = append(arguments, starlarkTargetArgument{
 			name:  "exec_compatible_with",
-			value: starlarkStringList(l),
+			value: starlarkStringList(l.ToSlice()),
 		})
 	}
-	if l := ruleTarget.Message.GetTags(); len(l) > 0 {
+	if l := ruleTarget.Message.GetTags(); l.Len() > 0 {
 		arguments = append(arguments, starlarkTargetArgument{
 			name:  "tags",
-			value: starlarkStringList(l),
+			value: starlarkStringList(l.ToSlice()),
 		})
 	}
 	if l := ruleTarget.Message.GetTargetCompatibleWith(); !isEmptyListAttrValue(l) {
@@ -243,10 +243,10 @@ func (sr *StarlarkRenderer) TargetView(targetLabel label.CanonicalLabel, definit
 		return starlarkTargetCall(starlarkCallee(callee, ""), name, arguments)
 	case model_starlark_pb.Target_Definition_PackageGroup_case:
 		var arguments []starlarkTargetArgument
-		if l := definition.Message.GetPackageGroup().GetIncludePackageGroups(); len(l) > 0 {
+		if l := definition.Message.GetPackageGroup().GetIncludePackageGroups(); l.Len() > 0 {
 			arguments = append(arguments, starlarkTargetArgument{
 				name:  "includes",
-				value: starlarkStringList(l),
+				value: starlarkStringList(l.ToSlice()),
 			})
 		}
 		return starlarkTargetCall(starlarkCallee("package_group", ""), name, arguments)

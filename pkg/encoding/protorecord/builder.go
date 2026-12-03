@@ -374,39 +374,6 @@ func appendMessageList[TElement ListElement](dst []byte, elements []TElement, pa
 	return dst
 }
 
-// RepeatedBytesFieldSize returns the size of the payload of a repeated
-// string or bytes field holding a non-empty list of values, and its
-// link kind. A field holding a single value is stored as if it were
-// singular. It is used by generated code.
-func RepeatedBytesFieldSize[TElement ~string | ~[]byte](elements []TElement) (int, LinkKind) {
-	if len(elements) == 1 {
-		return len(elements[0]), LinkKindNone
-	}
-	payloadsSizeBytes := 0
-	for _, element := range elements {
-		payloadsSizeBytes += len(element)
-	}
-	return ComputeListSizeBytes(len(elements), payloadsSizeBytes), LinkKindList
-}
-
-// AppendRepeatedBytesField appends the payload of a repeated string or
-// bytes field holding a non-empty list of values. It is used by
-// generated code.
-func AppendRepeatedBytesField[TElement ~string | ~[]byte](dst []byte, elements []TElement) []byte {
-	if len(elements) == 1 {
-		return append(dst, elements[0]...)
-	}
-	payloadsSizeBytes := 0
-	for _, element := range elements {
-		payloadsSizeBytes += len(element)
-	}
-	dst = AppendListHeader(dst, len(elements), payloadsSizeBytes, func(i int) int { return len(elements[i]) }, NoLinks)
-	for _, element := range elements {
-		dst = append(dst, element...)
-	}
-	return dst
-}
-
 // BuildRepeatedMessage combines a list of messages that have been built
 // into a single payload. It can be stored in a repeated field of a
 // message under construction. It can also be marshaled and written to

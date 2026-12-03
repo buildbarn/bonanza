@@ -104,7 +104,7 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 		aspectIdentifiers = append(aspectIdentifiers, aspect.GetIdentifier())
 	}
 	aspectChain := e.GetAspectChainValue((&model_analysis_pb.AspectChain_KeyBuilder{}).
-		SetAspectIdentifiers(aspectIdentifiers))
+		SetAspectIdentifiers(protorecord.BuildRepeatedString(aspectIdentifiers...)))
 	configurationReference := model_core.Nested(key, key.Message.GetVariant().GetConfigurationReference())
 	patchedConfigurationReference := model_core.Patch(e, configurationReference)
 	configuredAspect := e.GetConfiguredAspectValue(
@@ -143,7 +143,7 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 
 	// The aspect is only applied to targets of rules that advertise
 	// the providers that the aspect requires.
-	if !model_starlark.ProviderSetsSatisfiedBy(aspectDefinition.Message.GetRequiredProviders(), ruleDefinition.Message.GetProvides()) {
+	if !model_starlark.ProviderSetsSatisfiedBy(aspectDefinition.Message.GetRequiredProviders(), ruleDefinition.Message.GetProvides().ToSlice()) {
 		return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.ConfiguredTarget_ValueBuilder{}), nil
 	}
 
@@ -193,7 +193,7 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 	// Configure the attrs of the rule target, applying aspects to
 	// the targets referenced by label attrs if they propagate along
 	// them. These are provided to the aspect through ctx.rule.
-	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames())
+	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames().ToSlice())
 	if err != nil {
 		return PatchedConfiguredTargetValue[TMetadata]{}, err
 	}
@@ -254,8 +254,8 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 	for execGroup := range configuredAspect.Message.GetExecGroups().Values() {
 		aspectExecGroupStates = append(aspectExecGroupStates, targetContextExecGroupState{
 			platformPkixPublicKey: execGroup.GetPlatformPkixPublicKey(),
-			toolchainIdentifiers:  execGroup.GetToolchainIdentifiers(),
-			toolchainInfos:        make([]eval.Value, len(execGroup.GetToolchainIdentifiers())),
+			toolchainIdentifiers:  execGroup.GetToolchainIdentifiers().ToSlice(),
+			toolchainInfos:        make([]eval.Value, execGroup.GetToolchainIdentifiers().Len()),
 		})
 	}
 	a.prefetchToolchains(aspectExecGroupStates)
@@ -381,7 +381,7 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 		ac.actions.Discard()
 	}()
 
-	registerSubruleInvoker(thread, ac.targetContext, aspectDefinition.Message.GetSubruleIdentifiers(), subrules, ruleImplementationWrappers)
+	registerSubruleInvoker(thread, ac.targetContext, aspectDefinition.Message.GetSubruleIdentifiers().ToSlice(), subrules, ruleImplementationWrappers)
 	identifierGenerator, err := c.getReferenceEqualIdentifierGenerator(key)
 	if err != nil {
 		return PatchedConfiguredTargetValue[TMetadata]{}, err
@@ -442,7 +442,7 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 				value:      v.Merge(patcher).Build(),
 			})
 		}
-		if err := checkProvides(providersSeen, aspectDefinition.Message.GetProvides()); err != nil {
+		if err := checkProvides(providersSeen, aspectDefinition.Message.GetProvides().ToSlice()); err != nil {
 			return nil, err
 		}
 		slices.SortFunc(encodedProviderInstances, func(a, b encodedProviderInstance) int {

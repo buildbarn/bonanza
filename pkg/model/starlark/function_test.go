@@ -108,7 +108,7 @@ adder = make_adder(3)
 
 			// Only public globals and private globals that are
 			// referenced by functions should be encoded.
-			require.Equal(t, []string{"_PREFIX", "adder", "constants", "greet", "make_adder", "make_multiplier", "padding0", "padding1", "padding2"}, getGlobals(t, store, encoder, globals).Message.GetKeys())
+			require.Equal(t, []string{"_PREFIX", "adder", "constants", "greet", "make_adder", "make_multiplier", "padding0", "padding1", "padding2"}, getGlobals(t, store, encoder, globals).Message.GetKeys().ToSlice())
 			require.Equal(t, tc.spansMultipleObjects, getFunctions(t, store, encoder, globals).Message.At(0).GetParent().IsSet())
 
 			// Load the functions on another thread, resolving
@@ -189,7 +189,7 @@ adder = make_adder(3)
 
 			// All globals should be retrievable by name.
 			globalsView := getGlobals(t, store, encoder, globals)
-			for _, key := range getGlobals(t, store, encoder, globals).Message.GetKeys() {
+			for key := range getGlobals(t, store, encoder, globals).Message.GetKeys().Values() {
 				_, err := model_starlark.GetStructFieldValue(t.Context(), decodingOptions.Readers.ListView, globalsView, key)
 				require.NoError(t, err)
 			}
@@ -287,11 +287,11 @@ func TestFunctionStorageLines(t *testing.T) {
 
 		// All globals should be retrievable by name, even if the
 		// values are stored in a B-tree.
-		for _, key := range getGlobals(t, store, encoder, original).Message.GetKeys() {
+		for key := range getGlobals(t, store, encoder, original).Message.GetKeys().Values() {
 			_, err := getGlobalValue(t, store, encoder, original, key)
 			require.NoError(t, err)
 		}
-		require.Len(t, getGlobals(t, store, encoder, original).Message.GetKeys(), functionCount)
+		require.Equal(t, functionCount, getGlobals(t, store, encoder, original).Message.GetKeys().Len())
 		require.Len(t, original.Message.GetTopLevelFunctionLines(), functionCount)
 	})
 

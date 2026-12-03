@@ -80,7 +80,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTestSuiteTestsValue(ctx con
 			case model_starlark_pb.Target_Definition_RuleTarget_case:
 				ruleTarget := testValueDefinition.GetRuleTarget()
 				if test := ruleTarget.GetTest(); test.IsSet() {
-					if model_starlark.TestSuiteMatchesTest(testSuite, ruleTarget.GetTags(), test.GetSize()) {
+					if model_starlark.TestSuiteMatchesTest(testSuite, ruleTarget.GetTags().ToSlice(), test.GetSize()) {
 						tests[testLabel] = struct{}{}
 					}
 					continue

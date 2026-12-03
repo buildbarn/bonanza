@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/dotbazel"
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/label"
 	"bonanza.build/pkg/model/chunking"
@@ -174,7 +175,7 @@ func TestNewRepoDotBazelRepoFunction(t *testing.T) {
 		require.NoError(t, err)
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.InheritableAttrsBuilder{}).
 			SetDeprecation("All code in this repository is deprecated.").
-			AddPackageMetadata("@@foo+//:metadata").
+			SetPackageMetadata(protorecord.BuildRepeatedString("@@foo+//:metadata")).
 			SetTestonly(true).
 			SetVisibility((&model_starlark_pb.PackageGroupBuilder{}).
 				SetTree(newSubpackages(

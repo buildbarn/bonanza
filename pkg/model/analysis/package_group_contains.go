@@ -64,7 +64,7 @@ func (*baseComputer[TReference, TMetadata]) packageGroupContains(ctx context.Con
 
 	// Package is not directly contained in this package group.
 	// Check package groups that are being included.
-	for _, includePackageGroup := range packageGroup.Message.GetIncludePackageGroups() {
+	for includePackageGroup := range packageGroup.Message.GetIncludePackageGroups().Values() {
 		containsValue := e.GetPackageGroupContainsValue((&model_analysis_pb.PackageGroupContains_KeyBuilder{}).
 			SetPackageGroupLabel(includePackageGroup).
 			SetPackage(fromPackage.String()))

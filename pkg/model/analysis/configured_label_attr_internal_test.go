@@ -28,7 +28,7 @@ func TestCheckRequiredProviders(t *testing.T) {
 	}
 	newProviderSet := func(providerIdentifiers ...string) *model_starlark_pb.ProviderSetBuilder {
 		return (&model_starlark_pb.ProviderSetBuilder{}).
-			SetProviderIdentifiers(providerIdentifiers)
+			SetProviderIdentifiers(protorecord.BuildRepeatedString(providerIdentifiers...))
 	}
 
 	t.Run("EmptySet", func(t *testing.T) {

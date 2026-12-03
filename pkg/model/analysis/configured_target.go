@@ -310,7 +310,7 @@ func (c *baseComputer[TReference, TMetadata]) computeConfiguredTargetValueWithAs
 			aspectIdentifiers = append(aspectIdentifiers, aspect.GetIdentifier())
 		}
 		generatingRuleAspectsValue := e.GetGeneratingRuleAspectsValue((&model_analysis_pb.GeneratingRuleAspects_KeyBuilder{}).
-			SetAspectIdentifiers(aspectIdentifiers))
+			SetAspectIdentifiers(protorecord.BuildRepeatedString(aspectIdentifiers...)))
 		if !generatingRuleAspectsValue.IsSet() {
 			return PatchedConfiguredTargetValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}

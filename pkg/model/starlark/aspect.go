@@ -163,7 +163,7 @@ func (pe *fixedAspectPropagationEdges[TReference, TMetadata]) Encode(thread *eva
 	}
 	return model_core.NewSimplePatchedMessage[TMetadata](
 		(&model_starlark_pb.Aspect_PropagationEdgesBuilder{}).SetFixed(
-			(&model_starlark_pb.Aspect_PropagationEdges_FixedBuilder{}).SetNames(pe.names).Build(),
+			(&model_starlark_pb.Aspect_PropagationEdges_FixedBuilder{}).SetNames(protorecord.BuildRepeatedString(pe.names...)).Build(),
 		),
 	), nil
 }
@@ -369,10 +369,10 @@ func (ad *starlarkAspectDefinition[TReference, TMetadata]) Encode(thread *eval.T
 	success = true
 	return model_core.NewPatchedMessage(
 		definition.
-			SetProvides(ad.provides).
-			SetRequires(requires).
+			SetProvides(protorecord.BuildRepeatedString(ad.provides...)).
+			SetRequires(protorecord.BuildRepeatedString(requires...)).
 			SetApplyToGeneratingRules(ad.applyToGeneratingRules).
-			SetSubruleIdentifiers(subruleIdentifiers),
+			SetSubruleIdentifiers(protorecord.BuildRepeatedString(subruleIdentifiers...)),
 		patcher,
 	), nil
 }

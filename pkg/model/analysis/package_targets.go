@@ -4,7 +4,6 @@ import (
 	"container/heap"
 	"context"
 	"errors"
-	"slices"
 
 	"bonanza.build/pkg/ds"
 	"bonanza.build/pkg/encoding/protorecord"
@@ -111,7 +110,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputePackageTargetsValue(ctx con
 
 	packageValue := e.GetPackageValue((&model_analysis_pb.Package_KeyBuilder{}).
 		SetLabel(key.GetPackage()).
-		SetMacroInstanceName(key.GetMacroInstanceName()))
+		SetMacroInstanceName(protorecord.NewEmbedded(key.GetMacroInstanceName(), noReferences)))
 	if !packageValue.IsSet() || !gotAnalysisEncoders {
 		return PatchedPackageTargetsValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -145,7 +144,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputePackageTargetsValue(ctx con
 		}
 		macroInstanceTargets := e.GetPackageTargetsValue((&model_analysis_pb.PackageTargets_KeyBuilder{}).
 			SetPackage(key.GetPackage()).
-			SetMacroInstanceName(append(slices.Clip(key.GetMacroInstanceName()), entry.Message.GetNameSuffix())).
+			SetMacroInstanceName(protorecord.BuildRepeatedString(append(key.GetMacroInstanceName().ToSlice(), entry.Message.GetNameSuffix())...)).
 			SetExcludeFinalizers(key.GetExcludeFinalizers()))
 		if !macroInstanceTargets.IsSet() {
 			missingDependencies = true

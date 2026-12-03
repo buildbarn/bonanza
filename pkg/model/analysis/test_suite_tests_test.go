@@ -45,7 +45,7 @@ func TestTestSuiteTests(t *testing.T) {
 		return (&model_starlark_pb.Target_DefinitionBuilder{}).
 			SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
 				SetRuleIdentifier("@@rules+//:defs.bzl%my_rule").
-				SetTags(tags).
+				SetTags(protorecord.BuildRepeatedString(tags...)).
 				SetTest(test.Build()).Build())
 	}
 	testOfSize := func(size model_starlark_pb.TestSize) *model_starlark_pb.RuleTarget_TestBuilder {
@@ -124,7 +124,7 @@ func TestTestSuiteTests(t *testing.T) {
 				"@@main+//foo:manual",
 				"@@main+//foo:unrelated",
 			))).
-			AddPositiveTags("integration").
+			SetPositiveTags(protorecord.BuildRepeatedString("integration")).
 			SetSizes(allSizes)))
 		expectTarget(e, "@@main+//bar:nested", testSuiteDefinition((&model_starlark_pb.TestSuiteBuilder{}).
 			SetTests(protorecord.BuildAll(newTestSuiteTests("@@main+//bar:a"))).

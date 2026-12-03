@@ -589,8 +589,8 @@ func (v UploadObjectRequestView) GetContents() []byte {
 }
 
 // GetOutgoingReferencesLeases returns the value of field outgoing_references_leases.
-func (v UploadObjectRequestView) GetOutgoingReferencesLeases() [][]byte {
-	return protorecord.GetValidatedFieldElements(v.Region(), 4, protorecord.BytesFromBytes)
+func (v UploadObjectRequestView) GetOutgoingReferencesLeases() protorecord.RepeatedBytes {
+	return protorecord.NewRepeatedBytesFromValidatedField(v.Message, 4)
 }
 
 // GetWantContentsIfIncomplete returns the value of field want_contents_if_incomplete.
@@ -644,9 +644,9 @@ func (v UploadObjectRequestView) ToProto() *UploadObjectRequest {
 	}
 	m.SetReference(protorecord.CloneBytes(v.GetReference()))
 	m.SetContents(protorecord.CloneBytes(v.GetContents()))
-	if elements := v.GetOutgoingReferencesLeases(); len(elements) > 0 {
-		values := make([][]byte, 0, len(elements))
-		for _, element := range elements {
+	if elements := v.GetOutgoingReferencesLeases(); !elements.IsEmpty() {
+		values := make([][]byte, 0, elements.Len())
+		for element := range elements.Values() {
 			values = append(values, protorecord.CloneBytes(element))
 		}
 		m.SetOutgoingReferencesLeases(values)

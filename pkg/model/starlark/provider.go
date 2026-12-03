@@ -163,7 +163,7 @@ func (p *Provider[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path 
 	patcher := instanceProperties.Patcher
 	provider := (&model_starlark_pb.ProviderBuilder{}).
 		SetInstanceProperties(instanceProperties.Message.Build()).
-		SetFields(p.fields)
+		SetFields(protorecord.BuildRepeatedString(p.fields...))
 
 	if p.initFunction != nil {
 		initFunction, err := EncodeFunction(thread, p.initFunction, path, options)
@@ -194,7 +194,7 @@ func DecodeProvider[TReference object.BasicReference, TMetadata model_core.Refer
 	}
 	return NewProvider[TReference](
 		providerInstanceProperties,
-		m.Message.GetFields(),
+		m.Message.GetFields().ToSlice(),
 		initFunction,
 	), nil
 }
@@ -243,7 +243,7 @@ func EncodeProviderSets[TReference object.BasicReference, TMetadata model_core.R
 func buildProviderSets(providerSets [][]string) protorecord.Built[protorecord.RepeatedMessage[model_starlark_pb.ProviderSetView]] {
 	built := make([]protorecord.Built[model_starlark_pb.ProviderSetView], 0, len(providerSets))
 	for _, providerSet := range providerSets {
-		built = append(built, (&model_starlark_pb.ProviderSetBuilder{}).SetProviderIdentifiers(providerSet).Build())
+		built = append(built, (&model_starlark_pb.ProviderSetBuilder{}).SetProviderIdentifiers(protorecord.BuildRepeatedString(providerSet...)).Build())
 	}
 	return protorecord.BuildRepeatedMessage(built...)
 }
@@ -254,7 +254,7 @@ func buildProviderSets(providerSets [][]string) protorecord.Built[protorecord.Re
 // by EncodeProviderSets().
 func ProviderSetsSatisfiedBy(providerSets protorecord.RepeatedMessage[model_starlark_pb.ProviderSetView], providerIdentifiers []string) bool {
 	for providerSet := range providerSets.Values() {
-		if isSortedSubset(providerSet.GetProviderIdentifiers(), providerIdentifiers) {
+		if isSortedSubset(providerSet.GetProviderIdentifiers().ToSlice(), providerIdentifiers) {
 			return true
 		}
 	}

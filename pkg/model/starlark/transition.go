@@ -291,8 +291,8 @@ func (td *userDefinedTransitionDefinition[TReference, TMetadata]) encodeUserDefi
 		(&model_starlark_pb.Transition_UserDefinedBuilder{}).SetDefinition(
 			(&model_starlark_pb.Transition_UserDefined_DefinitionBuilder{}).
 				SetImplementation(implementation.Message).
-				SetInputs(td.inputs).
-				SetOutputs(td.outputs).
+				SetInputs(protorecord.BuildRepeatedString(td.inputs...)).
+				SetOutputs(protorecord.BuildRepeatedString(td.outputs...)).
 				SetCanonicalPackage(td.canonicalPackage.String()).Build(),
 		),
 		implementation.Patcher,

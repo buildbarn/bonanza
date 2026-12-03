@@ -201,7 +201,7 @@ func getQueryRuleTarget[TReference any](
 			name:       "exec_compatible_with",
 			isExplicit: true,
 			parts: [][]model_core.Message[model_starlark_pb.ValueView, TReference]{{
-				newQueryLabelListValue[TReference](ruleTarget.Message.GetExecCompatibleWith()),
+				newQueryLabelListValue[TReference](ruleTarget.Message.GetExecCompatibleWith().ToSlice()),
 			}},
 		},
 		queryAttr[TReference]{
@@ -214,14 +214,14 @@ func getQueryRuleTarget[TReference any](
 		queryAttr[TReference]{
 			name: "package_metadata",
 			parts: [][]model_core.Message[model_starlark_pb.ValueView, TReference]{{
-				newQueryLabelListValue[TReference](ruleTarget.Message.GetInheritableAttrs().GetPackageMetadata()),
+				newQueryLabelListValue[TReference](ruleTarget.Message.GetInheritableAttrs().GetPackageMetadata().ToSlice()),
 			}},
 		},
 		queryAttr[TReference]{
 			name:       "tags",
 			isExplicit: true,
 			parts: [][]model_core.Message[model_starlark_pb.ValueView, TReference]{{
-				newQueryStringListValue[TReference](ruleTarget.Message.GetTags()),
+				newQueryStringListValue[TReference](ruleTarget.Message.GetTags().ToSlice()),
 			}},
 		},
 		queryAttr[TReference]{
@@ -828,7 +828,7 @@ func (c *baseComputer[TReference, TMetadata]) applyPerTargetQueryExpression(ctx 
 			var tags []string
 			switch definition.Message.WhichKind() {
 			case model_starlark_pb.Target_Definition_RuleTarget_case:
-				tags = definition.Message.GetRuleTarget().GetTags()
+				tags = definition.Message.GetRuleTarget().GetTags().ToSlice()
 			case model_starlark_pb.Target_Definition_TestSuite_case:
 				tags = model_starlark.GetTestSuiteQueryTags(definition.Message.GetTestSuite())
 			}
@@ -2237,7 +2237,7 @@ func (c *baseComputer[TReference, TMetadata]) expandQueryPerPackage(ctx context.
 	// base package precede the ones of subpackages, which are
 	// sorted by their components. This means that the resulting
 	// labels remain sorted.
-	packageQueries := make([]label.Query[label.CanonicalTargetPattern], 0, 1+len(packagesAtAndBelow.Message.GetPackagesBelowBasePackage()))
+	packageQueries := make([]label.Query[label.CanonicalTargetPattern], 0, 1+packagesAtAndBelow.Message.GetPackagesBelowBasePackage().Len())
 	if packagesAtAndBelow.Message.GetPackageAtBasePackage() {
 		packageQuery, err := label.ReplaceQuerySets(query, func([]label.CanonicalTargetPattern) (label.Query[label.CanonicalTargetPattern], bool) {
 			return basePackage.ToTargetsQuery(includeFileTargets), true
@@ -2247,7 +2247,7 @@ func (c *baseComputer[TReference, TMetadata]) expandQueryPerPackage(ctx context.
 		}
 		packageQueries = append(packageQueries, packageQuery)
 	}
-	for _, packagePath := range packagesAtAndBelow.Message.GetPackagesBelowBasePackage() {
+	for packagePath := range packagesAtAndBelow.Message.GetPackagesBelowBasePackage().Values() {
 		childPackage, err := basePackage.AppendPackagePath(packagePath)
 		if err != nil {
 			return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, fmt.Errorf("invalid package path %#v: %w", packagePath, err)
@@ -2496,7 +2496,7 @@ func (c *baseComputer[TReference, TMetadata]) expandTargetPattern(ctx context.Co
 	// components. We don't recurse into the results, meaning that
 	// the resulting B-tree doesn't have a uniform height. This is
 	// likely acceptable, as it prevents duplication of data.
-	for _, packagePath := range packagesAtAndBelow.Message.GetPackagesBelowBasePackage() {
+	for packagePath := range packagesAtAndBelow.Message.GetPackagesBelowBasePackage().Values() {
 		childPackage, err := basePackage.AppendPackagePath(packagePath)
 		if err != nil {
 			return fmt.Errorf("invalid package path %#v: %w", packagePath, err)

@@ -279,7 +279,7 @@ func getOutputSelection(outputGroupsArguments, extraDefaultOutputGroupsArguments
 	delete(explicit, defaultOutputGroupName)
 	selection := (&model_analysis_pb.OutputSelectionBuilder{}).
 		SetDefaultInfoFiles(defaultInfoFiles).
-		SetOutputGroups(slices.Sorted(maps.Keys(selected)))
+		SetOutputGroups(protorecord.BuildRepeatedString(slices.Sorted(maps.Keys(selected))...))
 	return selection, slices.Sorted(maps.Keys(explicit))
 }
 
@@ -377,10 +377,10 @@ func DoBuild(args *arguments.BuildCommand, workspacePath path.Parser) {
 			requiredOutputGroups = explicitOutputGroups
 		}
 
-		key.SetAspects(aspects).
+		key.SetAspects(protorecord.BuildRepeatedString(aspects...)).
 			SetAspectParameters(protorecord.BuildRepeatedMessage(aspectParameters...)).
 			SetOutputs(outputSelection.Build()).
-			SetRequiredOutputGroups(requiredOutputGroups)
+			SetRequiredOutputGroups(protorecord.BuildRepeatedString(requiredOutputGroups...))
 		return model_core.PackAny((model_analysis_pb.BuildResult_KeyView{}).Type(), key)
 	})
 	if outcomesLink, ok := evaluation.GetOutcomesLink(); ok {
@@ -661,7 +661,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		SetDirectoryCreationParameters(directoryParametersBuilder.Build()).
 		SetFileCreationParameters(fileParametersBuilder.Build()).
 		SetIgnoreRootModuleDevDependencies(commonFlags.IgnoreDevDependency).
-		SetBuiltinsModuleNames(builtinsModuleNames).
+		SetBuiltinsModuleNames(protorecord.BuildRepeatedString(builtinsModuleNames...)).
 		SetRepoPlatformLabel(commonFlags.RepoPlatform).
 		SetFetchPlatformPkixPublicKey(fetcherPKIXPublicKey).
 		SetAspectImplementationWrapperIdentifier(aspectImplementationWrapperIdentifier).
@@ -683,9 +683,9 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		panic("unknown lockfile mode")
 	}
 	if len(commonFlags.Registry) > 0 {
-		buildSpecification.SetModuleRegistryUrls(commonFlags.Registry)
+		buildSpecification.SetModuleRegistryUrls(protorecord.BuildRepeatedString(commonFlags.Registry...))
 	} else {
-		buildSpecification.AddModuleRegistryUrls("https://bcr.bazel.build/")
+		buildSpecification.SetModuleRegistryUrls(protorecord.BuildRepeatedString("https://bcr.bazel.build/"))
 	}
 	buildSpecificationPatcher := model_core.NewReferenceMessagePatcher[dag.ObjectContentsWalker]()
 

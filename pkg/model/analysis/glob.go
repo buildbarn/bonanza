@@ -261,6 +261,6 @@ func (c *baseComputer[TReference, TMetadata]) ComputeGlobValue(ctx context.Conte
 
 	return model_core.NewSimplePatchedMessage[TMetadata](
 		(&model_analysis_pb.Glob_ValueBuilder{}).
-			SetMatchedPaths(w.matchedPaths),
+			SetMatchedPaths(protorecord.BuildRepeatedString(w.matchedPaths...)),
 	), nil
 }

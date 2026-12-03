@@ -64,7 +64,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetDirectDependenciesVal
 			}
 		}
 	case model_starlark_pb.Target_Definition_PackageGroup_case:
-		for _, l := range kind.GetPackageGroup().GetIncludePackageGroups() {
+		for l := range kind.GetPackageGroup().GetIncludePackageGroups().Values() {
 			if err := addDependencyString(l); err != nil {
 				return PatchedTargetDirectDependenciesValue[TMetadata]{}, err
 			}

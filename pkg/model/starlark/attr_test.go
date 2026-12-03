@@ -203,8 +203,7 @@ func TestAttrValues(t *testing.T) {
 				AddValues(2).Build()),
 		"STRING": (&model_starlark_pb.AttrBuilder{}).
 			SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).
-				AddValues("a").
-				AddValues("b").Build()),
+				SetValues(protorecord.BuildRepeatedString("a", "b")).Build()),
 	} {
 		encodedValue, err := encodeValueView(globals[name].(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(newTestThread(t), nil, nil, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{}))
 		require.NoError(t, err)
@@ -243,7 +242,7 @@ func TestAttrProviders(t *testing.T) {
 	}
 	newProviderSet := func(providerIdentifiers ...string) *model_starlark_pb.ProviderSetBuilder {
 		return (&model_starlark_pb.ProviderSetBuilder{}).
-			SetProviderIdentifiers(providerIdentifiers)
+			SetProviderIdentifiers(protorecord.BuildRepeatedString(providerIdentifiers...))
 	}
 
 	t.Run("Default", func(t *testing.T) {

@@ -2,7 +2,7 @@ package protorecord_test
 
 import (
 	"fmt"
-	"slices"
+	"sort"
 	"strings"
 	"testing"
 
@@ -80,19 +80,19 @@ func TestValidation(t *testing.T) {
 // newBenchmarkCompiledProgram creates a compiled .bzl file containing
 // a given number of globals with random values.
 func newBenchmarkCompiledProgram(globalsCount int) ([]byte, []string) {
-	globals := &model_starlark_pb.Struct_FieldsBuilder{}
 	var keys []string
 	var values []protorecord.Built[model_starlark_pb.ValueListView]
 	for i := 0; i < globalsCount; i++ {
 		key := fmt.Sprintf("global_%04d", i)
 		keys = append(keys, key)
-		globals.AddKeys(key)
 		values = append(values, (&model_starlark_pb.ValueListBuilder{}).
 			SetLeaf((&model_starlark_pb.ValueBuilder{}).SetStr(
 				(&model_filesystem_pb.MaybeInlineFileContentsBuilder{}).SetContentsInline([]byte(strings.Repeat("x", i%100))).Build(),
 			).Build()).Build())
 	}
-	globals.SetValues(protorecord.BuildRepeatedMessage(values...))
+	globals := (&model_starlark_pb.Struct_FieldsBuilder{}).
+		SetKeys(protorecord.BuildRepeatedString(keys...)).
+		SetValues(protorecord.BuildRepeatedMessage(values...))
 	return (&model_starlark_pb.CompiledProgramBuilder{}).SetGlobals(
 		(&model_core_spill_pb.SpillableBuilder[model_starlark_pb.CompiledProgramView, model_starlark_pb.Struct_FieldsView]{}).
 			SetInline(globals.Build()).
@@ -106,7 +106,8 @@ func BenchmarkCompiledProgramGlobalLookup(b *testing.B) {
 
 	lookup := func(b *testing.B, compiledProgram model_starlark_pb.CompiledProgramView, key string) {
 		globals := compiledProgram.GetGlobals().GetInline()
-		index, ok := slices.BinarySearch(globals.GetKeys(), key)
+		keys := globals.GetKeys()
+		index, ok := sort.Find(keys.Len(), func(i int) int { return strings.Compare(key, keys.At(i)) })
 		if !ok {
 			b.Fatal("global not found")
 		}

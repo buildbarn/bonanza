@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
+	"sort"
+	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
@@ -209,7 +211,7 @@ type loadBzlGlobalsEnvironment[TReference any] interface {
 func getBzlGlobal[TReference object.BasicReference](ctx context.Context, e CompiledBzlFileValueGetter[TReference], valueReaders *model_starlark.ValueReaders[TReference], identifier label.CanonicalStarlarkIdentifier, builtinsModuleNames []string) (model_core.Message[model_starlark_pb.ValueView, TReference], error) {
 	compiledBzlFile := e.GetCompiledBzlFileValue((&model_analysis_pb.CompiledBzlFile_KeyBuilder{}).
 		SetLabel(identifier.GetCanonicalLabel().String()).
-		SetBuiltinsModuleNames(builtinsModuleNames))
+		SetBuiltinsModuleNames(protorecord.BuildRepeatedString(builtinsModuleNames...)))
 	if !compiledBzlFile.IsSet() {
 		return model_core.Message[model_starlark_pb.ValueView, TReference]{}, evaluation.ErrMissingDependency
 	}
@@ -217,7 +219,13 @@ func getBzlGlobal[TReference object.BasicReference](ctx context.Context, e Compi
 	if err != nil {
 		return model_core.Message[model_starlark_pb.ValueView, TReference]{}, err
 	}
-	if _, ok := slices.BinarySearch(globals.Message.GetKeys(), identifier.GetStarlarkIdentifier().String()); !ok {
+	globalKeys := globals.Message.GetKeys()
+	if _, ok := sort.Find(
+		globalKeys.Len(),
+		func(i int) int {
+			return strings.Compare(identifier.GetStarlarkIdentifier().String(), globalKeys.At(i))
+		},
+	); !ok {
 		return model_core.Message[model_starlark_pb.ValueView, TReference]{}, fmt.Errorf("file %#v does not contain global %#v", identifier.GetCanonicalLabel().String(), identifier.GetStarlarkIdentifier().String())
 	}
 	return model_starlark.GetStructFieldValue(ctx, valueReaders.ListView, globals, identifier.GetStarlarkIdentifier().String())
@@ -286,7 +294,7 @@ func loadProgram[TReference object.BasicReference](ctx context.Context, e loadBz
 		}
 		compiledBzlFile := e.GetCompiledBzlFileValue((&model_analysis_pb.CompiledBzlFile_KeyBuilder{}).
 			SetLabel(canonicalLoadLabel.String()).
-			SetBuiltinsModuleNames(builtinsModuleNames))
+			SetBuiltinsModuleNames(protorecord.BuildRepeatedString(builtinsModuleNames...)))
 		if !compiledBzlFile.IsSet() {
 			missingDependencies = true
 			continue
@@ -295,7 +303,11 @@ func loadProgram[TReference object.BasicReference](ctx context.Context, e loadBz
 		if err != nil {
 			return nil, err
 		}
-		if _, ok := slices.BinarySearch(globals.Message.GetKeys(), loadedSymbol.Name); !ok {
+		globalKeys := globals.Message.GetKeys()
+		if _, ok := sort.Find(
+			globalKeys.Len(),
+			func(i int) int { return strings.Compare(loadedSymbol.Name, globalKeys.At(i)) },
+		); !ok {
 			return nil, fmt.Errorf("%s:%d:%d: file %#v does not contain symbol %#v", filename.String(), loadedSymbol.Binding.First.NamePos.Line, loadedSymbol.Binding.First.NamePos.Column, canonicalLoadLabel.String(), loadedSymbol.Name)
 		}
 	}

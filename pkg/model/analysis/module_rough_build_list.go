@@ -224,8 +224,8 @@ func parseOverridesList(overridesList protorecord.RepeatedMessage[model_analysis
 		}
 
 		versionStrs := module.GetVersions()
-		versions := make([]label.ModuleVersion, 0, len(versionStrs))
-		for _, versionStr := range versionStrs {
+		versions := make([]label.ModuleVersion, 0, versionStrs.Len())
+		for versionStr := range versionStrs.Values() {
 			version, err := label.NewModuleVersion(versionStr)
 			if err != nil {
 				return nil, fmt.Errorf("invalid version %#v for module %#v: %w", versionStr, moduleNameStr, err)
@@ -331,7 +331,7 @@ ProcessModule:
 			// don't want to download the full sources just
 			// yet, as there is no guarantee that this is
 			// the definitive version to load.
-			for _, registryURL := range registryURLs {
+			for registryURL := range registryURLs.Values() {
 				moduleFileURL, err := getModuleDotBazelURL(registryURL, module.name, module.version)
 				if err != nil {
 					return PatchedModuleRoughBuildListValue[TMetadata]{}, fmt.Errorf("failed to construct URL for module %s with version %s in registry %#v: %w", module.name, module.version, registryURL, err)
@@ -340,7 +340,7 @@ ProcessModule:
 					(&model_analysis_pb.HttpFileContents_KeyBuilder{}).
 						SetFetchOptions((&model_analysis_pb.HttpFetchOptionsBuilder{}).
 							SetTarget((&model_fetch_pb.TargetBuilder{}).
-								AddUrls(moduleFileURL).Build()).Build()),
+								SetUrls(protorecord.BuildRepeatedString(moduleFileURL)).Build()).Build()),
 				)
 				if !httpFileContents.IsSet() {
 					missingDependencies = true

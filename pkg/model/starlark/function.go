@@ -125,20 +125,23 @@ func encodeFuncode(funcode *compile.Funcode) (*model_starlark_pb.FuncodeBuilder,
 		SetCode(funcode.Code).
 		SetLineTable(funcode.LineTable).
 		SetFloatConstants(funcode.FloatConstants).
-		SetNames(funcode.Names).
-		SetLocals(funcode.Locals).
-		SetFreeVariables(funcode.FreeVars).
+		SetNames(protorecord.BuildRepeatedString(funcode.Names...)).
+		SetLocals(protorecord.BuildRepeatedString(funcode.Locals...)).
+		SetFreeVariables(protorecord.BuildRepeatedString(funcode.FreeVars...)).
 		SetNumParams(uint32(funcode.NumParams)).
 		SetNumKeywordOnlyParams(uint32(funcode.NumKeywordOnlyParams)).
 		SetHasArgs(funcode.HasArgs).
 		SetHasKwargs(funcode.HasKwargs).
 		SetMaxStack(uint32(funcode.MaxStack))
+	stringConstants := make([][]byte, 0, len(funcode.StringConstants))
 	for _, constant := range funcode.StringConstants {
-		b.AddStringConstants([]byte(constant))
+		stringConstants = append(stringConstants, []byte(constant))
 	}
+	intConstants := make([][]byte, 0, len(funcode.IntConstants))
 	for _, constant := range funcode.IntConstants {
-		b.AddIntConstants(EncodeInt(constant))
+		intConstants = append(intConstants, EncodeInt(constant))
 	}
+	imports := make([]string, 0, len(funcode.Imports))
 	for _, imp := range funcode.Imports {
 		filename, err := pg_label.NewCanonicalLabel(imp.Module)
 		if err != nil {
@@ -148,8 +151,11 @@ func encodeFuncode(funcode *compile.Funcode) (*model_starlark_pb.FuncodeBuilder,
 		if err != nil {
 			return nil, fmt.Errorf("loaded symbol %#v of module %#v is not a valid identifier: %w", imp.Name, imp.Module, err)
 		}
-		b.AddImports(filename.AppendStarlarkIdentifier(identifier).String())
+		imports = append(imports, filename.AppendStarlarkIdentifier(identifier).String())
 	}
+	b.SetStringConstants(protorecord.BuildRepeatedBytes(stringConstants...)).
+		SetIntConstants(protorecord.BuildRepeatedBytes(intConstants...)).
+		SetImports(protorecord.BuildRepeatedString(imports...))
 	for _, cell := range funcode.Cells {
 		b.AddCells(uint32(cell))
 	}
@@ -289,28 +295,28 @@ func DecodeFuncode(m model_starlark_pb.FuncodeView, name string, line int32) (*c
 		Pos:                  syntax.Position{Line: line, Column: int32(m.GetColumn())},
 		Code:                 m.GetCode(),
 		LineTable:            m.GetLineTable(),
-		StringConstants:      make([]string, 0, len(stringConstants)),
-		IntConstants:         make([]*big.Int, 0, len(intConstants)),
+		StringConstants:      make([]string, 0, stringConstants.Len()),
+		IntConstants:         make([]*big.Int, 0, intConstants.Len()),
 		FloatConstants:       m.GetFloatConstants(),
-		Names:                m.GetNames(),
-		Imports:              make([]compile.Import, 0, len(imports)),
+		Names:                m.GetNames().ToSlice(),
+		Imports:              make([]compile.Import, 0, imports.Len()),
 		Functions:            make([]*compile.Funcode, 0, functions.Len()),
-		Locals:               locals,
+		Locals:               locals.ToSlice(),
 		Cells:                make([]int, 0, len(cells)),
-		FreeVars:             m.GetFreeVariables(),
+		FreeVars:             m.GetFreeVariables().ToSlice(),
 		NumParams:            int(m.GetNumParams()),
 		NumKeywordOnlyParams: int(m.GetNumKeywordOnlyParams()),
 		HasArgs:              m.GetHasArgs(),
 		HasKwargs:            m.GetHasKwargs(),
 		MaxStack:             int(m.GetMaxStack()),
 	}
-	for _, constant := range stringConstants {
+	for constant := range stringConstants.Values() {
 		funcode.StringConstants = append(funcode.StringConstants, string(constant))
 	}
-	for _, constant := range intConstants {
+	for constant := range intConstants.Values() {
 		funcode.IntConstants = append(funcode.IntConstants, DecodeInt(constant))
 	}
-	for _, imp := range imports {
+	for imp := range imports.Values() {
 		identifier, err := pg_label.NewCanonicalStarlarkIdentifier(imp)
 		if err != nil {
 			return nil, fmt.Errorf("invalid import %#v: %w", imp, err)
@@ -321,12 +327,12 @@ func DecodeFuncode(m model_starlark_pb.FuncodeView, name string, line int32) (*c
 		})
 	}
 	for _, cell := range cells {
-		if cell >= uint32(len(locals)) {
+		if cell >= uint32(locals.Len()) {
 			return nil, fmt.Errorf("cell %d refers to a local variable that does not exist", cell)
 		}
 		funcode.Cells = append(funcode.Cells, int(cell))
 	}
-	if m.GetNumParams() > uint32(len(locals)) || m.GetMaxStack() > math.MaxInt32 {
+	if m.GetNumParams() > uint32(locals.Len()) || m.GetMaxStack() > math.MaxInt32 {
 		return nil, errors.New("function has invalid properties")
 	}
 	for i, nestedFunction := range functions.All() {

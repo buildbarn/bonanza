@@ -84,7 +84,7 @@ func (eg *ExecGroup[TReference, TMetadata]) Encode() *model_starlark_pb.ExecGrou
 		toolchains = append(toolchains, toolchain.Encode().Build())
 	}
 	return (&model_starlark_pb.ExecGroupBuilder{}).
-		SetExecCompatibleWith(eg.execCompatibleWith).
+		SetExecCompatibleWith(protorecord.BuildRepeatedString(eg.execCompatibleWith...)).
 		SetToolchains(protorecord.BuildRepeatedMessage(toolchains...))
 }
 
@@ -113,8 +113,8 @@ func (eg *ExecGroup[TReference, TMetadata]) EncodeValue(thread *eval.Thread, pat
 
 func decodeExecGroup[TReference any, TMetadata model_core.ReferenceMetadata](execGroup model_starlark_pb.ExecGroupView) (*ExecGroup[TReference, TMetadata], error) {
 	execCompatibleWithLabels := execGroup.GetExecCompatibleWith()
-	execCompatibleWith := make([]pg_label.ResolvedLabel, 0, len(execCompatibleWithLabels))
-	for _, labelStr := range execCompatibleWithLabels {
+	execCompatibleWith := make([]pg_label.ResolvedLabel, 0, execCompatibleWithLabels.Len())
+	for labelStr := range execCompatibleWithLabels.Values() {
 		label, err := pg_label.NewResolvedLabel(labelStr)
 		if err != nil {
 			return nil, fmt.Errorf("invalid label %#v: %w", labelStr, err)

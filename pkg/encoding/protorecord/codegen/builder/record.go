@@ -125,7 +125,7 @@ func recordFields(message *schema.Message) []*schema.Field {
 // isListPresentExpr returns an expression that indicates whether a
 // repeated field needs to be emitted when marshaling.
 func isListPresentExpr(field *schema.Field) string {
-	if field.Kind == protoreflect.MessageKind {
+	if codegen.UsesRepeated(field) {
 		return "b." + fieldName(field) + ".IsSet()"
 	}
 	return "len(b." + fieldName(field) + ") > 0"
@@ -166,7 +166,7 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 			name := valueExpr(field)
 			bit := codegen.RecordFieldBit(field)
 			switch {
-			case field.IsList && field.Kind == protoreflect.MessageKind:
+			case codegen.UsesRepeated(field):
 				g.P("if ", name, ".IsSet() {")
 				g.P("mask |= ", bit)
 				g.P("elementsSize, _ := ", name, ".FieldSize()")
@@ -187,14 +187,6 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 				s, err := gen.recordScalarOf(field)
 				if err != nil {
 					return err
-				}
-				if field.Kind == protoreflect.StringKind || field.Kind == protoreflect.BytesKind {
-					g.P("if len(", name, ") > 0 {")
-					g.P("mask |= ", bit)
-					g.P("elementsSize, _ := ", gen.pv("RepeatedBytesFieldSize"), "(", name, ")")
-					g.P("payloadsSize += elementsSize")
-					g.P("}")
-					break
 				}
 				g.P("if len(", name, ") == 1 {")
 				g.P("mask |= ", bit)
@@ -229,8 +221,7 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 // generateRecordRepeatedScalarSize emits code that computes the size
 // of a repeated numeric field holding two or more values, which is
 // stored in the packed layout. The size is assigned or added to a
-// target, using the provided assignment prefix. Repeated string and
-// bytes fields are handled by RepeatedBytesFieldSize().
+// target, using the provided assignment prefix.
 func (gen *generator) generateRecordRepeatedScalarSize(field *schema.Field, s recordScalar, assign string) {
 	g := gen.g
 	name := "b." + fieldName(field)
@@ -316,7 +307,7 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 		g.P("if ", present, " {")
 		g.P("mask |= ", codegen.RecordFieldBit(field))
 		switch {
-		case field.IsList && field.Kind == protoreflect.MessageKind:
+		case codegen.UsesRepeated(field):
 			g.P("sizes[n], kinds[n] = ", name, ".FieldSize()")
 		case field.Kind == protoreflect.MessageKind:
 			g.P("sizes[n] = ", name, ".SizeBytes()")
@@ -331,10 +322,6 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 			s, err := gen.recordScalarOf(field)
 			if err != nil {
 				return err
-			}
-			if field.Kind == protoreflect.StringKind || field.Kind == protoreflect.BytesKind {
-				g.P("sizes[n], kinds[n] = ", gen.pv("RepeatedBytesFieldSize"), "(", name, ")")
-				break
 			}
 			g.P("if len(", name, ") == 1 {")
 			g.P("sizes[n] = ", s.sizeExpr(name+"[0]"))
@@ -369,7 +356,7 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 		name := valueExpr(field)
 		g.P("if mask&", codegen.RecordFieldBit(field), " != 0 {")
 		switch {
-		case field.IsList && field.Kind == protoreflect.MessageKind:
+		case codegen.UsesRepeated(field):
 			g.P("dst = ", name, ".AppendFieldTo(dst)")
 		case field.Kind == protoreflect.MessageKind:
 			g.P("dst = ", name, ".AppendTo(dst)")
@@ -377,10 +364,6 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 			s, err := gen.recordScalarOf(field)
 			if err != nil {
 				return err
-			}
-			if field.Kind == protoreflect.StringKind || field.Kind == protoreflect.BytesKind {
-				g.P("dst = ", gen.pv("AppendRepeatedBytesField"), "(dst, ", name, ")")
-				break
 			}
 			g.P("if len(", name, ") == 1 {")
 			g.P("dst = ", s.appendExpr("dst", name+"[0]"))

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/evaluation"
@@ -17,7 +18,7 @@ import (
 func (*baseComputer[TReference, TMetadata]) ComputeMacroExpansionContextValue(ctx context.Context, key model_analysis_pb.MacroExpansionContext_KeyView, e MacroExpansionContextEnvironment[TReference, TMetadata]) (PatchedMacroExpansionContextValue[TMetadata], error) {
 	analysisReaders, gotAnalysisReaders := getAnalysisReaders(e)
 
-	if len(key.GetMacroInstanceName()) == 0 {
+	if key.GetMacroInstanceName().Len() == 0 {
 		return PatchedMacroExpansionContextValue[TMetadata]{}, errors.New("no macro instance name provided")
 	}
 
@@ -26,13 +27,14 @@ func (*baseComputer[TReference, TMetadata]) ComputeMacroExpansionContextValue(ct
 	// Macro expansion contexts are stored by name suffix, meaning
 	// only the last element of the macro instance name needs to be
 	// compared.
+	macroInstanceName := key.GetMacroInstanceName().ToSlice()
 	parentValue := e.GetPackageValue((&model_analysis_pb.Package_KeyBuilder{}).
 		SetLabel(key.GetPackage()).
-		SetMacroInstanceName(key.GetMacroInstanceName()[:len(key.GetMacroInstanceName())-1]))
+		SetMacroInstanceName(protorecord.BuildRepeatedString(macroInstanceName[:len(macroInstanceName)-1]...)))
 	if !parentValue.IsSet() || !gotAnalysisReaders {
 		return PatchedMacroExpansionContextValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	nameSuffix := key.GetMacroInstanceName()[len(key.GetMacroInstanceName())-1]
+	nameSuffix := macroInstanceName[len(macroInstanceName)-1]
 	macroExpansionContext, err := btree.Find(
 		ctx,
 		analysisReaders.MacroExpansionContextEntry,
@@ -49,7 +51,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeMacroExpansionContextValue(ct
 		return PatchedMacroExpansionContextValue[TMetadata]{}, err
 	}
 	if !macroExpansionContext.IsSet() {
-		return PatchedMacroExpansionContextValue[TMetadata]{}, fmt.Errorf("macro instance %#v does not exist", strings.Join(key.GetMacroInstanceName(), ""))
+		return PatchedMacroExpansionContextValue[TMetadata]{}, fmt.Errorf("macro instance %#v does not exist", strings.Join(key.GetMacroInstanceName().ToSlice(), ""))
 	}
 	definition := model_core.Patch(e, model_core.Nested(macroExpansionContext, macroExpansionContext.Message.GetDefinition()))
 	return model_core.NewPatchedMessage(

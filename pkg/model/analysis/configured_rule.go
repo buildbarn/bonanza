@@ -125,7 +125,7 @@ func configureDefaultLabelAttr[TReference object.BasicReference, TMetadata model
 			}
 			resolvedLabels = append(resolvedLabels, resolvedLabelValue.Message.GetLabel())
 		}
-		entries = append(entries, (&model_analysis_pb.ConfiguredLabelAttr_EntryBuilder{}).SetKey(entry.key).SetOutputConfigurationReference(model_core.Patch(e, entry.outputConfigurationReference).Merge(patcher)).SetResolvedLabels(resolvedLabels).Build())
+		entries = append(entries, (&model_analysis_pb.ConfiguredLabelAttr_EntryBuilder{}).SetKey(entry.key).SetOutputConfigurationReference(model_core.Patch(e, entry.outputConfigurationReference).Merge(patcher)).SetResolvedLabels(protorecord.BuildRepeatedString(resolvedLabels...)).Build())
 	}
 	if missingDependencies {
 		return nil, evaluation.ErrMissingDependency
@@ -278,7 +278,7 @@ func configureExecGroups[TReference object.BasicReference, TMetadata model_core.
 			e,
 			valueReaders,
 			definingPackage,
-			execGroupDefinition.GetExecCompatibleWith(),
+			execGroupDefinition.GetExecCompatibleWith().ToSlice(),
 		)
 		if err != nil {
 			if errors.Is(err, evaluation.ErrMissingDependency) {
@@ -299,11 +299,11 @@ func configureExecGroups[TReference object.BasicReference, TMetadata model_core.
 			continue
 		}
 		toolchainIdentifiers := resolvedToolchains.Message.GetToolchainIdentifiers()
-		if actual, expected := len(toolchainIdentifiers), toolchains.Len(); actual != expected {
+		if actual, expected := toolchainIdentifiers.Len(), toolchains.Len(); actual != expected {
 			return nil, nil, fmt.Errorf("obtained %d resolved toolchains, while exec group %#v depends on %d toolchains", actual, namedExecGroup.GetName(), expected)
 		}
 		execGroups = append(execGroups, (&model_analysis_pb.ConfiguredExecGroupBuilder{}).
-			SetToolchainIdentifiers(toolchainIdentifiers).
+			SetToolchainIdentifiers(protorecord.NewEmbedded(toolchainIdentifiers, noReferences)).
 			SetPlatformLabel(resolvedToolchains.Message.GetPlatformLabel()).
 			SetPlatformPkixPublicKey(resolvedToolchains.Message.GetPlatformPkixPublicKey()))
 		execGroupPlatformLabels[namedExecGroup.GetName()] = resolvedToolchains.Message.GetPlatformLabel()
@@ -339,7 +339,7 @@ func getSubruleDefinitions[TReference any](e CompiledBzlFileGlobalValueGetter[TR
 			return nil, err
 		}
 		subruleDefinitions[subruleIdentifier] = subruleDefinition
-		pendingSubruleIdentifiers = append(pendingSubruleIdentifiers, subruleDefinition.Message.GetSubruleIdentifiers()...)
+		pendingSubruleIdentifiers = append(pendingSubruleIdentifiers, subruleDefinition.Message.GetSubruleIdentifiers().ToSlice()...)
 	}
 	if missingDependencies {
 		return nil, evaluation.ErrMissingDependency
@@ -479,7 +479,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleValue(ctx con
 		model_core.Nested(ruleDefinition, ruleDefinition.Message.GetExecGroups()),
 		configurationReference,
 	)
-	subruleDefinitions, subrulesErr := getSubruleDefinitions(e, ruleDefinition.Message.GetSubruleIdentifiers())
+	subruleDefinitions, subrulesErr := getSubruleDefinitions(e, ruleDefinition.Message.GetSubruleIdentifiers().ToSlice())
 	for _, err := range []error{execGroupsErr, subrulesErr} {
 		if err != nil && !errors.Is(err, evaluation.ErrMissingDependency) {
 			return PatchedConfiguredRuleValue[TMetadata]{}, err

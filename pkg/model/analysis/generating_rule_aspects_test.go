@@ -3,6 +3,7 @@ package analysis_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
@@ -44,7 +45,7 @@ func TestGeneratingRuleAspects(t *testing.T) {
 		expectAspect(e, aspect2, false)
 		expectAspect(e, aspect3, true)
 
-		value, err := bct.computer.ComputeGeneratingRuleAspectsValue(ctx, testBuilderView[model_analysis_pb.GeneratingRuleAspects_KeyView]((&model_analysis_pb.GeneratingRuleAspects_KeyBuilder{}).SetAspectIdentifiers([]string{aspect1, aspect2, aspect3})), e)
+		value, err := bct.computer.ComputeGeneratingRuleAspectsValue(ctx, testBuilderView[model_analysis_pb.GeneratingRuleAspects_KeyView]((&model_analysis_pb.GeneratingRuleAspects_KeyBuilder{}).SetAspectIdentifiers(protorecord.BuildRepeatedString(aspect1, aspect2, aspect3))), e)
 		require.NoError(t, err)
 		require.Equal(t, []uint32{0, 2}, testBuilderView[model_analysis_pb.GeneratingRuleAspects_ValueView](value.Message).GetAspectIndices())
 	})
@@ -58,7 +59,7 @@ func TestGeneratingRuleAspects(t *testing.T) {
 		).Return(model_core.Message[model_analysis_pb.CompiledBzlFileGlobal_ValueView, model_core.CreatedObjectTree]{})
 		expectAspect(e, aspect2, false)
 
-		_, err := bct.computer.ComputeGeneratingRuleAspectsValue(ctx, testBuilderView[model_analysis_pb.GeneratingRuleAspects_KeyView]((&model_analysis_pb.GeneratingRuleAspects_KeyBuilder{}).SetAspectIdentifiers([]string{aspect1, aspect2})), e)
+		_, err := bct.computer.ComputeGeneratingRuleAspectsValue(ctx, testBuilderView[model_analysis_pb.GeneratingRuleAspects_KeyView]((&model_analysis_pb.GeneratingRuleAspects_KeyBuilder{}).SetAspectIdentifiers(protorecord.BuildRepeatedString(aspect1, aspect2))), e)
 		require.Equal(t, evaluation.ErrMissingDependency, err)
 	})
 
@@ -74,7 +75,7 @@ func TestGeneratingRuleAspects(t *testing.T) {
 			),
 		))
 
-		_, err := bct.computer.ComputeGeneratingRuleAspectsValue(ctx, testBuilderView[model_analysis_pb.GeneratingRuleAspects_KeyView]((&model_analysis_pb.GeneratingRuleAspects_KeyBuilder{}).SetAspectIdentifiers([]string{aspect1})), e)
+		_, err := bct.computer.ComputeGeneratingRuleAspectsValue(ctx, testBuilderView[model_analysis_pb.GeneratingRuleAspects_KeyView]((&model_analysis_pb.GeneratingRuleAspects_KeyBuilder{}).SetAspectIdentifiers(protorecord.BuildRepeatedString(aspect1))), e)
 		require.EqualError(t, err, "\"@@rules+//:defs.bzl%aspect1\" is not an aspect")
 	})
 }

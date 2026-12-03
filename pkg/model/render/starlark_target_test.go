@@ -75,7 +75,7 @@ func TestStarlarkRendererTarget(t *testing.T) {
 				(&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
 					SetValueParts(protorecord.BuildRepeatedMessage(valueGroup(str("a \"b\"")).Build())).Build(),
 			)).
-			AddTags("manual").
+			SetTags(protorecord.BuildRepeatedString("manual")).
 			// Empty lists of constraints should
 			// not be displayed.
 			SetTargetCompatibleWith(protorecord.BuildRepeatedMessage(valueGroup(labelList()).Build())).Build())
@@ -230,8 +230,8 @@ func TestStarlarkRendererTarget(t *testing.T) {
 				SetTests(protorecord.BuildRepeatedMessage((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 					SetLeaf(wellknown.NewStringValue("@@main+//foo:a")).Build(), (&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 					SetLeaf(wellknown.NewStringValue("@@main+//foo:b")).Build())).
-				AddPositiveTags("manual").
-				AddNegativeTags("flaky").
+				SetPositiveTags(protorecord.BuildRepeatedString("manual")).
+				SetNegativeTags(protorecord.BuildRepeatedString("flaky")).
 				AddSizes(model_starlark_pb.TestSize_SMALL).
 				AddSizes(model_starlark_pb.TestSize_LARGE).
 				SetManual(true).Build()), nil, 0))

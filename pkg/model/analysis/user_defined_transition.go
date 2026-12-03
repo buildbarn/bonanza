@@ -529,7 +529,7 @@ func (c *baseComputer[TReference, TMetadata]) performUserDefinedTransition(
 	// Collect inputs to provide to the implementation function.
 	missingDependencies := false
 	inputs := eval.NewDict()
-	for _, input := range transitionDefinition.Message.GetInputs() {
+	for input := range transitionDefinition.Message.GetInputs().Values() {
 		// Resolve the actual build setting target corresponding
 		// to the string value provided as part of the
 		// transition definition.
@@ -579,9 +579,9 @@ func (c *baseComputer[TReference, TMetadata]) performUserDefinedTransition(
 	}
 
 	// Preprocess the outputs that we expect to see.
-	expectedOutputs := make([]namedExpectedTransitionOutput[TReference], 0, len(transitionDefinition.Message.GetOutputs()))
-	expectedOutputLabels := make(map[string]string, len(transitionDefinition.Message.GetOutputs()))
-	for _, output := range transitionDefinition.Message.GetOutputs() {
+	expectedOutputs := make([]namedExpectedTransitionOutput[TReference], 0, transitionDefinition.Message.GetOutputs().Len())
+	expectedOutputLabels := make(map[string]string, transitionDefinition.Message.GetOutputs().Len())
+	for output := range transitionDefinition.Message.GetOutputs().Values() {
 		apparentBuildSettingLabel, err := getApparentBuildSettingLabel(transitionPackage, output)
 		if err != nil {
 			return nil, nil, fmt.Errorf("invalid build setting label %#v: %w", output, err)
@@ -692,7 +692,7 @@ func (c *baseComputer[TReference, TMetadata]) performAndApplyUserDefinedTransiti
 	if !allBuiltinsModulesNames.IsSet() {
 		return performAndApplyUserDefinedTransitionResult[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames())
+	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames().ToSlice())
 	if err != nil {
 		return performAndApplyUserDefinedTransitionResult[TMetadata]{}, err
 	}

@@ -188,7 +188,7 @@ func TestTestSuite(t *testing.T) {
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
 			SetTests(protorecord.BuildRepeatedMessage((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 				SetLeaf(wellknown.NewStringValue("@@main+//foo:a_small")).Build())).
-			AddNegativeTags("flaky").
+			SetNegativeTags(protorecord.BuildRepeatedString("flaky")).
 			AddSizes(model_starlark_pb.TestSize_SMALL), getTestSuite(t, targetRegistrar, "small_without_flaky"))
 
 		// Test suites listing tests explicitly should not be
@@ -207,10 +207,8 @@ func TestTestSuite(t *testing.T) {
 		testSuite, err := callTestSuite(t, eval.NamedArg{Name: "tags", Value: stringList("small", "-flaky", "manual", "+manual", "+small", "requires-network", "-medium", "-nightly", "requires-network")})
 		require.NoError(t, err)
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
-			AddPositiveTags("manual").
-			AddPositiveTags("requires-network").
-			AddNegativeTags("flaky").
-			AddNegativeTags("nightly").
+			SetPositiveTags(protorecord.BuildRepeatedString("manual", "requires-network")).
+			SetNegativeTags(protorecord.BuildRepeatedString("flaky", "nightly")).
 			AddSizes(model_starlark_pb.TestSize_SMALL).
 			SetManual(true), testSuite)
 
@@ -286,9 +284,8 @@ func TestTestSuite(t *testing.T) {
 
 func TestTestSuiteMatchesTest(t *testing.T) {
 	testSuite := model_core.MustBuildView[model_starlark_pb.TestSuiteView]((&model_starlark_pb.TestSuiteBuilder{}).
-		AddPositiveTags("a").
-		AddPositiveTags("b").
-		AddNegativeTags("c").
+		SetPositiveTags(protorecord.BuildRepeatedString("a", "b")).
+		SetNegativeTags(protorecord.BuildRepeatedString("c")).
 		AddSizes(model_starlark_pb.TestSize_SMALL).
 		AddSizes(model_starlark_pb.TestSize_LARGE))
 
