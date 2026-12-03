@@ -2454,7 +2454,9 @@ message RegisteredRepoPlatform {
     // The name of the architecture to announce via repository_os.arch.
     string repository_os_arch = 2;
 
-    // Environment variables to announce via repository_os.environ.
+    // Environment variables to announce via repository_os.environ,
+    // and to return via repository_ctx.getenv() and
+    // module_ctx.getenv(). Entries are sorted by name.
     repeated EnvironmentVariable repository_os_environ = 3;
 
     // The name of the operating system to announce via

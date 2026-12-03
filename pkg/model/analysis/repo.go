@@ -2341,10 +2341,12 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doGetenv(thread *ev
 	if !mrc.repoPlatform.IsSet() {
 		return nil, evaluation.ErrMissingDependency
 	}
-	for entry := range mrc.repoPlatform.Message.GetRepositoryOsEnviron().Values() {
-		if entry.GetName() == name {
-			return eval.String(entry.GetValue()), nil
-		}
+	environ := mrc.repoPlatform.Message.GetRepositoryOsEnviron()
+	if index, ok := sort.Find(
+		environ.Len(),
+		func(i int) int { return strings.Compare(name, environ.At(i).GetName()) },
+	); ok {
+		return eval.String(environ.At(index).GetValue()), nil
 	}
 	if defaultValue == nil {
 		return eval.None, nil
