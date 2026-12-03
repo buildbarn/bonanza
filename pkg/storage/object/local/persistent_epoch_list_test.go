@@ -187,13 +187,11 @@ func TestPersistentEpochListOutOfOrderWrites(t *testing.T) {
 	require.True(t, epochStateA.IsValidLocation(0, 100))
 }
 
-func TestPersistentEpochListDiscardDuringWrite(t *testing.T) {
+func TestPersistentEpochListDiscardAllEpochs(t *testing.T) {
 	// Regression test: if DiscardUpToLocation() discards all
-	// epochs while a write is in progress (e.g., because a
-	// corrupted object was detected by a concurrent read),
-	// FinalizeWriteUpToLocation() used to leave the EpochList
-	// without a current epoch, causing GetCurrentEpochState() to
-	// panic.
+	// epochs (e.g., because a corrupted object was detected by a
+	// concurrent read), pruneStaleEpochs() used to index past the
+	// end of the list of epochs, causing a panic.
 	el := local.NewPersistentEpochList(
 		/* maximumLocationSpan = */ 1000,
 		random.NewFastSingleThreadedGenerator(),
@@ -213,7 +211,7 @@ func TestPersistentEpochListDiscardDuringWrite(t *testing.T) {
 	el.DiscardUpToLocation(500)
 
 	// Finalizing a write that ended before the discarded location
-	// must still leave the EpochList with a usable current epoch.
+	// must leave the EpochList with a usable current epoch.
 	require.NoError(t, el.FinalizeWriteUpToLocation(200))
 	epochState, epochID2 := el.GetCurrentEpochState()
 	require.NotEqual(t, epochID1, epochID2)
