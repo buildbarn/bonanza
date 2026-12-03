@@ -161,7 +161,6 @@ func (rr *repositoryRule[TReference, TMetadata]) CallInternal(thread *eval.Threa
 
 	return eval.None, repoRegistrar.registerRepo(
 		name,
-		rr.Identifier.String(),
 		model_core.NewPatchedMessage(
 			(&model_starlark_pb.RepoBuilder{}).
 				SetName(name).

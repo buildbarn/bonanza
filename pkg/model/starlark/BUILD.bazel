@@ -90,7 +90,6 @@ go_test(
         "encode_compiled_program_test.go",
         "encoding_helpers_test.go",
         "exec_bzl_file_test.go",
-        "existing_rules_internal_test.go",
         "existing_rules_test.go",
         "feature_set_test.go",
         "function_test.go",

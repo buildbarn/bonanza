@@ -3,8 +3,6 @@ package starlark
 import (
 	"errors"
 	"fmt"
-	"maps"
-	"slices"
 	"strings"
 
 	"bonanza.build/pkg/encoding/protorecord"
@@ -48,45 +46,38 @@ type ExistingRulesResolver[TReference any] interface {
 	GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView]]
 }
 
+// errExistingRulesUnavailable is returned by native.existing_rule() and
+// native.existing_rules() if they are called from a context in which
+// no existing rules can be obtained.
 var errExistingRulesUnavailable = errors.New("existing rules can only be obtained from within finalizers and module extensions")
 
-func getExistingRulesResolver[TReference any](thread *eval.Thread) (ExistingRulesResolver[TReference], bool) {
+func getExistingRulesResolver[TReference any](thread *eval.Thread) ExistingRulesResolver[TReference] {
 	existingRulesResolver := thread.Local(ExistingRulesResolverKey)
 	if existingRulesResolver == nil {
-		return nil, false
+		return nil
 	}
-	return existingRulesResolver.(ExistingRulesResolver[TReference]), true
+	return existingRulesResolver.(ExistingRulesResolver[TReference])
 }
 
-// getModuleExtensionRepoRegistrar returns the RepoRegistrar of the
-// module extension that is being evaluated, if any. Like Bazel,
-// native.existing_rule() and native.existing_rules() can be called
-// from within module extensions, in which case they return the repos
-// that the module extension declared so far. This is commonly used to
-// declare repos conditionally (e.g., "if not
-// native.existing_rule(name): http_archive(name = name, ...)").
-func getModuleExtensionRepoRegistrar[TMetadata model_core.ReferenceMetadata](thread *eval.Thread) (*RepoRegistrar[TMetadata], bool) {
-	repoRegistrar, ok := thread.Local(RepoRegistrarKey).(*RepoRegistrar[TMetadata])
-	return repoRegistrar, ok
-}
-
-// newExistingRepo returns the value that native.existing_rule() and
-// native.existing_rules() return for a repo declared by a module
-// extension. Unlike Bazel, it only contains the name of the repo and
-// the name of its repository rule, as opposed to all attributes.
-func newExistingRepo(thread *eval.Thread, name, repositoryRuleIdentifier string) (eval.Value, error) {
-	kind := repositoryRuleIdentifier[strings.LastIndexByte(repositoryRuleIdentifier, '%')+1:]
-	return eval.NewImmutableDict(thread, [][2]eval.Value{
-		{eval.String("kind"), eval.String(kind)},
-		{eval.String("name"), eval.String(name)},
-	})
+// isEvaluatingModuleExtension returns true if the Starlark thread is
+// evaluating the implementation function of a module extension.
+//
+// Bazel permits calling native.existing_rule() and
+// native.existing_rules() from module extensions, in which case they
+// return the repos declared by the module extension so far. This is a
+// leftover from WORKSPACE, where it was used by helpers like maybe()
+// to declare repos conditionally. As module extensions have their own
+// namespace of repos, such helpers have little use for it. We
+// therefore only support these functions to the extent that they act
+// as if no repos have been declared.
+func isEvaluatingModuleExtension(thread *eval.Thread) bool {
+	return thread.Local(RepoRegistrarKey) != nil
 }
 
 func nativeExistingRule[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, b *eval.Builtin, args eval.Args) (eval.Value, error) {
-	existingRulesResolver, ok := getExistingRulesResolver[TReference](thread)
-	if !ok {
-		repoRegistrar, ok := getModuleExtensionRepoRegistrar[TMetadata](thread)
-		if !ok {
+	existingRulesResolver := getExistingRulesResolver[TReference](thread)
+	if existingRulesResolver == nil {
+		if !isEvaluatingModuleExtension(thread) {
 			return nil, errExistingRulesUnavailable
 		}
 		var name string
@@ -96,11 +87,7 @@ func nativeExistingRule[TReference object.BasicReference, TMetadata model_core.R
 		); err != nil {
 			return nil, err
 		}
-		repositoryRuleIdentifier, ok := repoRegistrar.repositoryRuleIdentifiers[name]
-		if !ok {
-			return eval.None, nil
-		}
-		return newExistingRepo(thread, name, repositoryRuleIdentifier)
+		return eval.None, nil
 	}
 	var name pg_label.TargetName
 	if err := eval.UnpackArgs(
@@ -128,9 +115,8 @@ func nativeExistingRule[TReference object.BasicReference, TMetadata model_core.R
 }
 
 func nativeExistingRules[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, b *eval.Builtin, args eval.Args) (eval.Value, error) {
-	existingRulesResolver, gotExistingRulesResolver := getExistingRulesResolver[TReference](thread)
-	repoRegistrar, gotRepoRegistrar := getModuleExtensionRepoRegistrar[TMetadata](thread)
-	if !gotExistingRulesResolver && !gotRepoRegistrar {
+	existingRulesResolver := getExistingRulesResolver[TReference](thread)
+	if existingRulesResolver == nil && !isEvaluatingModuleExtension(thread) {
 		return nil, errExistingRulesUnavailable
 	}
 	omitMacroInternals := false
@@ -140,17 +126,8 @@ func nativeExistingRules[TReference object.BasicReference, TMetadata model_core.
 	); err != nil {
 		return nil, err
 	}
-	if !gotExistingRulesResolver {
-		// Called from within a module extension.
-		existingRepos := make([][2]eval.Value, 0, len(repoRegistrar.repos))
-		for _, name := range slices.Sorted(maps.Keys(repoRegistrar.repos)) {
-			existingRepo, err := newExistingRepo(thread, name, repoRegistrar.repositoryRuleIdentifiers[name])
-			if err != nil {
-				return nil, err
-			}
-			existingRepos = append(existingRepos, [2]eval.Value{eval.String(name), existingRepo})
-		}
-		return eval.NewImmutableDict(thread, existingRepos)
+	if existingRulesResolver == nil {
+		return eval.NewImmutableDict(thread, nil)
 	}
 	if omitMacroInternals {
 		return nil, errors.New("omitting targets declared by symbolic macros is not supported")
