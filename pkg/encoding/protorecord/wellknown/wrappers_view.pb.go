@@ -34,20 +34,20 @@ func (DoubleValueView) Type() protorecord.Built[messagetype.TypeView] {
 // it has a value receiver, it can be called against the zero value of
 // the view.
 //
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v DoubleValueView) Parse(b []byte, depth, linkTableSize int) (DoubleValueView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v DoubleValueView) Parse(b []byte, maximumDepth, linkTableSize int) (DoubleValueView, error) {
+	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
 		return DoubleValueView{}, err
 	}
 	return DoubleValueView{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.DoubleValue.
-func (DoubleValueView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
+func (DoubleValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
 	r, err := protorecord.ParseRecord(b)
@@ -71,7 +71,7 @@ func (DoubleValueView) validate(b []byte, depth, linkTableSize int) error {
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -141,20 +141,20 @@ func (FloatValueView) Type() protorecord.Built[messagetype.TypeView] {
 // it has a value receiver, it can be called against the zero value of
 // the view.
 //
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v FloatValueView) Parse(b []byte, depth, linkTableSize int) (FloatValueView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v FloatValueView) Parse(b []byte, maximumDepth, linkTableSize int) (FloatValueView, error) {
+	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
 		return FloatValueView{}, err
 	}
 	return FloatValueView{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.FloatValue.
-func (FloatValueView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
+func (FloatValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
 	r, err := protorecord.ParseRecord(b)
@@ -178,7 +178,7 @@ func (FloatValueView) validate(b []byte, depth, linkTableSize int) error {
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -248,20 +248,20 @@ func (Int64ValueView) Type() protorecord.Built[messagetype.TypeView] {
 // it has a value receiver, it can be called against the zero value of
 // the view.
 //
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v Int64ValueView) Parse(b []byte, depth, linkTableSize int) (Int64ValueView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v Int64ValueView) Parse(b []byte, maximumDepth, linkTableSize int) (Int64ValueView, error) {
+	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
 		return Int64ValueView{}, err
 	}
 	return Int64ValueView{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.Int64Value.
-func (Int64ValueView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
+func (Int64ValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
 	r, err := protorecord.ParseRecord(b)
@@ -285,7 +285,7 @@ func (Int64ValueView) validate(b []byte, depth, linkTableSize int) error {
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -355,20 +355,20 @@ func (UInt64ValueView) Type() protorecord.Built[messagetype.TypeView] {
 // it has a value receiver, it can be called against the zero value of
 // the view.
 //
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v UInt64ValueView) Parse(b []byte, depth, linkTableSize int) (UInt64ValueView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v UInt64ValueView) Parse(b []byte, maximumDepth, linkTableSize int) (UInt64ValueView, error) {
+	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
 		return UInt64ValueView{}, err
 	}
 	return UInt64ValueView{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.UInt64Value.
-func (UInt64ValueView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
+func (UInt64ValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
 	r, err := protorecord.ParseRecord(b)
@@ -392,7 +392,7 @@ func (UInt64ValueView) validate(b []byte, depth, linkTableSize int) error {
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -462,20 +462,20 @@ func (Int32ValueView) Type() protorecord.Built[messagetype.TypeView] {
 // it has a value receiver, it can be called against the zero value of
 // the view.
 //
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v Int32ValueView) Parse(b []byte, depth, linkTableSize int) (Int32ValueView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v Int32ValueView) Parse(b []byte, maximumDepth, linkTableSize int) (Int32ValueView, error) {
+	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
 		return Int32ValueView{}, err
 	}
 	return Int32ValueView{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.Int32Value.
-func (Int32ValueView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
+func (Int32ValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
 	r, err := protorecord.ParseRecord(b)
@@ -499,7 +499,7 @@ func (Int32ValueView) validate(b []byte, depth, linkTableSize int) error {
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -569,20 +569,20 @@ func (UInt32ValueView) Type() protorecord.Built[messagetype.TypeView] {
 // it has a value receiver, it can be called against the zero value of
 // the view.
 //
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v UInt32ValueView) Parse(b []byte, depth, linkTableSize int) (UInt32ValueView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v UInt32ValueView) Parse(b []byte, maximumDepth, linkTableSize int) (UInt32ValueView, error) {
+	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
 		return UInt32ValueView{}, err
 	}
 	return UInt32ValueView{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.UInt32Value.
-func (UInt32ValueView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
+func (UInt32ValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
 	r, err := protorecord.ParseRecord(b)
@@ -606,7 +606,7 @@ func (UInt32ValueView) validate(b []byte, depth, linkTableSize int) error {
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -676,20 +676,20 @@ func (BoolValueView) Type() protorecord.Built[messagetype.TypeView] {
 // it has a value receiver, it can be called against the zero value of
 // the view.
 //
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v BoolValueView) Parse(b []byte, depth, linkTableSize int) (BoolValueView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v BoolValueView) Parse(b []byte, maximumDepth, linkTableSize int) (BoolValueView, error) {
+	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
 		return BoolValueView{}, err
 	}
 	return BoolValueView{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.BoolValue.
-func (BoolValueView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
+func (BoolValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
 	r, err := protorecord.ParseRecord(b)
@@ -713,7 +713,7 @@ func (BoolValueView) validate(b []byte, depth, linkTableSize int) error {
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -783,20 +783,20 @@ func (StringValueView) Type() protorecord.Built[messagetype.TypeView] {
 // it has a value receiver, it can be called against the zero value of
 // the view.
 //
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v StringValueView) Parse(b []byte, depth, linkTableSize int) (StringValueView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v StringValueView) Parse(b []byte, maximumDepth, linkTableSize int) (StringValueView, error) {
+	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
 		return StringValueView{}, err
 	}
 	return StringValueView{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.StringValue.
-func (StringValueView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
+func (StringValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
 	r, err := protorecord.ParseRecord(b)
@@ -821,7 +821,7 @@ func (StringValueView) validate(b []byte, depth, linkTableSize int) error {
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -891,20 +891,20 @@ func (BytesValueView) Type() protorecord.Built[messagetype.TypeView] {
 // it has a value receiver, it can be called against the zero value of
 // the view.
 //
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v BytesValueView) Parse(b []byte, depth, linkTableSize int) (BytesValueView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v BytesValueView) Parse(b []byte, maximumDepth, linkTableSize int) (BytesValueView, error) {
+	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
 		return BytesValueView{}, err
 	}
 	return BytesValueView{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.BytesValue.
-func (BytesValueView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
+func (BytesValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
 	r, err := protorecord.ParseRecord(b)
@@ -929,7 +929,7 @@ func (BytesValueView) validate(b []byte, depth, linkTableSize int) error {
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}

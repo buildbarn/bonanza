@@ -38,7 +38,7 @@ func (Proto[T]) Format() Format {
 // Unmarshal returns a view of a Protobuf message.
 func (Proto[T]) Unmarshal(data []byte, degree int) (T, error) {
 	var zero T
-	view, err := zero.Parse(data, 0, degree)
+	view, err := zero.Parse(data, protorecord.DefaultMaximumDepth, degree)
 	if err != nil {
 		return view, util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to parse message")
 	}

@@ -37,20 +37,20 @@ func (SpillableView[TOuter, TInner]) Type() protorecord.Built[messagetype.TypeVi
 // it has a value receiver, it can be called against the zero value of
 // the view.
 //
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v SpillableView[TOuter, TInner]) Parse(b []byte, depth, linkTableSize int) (SpillableView[TOuter, TInner], error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v SpillableView[TOuter, TInner]) Parse(b []byte, maximumDepth, linkTableSize int) (SpillableView[TOuter, TInner], error) {
+	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
 		return SpillableView[TOuter, TInner]{}, err
 	}
 	return SpillableView[TOuter, TInner]{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.core.spill.Spillable.
-func (SpillableView[TOuter, TInner]) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
+func (SpillableView[TOuter, TInner]) validate(b []byte, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
 	r, err := protorecord.ParseRecord(b)
@@ -61,17 +61,17 @@ func (SpillableView[TOuter, TInner]) validate(b []byte, depth, linkTableSize int
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[TInner](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TInner](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.spill.Spillable", "inline", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.spill.Spillable", "spilled", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}

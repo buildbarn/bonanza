@@ -234,3 +234,57 @@ func TestOneofSharedPayload(t *testing.T) {
 	require.Equal(t, testmessages_pb.Nested_Text_case, view.WhichChoice())
 	require.Equal(t, "hello", view.GetText())
 }
+
+func TestParseMaximumDepth(t *testing.T) {
+	nested := func() *testmessages_pb.NestedBuilder {
+		return &testmessages_pb.NestedBuilder{}
+	}
+
+	t.Run("Singular", func(t *testing.T) {
+		// The maximum depth is the number of levels of nested
+		// messages permitted below the message being parsed.
+		data := protorecord.Marshal(nested().SetChild(nested().SetChild(nested().Build()).Build()))
+		_, err := (testmessages_pb.NestedView{}).Parse(data, 2, protorecord.UnknownLinkTableSize)
+		require.NoError(t, err)
+		_, err = (testmessages_pb.NestedView{}).Parse(data, 1, protorecord.UnknownLinkTableSize)
+		require.ErrorContains(t, err, "message exceeds maximum nesting depth")
+	})
+
+	t.Run("List", func(t *testing.T) {
+		// Elements of lists are nested at the same level as
+		// singular fields.
+		data := protorecord.Marshal(nested().
+			AddChildren(nested().SetChild(nested().Build()).Build()).
+			AddChildren(nested().Build()))
+		_, err := (testmessages_pb.NestedView{}).Parse(data, 2, protorecord.UnknownLinkTableSize)
+		require.NoError(t, err)
+		_, err = (testmessages_pb.NestedView{}).Parse(data, 1, protorecord.UnknownLinkTableSize)
+		require.ErrorContains(t, err, "message exceeds maximum nesting depth")
+	})
+
+	t.Run("ScalarsOnly", func(t *testing.T) {
+		// Messages that only contain scalar fields don't have
+		// any levels of nested messages.
+		data := protorecord.Marshal(nested().SetText("hello"))
+		_, err := (testmessages_pb.NestedView{}).Parse(data, 0, protorecord.UnknownLinkTableSize)
+		require.NoError(t, err)
+		_, err = (testmessages_pb.NestedView{}).Parse(data, -1, protorecord.UnknownLinkTableSize)
+		require.ErrorContains(t, err, "message exceeds maximum nesting depth")
+	})
+
+	t.Run("UnknownFields", func(t *testing.T) {
+		// Unknown fields containing links are known to hold
+		// messages, meaning they are subject to the same limit.
+		// Links count as a level, as is the case for known
+		// fields.
+		data := protorecord.Marshal(nested().SetChild(nested().SetChild(nested().
+			SetLink((&testmessages_pb.LinkBuilder{}).SetIndex(0).Build()).
+			Build()).Build()))
+		_, err := (testmessages_pb.NestedView{}).Parse(data, 3, protorecord.UnknownLinkTableSize)
+		require.NoError(t, err)
+		_, err = (testmessages_pb.NestedView{}).Parse(data, 2, protorecord.UnknownLinkTableSize)
+		require.ErrorContains(t, err, "message exceeds maximum nesting depth")
+		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, 3, protorecord.UnknownLinkTableSize))
+		require.ErrorContains(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, 2, protorecord.UnknownLinkTableSize), "message exceeds maximum nesting depth")
+	})
+}

@@ -41,7 +41,7 @@ func (ProtoList[T]) Unmarshal(data []byte, degree int) (protorecord.Repeated[T],
 		data,
 		func(b []byte) error {
 			var zero T
-			_, err := zero.Parse(b, 0, degree)
+			_, err := zero.Parse(b, protorecord.DefaultMaximumDepth, degree)
 			return err
 		},
 	)

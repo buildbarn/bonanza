@@ -217,10 +217,10 @@ func ValidateLinkSet(b []byte, linkTableSize int) error {
 func ValidateMessageField[TView interface {
 	View[TView]
 	ContainsLinks() bool
-}](payload []byte, kind LinkKind, depth, linkTableSize int) error {
+}](payload []byte, kind LinkKind, maximumDepth, linkTableSize int) error {
 	return ValidateFieldElements(payload, kind, func(_ int, element []byte, flagged bool) error {
 		var zero TView
-		view, err := zero.Parse(element, depth, linkTableSize)
+		view, err := zero.Parse(element, maximumDepth, linkTableSize)
 		if err != nil {
 			return err
 		}

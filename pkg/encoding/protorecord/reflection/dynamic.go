@@ -53,7 +53,7 @@ type DynamicMessage struct {
 // message must have an index below linkTableSize, which is the number
 // of entries in the table that links refer to.
 func ParseDynamicMessage(descriptor MessageDescriptor, b []byte, linkTableSize int) (DynamicMessage, error) {
-	if err := validateDynamicMessage(descriptor, b, 0, linkTableSize); err != nil {
+	if err := validateDynamicMessage(descriptor, b, protorecord.DefaultMaximumDepth, linkTableSize); err != nil {
 		return DynamicMessage{}, err
 	}
 	if b == nil {
@@ -63,8 +63,8 @@ func ParseDynamicMessage(descriptor MessageDescriptor, b []byte, linkTableSize i
 	return DynamicMessage{descriptor: descriptor, b: b}, nil
 }
 
-func validateDynamicMessage(descriptor MessageDescriptor, b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
+func validateDynamicMessage(descriptor MessageDescriptor, b []byte, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
 	switch getMessageEncoding(descriptor) {
@@ -83,19 +83,19 @@ func validateDynamicMessage(descriptor MessageDescriptor, b []byte, depth, linkT
 			// Unknown fields can only be validated to the
 			// extent needed to locate the links contained
 			// in them.
-			if err := protorecord.ValidateLinksOfKind(field.Payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(field.Payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 			continue
 		}
-		if err := validateDynamicField(fd, field.Payload, field.LinkKind, depth, linkTableSize); err != nil {
+		if err := validateDynamicField(fd, field.Payload, field.LinkKind, maximumDepth, linkTableSize); err != nil {
 			return protorecord.FieldError(descriptor.FullName(), fd.JSONName(), err)
 		}
 	}
 	return nil
 }
 
-func validateDynamicField(fd FieldDescriptor, payload []byte, kind protorecord.LinkKind, depth, linkTableSize int) error {
+func validateDynamicField(fd FieldDescriptor, payload []byte, kind protorecord.LinkKind, maximumDepth, linkTableSize int) error {
 	switch fd.Kind() {
 	case MessageKind:
 		message := fd.Message()
@@ -109,7 +109,7 @@ func validateDynamicField(fd FieldDescriptor, payload []byte, kind protorecord.L
 			return nil
 		}
 		return protorecord.ValidateFieldElements(payload, kind, func(_ int, element []byte, flagged bool) error {
-			if err := validateDynamicMessage(message, element, depth+1, linkTableSize); err != nil {
+			if err := validateDynamicMessage(message, element, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 			if flagged != dynamicMessageHasLinks(message, element) {

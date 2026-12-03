@@ -36,10 +36,16 @@ import (
 // Number is the number of a field.
 type Number int32
 
-// MaximumDepth is the maximum nesting depth of messages that is
-// accepted when validating messages. This matches protobuf-go's
-// default recursion limit.
-const MaximumDepth = 10000
+// DefaultMaximumDepth is the maximum number of levels of nested
+// messages that is permitted by Parse(). This matches protobuf-go's
+// default recursion limit. The Parse() methods of views take the
+// maximum depth as an argument, permitting callers to choose a
+// different limit.
+//
+// Some limit should always be provided when parsing untrusted data.
+// Validation is recursive, and Go programs crash if they exceed the
+// maximum stack size, as opposed to raising a recoverable panic.
+const DefaultMaximumDepth = 10000
 
 var (
 	errTooDeep      = errors.New("message exceeds maximum nesting depth")
@@ -52,10 +58,13 @@ func FieldError(messageName, fieldName string, err error) error {
 	return fmt.Errorf("%s.%s: %w", messageName, fieldName, err)
 }
 
-// CheckDepth returns an error if the nesting depth of a message being
-// validated is too large.
-func CheckDepth(depth int) error {
-	if depth > MaximumDepth {
+// CheckDepth returns an error if maximumDepth, the number of levels of
+// nested messages that are permitted below a message being validated,
+// is negative. This is the case if the message is nested more deeply
+// than its ancestors permit, as maximumDepth is decremented each time a
+// nested message is validated. It is used by generated code.
+func CheckDepth(maximumDepth int) error {
+	if maximumDepth < 0 {
 		return errTooDeep
 	}
 	return nil
@@ -107,7 +116,7 @@ func NewValidatedMessage(b []byte) Message {
 // has a value receiver, it can be called against the zero value of the
 // view.
 type View[TView any] interface {
-	Parse(b []byte, depth, linkTableSize int) (TView, error)
+	Parse(b []byte, maximumDepth, linkTableSize int) (TView, error)
 }
 
 // Parse validates the marshaled form of a message and returns a view of
@@ -122,10 +131,11 @@ type View[TView any] interface {
 // The linkTableSize is the number of entries in the table that links
 // contained in the message refer to. Messages containing links whose
 // indices are out of range are rejected. Messages that cannot contain
-// any links can be parsed with a linkTableSize of zero.
+// any links can be parsed with a linkTableSize of zero. Messages may
+// contain up to DefaultMaximumDepth levels of nested messages.
 func Parse[TView View[TView]](b []byte, linkTableSize int) (TView, error) {
 	var zero TView
-	return zero.Parse(b, 0, linkTableSize)
+	return zero.Parse(b, DefaultMaximumDepth, linkTableSize)
 }
 
 // IsSet returns whether the message is present.

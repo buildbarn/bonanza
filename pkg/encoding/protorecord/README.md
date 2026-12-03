@@ -293,7 +293,17 @@ this means that:
 - Link kinds and the flags in list headers match the data.
 
 Fields that are unknown to the reader are permitted. They are only
-validated to the extent needed to locate the links contained in them. Messages may be nested up to a depth of 10,000.
+validated to the extent needed to locate the links contained in them.
+
+The Parse() methods of views take the maximum number of levels of
+nested messages that may be present below the message being parsed.
+protorecord.Parse() permits up to 10,000 levels (DefaultMaximumDepth). Callers
+may pass a smaller limit, for example when parsing messages that are
+known to have a shallow structure. Unknown fields only count towards
+this limit if they are known to contain messages, which is the case if
+they contain links. Some limit should always be provided when parsing
+untrusted data, as validation is recursive, and Go programs crash when
+running out of stack space.
 
 ## Using it from Go
 

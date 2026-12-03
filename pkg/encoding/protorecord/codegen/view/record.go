@@ -135,12 +135,12 @@ func (gen *generator) generateRecordValidate(message *schema.Message, viewName s
 	g.P("// it has a value receiver, it can be called against the zero value of")
 	g.P("// the view.")
 	g.P("//")
-	g.P("// The depth is the nesting depth of the message, which is zero for")
-	g.P("// top-level messages. All links contained in the message must have")
-	g.P("// an index below linkTableSize, which is the number of entries in the")
-	g.P("// table that links refer to.")
-	g.P("func (v ", viewName, ") Parse(b []byte, depth, linkTableSize int) (", viewName, ", error) {")
-	g.P("if err := v.validate(b, depth, linkTableSize); err != nil {")
+	g.P("// The message may contain up to maximumDepth levels of nested")
+	g.P("// messages. All links contained in the message must have an index")
+	g.P("// below linkTableSize, which is the number of entries in the table")
+	g.P("// that links refer to.")
+	g.P("func (v ", viewName, ") Parse(b []byte, maximumDepth, linkTableSize int) (", viewName, ", error) {")
+	g.P("if err := v.validate(b, maximumDepth, linkTableSize); err != nil {")
 	g.P("return ", viewName, "{}, err")
 	g.P("}")
 	g.P("return ", viewName, "{Message: ", gen.pv("NewValidatedMessage"), "(b)}, nil")
@@ -148,8 +148,8 @@ func (gen *generator) generateRecordValidate(message *schema.Message, viewName s
 	g.P()
 
 	g.P("// validate validates the marshaled form of message ", fullName, ".")
-	g.P("func (", viewName, ") validate(b []byte, depth, linkTableSize int) error {")
-	g.P("if err := ", gen.pv("CheckDepth"), "(depth); err != nil {")
+	g.P("func (", viewName, ") validate(b []byte, maximumDepth, linkTableSize int) error {")
+	g.P("if err := ", gen.pv("CheckDepth"), "(maximumDepth); err != nil {")
 	g.P("return err")
 	g.P("}")
 	setMessage := func() {
@@ -193,7 +193,7 @@ func (gen *generator) generateRecordValidate(message *schema.Message, viewName s
 	g.P("default:")
 	g.P("// Unknown fields can only be validated to the extent needed to locate")
 	g.P("// the links contained in them.")
-	g.P("if err := ", gen.pv("ValidateLinksOfKind"), "(payload, field.LinkKind, depth+1, linkTableSize); err != nil {")
+	g.P("if err := ", gen.pv("ValidateLinksOfKind"), "(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {")
 	g.P("return err")
 	g.P("}")
 	g.P("}")
@@ -236,7 +236,7 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 	case field.Kind == protoreflect.MessageKind && field.IsLinkSet():
 		// Sets of links have an encoding of their own, which
 		// may use the packed layout.
-		g.P("if _, err := (", g.QualifiedGoIdent(gen.viewIdent(field.Message)), "{}).Parse(payload, depth+1, linkTableSize); err != nil {")
+		g.P("if _, err := (", g.QualifiedGoIdent(gen.viewIdent(field.Message)), "{}).Parse(payload, maximumDepth-1, linkTableSize); err != nil {")
 		g.P("return ", fieldError("err"))
 		g.P("}")
 		g.P("if expectedKind := ", gen.pv("LinkSetKind"), "(len(payload)); field.LinkKind != expectedKind {")
@@ -244,7 +244,7 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 		g.P("}")
 	case field.Kind == protoreflect.MessageKind:
 		childView := gen.fieldViewType(field)
-		g.P("if err := ", gen.pv("ValidateMessageField"), "[", childView, "](payload, field.LinkKind, depth+1, linkTableSize); err != nil {")
+		g.P("if err := ", gen.pv("ValidateMessageField"), "[", childView, "](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {")
 		g.P("return ", fieldError("err"))
 		g.P("}")
 	case field.Kind == protoreflect.StringKind || field.Kind == protoreflect.BytesKind:

@@ -35,20 +35,20 @@ func (EncryptingBinaryEncoderView) Type() protorecord.Built[messagetype.TypeView
 // it has a value receiver, it can be called against the zero value of
 // the view.
 //
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v EncryptingBinaryEncoderView) Parse(b []byte, depth, linkTableSize int) (EncryptingBinaryEncoderView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v EncryptingBinaryEncoderView) Parse(b []byte, maximumDepth, linkTableSize int) (EncryptingBinaryEncoderView, error) {
+	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
 		return EncryptingBinaryEncoderView{}, err
 	}
 	return EncryptingBinaryEncoderView{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.encoding.EncryptingBinaryEncoder.
-func (EncryptingBinaryEncoderView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
+func (EncryptingBinaryEncoderView) validate(b []byte, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
 	r, err := protorecord.ParseRecord(b)
@@ -73,7 +73,7 @@ func (EncryptingBinaryEncoderView) validate(b []byte, depth, linkTableSize int) 
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -143,20 +143,20 @@ func (EncryptingBinaryEncoderAdditionalDataInputView) Type() protorecord.Built[m
 // it has a value receiver, it can be called against the zero value of
 // the view.
 //
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v EncryptingBinaryEncoderAdditionalDataInputView) Parse(b []byte, depth, linkTableSize int) (EncryptingBinaryEncoderAdditionalDataInputView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v EncryptingBinaryEncoderAdditionalDataInputView) Parse(b []byte, maximumDepth, linkTableSize int) (EncryptingBinaryEncoderAdditionalDataInputView, error) {
+	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
 		return EncryptingBinaryEncoderAdditionalDataInputView{}, err
 	}
 	return EncryptingBinaryEncoderAdditionalDataInputView{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput.
-func (EncryptingBinaryEncoderAdditionalDataInputView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
+func (EncryptingBinaryEncoderAdditionalDataInputView) validate(b []byte, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
 	r, err := protorecord.ParseRecord(b)
@@ -178,13 +178,13 @@ func (EncryptingBinaryEncoderAdditionalDataInputView) validate(b []byte, depth, 
 				return protorecord.FieldError("bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput", "encoding_mode", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[BinaryEncoderView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[BinaryEncoderView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput", "additional_encoders", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -272,20 +272,20 @@ func (BinaryEncoderView) Type() protorecord.Built[messagetype.TypeView] {
 // it has a value receiver, it can be called against the zero value of
 // the view.
 //
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v BinaryEncoderView) Parse(b []byte, depth, linkTableSize int) (BinaryEncoderView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v BinaryEncoderView) Parse(b []byte, maximumDepth, linkTableSize int) (BinaryEncoderView, error) {
+	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
 		return BinaryEncoderView{}, err
 	}
 	return BinaryEncoderView{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.encoding.BinaryEncoder.
-func (BinaryEncoderView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
+func (BinaryEncoderView) validate(b []byte, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
 	r, err := protorecord.ParseRecord(b)
@@ -296,17 +296,17 @@ func (BinaryEncoderView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.encoding.BinaryEncoder", "zstd_compressing", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[EncryptingBinaryEncoderView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[EncryptingBinaryEncoderView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.encoding.BinaryEncoder", "encrypting", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}

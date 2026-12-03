@@ -106,7 +106,7 @@ func TestRecord(t *testing.T) {
 			{Offset: 9, Index: 2},
 			{Offset: 13, Index: 3},
 		}, protorecord.AppendRecordLinkSlots(nil, data, 0))
-		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, 0, protorecord.UnknownLinkTableSize))
+		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
 	})
 
 	t.Run("Which", func(t *testing.T) {
@@ -211,14 +211,14 @@ func TestLinks(t *testing.T) {
 	})
 
 	t.Run("Validate", func(t *testing.T) {
-		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, 0, protorecord.UnknownLinkTableSize))
+		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
 		// Indices are zero-based, meaning an object containing
 		// index 3 needs to have a degree of at least 4.
-		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, 0, 4))
-		require.ErrorContains(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, 0, 3), "link index 3 is out of range, as the link table only has 3 entries")
-		require.NoError(t, protorecord.ValidateLinksOfKind(link(0), protorecord.LinkKindSingle, 0, protorecord.UnknownLinkTableSize))
+		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, 4))
+		require.ErrorContains(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, 3), "link index 3 is out of range, as the link table only has 3 entries")
+		require.NoError(t, protorecord.ValidateLinksOfKind(link(0), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
 		// Payloads smaller than a link cannot contain any.
-		require.Error(t, protorecord.ValidateLinksOfKind([]byte{0x01, 0x02}, protorecord.LinkKindSingle, 0, protorecord.UnknownLinkTableSize))
+		require.Error(t, protorecord.ValidateLinksOfKind([]byte{0x01, 0x02}, protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
 	})
 }
 
@@ -381,8 +381,8 @@ func TestRecordLargeFieldNumbers(t *testing.T) {
 		require.Equal(t, []byte{5, 0, 0, 0}, data[slots[0].Offset:slots[0].Offset+4])
 		require.True(t, protorecord.RecordHasLinks(data))
 
-		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, 0, 6))
-		require.ErrorContains(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, 0, 5), "link index 5 is out of range")
+		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, 6))
+		require.ErrorContains(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, 5), "link index 5 is out of range")
 	})
 
 	t.Run("SingleHighField", func(t *testing.T) {

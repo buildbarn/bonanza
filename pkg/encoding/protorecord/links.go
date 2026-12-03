@@ -69,22 +69,21 @@ const LinkSizeBytes = 4
 // ValidateLinksOfKind validates the structure of a payload of a given
 // link kind, to the extent needed to locate the links contained in it.
 // It is used by generated code to validate unknown fields, whose schema
-// is not known.
-func ValidateLinksOfKind(b []byte, kind LinkKind, depth, linkTableSize int) error {
-	if err := CheckDepth(depth); err != nil {
-		return err
-	}
+// is not known. The maximumDepth is the number of levels of nested
+// messages that are permitted below the payload. It only applies to
+// payloads that are known to be messages, as they contain links.
+func ValidateLinksOfKind(b []byte, kind LinkKind, maximumDepth, linkTableSize int) error {
 	switch kind {
 	case LinkKindNone:
 		return nil
 	case LinkKindSingle:
-		return validateSingleLinks(b, depth, linkTableSize)
+		return validateSingleLinks(b, maximumDepth, linkTableSize)
 	case LinkKindList:
 		return ValidateFieldElements(b, kind, func(_ int, element []byte, hasLinks bool) error {
 			if !hasLinks {
 				return nil
 			}
-			return validateSingleLinks(element, depth+1, linkTableSize)
+			return validateSingleLinks(element, maximumDepth, linkTableSize)
 		})
 	case LinkKindPacked:
 		// The type of the values is not known. Only validate
@@ -106,7 +105,10 @@ func ValidateLinksOfKind(b []byte, kind LinkKind, depth, linkTableSize int) erro
 	}
 }
 
-func validateSingleLinks(b []byte, depth, linkTableSize int) error {
+func validateSingleLinks(b []byte, maximumDepth, linkTableSize int) error {
+	if err := CheckDepth(maximumDepth); err != nil {
+		return err
+	}
 	if len(b) == LinkSizeBytes {
 		return ValidateLinkIndex(b, linkTableSize)
 	}
@@ -118,7 +120,7 @@ func validateSingleLinks(b []byte, depth, linkTableSize int) error {
 		return err
 	}
 	for num, field := range r.Fields() {
-		if err := ValidateLinksOfKind(field.Payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+		if err := ValidateLinksOfKind(field.Payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 			return fmt.Errorf("field %d: %w", num, err)
 		}
 	}

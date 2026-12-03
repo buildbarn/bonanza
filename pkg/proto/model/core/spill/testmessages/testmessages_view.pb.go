@@ -35,20 +35,20 @@ func (OuterView) Type() protorecord.Built[messagetype.TypeView] {
 // it has a value receiver, it can be called against the zero value of
 // the view.
 //
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v OuterView) Parse(b []byte, depth, linkTableSize int) (OuterView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v OuterView) Parse(b []byte, maximumDepth, linkTableSize int) (OuterView, error) {
+	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
 		return OuterView{}, err
 	}
 	return OuterView{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.core.spill.testmessages.Outer.
-func (OuterView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
+func (OuterView) validate(b []byte, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
 	r, err := protorecord.ParseRecord(b)
@@ -71,21 +71,21 @@ func (OuterView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.core.spill.testmessages.Outer", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[OuterView, InnerView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[OuterView, InnerView]](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.spill.testmessages.Outer", "a", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[OuterView, InnerView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[OuterView, InnerView]](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.spill.testmessages.Outer", "b", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[OuterView, InnerView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[OuterView, InnerView]](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.spill.testmessages.Outer", "c", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -169,20 +169,20 @@ func (InnerView) Type() protorecord.Built[messagetype.TypeView] {
 // it has a value receiver, it can be called against the zero value of
 // the view.
 //
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v InnerView) Parse(b []byte, depth, linkTableSize int) (InnerView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v InnerView) Parse(b []byte, maximumDepth, linkTableSize int) (InnerView, error) {
+	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
 		return InnerView{}, err
 	}
 	return InnerView{Message: protorecord.NewValidatedMessage(b)}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.core.spill.testmessages.Inner.
-func (InnerView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
+func (InnerView) validate(b []byte, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
 	r, err := protorecord.ParseRecord(b)
@@ -205,13 +205,13 @@ func (InnerView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.core.spill.testmessages.Inner", "data", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.spill.testmessages.Inner", "child", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
