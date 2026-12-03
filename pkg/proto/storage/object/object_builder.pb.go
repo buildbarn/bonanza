@@ -1261,23 +1261,17 @@ func NewLeaseValidationContextBuilderFromProto(m *LeaseValidationContext) *Lease
 
 // IncarnationsHashInputBuilder constructs message bonanza.storage.object.IncarnationsHashInput.
 type IncarnationsHashInputBuilder struct {
-	f1    []protorecord.Built[IncarnationsHashInput_ShardView]
+	f1    protorecord.Built[protorecord.RepeatedMessage[IncarnationsHashInput_ShardView]]
 	state uint8
 }
 
 var _ protorecord.PayloadBuilder = (*IncarnationsHashInputBuilder)(nil)
 
-// AddShards appends an element to repeated field shards.
-func (b *IncarnationsHashInputBuilder) AddShards(value protorecord.Built[IncarnationsHashInput_ShardView]) *IncarnationsHashInputBuilder {
+// SetShards sets repeated field shards. Providing an
+// unset value clears the field.
+func (b *IncarnationsHashInputBuilder) SetShards(value protorecord.Built[protorecord.RepeatedMessage[IncarnationsHashInput_ShardView]]) *IncarnationsHashInputBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetShards replaces the elements of repeated field shards.
-func (b *IncarnationsHashInputBuilder) SetShards(values []protorecord.Built[IncarnationsHashInput_ShardView]) *IncarnationsHashInputBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
@@ -1287,11 +1281,11 @@ func (b *IncarnationsHashInputBuilder) ComputeSize() (int, protorecord.PayloadFl
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _ := b.f1.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f1.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -1302,9 +1296,9 @@ func (b *IncarnationsHashInputBuilder) AppendTo(dst []byte) []byte {
 	var sizes [1]int
 	var kinds [1]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -1312,7 +1306,7 @@ func (b *IncarnationsHashInputBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -1337,8 +1331,12 @@ func NewIncarnationsHashInputBuilderFromProto(m *IncarnationsHashInput) *Incarna
 		return nil
 	}
 	b := &IncarnationsHashInputBuilder{}
-	for _, element := range m.GetShards() {
-		b.AddShards(NewIncarnationsHashInput_ShardBuilderFromProto(element).Build())
+	if elements := m.GetShards(); len(elements) > 0 {
+		built := make([]protorecord.Built[IncarnationsHashInput_ShardView], 0, len(elements))
+		for _, element := range elements {
+			built = append(built, NewIncarnationsHashInput_ShardBuilderFromProto(element).Build())
+		}
+		b.SetShards(protorecord.BuildRepeatedMessage(built...))
 	}
 	return b
 }

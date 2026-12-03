@@ -8,6 +8,7 @@ import (
 	"maps"
 	"slices"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -174,8 +175,6 @@ func (*baseComputer[TReference, TMetadata]) ComputeRegisteredRepoPlatformValue(c
 		SetExecPkixPublicKey(execPKIXPublicKey).
 		SetRepositoryOsArch(repositoryOSArch).
 		SetRepositoryOsName(repositoryOSName)
-	for _, variable := range repositoryOSEnviron {
-		value.AddRepositoryOsEnviron(variable.Build())
-	}
+	value.SetRepositoryOsEnviron(protorecord.BuildAll(repositoryOSEnviron))
 	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
 }

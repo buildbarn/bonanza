@@ -43,7 +43,7 @@ type ExistingRulesResolver[TReference any] interface {
 	// GetTestSuiteTestReader returns a reader for objects containing
 	// the tests of test_suite() targets, which are needed to report
 	// the value of their "tests" attribute.
-	GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView]]
+	GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.TestSuite_TestNodeView]]
 }
 
 func getExistingRulesResolver[TReference any](thread *eval.Thread) (ExistingRulesResolver[TReference], error) {
@@ -122,7 +122,7 @@ type existingRuleBuilder[TReference object.BasicReference, TMetadata model_core.
 	thread              *eval.Thread
 	currentPackage      pg_label.CanonicalPackage
 	options             *ValueDecodingOptions[TReference]
-	testSuiteTestReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView]]
+	testSuiteTestReader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.TestSuite_TestNodeView]]
 	attrs               [][2]eval.Value
 }
 
@@ -142,7 +142,7 @@ func (b *existingRuleBuilder[TReference, TMetadata]) setValue(name string, value
 	return b.set(name, convertedValue)
 }
 
-func (b *existingRuleBuilder[TReference, TMetadata]) setValueParts(name string, valueParts model_core.Message[protorecord.Repeated[model_starlark_pb.Select_GroupView], TReference], concatenationOperator syntax.Token) error {
+func (b *existingRuleBuilder[TReference, TMetadata]) setValueParts(name string, valueParts model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.Select_GroupView], TReference], concatenationOperator syntax.Token) error {
 	value, err := b.decodeValueParts(valueParts, concatenationOperator)
 	if err != nil {
 		return fmt.Errorf("attr %#v: %w", name, err)
@@ -153,7 +153,7 @@ func (b *existingRuleBuilder[TReference, TMetadata]) setValueParts(name string, 
 // decodeValueParts decodes the value of an attribute that may be
 // configurable. Values that don't depend on any conditions are
 // returned as is. All other values are returned as select() objects.
-func (b *existingRuleBuilder[TReference, TMetadata]) decodeValueParts(valueParts model_core.Message[protorecord.Repeated[model_starlark_pb.Select_GroupView], TReference], concatenationOperator syntax.Token) (eval.Value, error) {
+func (b *existingRuleBuilder[TReference, TMetadata]) decodeValueParts(valueParts model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.Select_GroupView], TReference], concatenationOperator syntax.Token) (eval.Value, error) {
 	if groups := valueParts.Message; groups.Len() == 1 && groups.At(0).GetConditions().IsEmpty() {
 		if groups.At(0).WhichNoMatch() == model_starlark_pb.Select_Group_NoMatchValue_case {
 			return DecodeValue[TReference, TMetadata](b.thread, model_core.Nested(valueParts, groups.At(0).GetNoMatchValue()), nil)
@@ -296,7 +296,7 @@ func newExistingRule[TReference object.BasicReference, TMetadata model_core.Refe
 		}
 		if err := b.setValueParts(
 			"actual",
-			model_core.Nested(definition, protorecord.NewRepeatedFromSlice([]model_starlark_pb.Select_GroupView{definition.Message.GetAlias().GetActual()})),
+			model_core.Nested(definition, protorecord.NewRepeatedMessageFromSlice([]model_starlark_pb.Select_GroupView{definition.Message.GetAlias().GetActual()})),
 			0,
 		); err != nil {
 			return nil, err

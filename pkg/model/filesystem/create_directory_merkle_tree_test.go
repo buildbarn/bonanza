@@ -3,6 +3,7 @@ package filesystem_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
@@ -40,9 +41,7 @@ func directoryNodeEntry(name string, directoriesCount uint32) *model_filesystem_
 // contents of a subdirectory.
 func directoryContentsEntry(entries ...*model_filesystem_pb.DirectoryEntryBuilder) *model_filesystem_pb.DirectoryEntryBuilder {
 	contents := &list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}
-	for _, entry := range entries {
-		contents.AddElements(entry.Build())
-	}
+	contents.SetElements(protorecord.BuildAll(entries))
 	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
 		SetLeaf((&model_filesystem_pb.DirectoryLeafBuilder{}).
 			SetDirectoryContents(contents.Build()).Build())
@@ -53,7 +52,7 @@ func directoryContentsEntry(entries ...*model_filesystem_pb.DirectoryEntryBuilde
 func newCreatedDirectory(t *testing.T, entries []*model_filesystem_pb.DirectoryEntryBuilder) (*model_filesystem.CreatedDirectory[dag.ObjectContentsWalker], error) {
 	// Provide placeholder outgoing references for all references
 	// contained in the entries, so that they can be resolved.
-	view := model_core.MustBuildRepeated[model_filesystem_pb.DirectoryEntryView](entries...)
+	view := model_core.MustBuildRepeatedMessage[model_filesystem_pb.DirectoryEntryView](entries...)
 	var outgoingReferences object.OutgoingReferencesList[object.LocalReference]
 	for _, slot := range view.AppendLinkSlots(nil, 0) {
 		for uint32(len(outgoingReferences)) <= slot.Index {

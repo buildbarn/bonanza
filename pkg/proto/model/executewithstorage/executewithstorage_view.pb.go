@@ -28,7 +28,7 @@ func (ActionView) FromValidatedRegion(r protorecord.Region) ActionView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ActionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.executewithstorage").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Action").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.executewithstorage").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Action").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.executewithstorage.Action
@@ -92,8 +92,8 @@ func (v ActionView) GetNamespace() object.NamespaceView {
 }
 
 // GetActionEncoders returns the value of field action_encoders.
-func (v ActionView) GetActionEncoders() protorecord.Repeated[encoding.BinaryEncoderView] {
-	return protorecord.NewRepeatedFromValidatedField[encoding.BinaryEncoderView](v.Message, 2)
+func (v ActionView) GetActionEncoders() protorecord.RepeatedMessage[encoding.BinaryEncoderView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[encoding.BinaryEncoderView](v.Message, 2)
 }
 
 // GetActionReference returns the value of field action_reference.
@@ -154,7 +154,7 @@ func (EventView) FromValidatedRegion(r protorecord.Region) EventView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (EventView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.executewithstorage").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Event").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.executewithstorage").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Event").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.executewithstorage.Event
@@ -247,7 +247,7 @@ func (ResultView) FromValidatedRegion(r protorecord.Region) ResultView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ResultView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.executewithstorage").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Result").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.executewithstorage").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Result").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.executewithstorage.Result

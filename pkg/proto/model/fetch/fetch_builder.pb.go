@@ -107,7 +107,7 @@ func (b *SubresourceIntegrityBuilder) Build() protorecord.Built[SubresourceInteg
 type TargetBuilder struct {
 	f1    []string
 	f2    protorecord.Built[SubresourceIntegrityView]
-	f3    []protorecord.Built[Target_HeaderView]
+	f3    protorecord.Built[protorecord.RepeatedMessage[Target_HeaderView]]
 	state uint8
 }
 
@@ -134,17 +134,11 @@ func (b *TargetBuilder) SetIntegrity(value protorecord.Built[SubresourceIntegrit
 	return b
 }
 
-// AddHeaders appends an element to repeated field headers.
-func (b *TargetBuilder) AddHeaders(value protorecord.Built[Target_HeaderView]) *TargetBuilder {
+// SetHeaders sets repeated field headers. Providing an
+// unset value clears the field.
+func (b *TargetBuilder) SetHeaders(value protorecord.Built[protorecord.RepeatedMessage[Target_HeaderView]]) *TargetBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = append(b.f3, value)
-	return b
-}
-
-// SetHeaders replaces the elements of repeated field headers.
-func (b *TargetBuilder) SetHeaders(values []protorecord.Built[Target_HeaderView]) *TargetBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = values
+	b.f3 = value
 	return b
 }
 
@@ -169,11 +163,11 @@ func (b *TargetBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += b.f2.SizeBytes()
 		flags |= b.f2.Flags()
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f3)
+		elementsSize, _ := b.f3.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f3.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -197,9 +191,9 @@ func (b *TargetBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f3)
+		sizes[n], kinds[n] = b.f3.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -213,7 +207,7 @@ func (b *TargetBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f2.AppendTo(dst)
 	}
 	if mask&0x10 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f3)
+		dst = b.f3.AppendFieldTo(dst)
 	}
 	return dst
 }

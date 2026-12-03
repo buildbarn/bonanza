@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -69,7 +70,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeCompatibleToolchainsForTypeVa
 	missingDependencies := false
 	allToolchains := registeredToolchains.Message.GetToolchains()
 	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-	value := &model_analysis_pb.CompatibleToolchainsForType_ValueBuilder{}
+	var compatibleToolchains []protorecord.Built[model_analysis_pb.RegisteredToolchainView]
 FindCompatibleToolchains:
 	for toolchain := range allToolchains.Values() {
 		if compatibleWith := toolchain.GetCompatibleWith(); compatibleWith.IsSet() && !constraintsAreCompatible(slices.Values(constraints), compatibleWith.GetTarget().Values()) {
@@ -101,11 +102,15 @@ FindCompatibleToolchains:
 				continue FindCompatibleToolchains
 			}
 		}
-		value.AddToolchains(model_core.Patch(e, model_core.Nested(registeredToolchains, toolchain)).Merge(patcher))
+		compatibleToolchains = append(compatibleToolchains, model_core.Patch(e, model_core.Nested(registeredToolchains, toolchain)).Merge(patcher))
 	}
 	if missingDependencies {
 		return PatchedCompatibleToolchainsForTypeValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	return model_core.NewPatchedMessage(value, patcher), nil
+	return model_core.NewPatchedMessage(
+		(&model_analysis_pb.CompatibleToolchainsForType_ValueBuilder{}).
+			SetToolchains(protorecord.BuildRepeatedMessage(compatibleToolchains...)),
+		patcher,
+	), nil
 }

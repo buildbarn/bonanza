@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -136,15 +137,9 @@ func (*baseComputer[TReference, TMetadata]) ComputeConfiguredAspectValue(ctx con
 		}
 
 		value := &model_analysis_pb.ConfiguredAspect_ValueBuilder{}
-		for _, execGroup := range execGroups {
-			value.AddExecGroups(execGroup.Build())
-		}
-		for _, subrule := range subrules {
-			value.AddSubrules(subrule.Build())
-		}
-		for _, attr := range labelAttrs {
-			value.AddLabelAttrs(attr.Build())
-		}
+		value.SetExecGroups(protorecord.BuildAll(execGroups))
+		value.SetSubrules(protorecord.BuildAll(subrules))
+		value.SetLabelAttrs(protorecord.BuildAll(labelAttrs))
 		return value, nil
 	})
 }

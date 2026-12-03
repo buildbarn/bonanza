@@ -112,9 +112,9 @@ type StarlarkRenderer struct {
 	// in other objects are rendered in full, by reading these
 	// objects. Otherwise, links to these objects are rendered.
 	Context             context.Context
-	ListReader          model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.ValueListView]]
-	DictReader          model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.Dict_EntryNodeView]]
-	TestSuiteTestReader model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView]]
+	ListReader          model_parser.MessageObjectReader[object.LocalReference, protorecord.RepeatedMessage[model_starlark_pb.ValueListView]]
+	DictReader          model_parser.MessageObjectReader[object.LocalReference, protorecord.RepeatedMessage[model_starlark_pb.Dict_EntryNodeView]]
+	TestSuiteTestReader model_parser.MessageObjectReader[object.LocalReference, protorecord.RepeatedMessage[model_starlark_pb.TestSuite_TestNodeView]]
 }
 
 // ValueView renders a stored Starlark value.
@@ -242,7 +242,7 @@ func (sr *StarlarkRenderer) renderListElement(entry model_core.Message[model_sta
 	return renderStarlarkNode(entry, sr.ValueView, renderListElementParent, "list element")
 }
 
-func (sr *StarlarkRenderer) renderListViews(elements model_core.Message[protorecord.Repeated[model_starlark_pb.ValueListView], object.LocalReference]) Doc {
+func (sr *StarlarkRenderer) renderListViews(elements model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.ValueListView], object.LocalReference]) Doc {
 	return Sequence(Text("["), Text("]"), renderStarlarkViews(sr.Context, sr.ListReader, elements, sr.ValueView, renderListElementParent, "list elements"), true, false)
 }
 
@@ -276,8 +276,8 @@ func renderStarlarkViews[
 	TSummaryView messagetype.TemplateArgument[TSummaryView],
 ](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
-	nodes model_core.Message[protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], object.LocalReference],
+	reader model_parser.MessageObjectReader[object.LocalReference, protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
+	nodes model_core.Message[protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], object.LocalReference],
 	renderLeaf func(model_core.Message[TLeafView, object.LocalReference]) Doc,
 	renderParent func(model_core.Message[model_core_btree_pb.Node_ParentView[TLeafView, TSummaryView], object.LocalReference]) Doc,
 	description string,
@@ -472,7 +472,7 @@ func (*StarlarkRenderer) renderInt(v []byte) Doc {
 	return starlarkLiteral(model_starlark.DecodeInt(v).String())
 }
 
-func (sr *StarlarkRenderer) renderTestSuiteTestViews(tests model_core.Message[protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView], object.LocalReference]) Doc {
+func (sr *StarlarkRenderer) renderTestSuiteTestViews(tests model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.TestSuite_TestNodeView], object.LocalReference]) Doc {
 	docs := renderStarlarkViews(sr.Context, sr.TestSuiteTestReader, tests,
 		func(test model_core.Message[wellknown.StringValueView, object.LocalReference]) Doc {
 			return starlarkString(test.Message.GetValue())
@@ -682,7 +682,7 @@ func starlarkDefinitionCall(function, identifier string, arguments []Doc) Doc {
 // renderNamedAttrs renders the attributes of a rule, repository rule,
 // subrule or tag class as a dict, as would be passed to the attrs
 // argument of rule(), repository_rule(), etc.
-func (sr *StarlarkRenderer) renderNamedAttrs(attrs model_core.Message[protorecord.Repeated[model_starlark_pb.NamedAttrView], object.LocalReference]) Doc {
+func (sr *StarlarkRenderer) renderNamedAttrs(attrs model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.NamedAttrView], object.LocalReference]) Doc {
 	entries := make([]Doc, 0, attrs.Message.Len())
 	for namedAttr := range attrs.Message.Values() {
 		entries = append(
@@ -840,14 +840,14 @@ func (sr *StarlarkRenderer) renderMacro(macro model_core.Message[model_starlark_
 
 // isAnyProviderSets returns true if a list of provider sets only
 // contains a single empty set, meaning it is satisfied by any target.
-func isAnyProviderSets(providerSets protorecord.Repeated[model_starlark_pb.ProviderSetView]) bool {
+func isAnyProviderSets(providerSets protorecord.RepeatedMessage[model_starlark_pb.ProviderSetView]) bool {
 	return providerSets.Len() == 1 && len(providerSets.At(0).GetProviderIdentifiers()) == 0
 }
 
 // renderProviderSets renders a list of provider sets, as accepted by
 // attr.label(providers = ...) and aspect(required_providers = ...), in
 // normal form.
-func renderProviderSets(providerSets protorecord.Repeated[model_starlark_pb.ProviderSetView]) Doc {
+func renderProviderSets(providerSets protorecord.RepeatedMessage[model_starlark_pb.ProviderSetView]) Doc {
 	elements := make([]Doc, 0, providerSets.Len())
 	for providerSet := range providerSets.Values() {
 		elements = append(elements, starlarkIdentifierList("provider", providerSet.GetProviderIdentifiers()))
@@ -921,7 +921,7 @@ func (*StarlarkRenderer) renderAspectPropagationEdges(propagationEdges model_sta
 
 // renderNamedExecGroups renders the exec groups of a rule or aspect as
 // a dict.
-func (sr *StarlarkRenderer) renderNamedExecGroups(namedExecGroups protorecord.Repeated[model_starlark_pb.NamedExecGroupView]) Doc {
+func (sr *StarlarkRenderer) renderNamedExecGroups(namedExecGroups protorecord.RepeatedMessage[model_starlark_pb.NamedExecGroupView]) Doc {
 	entries := make([]Doc, 0, namedExecGroups.Len())
 	for namedExecGroup := range namedExecGroups.Values() {
 		entries = append(

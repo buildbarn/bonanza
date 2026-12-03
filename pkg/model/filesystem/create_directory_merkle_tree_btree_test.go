@@ -305,8 +305,8 @@ func TestCreateDirectoryMerkleTreeLargeDirectory(t *testing.T) {
 		// consistent with the entries stored in the objects
 		// they reference.
 		parentsSeen := 0
-		var checkPage func(page model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree])
-		checkPage = func(page model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree]) {
+		var checkPage func(page model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree])
+		checkPage = func(page model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree]) {
 			for entry := range page.Message.Values() {
 				switch leaf := entry.GetLeaf(); {
 				case entry.WhichLevel() == model_core_btree_pb.Node_Parent_case:

@@ -24,9 +24,10 @@ func TestField(t *testing.T) {
 		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{1: {payload: []byte("abc")}})
 
 		require.Equal(t, [][]byte{[]byte("abc")}, protorecord.GetValidatedFieldElements(mustNewRegion(data), 1, identity))
-		// Repeated does not inspect the contents of elements,
-		// so the payload does not need to be a valid message.
-		r := protorecord.NewRepeatedFromValidatedField[testmessages_pb.AnnotationView](protorecord.NewValidatedMessage(data), 1)
+		// RepeatedMessage does not inspect the contents of
+		// elements, so the payload does not need to be a valid
+		// message.
+		r := protorecord.NewRepeatedMessageFromValidatedField[testmessages_pb.AnnotationView](protorecord.NewValidatedMessage(data), 1)
 		require.Equal(t, 1, r.Len())
 		require.False(t, r.IsEmpty())
 		require.Equal(t, []byte("abc"), r.At(0).Raw())
@@ -35,7 +36,7 @@ func TestField(t *testing.T) {
 		require.Equal(t, []byte("abc"), payload)
 
 		require.Nil(t, protorecord.GetValidatedFieldElements(mustNewRegion(data), 2, identity))
-		require.True(t, protorecord.NewRepeatedFromValidatedField[testmessages_pb.AnnotationView](protorecord.NewValidatedMessage(data), 2).IsEmpty())
+		require.True(t, protorecord.NewRepeatedMessageFromValidatedField[testmessages_pb.AnnotationView](protorecord.NewValidatedMessage(data), 2).IsEmpty())
 	})
 
 	t.Run("List", func(t *testing.T) {

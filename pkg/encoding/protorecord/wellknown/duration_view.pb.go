@@ -25,7 +25,7 @@ func (DurationView) FromValidatedRegion(r protorecord.Region) DurationView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (DurationView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Duration").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Duration").Build())).Build()
 }
 
 // Parse validates the marshaled form of message google.protobuf.Duration

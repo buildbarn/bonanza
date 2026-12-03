@@ -16,8 +16,8 @@ func TestGetModuleExtensionRepoMappings(t *testing.T) {
 	requireMappings := func(t *testing.T, expected, actual []*model_analysis_pb.RepoMappingBuilder) {
 		requireEqualBuilders(
 			t,
-			addTestFields(&model_analysis_pb.ModuleRepoMapping_ValueBuilder{}, expected, (*model_analysis_pb.ModuleRepoMapping_ValueBuilder).AddMappings),
-			addTestFields(&model_analysis_pb.ModuleRepoMapping_ValueBuilder{}, actual, (*model_analysis_pb.ModuleRepoMapping_ValueBuilder).AddMappings),
+			setTestMessages(&model_analysis_pb.ModuleRepoMapping_ValueBuilder{}, expected, (*model_analysis_pb.ModuleRepoMapping_ValueBuilder).SetMappings),
+			setTestMessages(&model_analysis_pb.ModuleRepoMapping_ValueBuilder{}, actual, (*model_analysis_pb.ModuleRepoMapping_ValueBuilder).SetMappings),
 		)
 	}
 

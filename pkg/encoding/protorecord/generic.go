@@ -6,7 +6,7 @@ package protorecord
 // for views of these messages. TemplateArgument provides what generic
 // views and builders need from them.
 type TemplateArgument[TView any] interface {
-	RepeatedElement[TView]
+	RepeatedMessageElement[TView]
 	ParsableView[TView]
 	UnknownFieldsReporter
 	IsSet() bool

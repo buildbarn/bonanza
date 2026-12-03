@@ -317,9 +317,9 @@ of a message is proportional to its number of fields:
 
 ```go
 b := (&model_starlark_pb.ListBuilder{}).
-	AddElements((&model_starlark_pb.List_ElementBuilder{}).
+	SetElements(protorecord.BuildRepeatedMessage((&model_starlark_pb.List_ElementBuilder{}).
 		SetLeaf((&model_starlark_pb.ValueBuilder{}).SetBuiltin("print").Build()).
-		Build())
+		Build()))
 data := b.Build().Marshal()
 
 v, err := protorecord.Parse[model_starlark_pb.ListView](data) // Validates once.

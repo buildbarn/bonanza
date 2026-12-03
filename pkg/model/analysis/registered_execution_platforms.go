@@ -92,14 +92,6 @@ func extractFromPlatformInfoConstraints[TReference object.BasicReference](ctx co
 	return sortedConstraints, nil
 }
 
-// addConstraints adds a list of constraints to a message under
-// construction.
-func addConstraints[TBuilder any](constraints []*model_analysis_pb.ConstraintBuilder, add func(protorecord.Built[model_analysis_pb.ConstraintView]) TBuilder) {
-	for _, constraint := range constraints {
-		add(constraint.Build())
-	}
-}
-
 func (h *registeredExecutionPlatformExtractingModuleDotBazelHandler[TReference, TMetadata]) RegisterExecutionPlatforms(platformTargetPatterns []label.ApparentTargetPattern, devDependency bool) error {
 	if !devDependency || !h.ignoreDevDependencies {
 		for _, apparentPlatformTargetPattern := range platformTargetPatterns {
@@ -179,7 +171,7 @@ func (h *registeredExecutionPlatformExtractingModuleDotBazelHandler[TReference, 
 				executionPlatform := (&model_analysis_pb.ExecutionPlatformBuilder{}).
 					SetLabel(canonicalPlatformLabelStr).
 					SetExecPkixPublicKey(execPKIXPublicKey)
-				addConstraints(constraints, executionPlatform.AddConstraints)
+				executionPlatform.SetConstraints(protorecord.BuildAll(constraints))
 				*h.executionPlatforms = append(*h.executionPlatforms, executionPlatform)
 			}
 			if iterErr != nil {
@@ -233,8 +225,6 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRegisteredExecutionPlatform
 		return PatchedRegisteredExecutionPlatformsValue[TMetadata]{}, errors.New("failed to find registered execution platforms in any of the MODULE.bazel files")
 	}
 	value := &model_analysis_pb.RegisteredExecutionPlatforms_ValueBuilder{}
-	for _, executionPlatform := range executionPlatforms {
-		value.AddExecutionPlatforms(executionPlatform.Build())
-	}
+	value.SetExecutionPlatforms(protorecord.BuildAll(executionPlatforms))
 	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
 }

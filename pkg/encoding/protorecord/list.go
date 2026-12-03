@@ -241,11 +241,11 @@ func (l List) elementHasLinks(index int) bool {
 	return l.header(index)&1 != 0
 }
 
-// newRepeatedFromValidatedList creates a Repeated that provides access
-// to the elements of a list of messages that has already been
-// validated.
-func newRepeatedFromValidatedList[T RepeatedElement[T]](r Region) Repeated[T] {
-	return Repeated[T]{list: NewValidatedList(r)}
+// newRepeatedMessageFromValidatedList creates a RepeatedMessage that
+// provides access to the elements of a list of messages that has
+// already been validated.
+func newRepeatedMessageFromValidatedList[T RepeatedMessageElement[T]](r Region) RepeatedMessage[T] {
+	return RepeatedMessage[T]{list: NewValidatedList(r)}
 }
 
 // ForEachListElement calls a function for every element of a list that

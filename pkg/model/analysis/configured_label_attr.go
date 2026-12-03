@@ -116,12 +116,12 @@ func newLabelAttrConfigurationFromTransition[TReference any](transition transiti
 // label attrs in a sparse list of IndexedConfiguredLabelAttr messages,
 // while iterating over the attrs of a rule definition in order.
 type indexedConfiguredLabelAttrCursor[TReference any] struct {
-	labelAttrs model_core.Message[protorecord.Repeated[model_analysis_pb.IndexedConfiguredLabelAttrView], TReference]
+	labelAttrs model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.IndexedConfiguredLabelAttrView], TReference]
 	// Index of the first entry that has not been consumed.
 	next int
 }
 
-func newIndexedConfiguredLabelAttrCursor[TReference any](labelAttrs model_core.Message[protorecord.Repeated[model_analysis_pb.IndexedConfiguredLabelAttrView], TReference]) indexedConfiguredLabelAttrCursor[TReference] {
+func newIndexedConfiguredLabelAttrCursor[TReference any](labelAttrs model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.IndexedConfiguredLabelAttrView], TReference]) indexedConfiguredLabelAttrCursor[TReference] {
 	return indexedConfiguredLabelAttrCursor[TReference]{
 		labelAttrs: model_core.Nested(labelAttrs, labelAttrs.Message),
 	}
@@ -170,8 +170,8 @@ type configuredTargetReferenceCreatorEnvironment[TReference any, TMetadata model
 // this check should only be performed against rule targets.
 func checkRequiredProviders(
 	resolvedLabel string,
-	providerInstances protorecord.Repeated[model_starlark_pb.StructView],
-	requiredProviders protorecord.Repeated[model_starlark_pb.ProviderSetView],
+	providerInstances protorecord.RepeatedMessage[model_starlark_pb.StructView],
+	requiredProviders protorecord.RepeatedMessage[model_starlark_pb.ProviderSetView],
 ) error {
 	// Empty sets are satisfied by any target.
 	for providerSet := range requiredProviders.Values() {
@@ -235,9 +235,9 @@ func newConfiguredTargetReferenceCreator[TReference object.BasicReference, TMeta
 	entry *labelAttrConfigurationEntry[TReference],
 	visibilityFromPackage label.CanonicalPackage,
 	requirements *labelAttrRequirements[TReference, TMetadata],
-	aspects model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference],
+	aspects model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference],
 	missingDependencies *bool,
-	onConfiguredTarget func(resolvedLabel string, providerInstances model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference]) error,
+	onConfiguredTarget func(resolvedLabel string, providerInstances model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.StructView], TReference]) error,
 ) func(label.ResolvedLabel) (eval.Value, error) {
 	return func(originalLabel label.ResolvedLabel) (eval.Value, error) {
 		canonicalOriginalLabel, err := originalLabel.AsCanonical()
@@ -350,8 +350,8 @@ func configureResolvedLabelAttrs[TReference object.BasicReference, TMetadata mod
 	e configuredTargetReferenceCreatorEnvironment[TReference, TMetadata],
 	thread *eval.Thread,
 	starlarkValueEncoders *StarlarkValueEncoders[TReference],
-	namedAttrs model_core.Message[protorecord.Repeated[model_starlark_pb.NamedAttrView], TReference],
-	configuredAttrs model_core.Message[protorecord.Repeated[model_analysis_pb.ConfiguredLabelAttrView], TReference],
+	namedAttrs model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.NamedAttrView], TReference],
+	configuredAttrs model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.ConfiguredLabelAttrView], TReference],
 	files *labelAttrFiles[TReference, TMetadata],
 ) ([]eval.NamedArg, error) {
 	if configuredAttrs.Message.Len() != namedAttrs.Message.Len() {
@@ -383,7 +383,7 @@ func configureResolvedLabelAttrs[TReference object.BasicReference, TMetadata mod
 		}
 
 		var filesCollector *labelAttrFilesCollector[TReference, TMetadata]
-		var onConfiguredTarget func(string, model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference]) error
+		var onConfiguredTarget func(string, model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.StructView], TReference]) error
 		if files != nil {
 			filesCollector = files.newAttr(namedAttr)
 			onConfiguredTarget = filesCollector.addTarget
@@ -417,7 +417,7 @@ func configureResolvedLabelAttrs[TReference object.BasicReference, TMetadata mod
 							&configuration.entries[i],
 							/* visibilityFromPackage = */ label.CanonicalPackage{},
 							requirements,
-							/* aspects = */ model_core.NewSimpleMessage[TReference](protorecord.Repeated[model_starlark_pb.AppliedAspectView]{}),
+							/* aspects = */ model_core.NewSimpleMessage[TReference](protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView]{}),
 							&missingDependencies,
 							onConfiguredTarget,
 						),

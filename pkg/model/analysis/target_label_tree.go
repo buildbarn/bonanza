@@ -73,12 +73,12 @@ func newTargetLabelNodeFromProto[TReference object.BasicReference, TMetadata mod
 // newTargetLabelLeafViews creates a list of views of nodes of type
 // TargetLabelList containing a sorted list of labels, so that they can
 // be merged with B-trees that are stored.
-func newTargetLabelLeafViews[TReference any](labels []label.CanonicalLabel) model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference] {
+func newTargetLabelLeafViews[TReference any](labels []label.CanonicalLabel) model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView], TReference] {
 	leaves := make([]model_analysis_pb.TargetLabelListView, 0, len(labels))
 	for _, l := range labels {
 		leaves = append(leaves, protorecord.ToView((&model_analysis_pb.TargetLabelListBuilder{}).SetLeaf(newTargetLabelValue(l)).Build()))
 	}
-	return model_core.NewSimpleMessage[TReference](protorecord.NewRepeatedFromSlice(leaves))
+	return model_core.NewSimpleMessage[TReference](protorecord.NewRepeatedMessageFromSlice(leaves))
 }
 
 // newTargetLabelTreeBuilder creates a B-tree builder for storing lists
@@ -106,7 +106,7 @@ func pushTargetLabel[TMetadata model_core.ReferenceMetadata](treeBuilder btree.B
 
 // pushTargetLabelNodes adds existing nodes of a B-tree of TargetLabel
 // messages to a B-tree that is under construction.
-func pushTargetLabelNodes[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](treeBuilder btree.Builder[wellknown.StringValueView, model_analysis_pb.TargetLabelListSummaryView, targetLabelListSummary, TMetadata], capturer model_core.ExistingObjectCapturer[TReference, TMetadata], nodes model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference]) error {
+func pushTargetLabelNodes[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](treeBuilder btree.Builder[wellknown.StringValueView, model_analysis_pb.TargetLabelListSummaryView, targetLabelListSummary, TMetadata], capturer model_core.ExistingObjectCapturer[TReference, TMetadata], nodes model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView], TReference]) error {
 	for node := range nodes.Message.Values() {
 		patchedNode, err := newTargetLabelNodeFromProto(capturer, model_core.Nested(nodes, node))
 		if err != nil {
@@ -134,7 +134,7 @@ func (c *baseComputer[TReference, TMetadata]) buildTargetLabels(ctx context.Cont
 
 // allTargetLabels returns the labels contained in a B-tree of
 // TargetLabel messages.
-func (*baseComputer[TReference, TMetadata]) allTargetLabels(ctx context.Context, analysisReaders *Readers[TReference], targetLabels model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference], errOut *error) iter.Seq[label.CanonicalLabel] {
+func (*baseComputer[TReference, TMetadata]) allTargetLabels(ctx context.Context, analysisReaders *Readers[TReference], targetLabels model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView], TReference], errOut *error) iter.Seq[label.CanonicalLabel] {
 	return func(yield func(label.CanonicalLabel) bool) {
 		for leaf := range btree.AllLeaves(ctx, analysisReaders.TargetLabel, targetLabels, errOut) {
 			labelStr := leaf.Message.GetValue()

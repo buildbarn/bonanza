@@ -7,6 +7,7 @@ import (
 	"maps"
 	"slices"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -161,7 +162,7 @@ func computePropagatingAspects(
 		}
 	}
 
-	result := (&model_analysis_pb.AspectChain_Value_PropagatingAspectsBuilder{}).SetAllAspectIndices(slices.Sorted(maps.Keys(allAspects)))
+	var edges []protorecord.Built[model_analysis_pb.AspectChain_Value_PropagatingAspects_EdgeView]
 	for _, name := range slices.Sorted(maps.Keys(edgeAspects)) {
 		var aspectIndices []uint32
 		for _, aspectIndex := range slices.Sorted(maps.Keys(edgeAspects[name])) {
@@ -170,10 +171,12 @@ func computePropagatingAspects(
 			}
 		}
 		if len(aspectIndices) > 0 {
-			result.AddEdges((&model_analysis_pb.AspectChain_Value_PropagatingAspects_EdgeBuilder{}).SetName(name).SetAspectIndices(aspectIndices).Build())
+			edges = append(edges, (&model_analysis_pb.AspectChain_Value_PropagatingAspects_EdgeBuilder{}).SetName(name).SetAspectIndices(aspectIndices).Build())
 		}
 	}
-	return result, nil
+	return (&model_analysis_pb.AspectChain_Value_PropagatingAspectsBuilder{}).
+		SetAllAspectIndices(slices.Sorted(maps.Keys(allAspects))).
+		SetEdges(protorecord.BuildRepeatedMessage(edges...)), nil
 }
 
 // AspectChainEnvironmentForTesting is used to generate mocks for

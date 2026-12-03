@@ -183,7 +183,7 @@ type cacheTestHarness struct {
 	graphletReader            model_parser.MessageObjectReader[object.LocalReference, model_evaluation_pb.GraphletView]
 	lookupResultReader        model_parser.MessageObjectReader[object.LocalReference, model_evaluation_cache_pb.LookupResultView]
 	lookupResultInitialReader model_parser.MessageObjectReader[object.LocalReference, model_evaluation_cache_pb.LookupResult_InitialView]
-	keysReader                model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_evaluation_pb.KeysView]]
+	keysReader                model_parser.MessageObjectReader[object.LocalReference, protorecord.RepeatedMessage[model_evaluation_pb.KeysView]]
 	cacheDeterministicEncoder model_encoding.DeterministicBinaryEncoder
 	cacheKeyedEncoder         model_encoding.KeyedBinaryEncoder
 	builds                    int

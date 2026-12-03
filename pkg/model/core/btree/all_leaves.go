@@ -24,13 +24,13 @@ func allLeaves[
 	TReference any,
 ](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
-	root model_core.Message[protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
+	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
+	root model_core.Message[protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
 	isParentSeen func(model_core.Message[model_core_btree_pb.Node_ParentView[TLeafView, TSummaryView], TReference]) (bool, error),
 	errOut *error,
 ) iter.Seq[model_core.Message[TLeafView, TReference]] {
 	type position struct {
-		nodes model_core.Message[protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference]
+		nodes model_core.Message[protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference]
 		index int
 	}
 	return func(yield func(model_core.Message[TLeafView, TReference]) bool) {
@@ -87,8 +87,8 @@ func AllLeaves[
 	TReference any,
 ](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
-	root model_core.Message[protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
+	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
+	root model_core.Message[protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
 	errOut *error,
 ) iter.Seq[model_core.Message[TLeafView, TReference]] {
 	return allLeaves(
@@ -115,8 +115,8 @@ func AllLeavesSkippingDuplicateParents[
 	TReference object.BasicReference,
 ](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
-	root model_core.Message[protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
+	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
+	root model_core.Message[protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
 	parentsSeen map[model_core.Decodable[object.LocalReference]]struct{},
 	errOut *error,
 ) iter.Seq[model_core.Message[TLeafView, TReference]] {

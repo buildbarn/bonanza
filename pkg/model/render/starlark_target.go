@@ -41,7 +41,7 @@ func starlarkTargetCall(callee Doc, name string, arguments []starlarkTargetArgum
 	)
 }
 
-func (sr *StarlarkRenderer) renderSelectGroupViews(groups model_core.Message[protorecord.Repeated[model_starlark_pb.Select_GroupView], object.LocalReference], operator string) Doc {
+func (sr *StarlarkRenderer) renderSelectGroupViews(groups model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.Select_GroupView], object.LocalReference], operator string) Doc {
 	docs := make([]Doc, 0, groups.Message.Len())
 	for group := range groups.Message.Values() {
 		docs = append(docs, sr.renderSelectGroup(model_core.Nested(groups, group)))
@@ -54,7 +54,7 @@ func (sr *StarlarkRenderer) renderSelectGroupViews(groups model_core.Message[pro
 // select() expression. This is used to omit attributes like
 // target_compatible_with, which are always set, but are empty in the
 // common case.
-func isEmptyListAttrValue(groups protorecord.Repeated[model_starlark_pb.Select_GroupView]) bool {
+func isEmptyListAttrValue(groups protorecord.RepeatedMessage[model_starlark_pb.Select_GroupView]) bool {
 	for group := range groups.Values() {
 		if !group.GetConditions().IsEmpty() {
 			return false
@@ -75,7 +75,7 @@ func isEmptyListAttrValue(groups protorecord.Repeated[model_starlark_pb.Select_G
 // a single int that is not wrapped in a select() expression, having a
 // given value. This is used to omit attributes like shard_count, which
 // are always set, but have a default value in the common case.
-func isIntAttrValue(groups protorecord.Repeated[model_starlark_pb.Select_GroupView], expected int64) bool {
+func isIntAttrValue(groups protorecord.RepeatedMessage[model_starlark_pb.Select_GroupView], expected int64) bool {
 	if groups.Len() != 1 || !groups.At(0).GetConditions().IsEmpty() {
 		return false
 	}

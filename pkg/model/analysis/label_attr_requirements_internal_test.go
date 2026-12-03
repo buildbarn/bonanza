@@ -20,7 +20,7 @@ func TestLabelAttrRequirementsAllowFiles(t *testing.T) {
 	newRequirements := func(t *testing.T, allowFiles *model_starlark_pb.Attr_AllowFilesBuilder, allowSingleFile bool) *labelAttrRequirements[object.LocalReference, model_core.CreatedObjectTree] {
 		labelOptions := (&model_starlark_pb.Attr_LabelOptionsBuilder{}).
 			SetAllowFiles(allowFiles.Build()).
-			AddProviders((&model_starlark_pb.ProviderSetBuilder{}).Build())
+			SetProviders(protorecord.BuildRepeatedMessage((&model_starlark_pb.ProviderSetBuilder{}).Build()))
 		attr := (&model_starlark_pb.AttrBuilder{}).
 			SetLabelList((&model_starlark_pb.Attr_LabelListTypeBuilder{}).
 				SetListValueOptions(labelOptions.Build()).Build())
@@ -44,8 +44,8 @@ func TestLabelAttrRequirementsAllowFiles(t *testing.T) {
 		return requirements
 	}
 	check := func(r *labelAttrRequirements[object.LocalReference, model_core.CreatedObjectTree], targetLabel string, isFileTarget bool, providerInstances []*model_starlark_pb.StructBuilder) error {
-		targetProviders := testMessageBuilderView[model_analysis_pb.TargetProviders_ValueView](model_core.NewSimpleMessage[object.LocalReference](addTestProtoMessages((&model_analysis_pb.TargetProviders_ValueBuilder{}).
-			SetIsFileTarget(isFileTarget), providerInstances, (*model_analysis_pb.TargetProviders_ValueBuilder).AddProviderInstances)))
+		targetProviders := testMessageBuilderView[model_analysis_pb.TargetProviders_ValueView](model_core.NewSimpleMessage[object.LocalReference](setTestMessages((&model_analysis_pb.TargetProviders_ValueBuilder{}).
+			SetIsFileTarget(isFileTarget), providerInstances, (*model_analysis_pb.TargetProviders_ValueBuilder).SetProviderInstances)))
 		return r.check(targetLabel, targetProviders)
 	}
 
@@ -61,10 +61,10 @@ func TestLabelAttrRequirementsAllowFiles(t *testing.T) {
 		return []*model_starlark_pb.StructBuilder{(&model_starlark_pb.StructBuilder{}).
 			SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).
 				AddKeys("files").
-				AddValues((&model_starlark_pb.ValueListBuilder{}).
+				SetValues(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf((&model_starlark_pb.ValueBuilder{}).
 						SetDepset((&model_starlark_pb.DepsetBuilder{}).
-							SetElements(elements).Build()).Build()).Build()).Build()).
+							SetElements(protorecord.BuildRepeatedMessage(elements...)).Build()).Build()).Build())).Build()).
 			SetProviderInstanceProperties((&model_starlark_pb.Provider_InstancePropertiesBuilder{}).
 				SetProviderIdentifier(defaultInfoProviderIdentifier.String()).Build())}
 	}

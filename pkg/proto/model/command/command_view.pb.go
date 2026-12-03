@@ -30,7 +30,7 @@ func (CommandView) FromValidatedRegion(r protorecord.Region) CommandView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (CommandView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Command").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Command").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.Command
@@ -223,7 +223,7 @@ func (PathPatternView) FromValidatedRegion(r protorecord.Region) PathPatternView
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (PathPatternView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PathPattern").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("PathPattern").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.PathPattern
@@ -316,7 +316,7 @@ func (PathPattern_ChildView) FromValidatedRegion(r protorecord.Region) PathPatte
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (PathPattern_ChildView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PathPattern").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Child").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("PathPattern").Build(), (&messagetype.Type_MessageBuilder{}).SetName("Child").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.PathPattern.Child
@@ -428,7 +428,7 @@ func (EnvironmentVariableView) FromValidatedRegion(r protorecord.Region) Environ
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (EnvironmentVariableView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("EnvironmentVariable").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("EnvironmentVariable").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.EnvironmentVariable
@@ -544,7 +544,7 @@ func (OutputsView) FromValidatedRegion(r protorecord.Region) OutputsView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (OutputsView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Outputs").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Outputs").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.Outputs
@@ -595,13 +595,13 @@ func (OutputsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 }
 
 // GetLogs returns the value of field logs.
-func (v OutputsView) GetLogs() protorecord.Repeated[LogView] {
-	return protorecord.NewRepeatedFromValidatedField[LogView](v.Message, 1)
+func (v OutputsView) GetLogs() protorecord.RepeatedMessage[LogView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[LogView](v.Message, 1)
 }
 
 // GetOutputRoot returns the value of field output_root.
-func (v OutputsView) GetOutputRoot() protorecord.Repeated[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]](v.Message, 2)
+func (v OutputsView) GetOutputRoot() protorecord.RepeatedMessage[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]] {
+	return protorecord.NewRepeatedMessageFromValidatedField[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]](v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -648,7 +648,7 @@ func (LogView) FromValidatedRegion(r protorecord.Region) LogView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (LogView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Log").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Log").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.Log
@@ -760,7 +760,7 @@ func (LogTimingView) FromValidatedRegion(r protorecord.Region) LogTimingView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (LogTimingView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("LogTiming").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("LogTiming").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.LogTiming
@@ -880,7 +880,7 @@ func (ActionView) FromValidatedRegion(r protorecord.Region) ActionView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ActionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Action").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Action").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.Action
@@ -984,7 +984,7 @@ func (WorkerIdPropertyView) FromValidatedRegion(r protorecord.Region) WorkerIdPr
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (WorkerIdPropertyView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("WorkerIdProperty").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("WorkerIdProperty").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.WorkerIdProperty
@@ -1100,7 +1100,7 @@ func (ResultView) FromValidatedRegion(r protorecord.Region) ResultView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ResultView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Result").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Result").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.command.Result
@@ -1191,18 +1191,18 @@ func (v ResultView) GetOutputsReference() core.DecodableReferenceView {
 }
 
 // GetAuxiliaryMetadata returns the value of field auxiliary_metadata.
-func (v ResultView) GetAuxiliaryMetadata() protorecord.Repeated[wellknown.AnyView] {
-	return protorecord.NewRepeatedFromValidatedField[wellknown.AnyView](v.Message, 4)
+func (v ResultView) GetAuxiliaryMetadata() protorecord.RepeatedMessage[wellknown.AnyView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[wellknown.AnyView](v.Message, 4)
 }
 
 // GetWorkerId returns the value of field worker_id.
-func (v ResultView) GetWorkerId() protorecord.Repeated[WorkerIdPropertyView] {
-	return protorecord.NewRepeatedFromValidatedField[WorkerIdPropertyView](v.Message, 5)
+func (v ResultView) GetWorkerId() protorecord.RepeatedMessage[WorkerIdPropertyView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[WorkerIdPropertyView](v.Message, 5)
 }
 
 // GetLogTimings returns the value of field log_timings.
-func (v ResultView) GetLogTimings() protorecord.Repeated[LogTimingView] {
-	return protorecord.NewRepeatedFromValidatedField[LogTimingView](v.Message, 6)
+func (v ResultView) GetLogTimings() protorecord.RepeatedMessage[LogTimingView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[LogTimingView](v.Message, 6)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links

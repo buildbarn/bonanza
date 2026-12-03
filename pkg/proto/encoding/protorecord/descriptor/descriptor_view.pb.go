@@ -152,13 +152,13 @@ func (FileRecordView) validate(r protorecord.Region, maximumDepth, linkTableSize
 }
 
 // GetMessages returns the value of field messages.
-func (v FileRecordView) GetMessages() protorecord.Repeated[MessageRecordView] {
-	return protorecord.NewRepeatedFromValidatedField[MessageRecordView](v.Message, 1)
+func (v FileRecordView) GetMessages() protorecord.RepeatedMessage[MessageRecordView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[MessageRecordView](v.Message, 1)
 }
 
 // GetEnums returns the value of field enums.
-func (v FileRecordView) GetEnums() protorecord.Repeated[EnumRecordView] {
-	return protorecord.NewRepeatedFromValidatedField[EnumRecordView](v.Message, 2)
+func (v FileRecordView) GetEnums() protorecord.RepeatedMessage[EnumRecordView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[EnumRecordView](v.Message, 2)
 }
 
 // GetPackage returns the value of field package.
@@ -310,13 +310,13 @@ func (v MessageRecordView) GetFullName() string {
 }
 
 // GetFields returns the value of field fields.
-func (v MessageRecordView) GetFields() protorecord.Repeated[FieldRecordView] {
-	return protorecord.NewRepeatedFromValidatedField[FieldRecordView](v.Message, 2)
+func (v MessageRecordView) GetFields() protorecord.RepeatedMessage[FieldRecordView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[FieldRecordView](v.Message, 2)
 }
 
 // GetOptions returns the value of field options.
-func (v MessageRecordView) GetOptions() protorecord.Repeated[OptionRecordView] {
-	return protorecord.NewRepeatedFromValidatedField[OptionRecordView](v.Message, 4)
+func (v MessageRecordView) GetOptions() protorecord.RepeatedMessage[OptionRecordView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[OptionRecordView](v.Message, 4)
 }
 
 // GetIsLink returns the value of field is_link.
@@ -543,8 +543,8 @@ func (v FieldRecordView) GetTypeIndex() uint32 {
 }
 
 // GetOptions returns the value of field options.
-func (v FieldRecordView) GetOptions() protorecord.Repeated[OptionRecordView] {
-	return protorecord.NewRepeatedFromValidatedField[OptionRecordView](v.Message, 7)
+func (v FieldRecordView) GetOptions() protorecord.RepeatedMessage[OptionRecordView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[OptionRecordView](v.Message, 7)
 }
 
 // GetTypeParameter returns the value of field type_parameter.
@@ -559,8 +559,8 @@ func (v FieldRecordView) HasTypeParameter() bool {
 }
 
 // GetTypeArguments returns the value of field type_arguments.
-func (v FieldRecordView) GetTypeArguments() protorecord.Repeated[TypeReferenceView] {
-	return protorecord.NewRepeatedFromValidatedField[TypeReferenceView](v.Message, 9)
+func (v FieldRecordView) GetTypeArguments() protorecord.RepeatedMessage[TypeReferenceView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[TypeReferenceView](v.Message, 9)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -703,8 +703,8 @@ func (v TypeReferenceView) HasParameter() bool {
 }
 
 // GetArguments returns the value of field arguments.
-func (v TypeReferenceView) GetArguments() protorecord.Repeated[TypeReferenceView] {
-	return protorecord.NewRepeatedFromValidatedField[TypeReferenceView](v.Message, 4)
+func (v TypeReferenceView) GetArguments() protorecord.RepeatedMessage[TypeReferenceView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[TypeReferenceView](v.Message, 4)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -789,8 +789,8 @@ func (EnumRecordView) validate(r protorecord.Region, maximumDepth, linkTableSize
 }
 
 // GetValues returns the value of field values.
-func (v EnumRecordView) GetValues() protorecord.Repeated[EnumValueRecordView] {
-	return protorecord.NewRepeatedFromValidatedField[EnumValueRecordView](v.Message, 1)
+func (v EnumRecordView) GetValues() protorecord.RepeatedMessage[EnumValueRecordView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[EnumValueRecordView](v.Message, 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -1021,8 +1021,8 @@ func (v OptionRecordView) GetValue() []byte {
 }
 
 // GetTypeExpressions returns the value of field type_expressions.
-func (v OptionRecordView) GetTypeExpressions() protorecord.Repeated[OptionLocationView] {
-	return protorecord.NewRepeatedFromValidatedField[OptionLocationView](v.Message, 3)
+func (v OptionRecordView) GetTypeExpressions() protorecord.RepeatedMessage[OptionLocationView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[OptionLocationView](v.Message, 3)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -1107,8 +1107,8 @@ func (OptionLocationView) validate(r protorecord.Region, maximumDepth, linkTable
 }
 
 // GetSteps returns the value of field steps.
-func (v OptionLocationView) GetSteps() protorecord.Repeated[OptionLocation_StepView] {
-	return protorecord.NewRepeatedFromValidatedField[OptionLocation_StepView](v.Message, 1)
+func (v OptionLocationView) GetSteps() protorecord.RepeatedMessage[OptionLocation_StepView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[OptionLocation_StepView](v.Message, 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -1328,8 +1328,8 @@ func (v TypeExpressionView) GetPackage() string {
 }
 
 // GetMessages returns the value of field messages.
-func (v TypeExpressionView) GetMessages() protorecord.Repeated[TypeExpression_MessageView] {
-	return protorecord.NewRepeatedFromValidatedField[TypeExpression_MessageView](v.Message, 2)
+func (v TypeExpressionView) GetMessages() protorecord.RepeatedMessage[TypeExpression_MessageView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[TypeExpression_MessageView](v.Message, 2)
 }
 
 // GetParameter returns the value of field parameter.
@@ -1444,8 +1444,8 @@ func (v TypeExpression_MessageView) GetName() string {
 }
 
 // GetArguments returns the value of field arguments.
-func (v TypeExpression_MessageView) GetArguments() protorecord.Repeated[TypeExpressionView] {
-	return protorecord.NewRepeatedFromValidatedField[TypeExpressionView](v.Message, 2)
+func (v TypeExpression_MessageView) GetArguments() protorecord.RepeatedMessage[TypeExpressionView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[TypeExpressionView](v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links

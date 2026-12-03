@@ -20,12 +20,12 @@ import (
 type DirectoryComponentWalker[TReference object.BasicReference] struct {
 	// Constant fields.
 	context       context.Context
-	entriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]]
+	entriesReader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]]
 	onUpHandler   func() (path.ComponentWalker, error)
 
 	// Variable fields.
 	rootDirectoryReference model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference]
-	directoriesStack       []model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]
+	directoriesStack       []model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]
 	fileProperties         model_core.Message[model_filesystem_pb.FilePropertiesView, TReference]
 }
 
@@ -40,10 +40,10 @@ var _ path.ComponentWalker = (*DirectoryComponentWalker[object.BasicReference])(
 // directoriesStack.
 func NewDirectoryComponentWalker[TReference object.BasicReference](
 	ctx context.Context,
-	entriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]],
+	entriesReader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]],
 	onUpHandler func() (path.ComponentWalker, error),
 	rootDirectoryReference model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference],
-	directoriesStack []model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference],
+	directoriesStack []model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference],
 ) *DirectoryComponentWalker[TReference] {
 	return &DirectoryComponentWalker[TReference]{
 		context:       ctx,
@@ -157,7 +157,7 @@ func (cw *DirectoryComponentWalker[TReference]) OnUp() (path.ComponentWalker, er
 // GetCurrentDirectoriesStack returns the stack of directories that the
 // component walker currently uses to perform resolution. This list can,
 // for example, be copied if the directory walker needs to be cloned.
-func (cw *DirectoryComponentWalker[TReference]) GetCurrentDirectoriesStack() ([]model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], error) {
+func (cw *DirectoryComponentWalker[TReference]) GetCurrentDirectoriesStack() ([]model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], error) {
 	if err := cw.dereferenceRootDirectory(); err != nil {
 		return nil, err
 	}
@@ -166,9 +166,9 @@ func (cw *DirectoryComponentWalker[TReference]) GetCurrentDirectoriesStack() ([]
 
 // GetCurrentDirectory returns the lowest directory that the component
 // walker currently uses to perform resolution.
-func (cw *DirectoryComponentWalker[TReference]) GetCurrentDirectory() (model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], error) {
+func (cw *DirectoryComponentWalker[TReference]) GetCurrentDirectory() (model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], error) {
 	if err := cw.dereferenceRootDirectory(); err != nil {
-		return model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{}, err
+		return model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]{}, err
 	}
 	return cw.directoriesStack[len(cw.directoriesStack)-1], nil
 }

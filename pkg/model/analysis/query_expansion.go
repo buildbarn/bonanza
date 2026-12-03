@@ -113,11 +113,13 @@ func newQueryValue[TReference any](value *model_starlark_pb.ValueBuilder) model_
 // newQueryListValue creates a Value message containing a list, for
 // use in attributes of query targets.
 func newQueryListValue[TReference, T any](elements []T, newElement func(T) *model_starlark_pb.ValueBuilder) model_core.Message[model_starlark_pb.ValueView, TReference] {
-	list := &list_pb.ListBuilder[model_starlark_pb.ValueListView]{}
+	listElements := make([]protorecord.Built[model_starlark_pb.ValueListView], 0, len(elements))
 	for _, element := range elements {
-		list.AddElements((&model_starlark_pb.ValueListBuilder{}).SetLeaf(newElement(element).Build()).Build())
+		listElements = append(listElements, (&model_starlark_pb.ValueListBuilder{}).SetLeaf(newElement(element).Build()).Build())
 	}
-	return newQueryValue[TReference]((&model_starlark_pb.ValueBuilder{}).SetList(list.Build()))
+	return newQueryValue[TReference]((&model_starlark_pb.ValueBuilder{}).SetList(
+		(&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).SetElements(protorecord.BuildRepeatedMessage(listElements...)).Build(),
+	))
 }
 
 func newQueryLabelListValue[TReference any](labels []string) model_core.Message[model_starlark_pb.ValueView, TReference] {
@@ -1444,11 +1446,11 @@ type targetLabelsMergeCursor[TReference object.BasicReference] struct {
 // targetLabelsList is a list of nodes in a B-tree of TargetLabel
 // messages, together with the index of the next node to process.
 type targetLabelsList[TReference any] struct {
-	labels model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference]
+	labels model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView], TReference]
 	next   int
 }
 
-func newTargetLabelsList[TReference any](labels model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference]) targetLabelsList[TReference] {
+func newTargetLabelsList[TReference any](labels model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView], TReference]) targetLabelsList[TReference] {
 	return targetLabelsList[TReference]{
 		labels: model_core.Nested(labels, labels.Message),
 	}
@@ -1458,7 +1460,7 @@ func (l *targetLabelsList[TReference]) isExhausted() bool {
 	return l.next >= l.labels.Message.Len()
 }
 
-func newTargetLabelsMergeCursor[TReference object.BasicReference](list model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference]) *targetLabelsMergeCursor[TReference] {
+func newTargetLabelsMergeCursor[TReference object.BasicReference](list model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView], TReference]) *targetLabelsMergeCursor[TReference] {
 	mc := &targetLabelsMergeCursor[TReference]{}
 	if !list.Message.IsEmpty() {
 		mc.stack = append(mc.stack, newTargetLabelsList(list))
@@ -1484,7 +1486,7 @@ func (mc *targetLabelsMergeCursor[TReference]) advance() {
 
 // descend into the current node, which must be a parent node, so that
 // its first child becomes the current node.
-func (mc *targetLabelsMergeCursor[TReference]) descend(ctx context.Context, reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.TargetLabelListView]]) error {
+func (mc *targetLabelsMergeCursor[TReference]) descend(ctx context.Context, reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView]]) error {
 	head := mc.getHead()
 	parent := head.Message.GetParent()
 	if !parent.IsSet() {
@@ -1570,7 +1572,7 @@ func (mc *targetLabelsMergeCursor[TReference]) getHeight() int {
 // balanced, this ensures that merging B-trees whose labels don't
 // overlap is cheap, and that the resulting B-tree shares most of its
 // objects with the B-trees being merged.
-func (c *baseComputer[TReference, TMetadata]) mergeTargetLabels(ctx context.Context, e model_core.ObjectCapturer[TReference, TMetadata], analysisEncoders *Encoders[TReference], lists []model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference]) (model_core.PatchedMessage[[]targetLabelNode, TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) mergeTargetLabels(ctx context.Context, e model_core.ObjectCapturer[TReference, TMetadata], analysisEncoders *Encoders[TReference], lists []model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView], TReference]) (model_core.PatchedMessage[[]targetLabelNode, TMetadata], error) {
 	analysisReaders := &analysisEncoders.Readers
 	treeBuilder := c.newTargetLabelTreeBuilder(ctx, analysisEncoders, e)
 	defer treeBuilder.Discard()
@@ -1624,7 +1626,7 @@ func (c *baseComputer[TReference, TMetadata]) mergeTargetLabels(ctx context.Cont
 			// of the other B-trees, except for ones that
 			// have an identical node. Copy it as is, and
 			// skip over it in all B-trees.
-			if err := pushTargetLabelNodes(treeBuilder, e, model_core.Nested(cursor.getHead(), protorecord.NewRepeatedFromSlice([]model_analysis_pb.TargetLabelListView{cursor.getHead().Message}))); err != nil {
+			if err := pushTargetLabelNodes(treeBuilder, e, model_core.Nested(cursor.getHead(), protorecord.NewRepeatedMessageFromSlice([]model_analysis_pb.TargetLabelListView{cursor.getHead().Message}))); err != nil {
 				return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 			}
 			for _, i := range slices.Backward(identical) {
@@ -1675,7 +1677,7 @@ func (c *baseComputer[TReference, TMetadata]) mergeTargetLabels(ctx context.Cont
 // reference. This means that the cost of these operations is
 // proportional to the number of overlapping nodes, as opposed to the
 // number of labels.
-func (c *baseComputer[TReference, TMetadata]) intersectOrSubtractTargetLabels(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisEncoders *Encoders[TReference], operator label.QuerySetOperator, left, right model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference]) (model_core.PatchedMessage[[]targetLabelNode, TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) intersectOrSubtractTargetLabels(ctx context.Context, e QueryExpansionEnvironment[TReference, TMetadata], analysisEncoders *Encoders[TReference], operator label.QuerySetOperator, left, right model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView], TReference]) (model_core.PatchedMessage[[]targetLabelNode, TMetadata], error) {
 	analysisReaders := &analysisEncoders.Readers
 	var intersect bool
 	switch operator {
@@ -1745,7 +1747,7 @@ func (c *baseComputer[TReference, TMetadata]) intersectOrSubtractTargetLabels(ct
 		}
 
 		if copyLeft {
-			if err := pushTargetLabelNodes(treeBuilder, e, model_core.Nested(leftCursor.getHead(), protorecord.NewRepeatedFromSlice([]model_analysis_pb.TargetLabelListView{leftCursor.getHead().Message}))); err != nil {
+			if err := pushTargetLabelNodes(treeBuilder, e, model_core.Nested(leftCursor.getHead(), protorecord.NewRepeatedMessageFromSlice([]model_analysis_pb.TargetLabelListView{leftCursor.getHead().Message}))); err != nil {
 				return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 			}
 		}
@@ -1816,7 +1818,7 @@ func (c *baseComputer[TReference, TMetadata]) expandQueryTests(ctx context.Conte
 	// Load the targets in batches, so that the number of targets
 	// that is loaded into memory at once is bounded.
 	tests := labelSet{}
-	var testSuites []model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference]
+	var testSuites []model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView], TReference]
 	missingDependencies := false
 	batch := make([]label.CanonicalLabel, 0, queryStreamingBatchSize)
 	flushBatch := func() error {
@@ -1965,7 +1967,7 @@ func (c *baseComputer[TReference, TMetadata]) expandQuerySetOperation(ctx contex
 	// Request the results of all operands before returning
 	// ErrMissingDependency, so that they can be evaluated
 	// concurrently.
-	lists := make([]model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference], 0, len(operands))
+	lists := make([]model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView], TReference], 0, len(operands))
 	missingDependencies := false
 	for _, operand := range operands {
 		queryExpansion := e.GetQueryExpansionValue(newQueryExpansionKey(query.GetSubquery(operand), includeImplicitDeps))
@@ -2387,7 +2389,7 @@ func (c *baseComputer[TReference, TMetadata]) expandQuerySet(ctx context.Context
 	// target pattern separately, and merge the results. Labels
 	// that are referenced explicitly are merged in as well.
 	var singleLabels []label.CanonicalLabel
-	lists := make([]model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference], 0, len(targetPatterns)+1)
+	lists := make([]model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView], TReference], 0, len(targetPatterns)+1)
 	missingDependencies := false
 	for _, targetPattern := range targetPatterns {
 		if l, ok := targetPattern.AsCanonicalLabel(); ok {
@@ -2524,7 +2526,7 @@ func (*baseComputer[TReference, TMetadata]) forEachPackageTargetLabel(
 	ctx context.Context,
 	analysisReaders *Readers[TReference],
 	canonicalPackage label.CanonicalPackage,
-	targets model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], TReference],
+	targets model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetListView], TReference],
 	includeFileTargets bool,
 	yield func(label.CanonicalLabel) error,
 ) error {

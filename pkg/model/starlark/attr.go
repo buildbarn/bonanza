@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 
-	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
@@ -366,7 +365,7 @@ func (lo *LabelOptions[TReference, TMetadata]) encode(thread *eval.Thread, path 
 	if lo.AllowFiles != nil {
 		labelOptions.SetAllowFiles((&model_starlark_pb.Attr_AllowFilesBuilder{}).SetFilenamePattern(lo.AllowFiles.FilenamePattern).Build())
 	}
-	addProviderSets(lo.Providers, labelOptions.AddProviders)
+	labelOptions.SetProviders(buildProviderSets(lo.Providers))
 	return model_core.NewPatchedMessage(labelOptions, cfg.Patcher), nil
 }
 
@@ -754,14 +753,6 @@ func encodeNamedAttrs[TReference any, TMetadata model_core.ReferenceMetadata](th
 		)
 	}
 	return model_core.NewPatchedMessage(encodedAttrs, patcher), nil
-}
-
-// addNamedAttrs adds attributes encoded by encodeNamedAttrs() to a
-// message under construction.
-func addNamedAttrs[TBuilder any](attrs []*model_starlark_pb.NamedAttrBuilder, addAttr func(protorecord.Built[model_starlark_pb.NamedAttrView]) TBuilder) {
-	for _, attr := range attrs {
-		addAttr(attr.Build())
-	}
 }
 
 // VisitAttrValueLabels calls a function for each label contained in

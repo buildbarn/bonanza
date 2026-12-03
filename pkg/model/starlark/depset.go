@@ -370,7 +370,7 @@ func (d *Depset[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.
 	depset := (&model_starlark_pb.DepsetBuilder{}).
 		SetOrder(d.order).
 		SetIdentifier(d.referenceEqual.identifier)
-	AddListElements(elements.Message, depset.AddElements)
+	depset.SetElements(BuildListElements(elements.Message))
 	return model_core.NewPatchedMessage(depset, elements.Patcher), nil
 }
 
@@ -448,7 +448,7 @@ func (dlc *depsetToListConverter[TReference, TMetadata]) appendChildren(children
 		for encodedElement := range AllListLeafElementsSkippingDuplicateParents(
 			dlc.thread.Context(),
 			dlc.valueDecodingOptions.Readers.ListView,
-			model_core.Nested(v, protorecord.NewRepeatedFromSlice([]model_starlark_pb.ValueListView{v.Message})),
+			model_core.Nested(v, protorecord.NewRepeatedMessageFromSlice([]model_starlark_pb.ValueListView{v.Message})),
 			dlc.encodedListsSeen,
 			&errIter,
 		) {

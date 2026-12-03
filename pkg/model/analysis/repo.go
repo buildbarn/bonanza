@@ -136,7 +136,7 @@ func (d *changeTrackingDirectory[TReference, TMetadata]) maximumSymlinkEscapemen
 // actions to be stable.
 const repoRuleStableInputRootPathUUID = "c6add83b-eeae-4755-9dde-68ad80fed342"
 
-func (d *changeTrackingDirectory[TReference, TMetadata]) setContents(contents model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], options *changeTrackingDirectoryLoadOptions[TReference]) error {
+func (d *changeTrackingDirectory[TReference, TMetadata]) setContents(contents model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], options *changeTrackingDirectoryLoadOptions[TReference]) error {
 	d.files = map[path.Component]*changeTrackingFile[TReference, TMetadata]{}
 	d.symlinks = map[path.Component]path.Parser{}
 	d.directories = map[path.Component]*changeTrackingDirectory[TReference, TMetadata]{}
@@ -172,8 +172,8 @@ func (d *changeTrackingDirectory[TReference, TMetadata]) setContents(contents mo
 // its contents.
 func forEachDirectoryNode[TReference any](
 	ctx context.Context,
-	directoryEntriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]],
-	contents model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference],
+	directoryEntriesReader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]],
+	contents model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference],
 	callback func(name path.Component, node model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference], directoryIndex int) error,
 ) error {
 	var errIter error
@@ -218,7 +218,7 @@ func (d *changeTrackingDirectory[TReference, TMetadata]) mergeDirectoryMessageAt
 	return nil
 }
 
-func (d *changeTrackingDirectory[TReference, TMetadata]) mergeContentsAtPath(dPath *path.Trace, contents model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], options *changeTrackingDirectoryLoadOptions[TReference]) error {
+func (d *changeTrackingDirectory[TReference, TMetadata]) mergeContentsAtPath(dPath *path.Trace, contents model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], options *changeTrackingDirectoryLoadOptions[TReference]) error {
 	if err := d.maybeLoadContents(options); err != nil {
 		return err
 	}
@@ -444,7 +444,7 @@ func (d *changeTrackingDirectory[TReference, TMetadata]) setSymlink(loadOptions 
 
 type changeTrackingDirectoryLoadOptions[TReference any] struct {
 	context                context.Context
-	directoryEntriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]]
+	directoryEntriesReader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]]
 }
 
 func (d *changeTrackingDirectory[TReference, TMetadata]) maybeLoadContents(options *changeTrackingDirectoryLoadOptions[TReference]) error {
@@ -604,7 +604,7 @@ func (r *changeTrackingDirectoryResolver[TReference, TMetadata]) OnUp() (path.Co
 
 type capturableChangeTrackingDirectoryOptions[TReference any, TMetadata model_core.ReferenceMetadata] struct {
 	context                context.Context
-	directoryEntriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]]
+	directoryEntriesReader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]]
 	fileCreationParameters *model_filesystem.FileCreationParameters
 	fileMerkleTreeCapturer model_filesystem.FileMerkleTreeCapturer[TMetadata]
 	patchedFiles           io.ReaderAt
@@ -1767,14 +1767,16 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doDownload(thread *
 		return nil, err
 	}
 
-	target := (&model_fetch_pb.TargetBuilder{}).
-		SetUrls(urls).
-		SetIntegrity(integrityMessage.Build())
+	sortedHeaders := make([]protorecord.Built[model_fetch_pb.Target_HeaderView], 0, len(headers))
 	for _, name := range slices.Sorted(maps.Keys(headers)) {
-		target.AddHeaders((&model_fetch_pb.Target_HeaderBuilder{}).
+		sortedHeaders = append(sortedHeaders, (&model_fetch_pb.Target_HeaderBuilder{}).
 			SetName(name).
 			SetValue(headers[name]).Build())
 	}
+	target := (&model_fetch_pb.TargetBuilder{}).
+		SetUrls(urls).
+		SetIntegrity(integrityMessage.Build()).
+		SetHeaders(protorecord.BuildRepeatedMessage(sortedHeaders...))
 	// TODO: Set auth!
 
 	fileContentsValue := mrc.environment.GetHTTPFileContentsValue((&model_analysis_pb.HttpFileContents_KeyBuilder{}).
@@ -1982,7 +1984,7 @@ func buildAllPatched[
 	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
 	TMetadata model_core.ReferenceMetadata,
-](nodes model_core.PatchedMessage[[]btree.Node[TLeafView, TSummaryView, TSummary], TMetadata]) model_core.PatchedMessage[[]protorecord.Built[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TMetadata] {
+](nodes model_core.PatchedMessage[[]btree.Node[TLeafView, TSummaryView, TSummary], TMetadata]) model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]], TMetadata] {
 	return model_core.NewPatchedMessage(btree.BuildAll(nodes.Message), nodes.Patcher)
 }
 

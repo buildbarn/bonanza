@@ -38,7 +38,7 @@ type DirectoryCluster struct {
 // Directory contained in a DirectoryCluster.
 type Directory struct {
 	// The top level of the directory's B-tree.
-	Entries protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]
+	Entries protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]
 
 	// For each of the entries in the directory, the index at which
 	// the contents of the subdirectory are stored in the
@@ -74,7 +74,7 @@ func (*directoryClusterObjectParser[TReference]) ParseObject(in model_core.Messa
 // addDirectory recursively visits all directories contained in the
 // object and stores them in a list. This allows the caller to address
 // each directory separately.
-func (c *DirectoryCluster) addDirectory(entries protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]) error {
+func (c *DirectoryCluster) addDirectory(entries protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]) error {
 	directoryIndex := len(c.Directories)
 	c.Directories = append(c.Directories, Directory{Entries: entries})
 	childDirectoryIndices := make([]int, 0, entries.Len())
@@ -116,7 +116,7 @@ type DirectoryClusterLocation struct {
 }
 
 // GetDirectory returns the directory stored at the location.
-func (l *DirectoryClusterLocation) GetDirectory() model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], object.LocalReference] {
+func (l *DirectoryClusterLocation) GetDirectory() model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], object.LocalReference] {
 	return model_core.Nested(l.Cluster, l.Cluster.Message.Directories[l.Index].Entries)
 }
 

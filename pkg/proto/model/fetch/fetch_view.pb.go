@@ -66,7 +66,7 @@ func (SubresourceIntegrityView) FromValidatedRegion(r protorecord.Region) Subres
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (SubresourceIntegrityView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("SubresourceIntegrity").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("SubresourceIntegrity").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.SubresourceIntegrity
@@ -181,7 +181,7 @@ func (TargetView) FromValidatedRegion(r protorecord.Region) TargetView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TargetView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Target").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Target").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.Target
@@ -251,8 +251,8 @@ func (v TargetView) GetIntegrity() SubresourceIntegrityView {
 }
 
 // GetHeaders returns the value of field headers.
-func (v TargetView) GetHeaders() protorecord.Repeated[Target_HeaderView] {
-	return protorecord.NewRepeatedFromValidatedField[Target_HeaderView](v.Message, 3)
+func (v TargetView) GetHeaders() protorecord.RepeatedMessage[Target_HeaderView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[Target_HeaderView](v.Message, 3)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -299,7 +299,7 @@ func (Target_HeaderView) FromValidatedRegion(r protorecord.Region) Target_Header
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Target_HeaderView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Target").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Header").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Target").Build(), (&messagetype.Type_MessageBuilder{}).SetName("Header").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.Target.Header
@@ -415,7 +415,7 @@ func (ActionView) FromValidatedRegion(r protorecord.Region) ActionView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ActionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Action").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Action").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.Action
@@ -519,7 +519,7 @@ func (EventView) FromValidatedRegion(r protorecord.Region) EventView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (EventView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Event").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Event").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.Event
@@ -652,7 +652,7 @@ func (ResultView) FromValidatedRegion(r protorecord.Region) ResultView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ResultView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Result").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Result").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.Result
@@ -785,7 +785,7 @@ func (Result_SuccessView) FromValidatedRegion(r protorecord.Region) Result_Succe
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Result_SuccessView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Result").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Success").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.fetch").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Result").Build(), (&messagetype.Type_MessageBuilder{}).SetName("Success").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.fetch.Result.Success

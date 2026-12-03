@@ -225,7 +225,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 
 		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 		directory := &list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}
-		model_filesystem.AddCreatedDirectoryEntries(&createdRootDirectory, patcher, directory.AddElements)
+		model_filesystem.SetCreatedDirectoryEntries(&createdRootDirectory, patcher, directory.SetElements)
 		return model_core.NewPatchedMessage(
 			(&model_analysis_pb.RepoPlatformHostPath_ValueBuilder{}).SetDirectory(directory.Build()),
 			patcher,

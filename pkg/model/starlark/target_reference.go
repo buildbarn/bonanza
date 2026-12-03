@@ -27,14 +27,14 @@ import (
 // configured.
 type ConfiguredTargetReference[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
 	label            pg_label.CanonicalLabel
-	encodedProviders model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference]
+	encodedProviders model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.StructView], TReference]
 	decodedProviders []*Struct[TReference, TMetadata]
 }
 
 // NewConfiguredTargetReference creates a ConfiguredTargetReference
 // object, which contains the properties of a Starlark Target object of
 // a configured target.
-func NewConfiguredTargetReference[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](label pg_label.CanonicalLabel, providers model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference]) *ConfiguredTargetReference[TReference, TMetadata] {
+func NewConfiguredTargetReference[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](label pg_label.CanonicalLabel, providers model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.StructView], TReference]) *ConfiguredTargetReference[TReference, TMetadata] {
 	return &ConfiguredTargetReference[TReference, TMetadata]{
 		label:            label,
 		encodedProviders: model_core.Nested(providers, providers.Message),
@@ -255,9 +255,7 @@ func (tr *TargetReference[TReference, TMetadata]) EncodeValue(thread *eval.Threa
 	if ctr := tr.configured; ctr != nil {
 		configured := (&model_starlark_pb.TargetReference_ConfiguredBuilder{}).SetLabel(ctr.label.String())
 		createMetadata := model_core.NewExistingObjectMetadataCreator(ctr.encodedProviders.OutgoingReferences, options.ObjectCapturer)
-		for provider := range ctr.encodedProviders.Message.Values() {
-			configured.AddProviders(model_core.EmbedView(patcher, model_core.Nested(ctr.encodedProviders, provider), createMetadata))
-		}
+		configured.SetProviders(model_core.EmbedView(patcher, ctr.encodedProviders, createMetadata))
 		targetReference.SetConfigured(configured.Build())
 	}
 	return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetTargetReference(targetReference.Build()), patcher), nil

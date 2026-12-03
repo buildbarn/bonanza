@@ -252,13 +252,19 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 		// without those.
 		messageBuilder := g.QualifiedGoIdent(messagetypePackage.Ident("Type_MessageBuilder"))
 		var messages strings.Builder
+		messages.WriteString(".SetMessages(" + gen.pv("BuildRepeatedMessage") + "(")
 		for _, m := range chain {
-			messages.WriteString(".AddMessages((&" + messageBuilder + "{}).SetName(" + strconv.Quote(m.FullName[strings.LastIndexByte(m.FullName, '.')+1:]) + ")")
-			for _, parameter := range m.TypeParameters {
-				messages.WriteString(".AddArguments((*new(" + parameter.Name + ")).Type())")
+			messages.WriteString("(&" + messageBuilder + "{}).SetName(" + strconv.Quote(m.FullName[strings.LastIndexByte(m.FullName, '.')+1:]) + ")")
+			if len(m.TypeParameters) > 0 {
+				messages.WriteString(".SetArguments(" + gen.pv("BuildRepeatedMessage") + "(")
+				for _, parameter := range m.TypeParameters {
+					messages.WriteString("(*new(" + parameter.Name + ")).Type(), ")
+				}
+				messages.WriteString("))")
 			}
-			messages.WriteString(".Build())")
+			messages.WriteString(".Build(), ")
 		}
+		messages.WriteString("))")
 		if isGeneric {
 			g.P("// Type returns the type of the instance of message ", fullName, ",")
 			g.P("// which depends on the types of the type arguments. It is provided,")

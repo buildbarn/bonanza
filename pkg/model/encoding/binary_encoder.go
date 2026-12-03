@@ -60,22 +60,22 @@ func NewBinaryEncoderFactory(permitUnencryptedBinaryEncoders bool) BinaryEncoder
 // NewBinaryEncoderViews converts a list of binary encoder
 // configurations that are stored as regular messages (e.g., because
 // they are part of a configuration file) to views.
-func NewBinaryEncoderViews(configurations []*model_encoding_pb.BinaryEncoder) (protorecord.Repeated[model_encoding_pb.BinaryEncoderView], error) {
+func NewBinaryEncoderViews(configurations []*model_encoding_pb.BinaryEncoder) (protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView], error) {
 	views := make([]model_encoding_pb.BinaryEncoderView, 0, len(configurations))
 	for _, configuration := range configurations {
 		// Configurations don't have any outgoing references.
 		view, err := protorecord.Parse[model_encoding_pb.BinaryEncoderView](model_encoding_pb.NewBinaryEncoderBuilderFromProto(configuration).Build().Marshal(), 0)
 		if err != nil {
-			return protorecord.Repeated[model_encoding_pb.BinaryEncoderView]{}, util.StatusWrapWithCode(err, codes.InvalidArgument, "Invalid binary encoder")
+			return protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView]{}, util.StatusWrapWithCode(err, codes.InvalidArgument, "Invalid binary encoder")
 		}
 		views = append(views, view)
 	}
-	return protorecord.NewRepeatedFromSlice(views), nil
+	return protorecord.NewRepeatedMessageFromSlice(views), nil
 }
 
 func newBinaryEncoder[T any](
 	f BinaryEncoderFactory,
-	configurations protorecord.Repeated[model_encoding_pb.BinaryEncoderView],
+	configurations protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView],
 	maximumDecodedSizeBytes uint32,
 	encodingMode model_encoding_pb.EncodingMode,
 	newZstdCompressingBinaryEncoder func(maximumDecodedSizeBytes uint32) T,
@@ -107,12 +107,13 @@ func newBinaryEncoder[T any](
 			// configuration matches. This allows
 			// bonanza_browser to automatically display
 			// objects using the correct encoder.
-			additionalDataInput := (&model_encoding_pb.EncryptingBinaryEncoderAdditionalDataInputBuilder{}).
-				SetEncodingMode(encodingMode)
+			additionalEncoders := make([]protorecord.Built[model_encoding_pb.BinaryEncoderView], 0, i)
 			for j := range i {
-				additionalDataInput.AddAdditionalEncoders(protorecord.NewEmbedded(configurations.At(j), func(uint32) *uint32 { panic("binary encoder configurations cannot contain links") }))
+				additionalEncoders = append(additionalEncoders, protorecord.NewEmbedded(configurations.At(j), func(uint32) *uint32 { panic("binary encoder configurations cannot contain links") }))
 			}
-			additionalData := sha256.Sum256(additionalDataInput.Build().Marshal())
+			additionalData := sha256.Sum256((&model_encoding_pb.EncryptingBinaryEncoderAdditionalDataInputBuilder{}).
+				SetEncodingMode(encodingMode).
+				SetAdditionalEncoders(protorecord.BuildRepeatedMessage(additionalEncoders...)).Build().Marshal())
 
 			encoder, err := newEncryptingBinaryEncoder(configuration.GetEncrypting().GetEncryptionKey(), additionalData[:])
 			if err != nil {
@@ -186,7 +187,7 @@ func (f BinaryEncoderFactory) NewDeterministicBinaryEncoderFromProto(configurati
 // NewDeterministicBinaryEncoder creates a DeterministicBinaryEncoder
 // that behaves according to the specification provided in the form of
 // a list of BinaryEncoder messages.
-func (f BinaryEncoderFactory) NewDeterministicBinaryEncoder(configurations protorecord.Repeated[model_encoding_pb.BinaryEncoderView], maximumDecodedSizeBytes uint32) (DeterministicBinaryEncoder, error) {
+func (f BinaryEncoderFactory) NewDeterministicBinaryEncoder(configurations protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView], maximumDecodedSizeBytes uint32) (DeterministicBinaryEncoder, error) {
 	return newBinaryEncoder(
 		f,
 		configurations,
@@ -241,7 +242,7 @@ func (f BinaryEncoderFactory) NewKeyedBinaryEncoderFromProto(configurations []*m
 // NewKeyedBinaryEncoder creates a KeyedBinaryEncoder that behaves
 // according to the specification provided in the form of a list of
 // BinaryEncoder messages.
-func (f BinaryEncoderFactory) NewKeyedBinaryEncoder(configurations protorecord.Repeated[model_encoding_pb.BinaryEncoderView], maximumDecodedSizeBytes uint32) (KeyedBinaryEncoder, error) {
+func (f BinaryEncoderFactory) NewKeyedBinaryEncoder(configurations protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView], maximumDecodedSizeBytes uint32) (KeyedBinaryEncoder, error) {
 	return newBinaryEncoder(
 		f,
 		configurations,

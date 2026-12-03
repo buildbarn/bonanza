@@ -1218,23 +1218,17 @@ func (b *MaybeInlineFileContentsBuilder) Build() protorecord.Built[MaybeInlineFi
 
 // DirectoryAccessParametersBuilder constructs message bonanza.model.filesystem.DirectoryAccessParameters.
 type DirectoryAccessParametersBuilder struct {
-	f1    []protorecord.Built[encoding.BinaryEncoderView]
+	f1    protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]
 	state uint8
 }
 
 var _ protorecord.PayloadBuilder = (*DirectoryAccessParametersBuilder)(nil)
 
-// AddEncoders appends an element to repeated field encoders.
-func (b *DirectoryAccessParametersBuilder) AddEncoders(value protorecord.Built[encoding.BinaryEncoderView]) *DirectoryAccessParametersBuilder {
+// SetEncoders sets repeated field encoders. Providing an
+// unset value clears the field.
+func (b *DirectoryAccessParametersBuilder) SetEncoders(value protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]) *DirectoryAccessParametersBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetEncoders replaces the elements of repeated field encoders.
-func (b *DirectoryAccessParametersBuilder) SetEncoders(values []protorecord.Built[encoding.BinaryEncoderView]) *DirectoryAccessParametersBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
@@ -1244,11 +1238,11 @@ func (b *DirectoryAccessParametersBuilder) ComputeSize() (int, protorecord.Paylo
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _ := b.f1.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f1.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -1259,9 +1253,9 @@ func (b *DirectoryAccessParametersBuilder) AppendTo(dst []byte) []byte {
 	var sizes [1]int
 	var kinds [1]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -1269,7 +1263,7 @@ func (b *DirectoryAccessParametersBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -1389,38 +1383,26 @@ func (b *DirectoryCreationParametersBuilder) Build() protorecord.Built[Directory
 
 // FileAccessParametersBuilder constructs message bonanza.model.filesystem.FileAccessParameters.
 type FileAccessParametersBuilder struct {
-	f1    []protorecord.Built[encoding.BinaryEncoderView]
-	f2    []protorecord.Built[encoding.BinaryEncoderView]
+	f1    protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]
+	f2    protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]
 	state uint8
 }
 
 var _ protorecord.PayloadBuilder = (*FileAccessParametersBuilder)(nil)
 
-// AddChunkEncoders appends an element to repeated field chunk_encoders.
-func (b *FileAccessParametersBuilder) AddChunkEncoders(value protorecord.Built[encoding.BinaryEncoderView]) *FileAccessParametersBuilder {
+// SetChunkEncoders sets repeated field chunk_encoders. Providing an
+// unset value clears the field.
+func (b *FileAccessParametersBuilder) SetChunkEncoders(value protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]) *FileAccessParametersBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
+	b.f1 = value
 	return b
 }
 
-// SetChunkEncoders replaces the elements of repeated field chunk_encoders.
-func (b *FileAccessParametersBuilder) SetChunkEncoders(values []protorecord.Built[encoding.BinaryEncoderView]) *FileAccessParametersBuilder {
+// SetFileContentsListEncoders sets repeated field file_contents_list_encoders. Providing an
+// unset value clears the field.
+func (b *FileAccessParametersBuilder) SetFileContentsListEncoders(value protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]) *FileAccessParametersBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
-	return b
-}
-
-// AddFileContentsListEncoders appends an element to repeated field file_contents_list_encoders.
-func (b *FileAccessParametersBuilder) AddFileContentsListEncoders(value protorecord.Built[encoding.BinaryEncoderView]) *FileAccessParametersBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetFileContentsListEncoders replaces the elements of repeated field file_contents_list_encoders.
-func (b *FileAccessParametersBuilder) SetFileContentsListEncoders(values []protorecord.Built[encoding.BinaryEncoderView]) *FileAccessParametersBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
@@ -1430,17 +1412,17 @@ func (b *FileAccessParametersBuilder) ComputeSize() (int, protorecord.PayloadFla
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _ := b.f1.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f1.Flags()
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _ := b.f2.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -1451,14 +1433,14 @@ func (b *FileAccessParametersBuilder) AppendTo(dst []byte) []byte {
 	var sizes [2]int
 	var kinds [2]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f2)
+		sizes[n], kinds[n] = b.f2.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -1466,10 +1448,10 @@ func (b *FileAccessParametersBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f2)
+		dst = b.f2.AppendFieldTo(dst)
 	}
 	return dst
 }

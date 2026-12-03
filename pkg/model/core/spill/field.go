@@ -75,8 +75,8 @@ func NewField[
 
 // NewListField creates a Field for a field whose type is an instance of
 // the bonanza.model.core.spill.SpillableList alias, which is typically
-// used to store the root of a B-tree. The elements of the list are
-// provided, and are wrapped in a list by NewListField.
+// used to store the root of a B-tree. The list of elements is provided,
+// and is wrapped in a List message by NewListField.
 //
 // If the list is empty, the field is left unset, so that empty lists
 // are always encoded the same way.
@@ -91,9 +91,9 @@ func NewListField[
 	TMetadata model_core.ReferenceMetadata,
 ](
 	setter func(TBuilderPtr, protorecord.Built[model_core_spill_pb.SpillableListView[TOuterView, TElementView]]) TBuilderPtr,
-	elements model_core.PatchedMessage[[]protorecord.Built[TElementView], TMetadata],
+	elements model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[TElementView]], TMetadata],
 ) Field[TBuilderPtr, TOuterView, TMetadata] {
-	if len(elements.Message) == 0 {
+	if !elements.Message.IsSet() {
 		// An empty list can't contain any references, meaning
 		// its patcher does not need to be discarded.
 		return noField[TBuilderPtr, TOuterView, TMetadata]{}

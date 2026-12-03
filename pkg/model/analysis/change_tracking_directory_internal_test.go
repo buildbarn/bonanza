@@ -243,7 +243,7 @@ func testDirectoryContentsEntry(entries ...protorecord.Built[model_filesystem_pb
 	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
 		SetLeaf((&model_filesystem_pb.DirectoryLeafBuilder{}).
 			SetDirectoryContents((&list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}).
-				SetElements(entries).Build()).Build())
+				SetElements(protorecord.BuildRepeatedMessage(entries...)).Build()).Build())
 }
 
 func TestChangeTrackingDirectoryMergeContents(t *testing.T) {
@@ -253,7 +253,7 @@ func TestChangeTrackingDirectoryMergeContents(t *testing.T) {
 
 	// newContents creates directory contents containing a single
 	// file at path "dir/sub/a", stored in inline messages.
-	newContents := func(data string, isExecutable bool) model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree] {
+	newContents := func(data string, isExecutable bool) model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree] {
 		m := newTestMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_filesystem_pb.DirectoryEntryBuilder {
 			return []*model_filesystem_pb.DirectoryEntryBuilder{
 				testDirectoryContentsEntry(
@@ -267,7 +267,7 @@ func TestChangeTrackingDirectoryMergeContents(t *testing.T) {
 				testDirectoryNodeEntry("dir", 1),
 			}
 		})
-		return model_core.Nested(m, model_core.MustBuildRepeated[model_filesystem_pb.DirectoryEntryView](m.Message...))
+		return model_core.Nested(m, model_core.MustBuildRepeatedMessage[model_filesystem_pb.DirectoryEntryView](m.Message...))
 	}
 
 	t.Run("IdenticalFile", func(t *testing.T) {

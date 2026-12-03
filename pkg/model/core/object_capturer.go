@@ -125,7 +125,8 @@ func unpatchReferences[TReference any, TMetadata ReferenceMetadata](
 // As the message can no longer be modified once indices have been
 // assigned, it is marshaled, and a view of it is returned. Lists of
 // messages can be unpatched by combining them using
-// protorecord.BuildList(), yielding a protorecord.Repeated.
+// protorecord.BuildRepeatedMessage(), yielding a
+// protorecord.RepeatedMessage.
 func Unpatch[TView protorecord.ValidatedViewConstructor[TView], TReference any, TMetadata ReferenceMetadata](
 	referencer ObjectReferencer[TReference, TMetadata],
 	m PatchedMessage[protorecord.Built[TView], TMetadata],

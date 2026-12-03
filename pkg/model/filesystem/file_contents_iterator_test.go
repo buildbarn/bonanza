@@ -75,7 +75,7 @@ func TestFileContentsIterator(t *testing.T) {
 			util.Must(
 				model_filesystem.NewFileContentsList(
 					model_core.NewMessage(
-						model_core.MustBuildRepeated[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference((&model_core_pb.DecodableReferenceBuilder{}).
+						model_core.MustBuildRepeatedMessage[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference((&model_core_pb.DecodableReferenceBuilder{}).
 							SetReference((&model_core_pb.ReferenceBuilder{}).
 								SetIndex(0).Build()).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(200322).Build()).Build()).Build()),
 							(&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference((&model_core_pb.DecodableReferenceBuilder{}).
@@ -108,7 +108,7 @@ func TestFileContentsIterator(t *testing.T) {
 			util.Must(
 				model_filesystem.NewFileContentsList(
 					model_core.NewMessage(
-						model_core.MustBuildRepeated[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+						model_core.MustBuildRepeatedMessage[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
 							SetReference((&model_core_pb.ReferenceBuilder{}).
 								SetIndex(1).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(31037).Build()).Build()),
 							(&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
@@ -156,7 +156,7 @@ func TestFileContentsIterator(t *testing.T) {
 				util.Must(
 					model_filesystem.NewFileContentsList(
 						model_core.NewMessage(
-							model_core.MustBuildRepeated[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+							model_core.MustBuildRepeatedMessage[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
 								SetReference((&model_core_pb.ReferenceBuilder{}).
 									SetIndex(3).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(31841).Build()).Build()),
 								(&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).

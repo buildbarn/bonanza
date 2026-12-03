@@ -28,7 +28,7 @@ func NewSchemeDemultiplexingFetcher(fetchersByScheme map[string]Fetcher) Fetcher
 	}
 }
 
-func (f *schemeDemultiplexingFetcher) Fetch(ctx context.Context, rawURL string, headers protorecord.Repeated[model_fetch_pb.Target_HeaderView]) (io.ReadCloser, int64, error) {
+func (f *schemeDemultiplexingFetcher) Fetch(ctx context.Context, rawURL string, headers protorecord.RepeatedMessage[model_fetch_pb.Target_HeaderView]) (io.ReadCloser, int64, error) {
 	parsedURL, err := url.Parse(rawURL)
 	if err != nil {
 		return nil, 0, util.StatusWrapWithCode(err, codes.InvalidArgument, "Invalid URL")

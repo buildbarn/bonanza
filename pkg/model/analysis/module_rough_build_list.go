@@ -214,7 +214,7 @@ func (ov OverrideVersions) LookupNearestVersion(version *label.ModuleVersion) (l
 	return ov[index], nil
 }
 
-func parseOverridesList(overridesList protorecord.Repeated[model_analysis_pb.OverridesListModuleView]) (map[label.Module]OverrideVersions, error) {
+func parseOverridesList(overridesList protorecord.RepeatedMessage[model_analysis_pb.OverridesListModuleView]) (map[label.Module]OverrideVersions, error) {
 	modules := make(map[label.Module]OverrideVersions, overridesList.Len())
 	for module := range overridesList.Values() {
 		moduleNameStr := module.GetName()
@@ -413,9 +413,10 @@ ProcessModule:
 	}
 
 	sort.Sort(buildList)
-	value := &model_analysis_pb.ModuleRoughBuildList_ValueBuilder{}
+	builtBuildList := make([]protorecord.Built[model_analysis_pb.BuildListModuleView], 0, len(buildList.Slice))
 	for _, entry := range buildList.Slice {
-		value.AddBuildList(
+		builtBuildList = append(
+			builtBuildList,
 			(&model_analysis_pb.BuildListModuleBuilder{}).
 				SetName(entry.name).
 				SetDefinition(
@@ -425,5 +426,7 @@ ProcessModule:
 				).Build(),
 		)
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
+	return model_core.NewSimplePatchedMessage[TMetadata](
+		(&model_analysis_pb.ModuleRoughBuildList_ValueBuilder{}).SetBuildList(protorecord.BuildRepeatedMessage(builtBuildList...)),
+	), nil
 }

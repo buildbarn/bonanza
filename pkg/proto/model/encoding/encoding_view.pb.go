@@ -26,7 +26,7 @@ func (EncryptingBinaryEncoderView) FromValidatedRegion(r protorecord.Region) Enc
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (EncryptingBinaryEncoderView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.encoding").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("EncryptingBinaryEncoder").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.encoding").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("EncryptingBinaryEncoder").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.encoding.EncryptingBinaryEncoder
@@ -134,7 +134,7 @@ func (EncryptingBinaryEncoderAdditionalDataInputView) FromValidatedRegion(r prot
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (EncryptingBinaryEncoderAdditionalDataInputView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.encoding").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("EncryptingBinaryEncoderAdditionalDataInput").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.encoding").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("EncryptingBinaryEncoderAdditionalDataInput").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput
@@ -199,8 +199,8 @@ func (v EncryptingBinaryEncoderAdditionalDataInputView) GetEncodingMode() Encodi
 }
 
 // GetAdditionalEncoders returns the value of field additional_encoders.
-func (v EncryptingBinaryEncoderAdditionalDataInputView) GetAdditionalEncoders() protorecord.Repeated[BinaryEncoderView] {
-	return protorecord.NewRepeatedFromValidatedField[BinaryEncoderView](v.Message, 2)
+func (v EncryptingBinaryEncoderAdditionalDataInputView) GetAdditionalEncoders() protorecord.RepeatedMessage[BinaryEncoderView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[BinaryEncoderView](v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -263,7 +263,7 @@ func (BinaryEncoderView) FromValidatedRegion(r protorecord.Region) BinaryEncoder
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (BinaryEncoderView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.encoding").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("BinaryEncoder").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.encoding").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("BinaryEncoder").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.encoding.BinaryEncoder

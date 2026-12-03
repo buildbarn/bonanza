@@ -60,7 +60,7 @@ type mergedDirectorySource[TReference object.BasicReference] struct {
 	// For mergedDirectorySourceContents, the contents of the
 	// directory. For mergedDirectorySourceChild, the contents of the
 	// parent directory, and the index of the child directory.
-	contents   model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]
+	contents   model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]
 	childIndex uint64
 
 	// For mergedDirectorySourceExplicitDirectory and
@@ -135,7 +135,7 @@ func (d *MergedDirectory[TReference]) MergeDirectoryReference(directoryReference
 
 // MergeDirectoryContents merges the contents of a directory, provided
 // in literal form, into the directory.
-func (d *MergedDirectory[TReference]) MergeDirectoryContents(contents model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]) {
+func (d *MergedDirectory[TReference]) MergeDirectoryContents(contents model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]) {
 	if contents.Message.IsEmpty() {
 		// Empty directory.
 		return
@@ -148,7 +148,7 @@ func (d *MergedDirectory[TReference]) MergeDirectoryContents(contents model_core
 	})
 }
 
-func (d *MergedDirectory[TReference]) mergeChild(parent model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], childIndex uint64) {
+func (d *MergedDirectory[TReference]) mergeChild(parent model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], childIndex uint64) {
 	d.addSource(mergedDirectorySource[TReference]{
 		kind:       mergedDirectorySourceChild,
 		contents:   parent,
@@ -225,7 +225,7 @@ type mergedDirectoryOccurrence[TReference object.BasicReference] struct {
 	// For directories contained in sources that are stored, the
 	// contents of the parent directory and the index of the
 	// directory.
-	parent     model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]
+	parent     model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]
 	childIndex uint64
 
 	// For directories that are created explicitly.
@@ -238,7 +238,7 @@ func (o *mergedDirectoryOccurrence[TReference]) isDirectory() bool {
 
 type mergedDirectoryCreator[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
 	context    context.Context
-	reader     model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]]
+	reader     model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]]
 	parameters *DirectoryCreationParameters
 	capturer   model_core.ObjectCapturer[TReference, TMetadata]
 	policy     MergeConflictPolicy
@@ -255,7 +255,7 @@ type mergedDirectoryCreator[TReference object.BasicReference, TMetadata model_co
 // sources.
 func CreateMergedDirectory[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]],
+	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]],
 	parameters *DirectoryCreationParameters,
 	capturer model_core.ObjectCapturer[TReference, TMetadata],
 	policy MergeConflictPolicy,
@@ -272,7 +272,7 @@ func CreateMergedDirectory[TReference object.BasicReference, TMetadata model_cor
 }
 
 // loadSource loads the contents of a source that is stored.
-func (c *mergedDirectoryCreator[TReference, TMetadata]) loadSource(source *mergedDirectorySource[TReference]) (model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], error) {
+func (c *mergedDirectoryCreator[TReference, TMetadata]) loadSource(source *mergedDirectorySource[TReference]) (model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], error) {
 	switch source.kind {
 	case mergedDirectorySourceReference:
 		return DirectoryDereference(c.context, c.reader, source.reference)

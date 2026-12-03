@@ -55,8 +55,8 @@ func TestRuleTargetAnalysisGetAspectParameters(t *testing.T) {
 	}
 	getAspectParameters := func(publicAttrs ...*model_starlark_pb.NamedAttrBuilder) (*model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]], error) {
 		return a.getAspectParameters(
-			testMessageBuilderView[model_analysis_pb.LabelAttrAspects_Value_AspectView](model_core.NewSimpleMessage[object.LocalReference](addTestProtoMessages((&model_analysis_pb.LabelAttrAspects_Value_AspectBuilder{}).
-				SetIdentifier("@@rules+//:defs.bzl%my_aspect"), publicAttrs, (*model_analysis_pb.LabelAttrAspects_Value_AspectBuilder).AddPublicAttrs))),
+			testMessageBuilderView[model_analysis_pb.LabelAttrAspects_Value_AspectView](model_core.NewSimpleMessage[object.LocalReference](setTestMessages((&model_analysis_pb.LabelAttrAspects_Value_AspectBuilder{}).
+				SetIdentifier("@@rules+//:defs.bzl%my_aspect"), publicAttrs, (*model_analysis_pb.LabelAttrAspects_Value_AspectBuilder).SetPublicAttrs))),
 			valueEncodingOptions,
 		)
 	}

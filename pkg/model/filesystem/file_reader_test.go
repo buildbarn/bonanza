@@ -219,7 +219,7 @@ func TestFileReaderFileSeek(t *testing.T) {
 	sparseFile := newEntry(newList(100, 0, true), sparseListReference)
 	sparseList := util.Must(model_filesystem.NewFileContentsList(
 		model_core.NewMessage(
-			model_core.MustBuildRepeated[model_filesystem_pb.FileContentsView](newChunk(10),
+			model_core.MustBuildRepeatedMessage[model_filesystem_pb.FileContentsView](newChunk(10),
 				newHole(20),
 				newChunk(10),
 				newList(30, 1, false),
@@ -234,7 +234,7 @@ func TestFileReaderFileSeek(t *testing.T) {
 	))
 	nestedSparseList := util.Must(model_filesystem.NewFileContentsList(
 		model_core.NewMessage(
-			model_core.MustBuildRepeated[model_filesystem_pb.FileContentsView](newChunk(5),
+			model_core.MustBuildRepeatedMessage[model_filesystem_pb.FileContentsView](newChunk(5),
 				newHole(25),
 			),
 			object.OutgoingReferencesList[object.LocalReference]{

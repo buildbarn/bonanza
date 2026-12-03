@@ -21,7 +21,7 @@ func TestRecordGenerated(t *testing.T) {
 		// A repeated field holding a single element is stored
 		// as if the field were singular, without a list header.
 		data := (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			AddPreviousExecutions(failed().Build()).Build().Marshal()
+			SetPreviousExecutions(protorecord.BuildRepeatedMessage(failed().Build())).Build().Marshal()
 		require.Equal(t, []byte{0x04, 0x04}, data)
 
 		v, err := protorecord.Parse[model_initialsizeclass_pb.PerSizeClassStatsView](data, protorecord.UnknownLinkTableSize)
@@ -33,8 +33,7 @@ func TestRecordGenerated(t *testing.T) {
 
 	t.Run("MultipleElements", func(t *testing.T) {
 		data := (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			AddPreviousExecutions(failed().Build()).
-			AddPreviousExecutions(failed().Build()).Build().Marshal()
+			SetPreviousExecutions(protorecord.BuildRepeatedMessage(failed().Build(), failed().Build())).Build().Marshal()
 		// Field 1 with link kind 2, holding a list of two elements.
 		require.Equal(t, []byte{0x06, 0x02, 0x02, 0x04, 0x04}, data)
 

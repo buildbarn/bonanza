@@ -3,6 +3,7 @@ package analysis_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -28,8 +29,8 @@ func TestResolvedToolchains(t *testing.T) {
 		e.EXPECT().GetCompatibleExecutionPlatformsValue(
 			eqKey(&model_analysis_pb.CompatibleExecutionPlatforms_KeyBuilder{}),
 		).Return(testMessageBuilderView[model_analysis_pb.CompatibleExecutionPlatforms_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.CompatibleExecutionPlatforms_ValueBuilder{}).
-			AddExecutionPlatforms((&model_analysis_pb.ExecutionPlatformBuilder{}).
-				SetLabel("@@platforms//host").Build()))))
+			SetExecutionPlatforms(protorecord.BuildRepeatedMessage((&model_analysis_pb.ExecutionPlatformBuilder{}).
+				SetLabel("@@platforms//host").Build())))))
 		e.EXPECT().GetVisibleTargetValue(
 			eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.VisibleTarget_KeyBuilder {
 				return (&model_analysis_pb.VisibleTarget_KeyBuilder{}).
@@ -43,7 +44,7 @@ func TestResolvedToolchains(t *testing.T) {
 				return (&model_analysis_pb.CompatibleToolchainsForType_KeyBuilder{}).
 					SetToolchainType(toolchainType)
 			}),
-		).Return(testMessageBuilderView[model_analysis_pb.CompatibleToolchainsForType_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestFields(&model_analysis_pb.CompatibleToolchainsForType_ValueBuilder{}, compatibleToolchains, (*model_analysis_pb.CompatibleToolchainsForType_ValueBuilder).AddToolchains))))
+		).Return(testMessageBuilderView[model_analysis_pb.CompatibleToolchainsForType_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestMessages(&model_analysis_pb.CompatibleToolchainsForType_ValueBuilder{}, compatibleToolchains, (*model_analysis_pb.CompatibleToolchainsForType_ValueBuilder).SetToolchains))))
 		return e
 	}
 	expectToolchainTypeInfo := func(e *MockResolvedToolchainsEnvironmentForTesting, noMatchError string) {
@@ -59,18 +60,17 @@ func TestResolvedToolchains(t *testing.T) {
 			SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).
 				AddKeys("no_match_error").
 				AddKeys("type_label").
-				AddValues((&model_starlark_pb.ValueListBuilder{}).
-					SetLeaf(newStringValue(noMatchError).Build()).Build()).
-				AddValues((&model_starlark_pb.ValueListBuilder{}).
+				SetValues(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
+					SetLeaf(newStringValue(noMatchError).Build()).Build(), (&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf((&model_starlark_pb.ValueBuilder{}).
-						SetLabel(toolchainType).Build()).Build()).Build()))))
+						SetLabel(toolchainType).Build()).Build())).Build()))))
 	}
 	compute := func(e *MockResolvedToolchainsEnvironmentForTesting, mandatory bool) (*model_analysis_pb.ResolvedToolchains_ValueBuilder, error) {
 		value, err := bct.computer.ComputeResolvedToolchainsValue(
 			ctx,
-			testMessageBuilderView[model_analysis_pb.ResolvedToolchains_KeyView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestProtoMessages(&model_analysis_pb.ResolvedToolchains_KeyBuilder{}, []*model_starlark_pb.ToolchainTypeBuilder{(&model_starlark_pb.ToolchainTypeBuilder{}).
+			testMessageBuilderView[model_analysis_pb.ResolvedToolchains_KeyView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestMessages(&model_analysis_pb.ResolvedToolchains_KeyBuilder{}, []*model_starlark_pb.ToolchainTypeBuilder{(&model_starlark_pb.ToolchainTypeBuilder{}).
 				SetToolchainType(toolchainType).
-				SetMandatory(mandatory)}, (*model_analysis_pb.ResolvedToolchains_KeyBuilder).AddToolchains))),
+				SetMandatory(mandatory)}, (*model_analysis_pb.ResolvedToolchains_KeyBuilder).SetToolchains))),
 			e,
 		)
 		return value.Message, err
@@ -111,7 +111,7 @@ func TestResolvedToolchains(t *testing.T) {
 		// are compatible with any of the execution platforms.
 		e := newEnvironment([]*model_analysis_pb.RegisteredToolchainBuilder{
 			(&model_analysis_pb.RegisteredToolchainBuilder{}).
-				SetCompatibleWith(addTestFields(&model_analysis_pb.RegisteredToolchain_CompatibleWithBuilder{}, toolchainConstraint, (*model_analysis_pb.RegisteredToolchain_CompatibleWithBuilder).AddExec).Build()).
+				SetCompatibleWith(setTestMessages(&model_analysis_pb.RegisteredToolchain_CompatibleWithBuilder{}, toolchainConstraint, (*model_analysis_pb.RegisteredToolchain_CompatibleWithBuilder).SetExec).Build()).
 				SetToolchain("@@rules+//toolchains:linux"),
 		})
 		expectToolchainTypeInfo(e, "Please install the frobnicator")

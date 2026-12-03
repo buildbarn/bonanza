@@ -24,7 +24,7 @@ import (
 // symbolic links encountered during glob() expansion.
 type globPathResolver[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
 	walker  *globDirectoryWalker[TReference, TMetadata]
-	stack   util.NonEmptyStack[model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]]
+	stack   util.NonEmptyStack[model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]]
 	gotFile bool
 }
 
@@ -117,7 +117,7 @@ type globDirectoryWalker[TReference object.BasicReference, TMetadata model_core.
 	matchedPaths       []string
 }
 
-func (w *globDirectoryWalker[TReference, TMetadata]) walkDirectory(dStack util.NonEmptyStack[model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]], dPath *path.Trace, dMatcher *glob.Matcher) error {
+func (w *globDirectoryWalker[TReference, TMetadata]) walkDirectory(dStack util.NonEmptyStack[model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]], dPath *path.Trace, dMatcher *glob.Matcher) error {
 	var childMatcher glob.Matcher
 	d := dStack.Peek()
 

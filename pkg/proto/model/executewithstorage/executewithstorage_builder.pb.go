@@ -14,7 +14,7 @@ import (
 // ActionBuilder constructs message bonanza.model.executewithstorage.Action.
 type ActionBuilder struct {
 	f1    protorecord.Built[object.NamespaceView]
-	f2    []protorecord.Built[encoding.BinaryEncoderView]
+	f2    protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]
 	f3    protorecord.Built[core.WeakDecodableReferenceView]
 	f4    protorecord.Built[format.FormatView]
 	state uint8
@@ -29,17 +29,11 @@ func (b *ActionBuilder) SetNamespace(value protorecord.Built[object.NamespaceVie
 	return b
 }
 
-// AddActionEncoders appends an element to repeated field action_encoders.
-func (b *ActionBuilder) AddActionEncoders(value protorecord.Built[encoding.BinaryEncoderView]) *ActionBuilder {
+// SetActionEncoders sets repeated field action_encoders. Providing an
+// unset value clears the field.
+func (b *ActionBuilder) SetActionEncoders(value protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]) *ActionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetActionEncoders replaces the elements of repeated field action_encoders.
-func (b *ActionBuilder) SetActionEncoders(values []protorecord.Built[encoding.BinaryEncoderView]) *ActionBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
@@ -83,11 +77,11 @@ func (b *ActionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += b.f1.SizeBytes()
 		flags |= b.f1.Flags()
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _ := b.f2.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f2.Flags()
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
@@ -116,9 +110,9 @@ func (b *ActionBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f2)
+		sizes[n], kinds[n] = b.f2.FieldSize()
 		n++
 	}
 	if b.f3.IsSet() {
@@ -145,7 +139,7 @@ func (b *ActionBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f2)
+		dst = b.f2.AppendFieldTo(dst)
 	}
 	if mask&0x10 != 0 {
 		dst = b.f3.AppendTo(dst)

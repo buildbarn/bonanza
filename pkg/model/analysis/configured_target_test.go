@@ -121,11 +121,11 @@ func TestConfiguredTargetWithAspects(t *testing.T) {
 					SetVariant(newTestTargetVariant([]*model_starlark_pb.AppliedAspectBuilder{aspect2, aspect3}).Build())
 			}),
 		).Return(newBuilderView[model_analysis_pb.ConfiguredTarget_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.ConfiguredTarget_ValueBuilder {
-			return addTestProtoMessages(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}, ownerProviderInstances, (*model_analysis_pb.ConfiguredTarget_ValueBuilder).AddProviderInstances)
+			return setTestMessages(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}, ownerProviderInstances, (*model_analysis_pb.ConfiguredTarget_ValueBuilder).SetProviderInstances)
 		}))
 
 		value, err := compute(e, "@@main+//:foo.out", aspect1, aspect2, aspect3)
 		require.NoError(t, err)
-		requireEqualBuilders(t, addTestProtoMessages(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}, ownerProviderInstances, (*model_analysis_pb.ConfiguredTarget_ValueBuilder).AddProviderInstances), value.Message)
+		requireEqualBuilders(t, setTestMessages(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}, ownerProviderInstances, (*model_analysis_pb.ConfiguredTarget_ValueBuilder).SetProviderInstances), value.Message)
 	})
 }

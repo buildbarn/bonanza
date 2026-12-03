@@ -34,7 +34,7 @@ type CapturedDirectory interface {
 // all the transitively created instances of ObjectContentsWalker that
 // are returned by NewCapturedDirectoryWalker().
 type capturedDirectoryWalkerOptions struct {
-	entriesParser  model_parser.MessageObjectParser[object.LocalReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]]
+	entriesParser  model_parser.MessageObjectParser[object.LocalReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]]
 	fileParameters *FileCreationParameters
 	rootDirectory  CapturedDirectory
 }
@@ -143,10 +143,10 @@ func NewCapturedDirectoryWalker(directoryParameters *DirectoryAccessParameters, 
 	}
 }
 
-func (o *capturedDirectoryWalkerOptions) parseEntries(object *model_core.CreatedObjectTree, decodingParameters []byte, pathTrace *path.Trace) (protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], error) {
+func (o *capturedDirectoryWalkerOptions) parseEntries(object *model_core.CreatedObjectTree, decodingParameters []byte, pathTrace *path.Trace) (protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], error) {
 	entries, err := o.entriesParser.ParseObject(model_core.NewRawMessage(object.Contents), decodingParameters)
 	if err != nil {
-		return protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]{}, util.StatusWrapf(err, "Failed to decode entries of directory %#v", pathTrace.GetUNIXString())
+		return protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]{}, util.StatusWrapf(err, "Failed to decode entries of directory %#v", pathTrace.GetUNIXString())
 	}
 	return entries.Message, nil
 }
@@ -170,7 +170,7 @@ func (capturedDirectoryWalker) Discard() {}
 // first section of the directory's B-tree. As all objects are
 // available in memory, parts of the B-tree stored in other objects can
 // be parsed directly.
-func (o *capturedDirectoryWalkerOptions) collectDirectoryNames(object *model_core.CreatedObjectTree, entries protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], pathTrace *path.Trace, names []string) ([]string, error) {
+func (o *capturedDirectoryWalkerOptions) collectDirectoryNames(object *model_core.CreatedObjectTree, entries protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], pathTrace *path.Trace, names []string) ([]string, error) {
 	for entry := range entries.Values() {
 		switch leaf := entry.GetLeaf(); {
 		case entry.WhichLevel() == model_core_btree_pb.Node_Parent_case:
@@ -206,7 +206,7 @@ func (o *capturedDirectoryWalkerOptions) collectDirectoryNames(object *model_cor
 
 // gatherWalkersForDirectory creates ObjectContentsWalkers for all
 // objects referenced by the top level of a directory's B-tree.
-func (o *capturedDirectoryWalkerOptions) gatherWalkersForDirectory(object *model_core.CreatedObjectTree, entries protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], pathTrace *path.Trace, walkers []dag.ObjectContentsWalker) error {
+func (o *capturedDirectoryWalkerOptions) gatherWalkersForDirectory(object *model_core.CreatedObjectTree, entries protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], pathTrace *path.Trace, walkers []dag.ObjectContentsWalker) error {
 	names, err := o.collectDirectoryNames(object, entries, pathTrace, nil)
 	if err != nil {
 		return err
@@ -219,7 +219,7 @@ func (o *capturedDirectoryWalkerOptions) gatherWalkersForDirectory(object *model
 // B-tree. As directory_contents elements do not contain the names of
 // the subdirectories, these need to be provided separately. They are
 // needed to be able to reopen files.
-func (o *capturedDirectoryWalkerOptions) gatherWalkersForEntries(object *model_core.CreatedObjectTree, entries protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], pathTrace *path.Trace, names []string, walkers []dag.ObjectContentsWalker) error {
+func (o *capturedDirectoryWalkerOptions) gatherWalkersForEntries(object *model_core.CreatedObjectTree, entries protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], pathTrace *path.Trace, names []string, walkers []dag.ObjectContentsWalker) error {
 	for entry := range entries.Values() {
 		switch leaf := entry.GetLeaf(); {
 		case entry.WhichLevel() == model_core_btree_pb.Node_Parent_case:
@@ -419,7 +419,7 @@ func (recomputingConcatenatedFileWalker) Discard() {}
 // recomputed.
 type computedConcatenatedFileObjectOptions struct {
 	fileParameters         *FileCreationParameters
-	fileContentsListParser model_parser.MessageObjectParser[object.LocalReference, protorecord.Repeated[model_filesystem_pb.FileContentsView]]
+	fileContentsListParser model_parser.MessageObjectParser[object.LocalReference, protorecord.RepeatedMessage[model_filesystem_pb.FileContentsView]]
 	pathTrace              *path.Trace
 	referenceCount         atomic.Uint64
 	file                   filesystem.FileReader

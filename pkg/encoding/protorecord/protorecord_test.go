@@ -253,9 +253,10 @@ func TestParseMaximumDepth(t *testing.T) {
 	t.Run("List", func(t *testing.T) {
 		// Elements of lists are nested at the same level as
 		// singular fields.
-		data := nested().
-			AddChildren(nested().SetChild(nested().Build()).Build()).
-			AddChildren(nested().Build()).Build().Marshal()
+		data := nested().SetChildren(protorecord.BuildRepeatedMessage(
+			nested().SetChild(nested().Build()).Build(),
+			nested().Build(),
+		)).Build().Marshal()
 		_, err := (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 2, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
 		_, err = (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 1, protorecord.UnknownLinkTableSize)

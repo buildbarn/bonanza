@@ -66,7 +66,7 @@ func (ProgressCounterView) FromValidatedRegion(r protorecord.Region) ProgressCou
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ProgressCounterView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ProgressCounter").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("ProgressCounter").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.ProgressCounter
@@ -198,7 +198,7 @@ func (EvaluationView) FromValidatedRegion(r protorecord.Region) EvaluationView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (EvaluationView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Evaluation").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Evaluation").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Evaluation
@@ -302,7 +302,7 @@ func (GraphletView) FromValidatedRegion(r protorecord.Region) GraphletView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (GraphletView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Graphlet").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Graphlet").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Graphlet
@@ -406,7 +406,7 @@ func (EvaluationsSummaryView) FromValidatedRegion(r protorecord.Region) Evaluati
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (EvaluationsSummaryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("EvaluationsSummary").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("EvaluationsSummary").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.EvaluationsSummary
@@ -503,7 +503,7 @@ func (EvaluatedKeyView) FromValidatedRegion(r protorecord.Region) EvaluatedKeyVi
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (EvaluatedKeyView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("EvaluatedKey").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("EvaluatedKey").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.EvaluatedKey
@@ -615,7 +615,7 @@ func (ActionView) FromValidatedRegion(r protorecord.Region) ActionView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ActionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Action").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Action").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Action
@@ -675,8 +675,8 @@ func (v ActionView) GetOverridesReference() core.DecodableReferenceView {
 }
 
 // GetRequestedKeys returns the value of field requested_keys.
-func (v ActionView) GetRequestedKeys() protorecord.Repeated[btree.NodeView[core.AnyView, wellknown.EmptyView]] {
-	return protorecord.NewRepeatedFromValidatedField[btree.NodeView[core.AnyView, wellknown.EmptyView]](v.Message, 2)
+func (v ActionView) GetRequestedKeys() protorecord.RepeatedMessage[btree.NodeView[core.AnyView, wellknown.EmptyView]] {
+	return protorecord.NewRepeatedMessageFromValidatedField[btree.NodeView[core.AnyView, wellknown.EmptyView]](v.Message, 2)
 }
 
 // GetChunkingParameters returns the value of field chunking_parameters.
@@ -730,7 +730,7 @@ func (ProgressView) FromValidatedRegion(r protorecord.Region) ProgressView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ProgressView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Progress").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Progress").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Progress
@@ -861,8 +861,8 @@ func (v ProgressView) GetEvaluatableKeysCount() uint64 {
 }
 
 // GetOldestEvaluatingKeys returns the value of field oldest_evaluating_keys.
-func (v ProgressView) GetOldestEvaluatingKeys() protorecord.Repeated[Progress_EvaluatingKeyView] {
-	return protorecord.NewRepeatedFromValidatedField[Progress_EvaluatingKeyView](v.Message, 3)
+func (v ProgressView) GetOldestEvaluatingKeys() protorecord.RepeatedMessage[Progress_EvaluatingKeyView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[Progress_EvaluatingKeyView](v.Message, 3)
 }
 
 // GetAdditionalEvaluatingKeysCount returns the value of field additional_evaluating_keys_count.
@@ -931,7 +931,7 @@ func (Progress_EvaluatingKeyView) FromValidatedRegion(r protorecord.Region) Prog
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Progress_EvaluatingKeyView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Progress").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("EvaluatingKey").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Progress").Build(), (&messagetype.Type_MessageBuilder{}).SetName("EvaluatingKey").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Progress.EvaluatingKey
@@ -1084,7 +1084,7 @@ func (ResultView) FromValidatedRegion(r protorecord.Region) ResultView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ResultView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Result").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Result").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Result
@@ -1188,7 +1188,7 @@ func (Result_FailureView) FromValidatedRegion(r protorecord.Region) Result_Failu
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Result_FailureView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Result").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Failure").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Result").Build(), (&messagetype.Type_MessageBuilder{}).SetName("Failure").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.Result.Failure
@@ -1239,8 +1239,8 @@ func (Result_FailureView) validate(r protorecord.Region, maximumDepth, linkTable
 }
 
 // GetStackTraceKeys returns the value of field stack_trace_keys.
-func (v Result_FailureView) GetStackTraceKeys() protorecord.Repeated[core.AnyView] {
-	return protorecord.NewRepeatedFromValidatedField[core.AnyView](v.Message, 1)
+func (v Result_FailureView) GetStackTraceKeys() protorecord.RepeatedMessage[core.AnyView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[core.AnyView](v.Message, 1)
 }
 
 // GetStatus returns the value of field status.

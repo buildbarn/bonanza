@@ -27,7 +27,7 @@ func (PairView[TFirst, TSecond]) FromValidatedRegion(r protorecord.Region) PairV
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (PairView[TFirst, TSecond]) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testtemplates").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Pair").AddArguments((*new(TFirst)).Type()).AddArguments((*new(TSecond)).Type()).Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testtemplates").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Pair").SetArguments(protorecord.BuildRepeatedMessage((*new(TFirst)).Type(), (*new(TSecond)).Type())).Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Pair
@@ -132,7 +132,7 @@ func (TreeView[TLeaf, TSummary]) FromValidatedRegion(r protorecord.Region) TreeV
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TreeView[TLeaf, TSummary]) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testtemplates").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Tree").AddArguments((*new(TLeaf)).Type()).AddArguments((*new(TSummary)).Type()).Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testtemplates").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Tree").SetArguments(protorecord.BuildRepeatedMessage((*new(TLeaf)).Type(), (*new(TSummary)).Type())).Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree
@@ -226,8 +226,8 @@ func (v TreeView[TLeaf, TSummary]) GetParent() Tree_ParentView[TLeaf, TSummary] 
 }
 
 // GetAllLeaves returns the value of field all_leaves.
-func (v TreeView[TLeaf, TSummary]) GetAllLeaves() protorecord.Repeated[TLeaf] {
-	return protorecord.NewRepeatedFromValidatedField[TLeaf](v.Message, 4)
+func (v TreeView[TLeaf, TSummary]) GetAllLeaves() protorecord.RepeatedMessage[TLeaf] {
+	return protorecord.NewRepeatedMessageFromValidatedField[TLeaf](v.Message, 4)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -277,7 +277,7 @@ func (Tree_ParentView[TLeaf, TSummary]) FromValidatedRegion(r protorecord.Region
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Tree_ParentView[TLeaf, TSummary]) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testtemplates").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Tree").AddArguments((*new(TLeaf)).Type()).AddArguments((*new(TSummary)).Type()).Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parent").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testtemplates").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Tree").SetArguments(protorecord.BuildRepeatedMessage((*new(TLeaf)).Type(), (*new(TSummary)).Type())).Build(), (&messagetype.Type_MessageBuilder{}).SetName("Parent").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree.Parent
@@ -332,8 +332,8 @@ func (Tree_ParentView[TLeaf, TSummary]) validate(r protorecord.Region, maximumDe
 }
 
 // GetChildren returns the value of field children.
-func (v Tree_ParentView[TLeaf, TSummary]) GetChildren() protorecord.Repeated[TreeView[TLeaf, TSummary]] {
-	return protorecord.NewRepeatedFromValidatedField[TreeView[TLeaf, TSummary]](v.Message, 1)
+func (v Tree_ParentView[TLeaf, TSummary]) GetChildren() protorecord.RepeatedMessage[TreeView[TLeaf, TSummary]] {
+	return protorecord.NewRepeatedMessageFromValidatedField[TreeView[TLeaf, TSummary]](v.Message, 1)
 }
 
 // GetSummary returns the value of field summary.
@@ -390,7 +390,7 @@ func (ContainerView) FromValidatedRegion(r protorecord.Region) ContainerView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ContainerView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testtemplates").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Container").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testtemplates").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Container").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Container
@@ -458,8 +458,8 @@ func (v ContainerView) GetTree() TreeView[testmessages.ScalarsView, testmessages
 }
 
 // GetPairs returns the value of field pairs.
-func (v ContainerView) GetPairs() protorecord.Repeated[PairView[testmessages.ScalarsView, TreeView[testmessages.ScalarsView, testmessages.AnnotationView]]] {
-	return protorecord.NewRepeatedFromValidatedField[PairView[testmessages.ScalarsView, TreeView[testmessages.ScalarsView, testmessages.AnnotationView]]](v.Message, 2)
+func (v ContainerView) GetPairs() protorecord.RepeatedMessage[PairView[testmessages.ScalarsView, TreeView[testmessages.ScalarsView, testmessages.AnnotationView]]] {
+	return protorecord.NewRepeatedMessageFromValidatedField[PairView[testmessages.ScalarsView, TreeView[testmessages.ScalarsView, testmessages.AnnotationView]]](v.Message, 2)
 }
 
 // GetParent returns the value of field parent.

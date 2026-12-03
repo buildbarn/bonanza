@@ -29,14 +29,14 @@ func TestRepeated(t *testing.T) {
 		elements = append(elements, newElement(i).Build())
 	}
 	data := (&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-		SetElements(elements).Build().Marshal()
+		SetElements(protorecord.BuildRepeatedMessage(elements...)).Build().Marshal()
 	list, err := protorecord.Parse[list_pb.ListView[model_starlark_pb.ValueListView]](data, protorecord.UnknownLinkTableSize)
 	require.NoError(t, err)
 
 	getIndex := func(element model_starlark_pb.ValueListView) uint32 {
 		return element.GetParent().GetReference().GetReference().GetIndex()
 	}
-	getIndices := func(r protorecord.Repeated[model_starlark_pb.ValueListView]) []uint32 {
+	getIndices := func(r protorecord.RepeatedMessage[model_starlark_pb.ValueListView]) []uint32 {
 		var indices []uint32
 		for element := range r.Values() {
 			indices = append(indices, getIndex(element))
@@ -56,8 +56,8 @@ func TestRepeated(t *testing.T) {
 	listData := protorecord.AppendList(nil, elementSizes, func(int) bool { return true }, func(dst []byte, i int) []byte {
 		return append(dst, elementsData[i]...)
 	})
-	parseList := func(data []byte) (protorecord.Repeated[model_starlark_pb.ValueListView], error) {
-		return protorecord.NewRepeatedFromList[model_starlark_pb.ValueListView](
+	parseList := func(data []byte) (protorecord.RepeatedMessage[model_starlark_pb.ValueListView], error) {
+		return protorecord.ParseRepeatedMessage[model_starlark_pb.ValueListView](
 			data,
 			func(r protorecord.Region) error {
 				_, err := (model_starlark_pb.ValueListView{}).Parse(r, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize)
@@ -66,12 +66,12 @@ func TestRepeated(t *testing.T) {
 		)
 	}
 
-	for name, r := range map[string]protorecord.Repeated[model_starlark_pb.ValueListView]{
+	for name, r := range map[string]protorecord.RepeatedMessage[model_starlark_pb.ValueListView]{
 		"Field": list.GetElements(),
 		"List":  util.Must(parseList(listData)),
 		// Lists of messages that are built, as used by
 		// model_core.Unpatch().
-		"Built": protorecord.ToView(protorecord.BuildList(elements)),
+		"Built": protorecord.ToView(protorecord.BuildRepeatedMessage(elements...)),
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Run("Access", func(t *testing.T) {
@@ -92,15 +92,16 @@ func TestRepeated(t *testing.T) {
 			})
 
 			t.Run("Identity", func(t *testing.T) {
-				// Copies of the same Repeated share
-				// their data, while a Repeated with
-				// the same contents stored elsewhere
-				// does not. Identities are compared
-				// using ==, as require.Equal() would
-				// compare the data they point to.
+				// Copies of the same RepeatedMessage
+				// share their data, while a
+				// RepeatedMessage with the same
+				// contents stored elsewhere does not.
+				// Identities are compared using ==, as
+				// require.Equal() would compare the
+				// data they point to.
 				copied := r
 				require.True(t, r.Identity() == copied.Identity())
-				require.True(t, r.Identity() != protorecord.NewRepeatedFromSlice(r.ToSlice()).Identity())
+				require.True(t, r.Identity() != protorecord.NewRepeatedMessageFromSlice(r.ToSlice()).Identity())
 				require.True(t, r.Identity() != protorecord.RepeatedIdentity{})
 			})
 		})
@@ -108,10 +109,10 @@ func TestRepeated(t *testing.T) {
 
 	t.Run("IdentityOfSingleElement", func(t *testing.T) {
 		// Repeated fields holding a single element are stored
-		// as if they were singular. Repeated obtained from the
-		// same message should still be identical.
+		// as if they were singular. RepeatedMessage obtained
+		// from the same message should still be identical.
 		data := (&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-			SetElements(elements[:1]).Build().Marshal()
+			SetElements(protorecord.BuildRepeatedMessage(elements[:1]...)).Build().Marshal()
 		list, err := protorecord.Parse[list_pb.ListView[model_starlark_pb.ValueListView]](data, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
 		require.Equal(t, 1, list.GetElements().Len())
@@ -120,11 +121,11 @@ func TestRepeated(t *testing.T) {
 	})
 
 	t.Run("Empty", func(t *testing.T) {
-		for name, r := range map[string]protorecord.Repeated[model_starlark_pb.ValueListView]{
+		for name, r := range map[string]protorecord.RepeatedMessage[model_starlark_pb.ValueListView]{
 			"ZeroValue": {},
 			"Field":     list_pb.ListView[model_starlark_pb.ValueListView]{}.GetElements(),
 			"List":      util.Must(parseList(nil)),
-			"Built":     protorecord.ToView(protorecord.BuildList[model_starlark_pb.ValueListView](nil)),
+			"Built":     protorecord.ToView(protorecord.BuildRepeatedMessage[model_starlark_pb.ValueListView]()),
 		} {
 			t.Run(name, func(t *testing.T) {
 				require.True(t, r.IsEmpty())
@@ -145,17 +146,17 @@ func TestRepeated(t *testing.T) {
 		require.ErrorContains(t, err, "Failed to parse element 0: ")
 	})
 
-	t.Run("BuildList", func(t *testing.T) {
+	t.Run("BuildRepeatedMessage", func(t *testing.T) {
 		// Building a list should yield the list layout, with
 		// elements containing links being flagged.
-		built := protorecord.BuildList(elements)
+		built := protorecord.BuildRepeatedMessage(elements...)
 		require.Equal(t, len(listData), built.SizeBytes())
 		require.True(t, built.ContainsLinks())
 		require.Equal(t, listData, built.Marshal())
 	})
 
 	t.Run("FromSlice", func(t *testing.T) {
-		r := protorecord.NewRepeatedFromSlice(list.GetElements().ToSlice()[3:5])
+		r := protorecord.NewRepeatedMessageFromSlice(list.GetElements().ToSlice()[3:5])
 		require.Equal(t, []uint32{4, 5}, getIndices(r))
 		require.Equal(t, uint32(5), getIndex(r.At(1)))
 	})

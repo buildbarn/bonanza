@@ -245,7 +245,7 @@ func (c *baseComputer[TReference, TMetadata]) getSingleFileConfiguredTargetValue
 
 	return model_core.NewPatchedMessage(
 		(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}).
-			AddProviderInstances(newDefaultInfo.Message.Build()).
+			SetProviderInstances(protorecord.BuildRepeatedMessage(newDefaultInfo.Message.Build())).
 			SetIsFileTarget(true),
 		newDefaultInfo.Patcher,
 	), nil
@@ -333,7 +333,7 @@ func (c *baseComputer[TReference, TMetadata]) computeConfiguredTargetValueWithAs
 					SetLabel(targetLabel.GetCanonicalPackage().AppendTargetName(ownerTargetName).String()).
 					SetVariant(newTargetVariant(
 						patcher, e, model_core.Patch(e, model_core.Nested(key, key.Message.GetVariant().GetConfigurationReference())).Merge(patcher),
-						model_core.Nested(key, protorecord.NewRepeatedFromSlice(generatingRuleAspects)),
+						model_core.Nested(key, protorecord.NewRepeatedMessageFromSlice(generatingRuleAspects)),
 					).Build())
 			}),
 		)
@@ -345,9 +345,7 @@ func (c *baseComputer[TReference, TMetadata]) computeConfiguredTargetValueWithAs
 		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 		value := &model_analysis_pb.ConfiguredTarget_ValueBuilder{}
 		createMetadata := model_core.NewExistingObjectMetadataCreator(ownerConfiguredTarget.OutgoingReferences, e)
-		for providerInstance := range ownerConfiguredTarget.Message.GetProviderInstances().Values() {
-			value.AddProviderInstances(model_core.EmbedView(patcher, model_core.Nested(ownerConfiguredTarget, providerInstance), createMetadata))
-		}
+		value.SetProviderInstances(model_core.EmbedView(patcher, model_core.Nested(ownerConfiguredTarget, ownerConfiguredTarget.Message.GetProviderInstances()), createMetadata))
 		return model_core.NewPatchedMessage(value, patcher), nil
 	case model_starlark_pb.Target_Definition_RuleTarget_case:
 		return c.computeAspectTargetValue(ctx, key, e, targetLabel, model_core.Nested(targetValue, targetKind.GetRuleTarget()))
@@ -411,11 +409,13 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredTargetValue(ctx c
 		patchedDefaultInfo := model_core.Patch(e, emptyDefaultInfo)
 		return model_core.NewPatchedMessage(
 			(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}).
-				AddProviderInstances(patchedDefaultInfo.Message).
-				AddProviderInstances((&model_starlark_pb.StructBuilder{}).
-					SetProviderInstanceProperties((&model_starlark_pb.Provider_InstancePropertiesBuilder{}).
-						SetProviderIdentifier(packageSpecificationInfoProviderIdentifier.String()).Build()).
-					SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).Build()).Build()),
+				SetProviderInstances(protorecord.BuildRepeatedMessage(
+					patchedDefaultInfo.Message,
+					(&model_starlark_pb.StructBuilder{}).
+						SetProviderInstanceProperties((&model_starlark_pb.Provider_InstancePropertiesBuilder{}).
+							SetProviderIdentifier(packageSpecificationInfoProviderIdentifier.String()).Build()).
+						SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).Build()).Build(),
+				)),
 			patchedDefaultInfo.Patcher,
 		), nil
 	case model_starlark_pb.Target_Definition_PredeclaredOutputFileTarget_case:
@@ -479,7 +479,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredTargetValue(ctx c
 		patchedDefaultInfo := model_core.Patch(e, emptyDefaultInfo)
 		return model_core.NewPatchedMessage(
 			(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}).
-				AddProviderInstances(patchedDefaultInfo.Message),
+				SetProviderInstances(protorecord.BuildRepeatedMessage(patchedDefaultInfo.Message)),
 			patchedDefaultInfo.Patcher,
 		), nil
 	default:

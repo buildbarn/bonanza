@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -38,18 +39,21 @@ func (pip *ProviderInstanceProperties[TReference, TMetadata]) Encode(thread *eva
 		SetProviderIdentifier(pip.Identifier.String()).
 		SetDictLike(pip.dictLike).
 		SetTypeName(pip.typeName)
+	computedFields := make([]protorecord.Built[model_starlark_pb.Provider_InstanceProperties_ComputedFieldView], 0, len(pip.computedFields))
 	for _, name := range slices.Sorted(maps.Keys(pip.computedFields)) {
 		function, err := EncodeFunction(thread, pip.computedFields[name], path, options)
 		if err != nil {
 			patcher.Discard()
 			return model_core.PatchedMessage[*model_starlark_pb.Provider_InstancePropertiesBuilder, TMetadata]{}, err
 		}
-		instanceProperties.AddComputedFields(
+		computedFields = append(
+			computedFields,
 			(&model_starlark_pb.Provider_InstanceProperties_ComputedFieldBuilder{}).
 				SetName(name).
 				SetFunction(function.Merge(patcher)).Build(),
 		)
 	}
+	instanceProperties.SetComputedFields(protorecord.BuildRepeatedMessage(computedFields...))
 	return model_core.NewPatchedMessage(instanceProperties, patcher), nil
 }
 

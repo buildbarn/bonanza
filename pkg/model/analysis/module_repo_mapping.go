@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"bonanza.build/pkg/dotbazel"
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -420,7 +421,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleRepoMappingValue(ctx 
 
 	repos := handler.repos
 	getRepoOverrides := newRepoOverridesGetter(e)
-	value := &model_analysis_pb.ModuleRepoMapping_ValueBuilder{}
+	var mappings []*model_analysis_pb.RepoMappingBuilder
 	missingDependencies := false
 	for _, apparentRepo := range slices.SortedFunc(
 		maps.Keys(repos),
@@ -435,16 +436,18 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleRepoMappingValue(ctx 
 			return PatchedModuleRepoMappingValue[TMetadata]{}, fmt.Errorf("failed to create mapping for repo %#v: %s", apparentRepo.String(), err)
 		}
 		fromApparentRepo := apparentRepo.String()
-		value.AddMappings(newRepoMapping(
+		mappings = append(mappings, newRepoMapping(
 			fromApparentRepo,
 			canonicalRepo.String(),
 			getModuleRepoMappingDefault(fromApparentRepo),
-		).Build())
+		))
 	}
 	if missingDependencies {
 		return PatchedModuleRepoMappingValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
+	return model_core.NewSimplePatchedMessage[TMetadata](
+		(&model_analysis_pb.ModuleRepoMapping_ValueBuilder{}).SetMappings(protorecord.BuildAll(mappings)),
+	), nil
 }
 
 func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoOverridesValue(ctx context.Context, key model_analysis_pb.ModuleExtensionRepoOverrides_KeyView, e ModuleExtensionRepoOverridesEnvironment[TReference, TMetadata]) (PatchedModuleExtensionRepoOverridesValue[TMetadata], error) {
@@ -483,8 +486,6 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionRepoOverride
 		return PatchedModuleExtensionRepoOverridesValue[TMetadata]{}, err
 	}
 	value := &model_analysis_pb.ModuleExtensionRepoOverrides_ValueBuilder{}
-	for _, override := range overrides {
-		value.AddOverrides(override.Build())
-	}
+	value.SetOverrides(protorecord.BuildAll(overrides))
 	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
 }

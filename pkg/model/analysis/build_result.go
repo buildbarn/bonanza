@@ -42,7 +42,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 
 	// Determine which aspects to apply to the targets that are
 	// built, as provided through --aspects.
-	var topLevelAspects model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference]
+	var topLevelAspects model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference]
 	if patchedTopLevelAspects, err := c.getTopLevelAspects(ctx, e, thread, analysisEncoders, starlarkValueEncoders, rootRepo, key); err == nil {
 		topLevelAspects = model_core.Unpatch(e, patchedTopLevelAspects).Decay()
 	} else {
@@ -108,7 +108,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 						SetLabel(visibleTargetValue.Message.GetLabel()).
 						SetVariant(newTargetVariant(
 							patcher, e, model_core.Patch(e, configurationReference).Merge(patcher),
-							model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference]{},
+							model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference]{},
 						).Build()).
 						SetOutputs(protorecord.NewEmbedded(key.GetOutputs(), noReferences))
 				}),

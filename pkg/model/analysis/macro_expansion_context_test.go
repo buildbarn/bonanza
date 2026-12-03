@@ -23,7 +23,7 @@ func TestMacroExpansionContext(t *testing.T) {
 		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](packageValue))
 	}
 	newPackageValue := func(d declarations) model_core.Message[*model_analysis_pb.Package_ValueBuilder, model_core.CreatedObjectTree] {
-		return model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestProtoMessages(addTestFields(&model_analysis_pb.Package_ValueBuilder{}, d.targets, (*model_analysis_pb.Package_ValueBuilder).AddTargets), d.macroExpansionContexts, (*model_analysis_pb.Package_ValueBuilder).AddMacroExpansionContexts))
+		return model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestMessages(setTestMessages(&model_analysis_pb.Package_ValueBuilder{}, d.targets, (*model_analysis_pb.Package_ValueBuilder).SetTargets), d.macroExpansionContexts, (*model_analysis_pb.Package_ValueBuilder).SetMacroExpansionContexts))
 	}
 	computeMacroExpansionContext := func(e *MockMacroExpansionContextEnvironmentForTesting, nameSuffixes ...string) (*model_analysis_pb.MacroExpansionContext_ValueBuilder, error) {
 		value, err := bct.computer.ComputeMacroExpansionContextValue(ctx, testBuilderView[model_analysis_pb.MacroExpansionContext_KeyView]((&model_analysis_pb.MacroExpansionContext_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName(nameSuffixes)), e)
@@ -63,10 +63,10 @@ func TestMacroExpansionContext(t *testing.T) {
 			}).
 			AnyTimes()
 		expectPackage(e, newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Package_ValueBuilder {
-			return addTestProtoMessages(&model_analysis_pb.Package_ValueBuilder{}, []*model_starlark_pb.MacroExpansionContextListBuilder{
+			return setTestMessages(&model_analysis_pb.Package_ValueBuilder{}, []*model_starlark_pb.MacroExpansionContextListBuilder{
 				newMacroExpansionContextsParent(patcher, "a_b", "a_c"),
 				newMacroExpansionContextsParent(patcher, "a0", "b"),
-			}, (*model_analysis_pb.Package_ValueBuilder).AddMacroExpansionContexts)
+			}, (*model_analysis_pb.Package_ValueBuilder).SetMacroExpansionContexts)
 		}))
 
 		value, err := computeMacroExpansionContext(e, "a_c")

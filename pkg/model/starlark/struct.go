@@ -369,8 +369,8 @@ func (s *Struct[TReference, TMetadata]) EncodeStructFields(thread *eval.Thread, 
 
 	// TODO: Should the keys and values be stored in a Spillable
 	// field, in case the keys push us over the limit?
-	structFields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(s.keys)
-	AddListElements(values.Message, structFields.AddValues)
+	structFields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(s.keys).
+		SetValues(BuildListElements(values.Message))
 	return model_core.NewPatchedMessage(structFields, values.Patcher), nil
 }
 
@@ -432,7 +432,7 @@ func (s *Struct[TReference, TMetadata]) GetProviderIdentifier() (pg_label.Canoni
 // previously and is backed by storage.
 func GetStructFieldValue[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.ValueListView]],
+	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.ValueListView]],
 	structFields model_core.Message[model_starlark_pb.Struct_FieldsView, TReference],
 	key string,
 ) (model_core.Message[model_starlark_pb.ValueView, TReference], error) {
@@ -465,8 +465,8 @@ func GetStructFieldValue[TReference any](
 // getStructFieldValueAtIndex(), except that it operates on views.
 func getStructFieldValueViewAtIndex[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.ValueListView]],
-	list model_core.Message[protorecord.Repeated[model_starlark_pb.ValueListView], TReference],
+	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.ValueListView]],
+	list model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.ValueListView], TReference],
 	valueIndex uint64,
 	leafCount uint64,
 ) (model_core.Message[model_starlark_pb.ValueView, TReference], error) {
@@ -514,7 +514,7 @@ GetValueAtIndex:
 // struct that has been encoded and is backed by storage.
 func AllStructFields[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.ValueListView]],
+	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.ValueListView]],
 	structFields model_core.Message[model_starlark_pb.Struct_FieldsView, TReference],
 	errOut *error,
 ) iter.Seq2[string, model_core.Message[model_starlark_pb.ValueView, TReference]] {

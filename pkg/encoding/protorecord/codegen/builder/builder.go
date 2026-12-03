@@ -75,6 +75,12 @@ func (gen *generator) builtType(field *schema.Field) string {
 	return gen.pv("Built") + "[" + gen.packages.GeneratedType(gen.g, field.Type(), "View") + "]"
 }
 
+// builtListType returns the type of a list of messages that has been
+// built, which can be stored in a repeated message field.
+func (gen *generator) builtListType(field *schema.Field) string {
+	return gen.pv("Built") + "[" + gen.pv("RepeatedMessage") + "[" + gen.packages.GeneratedType(gen.g, field.Type(), "View") + "]]"
+}
+
 // checkMutable emits code that panics if a setter is called after
 // Build().
 func (gen *generator) checkMutable() {
@@ -528,7 +534,7 @@ func (gen *generator) generateLinkAccessors(message *schema.Message, builderName
 func (gen *generator) storageType(field *schema.Field) (string, error) {
 	if field.Kind == protoreflect.MessageKind {
 		if field.IsList {
-			return "[]" + gen.builtType(field), nil
+			return gen.builtListType(field), nil
 		}
 		return gen.builtType(field), nil
 	}
@@ -560,17 +566,14 @@ func (gen *generator) generateSetters(message *schema.Message, builderName strin
 		case field.Kind == protoreflect.MessageKind:
 			builtType := gen.builtType(field)
 			if field.IsList {
-				g.P("// Add", field.GoName, " appends an element to repeated field ", field.Name, ".")
-				g.P("func (b *", builderName, ") Add", field.GoName, "(value ", builtType, ") *", builderName, " {")
+				// Lists can be built using
+				// BuildRepeatedMessage(), or be copied
+				// from views.
+				g.P("// Set", field.GoName, " sets repeated field ", field.Name, ". Providing an")
+				g.P("// unset value clears the field.")
+				g.P("func (b *", builderName, ") Set", field.GoName, "(value ", gen.builtListType(field), ") *", builderName, " {")
 				gen.checkMutable()
-				g.P("b.", name, " = append(b.", name, ", value)")
-				g.P("return b")
-				g.P("}")
-				g.P()
-				g.P("// Set", field.GoName, " replaces the elements of repeated field ", field.Name, ".")
-				g.P("func (b *", builderName, ") Set", field.GoName, "(values []", builtType, ") *", builderName, " {")
-				gen.checkMutable()
-				g.P("b.", name, " = values")
+				g.P("b.", name, " = value")
 				g.P("return b")
 				g.P("}")
 				g.P()
@@ -715,8 +718,12 @@ func (gen *generator) generateFromProto(message *schema.Message, builderName str
 		case field.Kind == protoreflect.MessageKind:
 			suffix := ""
 			if field.IsList {
-				g.P("for _, element := range ", getter, " {")
-				g.P("b.Add", field.GoName, suffix, "(", convertMessage(field, "element"), ")")
+				g.P("if elements := ", getter, "; len(elements) > 0 {")
+				g.P("built := make([]", gen.builtType(field), ", 0, len(elements))")
+				g.P("for _, element := range elements {")
+				g.P("built = append(built, ", convertMessage(field, "element"), ")")
+				g.P("}")
+				g.P("b.Set", field.GoName, suffix, "(", gen.pv("BuildRepeatedMessage"), "(built...))")
 				g.P("}")
 			} else {
 				g.P("if value := ", getter, "; value != nil {")

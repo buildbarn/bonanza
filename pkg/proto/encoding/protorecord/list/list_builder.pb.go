@@ -10,21 +10,15 @@ import (
 
 // ListBuilder constructs message bonanza.encoding.protorecord.list.List.
 type ListBuilder[T messagetype.TemplateArgument[T]] struct {
-	f1    []protorecord.Built[T]
+	f1    protorecord.Built[protorecord.RepeatedMessage[T]]
 	state uint8
 }
 
-// AddElements appends an element to repeated field elements.
-func (b *ListBuilder[T]) AddElements(value protorecord.Built[T]) *ListBuilder[T] {
+// SetElements sets repeated field elements. Providing an
+// unset value clears the field.
+func (b *ListBuilder[T]) SetElements(value protorecord.Built[protorecord.RepeatedMessage[T]]) *ListBuilder[T] {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetElements replaces the elements of repeated field elements.
-func (b *ListBuilder[T]) SetElements(values []protorecord.Built[T]) *ListBuilder[T] {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
@@ -34,11 +28,11 @@ func (b *ListBuilder[T]) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _ := b.f1.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f1.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -49,9 +43,9 @@ func (b *ListBuilder[T]) AppendTo(dst []byte) []byte {
 	var sizes [1]int
 	var kinds [1]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -59,7 +53,7 @@ func (b *ListBuilder[T]) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	return dst
 }

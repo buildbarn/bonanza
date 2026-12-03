@@ -31,7 +31,7 @@ import (
 // empty. As objects cannot be empty, no object is stored in that case.
 type Action[TReference any] struct {
 	Reference *model_core.Decodable[TReference]
-	Encoders  protorecord.Repeated[model_encoding_pb.BinaryEncoderView]
+	Encoders  protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView]
 	Format    model_format.Format
 }
 
@@ -77,10 +77,8 @@ func (c *client) RunAction(
 	actionMessage := (&model_executewithstorage_pb.ActionBuilder{}).
 		SetNamespace(action.Namespace.ToBuilder().Build()).
 		SetActionReference(model_core.OptionalDecodableLocalReferenceToWeakBuilder(action.Reference).Build()).
-		SetActionFormat(action.Format.Built())
-	for encoder := range action.Encoders.Values() {
-		actionMessage.AddActionEncoders(protorecord.NewEmbedded(encoder, func(uint32) *uint32 { panic("binary encoder configurations cannot contain links") }))
-	}
+		SetActionFormat(action.Format.Built()).
+		SetActionEncoders(protorecord.NewEmbedded(action.Encoders, func(uint32) *uint32 { panic("binary encoder configurations cannot contain links") }))
 
 	var resultMessage model_executewithstorage_pb.ResultView
 	var errBase error

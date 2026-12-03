@@ -26,7 +26,7 @@ func (OuterView) FromValidatedRegion(r protorecord.Region) OuterView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (OuterView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core.spill.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Outer").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core.spill.testmessages").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Outer").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.spill.testmessages.Outer
@@ -160,7 +160,7 @@ func (InnerView) FromValidatedRegion(r protorecord.Region) InnerView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (InnerView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core.spill.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Inner").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core.spill.testmessages").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Inner").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.spill.testmessages.Inner

@@ -129,7 +129,7 @@ func TestPackage(t *testing.T) {
 		var options testMacroInstanceOptions
 		for _, v := range publicAttrValues {
 			options.publicAttrValues = append(options.publicAttrValues, (&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
-				AddValueParts(valueSelectGroup(v).Build()))
+				SetValueParts(protorecord.BuildRepeatedMessage(valueSelectGroup(v).Build())))
 		}
 		return newMacroExpansionContextDefinitionWithOptions(options)
 	}
@@ -149,8 +149,8 @@ func TestPackage(t *testing.T) {
 		if !implementation.IsSet() {
 			implementation = model_core.NewSimpleMessage[model_core.CreatedObjectTree](protorecord.ToView((&model_starlark_pb.FunctionBuilder{}).
 				SetFilename("@@rules+//:defs.bzl").
-				AddNamePath((&model_starlark_pb.Function_NameBuilder{}).
-					SetName("_impl").Build()).Build()))
+				SetNamePath(protorecord.BuildRepeatedMessage((&model_starlark_pb.Function_NameBuilder{}).
+					SetName("_impl").Build())).Build()))
 		}
 		e.EXPECT().GetBuiltinsModuleNamesValue(gomock.Any()).
 			Return(testMessageBuilderView[model_analysis_pb.BuiltinsModuleNames_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](&model_analysis_pb.BuiltinsModuleNames_ValueBuilder{}))).
@@ -226,21 +226,19 @@ def _impl(name, visibility, actual, _private):
 		value, err := computeMacroInstance(e, "m")
 		require.NoError(t, err)
 		requireEqualBuilderView(t, (&model_analysis_pb.Package_ValueBuilder{}).
-			AddTargets((&model_analysis_pb.TargetListBuilder{}).
+			SetTargets(protorecord.BuildRepeatedMessage((&model_analysis_pb.TargetListBuilder{}).
 				SetLeaf((&model_starlark_pb.TargetBuilder{}).
 					SetName("m").
 					SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 						SetAlias((&model_starlark_pb.AliasBuilder{}).
 							SetActual(valueSelectGroup(labelValue("@@main+//qux:actual")).Build()).
-							SetVisibility(newVisibility("@@main+//bar:__pkg__", "@@main+//foo:__pkg__", "@@rules+//:__pkg__").Build()).Build()).Build()).Build()).Build()).
-			AddTargets((&model_analysis_pb.TargetListBuilder{}).
+							SetVisibility(newVisibility("@@main+//bar:__pkg__", "@@main+//foo:__pkg__", "@@rules+//:__pkg__").Build()).Build()).Build()).Build()).Build(), (&model_analysis_pb.TargetListBuilder{}).
 				SetLeaf((&model_starlark_pb.TargetBuilder{}).
 					SetName("m_private").
 					SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 						SetAlias((&model_starlark_pb.AliasBuilder{}).
 							SetActual(valueSelectGroup(labelValue("@@main+//baz:private")).Build()).
-							SetVisibility(newVisibility("@@rules+//:__pkg__").Build()).Build()).Build()).Build()).Build()).
-			AddTargets((&model_analysis_pb.TargetListBuilder{}).
+							SetVisibility(newVisibility("@@rules+//:__pkg__").Build()).Build()).Build()).Build()).Build(), (&model_analysis_pb.TargetListBuilder{}).
 				SetLeaf((&model_starlark_pb.TargetBuilder{}).
 					SetName("m_tests").
 					SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
@@ -249,7 +247,7 @@ def _impl(name, visibility, actual, _private):
 							AddSizes(model_starlark_pb.TestSize_MEDIUM).
 							AddSizes(model_starlark_pb.TestSize_LARGE).
 							AddSizes(model_starlark_pb.TestSize_ENORMOUS).
-							SetVisibility(newVisibility("@@rules+//:__pkg__").Build()).Build()).Build()).Build()).Build()), value)
+							SetVisibility(newVisibility("@@rules+//:__pkg__").Build()).Build()).Build()).Build()).Build())), value)
 	})
 
 	t.Run("NoneUsesDefault", func(t *testing.T) {
@@ -340,9 +338,9 @@ def _impl(name, visibility, explicit, with_default):
 		}
 		for name, valueParts := range map[string][]*model_starlark_pb.Select_GroupBuilder{
 			"Conditions": {(&model_starlark_pb.Select_GroupBuilder{}).
-				AddConditions((&model_starlark_pb.Select_ConditionBuilder{}).
+				SetConditions(protorecord.BuildRepeatedMessage((&model_starlark_pb.Select_ConditionBuilder{}).
 					SetConditionIdentifier("@@main+//:opt").
-					SetValue(stringValue("opt").Build()).Build()).
+					SetValue(stringValue("opt").Build()).Build())).
 				SetNoMatchValue(stringValue("default").Build())},
 			"MultipleGroups": {
 				unconditional(stringValue("a")),
@@ -523,7 +521,7 @@ def _impl(name, visibility):
 			eqKey((&model_analysis_pb.PackageTargets_KeyBuilder{}).SetPackage("@@main+//foo").SetExcludeFinalizers(true)),
 		).Return(newBuilderView[model_analysis_pb.PackageTargets_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.PackageTargets_ValueBuilder {
 			return (&model_analysis_pb.PackageTargets_ValueBuilder{}).
-				AddTargets(newAlias("top").Build())
+				SetTargets(protorecord.BuildRepeatedMessage(newAlias("top").Build()))
 		}))
 		e.EXPECT().GetTargetValue(
 			eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//foo:m_x")),
@@ -627,7 +625,7 @@ def _impl(name, visibility):
 						SetRootMacroInstanceDefinition((&model_starlark_pb.MacroInstance_DefinitionBuilder{}).
 							SetMacroIdentifier("@@rules+//:defs.bzl%my_macro").Build()).
 						AddForbiddenTargetNameSuffixes("_y").
-						AddNestedMacroInstances(newMacroInstanceEntry("_x").Build()).Build()), value.GetMacroExpansionContexts().At(0).GetLeaf())
+						SetNestedMacroInstances(protorecord.BuildRepeatedMessage(newMacroInstanceEntry("_x").Build())).Build()), value.GetMacroExpansionContexts().At(0).GetLeaf())
 			})
 		}
 	})

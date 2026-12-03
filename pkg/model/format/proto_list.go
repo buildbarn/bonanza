@@ -17,7 +17,7 @@ type ProtoList[T ListViewParser[T]] struct{}
 // ListViewParser is the constraint for the views of elements of lists
 // that can be unmarshaled by ProtoList.
 type ListViewParser[T any] interface {
-	protorecord.RepeatedElement[T]
+	protorecord.RepeatedMessageElement[T]
 	ViewParser[T]
 }
 
@@ -36,8 +36,8 @@ func (ProtoList[T]) Format() Format {
 // Unmarshal returns views of a list of Protobuf messages. Each
 // element is validated, but views of the elements are only created
 // when they are accessed.
-func (ProtoList[T]) Unmarshal(data []byte, degree int) (protorecord.Repeated[T], error) {
-	list, err := protorecord.NewRepeatedFromList[T](
+func (ProtoList[T]) Unmarshal(data []byte, degree int) (protorecord.RepeatedMessage[T], error) {
+	list, err := protorecord.ParseRepeatedMessage[T](
 		data,
 		func(r protorecord.Region) error {
 			var zero T
@@ -46,7 +46,7 @@ func (ProtoList[T]) Unmarshal(data []byte, degree int) (protorecord.Repeated[T],
 		},
 	)
 	if err != nil {
-		return protorecord.Repeated[T]{}, status.Error(codes.InvalidArgument, err.Error())
+		return protorecord.RepeatedMessage[T]{}, status.Error(codes.InvalidArgument, err.Error())
 	}
 	return list, nil
 }

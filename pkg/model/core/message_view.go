@@ -90,9 +90,9 @@ func ViewsEqual[
 // ViewsEqualList is identical to ViewsEqual(), except that it compares
 // lists of messages.
 func ViewsEqualList[
-	TView protorecord.RepeatedElement[TView],
+	TView protorecord.RepeatedMessageElement[TView],
 	TReference1, TReference2 object.BasicReference,
-](m1 Message[protorecord.Repeated[TView], TReference1], m2 Message[protorecord.Repeated[TView], TReference2]) bool {
+](m1 Message[protorecord.RepeatedMessage[TView], TReference1], m2 Message[protorecord.RepeatedMessage[TView], TReference2]) bool {
 	if m1.Message.Len() != m2.Message.Len() {
 		return false
 	}

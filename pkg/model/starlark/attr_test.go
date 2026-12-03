@@ -229,7 +229,7 @@ func TestAttrValues(t *testing.T) {
 }
 
 func TestAttrProviders(t *testing.T) {
-	encodeProviders := func(t *testing.T, providers string) protorecord.Repeated[model_starlark_pb.ProviderSetView] {
+	encodeProviders := func(t *testing.T, providers string) protorecord.RepeatedMessage[model_starlark_pb.ProviderSetView] {
 		globals, err := execBzlFile(
 			newTestThread(t),
 			util.Must(label.NewCanonicalLabel("@@rules+//:defs.bzl")),
@@ -433,10 +433,9 @@ func TestVisitAttrValueLabels(t *testing.T) {
 	t.Run("List", func(t *testing.T) {
 		require.Equal(t, []string{"@@a+//:b", "@@a+//:c"}, visitLabels((&model_starlark_pb.ValueBuilder{}).
 			SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-				AddElements((&model_starlark_pb.ValueListBuilder{}).
-					SetLeaf(labelValue("@@a+//:b").Build()).Build()).
-				AddElements((&model_starlark_pb.ValueListBuilder{}).
-					SetLeaf(labelValue("@@a+//:c").Build()).Build()).Build())))
+				SetElements(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
+					SetLeaf(labelValue("@@a+//:b").Build()).Build(), (&model_starlark_pb.ValueListBuilder{}).
+					SetLeaf(labelValue("@@a+//:c").Build()).Build())).Build())))
 	})
 
 	t.Run("Dict", func(t *testing.T) {
@@ -445,14 +444,13 @@ func TestVisitAttrValueLabels(t *testing.T) {
 		// attr.string_keyed_label_dict()).
 		require.Equal(t, []string{"@@a+//:b", "@@a+//:c"}, visitLabels((&model_starlark_pb.ValueBuilder{}).
 			SetDict((&model_starlark_pb.DictBuilder{}).
-				AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).
+				SetEntries(protorecord.BuildRepeatedMessage((&model_starlark_pb.Dict_EntryNodeBuilder{}).
 					SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 						SetKey(labelValue("@@a+//:b").Build()).
-						SetValue(strValue("x").Build()).Build()).Build()).
-				AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).
+						SetValue(strValue("x").Build()).Build()).Build(), (&model_starlark_pb.Dict_EntryNodeBuilder{}).
 					SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 						SetKey(strValue("y").Build()).
-						SetValue(labelValue("@@a+//:c").Build()).Build()).Build()).Build())))
+						SetValue(labelValue("@@a+//:c").Build()).Build()).Build())).Build())))
 	})
 
 	t.Run("InvalidLabel", func(t *testing.T) {

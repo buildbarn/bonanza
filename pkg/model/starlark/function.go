@@ -54,14 +54,18 @@ func EncodeFunction[TReference any, TMetadata model_core.ReferenceMetadata](thre
 	if len(namePath) == 0 {
 		return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata]{}, errors.New("function has no name path")
 	}
-	encodedFunction := (&model_starlark_pb.FunctionBuilder{}).SetFilename(module.Filename())
+	encodedNamePath := make([]protorecord.Built[model_starlark_pb.Function_NameView], 0, len(namePath))
 	for _, name := range namePath {
-		encodedFunction.AddNamePath(
+		encodedNamePath = append(
+			encodedNamePath,
 			(&model_starlark_pb.Function_NameBuilder{}).
 				SetName(name.Name).
 				SetDisambiguationIndex(int32(name.DisambiguationIndex)).Build(),
 		)
 	}
+	encodedFunction := (&model_starlark_pb.FunctionBuilder{}).
+		SetFilename(module.Filename()).
+		SetNamePath(protorecord.BuildRepeatedMessage(encodedNamePath...))
 	defaults, err := function.Defaults(thread)
 	if err != nil {
 		return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata]{}, err
@@ -73,7 +77,7 @@ func EncodeFunction[TReference any, TMetadata model_core.ReferenceMetadata](thre
 
 	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 	if len(defaults) > 0 || len(freeVars) > 0 {
-		closure := &model_starlark_pb.Function_ClosureBuilder{}
+		defaultParameters := make([]protorecord.Built[model_starlark_pb.Function_Closure_DefaultParameterView], 0, len(defaults))
 		for index, defaultValue := range defaults {
 			defaultParameter := &model_starlark_pb.Function_Closure_DefaultParameterBuilder{}
 			if defaultValue != eval.Mandatory {
@@ -84,17 +88,23 @@ func EncodeFunction[TReference any, TMetadata model_core.ReferenceMetadata](thre
 				}
 				defaultParameter.SetValue(encodedDefaultValue.Merge(patcher))
 			}
-			closure.AddDefaultParameters(defaultParameter.Build())
+			defaultParameters = append(defaultParameters, defaultParameter.Build())
 		}
+		freeVariables := make([]protorecord.Built[model_starlark_pb.ValueView], 0, len(freeVars))
 		for index, freeVar := range freeVars {
 			encodedFreeVar, err := EncodeValue(thread, freeVar.Value(), path, nil, options)
 			if err != nil {
 				patcher.Discard()
 				return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata]{}, fmt.Errorf("free variable %d: %w", index, err)
 			}
-			closure.AddFreeVariables(encodedFreeVar.Merge(patcher))
+			freeVariables = append(freeVariables, encodedFreeVar.Merge(patcher))
 		}
-		encodedFunction.SetClosure(closure.Build())
+		encodedFunction.SetClosure(
+			(&model_starlark_pb.Function_ClosureBuilder{}).
+				SetDefaultParameters(protorecord.BuildRepeatedMessage(defaultParameters...)).
+				SetFreeVariables(protorecord.BuildRepeatedMessage(freeVariables...)).
+				Build(),
+		)
 	}
 	return model_core.NewPatchedMessage(encodedFunction.Build(), patcher), nil
 }
@@ -143,16 +153,21 @@ func encodeFuncode(funcode *compile.Funcode) (*model_starlark_pb.FuncodeBuilder,
 	for _, cell := range funcode.Cells {
 		b.AddCells(uint32(cell))
 	}
+	nestedFunctions := make([]protorecord.Built[model_starlark_pb.Funcode_NestedFunctionView], 0, len(funcode.Functions))
 	for i, nestedFuncode := range funcode.Functions {
 		encodedNestedFuncode, err := encodeFuncode(nestedFuncode)
 		if err != nil {
 			return nil, err
 		}
-		b.AddFunctions((&model_starlark_pb.Funcode_NestedFunctionBuilder{}).
-			SetName(funcode.GetNestedFunctionName(i).Name).
-			SetFuncode(encodedNestedFuncode.Build()).
-			SetRelativeLine(uint32(nestedFuncode.Pos.Line - funcode.Pos.Line)).Build())
+		nestedFunctions = append(
+			nestedFunctions,
+			(&model_starlark_pb.Funcode_NestedFunctionBuilder{}).
+				SetName(funcode.GetNestedFunctionName(i).Name).
+				SetFuncode(encodedNestedFuncode.Build()).
+				SetRelativeLine(uint32(nestedFuncode.Pos.Line-funcode.Pos.Line)).Build(),
+		)
 	}
+	b.SetFunctions(protorecord.BuildRepeatedMessage(nestedFunctions...))
 	return b, nil
 }
 

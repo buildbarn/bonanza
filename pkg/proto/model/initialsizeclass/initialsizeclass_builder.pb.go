@@ -130,7 +130,7 @@ func (b *PreviousExecutionBuilder) Build() protorecord.Built[PreviousExecutionVi
 
 // PerSizeClassStatsBuilder constructs message bonanza.model.initialsizeclass.PerSizeClassStats.
 type PerSizeClassStatsBuilder struct {
-	f1    []protorecord.Built[PreviousExecutionView]
+	f1    protorecord.Built[protorecord.RepeatedMessage[PreviousExecutionView]]
 	f2    float64
 	f3    uint32
 	state uint8
@@ -138,17 +138,11 @@ type PerSizeClassStatsBuilder struct {
 
 var _ protorecord.PayloadBuilder = (*PerSizeClassStatsBuilder)(nil)
 
-// AddPreviousExecutions appends an element to repeated field previous_executions.
-func (b *PerSizeClassStatsBuilder) AddPreviousExecutions(value protorecord.Built[PreviousExecutionView]) *PerSizeClassStatsBuilder {
+// SetPreviousExecutions sets repeated field previous_executions. Providing an
+// unset value clears the field.
+func (b *PerSizeClassStatsBuilder) SetPreviousExecutions(value protorecord.Built[protorecord.RepeatedMessage[PreviousExecutionView]]) *PerSizeClassStatsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetPreviousExecutions replaces the elements of repeated field previous_executions.
-func (b *PerSizeClassStatsBuilder) SetPreviousExecutions(values []protorecord.Built[PreviousExecutionView]) *PerSizeClassStatsBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
@@ -182,11 +176,11 @@ func (b *PerSizeClassStatsBuilder) ComputeSize() (int, protorecord.PayloadFlags)
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _ := b.f1.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f1.Flags()
 	}
 	if !(protorecord.IsZeroFloat64(b.f2)) {
 		mask |= 0x8
@@ -205,9 +199,9 @@ func (b *PerSizeClassStatsBuilder) AppendTo(dst []byte) []byte {
 	var sizes [3]int
 	var kinds [3]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
 	if !(protorecord.IsZeroFloat64(b.f2)) {
@@ -225,7 +219,7 @@ func (b *PerSizeClassStatsBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	if mask&0x8 != 0 {
 		dst = protorecord.AppendFloat(dst, b.f2)
@@ -251,24 +245,18 @@ func (b *PerSizeClassStatsBuilder) Build() protorecord.Built[PerSizeClassStatsVi
 
 // PreviousExecutionStatsBuilder constructs message bonanza.model.initialsizeclass.PreviousExecutionStats.
 type PreviousExecutionStatsBuilder struct {
-	f1    []protorecord.Built[PerSizeClassStatsView]
+	f1    protorecord.Built[protorecord.RepeatedMessage[PerSizeClassStatsView]]
 	f2    protorecord.Built[wellknown.TimestampView]
 	state uint8
 }
 
 var _ protorecord.PayloadBuilder = (*PreviousExecutionStatsBuilder)(nil)
 
-// AddSizeClasses appends an element to repeated field size_classes.
-func (b *PreviousExecutionStatsBuilder) AddSizeClasses(value protorecord.Built[PerSizeClassStatsView]) *PreviousExecutionStatsBuilder {
+// SetSizeClasses sets repeated field size_classes. Providing an
+// unset value clears the field.
+func (b *PreviousExecutionStatsBuilder) SetSizeClasses(value protorecord.Built[protorecord.RepeatedMessage[PerSizeClassStatsView]]) *PreviousExecutionStatsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetSizeClasses replaces the elements of repeated field size_classes.
-func (b *PreviousExecutionStatsBuilder) SetSizeClasses(values []protorecord.Built[PerSizeClassStatsView]) *PreviousExecutionStatsBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
@@ -290,11 +278,11 @@ func (b *PreviousExecutionStatsBuilder) ComputeSize() (int, protorecord.PayloadF
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _ := b.f1.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
@@ -310,9 +298,9 @@ func (b *PreviousExecutionStatsBuilder) AppendTo(dst []byte) []byte {
 	var sizes [2]int
 	var kinds [2]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.f2.IsSet() {
@@ -328,7 +316,7 @@ func (b *PreviousExecutionStatsBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	if mask&0x8 != 0 {
 		dst = b.f2.AppendTo(dst)

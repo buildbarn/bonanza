@@ -27,7 +27,7 @@ func (NodeView[TLeaf, TSummary]) FromValidatedRegion(r protorecord.Region) NodeV
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (NodeView[TLeaf, TSummary]) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core.btree").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Node").AddArguments((*new(TLeaf)).Type()).AddArguments((*new(TSummary)).Type()).Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core.btree").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Node").SetArguments(protorecord.BuildRepeatedMessage((*new(TLeaf)).Type(), (*new(TSummary)).Type())).Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.btree.Node
@@ -161,7 +161,7 @@ func (Node_ParentView[TLeaf, TSummary]) FromValidatedRegion(r protorecord.Region
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Node_ParentView[TLeaf, TSummary]) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core.btree").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Node").AddArguments((*new(TLeaf)).Type()).AddArguments((*new(TSummary)).Type()).Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parent").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core.btree").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Node").SetArguments(protorecord.BuildRepeatedMessage((*new(TLeaf)).Type(), (*new(TSummary)).Type())).Build(), (&messagetype.Type_MessageBuilder{}).SetName("Parent").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.btree.Node.Parent

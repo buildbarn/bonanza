@@ -82,15 +82,17 @@ func TestValidation(t *testing.T) {
 func newBenchmarkCompiledProgram(globalsCount int) ([]byte, []string) {
 	globals := &model_starlark_pb.Struct_FieldsBuilder{}
 	var keys []string
+	var values []protorecord.Built[model_starlark_pb.ValueListView]
 	for i := 0; i < globalsCount; i++ {
 		key := fmt.Sprintf("global_%04d", i)
 		keys = append(keys, key)
 		globals.AddKeys(key)
-		globals.AddValues((&model_starlark_pb.ValueListBuilder{}).
+		values = append(values, (&model_starlark_pb.ValueListBuilder{}).
 			SetLeaf((&model_starlark_pb.ValueBuilder{}).SetStr(
 				(&model_filesystem_pb.MaybeInlineFileContentsBuilder{}).SetContentsInline([]byte(strings.Repeat("x", i%100))).Build(),
 			).Build()).Build())
 	}
+	globals.SetValues(protorecord.BuildRepeatedMessage(values...))
 	return (&model_starlark_pb.CompiledProgramBuilder{}).SetGlobals(
 		(&model_core_spill_pb.SpillableBuilder[model_starlark_pb.CompiledProgramView, model_starlark_pb.Struct_FieldsView]{}).
 			SetInline(globals.Build()).

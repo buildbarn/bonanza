@@ -175,10 +175,11 @@ func TestNewPackageGroupFromVisibility(t *testing.T) {
 func newSubpackages(includeSubpackages bool, packages ...protorecord.Built[model_starlark_pb.PackageGroup_PackageView]) protorecord.Built[model_starlark_pb.PackageGroup_SubpackagesView] {
 	subpackages := (&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).SetIncludeSubpackages(includeSubpackages)
 	if len(packages) > 0 {
-		overrides := &list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageNodeView]{}
+		nodes := make([]protorecord.Built[model_starlark_pb.PackageGroup_PackageNodeView], 0, len(packages))
 		for _, p := range packages {
-			overrides.AddElements((&model_starlark_pb.PackageGroup_PackageNodeBuilder{}).SetLeaf(p).Build())
+			nodes = append(nodes, (&model_starlark_pb.PackageGroup_PackageNodeBuilder{}).SetLeaf(p).Build())
 		}
+		overrides := (&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageNodeView]{}).SetElements(protorecord.BuildRepeatedMessage(nodes...))
 		subpackages.SetOverrides(
 			(&model_core_spill_pb.SpillableListBuilder[model_starlark_pb.PackageGroup_SubpackagesView, model_starlark_pb.PackageGroup_PackageNodeView]{}).
 				SetInline(overrides.Build()).

@@ -46,34 +46,27 @@ func TestTemplate(t *testing.T) {
 	tree := (&testtemplates.ScalarsTreeBuilder{}).
 		SetParent(
 			(&testtemplates.ScalarsTree_ParentBuilder{}).
-				AddChildren(leaf("a")).
-				AddChildren(
-					(&testtemplates.ScalarsTreeBuilder{}).
-						SetParent(
-							(&testtemplates.ScalarsTree_ParentBuilder{}).
-								AddChildren(leaf("b")).
-								AddChildren(leaf("c")).
-								SetSummary(annotation("b-c")).
-								Build(),
-						).
-						Build(),
-				).
+				SetChildren(protorecord.BuildRepeatedMessage(leaf("a"), (&testtemplates.ScalarsTreeBuilder{}).
+					SetParent(
+						(&testtemplates.ScalarsTree_ParentBuilder{}).
+							SetChildren(protorecord.BuildRepeatedMessage(leaf("b"), leaf("c"))).
+							SetSummary(annotation("b-c")).
+							Build(),
+					).
+					Build())).
 				SetSummary(annotation("a-c")).
 				SetLink((&testmessages.LinkBuilder{}).SetIndex(0).Build()).
 				Build(),
 		).
-		AddAllLeaves(scalars("a")).
-		AddAllLeaves(scalars("b")).
+		SetAllLeaves(protorecord.BuildRepeatedMessage(scalars("a"), scalars("b"))).
 		Build()
 
 	container := (&testtemplates.ContainerBuilder{}).
 		SetTree(tree).
-		AddPairs(
-			(&testtemplates.PairBuilder[testmessages.ScalarsView, testtemplates.ScalarsTreeView]{}).
-				SetFirst(scalars("first")).
-				SetSecond(leaf("second")).
-				Build(),
-		).
+		SetPairs(protorecord.BuildRepeatedMessage((&testtemplates.PairBuilder[testmessages.ScalarsView, testtemplates.ScalarsTreeView]{}).
+			SetFirst(scalars("first")).
+			SetSecond(leaf("second")).
+			Build())).
 		SetNestedPair(
 			(&testtemplates.PairBuilder[
 				testtemplates.Container_AnnotationPairView,

@@ -363,7 +363,7 @@ func resolveTypeReference(file *FileDescriptor, reference descriptor_pb.TypeRefe
 // instance of a template, given the descriptor of the message belonging
 // to the template, and references to the type arguments.
 // instances.lock must be held.
-func resolveInstance(file *FileDescriptor, target MessageDescriptor, references protorecord.Repeated[descriptor_pb.TypeReferenceView], bindings []MessageDescriptor) (MessageDescriptor, error) {
+func resolveInstance(file *FileDescriptor, target MessageDescriptor, references protorecord.RepeatedMessage[descriptor_pb.TypeReferenceView], bindings []MessageDescriptor) (MessageDescriptor, error) {
 	template, ok := target.template()
 	if !ok {
 		return MessageDescriptor{}, fmt.Errorf("message %s has type arguments, but is not a template or nested in one", target.FullName())

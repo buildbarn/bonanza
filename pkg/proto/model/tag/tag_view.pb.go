@@ -26,7 +26,7 @@ func (CommonKeyDataView) FromValidatedRegion(r protorecord.Region) CommonKeyData
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (CommonKeyDataView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.tag").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("CommonKeyData").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.tag").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("CommonKeyData").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.tag.CommonKeyData
@@ -110,8 +110,8 @@ func (v CommonKeyDataView) GetReferenceFormat() object.ReferenceFormat_Value {
 }
 
 // GetObjectEncoders returns the value of field object_encoders.
-func (v CommonKeyDataView) GetObjectEncoders() protorecord.Repeated[encoding.BinaryEncoderView] {
-	return protorecord.NewRepeatedFromValidatedField[encoding.BinaryEncoderView](v.Message, 3)
+func (v CommonKeyDataView) GetObjectEncoders() protorecord.RepeatedMessage[encoding.BinaryEncoderView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[encoding.BinaryEncoderView](v.Message, 3)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links

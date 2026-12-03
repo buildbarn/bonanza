@@ -329,7 +329,7 @@ func newCompiledProgramResolver[TReference object.BasicReference](e CompiledBzlF
 // used to construct the value. Values of non-configurable attributes
 // and None values are not wrapped.
 func decodeMacroAttrValue[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
-	valueParts model_core.Message[protorecord.Repeated[model_starlark_pb.Select_GroupView], TReference],
+	valueParts model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.Select_GroupView], TReference],
 	configurable bool,
 	concatenationOperator syntax.Token,
 	defaultValue model_core.Message[model_starlark_pb.ValueView, TReference],
@@ -383,7 +383,7 @@ type existingRulesResolver[TReference object.BasicReference, TMetadata model_cor
 
 var _ model_starlark.ExistingRulesResolver[object.LocalReference] = (*existingRulesResolver[object.LocalReference, model_core.ReferenceMetadata])(nil)
 
-func (r *existingRulesResolver[TReference, TMetadata]) GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView]] {
+func (r *existingRulesResolver[TReference, TMetadata]) GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.TestSuite_TestNodeView]] {
 	return r.analysisReaders.TestSuiteTest
 }
 

@@ -496,7 +496,7 @@ func (b *EvaluatedKeyBuilder) Build() protorecord.Built[EvaluatedKeyView] {
 // ActionBuilder constructs message bonanza.model.evaluation.Action.
 type ActionBuilder struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
-	f2    []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]
+	f2    protorecord.Built[protorecord.RepeatedMessage[btree.NodeView[core.AnyView, wellknown.EmptyView]]]
 	f3    protorecord.Built[chunking.ParametersView]
 	state uint8
 }
@@ -510,17 +510,11 @@ func (b *ActionBuilder) SetOverridesReference(value protorecord.Built[core.Decod
 	return b
 }
 
-// AddRequestedKeys appends an element to repeated field requested_keys.
-func (b *ActionBuilder) AddRequestedKeys(value protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *ActionBuilder {
+// SetRequestedKeys sets repeated field requested_keys. Providing an
+// unset value clears the field.
+func (b *ActionBuilder) SetRequestedKeys(value protorecord.Built[protorecord.RepeatedMessage[btree.NodeView[core.AnyView, wellknown.EmptyView]]]) *ActionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetRequestedKeys replaces the elements of repeated field requested_keys.
-func (b *ActionBuilder) SetRequestedKeys(values []protorecord.Built[btree.NodeView[core.AnyView, wellknown.EmptyView]]) *ActionBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
@@ -552,11 +546,11 @@ func (b *ActionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += b.f1.SizeBytes()
 		flags |= b.f1.Flags()
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _ := b.f2.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f2.Flags()
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
@@ -580,9 +574,9 @@ func (b *ActionBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f2)
+		sizes[n], kinds[n] = b.f2.FieldSize()
 		n++
 	}
 	if b.f3.IsSet() {
@@ -601,7 +595,7 @@ func (b *ActionBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f2)
+		dst = b.f2.AppendFieldTo(dst)
 	}
 	if mask&0x10 != 0 {
 		dst = b.f3.AppendTo(dst)
@@ -626,7 +620,7 @@ func (b *ActionBuilder) Build() protorecord.Built[ActionView] {
 type ProgressBuilder struct {
 	f1    uint64
 	f2    uint64
-	f3    []protorecord.Built[Progress_EvaluatingKeyView]
+	f3    protorecord.Built[protorecord.RepeatedMessage[Progress_EvaluatingKeyView]]
 	f4    uint64
 	f5    uint64
 	f6    uint64
@@ -650,17 +644,11 @@ func (b *ProgressBuilder) SetEvaluatableKeysCount(value uint64) *ProgressBuilder
 	return b
 }
 
-// AddOldestEvaluatingKeys appends an element to repeated field oldest_evaluating_keys.
-func (b *ProgressBuilder) AddOldestEvaluatingKeys(value protorecord.Built[Progress_EvaluatingKeyView]) *ProgressBuilder {
+// SetOldestEvaluatingKeys sets repeated field oldest_evaluating_keys. Providing an
+// unset value clears the field.
+func (b *ProgressBuilder) SetOldestEvaluatingKeys(value protorecord.Built[protorecord.RepeatedMessage[Progress_EvaluatingKeyView]]) *ProgressBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = append(b.f3, value)
-	return b
-}
-
-// SetOldestEvaluatingKeys replaces the elements of repeated field oldest_evaluating_keys.
-func (b *ProgressBuilder) SetOldestEvaluatingKeys(values []protorecord.Built[Progress_EvaluatingKeyView]) *ProgressBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = values
+	b.f3 = value
 	return b
 }
 
@@ -736,11 +724,11 @@ func (b *ProgressBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		mask |= 0x8
 		payloadsSize += protorecord.SizeUint(uint64(b.f2))
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f3)
+		elementsSize, _ := b.f3.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f3.Flags()
 	}
 	if !(b.f4 == 0) {
 		mask |= 0x20
@@ -777,9 +765,9 @@ func (b *ProgressBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = protorecord.SizeUint(uint64(b.f2))
 		n++
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f3)
+		sizes[n], kinds[n] = b.f3.FieldSize()
 		n++
 	}
 	if !(b.f4 == 0) {
@@ -813,7 +801,7 @@ func (b *ProgressBuilder) AppendTo(dst []byte) []byte {
 		dst = protorecord.AppendUint(dst, uint64(b.f2))
 	}
 	if mask&0x10 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f3)
+		dst = b.f3.AppendFieldTo(dst)
 	}
 	if mask&0x20 != 0 {
 		dst = protorecord.AppendUint(dst, uint64(b.f4))
@@ -1125,24 +1113,18 @@ func (b *ResultBuilder) Build() protorecord.Built[ResultView] {
 
 // Result_FailureBuilder constructs message bonanza.model.evaluation.Result.Failure.
 type Result_FailureBuilder struct {
-	f1    []protorecord.Built[core.AnyView]
+	f1    protorecord.Built[protorecord.RepeatedMessage[core.AnyView]]
 	f2    protorecord.Built[wellknown.StatusView]
 	state uint8
 }
 
 var _ protorecord.PayloadBuilder = (*Result_FailureBuilder)(nil)
 
-// AddStackTraceKeys appends an element to repeated field stack_trace_keys.
-func (b *Result_FailureBuilder) AddStackTraceKeys(value protorecord.Built[core.AnyView]) *Result_FailureBuilder {
+// SetStackTraceKeys sets repeated field stack_trace_keys. Providing an
+// unset value clears the field.
+func (b *Result_FailureBuilder) SetStackTraceKeys(value protorecord.Built[protorecord.RepeatedMessage[core.AnyView]]) *Result_FailureBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetStackTraceKeys replaces the elements of repeated field stack_trace_keys.
-func (b *Result_FailureBuilder) SetStackTraceKeys(values []protorecord.Built[core.AnyView]) *Result_FailureBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
@@ -1164,11 +1146,11 @@ func (b *Result_FailureBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _ := b.f1.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
@@ -1184,9 +1166,9 @@ func (b *Result_FailureBuilder) AppendTo(dst []byte) []byte {
 	var sizes [2]int
 	var kinds [2]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.f2.IsSet() {
@@ -1202,7 +1184,7 @@ func (b *Result_FailureBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	if mask&0x8 != 0 {
 		dst = b.f2.AppendTo(dst)

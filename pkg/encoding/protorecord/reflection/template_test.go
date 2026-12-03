@@ -101,7 +101,7 @@ func TestTemplateExpansion(t *testing.T) {
 		data := (&testtemplates_pb.ScalarsTreeBuilder{}).
 			SetParent(
 				(&testtemplates_pb.ScalarsTree_ParentBuilder{}).
-					AddChildren((&testtemplates_pb.ScalarsTreeBuilder{}).SetLeaf((&testmessages_pb.ScalarsBuilder{}).SetString_("hello").Build()).Build()).
+					SetChildren(protorecord.BuildRepeatedMessage((&testtemplates_pb.ScalarsTreeBuilder{}).SetLeaf((&testmessages_pb.ScalarsBuilder{}).SetString_("hello").Build()).Build())).
 					SetSummary((&testmessages_pb.AnnotationBuilder{}).SetText("summary").Build()).
 					Build(),
 			).

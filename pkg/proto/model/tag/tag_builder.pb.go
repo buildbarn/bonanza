@@ -12,7 +12,7 @@ import (
 // CommonKeyDataBuilder constructs message bonanza.model.tag.CommonKeyData.
 type CommonKeyDataBuilder struct {
 	f1    []byte
-	f3    []protorecord.Built[encoding.BinaryEncoderView]
+	f3    protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]
 	f2    object.ReferenceFormat_Value
 	state uint8
 }
@@ -33,17 +33,11 @@ func (b *CommonKeyDataBuilder) SetReferenceFormat(value object.ReferenceFormat_V
 	return b
 }
 
-// AddObjectEncoders appends an element to repeated field object_encoders.
-func (b *CommonKeyDataBuilder) AddObjectEncoders(value protorecord.Built[encoding.BinaryEncoderView]) *CommonKeyDataBuilder {
+// SetObjectEncoders sets repeated field object_encoders. Providing an
+// unset value clears the field.
+func (b *CommonKeyDataBuilder) SetObjectEncoders(value protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]) *CommonKeyDataBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = append(b.f3, value)
-	return b
-}
-
-// SetObjectEncoders replaces the elements of repeated field object_encoders.
-func (b *CommonKeyDataBuilder) SetObjectEncoders(values []protorecord.Built[encoding.BinaryEncoderView]) *CommonKeyDataBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = values
+	b.f3 = value
 	return b
 }
 
@@ -71,11 +65,11 @@ func (b *CommonKeyDataBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		mask |= 0x8
 		payloadsSize += protorecord.SizeInt(int64(b.f2))
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f3)
+		elementsSize, _ := b.f3.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f3.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -96,9 +90,9 @@ func (b *CommonKeyDataBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = protorecord.SizeInt(int64(b.f2))
 		n++
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f3)
+		sizes[n], kinds[n] = b.f3.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -112,7 +106,7 @@ func (b *CommonKeyDataBuilder) AppendTo(dst []byte) []byte {
 		dst = protorecord.AppendInt(dst, int64(b.f2))
 	}
 	if mask&0x10 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f3)
+		dst = b.f3.AppendFieldTo(dst)
 	}
 	return dst
 }

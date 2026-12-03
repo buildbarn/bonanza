@@ -328,16 +328,20 @@ func DoBuild(args *arguments.BuildCommand, workspacePath path.Parser) {
 		}
 
 		key := (&model_analysis_pb.BuildResult_KeyBuilder{}).SetQuery(label.QueryToString(query))
+		configurations := make([]protorecord.Built[model_analysis_pb.BuildResult_Key_ConfigurationView], 0, len(targetPlatforms))
 		for _, targetPlatform := range targetPlatforms {
-			configuration := (&model_analysis_pb.BuildResult_Key_ConfigurationBuilder{}).
-				AddBuildSettingOverrides((&model_analysis_pb.BuildResult_Key_BuildSettingOverrideBuilder{}).
-					SetLabel("@bazel_tools//command_line_option:platforms").
-					SetValue(targetPlatform).Build())
+			buildSettingOverrides := make([]protorecord.Built[model_analysis_pb.BuildResult_Key_BuildSettingOverrideView], 0, 1+len(commonBuildSettingOverrides))
+			buildSettingOverrides = append(buildSettingOverrides, (&model_analysis_pb.BuildResult_Key_BuildSettingOverrideBuilder{}).
+				SetLabel("@bazel_tools//command_line_option:platforms").
+				SetValue(targetPlatform).Build())
 			for _, override := range commonBuildSettingOverrides {
-				configuration.AddBuildSettingOverrides(override.Build())
+				buildSettingOverrides = append(buildSettingOverrides, override.Build())
 			}
-			key.AddConfigurations(configuration.Build())
+			configurations = append(configurations, (&model_analysis_pb.BuildResult_Key_ConfigurationBuilder{}).
+				SetBuildSettingOverrides(protorecord.BuildRepeatedMessage(buildSettingOverrides...)).
+				Build())
 		}
+		key.SetConfigurations(protorecord.BuildRepeatedMessage(configurations...))
 
 		// Aspects to apply to the top-level targets. Like Bazel,
 		// --aspects may be provided multiple times, and accepts
@@ -358,12 +362,13 @@ func DoBuild(args *arguments.BuildCommand, workspacePath path.Parser) {
 				aspects = append(aspects, apparentLabel.String()+aspect[separator:])
 			}
 		}
+		aspectParameters := make([]protorecord.Built[model_analysis_pb.BuildResult_Key_AspectParameterView], 0, len(args.BuildFlags.AspectsParameters))
 		for _, aspectParameter := range args.BuildFlags.AspectsParameters {
 			name, value, ok := strings.Cut(aspectParameter, "=")
 			if !ok {
 				logger.Fatal(formatted.Textf("Invalid aspect parameter %#v: expected <param_name>=<param_value>", aspectParameter))
 			}
-			key.AddAspectParameters((&model_analysis_pb.BuildResult_Key_AspectParameterBuilder{}).SetName(name).SetValue(value).Build())
+			aspectParameters = append(aspectParameters, (&model_analysis_pb.BuildResult_Key_AspectParameterBuilder{}).SetName(name).SetValue(value).Build())
 		}
 
 		outputSelection, explicitOutputGroups := getOutputSelection(args.BuildFlags.OutputGroups, args.BuildFlags.ExtraDefaultOutputGroups)
@@ -373,6 +378,7 @@ func DoBuild(args *arguments.BuildCommand, workspacePath path.Parser) {
 		}
 
 		key.SetAspects(aspects).
+			SetAspectParameters(protorecord.BuildRepeatedMessage(aspectParameters...)).
 			SetOutputs(outputSelection.Build()).
 			SetRequiredOutputGroups(requiredOutputGroups)
 		return model_core.PackAny((model_analysis_pb.BuildResult_KeyView{}).Type(), key)
@@ -524,10 +530,8 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 	chunkEncoders = append(chunkEncoders, newEncryptingEncoders(keys.fileChunks)...)
 
 	directoryEncoders := newEncryptingEncoders(keys.directories)
-	directoryAccessParameters := &model_filesystem_pb.DirectoryAccessParametersBuilder{}
-	for _, encoder := range directoryEncoders {
-		directoryAccessParameters.AddEncoders(model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
-	}
+	directoryAccessParameters := (&model_filesystem_pb.DirectoryAccessParametersBuilder{}).
+		SetEncoders(buildBinaryEncoders(directoryEncoders))
 	directoryParametersBuilder := (&model_filesystem_pb.DirectoryCreationParametersBuilder{}).
 		SetAccess(directoryAccessParameters.Build()).
 		SetDirectoriesParameters((&model_chunking_pb.ParametersBuilder{}).
@@ -545,13 +549,9 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		logger.Fatal(formatted.Textf("Invalid directory creation parameters: %s", err))
 	}
 	fileContentsListEncoders := newEncryptingEncoders(keys.fileContentsLists)
-	fileAccessParameters := &model_filesystem_pb.FileAccessParametersBuilder{}
-	for _, encoder := range chunkEncoders {
-		fileAccessParameters.AddChunkEncoders(model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
-	}
-	for _, encoder := range fileContentsListEncoders {
-		fileAccessParameters.AddFileContentsListEncoders(model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
-	}
+	fileAccessParameters := (&model_filesystem_pb.FileAccessParametersBuilder{}).
+		SetChunkEncoders(buildBinaryEncoders(chunkEncoders)).
+		SetFileContentsListEncoders(buildBinaryEncoders(fileContentsListEncoders))
 	fileParametersBuilder := (&model_filesystem_pb.FileCreationParametersBuilder{}).
 		SetAccess(fileAccessParameters.Build()).
 		SetChunkParameters((&model_chunking_pb.ParametersBuilder{}).
@@ -666,16 +666,10 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		SetFetchPlatformPkixPublicKey(fetcherPKIXPublicKey).
 		SetAspectImplementationWrapperIdentifier(aspectImplementationWrapperIdentifier).
 		SetRuleImplementationWrapperIdentifier(ruleImplementationWrapperIdentifier).
-		SetSubruleImplementationWrapperIdentifier(subruleImplementationWrapperIdentifier)
-	for _, encoder := range actionEncoders {
-		buildSpecification.AddActionEncoders(model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
-	}
-	for _, encoder := range analysisEncoders {
-		buildSpecification.AddAnalysisEncoders(model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
-	}
-	for _, encoder := range starlarkValueEncoders {
-		buildSpecification.AddStarlarkValueEncoders(model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
-	}
+		SetSubruleImplementationWrapperIdentifier(subruleImplementationWrapperIdentifier).
+		SetActionEncoders(buildBinaryEncoders(actionEncoders)).
+		SetAnalysisEncoders(buildBinaryEncoders(analysisEncoders)).
+		SetStarlarkValueEncoders(buildBinaryEncoders(starlarkValueEncoders))
 	switch commonFlags.LockfileMode {
 	case arguments.LockfileMode_Off:
 	case arguments.LockfileMode_Update:
@@ -695,6 +689,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 	}
 	buildSpecificationPatcher := model_core.NewReferenceMessagePatcher[dag.ObjectContentsWalker]()
 
+	modules := make([]protorecord.Built[model_analysis_pb.BuildSpecification_Value_ModuleView], 0, len(moduleNames))
 	for i, moduleName := range moduleNames {
 		createdRootDirectory := createdModuleRootDirectories[i]
 		if l := createdRootDirectory.MaximumSymlinkEscapementLevels; l == nil || *l != 0 {
@@ -703,7 +698,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		module := (&model_analysis_pb.BuildSpecification_Value_ModuleBuilder{}).SetName(moduleName.String())
 		if createdRootDirectory.IsEmpty() {
 			module.SetRootDirectoryReference(createdRootDirectory.ToDirectoryReference(nil).Build())
-			buildSpecification.AddModules(module.Build())
+			modules = append(modules, module.Build())
 			continue
 		}
 		createdObject, err := model_core.MarshalAndEncodeDeterministic(
@@ -731,8 +726,9 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 				}).Build()).
 				SetDecodingParameters(decodingParameters),
 		).Build())
-		buildSpecification.AddModules(module.Build())
+		modules = append(modules, module.Build())
 	}
+	buildSpecification.SetModules(protorecord.BuildRepeatedMessage(modules...))
 
 	evaluationEncoder, err := binaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(
 		evaluationEncoders,
@@ -830,10 +826,10 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		// across evaluations.
 		return (&model_evaluation_pb.ActionBuilder{}).
 			SetOverridesReference(patcher.AddDecodableReference(model_core.CopyDecodable(createdOverrides, capturedOverrides)).Build()).
-			AddRequestedKeys((&model_evaluation_pb.KeysBuilder{}).
+			SetRequestedKeys(protorecord.BuildRepeatedMessage((&model_evaluation_pb.KeysBuilder{}).
 				SetLeaf((&model_core_pb.AnyBuilder{}).
 					SetValue(protorecord.NewEmbedded(requestedKeyAny.Message, noLinks)).
-					SetReferences((&model_core_pb.ReferenceSetBuilder{}).Build()).Build()).Build()).
+					SetReferences((&model_core_pb.ReferenceSetBuilder{}).Build()).Build()).Build())).
 			SetChunkingParameters((&model_chunking_pb.ParametersBuilder{}).
 				SetMinimumSizeBytes(8 * 1024).
 				SetHorizonSizeBytes(8 * 8 * 1024).Build()), nil
@@ -1272,7 +1268,7 @@ func formatKey(namespace object.Namespace, keyAny model_core.Message[model_core_
 	)
 }
 
-func printStackTrace(namespace object.Namespace, stackTraceKeys model_core.Message[protorecord.Repeated[model_core_pb.AnyView], object.LocalReference], logger logging.Logger, messageFormatter *messageFormatter, browser *browserLinker, outcomesReference *model_core.Decodable[object.LocalReference]) {
+func printStackTrace(namespace object.Namespace, stackTraceKeys model_core.Message[protorecord.RepeatedMessage[model_core_pb.AnyView], object.LocalReference], logger logging.Logger, messageFormatter *messageFormatter, browser *browserLinker, outcomesReference *model_core.Decodable[object.LocalReference]) {
 	if !stackTraceKeys.Message.IsEmpty() {
 		logger.Error(formatted.Text("Traceback (most recent key last):"))
 
@@ -1304,4 +1300,15 @@ func getAbbreviatedTypeName(typeName string) string {
 		return typeName[dot+1:]
 	}
 	return typeName
+}
+
+// buildBinaryEncoders converts a list of binary encoders to a form
+// that can be stored in a repeated field of a message under
+// construction.
+func buildBinaryEncoders(encoders []*model_encoding_pb.BinaryEncoder) protorecord.Built[protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView]] {
+	built := make([]protorecord.Built[model_encoding_pb.BinaryEncoderView], 0, len(encoders))
+	for _, encoder := range encoders {
+		built = append(built, model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
+	}
+	return protorecord.BuildRepeatedMessage(built...)
 }

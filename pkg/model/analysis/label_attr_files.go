@@ -80,7 +80,7 @@ func (c *labelAttrFilesCollector[TReference, TMetadata]) setConfigured() {
 // provider of a target that is referenced by the label attr.
 func (c *labelAttrFilesCollector[TReference, TMetadata]) addTarget(
 	resolvedLabel string,
-	providerInstances model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference],
+	providerInstances model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.StructView], TReference],
 ) error {
 	f := c.files
 	ctx := f.context

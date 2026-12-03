@@ -25,7 +25,7 @@ func (ListView[T]) FromValidatedRegion(r protorecord.Region) ListView[T] {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ListView[T]) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.list").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("List").AddArguments((*new(T)).Type()).Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.list").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("List").SetArguments(protorecord.BuildRepeatedMessage((*new(T)).Type())).Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.list.List
@@ -72,8 +72,8 @@ func (ListView[T]) validate(r protorecord.Region, maximumDepth, linkTableSize in
 }
 
 // GetElements returns the value of field elements.
-func (v ListView[T]) GetElements() protorecord.Repeated[T] {
-	return protorecord.NewRepeatedFromValidatedField[T](v.Message, 1)
+func (v ListView[T]) GetElements() protorecord.RepeatedMessage[T] {
+	return protorecord.NewRepeatedMessageFromValidatedField[T](v.Message, 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links

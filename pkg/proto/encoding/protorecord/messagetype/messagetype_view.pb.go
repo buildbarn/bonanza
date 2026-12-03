@@ -23,7 +23,7 @@ func (TypeView) FromValidatedRegion(r protorecord.Region) TypeView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TypeView) Type() protorecord.Built[TypeView] {
-	return (&TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.messagetype").AddMessages((&Type_MessageBuilder{}).SetName("Type").Build()).Build()
+	return (&TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.messagetype").SetMessages(protorecord.BuildRepeatedMessage((&Type_MessageBuilder{}).SetName("Type").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.messagetype.Type
@@ -89,8 +89,8 @@ func (v TypeView) GetPackage() string {
 }
 
 // GetMessages returns the value of field messages.
-func (v TypeView) GetMessages() protorecord.Repeated[Type_MessageView] {
-	return protorecord.NewRepeatedFromValidatedField[Type_MessageView](v.Message, 2)
+func (v TypeView) GetMessages() protorecord.RepeatedMessage[Type_MessageView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[Type_MessageView](v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -135,7 +135,7 @@ func (Type_MessageView) FromValidatedRegion(r protorecord.Region) Type_MessageVi
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Type_MessageView) Type() protorecord.Built[TypeView] {
-	return (&TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.messagetype").AddMessages((&Type_MessageBuilder{}).SetName("Type").Build()).AddMessages((&Type_MessageBuilder{}).SetName("Message").Build()).Build()
+	return (&TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.messagetype").SetMessages(protorecord.BuildRepeatedMessage((&Type_MessageBuilder{}).SetName("Type").Build(), (&Type_MessageBuilder{}).SetName("Message").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.encoding.protorecord.messagetype.Type.Message
@@ -201,8 +201,8 @@ func (v Type_MessageView) GetName() string {
 }
 
 // GetArguments returns the value of field arguments.
-func (v Type_MessageView) GetArguments() protorecord.Repeated[TypeView] {
-	return protorecord.NewRepeatedFromValidatedField[TypeView](v.Message, 2)
+func (v Type_MessageView) GetArguments() protorecord.RepeatedMessage[TypeView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[TypeView](v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links

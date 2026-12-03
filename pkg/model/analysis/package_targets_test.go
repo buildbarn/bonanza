@@ -29,7 +29,7 @@ func TestPackageTargets(t *testing.T) {
 	expectPackage := func(e *MockPackageTargetsEnvironmentForTesting, d declarations, macroInstanceName ...string) {
 		e.EXPECT().GetPackageValue(
 			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo").SetMacroInstanceName(macroInstanceName)),
-		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestProtoMessages(addTestFields(&model_analysis_pb.Package_ValueBuilder{}, d.targets, (*model_analysis_pb.Package_ValueBuilder).AddTargets), d.macroExpansionContexts, (*model_analysis_pb.Package_ValueBuilder).AddMacroExpansionContexts))))
+		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestMessages(setTestMessages(&model_analysis_pb.Package_ValueBuilder{}, d.targets, (*model_analysis_pb.Package_ValueBuilder).SetTargets), d.macroExpansionContexts, (*model_analysis_pb.Package_ValueBuilder).SetMacroExpansionContexts))))
 	}
 	// expectMacroInstanceTargets sets up the expectation for
 	// obtaining all targets declared by a macro instance, which
@@ -37,7 +37,7 @@ func TestPackageTargets(t *testing.T) {
 	expectMacroInstanceTargets := func(e *MockPackageTargetsEnvironmentForTesting, macroInstanceName []string, targets ...*model_analysis_pb.TargetListBuilder) {
 		e.EXPECT().GetPackageTargetsValue(
 			eqKey((&model_analysis_pb.PackageTargets_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName(macroInstanceName)),
-		).Return(testMessageBuilderView[model_analysis_pb.PackageTargets_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestFields(&model_analysis_pb.PackageTargets_ValueBuilder{}, targets, (*model_analysis_pb.PackageTargets_ValueBuilder).AddTargets))))
+		).Return(testMessageBuilderView[model_analysis_pb.PackageTargets_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestMessages(&model_analysis_pb.PackageTargets_ValueBuilder{}, targets, (*model_analysis_pb.PackageTargets_ValueBuilder).SetTargets))))
 	}
 	expectCaptureObjects := func(e *MockPackageTargetsEnvironmentForTesting) {
 		e.EXPECT().CaptureCreatedObject(gomock.Any(), gomock.Any()).
@@ -73,8 +73,8 @@ func TestPackageTargets(t *testing.T) {
 	// getAllLeaves returns the names of all targets contained in a
 	// B-tree of targets. It also validates that the first and last
 	// names stored in parent nodes are correct.
-	var getAllLeaves func(t *testing.T, targets model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], model_core.CreatedObjectTree]) (names []string, parents int)
-	getAllLeaves = func(t *testing.T, targets model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], model_core.CreatedObjectTree]) ([]string, int) {
+	var getAllLeaves func(t *testing.T, targets model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetListView], model_core.CreatedObjectTree]) (names []string, parents int)
+	getAllLeaves = func(t *testing.T, targets model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetListView], model_core.CreatedObjectTree]) ([]string, int) {
 		var names []string
 		parents := 0
 		for entry := range targets.Message.Values() {
@@ -100,7 +100,7 @@ func TestPackageTargets(t *testing.T) {
 	}
 	// toMessage converts the result of ComputePackageTargetsValue()
 	// to a message that can be traversed.
-	toMessage := func(builder model_core.PatchedMessage[*model_analysis_pb.PackageTargets_ValueBuilder, model_core.CreatedObjectTree]) model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], model_core.CreatedObjectTree] {
+	toMessage := func(builder model_core.PatchedMessage[*model_analysis_pb.PackageTargets_ValueBuilder, model_core.CreatedObjectTree]) model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetListView], model_core.CreatedObjectTree] {
 		m, metadata := model_core.SortAndSetReferences(model_core.BuildPatched(builder))
 		return model_core.NewMessage(m.Message.GetTargets(), object.OutgoingReferencesList[model_core.CreatedObjectTree](metadata))
 	}
@@ -127,8 +127,7 @@ func TestPackageTargets(t *testing.T) {
 		targets, err := computePackageTargets(e)
 		require.NoError(t, err)
 		requireEqualBuilderView(t, (&model_analysis_pb.PackageTargets_ValueBuilder{}).
-			AddTargets(newRuleTargetDeclaration("a", "@@rules+//:defs.bzl%my_rule").Build()).
-			AddTargets(newSourceFileTargetDeclaration("b.txt").Build()), targets)
+			SetTargets(protorecord.BuildRepeatedMessage(newRuleTargetDeclaration("a", "@@rules+//:defs.bzl%my_rule").Build(), newSourceFileTargetDeclaration("b.txt").Build())), targets)
 	})
 
 	t.Run("MacroInstances", func(t *testing.T) {
@@ -153,11 +152,7 @@ func TestPackageTargets(t *testing.T) {
 		targets, err := computePackageTargets(e)
 		require.NoError(t, err)
 		requireEqualBuilderView(t, (&model_analysis_pb.PackageTargets_ValueBuilder{}).
-			AddTargets(newRuleTargetDeclaration("a", "@@rules+//:defs.bzl%in_a").Build()).
-			AddTargets(newRuleTargetDeclaration("a_main", "@@rules+//:defs.bzl%top_level").Build()).
-			AddTargets(newRuleTargetDeclaration("a_nested_x", "@@rules+//:defs.bzl%in_a_nested").Build()).
-			AddTargets(newRuleTargetDeclaration("a_out", "@@rules+//:defs.bzl%in_a").Build()).
-			AddTargets(newRuleTargetDeclaration("b", "@@rules+//:defs.bzl%top_level").Build()), targets)
+			SetTargets(protorecord.BuildRepeatedMessage(newRuleTargetDeclaration("a", "@@rules+//:defs.bzl%in_a").Build(), newRuleTargetDeclaration("a_main", "@@rules+//:defs.bzl%top_level").Build(), newRuleTargetDeclaration("a_nested_x", "@@rules+//:defs.bzl%in_a_nested").Build(), newRuleTargetDeclaration("a_out", "@@rules+//:defs.bzl%in_a").Build(), newRuleTargetDeclaration("b", "@@rules+//:defs.bzl%top_level").Build())), targets)
 	})
 
 	t.Run("WithinMacroInstance", func(t *testing.T) {
@@ -177,9 +172,7 @@ func TestPackageTargets(t *testing.T) {
 		targets, err := computePackageTargets(e, "a")
 		require.NoError(t, err)
 		requireEqualBuilderView(t, (&model_analysis_pb.PackageTargets_ValueBuilder{}).
-			AddTargets(newRuleTargetDeclaration("a", "@@rules+//:defs.bzl%in_a").Build()).
-			AddTargets(newRuleTargetDeclaration("a_nested_x", "@@rules+//:defs.bzl%in_a_nested").Build()).
-			AddTargets(newRuleTargetDeclaration("a_out", "@@rules+//:defs.bzl%in_a").Build()), targets)
+			SetTargets(protorecord.BuildRepeatedMessage(newRuleTargetDeclaration("a", "@@rules+//:defs.bzl%in_a").Build(), newRuleTargetDeclaration("a_nested_x", "@@rules+//:defs.bzl%in_a_nested").Build(), newRuleTargetDeclaration("a_out", "@@rules+//:defs.bzl%in_a").Build())), targets)
 	})
 
 	t.Run("ParentNodes", func(t *testing.T) {
@@ -196,14 +189,13 @@ func TestPackageTargets(t *testing.T) {
 		e.EXPECT().GetPackageValue(
 			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo")),
 		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Package_ValueBuilder {
-			return addTestProtoMessages((&model_analysis_pb.Package_ValueBuilder{}).
-				AddTargets(newParent(patcher, copiedObject, "a", "b").Build()).
-				AddTargets(newParent(patcher, newTargetsObject(
+			return setTestMessages((&model_analysis_pb.Package_ValueBuilder{}).
+				SetTargets(protorecord.BuildRepeatedMessage(newParent(patcher, copiedObject, "a", "b").Build(), newParent(patcher, newTargetsObject(
 					newRuleTargetDeclaration("e", "@@rules+//:defs.bzl%top_level"),
 					newRuleTargetDeclaration("x", "@@rules+//:defs.bzl%top_level"),
-				), "e", "x").Build()), []*model_starlark_pb.MacroExpansionContextListBuilder{
+				), "e", "x").Build())), []*model_starlark_pb.MacroExpansionContextListBuilder{
 				newMacroExpansionContextDeclaration("m"),
-			}, (*model_analysis_pb.Package_ValueBuilder).AddMacroExpansionContexts)
+			}, (*model_analysis_pb.Package_ValueBuilder).SetMacroExpansionContexts)
 		})))
 		expectMacroInstanceTargets(e, []string{"m"},
 			newRuleTargetDeclaration("m", "@@rules+//:defs.bzl%in_m"),
@@ -235,15 +227,14 @@ func TestPackageTargets(t *testing.T) {
 		e.EXPECT().GetPackageValue(
 			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo")),
 		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Package_ValueBuilder {
-			return addTestProtoMessages((&model_analysis_pb.Package_ValueBuilder{}).
-				AddTargets(newRuleTargetDeclaration("a", "@@rules+//:defs.bzl%top_level").Build()).
-				AddTargets(newParent(patcher, newTargetsObject(
+			return setTestMessages((&model_analysis_pb.Package_ValueBuilder{}).
+				SetTargets(protorecord.BuildRepeatedMessage(newRuleTargetDeclaration("a", "@@rules+//:defs.bzl%top_level").Build(), newParent(patcher, newTargetsObject(
 					newRuleTargetDeclaration("b_a", "@@rules+//:defs.bzl%top_level"),
 					newRuleTargetDeclaration("b_y", "@@rules+//:defs.bzl%top_level"),
-				), "b_a", "b_y").Build()), []*model_starlark_pb.MacroExpansionContextListBuilder{
+				), "b_a", "b_y").Build())), []*model_starlark_pb.MacroExpansionContextListBuilder{
 				newMacroExpansionContextDeclaration("b"),
 				newMacroExpansionContextDeclaration("b_q"),
-			}, (*model_analysis_pb.Package_ValueBuilder).AddMacroExpansionContexts)
+			}, (*model_analysis_pb.Package_ValueBuilder).SetMacroExpansionContexts)
 		})))
 		expectMacroInstanceTargets(e, []string{"b"},
 			newRuleTargetDeclaration("b", "@@rules+//:defs.bzl%in_b"),
@@ -290,10 +281,8 @@ func TestPackageTargets(t *testing.T) {
 		e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
 		expectCaptureObjects(e)
 		packageValue := (&model_analysis_pb.Package_ValueBuilder{}).
-			AddMacroExpansionContexts(newMacroExpansionContextDeclaration("m").Build())
-		for target := range merged.Message.Values() {
-			packageValue.AddTargets(protorecordtest.EmbedWithSameLinks(target))
-		}
+			SetMacroExpansionContexts(protorecord.BuildRepeatedMessage(newMacroExpansionContextDeclaration("m").Build()))
+		packageValue.SetTargets(protorecordtest.EmbedWithSameLinks(merged.Message))
 		e.EXPECT().GetPackageValue(
 			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo")),
 		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](model_core.Nested(merged, packageValue)))
@@ -332,7 +321,7 @@ func TestPackageTargets(t *testing.T) {
 				e.EXPECT().GetPackageTargetsValue(
 					eqKey((&model_analysis_pb.PackageTargets_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName([]string{name}).SetExcludeFinalizers(excludeFinalizers)),
 				).Return(testMessageBuilderView[model_analysis_pb.PackageTargets_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.PackageTargets_ValueBuilder{}).
-					AddTargets(newRuleTargetDeclaration(name+"_1", "@@rules+//:defs.bzl%in_"+name).Build()))))
+					SetTargets(protorecord.BuildRepeatedMessage(newRuleTargetDeclaration(name+"_1", "@@rules+//:defs.bzl%in_"+name).Build())))))
 			}
 
 			value, err := bct.computer.ComputePackageTargetsValue(ctx, testBuilderView[model_analysis_pb.PackageTargets_KeyView]((&model_analysis_pb.PackageTargets_KeyBuilder{}).SetPackage("@@main+//foo").SetExcludeFinalizers(excludeFinalizers)), e)

@@ -22,7 +22,7 @@ type TemplateArgument[TView any] interface {
 func NewType(packageName string, messages ...protorecord.Built[Type_MessageView]) protorecord.Built[TypeView] {
 	return (&TypeBuilder{}).
 		SetPackage(packageName).
-		SetMessages(messages).
+		SetMessages(protorecord.BuildRepeatedMessage(messages...)).
 		Build()
 }
 
@@ -32,7 +32,7 @@ func NewType(packageName string, messages ...protorecord.Built[Type_MessageView]
 func NewMessage(name string, arguments ...protorecord.Built[TypeView]) protorecord.Built[Type_MessageView] {
 	return (&Type_MessageBuilder{}).
 		SetName(name).
-		SetArguments(arguments).
+		SetArguments(protorecord.BuildRepeatedMessage(arguments...)).
 		Build()
 }
 

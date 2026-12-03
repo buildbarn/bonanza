@@ -3,6 +3,7 @@ package analysis
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
@@ -55,16 +56,13 @@ func TestRuleTargetAnalysisCheckAttrsNonEmpty(t *testing.T) {
 		return &ruleTargetAnalysis[object.LocalReference, model_core.CreatedObjectTree]{
 			thread: eval.NewThread(t.Context(), nil),
 			ruleDefinition: testMessageBuilderView[model_starlark_pb.Rule_DefinitionView](model_core.NewSimpleMessage[object.LocalReference]((&model_starlark_pb.Rule_DefinitionBuilder{}).
-				AddAttrs(stringListAttr("allowed", true).Build()).
-				AddAttrs(stringListAttr("disallowed", false).Build()).
-				AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+				SetAttrs(protorecord.BuildRepeatedMessage(stringListAttr("allowed", true).Build(), stringListAttr("disallowed", false).Build(), (&model_starlark_pb.NamedAttrBuilder{}).
 					SetName("string_dict").
 					SetAttr((&model_starlark_pb.AttrBuilder{}).
-						SetStringDict((&model_starlark_pb.Attr_StringDictTypeBuilder{}).Build()).Build()).Build()).
-				AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+						SetStringDict((&model_starlark_pb.Attr_StringDictTypeBuilder{}).Build()).Build()).Build(), (&model_starlark_pb.NamedAttrBuilder{}).
 					SetName("string").
 					SetAttr((&model_starlark_pb.AttrBuilder{}).
-						SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).Build()).Build()).Build()))),
+						SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).Build()).Build()).Build())))),
 			attrValues: attrValues,
 		}
 	}

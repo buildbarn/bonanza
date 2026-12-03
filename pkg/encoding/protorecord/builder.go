@@ -41,15 +41,15 @@ type PayloadBuilder interface {
 
 // Built is a payload whose contents are final, for which the size of
 // its marshaled form and its flags are known. Payloads are typically
-// messages, but may also be lists of messages stored in the list layout
-// (see BuildList), or data that has already been marshaled (see
-// BuildBytes). They can be stored in fields of messages under
-// construction, or be marshaled. The zero value does not contain a
-// payload, meaning that fields set to it are cleared.
+// messages, but may also be lists (see BuildRepeatedMessage), or data
+// that has already been marshaled (see BuildBytes). They can be stored
+// in fields of messages under construction, or be marshaled. The zero
+// value does not contain a payload, meaning that fields set to it are
+// cleared.
 //
 // The type of the payload is identified by the type of its view (e.g.,
-// FooView for a message, or Repeated[FooView] for a list of messages),
-// which is only used to ensure that fields of messages under
+// FooView for a message, or RepeatedMessage[FooView] for a list of
+// messages), which is only used to ensure that fields of messages under
 // construction can only be set to payloads of the right type. No views
 // are created. Payloads whose type is not known statically use
 // Built[[]byte], as any payload can be viewed as its marshaled form.
@@ -65,6 +65,47 @@ type Built[TView any] struct {
 	payload   PayloadBuilder
 	sizeBytes int
 	flags     PayloadFlags
+	field     fieldEncoding
+}
+
+// fieldEncoding describes how a payload is stored if it is the value of
+// a field of a record.
+type fieldEncoding struct {
+	payload   PayloadBuilder
+	sizeBytes int
+	kind      LinkKind
+}
+
+// fieldEncoder is implemented by payloads that are stored differently
+// if they are the value of a field of a record. Lists of messages are
+// an example of this, as lists holding a single element are stored as
+// if the field were singular. Such payloads are only created within
+// this package, and are built using buildFieldEncoder().
+type fieldEncoder interface {
+	PayloadBuilder
+	fieldEncoding() fieldEncoding
+}
+
+// buildFieldEncoder is identical to BuildPayload(), except that it is
+// used for payloads that are stored differently if they are the value
+// of a field of a record.
+func buildFieldEncoder[TView any](m fieldEncoder) Built[TView] {
+	sizeBytes, flags := m.ComputeSize()
+	return Built[TView]{
+		payload:   m,
+		sizeBytes: sizeBytes,
+		flags:     flags,
+		field:     m.fieldEncoding(),
+	}
+}
+
+// linkKindForFlags returns the link kind of a field holding a single
+// payload having a given set of flags.
+func linkKindForFlags(flags PayloadFlags) LinkKind {
+	if flags&PayloadContainsLinks != 0 {
+		return LinkKindSingle
+	}
+	return LinkKindNone
 }
 
 var _ PayloadBuilder = Built[[]byte]{}
@@ -110,6 +151,24 @@ func (m Built[TView]) Marshal() []byte {
 	return m.AppendTo(make([]byte, 0, m.sizeBytes))
 }
 
+// FieldSize returns the size of the payload and its link kind if it is
+// stored as the value of a field of a record. This may differ from the
+// size of the marshaled payload. For example, lists of messages
+// holding a single element are stored as if the field were singular.
+// It is used by generated code.
+func (m Built[TView]) FieldSize() (int, LinkKind) {
+	return m.field.sizeBytes, m.field.kind
+}
+
+// AppendFieldTo appends the payload to a buffer, as it is stored if it
+// is the value of a field of a record. It is used by generated code.
+func (m Built[TView]) AppendFieldTo(dst []byte) []byte {
+	if m.field.payload == nil {
+		return dst
+	}
+	return m.field.payload.AppendTo(dst)
+}
+
 // Untyped converts a payload to a Built[[]byte], so that it can be
 // processed by code that is not aware of its type.
 func (m Built[TView]) Untyped() Built[[]byte] {
@@ -135,18 +194,24 @@ func BuildPayload[TView any](m PayloadBuilder) Built[TView] {
 		payload:   m,
 		sizeBytes: sizeBytes,
 		flags:     flags,
+		field: fieldEncoding{
+			payload:   m,
+			sizeBytes: sizeBytes,
+			kind:      linkKindForFlags(flags),
+		},
 	}
 }
 
-// BuildAll calls Build() on each builder in a list, so that the
-// resulting messages can be stored in a repeated field of a message
-// under construction.
-func BuildAll[TView any, TBuilder interface{ Build() Built[TView] }](builders []TBuilder) []Built[TView] {
+// BuildAll calls Build() on each builder in a list, and combines the
+// resulting messages into a list using BuildRepeatedMessage(), so that
+// they can be stored in a repeated field of a message under
+// construction.
+func BuildAll[TView RepeatedMessageElement[TView], TBuilder interface{ Build() Built[TView] }](builders []TBuilder) Built[RepeatedMessage[TView]] {
 	built := make([]Built[TView], 0, len(builders))
 	for _, b := range builders {
 		built = append(built, b.Build())
 	}
-	return built
+	return BuildRepeatedMessage(built...)
 }
 
 // FieldNumberForSetter returns the number of the field that is set by a
@@ -238,9 +303,10 @@ func BuildBytes(b []byte) Built[[]byte] {
 }
 
 // ListElement is the constraint for the elements of lists of messages
-// that have been built, as used by BuildList(), BuildPayloadList() and
-// AppendRepeatedMessageField().
+// that have been built, as used by BuildRepeatedMessage() and
+// BuildRepeatedPayload().
 type ListElement interface {
+	PayloadBuilder
 	SizeBytes() int
 	ContainsLinks() bool
 	Flags() PayloadFlags
@@ -272,6 +338,26 @@ func (b *listBuilder[TElement]) AppendTo(dst []byte) []byte {
 	return appendMessageList(dst, b.elements, b.payloadsSizeBytes)
 }
 
+// fieldEncoding returns how the list is stored if it is the value of a
+// repeated field. A list holding a single element is stored as if the
+// field were singular.
+func (b *listBuilder[TElement]) fieldEncoding() fieldEncoding {
+	if len(b.elements) == 1 {
+		element := b.elements[0]
+		return fieldEncoding{
+			payload:   element,
+			sizeBytes: element.SizeBytes(),
+			kind:      linkKindForFlags(element.Flags()),
+		}
+	}
+	sizeBytes, _ := b.ComputeSize()
+	return fieldEncoding{
+		payload:   b,
+		sizeBytes: sizeBytes,
+		kind:      LinkKindList,
+	}
+}
+
 // appendMessageList appends a list of messages that have been built in
 // the list layout, given the total size of their payloads.
 func appendMessageList[TElement ListElement](dst []byte, elements []TElement, payloadsSizeBytes int) []byte {
@@ -286,42 +372,6 @@ func appendMessageList[TElement ListElement](dst []byte, elements []TElement, pa
 		dst = element.AppendTo(dst)
 	}
 	return dst
-}
-
-// RepeatedMessageFieldSize returns the size of the payload of a repeated
-// field holding a non-empty list of messages that have been built, its
-// link kind, and the combined flags of the messages. A field holding a
-// single message is stored as if it were singular. It is used by
-// generated code.
-func RepeatedMessageFieldSize[TElement ListElement](elements []TElement) (int, LinkKind, PayloadFlags) {
-	if len(elements) == 1 {
-		flags := elements[0].Flags()
-		if flags&PayloadContainsLinks != 0 {
-			return elements[0].SizeBytes(), LinkKindSingle, flags
-		}
-		return elements[0].SizeBytes(), LinkKindNone, flags
-	}
-	payloadsSizeBytes := 0
-	var flags PayloadFlags
-	for _, element := range elements {
-		payloadsSizeBytes += element.SizeBytes()
-		flags |= element.Flags()
-	}
-	return ComputeListSizeBytes(len(elements), payloadsSizeBytes), LinkKindList, flags
-}
-
-// AppendRepeatedMessageField appends the payload of a repeated field
-// holding a non-empty list of messages that have been built. It is used
-// by generated code.
-func AppendRepeatedMessageField[TElement ListElement](dst []byte, elements []TElement) []byte {
-	if len(elements) == 1 {
-		return elements[0].AppendTo(dst)
-	}
-	payloadsSizeBytes := 0
-	for _, element := range elements {
-		payloadsSizeBytes += element.SizeBytes()
-	}
-	return appendMessageList(dst, elements, payloadsSizeBytes)
 }
 
 // RepeatedBytesFieldSize returns the size of the payload of a repeated
@@ -357,18 +407,28 @@ func AppendRepeatedBytesField[TElement ~string | ~[]byte](dst []byte, elements [
 	return dst
 }
 
-// BuildList combines a list of messages that have been built into a
-// single message that is stored in the list layout (see AppendList).
-// It can be marshaled and written to storage in the same way as
-// individual messages, and viewed using Repeated.
-func BuildList[TView RepeatedElement[TView]](elements []Built[TView]) Built[Repeated[TView]] {
-	return BuildPayload[Repeated[TView]](newListBuilder(elements))
+// BuildRepeatedMessage combines a list of messages that have been built
+// into a single payload. It can be stored in a repeated field of a
+// message under construction. It can also be marshaled and written to
+// storage in the same way as individual messages, in which case it is
+// stored in the list layout (see AppendList). In both cases it can be
+// viewed using RepeatedMessage. If the list is empty, the returned
+// value is unset, meaning that repeated fields set to it are cleared.
+func BuildRepeatedMessage[TView RepeatedMessageElement[TView]](elements ...Built[TView]) Built[RepeatedMessage[TView]] {
+	if len(elements) == 0 {
+		return Built[RepeatedMessage[TView]]{}
+	}
+	return buildFieldEncoder[RepeatedMessage[TView]](newListBuilder(elements))
 }
 
-// BuildPayloadList is identical to BuildList, except that it can be
-// used by generic code that is not aware of the types of the payloads.
-func BuildPayloadList(elements []Built[[]byte]) Built[[]byte] {
-	return BuildPayload[[]byte](newListBuilder(elements))
+// BuildRepeatedPayload is identical to BuildRepeatedMessage, except
+// that it can be used by generic code that is not aware of the types of
+// the payloads.
+func BuildRepeatedPayload(elements []Built[[]byte]) Built[[]byte] {
+	if len(elements) == 0 {
+		return Built[[]byte]{}
+	}
+	return buildFieldEncoder[[]byte](newListBuilder(elements))
 }
 
 // CheckMutable panics if a builder is modified after Build() has been
@@ -387,24 +447,91 @@ type embeddedSlot struct {
 
 // embeddedMessage is a message in marshaled form that is copied as is
 // into a message under construction, rewriting the indices of the links
-// contained in it.
+// contained in it. The data may be preceded by a prefix, which is used
+// to convert repeated fields holding a single element to the list
+// layout. The offsets of the slots are relative to the start of the
+// data.
 type embeddedMessage struct {
-	data  []byte
-	slots []embeddedSlot
-	flags PayloadFlags
+	prefix []byte
+	data   []byte
+	slots  []embeddedSlot
+	flags  PayloadFlags
 }
 
 func (e *embeddedMessage) ComputeSize() (int, PayloadFlags) {
-	return len(e.data), e.flags
+	return len(e.prefix) + len(e.data), e.flags
 }
 
 func (e *embeddedMessage) AppendTo(dst []byte) []byte {
+	dst = append(dst, e.prefix...)
 	start := len(dst)
 	dst = append(dst, e.data...)
 	for _, slot := range e.slots {
 		binary.LittleEndian.PutUint32(dst[start+slot.offset:], *slot.index)
 	}
 	return dst
+}
+
+// nested returns an embeddedMessage for a part of the data of the
+// current message, given its span relative to the start of the data.
+func (e *embeddedMessage) nested(s span, flags PayloadFlags) *embeddedMessage {
+	n := &embeddedMessage{
+		data:  s.slice(e.data),
+		flags: flags,
+	}
+	start, end := int(s.offset), int(s.end())
+	for _, slot := range e.slots {
+		if slot.offset >= start && slot.offset < end {
+			n.slots = append(n.slots, embeddedSlot{
+				offset: slot.offset - start,
+				index:  slot.index,
+			})
+		}
+	}
+	return n
+}
+
+// fieldEncodingEmbedder is implemented by views whose marshaled form
+// is stored differently if it is the value of a field of a record. It
+// is implemented by RepeatedMessage.
+type fieldEncodingEmbedder interface {
+	embed(e *embeddedMessage) *embeddedList
+}
+
+// embedView builds a payload for a view whose marshaled form is copied
+// into a message under construction.
+func embedView[TView any](view any, e *embeddedMessage) Built[TView] {
+	if embedder, ok := view.(fieldEncodingEmbedder); ok {
+		return buildFieldEncoder[TView](embedder.embed(e))
+	}
+	return BuildPayload[TView](e)
+}
+
+// embeddedList is a list of messages in marshaled form that is copied
+// into a message under construction. As lists are stored differently
+// depending on whether they are the value of a field, it holds both
+// forms.
+type embeddedList struct {
+	list      *embeddedMessage
+	field     *embeddedMessage
+	fieldKind LinkKind
+}
+
+func (e *embeddedList) ComputeSize() (int, PayloadFlags) {
+	return e.list.ComputeSize()
+}
+
+func (e *embeddedList) AppendTo(dst []byte) []byte {
+	return e.list.AppendTo(dst)
+}
+
+func (e *embeddedList) fieldEncoding() fieldEncoding {
+	sizeBytes, _ := e.field.ComputeSize()
+	return fieldEncoding{
+		payload:   e.field,
+		sizeBytes: sizeBytes,
+		kind:      e.fieldKind,
+	}
 }
 
 // UnknownFieldsReporter is implemented by views of messages, indicating
@@ -469,7 +596,7 @@ func NewEmbedded[TView Embeddable](view TView, getNewIndex func(oldIndex uint32)
 			})
 		}
 	}
-	return BuildPayload[TView](e)
+	return embedView[TView](view, e)
 }
 
 // IsZeroFloat32 returns whether a float field holds a value that is

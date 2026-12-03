@@ -177,8 +177,8 @@ func (bct *baseComputerTester) readHTTPArchiveContents(ctx context.Context, t *t
 	fileReader := bct.newFileReader()
 	contents := map[string]string{}
 
-	var walk func(prefix string, directory model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree])
-	walk = func(prefix string, directory model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree]) {
+	var walk func(prefix string, directory model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree])
+	walk = func(prefix string, directory model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree]) {
 		var errIter error
 		for node := range model_filesystem.DirectoryAllNodes(ctx, directoryReader, directory, &errIter) {
 			name := prefix + node.Message.GetName()

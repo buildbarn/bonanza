@@ -121,18 +121,18 @@ func ValidatePackedField(payload []byte, kind LinkKind, width PackedWidth, valid
 	}
 }
 
-// NewRepeatedFromValidatedField creates a Repeated that provides access
-// to the elements of a repeated message field contained in a validated
-// record. It is used by generated code.
-func NewRepeatedFromValidatedField[T RepeatedElement[T]](m Message, num FieldNumber) Repeated[T] {
+// NewRepeatedMessageFromValidatedField creates a RepeatedMessage that
+// provides access to the elements of a repeated message field contained
+// in a validated record. It is used by generated code.
+func NewRepeatedMessageFromValidatedField[T RepeatedMessageElement[T]](m Message, num FieldNumber) RepeatedMessage[T] {
 	payload, kind, ok := GetRecordFieldOfKind(m.region, num)
 	switch {
 	case !ok:
-		return Repeated[T]{}
+		return RepeatedMessage[T]{}
 	case kind == LinkKindList:
-		return newRepeatedFromValidatedList[T](payload)
+		return newRepeatedMessageFromValidatedList[T](payload)
 	default:
-		return Repeated[T]{
+		return RepeatedMessage[T]{
 			list:           List{region: payload},
 			single:         true,
 			singleHasLinks: kind == LinkKindSingle,

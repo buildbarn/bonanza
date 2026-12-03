@@ -25,7 +25,7 @@ func (ReferenceFormatView) FromValidatedRegion(r protorecord.Region) ReferenceFo
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ReferenceFormatView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ReferenceFormat").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("ReferenceFormat").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.ReferenceFormat
@@ -113,7 +113,7 @@ func (NamespaceView) FromValidatedRegion(r protorecord.Region) NamespaceView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (NamespaceView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Namespace").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Namespace").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.Namespace
@@ -240,7 +240,7 @@ func (DownloadObjectRequestView) FromValidatedRegion(r protorecord.Region) Downl
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (DownloadObjectRequestView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DownloadObjectRequest").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("DownloadObjectRequest").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.DownloadObjectRequest
@@ -366,7 +366,7 @@ func (DownloadObjectResponseView) FromValidatedRegion(r protorecord.Region) Down
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (DownloadObjectResponseView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DownloadObjectResponse").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("DownloadObjectResponse").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.DownloadObjectResponse
@@ -474,7 +474,7 @@ func (UploadObjectRequestView) FromValidatedRegion(r protorecord.Region) UploadO
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (UploadObjectRequestView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("UploadObjectRequest").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("UploadObjectRequest").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.UploadObjectRequest
@@ -674,7 +674,7 @@ func (UploadObjectResponseView) FromValidatedRegion(r protorecord.Region) Upload
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (UploadObjectResponseView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("UploadObjectResponse").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("UploadObjectResponse").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.UploadObjectResponse
@@ -810,7 +810,7 @@ func (UploadObjectResponse_CompleteView) FromValidatedRegion(r protorecord.Regio
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (UploadObjectResponse_CompleteView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("UploadObjectResponse").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Complete").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("UploadObjectResponse").Build(), (&messagetype.Type_MessageBuilder{}).SetName("Complete").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.UploadObjectResponse.Complete
@@ -918,7 +918,7 @@ func (UploadObjectResponse_IncompleteView) FromValidatedRegion(r protorecord.Reg
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (UploadObjectResponse_IncompleteView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("UploadObjectResponse").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Incomplete").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("UploadObjectResponse").Build(), (&messagetype.Type_MessageBuilder{}).SetName("Incomplete").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.UploadObjectResponse.Incomplete
@@ -1045,7 +1045,7 @@ func (GetWatermarkResponseView) FromValidatedRegion(r protorecord.Region) GetWat
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (GetWatermarkResponseView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("GetWatermarkResponse").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("GetWatermarkResponse").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.GetWatermarkResponse
@@ -1171,7 +1171,7 @@ func (WatermarkView) FromValidatedRegion(r protorecord.Region) WatermarkView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (WatermarkView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Watermark").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Watermark").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.Watermark
@@ -1291,7 +1291,7 @@ func (LeaseValidationContextView) FromValidatedRegion(r protorecord.Region) Leas
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (LeaseValidationContextView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("LeaseValidationContext").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("LeaseValidationContext").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.LeaseValidationContext
@@ -1437,7 +1437,7 @@ func (IncarnationsHashInputView) FromValidatedRegion(r protorecord.Region) Incar
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (IncarnationsHashInputView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("IncarnationsHashInput").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("IncarnationsHashInput").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.IncarnationsHashInput
@@ -1484,8 +1484,8 @@ func (IncarnationsHashInputView) validate(r protorecord.Region, maximumDepth, li
 }
 
 // GetShards returns the value of field shards.
-func (v IncarnationsHashInputView) GetShards() protorecord.Repeated[IncarnationsHashInput_ShardView] {
-	return protorecord.NewRepeatedFromValidatedField[IncarnationsHashInput_ShardView](v.Message, 1)
+func (v IncarnationsHashInputView) GetShards() protorecord.RepeatedMessage[IncarnationsHashInput_ShardView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[IncarnationsHashInput_ShardView](v.Message, 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -1547,7 +1547,7 @@ func (IncarnationsHashInput_ShardView) FromValidatedRegion(r protorecord.Region)
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (IncarnationsHashInput_ShardView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("IncarnationsHashInput").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Shard").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("IncarnationsHashInput").Build(), (&messagetype.Type_MessageBuilder{}).SetName("Shard").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.IncarnationsHashInput.Shard
@@ -1694,7 +1694,7 @@ func (LimitView) FromValidatedRegion(r protorecord.Region) LimitView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (LimitView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Limit").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.storage.object").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Limit").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.storage.object.Limit

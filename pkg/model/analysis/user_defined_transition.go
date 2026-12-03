@@ -160,9 +160,9 @@ func getApparentBuildSettingLabel(transitionPackage label.CanonicalPackage, buil
 	return pkg.AppendLabel(buildSettingLabel)
 }
 
-func getBuildSettingOverridesFromReference[TReference any](configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference]) model_core.Message[protorecord.Repeated[model_starlark_pb.BuildSettingOverrideListView], TReference] {
+func getBuildSettingOverridesFromReference[TReference any](configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference]) model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.BuildSettingOverrideListView], TReference] {
 	if !configurationReference.Message.IsSet() {
-		return model_core.Nested(configurationReference, protorecord.Repeated[model_starlark_pb.BuildSettingOverrideListView]{})
+		return model_core.Nested(configurationReference, protorecord.RepeatedMessage[model_starlark_pb.BuildSettingOverrideListView]{})
 	}
 	// Construct a list containing a single parent node, referring
 	// to the root of the configuration. Indices of references are
@@ -176,7 +176,7 @@ func getBuildSettingOverridesFromReference[TReference any](configurationReferenc
 			).Build(),
 		).Build(),
 	)
-	return model_core.Nested(configurationReference, protorecord.NewRepeatedFromSlice([]model_starlark_pb.BuildSettingOverrideListView{override}))
+	return model_core.Nested(configurationReference, protorecord.NewRepeatedMessageFromSlice([]model_starlark_pb.BuildSettingOverrideListView{override}))
 }
 
 // namedExpectedTransitionOutput contains information about a declared
@@ -421,7 +421,7 @@ func (*baseComputer[TReference, TMetadata]) getBuildSettingValue(ctx context.Con
 		if targetKind.GetLabelSetting().GetSingletonList() {
 			buildSettingDefault = (&model_starlark_pb.ValueBuilder{}).
 				SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-					AddElements((&model_starlark_pb.ValueListBuilder{}).SetLeaf(buildSettingDefault.Build()).Build()).Build())
+					SetElements(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).SetLeaf(buildSettingDefault.Build()).Build())).Build())
 		}
 		return model_core.NewSimpleMessage[TReference](protorecord.ToView(buildSettingDefault.Build())), nil
 	case model_starlark_pb.Target_Definition_RuleTarget_case:
@@ -438,7 +438,7 @@ func (*baseComputer[TReference, TMetadata]) getBuildSettingValue(ctx context.Con
 			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetProvider_KeyBuilder {
 				return (&model_analysis_pb.TargetProvider_KeyBuilder{}).
 					SetLabel(visibleBuildSettingLabel).
-					SetVariant(newTargetVariant(patcher, e, model_core.Patch(e, configurationReference).Merge(patcher), model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference]{}).Build()).
+					SetVariant(newTargetVariant(patcher, e, model_core.Patch(e, configurationReference).Merge(patcher), model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference]{}).Build()).
 					SetProviderIdentifier(featureFlagInfoProviderIdentifierStr)
 			}),
 		)
@@ -703,8 +703,9 @@ func (c *baseComputer[TReference, TMetadata]) performAndApplyUserDefinedTransiti
 	}
 
 	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-	success := &model_analysis_pb.UserDefinedTransition_Value_SuccessBuilder{}
-	for i, key := range slices.Sorted(maps.Keys(outputsDict)) {
+	sortedKeys := slices.Sorted(maps.Keys(outputsDict))
+	entries := make([]protorecord.Built[model_analysis_pb.UserDefinedTransition_Value_Success_EntryView], 0, len(sortedKeys))
+	for i, key := range sortedKeys {
 		buildSettingValuesToApply, err := getCanonicalTransitionOutputValuesFromDict(thread, expectedOutputs, outputsDict[key])
 		if err != nil {
 			return performAndApplyUserDefinedTransitionResult[TMetadata]{}, fmt.Errorf("key %#v: %w", i, err)
@@ -721,11 +722,15 @@ func (c *baseComputer[TReference, TMetadata]) performAndApplyUserDefinedTransiti
 		if err != nil {
 			return performAndApplyUserDefinedTransitionResult[TMetadata]{}, fmt.Errorf("key %#v: %w", i, err)
 		}
-		success.AddEntries((&model_analysis_pb.UserDefinedTransition_Value_Success_EntryBuilder{}).
+		entries = append(entries, (&model_analysis_pb.UserDefinedTransition_Value_Success_EntryBuilder{}).
 			SetKey(key).
 			SetOutputConfigurationReference(outputConfigurationReference.Merge(patcher).Build()).Build())
 	}
-	return model_core.NewPatchedMessage(success, patcher), nil
+	return model_core.NewPatchedMessage(
+		(&model_analysis_pb.UserDefinedTransition_Value_SuccessBuilder{}).
+			SetEntries(protorecord.BuildRepeatedMessage(entries...)),
+		patcher,
+	), nil
 }
 
 type performUserDefinedTransitionCachedEnvironment[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] interface {
@@ -740,8 +745,10 @@ func singleTransitionResult[TReference any](reference model_core.Message[model_c
 	// The outgoing reference table is shared with the input, so the
 	// embedded configuration reference keeps its indices.
 	success := (&model_analysis_pb.UserDefinedTransition_Value_SuccessBuilder{}).
-		AddEntries((&model_analysis_pb.UserDefinedTransition_Value_Success_EntryBuilder{}).
-			SetOutputConfigurationReference(protorecord.NewEmbedded(reference.Message, func(oldIndex uint32) *uint32 { return &oldIndex })).Build())
+		SetEntries(protorecord.BuildRepeatedMessage(
+			(&model_analysis_pb.UserDefinedTransition_Value_Success_EntryBuilder{}).
+				SetOutputConfigurationReference(protorecord.NewEmbedded(reference.Message, func(oldIndex uint32) *uint32 { return &oldIndex })).Build(),
+		))
 	return model_core.Nested(reference, protorecord.ToView(success.Build()))
 }
 

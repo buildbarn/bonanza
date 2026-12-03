@@ -90,7 +90,7 @@ type filesUnderDirectoryReporter[TReference object.BasicReference, TMetadata mod
 	directoryFile    *model_starlark.File[TReference, TMetadata]
 
 	// Mutable fields.
-	directoriesStack []model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]
+	directoriesStack []model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]
 }
 
 func (r *filesUnderDirectoryReporter[TReference, TMetadata]) yieldFilesUnderCurrentDirectory(trace *path.Trace) (bool, error) {
@@ -148,7 +148,7 @@ func (r *filesUnderDirectoryReporter[TReference, TMetadata]) yieldFilesUnderCurr
 					return nil, errors.New("path escapes the input root")
 				},
 				model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference]{},
-				append([]model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference](nil), r.directoriesStack...),
+				append([]model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference](nil), r.directoriesStack...),
 			)
 			if err := path.Resolve(
 				path.UNIXFormat.NewParser(node.Message.GetSymlink().GetTarget()),
@@ -221,7 +221,7 @@ func expandFileIfDirectory[TReference object.BasicReference, TMetadata model_cor
 			return nil, errors.New("path escapes the input root")
 		},
 		model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference]{},
-		[]model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{
+		[]model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]{
 			model_core.Nested(fileRoot, fileRoot.Message.GetRootDirectory()),
 		},
 	)
@@ -592,11 +592,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 		return PatchedTargetActionCommandValue[TMetadata]{}, fmt.Errorf("failed to get environment variables: %w", err)
 	}
 	environmentVariablesPatcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-	var environmentVariables []protorecord.Built[model_command_pb.EnvironmentVariableListView]
-	createEnvironmentMetadata := model_core.NewExistingObjectMetadataCreator(env.OutgoingReferences, e)
-	for variable := range env.Message.Values() {
-		environmentVariables = append(environmentVariables, model_core.EmbedView(environmentVariablesPatcher, model_core.Nested(env, variable), createEnvironmentMetadata))
-	}
+	environmentVariables := model_core.EmbedView(environmentVariablesPatcher, env, model_core.NewExistingObjectMetadataCreator(env.OutgoingReferences, e))
 
 	// The provided output path pattern is relative to the output
 	// directory of the current configuration and package. Prepend

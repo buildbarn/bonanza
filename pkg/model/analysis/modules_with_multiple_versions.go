@@ -3,6 +3,7 @@ package analysis
 import (
 	"context"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -15,13 +16,16 @@ func (baseComputer[TReference, TMetadata]) ComputeModulesWithMultipleVersionsVal
 		return PatchedModulesWithMultipleVersionsValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-	value := &model_analysis_pb.ModulesWithMultipleVersions_ValueBuilder{}
+	var overridesList []protorecord.Built[model_analysis_pb.OverridesListModuleView]
 	for module := range modulesWithOverridesValue.Message.GetOverridesList().Values() {
 		if len(module.GetVersions()) > 0 {
-			value.AddOverridesList(model_core.Patch(e, model_core.Nested(modulesWithOverridesValue, module)).Merge(patcher))
+			overridesList = append(overridesList, model_core.Patch(e, model_core.Nested(modulesWithOverridesValue, module)).Merge(patcher))
 		}
 	}
-	return model_core.NewPatchedMessage(value, patcher), nil
+	return model_core.NewPatchedMessage(
+		(&model_analysis_pb.ModulesWithMultipleVersions_ValueBuilder{}).SetOverridesList(protorecord.BuildRepeatedMessage(overridesList...)),
+		patcher,
+	), nil
 }
 
 func (baseComputer[TReference, TMetadata]) ComputeModulesWithMultipleVersionsObject(modulesWithMultipleVersionsValue model_core.Message[model_analysis_pb.ModulesWithMultipleVersions_ValueView, TReference]) (map[label.Module]OverrideVersions, error) {

@@ -23,7 +23,7 @@ type FileContentsList[TReference object.BasicReference] []FileContentsEntry[TRef
 
 // NewFileContentsList converts a list of FileContents messages
 // that were previously written to storage to its native counterpart.
-func NewFileContentsList[TReference object.BasicReference](l model_core.Message[protorecord.Repeated[model_filesystem_pb.FileContentsView], TReference]) (FileContentsList[TReference], error) {
+func NewFileContentsList[TReference object.BasicReference](l model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.FileContentsView], TReference]) (FileContentsList[TReference], error) {
 	partsCount := l.Message.Len()
 	if partsCount < 2 {
 		return nil, status.Error(codes.InvalidArgument, "File contents list contains fewer than two parts")

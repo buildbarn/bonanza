@@ -25,7 +25,7 @@ func (DoubleValueView) FromValidatedRegion(r protorecord.Region) DoubleValueView
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (DoubleValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DoubleValue").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("DoubleValue").Build())).Build()
 }
 
 // Parse validates the marshaled form of message google.protobuf.DoubleValue
@@ -132,7 +132,7 @@ func (FloatValueView) FromValidatedRegion(r protorecord.Region) FloatValueView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (FloatValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FloatValue").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("FloatValue").Build())).Build()
 }
 
 // Parse validates the marshaled form of message google.protobuf.FloatValue
@@ -239,7 +239,7 @@ func (Int64ValueView) FromValidatedRegion(r protorecord.Region) Int64ValueView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Int64ValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Int64Value").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Int64Value").Build())).Build()
 }
 
 // Parse validates the marshaled form of message google.protobuf.Int64Value
@@ -346,7 +346,7 @@ func (UInt64ValueView) FromValidatedRegion(r protorecord.Region) UInt64ValueView
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (UInt64ValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("UInt64Value").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("UInt64Value").Build())).Build()
 }
 
 // Parse validates the marshaled form of message google.protobuf.UInt64Value
@@ -453,7 +453,7 @@ func (Int32ValueView) FromValidatedRegion(r protorecord.Region) Int32ValueView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Int32ValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Int32Value").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Int32Value").Build())).Build()
 }
 
 // Parse validates the marshaled form of message google.protobuf.Int32Value
@@ -560,7 +560,7 @@ func (UInt32ValueView) FromValidatedRegion(r protorecord.Region) UInt32ValueView
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (UInt32ValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("UInt32Value").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("UInt32Value").Build())).Build()
 }
 
 // Parse validates the marshaled form of message google.protobuf.UInt32Value
@@ -667,7 +667,7 @@ func (BoolValueView) FromValidatedRegion(r protorecord.Region) BoolValueView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (BoolValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("BoolValue").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("BoolValue").Build())).Build()
 }
 
 // Parse validates the marshaled form of message google.protobuf.BoolValue
@@ -774,7 +774,7 @@ func (StringValueView) FromValidatedRegion(r protorecord.Region) StringValueView
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (StringValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("StringValue").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("StringValue").Build())).Build()
 }
 
 // Parse validates the marshaled form of message google.protobuf.StringValue
@@ -882,7 +882,7 @@ func (BytesValueView) FromValidatedRegion(r protorecord.Region) BytesValueView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (BytesValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("BytesValue").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("BytesValue").Build())).Build()
 }
 
 // Parse validates the marshaled form of message google.protobuf.BytesValue

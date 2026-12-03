@@ -17,14 +17,14 @@ func TestCheckRequiredProviders(t *testing.T) {
 		pyInfo     = "@@rules_python+//python:defs.bzl%PyInfo"
 		ruleTarget = "@@main+//:rule"
 	)
-	newProviderInstances := func(providerIdentifiers ...string) protorecord.Repeated[model_starlark_pb.StructView] {
+	newProviderInstances := func(providerIdentifiers ...string) protorecord.RepeatedMessage[model_starlark_pb.StructView] {
 		providerInstances := make([]model_starlark_pb.StructView, 0, len(providerIdentifiers))
 		for _, providerIdentifier := range providerIdentifiers {
 			providerInstances = append(providerInstances, util.Must(protorecord.Parse[model_starlark_pb.StructView]((&model_starlark_pb.StructBuilder{}).SetProviderInstanceProperties(
 				(&model_starlark_pb.Provider_InstancePropertiesBuilder{}).SetProviderIdentifier(providerIdentifier).Build(),
 			).Build().Marshal(), protorecord.UnknownLinkTableSize)))
 		}
-		return protorecord.NewRepeatedFromSlice(providerInstances)
+		return protorecord.NewRepeatedMessageFromSlice(providerInstances)
 	}
 	newProviderSet := func(providerIdentifiers ...string) *model_starlark_pb.ProviderSetBuilder {
 		return (&model_starlark_pb.ProviderSetBuilder{}).
@@ -33,7 +33,7 @@ func TestCheckRequiredProviders(t *testing.T) {
 
 	t.Run("EmptySet", func(t *testing.T) {
 		// An empty set is satisfied by any target.
-		require.NoError(t, checkRequiredProviders(ruleTarget, protorecord.Repeated[model_starlark_pb.StructView]{}, protosToViews[model_starlark_pb.ProviderSetView]([]*model_starlark_pb.ProviderSetBuilder{newProviderSet()})))
+		require.NoError(t, checkRequiredProviders(ruleTarget, protorecord.RepeatedMessage[model_starlark_pb.StructView]{}, protosToViews[model_starlark_pb.ProviderSetView]([]*model_starlark_pb.ProviderSetBuilder{newProviderSet()})))
 	})
 
 	t.Run("NoSets", func(t *testing.T) {
@@ -41,7 +41,7 @@ func TestCheckRequiredProviders(t *testing.T) {
 		// accepted.
 		require.EqualError(
 			t,
-			checkRequiredProviders(ruleTarget, newProviderInstances(ccInfo), protorecord.Repeated[model_starlark_pb.ProviderSetView]{}),
+			checkRequiredProviders(ruleTarget, newProviderInstances(ccInfo), protorecord.RepeatedMessage[model_starlark_pb.ProviderSetView]{}),
 			"target \"@@main+//:rule\" does not have all mandatory providers of any of the sets ",
 		)
 	})

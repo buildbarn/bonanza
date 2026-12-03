@@ -28,7 +28,7 @@ var outputGroupInfoProviderIdentifier = util.Must(label.NewCanonicalStarlarkIden
 // applied to it.
 type providerInstanceSource[TReference any] struct {
 	description       string
-	providerInstances model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference]
+	providerInstances model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.StructView], TReference]
 }
 
 // mergeProviderInstances merges the provider instances of a target with
@@ -141,7 +141,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetProvidersValue(ctx co
 		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
 			return (&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
 				SetLabel(key.Message.GetLabel()).
-				SetVariant(newTargetVariant(patcher, e, model_core.Patch(e, configurationReference).Merge(patcher), model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference]{}).Build())
+				SetVariant(newTargetVariant(patcher, e, model_core.Patch(e, configurationReference).Merge(patcher), model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference]{}).Build())
 		}),
 	)
 	if !configuredTarget.IsSet() {
@@ -163,9 +163,7 @@ func newTargetProvidersValueWithoutAspects[TReference object.BasicReference, TMe
 ) PatchedTargetProvidersValue[TMetadata] {
 	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetProviders_ValueBuilder {
 		value := (&model_analysis_pb.TargetProviders_ValueBuilder{}).SetIsFileTarget(configuredTarget.Message.GetIsFileTarget())
-		for provider := range configuredTarget.Message.GetProviderInstances().Values() {
-			value.AddProviderInstances(model_core.Patch(e, model_core.Nested(configuredTarget, provider)).Merge(patcher))
-		}
+		value.SetProviderInstances(model_core.Patch(e, model_core.Nested(configuredTarget, configuredTarget.Message.GetProviderInstances())).Merge(patcher))
 		return value
 	})
 }
@@ -240,9 +238,7 @@ func (c *baseComputer[TReference, TMetadata]) computeTargetProvidersValueWithAsp
 			return nil, err
 		}
 		value := (&model_analysis_pb.TargetProviders_ValueBuilder{}).SetIsFileTarget(configuredTarget.Message.GetIsFileTarget())
-		for _, instance := range providerInstances {
-			value.AddProviderInstances(instance)
-		}
+		value.SetProviderInstances(protorecord.BuildRepeatedMessage(providerInstances...))
 		return value, nil
 	})
 }

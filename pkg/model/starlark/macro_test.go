@@ -198,11 +198,10 @@ func TestMacro(t *testing.T) {
 			SetNameSuffix("m").
 			SetDefinition((&model_starlark_pb.MacroInstance_DefinitionBuilder{}).
 				SetMacroIdentifier("@@rules+//:defs.bzl%my_macro").
-				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
-					AddValueParts(noMatchGroup((&model_starlark_pb.ValueBuilder{}).
-						SetInt(model_starlark.EncodeInt(big.NewInt(3)))).Build()).Build()).
-				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
-					AddValueParts(noMatchGroup(labelList("@@main+//foo:a.txt", "@@main+//other:b.txt")).Build()).Build()).
+				SetPublicAttrValues(protorecord.BuildRepeatedMessage((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildRepeatedMessage(noMatchGroup((&model_starlark_pb.ValueBuilder{}).
+						SetInt(model_starlark.EncodeInt(big.NewInt(3)))).Build())).Build(), (&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildRepeatedMessage(noMatchGroup(labelList("@@main+//foo:a.txt", "@@main+//other:b.txt")).Build())).Build())).
 				SetInheritableAttrs((&model_starlark_pb.InheritableAttrsBuilder{}).
 					SetDeprecation("Don't use this").
 					SetTestonly(true).
@@ -283,8 +282,8 @@ func TestMacro(t *testing.T) {
 		macroInstance := getMacroInstance(t, thread, targetRegistrar, "m")
 		require.Equal(t, 2, macroInstance.GetDefinition().GetPublicAttrValues().Len())
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
-			AddValueParts(noMatchGroup((&model_starlark_pb.ValueBuilder{}).
-				SetNone((&wellknown.EmptyBuilder{}).Build())).Build()), macroInstance.GetDefinition().GetPublicAttrValues().At(1))
+			SetValueParts(protorecord.BuildRepeatedMessage(noMatchGroup((&model_starlark_pb.ValueBuilder{}).
+				SetNone((&wellknown.EmptyBuilder{}).Build())).Build())), macroInstance.GetDefinition().GetPublicAttrValues().At(1))
 	})
 
 	t.Run("NameNotATargetName", func(t *testing.T) {
@@ -787,10 +786,10 @@ func TestMacro(t *testing.T) {
 		// definition and if they refer to another macro.
 		definition := (&model_starlark_pb.Macro_DefinitionBuilder{}).
 			SetFinalizer(true).
-			AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+			SetAttrs(protorecord.BuildRepeatedMessage((&model_starlark_pb.NamedAttrBuilder{}).
 				SetName("value").
 				SetAttr((&model_starlark_pb.AttrBuilder{}).
-					SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).Build()).Build()).Build())
+					SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).Build()).Build()).Build()))
 		decodingThread := newTestThread(t)
 		decodingThread.SetLocal(model_starlark.ValueDecodingOptionsKey, &model_starlark.ValueDecodingOptions[object.LocalReference]{})
 		decodedDefinition := util.Must(model_starlark.DecodeValue[object.LocalReference, model_core.CreatedObjectTree](
@@ -1132,13 +1131,13 @@ outer = macro(implementation = _impl, inherit_attrs = inner)
 			return model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.ValueView]((&model_starlark_pb.ValueBuilder{}).
 				SetRule((&model_starlark_pb.RuleBuilder{}).
 					SetDefinition((&model_starlark_pb.Rule_DefinitionBuilder{}).
-						AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+						SetAttrs(protorecord.BuildRepeatedMessage((&model_starlark_pb.NamedAttrBuilder{}).
 							SetName("srcs").
 							SetAttr((&model_starlark_pb.AttrBuilder{}).
 								SetDefault((&model_starlark_pb.ValueBuilder{}).
 									SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).Build()).Build()).
 								SetStringList((&model_starlark_pb.Attr_StringListTypeBuilder{}).Build()).
-								SetConfigurable(true).Build()).Build()).Build()).Build()))), nil
+								SetConfigurable(true).Build()).Build())).Build()).Build()))), nil
 		}))
 		macros, err := exec(t, thread, `m = macro(implementation = _impl, inherit_attrs = other_rule)`, map[string]eval.Value{
 			"other_rule": model_starlark.NewRule(&identifier, model_starlark.NewReloadingRuleDefinition[object.LocalReference, model_core.CreatedObjectTree](identifier)),

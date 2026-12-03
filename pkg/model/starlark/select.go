@@ -146,6 +146,7 @@ func (s *Select[TReference, TMetadata]) EncodeGroups(thread *eval.Thread, path [
 
 	for _, group := range s.groups {
 		encodedGroup := &model_starlark_pb.Select_GroupBuilder{}
+		conditions := make([]protorecord.Built[model_starlark_pb.Select_ConditionView], 0, len(group.conditions))
 		for _, condition := range slices.SortedFunc(
 			maps.Keys(group.conditions),
 			func(a, b pg_label.ResolvedLabel) int { return strings.Compare(a.String(), b.String()) },
@@ -155,12 +156,14 @@ func (s *Select[TReference, TMetadata]) EncodeGroups(thread *eval.Thread, path [
 				patcher.Discard()
 				return model_core.PatchedMessage[[]*model_starlark_pb.Select_GroupBuilder, TMetadata]{}, err
 			}
-			encodedGroup.AddConditions(
+			conditions = append(
+				conditions,
 				(&model_starlark_pb.Select_ConditionBuilder{}).
 					SetConditionIdentifier(condition.String()).
 					SetValue(value.Merge(patcher)).Build(),
 			)
 		}
+		encodedGroup.SetConditions(protorecord.BuildRepeatedMessage(conditions...))
 
 		if group.defaultValue != nil {
 			value, err := EncodeValue[TReference, TMetadata](thread, group.defaultValue, path, nil, options)
@@ -197,9 +200,7 @@ func (s *Select[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []
 	}
 
 	encodedSelect := (&model_starlark_pb.SelectBuilder{}).SetConcatenationOperator(concatenationOperator)
-	for _, group := range groups.Message {
-		encodedSelect.AddGroups(group.Build())
-	}
+	encodedSelect.SetGroups(protorecord.BuildAll(groups.Message))
 	return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetSelect(encodedSelect.Build()), groups.Patcher), nil
 }
 
@@ -351,7 +352,7 @@ func (nonConfigurableSelectUnpackerInto[TReference, TMetadata]) GetConcatenation
 // be provided if multiple groups are present.
 func DecodeSelectGroups[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	thread *eval.Thread,
-	groups model_core.Message[protorecord.Repeated[model_starlark_pb.Select_GroupView], TReference],
+	groups model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.Select_GroupView], TReference],
 	concatenationOperator syntax.Token,
 ) (eval.Value, error) {
 	encodedConcatenationOperator := model_starlark_pb.Select_NONE
@@ -372,7 +373,7 @@ func decodeSelect[TReference object.BasicReference, TMetadata model_core.Referen
 	return decodeSelectGroups[TReference, TMetadata](thread, model_core.Nested(encodedValue, encodedSelect.GetGroups()), encodedSelect.GetConcatenationOperator())
 }
 
-func decodeSelectGroups[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, encodedValue model_core.Message[protorecord.Repeated[model_starlark_pb.Select_GroupView], TReference], encodedConcatenationOperator model_starlark_pb.Select_ConcatenationOperator) (*Select[TReference, TMetadata], error) {
+func decodeSelectGroups[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, encodedValue model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.Select_GroupView], TReference], encodedConcatenationOperator model_starlark_pb.Select_ConcatenationOperator) (*Select[TReference, TMetadata], error) {
 	encodedGroups := encodedValue.Message
 	if encodedGroups.Len() < 1 {
 		return nil, errors.New("select does not contain any groups")

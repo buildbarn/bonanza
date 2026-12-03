@@ -25,7 +25,7 @@ func (baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersValue(ctx
 	value := (&model_analysis_pb.StarlarkValueEncoders_ValueBuilder{}).SetFileAccessParameters(
 		model_core.Patch(e, model_core.Nested(buildSpecification, buildSpecification.Message.GetFileCreationParameters().GetAccess())).Merge(patcher),
 	)
-	addPatchedViews(e, patcher, model_core.Nested(buildSpecification, buildSpecification.Message.GetStarlarkValueEncoders()), value.AddStarlarkValueEncoders)
+	value.SetStarlarkValueEncoders(model_core.Patch(e, model_core.Nested(buildSpecification, buildSpecification.Message.GetStarlarkValueEncoders())).Merge(patcher))
 	return model_core.NewPatchedMessage(value, patcher), nil
 }
 

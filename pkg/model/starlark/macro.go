@@ -172,9 +172,7 @@ func (m *macro[TReference, TMetadata]) CallInternal(thread *eval.Thread, args ev
 			return nil, err
 		}
 		publicAttrValue := &model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}
-		for _, group := range encodedGroups.Message {
-			publicAttrValue.AddValueParts(group.Build())
-		}
+		publicAttrValue.SetValueParts(protorecord.BuildAll(encodedGroups.Message))
 		publicAttrValues = append(publicAttrValues, publicAttrValue)
 		patcher.Merge(encodedGroups.Patcher)
 
@@ -213,9 +211,7 @@ func (m *macro[TReference, TMetadata]) CallInternal(thread *eval.Thread, args ev
 			SetPackageMetadata(defaultInheritableAttrs.GetPackageMetadata()).
 			SetTestonly(defaultInheritableAttrs.GetTestonly()).
 			SetVisibility(visibilityPackageGroup.Merge(patcher)).Build())
-	for _, value := range publicAttrValues {
-		definition.AddPublicAttrValues(value.Build())
-	}
+	definition.SetPublicAttrValues(protorecord.BuildAll(publicAttrValues))
 	return eval.None, targetRegistrar.registerMacroInstance(name, registeredMacroInstance[TMetadata]{
 		definition: model_core.NewPatchedMessage(definition.Build(), patcher),
 		finalizer:  finalizerKind,
@@ -371,7 +367,7 @@ func (md *starlarkMacroDefinition[TReference, TMetadata]) Encode(thread *eval.Th
 	}
 
 	definition := &model_starlark_pb.Macro_DefinitionBuilder{}
-	addNamedAttrs(namedAttrs.Merge(patcher), definition.AddAttrs)
+	definition.SetAttrs(protorecord.BuildAll(namedAttrs.Merge(patcher)))
 	return model_core.NewPatchedMessage(
 		definition.
 			SetImplementation(implementation.Message).

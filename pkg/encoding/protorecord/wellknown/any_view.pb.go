@@ -25,7 +25,7 @@ func (AnyView) FromValidatedRegion(r protorecord.Region) AnyView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (AnyView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Any").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Any").Build())).Build()
 }
 
 // Parse validates the marshaled form of message google.protobuf.Any

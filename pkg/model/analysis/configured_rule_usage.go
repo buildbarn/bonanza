@@ -39,7 +39,7 @@ func isPublicAttrExplicitlySet(publicAttrValue model_starlark_pb.RuleTarget_Publ
 // getExplicitPublicAttrIndices returns the indices of the public attrs
 // of a rule target that are explicitly set. This is used to construct
 // the key of ConfiguredRuleUsage.
-func getExplicitPublicAttrIndices(publicAttrValues protorecord.Repeated[model_starlark_pb.RuleTarget_PublicAttrValueView]) []uint32 {
+func getExplicitPublicAttrIndices(publicAttrValues protorecord.RepeatedMessage[model_starlark_pb.RuleTarget_PublicAttrValueView]) []uint32 {
 	var indices []uint32
 	for i, publicAttrValue := range publicAttrValues.All() {
 		if isPublicAttrExplicitlySet(publicAttrValue) {
@@ -97,7 +97,7 @@ func configuredRuleUsageResolvesDefaultValue(namedAttr model_starlark_pb.NamedAt
 // omitted from the key, allowing more targets to share the same value.
 func getConfiguredRuleUsageExplicitPublicAttrIndices(
 	ruleDefinition model_starlark_pb.Rule_DefinitionView,
-	publicAttrValues protorecord.Repeated[model_starlark_pb.RuleTarget_PublicAttrValueView],
+	publicAttrValues protorecord.RepeatedMessage[model_starlark_pb.RuleTarget_PublicAttrValueView],
 ) (indices []uint32, needed bool) {
 	hasUserDefinedTransitions := false
 	for namedAttr := range ruleDefinition.GetAttrs().Values() {
@@ -387,9 +387,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleUsageValue(ct
 		}
 
 		value := &model_analysis_pb.ConfiguredRuleUsage_ValueBuilder{}
-		for _, attr := range labelAttrs {
-			value.AddLabelAttrs(attr.Build())
-		}
+		value.SetLabelAttrs(protorecord.BuildAll(labelAttrs))
 		return value, nil
 	})
 }

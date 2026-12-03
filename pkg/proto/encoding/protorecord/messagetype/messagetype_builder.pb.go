@@ -10,7 +10,7 @@ import (
 // TypeBuilder constructs message bonanza.encoding.protorecord.messagetype.Type.
 type TypeBuilder struct {
 	f1    string
-	f2    []protorecord.Built[Type_MessageView]
+	f2    protorecord.Built[protorecord.RepeatedMessage[Type_MessageView]]
 	state uint8
 }
 
@@ -23,17 +23,11 @@ func (b *TypeBuilder) SetPackage(value string) *TypeBuilder {
 	return b
 }
 
-// AddMessages appends an element to repeated field messages.
-func (b *TypeBuilder) AddMessages(value protorecord.Built[Type_MessageView]) *TypeBuilder {
+// SetMessages sets repeated field messages. Providing an
+// unset value clears the field.
+func (b *TypeBuilder) SetMessages(value protorecord.Built[protorecord.RepeatedMessage[Type_MessageView]]) *TypeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetMessages replaces the elements of repeated field messages.
-func (b *TypeBuilder) SetMessages(values []protorecord.Built[Type_MessageView]) *TypeBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
@@ -52,11 +46,11 @@ func (b *TypeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _ := b.f2.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -72,9 +66,9 @@ func (b *TypeBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = len(b.f1)
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f2)
+		sizes[n], kinds[n] = b.f2.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -85,7 +79,7 @@ func (b *TypeBuilder) AppendTo(dst []byte) []byte {
 		dst = append(dst, b.f1...)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f2)
+		dst = b.f2.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -106,7 +100,7 @@ func (b *TypeBuilder) Build() protorecord.Built[TypeView] {
 // Type_MessageBuilder constructs message bonanza.encoding.protorecord.messagetype.Type.Message.
 type Type_MessageBuilder struct {
 	f1    string
-	f2    []protorecord.Built[TypeView]
+	f2    protorecord.Built[protorecord.RepeatedMessage[TypeView]]
 	state uint8
 }
 
@@ -119,17 +113,11 @@ func (b *Type_MessageBuilder) SetName(value string) *Type_MessageBuilder {
 	return b
 }
 
-// AddArguments appends an element to repeated field arguments.
-func (b *Type_MessageBuilder) AddArguments(value protorecord.Built[TypeView]) *Type_MessageBuilder {
+// SetArguments sets repeated field arguments. Providing an
+// unset value clears the field.
+func (b *Type_MessageBuilder) SetArguments(value protorecord.Built[protorecord.RepeatedMessage[TypeView]]) *Type_MessageBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetArguments replaces the elements of repeated field arguments.
-func (b *Type_MessageBuilder) SetArguments(values []protorecord.Built[TypeView]) *Type_MessageBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
@@ -148,11 +136,11 @@ func (b *Type_MessageBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _ := b.f2.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -168,9 +156,9 @@ func (b *Type_MessageBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = len(b.f1)
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f2)
+		sizes[n], kinds[n] = b.f2.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -181,7 +169,7 @@ func (b *Type_MessageBuilder) AppendTo(dst []byte) []byte {
 		dst = append(dst, b.f1...)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f2)
+		dst = b.f2.AppendFieldTo(dst)
 	}
 	return dst
 }

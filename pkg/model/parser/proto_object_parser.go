@@ -24,6 +24,6 @@ func NewProtoObjectParser[
 func NewProtoListObjectParser[
 	TReference any,
 	TView model_format.ListViewParser[TView],
-]() MessageObjectParser[TReference, protorecord.Repeated[TView]] {
+]() MessageObjectParser[TReference, protorecord.RepeatedMessage[TView]] {
 	return NewFormatObjectParser[TReference](model_format.NewProtoList[TView]())
 }

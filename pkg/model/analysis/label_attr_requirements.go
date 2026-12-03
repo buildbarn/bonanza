@@ -26,7 +26,7 @@ type labelAttrRequirements[TReference object.BasicReference, TMetadata model_cor
 	thread       *eval.Thread
 	valueReaders *model_starlark.ValueReaders[TReference]
 
-	requiredProviders protorecord.Repeated[model_starlark_pb.ProviderSetView]
+	requiredProviders protorecord.RepeatedMessage[model_starlark_pb.ProviderSetView]
 
 	allowFileTargets       bool
 	filenamePattern        *glob.NFA
@@ -108,7 +108,7 @@ func (r *labelAttrRequirements[TReference, TMetadata]) check(
 // itself, this effectively matches the name of file targets.
 func (r *labelAttrRequirements[TReference, TMetadata]) checkFiles(
 	resolvedLabel string,
-	providerInstances model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference],
+	providerInstances model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.StructView], TReference],
 ) error {
 	if r.filenamePattern == nil && !r.allowSingleFile {
 		return nil
@@ -165,7 +165,7 @@ func getDefaultInfoFilesDepset[TReference any](
 	ctx context.Context,
 	valueReaders *model_starlark.ValueReaders[TReference],
 	resolvedLabel string,
-	providerInstances model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference],
+	providerInstances model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.StructView], TReference],
 ) (model_core.Message[model_starlark_pb.Struct_FieldsView, TReference], model_core.Message[model_starlark_pb.DepsetView, TReference], error) {
 	defaultInfoProviderIdentifierStr := defaultInfoProviderIdentifier.String()
 	defaultInfoIndex, ok := sort.Find(

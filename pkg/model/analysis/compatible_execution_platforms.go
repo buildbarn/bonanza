@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
@@ -17,17 +18,19 @@ func (baseComputer[TReference, TMetadata]) ComputeCompatibleExecutionPlatformsVa
 
 	allExecutionPlatforms := registeredExecutionPlatforms.Message.GetExecutionPlatforms()
 	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-	value := &model_analysis_pb.CompatibleExecutionPlatforms_ValueBuilder{}
-	compatibleExecutionPlatforms := 0
+	var compatibleExecutionPlatforms []protorecord.Built[model_analysis_pb.ExecutionPlatformView]
 	for executionPlatform := range allExecutionPlatforms.Values() {
 		if constraintsAreCompatible(executionPlatform.GetConstraints().Values(), key.GetConstraints().Values()) {
-			value.AddExecutionPlatforms(model_core.Patch(e, model_core.Nested(registeredExecutionPlatforms, executionPlatform)).Merge(patcher))
-			compatibleExecutionPlatforms++
+			compatibleExecutionPlatforms = append(compatibleExecutionPlatforms, model_core.Patch(e, model_core.Nested(registeredExecutionPlatforms, executionPlatform)).Merge(patcher))
 		}
 	}
-	if compatibleExecutionPlatforms == 0 {
+	if len(compatibleExecutionPlatforms) == 0 {
 		return PatchedCompatibleExecutionPlatformsValue[TMetadata]{}, fmt.Errorf("none of the %d registered execution platforms are compatible with the provided constraints", allExecutionPlatforms.Len())
 	}
 
-	return model_core.NewPatchedMessage(value, patcher), nil
+	return model_core.NewPatchedMessage(
+		(&model_analysis_pb.CompatibleExecutionPlatforms_ValueBuilder{}).
+			SetExecutionPlatforms(protorecord.BuildRepeatedMessage(compatibleExecutionPlatforms...)),
+		patcher,
+	), nil
 }

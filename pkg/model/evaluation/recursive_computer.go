@@ -84,7 +84,7 @@ type RecursiveComputer[TReference object.BasicReference, TMetadata model_core.Re
 	graphletReader            model_parser.MessageObjectReader[TReference, model_evaluation_pb.GraphletView]
 	lookupResultReader        model_parser.MessageObjectReader[TReference, model_evaluation_cache_pb.LookupResultView]
 	lookupResultInitialReader model_parser.MessageObjectReader[TReference, model_evaluation_cache_pb.LookupResult_InitialView]
-	keysReader                model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_evaluation_pb.KeysView]]
+	keysReader                model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_evaluation_pb.KeysView]]
 	cacheDeterministicEncoder model_encoding.DeterministicBinaryEncoder
 	cacheKeyedEncoder         model_encoding.KeyedBinaryEncoder
 	clock                     clock.Clock
@@ -138,7 +138,7 @@ func NewRecursiveComputer[TReference object.BasicReference, TMetadata model_core
 	graphletReader model_parser.MessageObjectReader[TReference, model_evaluation_pb.GraphletView],
 	lookupResultReader model_parser.MessageObjectReader[TReference, model_evaluation_cache_pb.LookupResultView],
 	lookupResultInitialReader model_parser.MessageObjectReader[TReference, model_evaluation_cache_pb.LookupResult_InitialView],
-	keysReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_evaluation_pb.KeysView]],
+	keysReader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_evaluation_pb.KeysView]],
 	cacheDeterministicEncoder model_encoding.DeterministicBinaryEncoder,
 	cacheKeyedEncoder model_encoding.KeyedBinaryEncoder,
 	clock clock.Clock,
@@ -590,7 +590,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) GetProgress(ctx context.Cont
 	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_evaluation_pb.ProgressBuilder, error) {
 		// TODO: Set additional_evaluating_keys_count if we have
 		// too many keys to fit in a message.
-		result := &model_evaluation_pb.ProgressBuilder{}
+		oldestEvaluatingKeys := make([]protorecord.Built[model_evaluation_pb.Progress_EvaluatingKeyView], 0, len(evaluatingKeys))
 		for i, ks := range evaluatingKeys {
 			key, err := ks.keyMessageFetcher.getAny(ctx, rc)
 			if err != nil {
@@ -605,9 +605,10 @@ func (rc *RecursiveComputer[TReference, TMetadata]) GetProgress(ctx context.Cont
 			if progress := evaluatingKeysProgress[i]; progress != nil {
 				evaluatingKey.SetProgress(progress)
 			}
-			result.AddOldestEvaluatingKeys(evaluatingKey.Build())
+			oldestEvaluatingKeys = append(oldestEvaluatingKeys, evaluatingKey.Build())
 		}
-		return result.
+		return (&model_evaluation_pb.ProgressBuilder{}).
+			SetOldestEvaluatingKeys(protorecord.BuildRepeatedMessage(oldestEvaluatingKeys...)).
 			SetBlockedKeysCount(rc.blockedKeys.count).
 			SetEvaluatableKeysCount(rc.evaluatableKeysCount).
 			SetEvaluatedKeysCount(rc.evaluatedKeys.count).
@@ -832,7 +833,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) readLookupResult(ctx context
 // that are not leaves, or is not sorted.
 func (rc *RecursiveComputer[TReference, TMetadata]) forEachCachedKey(
 	ctx context.Context,
-	keys model_core.Message[protorecord.Repeated[model_evaluation_pb.KeysView], TReference],
+	keys model_core.Message[protorecord.RepeatedMessage[model_evaluation_pb.KeysView], TReference],
 	yield func(keyReference object.LocalReference, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference]),
 ) (bool, error) {
 	var previousKeyReference []byte
@@ -863,7 +864,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) forEachCachedKey(
 // entry to a list of KeyStates, sorted by key reference. KeyStates are
 // created for keys that have not been requested before, causing them
 // to be evaluated.
-func (rc *RecursiveComputer[TReference, TMetadata]) resolveCachedKeys(ctx context.Context, keys model_core.Message[protorecord.Repeated[model_evaluation_pb.KeysView], TReference]) ([]*KeyState[TReference, TMetadata], bool, error) {
+func (rc *RecursiveComputer[TReference, TMetadata]) resolveCachedKeys(ctx context.Context, keys model_core.Message[protorecord.RepeatedMessage[model_evaluation_pb.KeysView], TReference]) ([]*KeyState[TReference, TMetadata], bool, error) {
 	// Validate the full list before creating any KeyStates, so
 	// that malformed lists don't cause keys to be evaluated.
 	type cachedKey struct {
@@ -911,7 +912,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) resolveCachedKeys(ctx contex
 // getCachedKeyReferences returns the references of the keys contained
 // in a list of keys that is stored in a cache entry. In contrast to
 // resolveCachedKeys(), it does not create any KeyStates.
-func (rc *RecursiveComputer[TReference, TMetadata]) getCachedKeyReferences(ctx context.Context, keys model_core.Message[protorecord.Repeated[model_evaluation_pb.KeysView], TReference]) (map[object.LocalReference]struct{}, bool, error) {
+func (rc *RecursiveComputer[TReference, TMetadata]) getCachedKeyReferences(ctx context.Context, keys model_core.Message[protorecord.RepeatedMessage[model_evaluation_pb.KeysView], TReference]) (map[object.LocalReference]struct{}, bool, error) {
 	keyReferences := map[object.LocalReference]struct{}{}
 	ok, err := rc.forEachCachedKey(ctx, keys, func(keyReference object.LocalReference, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference]) {
 		keyReferences[keyReference] = struct{}{}
@@ -1849,7 +1850,7 @@ type lookingUpValueState[TReference object.BasicReference, TMetadata model_core.
 	// If the graphlet is being looked up, the keys of the direct
 	// dependencies of the key that should be used to perform a
 	// lookup of the value in case the graphlet cannot be found.
-	valueVariableDependencyKeys model_core.Message[protorecord.Repeated[model_evaluation_pb.KeysView], TReference]
+	valueVariableDependencyKeys model_core.Message[protorecord.RepeatedMessage[model_evaluation_pb.KeysView], TReference]
 }
 
 func (vs *lookingUpValueState[TReference, TMetadata]) evaluate(ctx context.Context, rc *RecursiveComputer[TReference, TMetadata], ks *KeyState[TReference, TMetadata]) (valueState[TReference, TMetadata], []*KeyState[TReference, TMetadata]) {
@@ -2321,7 +2322,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) uploadVariableDependenciesLo
 // list is malformed, the list of dependencies of the current
 // evaluation is returned. The returned boolean indicates whether the
 // resulting list differs from the existing one.
-func (rc *RecursiveComputer[TReference, TMetadata]) intersectCachedKeys(ctx context.Context, existingKeys model_core.Message[protorecord.Repeated[model_evaluation_pb.KeysView], TReference], dependencies []*KeyState[TReference, TMetadata]) ([]*KeyState[TReference, TMetadata], bool, error) {
+func (rc *RecursiveComputer[TReference, TMetadata]) intersectCachedKeys(ctx context.Context, existingKeys model_core.Message[protorecord.RepeatedMessage[model_evaluation_pb.KeysView], TReference], dependencies []*KeyState[TReference, TMetadata]) ([]*KeyState[TReference, TMetadata], bool, error) {
 	existingKeyReferences, ok, err := rc.getCachedKeyReferences(ctx, existingKeys)
 	if err != nil {
 		return nil, false, err
@@ -2697,7 +2698,7 @@ type (
 	BoundStoreForTesting = model_tag.BoundStore[object.LocalReference]
 	// KeysReaderForTesting is used to generate mocks that
 	// are used by RecursiveComputer's unit tests.
-	KeysReaderForTesting = model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_evaluation_pb.KeysView]]
+	KeysReaderForTesting = model_parser.MessageObjectReader[object.LocalReference, protorecord.RepeatedMessage[model_evaluation_pb.KeysView]]
 	// LookupResultReaderForTesting is used to generate mocks that
 	// are used by RecursiveComputer's unit tests.
 	LookupResultReaderForTesting = model_parser.MessageObjectReader[object.LocalReference, model_evaluation_cache_pb.LookupResultView]

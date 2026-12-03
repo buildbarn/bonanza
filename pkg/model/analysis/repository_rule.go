@@ -80,7 +80,7 @@ type AttrsDict[TReference any, TMetadata model_core.ReferenceMetadata] struct {
 	Private map[string]eval.Value
 }
 
-func decodeAttrsDict[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, encodedAttrs model_core.Message[protorecord.Repeated[model_starlark_pb.NamedAttrView], TReference]) (AttrsDict[TReference, TMetadata], error) {
+func decodeAttrsDict[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, encodedAttrs model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.NamedAttrView], TReference]) (AttrsDict[TReference, TMetadata], error) {
 	attrsDict := AttrsDict[TReference, TMetadata]{
 		Private: map[string]eval.Value{},
 	}

@@ -263,10 +263,8 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 
 		commonTagKeyData := (&model_tag_pb.CommonKeyDataBuilder{}).
 			SetSignaturePublicKey(cacheTagSignaturePKIXPublicKey).
-			SetReferenceFormat(referenceFormat.ToProto())
-		for encoder := range action.Encoders.Values() {
-			commonTagKeyData.AddObjectEncoders(protorecord.NewEmbedded(encoder, func(uint32) *uint32 { panic("binary encoder configurations cannot contain links") }))
-		}
+			SetReferenceFormat(referenceFormat.ToProto()).
+			SetObjectEncoders(protorecord.NewEmbedded(action.Encoders, func(uint32) *uint32 { panic("binary encoder configurations cannot contain links") }))
 		actionTagKeyData := (&model_evaluation_cache_pb.ActionTagKeyDataBuilder{}).
 			SetCommonTagKeyData(commonTagKeyData.Build()).
 			SetKeyReferencesWithOverridesHash(keyReferencesWithOverridesHasher.Sum(nil)).
@@ -544,7 +542,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 		}
 
 		if errComputeAndUpload != nil {
-			failure := &model_evaluation_pb.Result_FailureBuilder{}
+			var stackTraceKeys []protorecord.Built[model_core_pb.AnyView]
 			for {
 				var nestedErr NestedError[buffered.Reference, buffered.ReferenceMetadata]
 				if !errors.As(errComputeAndUpload, &nestedErr) {
@@ -556,12 +554,14 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 					setFailure(status.Convert(err))
 					return result
 				}
-				failure.AddStackTraceKeys(model_core.EmbedTopLevelAny(resultPatcher, objectManager, key).Build())
+				stackTraceKeys = append(stackTraceKeys, model_core.EmbedTopLevelAny(resultPatcher, objectManager, key).Build())
 
 				errComputeAndUpload = nestedErr.Err
 			}
 
-			result.SetFailure(failure.SetStatus(wellknown.NewStatusBuilderFromProto(status.Convert(errComputeAndUpload).Proto()).Build()).Build())
+			result.SetFailure((&model_evaluation_pb.Result_FailureBuilder{}).
+				SetStackTraceKeys(protorecord.BuildRepeatedMessage(stackTraceKeys...)).
+				SetStatus(wellknown.NewStatusBuilderFromProto(status.Convert(errComputeAndUpload).Proto()).Build()).Build())
 			return result
 		}
 		return result

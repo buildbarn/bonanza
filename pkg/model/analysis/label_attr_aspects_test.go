@@ -3,6 +3,7 @@ package analysis_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -55,12 +56,11 @@ func TestLabelAttrAspects(t *testing.T) {
 		// returned.
 		e := newEnvironment()
 		expectAspect(e, aspect1, (&model_starlark_pb.Aspect_DefinitionBuilder{}).
-			AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+			SetAttrs(protorecord.BuildRepeatedMessage((&model_starlark_pb.NamedAttrBuilder{}).
 				SetName("_private").
-				SetAttr(boolAttr.Build()).Build()).
-			AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+				SetAttr(boolAttr.Build()).Build(), (&model_starlark_pb.NamedAttrBuilder{}).
 				SetName("public").
-				SetAttr(boolAttr.Build()).Build()))
+				SetAttr(boolAttr.Build()).Build())))
 		expectAspect(e, aspect2, (&model_starlark_pb.Aspect_DefinitionBuilder{}).
 			AddRequires(aspect1))
 		expectAspect(e, aspect3, (&model_starlark_pb.Aspect_DefinitionBuilder{}).
@@ -69,14 +69,12 @@ func TestLabelAttrAspects(t *testing.T) {
 		value, err := compute(e, aspect3, aspect1)
 		require.NoError(t, err)
 		requireEqualBuilders(t, (&model_analysis_pb.LabelAttrAspects_ValueBuilder{}).
-			AddAspects(addTestProtoMessages((&model_analysis_pb.LabelAttrAspects_Value_AspectBuilder{}).
+			SetAspects(protorecord.BuildRepeatedMessage(setTestMessages((&model_analysis_pb.LabelAttrAspects_Value_AspectBuilder{}).
 				SetIdentifier(aspect1), []*model_starlark_pb.NamedAttrBuilder{(&model_starlark_pb.NamedAttrBuilder{}).
 				SetName("public").
-				SetAttr(boolAttr.Build())}, (*model_analysis_pb.LabelAttrAspects_Value_AspectBuilder).AddPublicAttrs).Build()).
-			AddAspects((&model_analysis_pb.LabelAttrAspects_Value_AspectBuilder{}).
-				SetIdentifier(aspect2).Build()).
-			AddAspects((&model_analysis_pb.LabelAttrAspects_Value_AspectBuilder{}).
-				SetIdentifier(aspect3).Build()), value.Message)
+				SetAttr(boolAttr.Build())}, (*model_analysis_pb.LabelAttrAspects_Value_AspectBuilder).SetPublicAttrs).Build(), (&model_analysis_pb.LabelAttrAspects_Value_AspectBuilder{}).
+				SetIdentifier(aspect2).Build(), (&model_analysis_pb.LabelAttrAspects_Value_AspectBuilder{}).
+				SetIdentifier(aspect3).Build())), value.Message)
 	})
 
 	t.Run("MissingDefinition", func(t *testing.T) {

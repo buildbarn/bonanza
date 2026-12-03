@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -73,18 +74,21 @@ func (baseComputer[TReference, TMetadata]) ComputeLabelAttrAspectsValue(ctx cont
 	}
 
 	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.LabelAttrAspects_ValueBuilder {
-		value := &model_analysis_pb.LabelAttrAspects_ValueBuilder{}
+		aspects := make([]protorecord.Built[model_analysis_pb.LabelAttrAspects_Value_AspectView], 0, len(orderedAspectIdentifiers))
 		for _, aspectIdentifier := range orderedAspectIdentifiers {
 			aspectDefinition := aspectDefinitions[aspectIdentifier]
-			aspect := (&model_analysis_pb.LabelAttrAspects_Value_AspectBuilder{}).SetIdentifier(aspectIdentifier)
+			var publicAttrs []protorecord.Built[model_starlark_pb.NamedAttrView]
 			for namedAttr := range aspectDefinition.Message.GetAttrs().Values() {
 				if !strings.HasPrefix(namedAttr.GetName(), "_") {
-					aspect.AddPublicAttrs(model_core.Patch(e, model_core.Nested(aspectDefinition, namedAttr)).Merge(patcher))
+					publicAttrs = append(publicAttrs, model_core.Patch(e, model_core.Nested(aspectDefinition, namedAttr)).Merge(patcher))
 				}
 			}
-			value.AddAspects(aspect.Build())
+			aspects = append(aspects, (&model_analysis_pb.LabelAttrAspects_Value_AspectBuilder{}).
+				SetIdentifier(aspectIdentifier).
+				SetPublicAttrs(protorecord.BuildRepeatedMessage(publicAttrs...)).
+				Build())
 		}
-		return value
+		return (&model_analysis_pb.LabelAttrAspects_ValueBuilder{}).SetAspects(protorecord.BuildRepeatedMessage(aspects...))
 	}), nil
 }
 

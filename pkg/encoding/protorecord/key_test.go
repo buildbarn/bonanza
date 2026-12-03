@@ -61,7 +61,7 @@ func TestKey(t *testing.T) {
 	t.Run("Links", func(t *testing.T) {
 		_, err := protorecord.NewKey(
 			(&testmessages.NestedBuilder{}).
-				AddLinks((&testmessages.LinkBuilder{}).SetIndex(0).Build()).
+				SetLinks(protorecord.BuildRepeatedMessage((&testmessages.LinkBuilder{}).SetIndex(0).Build())).
 				Build(),
 		)
 		require.EqualError(t, err, "message contains links")
@@ -82,8 +82,7 @@ func TestKey(t *testing.T) {
 				SetChild(protorecordtest.EmbedWithSameLinks(unknownNested)).
 				Build(),
 			"List": (&testmessages.NestedBuilder{}).
-				AddChildren((&testmessages.NestedBuilder{}).Build()).
-				AddChildren(protorecordtest.EmbedWithSameLinks(unknownNested)).
+				SetChildren(protorecord.BuildRepeatedMessage((&testmessages.NestedBuilder{}).Build(), protorecordtest.EmbedWithSameLinks(unknownNested))).
 				Build(),
 		} {
 			t.Run(name, func(t *testing.T) {
@@ -97,8 +96,7 @@ func TestKey(t *testing.T) {
 	t.Run("NoUnknownFields", func(t *testing.T) {
 		parent := (&testmessages.NestedBuilder{}).
 			SetChild((&testmessages.NestedBuilder{}).SetScalars(scalars("hello")).Build()).
-			AddChildren((&testmessages.NestedBuilder{}).Build()).
-			AddChildren((&testmessages.NestedBuilder{}).SetText("x").Build()).
+			SetChildren(protorecord.BuildRepeatedMessage((&testmessages.NestedBuilder{}).Build(), (&testmessages.NestedBuilder{}).SetText("x").Build())).
 			Build()
 		view := protorecord.ToView(parent)
 		require.False(t, view.HasUnknownFields())

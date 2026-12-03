@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
@@ -318,7 +319,7 @@ func (ad *starlarkAspectDefinition[TReference, TMetadata]) Encode(thread *eval.T
 	if err != nil {
 		return model_core.PatchedMessage[*model_starlark_pb.Aspect_DefinitionBuilder, TMetadata]{}, err
 	}
-	addNamedAttrs(namedAttrs.Merge(patcher), definition.AddAttrs)
+	definition.SetAttrs(protorecord.BuildAll(namedAttrs.Merge(patcher)))
 
 	attrAspects, err := encodeAspectPropagationEdges(thread, ad.attrAspects, path, options, patcher)
 	if err != nil {
@@ -328,9 +329,7 @@ func (ad *starlarkAspectDefinition[TReference, TMetadata]) Encode(thread *eval.T
 		definition.SetAttrAspects(attrAspects.Build())
 	}
 
-	for _, execGroup := range encodeNamedExecGroups(ad.execGroups) {
-		definition.AddExecGroups(execGroup.Build())
-	}
+	definition.SetExecGroups(protorecord.BuildAll(encodeNamedExecGroups(ad.execGroups)))
 
 	implementation, err := EncodeFunction(thread, ad.implementation, path, options)
 	if err != nil {
@@ -338,8 +337,8 @@ func (ad *starlarkAspectDefinition[TReference, TMetadata]) Encode(thread *eval.T
 	}
 	definition.SetImplementation(implementation.Merge(patcher))
 
-	addProviderSets(ad.requiredProviders, definition.AddRequiredProviders)
-	addProviderSets(ad.requiredAspectProviders, definition.AddRequiredAspectProviders)
+	definition.SetRequiredProviders(buildProviderSets(ad.requiredProviders))
+	definition.SetRequiredAspectProviders(buildProviderSets(ad.requiredAspectProviders))
 
 	requires, err := encodeAspectIdentifiers(ad.requires)
 	if err != nil {

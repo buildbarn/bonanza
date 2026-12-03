@@ -107,8 +107,8 @@ func TestEncodeTargetOutputsAndActions(t *testing.T) {
 	t.Run("Outputs", func(t *testing.T) {
 		var leaves []model_analysis_pb.ConfiguredTarget_Value_OutputView
 		parentsSeen := 0
-		var walk func(outputs protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_OutputNodeView], metadata []model_core.CreatedObjectTree)
-		walk = func(outputs protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_OutputNodeView], metadata []model_core.CreatedObjectTree) {
+		var walk func(outputs protorecord.RepeatedMessage[model_analysis_pb.ConfiguredTarget_Value_OutputNodeView], metadata []model_core.CreatedObjectTree)
+		walk = func(outputs protorecord.RepeatedMessage[model_analysis_pb.ConfiguredTarget_Value_OutputNodeView], metadata []model_core.CreatedObjectTree) {
 			for output := range outputs.Values() {
 				switch output.WhichLevel() {
 				case model_core_btree_pb.Node_Leaf_case:
@@ -139,8 +139,8 @@ func TestEncodeTargetOutputsAndActions(t *testing.T) {
 	t.Run("Actions", func(t *testing.T) {
 		var leaves []model_analysis_pb.ConfiguredTarget_Value_ActionView
 		parentsSeen := 0
-		var walk func(actions protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_ActionNodeView], metadata []model_core.CreatedObjectTree)
-		walk = func(actions protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_ActionNodeView], metadata []model_core.CreatedObjectTree) {
+		var walk func(actions protorecord.RepeatedMessage[model_analysis_pb.ConfiguredTarget_Value_ActionNodeView], metadata []model_core.CreatedObjectTree)
+		walk = func(actions protorecord.RepeatedMessage[model_analysis_pb.ConfiguredTarget_Value_ActionNodeView], metadata []model_core.CreatedObjectTree) {
 			for action := range actions.Values() {
 				switch action.WhichLevel() {
 				case model_core_btree_pb.Node_Leaf_case:

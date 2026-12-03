@@ -3,6 +3,7 @@ package starlark_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
@@ -22,22 +23,26 @@ func TestAttrValueBuilder(t *testing.T) {
 			SetLabel(s)
 	}
 	list := func(values ...*model_starlark_pb.ValueBuilder) *model_starlark_pb.ValueBuilder {
-		l := &list_pb.ListBuilder[model_starlark_pb.ValueListView]{}
+		elements := make([]protorecord.Built[model_starlark_pb.ValueListView], 0, len(values))
 		for _, value := range values {
-			l.AddElements((&model_starlark_pb.ValueListBuilder{}).
+			elements = append(elements, (&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf(value.Build()).Build())
 		}
-		return (&model_starlark_pb.ValueBuilder{}).SetList(l.Build())
+		return (&model_starlark_pb.ValueBuilder{}).SetList(
+			(&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).SetElements(protorecord.BuildRepeatedMessage(elements...)).Build(),
+		)
 	}
 	dict := func(keysAndValues ...*model_starlark_pb.ValueBuilder) *model_starlark_pb.ValueBuilder {
-		d := &model_starlark_pb.DictBuilder{}
+		entries := make([]protorecord.Built[model_starlark_pb.Dict_EntryNodeView], 0, len(keysAndValues)/2)
 		for i := 0; i < len(keysAndValues); i += 2 {
-			d.AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).
+			entries = append(entries, (&model_starlark_pb.Dict_EntryNodeBuilder{}).
 				SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 					SetKey(keysAndValues[i].Build()).
 					SetValue(keysAndValues[i+1].Build()).Build()).Build())
 		}
-		return (&model_starlark_pb.ValueBuilder{}).SetDict(d.Build())
+		return (&model_starlark_pb.ValueBuilder{}).SetDict(
+			(&model_starlark_pb.DictBuilder{}).SetEntries(protorecord.BuildRepeatedMessage(entries...)).Build(),
+		)
 	}
 
 	threadOptions := &model_starlark.ValueDecodingOptions[object.LocalReference]{

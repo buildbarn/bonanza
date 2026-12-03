@@ -110,7 +110,7 @@ func (b *PairBuilder[TFirst, TSecond]) Build() protorecord.Built[PairView[TFirst
 
 // TreeBuilder constructs message bonanza.encoding.protorecord.testtemplates.Tree.
 type TreeBuilder[TLeaf messagetype.TemplateArgument[TLeaf], TSummary messagetype.TemplateArgument[TSummary]] struct {
-	f4                []protorecord.Built[TLeaf]
+	f4                protorecord.Built[protorecord.RepeatedMessage[TLeaf]]
 	oneofLevelPayload protorecord.Built[[]byte]
 	state             uint8
 }
@@ -139,17 +139,11 @@ func (b *TreeBuilder[TLeaf, TSummary]) SetParent(value protorecord.Built[Tree_Pa
 	return b
 }
 
-// AddAllLeaves appends an element to repeated field all_leaves.
-func (b *TreeBuilder[TLeaf, TSummary]) AddAllLeaves(value protorecord.Built[TLeaf]) *TreeBuilder[TLeaf, TSummary] {
+// SetAllLeaves sets repeated field all_leaves. Providing an
+// unset value clears the field.
+func (b *TreeBuilder[TLeaf, TSummary]) SetAllLeaves(value protorecord.Built[protorecord.RepeatedMessage[TLeaf]]) *TreeBuilder[TLeaf, TSummary] {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f4 = append(b.f4, value)
-	return b
-}
-
-// SetAllLeaves replaces the elements of repeated field all_leaves.
-func (b *TreeBuilder[TLeaf, TSummary]) SetAllLeaves(values []protorecord.Built[TLeaf]) *TreeBuilder[TLeaf, TSummary] {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f4 = values
+	b.f4 = value
 	return b
 }
 
@@ -182,11 +176,11 @@ func (b *TreeBuilder[TLeaf, TSummary]) ComputeSize() (int, protorecord.PayloadFl
 		payloadsSize += b.oneofLevelPayload.SizeBytes()
 		flags |= b.oneofLevelPayload.Flags()
 	}
-	if len(b.f4) > 0 {
+	if b.f4.IsSet() {
 		mask |= 0x20
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f4)
+		elementsSize, _ := b.f4.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f4.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -205,9 +199,9 @@ func (b *TreeBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f4) > 0 {
+	if b.f4.IsSet() {
 		mask |= 0x20
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f4)
+		sizes[n], kinds[n] = b.f4.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -218,7 +212,7 @@ func (b *TreeBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
 		dst = b.oneofLevelPayload.AppendTo(dst)
 	}
 	if mask&0x20 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f4)
+		dst = b.f4.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -238,23 +232,17 @@ func (b *TreeBuilder[TLeaf, TSummary]) Build() protorecord.Built[TreeView[TLeaf,
 
 // Tree_ParentBuilder constructs message bonanza.encoding.protorecord.testtemplates.Tree.Parent.
 type Tree_ParentBuilder[TLeaf messagetype.TemplateArgument[TLeaf], TSummary messagetype.TemplateArgument[TSummary]] struct {
-	f1    []protorecord.Built[TreeView[TLeaf, TSummary]]
+	f1    protorecord.Built[protorecord.RepeatedMessage[TreeView[TLeaf, TSummary]]]
 	f2    protorecord.Built[TSummary]
 	f3    protorecord.Built[testmessages.LinkView]
 	state uint8
 }
 
-// AddChildren appends an element to repeated field children.
-func (b *Tree_ParentBuilder[TLeaf, TSummary]) AddChildren(value protorecord.Built[TreeView[TLeaf, TSummary]]) *Tree_ParentBuilder[TLeaf, TSummary] {
+// SetChildren sets repeated field children. Providing an
+// unset value clears the field.
+func (b *Tree_ParentBuilder[TLeaf, TSummary]) SetChildren(value protorecord.Built[protorecord.RepeatedMessage[TreeView[TLeaf, TSummary]]]) *Tree_ParentBuilder[TLeaf, TSummary] {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetChildren replaces the elements of repeated field children.
-func (b *Tree_ParentBuilder[TLeaf, TSummary]) SetChildren(values []protorecord.Built[TreeView[TLeaf, TSummary]]) *Tree_ParentBuilder[TLeaf, TSummary] {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
@@ -288,11 +276,11 @@ func (b *Tree_ParentBuilder[TLeaf, TSummary]) ComputeSize() (int, protorecord.Pa
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
+		elementsSize, _ := b.f1.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
@@ -313,9 +301,9 @@ func (b *Tree_ParentBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
 	var sizes [3]int
 	var kinds [3]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.f2.IsSet() {
@@ -339,7 +327,7 @@ func (b *Tree_ParentBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	if mask&0x8 != 0 {
 		dst = b.f2.AppendTo(dst)
@@ -366,7 +354,7 @@ func (b *Tree_ParentBuilder[TLeaf, TSummary]) Build() protorecord.Built[Tree_Par
 // ContainerBuilder constructs message bonanza.encoding.protorecord.testtemplates.Container.
 type ContainerBuilder struct {
 	f1    protorecord.Built[TreeView[testmessages.ScalarsView, testmessages.AnnotationView]]
-	f2    []protorecord.Built[PairView[testmessages.ScalarsView, TreeView[testmessages.ScalarsView, testmessages.AnnotationView]]]
+	f2    protorecord.Built[protorecord.RepeatedMessage[PairView[testmessages.ScalarsView, TreeView[testmessages.ScalarsView, testmessages.AnnotationView]]]]
 	f3    protorecord.Built[Tree_ParentView[testmessages.ScalarsView, testmessages.AnnotationView]]
 	f4    protorecord.Built[PairView[PairView[testmessages.AnnotationView, testmessages.AnnotationView], testmessages.AnnotationView]]
 	f5    protorecord.Built[testmessages.ScalarsView]
@@ -382,17 +370,11 @@ func (b *ContainerBuilder) SetTree(value protorecord.Built[TreeView[testmessages
 	return b
 }
 
-// AddPairs appends an element to repeated field pairs.
-func (b *ContainerBuilder) AddPairs(value protorecord.Built[PairView[testmessages.ScalarsView, TreeView[testmessages.ScalarsView, testmessages.AnnotationView]]]) *ContainerBuilder {
+// SetPairs sets repeated field pairs. Providing an
+// unset value clears the field.
+func (b *ContainerBuilder) SetPairs(value protorecord.Built[protorecord.RepeatedMessage[PairView[testmessages.ScalarsView, TreeView[testmessages.ScalarsView, testmessages.AnnotationView]]]]) *ContainerBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetPairs replaces the elements of repeated field pairs.
-func (b *ContainerBuilder) SetPairs(values []protorecord.Built[PairView[testmessages.ScalarsView, TreeView[testmessages.ScalarsView, testmessages.AnnotationView]]]) *ContainerBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
@@ -448,11 +430,11 @@ func (b *ContainerBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += b.f1.SizeBytes()
 		flags |= b.f1.Flags()
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _ := b.f2.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f2.Flags()
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
@@ -486,9 +468,9 @@ func (b *ContainerBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f2)
+		sizes[n], kinds[n] = b.f2.FieldSize()
 		n++
 	}
 	if b.f3.IsSet() {
@@ -523,7 +505,7 @@ func (b *ContainerBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f2)
+		dst = b.f2.AppendFieldTo(dst)
 	}
 	if mask&0x10 != 0 {
 		dst = b.f3.AppendTo(dst)

@@ -39,7 +39,7 @@ func (r fakeExistingRulesResolver) LookupExistingRule(targetName label.TargetNam
 	return r.definitionView(targetName.String()), nil
 }
 
-func (fakeExistingRulesResolver) GetTestSuiteTestReader() model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView]] {
+func (fakeExistingRulesResolver) GetTestSuiteTestReader() model_parser.MessageObjectReader[object.LocalReference, protorecord.RepeatedMessage[model_starlark_pb.TestSuite_TestNodeView]] {
 	// Tests of test_suite() targets are always stored inline.
 	return nil
 }
@@ -113,36 +113,31 @@ func TestExistingRules(t *testing.T) {
 			return model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.ValueView]((&model_starlark_pb.ValueBuilder{}).
 				SetRule((&model_starlark_pb.RuleBuilder{}).
 					SetDefinition((&model_starlark_pb.Rule_DefinitionBuilder{}).
-						AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+						SetAttrs(protorecord.BuildRepeatedMessage((&model_starlark_pb.NamedAttrBuilder{}).
 							SetName("_private").
 							SetAttr((&model_starlark_pb.AttrBuilder{}).
 								SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).Build()).
-								SetDefault(value("private").Build()).Build()).Build()).
-						AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+								SetDefault(value("private").Build()).Build()).Build(), (&model_starlark_pb.NamedAttrBuilder{}).
 							SetName("computed").
 							SetAttr((&model_starlark_pb.AttrBuilder{}).
 								SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).Build()).
 								SetDefault((&model_starlark_pb.ValueBuilder{}).
 									SetFunction((&model_starlark_pb.FunctionBuilder{}).
-										AddNamePath((&model_starlark_pb.Function_NameBuilder{}).
-											SetName("_computed").Build()).Build()).Build()).Build()).Build()).
-						AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+										SetNamePath(protorecord.BuildRepeatedMessage((&model_starlark_pb.Function_NameBuilder{}).
+											SetName("_computed").Build())).Build()).Build()).Build()).Build(), (&model_starlark_pb.NamedAttrBuilder{}).
 							SetName("defaulted").
 							SetAttr((&model_starlark_pb.AttrBuilder{}).
 								SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).Build()).
-								SetDefault(value("default").Build()).Build()).Build()).
-						AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+								SetDefault(value("default").Build()).Build()).Build(), (&model_starlark_pb.NamedAttrBuilder{}).
 							SetName("env").
 							SetAttr((&model_starlark_pb.AttrBuilder{}).
-								SetStringDict((&model_starlark_pb.Attr_StringDictTypeBuilder{}).Build()).Build()).Build()).
-						AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+								SetStringDict((&model_starlark_pb.Attr_StringDictTypeBuilder{}).Build()).Build()).Build(), (&model_starlark_pb.NamedAttrBuilder{}).
 							SetName("opts").
 							SetAttr((&model_starlark_pb.AttrBuilder{}).
-								SetStringList((&model_starlark_pb.Attr_StringListTypeBuilder{}).Build()).Build()).Build()).
-						AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+								SetStringList((&model_starlark_pb.Attr_StringListTypeBuilder{}).Build()).Build()).Build(), (&model_starlark_pb.NamedAttrBuilder{}).
 							SetName("srcs").
 							SetAttr((&model_starlark_pb.AttrBuilder{}).
-								SetStringList((&model_starlark_pb.Attr_StringListTypeBuilder{}).Build()).Build()).Build()).Build()).Build()))), nil
+								SetStringList((&model_starlark_pb.Attr_StringListTypeBuilder{}).Build()).Build()).Build())).Build()).Build()))), nil
 		}))
 		if resolver != nil {
 			thread.SetLocal(model_starlark.ExistingRulesResolverKey, resolver)
@@ -164,30 +159,26 @@ func TestExistingRules(t *testing.T) {
 		"rule": (&model_starlark_pb.Target_DefinitionBuilder{}).
 			SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
 				SetRuleIdentifier("@@rules+//:defs.bzl%my_rule").
-				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
-					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value(nil))))).Build()).
-				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
-					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value(nil))))).Build()).
-				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+				SetPublicAttrValues(protorecord.BuildRepeatedMessage((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value(nil))))).Build(), (&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value(nil))))).Build(), (&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
 					SetValueParts(protorecord.BuildAll(valueParts(noMatch((&model_starlark_pb.ValueBuilder{}).
 						SetDict((&model_starlark_pb.DictBuilder{}).
-							AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).
+							SetEntries(protorecord.BuildRepeatedMessage((&model_starlark_pb.Dict_EntryNodeBuilder{}).
 								SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 									SetKey(value("FILES").Build()).
-									SetValue(value([]*model_starlark_pb.ValueBuilder{value(newLabel("@@main+//foo:f"))}).Build()).Build()).Build()).Build()))))).Build()).
-				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+									SetValue(value([]*model_starlark_pb.ValueBuilder{value(newLabel("@@main+//foo:f"))}).Build()).Build()).Build())).Build()))))).Build(), (&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
 					SetValueParts(protorecord.BuildAll(valueParts(
 						noMatch(value([]*model_starlark_pb.ValueBuilder{value("-O0")})),
 						noMatch(value(nil), (&model_starlark_pb.Select_ConditionBuilder{}).
 							SetConditionIdentifier("@@main+//:opt").
 							SetValue(value([]*model_starlark_pb.ValueBuilder{value("-O2"), value(newLabel("@@main+//foo:opt.txt"))}).Build())),
-					))).Build()).
-				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					))).Build(), (&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
 					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value([]*model_starlark_pb.ValueBuilder{
 						value(newLabel("@@main+//foo:a.c")),
 						value(newLabel("@@main+//bar:b.c")),
 						value(newLabel("@@other+//baz:c.c")),
-					}))))).Build()).
+					}))))).Build())).
 				AddExecCompatibleWith("@@main+//foo:exec").
 				AddTags("manual").
 				SetInheritableAttrs((&model_starlark_pb.InheritableAttrsBuilder{}).
@@ -196,16 +187,12 @@ func TestExistingRules(t *testing.T) {
 		"rule_test": (&model_starlark_pb.Target_DefinitionBuilder{}).
 			SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
 				SetRuleIdentifier("@@rules+//:defs.bzl%my_rule").
-				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
-					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value("explicit"))))).Build()).
-				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
-					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value("explicit"))))).Build()).
-				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
-					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value(nil))))).Build()).
-				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
-					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value(nil))))).Build()).
-				AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
-					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value(nil))))).Build()).
+				SetPublicAttrValues(protorecord.BuildRepeatedMessage((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value("explicit"))))).Build(), (&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value("explicit"))))).Build(), (&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value(nil))))).Build(), (&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value(nil))))).Build(), (&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildAll(valueParts(noMatch(value(nil))))).Build())).
 				SetTargetCompatibleWith(protorecord.BuildAll(valueParts(noMatch(value([]*model_starlark_pb.ValueBuilder{value(newLabel("@@main+//:linux"))}))))).
 				SetBuildSetting((&model_starlark_pb.RuleTarget_BuildSettingBuilder{}).
 					SetDefault(value("setting").Build()).
@@ -226,8 +213,8 @@ func TestExistingRules(t *testing.T) {
 			SetSourceFileTarget((&model_starlark_pb.SourceFileTargetBuilder{}).Build()),
 		"suite": (&model_starlark_pb.Target_DefinitionBuilder{}).
 			SetTestSuite((&model_starlark_pb.TestSuiteBuilder{}).
-				AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
-					SetLeaf(wellknown.NewStringValue("@@main+//foo:test")).Build()).
+				SetTests(protorecord.BuildRepeatedMessage((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
+					SetLeaf(wellknown.NewStringValue("@@main+//foo:test")).Build())).
 				AddPositiveTags("fast").
 				AddNegativeTags("flaky").
 				AddSizes(model_starlark_pb.TestSize_SMALL).
@@ -276,12 +263,14 @@ func TestExistingRules(t *testing.T) {
 		))
 		require.NoError(t, err)
 		tuple := func(elements ...*model_starlark_pb.ValueBuilder) *model_starlark_pb.ValueBuilder {
-			tuple := &list_pb.ListBuilder[model_starlark_pb.ValueListView]{}
+			builtElements := make([]protorecord.Built[model_starlark_pb.ValueListView], 0, len(elements))
 			for _, element := range elements {
-				tuple.AddElements((&model_starlark_pb.ValueListBuilder{}).
+				builtElements = append(builtElements, (&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf(element.Build()).Build())
 			}
-			return (&model_starlark_pb.ValueBuilder{}).SetTuple(tuple.Build())
+			return (&model_starlark_pb.ValueBuilder{}).SetTuple(
+				(&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).SetElements(protorecord.BuildRepeatedMessage(builtElements...)).Build(),
+			)
 		}
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.ValueBuilder{}).
 			SetSelect((&model_starlark_pb.SelectBuilder{}).

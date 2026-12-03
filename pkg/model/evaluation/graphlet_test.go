@@ -74,7 +74,7 @@ func TestGraphletGetEvaluation(t *testing.T) {
 			spill.NewField((*model_evaluation_pb.GraphletBuilder).SetEvaluation, model_core.NewSimplePatchedMessage[model_core.NoopReferenceMetadata](evaluation)),
 			spill.NewListField(
 				(*model_evaluation_pb.GraphletBuilder).SetDependencyEvaluations,
-				model_core.PatchedMessage[[]protorecord.Built[model_evaluation_pb.EvaluationsView], model_core.NoopReferenceMetadata]{},
+				model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[model_evaluation_pb.EvaluationsView]], model_core.NoopReferenceMetadata]{},
 			),
 		)
 		require.NoError(t, err)

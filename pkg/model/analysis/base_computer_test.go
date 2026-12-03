@@ -296,9 +296,7 @@ func newTestTargetVariant(aspects []*model_starlark_pb.AppliedAspectBuilder) *mo
 		return nil
 	}
 	variant := &model_starlark_pb.TargetVariantBuilder{}
-	for _, aspect := range aspects {
-		variant.AddAspects(aspect.Build())
-	}
+	variant.SetAspects(protorecord.BuildAll(aspects))
 	return variant
 }
 
@@ -313,15 +311,19 @@ func testBuilderView[TView model_format.ViewParser[TView]](builder protorecord.P
 	return util.Must(protorecord.Parse[TView](protorecord.BuildPayload[[]byte](builder).Marshal(), protorecord.UnknownLinkTableSize))
 }
 
-func addTestProtoMessages[TBuilder any, TMessage protorecord.PayloadBuilder, TValue any](builder TBuilder, messages []TMessage, add func(TBuilder, TValue) TBuilder) TBuilder {
+func setTestMessages[TBuilder, TMessage any, TView protorecord.RepeatedMessageElement[TView]](builder TBuilder, messages []TMessage, set func(TBuilder, protorecord.Built[protorecord.RepeatedMessage[TView]]) TBuilder) TBuilder {
+	built := make([]protorecord.Built[TView], 0, len(messages))
 	for _, message := range messages {
-		if b, ok := any(message).(interface{ Build() TValue }); ok {
-			add(builder, b.Build())
+		// Builders are built before being added.
+		if b, ok := any(message).(interface {
+			Build() protorecord.Built[TView]
+		}); ok {
+			built = append(built, b.Build())
 		} else {
-			add(builder, any(message).(TValue))
+			built = append(built, any(message).(protorecord.Built[TView]))
 		}
 	}
-	return builder
+	return set(builder, protorecord.BuildRepeatedMessage(built...))
 }
 
 type patchedBuilderMatcher struct {

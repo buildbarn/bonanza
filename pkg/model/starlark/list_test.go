@@ -86,6 +86,6 @@ func mustGetString(value model_starlark_pb.ValueView) string {
 
 // listElementsToViews converts a list of List.Element messages to
 // views, so that they can be provided to functions that iterate lists.
-func listElementsToViews(elements []*model_starlark_pb.ValueListBuilder) protorecord.Repeated[model_starlark_pb.ValueListView] {
-	return model_core.MustBuildRepeated[model_starlark_pb.ValueListView](elements...)
+func listElementsToViews(elements []*model_starlark_pb.ValueListBuilder) protorecord.RepeatedMessage[model_starlark_pb.ValueListView] {
+	return model_core.MustBuildRepeatedMessage[model_starlark_pb.ValueListView](elements...)
 }

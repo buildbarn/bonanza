@@ -125,6 +125,9 @@ func recordFields(message *schema.Message) []*schema.Field {
 // isListPresentExpr returns an expression that indicates whether a
 // repeated field needs to be emitted when marshaling.
 func isListPresentExpr(field *schema.Field) string {
+	if field.Kind == protoreflect.MessageKind {
+		return "b." + fieldName(field) + ".IsSet()"
+	}
 	return "len(b." + fieldName(field) + ") > 0"
 }
 
@@ -164,12 +167,11 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 			bit := codegen.RecordFieldBit(field)
 			switch {
 			case field.IsList && field.Kind == protoreflect.MessageKind:
-				elements := "b." + fieldName(field)
-				g.P("if len(", elements, ") > 0 {")
+				g.P("if ", name, ".IsSet() {")
 				g.P("mask |= ", bit)
-				g.P("elementsSize, _, elementsFlags := ", gen.pv("RepeatedMessageFieldSize"), "(", elements, ")")
+				g.P("elementsSize, _ := ", name, ".FieldSize()")
 				g.P("payloadsSize += elementsSize")
-				g.P("flags |= elementsFlags")
+				g.P("flags |= ", name, ".Flags()")
 				g.P("}")
 			case field.Kind == protoreflect.MessageKind:
 				present, err := gen.isPresentExpr(field)
@@ -315,8 +317,7 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 		g.P("mask |= ", codegen.RecordFieldBit(field))
 		switch {
 		case field.IsList && field.Kind == protoreflect.MessageKind:
-			elements := "b." + fieldName(field)
-			g.P("sizes[n], kinds[n], _ = ", gen.pv("RepeatedMessageFieldSize"), "(", elements, ")")
+			g.P("sizes[n], kinds[n] = ", name, ".FieldSize()")
 		case field.Kind == protoreflect.MessageKind:
 			g.P("sizes[n] = ", name, ".SizeBytes()")
 			if field.IsLinkSet() {
@@ -369,8 +370,7 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 		g.P("if mask&", codegen.RecordFieldBit(field), " != 0 {")
 		switch {
 		case field.IsList && field.Kind == protoreflect.MessageKind:
-			elements := "b." + fieldName(field)
-			g.P("dst = ", gen.pv("AppendRepeatedMessageField"), "(dst, ", elements, ")")
+			g.P("dst = ", name, ".AppendFieldTo(dst)")
 		case field.Kind == protoreflect.MessageKind:
 			g.P("dst = ", name, ".AppendTo(dst)")
 		case field.IsList:

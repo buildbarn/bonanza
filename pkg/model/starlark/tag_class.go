@@ -91,7 +91,7 @@ func (tcd *starlarkTagClassDefinition[TReference, TMetadata]) Encode(thread *eva
 		return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.TagClassView], TMetadata]{}, err
 	}
 	tagClass := &model_starlark_pb.TagClassBuilder{}
-	addNamedAttrs(encodedAttrs.Message, tagClass.AddAttrs)
+	tagClass.SetAttrs(protorecord.BuildAll(encodedAttrs.Message))
 	return model_core.NewPatchedMessage(tagClass.Build(), encodedAttrs.Patcher), nil
 }
 

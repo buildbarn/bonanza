@@ -18,7 +18,7 @@ func (MessageListMarshaler[T]) NewMarshaler(messages []T) protorecord.PayloadBui
 	for _, message := range messages {
 		built = append(built, protorecord.BuildPayload[[]byte](message))
 	}
-	return protorecord.BuildPayloadList(built)
+	return protorecord.BuildRepeatedPayload(built)
 }
 
 // Builder is a Marshaler for payloads containing a single Protobuf

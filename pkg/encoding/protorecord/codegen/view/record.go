@@ -280,8 +280,8 @@ func (gen *generator) generateRecordAccessor(viewName string, field *schema.Fiel
 	switch {
 	case field.IsList && field.Kind == protoreflect.MessageKind:
 		elementType := gen.fieldViewType(field)
-		g.P("func (v ", viewName, ") ", getter, "() ", gen.pv("Repeated"), "[", elementType, "] {")
-		g.P("return ", gen.pv("NewRepeatedFromValidatedField"), "[", elementType, "](v.Message, ", num, ")")
+		g.P("func (v ", viewName, ") ", getter, "() ", gen.pv("RepeatedMessage"), "[", elementType, "] {")
+		g.P("return ", gen.pv("NewRepeatedMessageFromValidatedField"), "[", elementType, "](v.Message, ", num, ")")
 		g.P("}")
 	case field.IsList:
 		s, err := gen.fieldRecordScalar(field)

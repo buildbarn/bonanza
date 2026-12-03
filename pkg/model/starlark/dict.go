@@ -15,7 +15,7 @@ import (
 // returning both the key and value of every entry contained within.
 func AllDictLeafEntries[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.Dict_EntryNodeView]],
+	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.Dict_EntryNodeView]],
 	rootDict model_core.Message[model_starlark_pb.DictView, TReference],
 	errOut *error,
 ) iter.Seq2[model_core.Message[model_starlark_pb.ValueView, TReference], model_core.Message[model_starlark_pb.ValueView, TReference]] {

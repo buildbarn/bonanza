@@ -24,7 +24,7 @@ func (MessageDescriptionView) FromValidatedRegion(r protorecord.Region) MessageD
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (MessageDescriptionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation.description").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("MessageDescription").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.evaluation.description").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("MessageDescription").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.evaluation.description.MessageDescription

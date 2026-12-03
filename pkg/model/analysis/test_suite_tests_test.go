@@ -131,7 +131,7 @@ func TestTestSuiteTests(t *testing.T) {
 			SetSizes(allSizes)))
 		e.EXPECT().GetTestSuiteTestsValue(
 			eqKey((&model_analysis_pb.TestSuiteTests_KeyBuilder{}).SetLabel("@@main+//bar:nested")),
-		).Return(testMessageBuilderView[model_analysis_pb.TestSuiteTests_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestFields(&model_analysis_pb.TestSuiteTests_ValueBuilder{}, newTargetLabels("@@main+//bar:a", "@@main+//qux:z"), (*model_analysis_pb.TestSuiteTests_ValueBuilder).AddTargetLabels))))
+		).Return(testMessageBuilderView[model_analysis_pb.TestSuiteTests_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestMessages(&model_analysis_pb.TestSuiteTests_ValueBuilder{}, newTargetLabels("@@main+//bar:a", "@@main+//qux:z"), (*model_analysis_pb.TestSuiteTests_ValueBuilder).SetTargetLabels))))
 		expectTarget(e, "@@main+//foo:manual", ruleTargetDefinition(testOfSize(model_starlark_pb.TestSize_SMALL), "integration", "manual"))
 		expectTarget(e, "@@main+//foo:unrelated", ruleTargetDefinition(testOfSize(model_starlark_pb.TestSize_SMALL)))
 
@@ -154,13 +154,12 @@ func TestTestSuiteTests(t *testing.T) {
 		).Return(testMessageBuilderView[model_analysis_pb.Target_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Target_ValueBuilder {
 			return (&model_analysis_pb.Target_ValueBuilder{}).
 				SetDefinition(testSuiteDefinition((&model_starlark_pb.TestSuiteBuilder{}).
-					AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
+					SetTests(protorecord.BuildRepeatedMessage((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 						SetParent((&model_starlark_pb.TestSuite_TestNode_ParentBuilder{}).
 							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
 								return model_format.MessageListMarshaler[*model_starlark_pb.TestSuite_TestNodeBuilder]{}.NewMarshaler(newTestSuiteTests("@@main+//foo:a", "@@main+//foo:b"))
-							})).Build()).Build()).Build()).
-					AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
-						SetLeaf(wellknown.NewStringValue("@@main+//foo:c")).Build()).
+							})).Build()).Build()).Build(), (&model_starlark_pb.TestSuite_TestNodeBuilder{}).
+						SetLeaf(wellknown.NewStringValue("@@main+//foo:c")).Build())).
 					SetSizes(allSizes)).Build())
 		})))
 		expectTarget(e, "@@main+//foo:a", ruleTargetDefinition(testOfSize(model_starlark_pb.TestSize_SMALL)))

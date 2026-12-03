@@ -70,8 +70,7 @@ func TestQueryTargets(t *testing.T) {
 		)
 		require.NoError(t, err)
 		requireEqualBuilders(t, (&model_analysis_pb.QueryTargets_ValueBuilder{}).
-			AddTargets(leafQueryTarget("@@main+//:a", nil).Build()).
-			AddTargets(leafQueryTarget("@@main+//:b", nil).Build()), value.Message)
+			SetTargets(protorecord.BuildRepeatedMessage(leafQueryTarget("@@main+//:a", nil).Build(), leafQueryTarget("@@main+//:b", nil).Build())), value.Message)
 	})
 
 	t.Run("FullDefinitions", func(t *testing.T) {
@@ -114,11 +113,10 @@ func TestQueryTargets(t *testing.T) {
 		)
 		require.NoError(t, err)
 		requireEqualBuilders(t, (&model_analysis_pb.QueryTargets_ValueBuilder{}).
-			AddTargets((&model_analysis_pb.QueryTargetListBuilder{}).
+			SetTargets(protorecord.BuildRepeatedMessage((&model_analysis_pb.QueryTargetListBuilder{}).
 				SetLeaf(addTestFields((&model_analysis_pb.QueryTargetBuilder{}).
 					SetLabel("@@main+//:a").
-					SetDefinition(ruleTargetDefinition.Build()), []string{"deps", "srcs"}, (*model_analysis_pb.QueryTargetBuilder).AddPublicAttrNames).Build()).Build()).
-			AddTargets(leafQueryTarget("@@main+//:b", newSourceFileTargetDefinition()).Build()), value.Message)
+					SetDefinition(ruleTargetDefinition.Build()), []string{"deps", "srcs"}, (*model_analysis_pb.QueryTargetBuilder).AddPublicAttrNames).Build()).Build(), leafQueryTarget("@@main+//:b", newSourceFileTargetDefinition()).Build())), value.Message)
 	})
 
 	t.Run("DoesNotExist", func(t *testing.T) {
@@ -169,8 +167,7 @@ func TestQueryTargets(t *testing.T) {
 					SetDefinitionDetail(model_analysis_pb.QueryTarget_KIND)
 			}),
 		).Return(testMessageBuilderView[model_analysis_pb.QueryTargets_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.QueryTargets_ValueBuilder{}).
-			AddTargets(leafQueryTarget("@@main+//:b", ruleTargetKindDefinition).Build()).
-			AddTargets(leafQueryTarget("@@main+//:c", ruleTargetKindDefinition).Build()))))
+			SetTargets(protorecord.BuildRepeatedMessage(leafQueryTarget("@@main+//:b", ruleTargetKindDefinition).Build(), leafQueryTarget("@@main+//:c", ruleTargetKindDefinition).Build())))))
 		expectTarget(e, "@@main+//:d", newSourceFileTargetDefinition())
 
 		value, err := bct.computer.ComputeQueryTargetsValue(
@@ -192,9 +189,6 @@ func TestQueryTargets(t *testing.T) {
 		)
 		require.NoError(t, err)
 		requireEqualBuilders(t, (&model_analysis_pb.QueryTargets_ValueBuilder{}).
-			AddTargets(leafQueryTarget("@@main+//:a", ruleTargetKindDefinition).Build()).
-			AddTargets(leafQueryTarget("@@main+//:b", ruleTargetKindDefinition).Build()).
-			AddTargets(leafQueryTarget("@@main+//:c", ruleTargetKindDefinition).Build()).
-			AddTargets(leafQueryTarget("@@main+//:d", newSourceFileTargetDefinition()).Build()), value.Message)
+			SetTargets(protorecord.BuildRepeatedMessage(leafQueryTarget("@@main+//:a", ruleTargetKindDefinition).Build(), leafQueryTarget("@@main+//:b", ruleTargetKindDefinition).Build(), leafQueryTarget("@@main+//:c", ruleTargetKindDefinition).Build(), leafQueryTarget("@@main+//:d", newSourceFileTargetDefinition()).Build())), value.Message)
 	})
 }

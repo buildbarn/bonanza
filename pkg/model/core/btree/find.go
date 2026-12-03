@@ -24,8 +24,8 @@ func Find[
 	TReference any,
 ](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
-	root model_core.Message[protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
+	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
+	root model_core.Message[protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
 	summarizer Summarizer[TLeafView, TSummaryView, TSummary],
 	compareLeaf func(TLeafView) int,
 	compareSummary func(TSummary) int,
@@ -45,8 +45,8 @@ func FindWithPredecessors[
 	TReference any,
 ](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
-	root model_core.Message[protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
+	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
+	root model_core.Message[protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
 	summarizer Summarizer[TLeafView, TSummaryView, TSummary],
 	compareLeaf func(TLeafView) int,
 	compareSummary func(TSummary) int,
@@ -55,7 +55,7 @@ func FindWithPredecessors[
 	// Summaries of the nodes preceding the selected node at each
 	// level. These are only reported once a match is found.
 	var predecessors []TSummary
-	addPredecessors := func(nodes protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], count int) error {
+	addPredecessors := func(nodes protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], count int) error {
 		for i := range count {
 			var summary TSummary
 			var err error

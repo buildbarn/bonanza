@@ -19,7 +19,7 @@ func protoToView[TView model_format.ViewParser[TView]](builder protorecord.Paylo
 
 // protosToViews converts a list of messages that are constructed using
 // builders to views.
-func protosToViews[TView model_format.ListViewParser[TView], TBuilder protorecord.PayloadBuilder](builders []TBuilder) protorecord.Repeated[TView] {
+func protosToViews[TView model_format.ListViewParser[TView], TBuilder protorecord.PayloadBuilder](builders []TBuilder) protorecord.RepeatedMessage[TView] {
 	return buildersToViews[TView](builders)
 }
 
@@ -44,15 +44,19 @@ func addTestFields[TBuilder, TField, TValue any](builder TBuilder, fields []TFie
 	return builder
 }
 
-func addTestProtoMessages[TBuilder any, TMessage protorecord.PayloadBuilder, TValue any](builder TBuilder, messages []TMessage, add func(TBuilder, TValue) TBuilder) TBuilder {
+func setTestMessages[TBuilder, TMessage any, TView protorecord.RepeatedMessageElement[TView]](builder TBuilder, messages []TMessage, set func(TBuilder, protorecord.Built[protorecord.RepeatedMessage[TView]]) TBuilder) TBuilder {
+	built := make([]protorecord.Built[TView], 0, len(messages))
 	for _, message := range messages {
-		if b, ok := any(message).(interface{ Build() TValue }); ok {
-			add(builder, b.Build())
+		// Builders are built before being added.
+		if b, ok := any(message).(interface {
+			Build() protorecord.Built[TView]
+		}); ok {
+			built = append(built, b.Build())
 		} else {
-			add(builder, any(message).(TValue))
+			built = append(built, any(message).(protorecord.Built[TView]))
 		}
 	}
-	return builder
+	return set(builder, protorecord.BuildRepeatedMessage(built...))
 }
 
 func requireEqualBuilders(t *testing.T, want, got protorecord.PayloadBuilder) {
@@ -60,10 +64,10 @@ func requireEqualBuilders(t *testing.T, want, got protorecord.PayloadBuilder) {
 	require.Equal(t, protorecord.BuildPayload[[]byte](want).Marshal(), protorecord.BuildPayload[[]byte](got).Marshal())
 }
 
-func buildersToViews[TView model_format.ListViewParser[TView], TBuilder protorecord.PayloadBuilder](builders []TBuilder) protorecord.Repeated[TView] {
+func buildersToViews[TView model_format.ListViewParser[TView], TBuilder protorecord.PayloadBuilder](builders []TBuilder) protorecord.RepeatedMessage[TView] {
 	views := make([]TView, 0, len(builders))
 	for _, builder := range builders {
 		views = append(views, builderToView[TView](builder))
 	}
-	return protorecord.NewRepeatedFromSlice(views)
+	return protorecord.NewRepeatedMessageFromSlice(views)
 }

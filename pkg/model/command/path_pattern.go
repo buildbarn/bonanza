@@ -171,7 +171,7 @@ func (s *PathPatternSet[TMetadata]) Build(
 func PathPatternGetChildren[TReference any](
 	ctx context.Context,
 	patternReader model_parser.MessageObjectReader[TReference, model_command_pb.PathPatternView],
-	childListReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_command_pb.PathPattern_ChildNodeView]],
+	childListReader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_command_pb.PathPattern_ChildNodeView]],
 	pattern model_core.Message[model_command_pb.PathPatternView, TReference],
 ) ([]model_core.Message[model_command_pb.PathPattern_ChildView, TReference], error) {
 	if !pattern.Message.GetChildren().IsSet() {

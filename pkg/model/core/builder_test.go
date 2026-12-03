@@ -32,12 +32,9 @@ func TestEmbedView(t *testing.T) {
 	}
 	sourceList := func(indexA, indexC uint32) *list_pb.ListBuilder[model_starlark_pb.ValueListView] {
 		return (&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-			AddElements(parent(indexC, 2, 10).Build()).
-			AddElements((&model_starlark_pb.ValueListBuilder{}).
+			SetElements(protorecord.BuildRepeatedMessage(parent(indexC, 2, 10).Build(), (&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf((&model_starlark_pb.ValueBuilder{}).
-					SetBuiltin("print").Build()).Build()).
-			AddElements(parent(indexA, 0, 20).Build()).
-			AddElements(parent(indexC, 2, 30).Build())
+					SetBuiltin("print").Build()).Build(), parent(indexA, 0, 20).Build(), parent(indexC, 2, 30).Build()))
 	}
 
 	// The list is copied into a new message, which also contains a
@@ -53,10 +50,9 @@ func TestEmbedView(t *testing.T) {
 	// renumbered to account for referenceZ, while referenceB is
 	// dropped, as it is not used.
 	expectedData := (&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-		AddElements(parent(0, 'z', 7).Build()).
-		AddElements((&model_starlark_pb.ValueListBuilder{}).
+		SetElements(protorecord.BuildRepeatedMessage(parent(0, 'z', 7).Build(), (&model_starlark_pb.ValueListBuilder{}).
 			SetLeaf((&model_starlark_pb.ValueBuilder{}).
-				SetList(sourceList(1, 2).Build()).Build()).Build()).Build().Marshal()
+				SetList(sourceList(1, 2).Build()).Build()).Build())).Build().Marshal()
 
 	// Actual outcome: copy the list as is using a view, and
 	// construct the new message using builders.
@@ -64,15 +60,14 @@ func TestEmbedView(t *testing.T) {
 	patcher := model_core.NewReferenceMessagePatcher[model_core.NoopReferenceMetadata]()
 	embedded := model_core.EmbedView(patcher, model_core.NewMessage(sourceView, sourceReferences), createMetadata)
 	builder := (&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-		AddElements((&model_starlark_pb.ValueListBuilder{}).
+		SetElements(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
 			SetParent((&model_starlark_pb.ValueList_ParentBuilder{}).
 				SetReference(patcher.AddDecodableReference(util.Must(model_core.NewDecodable(
 					model_core.MetadataEntry[model_core.NoopReferenceMetadata]{LocalReference: referenceZ},
 					[]byte("z"),
 				))).Build()).
-				SetSummary((&model_starlark_pb.ValueListSummaryBuilder{}).SetCount(7).Build()).Build()).Build()).
-		AddElements((&model_starlark_pb.ValueListBuilder{}).
-			SetLeaf((&model_starlark_pb.ValueBuilder{}).SetList(embedded).Build()).Build())
+				SetSummary((&model_starlark_pb.ValueListSummaryBuilder{}).SetCount(7).Build()).Build()).Build(), (&model_starlark_pb.ValueListBuilder{}).
+			SetLeaf((&model_starlark_pb.ValueBuilder{}).SetList(embedded).Build()).Build()))
 	actualReferences, _ := patcher.SortAndSetReferences()
 	actualData := builder.Build().Marshal()
 

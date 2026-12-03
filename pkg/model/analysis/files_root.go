@@ -27,7 +27,7 @@ type addFilesToMergedDirectoryEnvironment[TReference any, TMetadata model_core.R
 // contained in a list into a MergedDirectory.
 func addFilesToMergedDirectory[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	e addFilesToMergedDirectoryEnvironment[TReference, TMetadata],
-	files model_core.Message[protorecord.Repeated[model_starlark_pb.ValueListView], TReference],
+	files model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.ValueListView], TReference],
 	out *model_filesystem.MergedDirectory[TReference],
 	directoryLayout model_analysis_pb.DirectoryLayout,
 ) error {
@@ -128,6 +128,6 @@ func (*baseComputer[TReference, TMetadata]) ComputeFilesRootValue(ctx context.Co
 
 	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 	value := &model_analysis_pb.FilesRoot_ValueBuilder{}
-	model_filesystem.AddCreatedDirectoryEntries(&createdRootDirectory, patcher, value.AddRootDirectory)
+	model_filesystem.SetCreatedDirectoryEntries(&createdRootDirectory, patcher, value.SetRootDirectory)
 	return model_core.NewPatchedMessage(value, patcher), nil
 }

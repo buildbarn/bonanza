@@ -19,29 +19,29 @@ func (baseComputer[TReference, TMetadata]) ComputeAnalysisEncodersValue(ctx cont
 	}
 	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 	value := &model_analysis_pb.AnalysisEncoders_ValueBuilder{}
-	addPatchedViews(e, patcher, model_core.Nested(buildSpecification, buildSpecification.Message.GetAnalysisEncoders()), value.AddAnalysisEncoders)
+	value.SetAnalysisEncoders(model_core.Patch(e, model_core.Nested(buildSpecification, buildSpecification.Message.GetAnalysisEncoders())).Merge(patcher))
 	return model_core.NewPatchedMessage(value, patcher), nil
 }
 
 // Readers contains ObjectReaders that can be used to follow
 // references to objects that are created by analysis functions.
 type Readers[TReference any] struct {
-	Args                                   model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.TargetActionDefinition_ArgsNodeView]]
-	ArgsAdd                                model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.Args_AddNodeView]]
+	Args                                   model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_analysis_pb.TargetActionDefinition_ArgsNodeView]]
+	ArgsAdd                                model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_analysis_pb.Args_AddNodeView]]
 	AspectParameters                       model_parser.MessageObjectReader[TReference, model_starlark_pb.Struct_FieldsView]
-	BuildSettingOverride                   model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.BuildSettingOverrideListView]]
-	ConfiguredTargetAction                 model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_ActionNodeView]]
-	ConfiguredTargetOutput                 model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_OutputNodeView]]
+	BuildSettingOverride                   model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.BuildSettingOverrideListView]]
+	ConfiguredTargetAction                 model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_analysis_pb.ConfiguredTarget_Value_ActionNodeView]]
+	ConfiguredTargetOutput                 model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_analysis_pb.ConfiguredTarget_Value_OutputNodeView]]
 	FilesToRunProvider                     model_parser.MessageObjectReader[TReference, model_analysis_pb.FilesToRunProviderView]
-	FilesToRunProviderList                 model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.TargetActionDefinition_FilesToRunProviderNodeView]]
-	MacroExpansionContextEntry             model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.MacroExpansionContextListView]]
-	MacroInstanceEntry                     model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeView]]
-	ModuleExtensionRepoMappingValueMapping model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.ModuleExtensionRepoMapping_Value_RepoMappingNodeView]]
-	ModuleExtensionReposValueRepo          model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.ModuleExtensionRepos_Value_RepoNodeView]]
-	PackageValueTarget                     model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.TargetListView]]
+	FilesToRunProviderList                 model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_analysis_pb.TargetActionDefinition_FilesToRunProviderNodeView]]
+	MacroExpansionContextEntry             model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.MacroExpansionContextListView]]
+	MacroInstanceEntry                     model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeView]]
+	ModuleExtensionRepoMappingValueMapping model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_analysis_pb.ModuleExtensionRepoMapping_Value_RepoMappingNodeView]]
+	ModuleExtensionReposValueRepo          model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_analysis_pb.ModuleExtensionRepos_Value_RepoNodeView]]
+	PackageValueTarget                     model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_analysis_pb.TargetListView]]
 	TargetActionDefinition                 model_parser.MessageObjectReader[TReference, model_analysis_pb.TargetActionDefinitionView]
-	TargetLabel                            model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.TargetLabelListView]]
-	TestSuiteTest                          model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView]]
+	TargetLabel                            model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView]]
+	TestSuiteTest                          model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.TestSuite_TestNodeView]]
 }
 
 // Encoders contains the encoder that needs to be used to create

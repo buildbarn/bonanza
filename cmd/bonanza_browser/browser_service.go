@@ -858,9 +858,9 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	ctx := r.Context()
 	var graphletReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[model_evaluation_pb.GraphletView, object.LocalReference]]
 	var evaluationReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[model_evaluation_pb.EvaluationView, object.LocalReference]]
-	var evaluationsReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[protorecord.Repeated[model_evaluation_pb.EvaluationsView], object.LocalReference]]
-	var keysReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[protorecord.Repeated[model_evaluation_pb.KeysView], object.LocalReference]]
-	var evaluationsList model_core.Message[protorecord.Repeated[model_evaluation_pb.EvaluationsView], object.LocalReference]
+	var evaluationsReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[protorecord.RepeatedMessage[model_evaluation_pb.EvaluationsView], object.LocalReference]]
+	var keysReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[protorecord.RepeatedMessage[model_evaluation_pb.KeysView], object.LocalReference]]
+	var evaluationsList model_core.Message[protorecord.RepeatedMessage[model_evaluation_pb.EvaluationsView], object.LocalReference]
 	usedEncoderIndex := -1
 	for i, recentlyObservedEncoder := range cookie.GetRecentlyObservedEncoders() {
 		binaryEncoder, encoderErr := browserBinaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(

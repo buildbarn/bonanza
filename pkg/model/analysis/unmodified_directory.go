@@ -24,7 +24,7 @@ type unmodifiedDirectory[TReference object.BasicReference] struct {
 	// If set and childIndex is negative, this field contains the
 	// contents of the directory. If childIndex is non-negative, it
 	// contains the contents of the parent directory.
-	directory  model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]
+	directory  model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]
 	childIndex int
 }
 
@@ -35,14 +35,14 @@ func newUnmodifiedDirectoryFromReference[TReference object.BasicReference](refer
 	}
 }
 
-func newUnmodifiedDirectoryFromContents[TReference object.BasicReference](directory model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]) unmodifiedDirectory[TReference] {
+func newUnmodifiedDirectoryFromContents[TReference object.BasicReference](directory model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]) unmodifiedDirectory[TReference] {
 	return unmodifiedDirectory[TReference]{
 		directory:  directory,
 		childIndex: -1,
 	}
 }
 
-func newUnmodifiedDirectoryFromChild[TReference object.BasicReference](parent model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], childIndex int) unmodifiedDirectory[TReference] {
+func newUnmodifiedDirectoryFromChild[TReference object.BasicReference](parent model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], childIndex int) unmodifiedDirectory[TReference] {
 	return unmodifiedDirectory[TReference]{
 		directory:  parent,
 		childIndex: childIndex,
@@ -80,7 +80,7 @@ func (d *unmodifiedDirectory[TReference]) maximumSymlinkEscapementLevelsAtMost(m
 }
 
 // load the contents of the directory.
-func (d *unmodifiedDirectory[TReference]) load(ctx context.Context, entriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]]) (model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], error) {
+func (d *unmodifiedDirectory[TReference]) load(ctx context.Context, entriesReader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]]) (model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], error) {
 	if d.reference.IsSet() {
 		return model_filesystem.DirectoryDereference(ctx, entriesReader, d.reference)
 	}

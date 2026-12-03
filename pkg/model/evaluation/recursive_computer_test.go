@@ -1069,7 +1069,7 @@ func TestRecursiveComputer(t *testing.T) {
 		}
 		inlineKeys := func(keys ...protorecord.Built[model_evaluation_pb.KeysView]) protorecord.Built[model_core_spill_pb.SpillableListView[model_evaluation_cache_pb.LookupResult_InitialView, model_evaluation_pb.KeysView]] {
 			return (&model_core_spill_pb.SpillableListBuilder[model_evaluation_cache_pb.LookupResult_InitialView, model_evaluation_pb.KeysView]{}).
-				SetInline((&list_pb.ListBuilder[model_evaluation_pb.KeysView]{}).SetElements(keys).Build()).
+				SetInline((&list_pb.ListBuilder[model_evaluation_pb.KeysView]{}).SetElements(protorecord.BuildRepeatedMessage(keys...)).Build()).
 				Build()
 		}
 		low, high := uint32(16), uint32(17)

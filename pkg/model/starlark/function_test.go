@@ -444,7 +444,7 @@ func TestFunctionNamePaths(t *testing.T) {
 		topLevel := encodedProgram
 		return module.Globals(), topLevel.Decay()
 	}
-	namePath := func(t *testing.T, thread *eval.Thread, function eval.Value) protorecord.Repeated[model_starlark_pb.Function_NameView] {
+	namePath := func(t *testing.T, thread *eval.Thread, function eval.Value) protorecord.RepeatedMessage[model_starlark_pb.Function_NameView] {
 		encoded, err := functionView(model_starlark.EncodeFunction(thread, function.(eval.Function), nil, encodingOptions))
 		require.NoError(t, err)
 		return encoded.Message.GetNamePath()
@@ -561,7 +561,7 @@ SECOND = lambda: "second"
 	t.Run("BodyChangesDoNotAffectFunctionMessage", func(t *testing.T) {
 		// Functions refer to their code by name, so values that
 		// embed a function should not change if its body does.
-		encode := func(t *testing.T, source string) (model_starlark_pb.FunctionView, protorecord.Repeated[model_starlark_pb.CompiledProgram_FunctionNodeView]) {
+		encode := func(t *testing.T, source string) (model_starlark_pb.FunctionView, protorecord.RepeatedMessage[model_starlark_pb.CompiledProgram_FunctionNodeView]) {
 			globals, program := execAndEncode(t, source)
 			encoded, err := functionView(model_starlark.EncodeFunction(newTestThread(t), globals["f"].(eval.Function), nil, encodingOptions))
 			require.NoError(t, err)

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/dotbazel"
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 
@@ -52,14 +53,13 @@ inject_repo(ext2, "repo1", injected = "local_repo2")
 		overrides, err := handler.getRepoOverrides(ext1)
 		require.NoError(t, err)
 		requireEqualBuilders(t, (&model_analysis_pb.ModuleExtensionRepoOverrides_ValueBuilder{}).
-			AddOverrides((&model_analysis_pb.ModuleExtensionRepoOverrides_Value_OverrideBuilder{}).
+			SetOverrides(protorecord.BuildRepeatedMessage((&model_analysis_pb.ModuleExtensionRepoOverrides_Value_OverrideBuilder{}).
 				SetFromApparentRepo("bar").
 				SetToCanonicalRepo("rules_bar+").
-				SetMustExist(true).Build()).
-			AddOverrides((&model_analysis_pb.ModuleExtensionRepoOverrides_Value_OverrideBuilder{}).
+				SetMustExist(true).Build(), (&model_analysis_pb.ModuleExtensionRepoOverrides_Value_OverrideBuilder{}).
 				SetFromApparentRepo("baz").
 				SetToCanonicalRepo("rules_foo+").
-				SetMustExist(true).Build()), addTestFields(&model_analysis_pb.ModuleExtensionRepoOverrides_ValueBuilder{}, overrides, (*model_analysis_pb.ModuleExtensionRepoOverrides_ValueBuilder).AddOverrides))
+				SetMustExist(true).Build())), setTestMessages(&model_analysis_pb.ModuleExtensionRepoOverrides_ValueBuilder{}, overrides, (*model_analysis_pb.ModuleExtensionRepoOverrides_ValueBuilder).SetOverrides))
 
 		// Targets that are repos of another module extension
 		// should resolve to the repo declared by that module
@@ -67,12 +67,11 @@ inject_repo(ext2, "repo1", injected = "local_repo2")
 		overrides, err = handler.getRepoOverrides(ext2)
 		require.NoError(t, err)
 		requireEqualBuilders(t, (&model_analysis_pb.ModuleExtensionRepoOverrides_ValueBuilder{}).
-			AddOverrides((&model_analysis_pb.ModuleExtensionRepoOverrides_Value_OverrideBuilder{}).
+			SetOverrides(protorecord.BuildRepeatedMessage((&model_analysis_pb.ModuleExtensionRepoOverrides_Value_OverrideBuilder{}).
 				SetFromApparentRepo("injected").
-				SetToCanonicalRepo(ext1.GetCanonicalRepoWithModuleExtension(util.Must(label.NewApparentRepo("repo2"))).String()).Build()).
-			AddOverrides((&model_analysis_pb.ModuleExtensionRepoOverrides_Value_OverrideBuilder{}).
+				SetToCanonicalRepo(ext1.GetCanonicalRepoWithModuleExtension(util.Must(label.NewApparentRepo("repo2"))).String()).Build(), (&model_analysis_pb.ModuleExtensionRepoOverrides_Value_OverrideBuilder{}).
 				SetFromApparentRepo("repo1").
-				SetToCanonicalRepo(ext1.GetCanonicalRepoWithModuleExtension(util.Must(label.NewApparentRepo("repo1"))).String()).Build()), addTestFields(&model_analysis_pb.ModuleExtensionRepoOverrides_ValueBuilder{}, overrides, (*model_analysis_pb.ModuleExtensionRepoOverrides_ValueBuilder).AddOverrides))
+				SetToCanonicalRepo(ext1.GetCanonicalRepoWithModuleExtension(util.Must(label.NewApparentRepo("repo1"))).String()).Build())), setTestMessages(&model_analysis_pb.ModuleExtensionRepoOverrides_ValueBuilder{}, overrides, (*model_analysis_pb.ModuleExtensionRepoOverrides_ValueBuilder).SetOverrides))
 
 		overrides, err = handler.getRepoOverrides(ext3)
 		require.NoError(t, err)

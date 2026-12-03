@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -80,12 +81,8 @@ func newRuleTargetTest(size, timeout string, flaky, local bool, shardCount, args
 		SetTimeout(parsedTimeout).
 		SetFlaky(flaky).
 		SetLocal(local)
-	for _, group := range shardCount {
-		test.AddShardCount(group.Build())
-	}
-	for _, group := range args {
-		test.AddArgs(group.Build())
-	}
+	test.SetShardCount(protorecord.BuildAll(shardCount))
+	test.SetArgs(protorecord.BuildAll(args))
 	return test, parsedSize, nil
 }
 

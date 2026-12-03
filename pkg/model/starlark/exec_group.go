@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sort"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -78,11 +79,13 @@ func (ExecGroup[TReference, TMetadata]) Truth(*eval.Thread) (bool, error) {
 
 // Encode builds the stored definition of an execution group.
 func (eg *ExecGroup[TReference, TMetadata]) Encode() *model_starlark_pb.ExecGroupBuilder {
-	execGroup := (&model_starlark_pb.ExecGroupBuilder{}).SetExecCompatibleWith(eg.execCompatibleWith)
+	toolchains := make([]protorecord.Built[model_starlark_pb.ToolchainTypeView], 0, len(eg.toolchains))
 	for _, toolchain := range eg.toolchains {
-		execGroup.AddToolchains(toolchain.Encode().Build())
+		toolchains = append(toolchains, toolchain.Encode().Build())
 	}
-	return execGroup
+	return (&model_starlark_pb.ExecGroupBuilder{}).
+		SetExecCompatibleWith(eg.execCompatibleWith).
+		SetToolchains(protorecord.BuildRepeatedMessage(toolchains...))
 }
 
 // encodeNamedExecGroups converts a set of named execution groups to

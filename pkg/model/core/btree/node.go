@@ -97,17 +97,17 @@ func NewNodeFromView[
 	), nil
 }
 
-// BuildAll returns the messages of a list of nodes of a B-tree under
-// construction, so that they can be stored in a repeated field of a
-// message under construction.
+// BuildAll combines the messages of a list of nodes of a B-tree under
+// construction into a list, so that they can be stored in a repeated
+// field of a message under construction.
 func BuildAll[
 	TLeafView messagetype.TemplateArgument[TLeafView],
 	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
-](nodes []Node[TLeafView, TSummaryView, TSummary]) []protorecord.Built[model_core_btree_pb.NodeView[TLeafView, TSummaryView]] {
+](nodes []Node[TLeafView, TSummaryView, TSummary]) protorecord.Built[protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]] {
 	built := make([]protorecord.Built[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], 0, len(nodes))
 	for _, node := range nodes {
 		built = append(built, node.Built)
 	}
-	return built
+	return protorecord.BuildRepeatedMessage(built...)
 }

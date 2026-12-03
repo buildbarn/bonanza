@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"bonanza.build/pkg/dotbazel"
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -58,9 +59,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModulesWithRemoteOverridesV
 
 	// Set any overrides coming from a remote location.
 	value := &model_analysis_pb.ModulesWithRemoteOverrides_ValueBuilder{}
-	for _, overrideModule := range overrideModules {
-		value.AddModuleOverrides(overrideModule.Build())
-	}
+	value.SetModuleOverrides(protorecord.BuildAll(overrideModules))
 	return model_core.NewPatchedMessage(value, handler.patcher), nil
 }
 

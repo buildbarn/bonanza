@@ -1991,9 +1991,9 @@ type NestedBuilder struct {
 	f2                 protorecord.Built[ExplicitPresenceView]
 	f3                 protorecord.Built[RepeatedScalarsView]
 	f4                 protorecord.Built[NestedView]
-	f5                 []protorecord.Built[NestedView]
+	f5                 protorecord.Built[protorecord.RepeatedMessage[NestedView]]
 	f12                protorecord.Built[LinkView]
-	f13                []protorecord.Built[LinkView]
+	f13                protorecord.Built[protorecord.RepeatedMessage[LinkView]]
 	f14                protorecord.Built[LinkSetView]
 	f15                string
 	oneofChoiceString  string
@@ -2031,17 +2031,11 @@ func (b *NestedBuilder) SetChild(value protorecord.Built[NestedView]) *NestedBui
 	return b
 }
 
-// AddChildren appends an element to repeated field children.
-func (b *NestedBuilder) AddChildren(value protorecord.Built[NestedView]) *NestedBuilder {
+// SetChildren sets repeated field children. Providing an
+// unset value clears the field.
+func (b *NestedBuilder) SetChildren(value protorecord.Built[protorecord.RepeatedMessage[NestedView]]) *NestedBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f5 = append(b.f5, value)
-	return b
-}
-
-// SetChildren replaces the elements of repeated field children.
-func (b *NestedBuilder) SetChildren(values []protorecord.Built[NestedView]) *NestedBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f5 = values
+	b.f5 = value
 	return b
 }
 
@@ -2084,17 +2078,11 @@ func (b *NestedBuilder) SetLink(value protorecord.Built[LinkView]) *NestedBuilde
 	return b
 }
 
-// AddLinks appends an element to repeated field links.
-func (b *NestedBuilder) AddLinks(value protorecord.Built[LinkView]) *NestedBuilder {
+// SetLinks sets repeated field links. Providing an
+// unset value clears the field.
+func (b *NestedBuilder) SetLinks(value protorecord.Built[protorecord.RepeatedMessage[LinkView]]) *NestedBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f13 = append(b.f13, value)
-	return b
-}
-
-// SetLinks replaces the elements of repeated field links.
-func (b *NestedBuilder) SetLinks(values []protorecord.Built[LinkView]) *NestedBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f13 = values
+	b.f13 = value
 	return b
 }
 
@@ -2200,11 +2188,11 @@ func (b *NestedBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += b.f4.SizeBytes()
 		flags |= b.f4.Flags()
 	}
-	if len(b.f5) > 0 {
+	if b.f5.IsSet() {
 		mask |= 0x40
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f5)
+		elementsSize, _ := b.f5.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f5.Flags()
 	}
 	if b.state&0x400 != 0 {
 		mask |= 0x400
@@ -2220,11 +2208,11 @@ func (b *NestedBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += b.f12.SizeBytes()
 		flags |= b.f12.Flags()
 	}
-	if len(b.f13) > 0 {
+	if b.f13.IsSet() {
 		mask |= 0x4000
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f13)
+		elementsSize, _ := b.f13.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f13.Flags()
 	}
 	if b.f14.IsSet() {
 		mask |= 0x8000
@@ -2276,9 +2264,9 @@ func (b *NestedBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f5) > 0 {
+	if b.f5.IsSet() {
 		mask |= 0x40
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f5)
+		sizes[n], kinds[n] = b.f5.FieldSize()
 		n++
 	}
 	if b.state&0x400 != 0 {
@@ -2302,9 +2290,9 @@ func (b *NestedBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f13) > 0 {
+	if b.f13.IsSet() {
 		mask |= 0x4000
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f13)
+		sizes[n], kinds[n] = b.f13.FieldSize()
 		n++
 	}
 	if b.f14.IsSet() {
@@ -2335,7 +2323,7 @@ func (b *NestedBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f4.AppendTo(dst)
 	}
 	if mask&0x40 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f5)
+		dst = b.f5.AppendFieldTo(dst)
 	}
 	if mask&0x400 != 0 {
 		dst = append(dst, b.oneofChoiceString...)
@@ -2347,7 +2335,7 @@ func (b *NestedBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f12.AppendTo(dst)
 	}
 	if mask&0x4000 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f13)
+		dst = b.f13.AppendFieldTo(dst)
 	}
 	if mask&0x8000 != 0 {
 		dst = b.f14.AppendTo(dst)
@@ -2390,14 +2378,22 @@ func NewNestedBuilderFromProto(m *Nested) *NestedBuilder {
 	if value := m.GetChild(); value != nil {
 		b.SetChild(NewNestedBuilderFromProto(value).Build())
 	}
-	for _, element := range m.GetChildren() {
-		b.AddChildren(NewNestedBuilderFromProto(element).Build())
+	if elements := m.GetChildren(); len(elements) > 0 {
+		built := make([]protorecord.Built[NestedView], 0, len(elements))
+		for _, element := range elements {
+			built = append(built, NewNestedBuilderFromProto(element).Build())
+		}
+		b.SetChildren(protorecord.BuildRepeatedMessage(built...))
 	}
 	if value := m.GetLink(); value != nil {
 		b.SetLink(NewLinkBuilderFromProto(value).Build())
 	}
-	for _, element := range m.GetLinks() {
-		b.AddLinks(NewLinkBuilderFromProto(element).Build())
+	if elements := m.GetLinks(); len(elements) > 0 {
+		built := make([]protorecord.Built[LinkView], 0, len(elements))
+		for _, element := range elements {
+			built = append(built, NewLinkBuilderFromProto(element).Build())
+		}
+		b.SetLinks(protorecord.BuildRepeatedMessage(built...))
 	}
 	if value := m.GetLinkSet(); value != nil {
 		b.SetLinkSet(NewLinkSetBuilderFromProto(value).Build())

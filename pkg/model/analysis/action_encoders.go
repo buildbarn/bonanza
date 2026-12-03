@@ -19,7 +19,7 @@ func (baseComputer[TReference, TMetadata]) ComputeActionEncodersValue(ctx contex
 	}
 	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 	value := &model_analysis_pb.ActionEncoders_ValueBuilder{}
-	addPatchedViews(e, patcher, model_core.Nested(buildSpecification, buildSpecification.Message.GetActionEncoders()), value.AddActionEncoders)
+	value.SetActionEncoders(model_core.Patch(e, model_core.Nested(buildSpecification, buildSpecification.Message.GetActionEncoders())).Merge(patcher))
 	return model_core.NewPatchedMessage(value, patcher), nil
 }
 

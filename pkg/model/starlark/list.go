@@ -16,8 +16,8 @@ import (
 // contained within.
 func AllListLeafElements[TReference object.BasicReference](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.ValueListView]],
-	rootList model_core.Message[protorecord.Repeated[model_starlark_pb.ValueListView], TReference],
+	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.ValueListView]],
+	rootList model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.ValueListView], TReference],
 	errOut *error,
 ) iter.Seq[model_core.Message[model_starlark_pb.ValueView, TReference]] {
 	return btree.AllLeaves(ctx, reader, rootList, errOut)
@@ -35,8 +35,8 @@ func AllListLeafElements[TReference object.BasicReference](
 // elements. Only parents are deduplicated.
 func AllListLeafElementsSkippingDuplicateParents[TReference object.BasicReference](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.ValueListView]],
-	rootList model_core.Message[protorecord.Repeated[model_starlark_pb.ValueListView], TReference],
+	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.ValueListView]],
+	rootList model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.ValueListView], TReference],
 	listsSeen map[model_core.Decodable[object.LocalReference]]struct{},
 	errOut *error,
 ) iter.Seq[model_core.Message[model_starlark_pb.ValueView, TReference]] {

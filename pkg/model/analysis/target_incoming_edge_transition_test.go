@@ -59,13 +59,12 @@ func TestTargetIncomingEdgeTransition(t *testing.T) {
 	ruleTargetDefinition := (&model_starlark_pb.Target_DefinitionBuilder{}).
 		SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
 			SetRuleIdentifier("@@rules+//:defs.bzl%my_rule").
-			AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+			SetPublicAttrValues(protorecord.BuildRepeatedMessage((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
 				// Left at its default value.
-				AddValueParts(valueSelectGroup((&model_starlark_pb.ValueBuilder{}).
-					SetNone((&wellknown.EmptyBuilder{}).Build())).Build()).Build()).
-			AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+				SetValueParts(protorecord.BuildRepeatedMessage(valueSelectGroup((&model_starlark_pb.ValueBuilder{}).
+					SetNone((&wellknown.EmptyBuilder{}).Build())).Build())).Build(), (&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
 				// Explicitly set.
-				AddValueParts(valueSelectGroup(labelValue("@@main+//:dep")).Build()).Build()).Build())
+				SetValueParts(protorecord.BuildRepeatedMessage(valueSelectGroup(labelValue("@@main+//:dep")).Build())).Build())).Build())
 	compute := func(e *MockTargetIncomingEdgeTransitionEnvironmentForTesting, label string) (model_core.PatchedMessage[*model_analysis_pb.TargetIncomingEdgeTransition_ValueBuilder, model_core.CreatedObjectTree], error) {
 		return bct.computer.ComputeTargetIncomingEdgeTransitionValue(
 			ctx,

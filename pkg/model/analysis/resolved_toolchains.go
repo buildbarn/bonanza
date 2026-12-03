@@ -117,15 +117,13 @@ func (baseComputer[TReference, TMetadata]) ComputeResolvedToolchainsValue(ctx co
 	// Obtain all compatible execution platforms and toolchains.
 	missingDependencies := false
 	platformKey := &model_analysis_pb.CompatibleExecutionPlatforms_KeyBuilder{}
-	for constraint := range key.Message.GetExecCompatibleWith().Values() {
-		platformKey.AddConstraints(protorecord.NewEmbedded(constraint, noReferences))
-	}
+	platformKey.SetConstraints(protorecord.NewEmbedded(key.Message.GetExecCompatibleWith(), noReferences))
 	compatibleExecutionPlatforms := e.GetCompatibleExecutionPlatformsValue(platformKey)
 	if !compatibleExecutionPlatforms.IsSet() {
 		missingDependencies = true
 	}
 	toolchains := key.Message.GetToolchains()
-	compatibleToolchainsByType := make([]protorecord.Repeated[model_analysis_pb.RegisteredToolchainView], 0, toolchains.Len())
+	compatibleToolchainsByType := make([]protorecord.RepeatedMessage[model_analysis_pb.RegisteredToolchainView], 0, toolchains.Len())
 	visibleToolchainTypes := make([]string, 0, toolchains.Len())
 	for toolchain := range toolchains.Values() {
 		toolchainTypeLabel, err := label.NewCanonicalLabel(toolchain.GetToolchainType())

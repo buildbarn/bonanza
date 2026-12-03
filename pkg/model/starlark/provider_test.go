@@ -19,21 +19,21 @@ func TestProviderSetsSatisfiedBy(t *testing.T) {
 	providerIdentifiers := []string{"A", "C", "D"}
 
 	t.Run("NoSets", func(t *testing.T) {
-		require.False(t, model_starlark.ProviderSetsSatisfiedBy(protorecord.NewRepeatedFromSlice([]model_starlark_pb.ProviderSetView(nil)), providerIdentifiers))
+		require.False(t, model_starlark.ProviderSetsSatisfiedBy(protorecord.NewRepeatedMessageFromSlice([]model_starlark_pb.ProviderSetView(nil)), providerIdentifiers))
 	})
 
 	t.Run("EmptySet", func(t *testing.T) {
 		// An empty set is satisfied by any list of providers.
-		require.True(t, model_starlark.ProviderSetsSatisfiedBy(protorecord.NewRepeatedFromSlice([]model_starlark_pb.ProviderSetView{newProviderSet()}), nil))
+		require.True(t, model_starlark.ProviderSetsSatisfiedBy(protorecord.NewRepeatedMessageFromSlice([]model_starlark_pb.ProviderSetView{newProviderSet()}), nil))
 	})
 
 	t.Run("Satisfied", func(t *testing.T) {
-		require.True(t, model_starlark.ProviderSetsSatisfiedBy(protorecord.NewRepeatedFromSlice([]model_starlark_pb.ProviderSetView{newProviderSet("A", "D")}), providerIdentifiers))
-		require.True(t, model_starlark.ProviderSetsSatisfiedBy(protorecord.NewRepeatedFromSlice([]model_starlark_pb.ProviderSetView{newProviderSet("B"), newProviderSet("C")}), providerIdentifiers))
+		require.True(t, model_starlark.ProviderSetsSatisfiedBy(protorecord.NewRepeatedMessageFromSlice([]model_starlark_pb.ProviderSetView{newProviderSet("A", "D")}), providerIdentifiers))
+		require.True(t, model_starlark.ProviderSetsSatisfiedBy(protorecord.NewRepeatedMessageFromSlice([]model_starlark_pb.ProviderSetView{newProviderSet("B"), newProviderSet("C")}), providerIdentifiers))
 	})
 
 	t.Run("Unsatisfied", func(t *testing.T) {
-		require.False(t, model_starlark.ProviderSetsSatisfiedBy(protorecord.NewRepeatedFromSlice([]model_starlark_pb.ProviderSetView{newProviderSet("A", "B")}), providerIdentifiers))
-		require.False(t, model_starlark.ProviderSetsSatisfiedBy(protorecord.NewRepeatedFromSlice([]model_starlark_pb.ProviderSetView{newProviderSet("E")}), providerIdentifiers))
+		require.False(t, model_starlark.ProviderSetsSatisfiedBy(protorecord.NewRepeatedMessageFromSlice([]model_starlark_pb.ProviderSetView{newProviderSet("A", "B")}), providerIdentifiers))
+		require.False(t, model_starlark.ProviderSetsSatisfiedBy(protorecord.NewRepeatedMessageFromSlice([]model_starlark_pb.ProviderSetView{newProviderSet("E")}), providerIdentifiers))
 	})
 }

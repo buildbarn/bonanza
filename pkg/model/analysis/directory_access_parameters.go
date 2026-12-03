@@ -31,7 +31,7 @@ func (baseComputer[TReference, TMetadata]) ComputeDirectoryAccessParametersValue
 // references to objects that are encoded using the directory access
 // parameters that are part of the BuildSpecification.
 type DirectoryReaders[TReference any] struct {
-	DirectoryEntries model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]]
+	DirectoryEntries model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]]
 	CommandOutputs   model_parser.MessageObjectReader[TReference, model_command_pb.OutputsView]
 }
 

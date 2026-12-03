@@ -89,7 +89,7 @@ func NewEncryptingBinaryEncoderBuilderFromProto(m *EncryptingBinaryEncoder) *Enc
 
 // EncryptingBinaryEncoderAdditionalDataInputBuilder constructs message bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput.
 type EncryptingBinaryEncoderAdditionalDataInputBuilder struct {
-	f2    []protorecord.Built[BinaryEncoderView]
+	f2    protorecord.Built[protorecord.RepeatedMessage[BinaryEncoderView]]
 	f1    EncodingMode
 	state uint8
 }
@@ -103,17 +103,11 @@ func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) SetEncodingMode(valu
 	return b
 }
 
-// AddAdditionalEncoders appends an element to repeated field additional_encoders.
-func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) AddAdditionalEncoders(value protorecord.Built[BinaryEncoderView]) *EncryptingBinaryEncoderAdditionalDataInputBuilder {
+// SetAdditionalEncoders sets repeated field additional_encoders. Providing an
+// unset value clears the field.
+func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) SetAdditionalEncoders(value protorecord.Built[protorecord.RepeatedMessage[BinaryEncoderView]]) *EncryptingBinaryEncoderAdditionalDataInputBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetAdditionalEncoders replaces the elements of repeated field additional_encoders.
-func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) SetAdditionalEncoders(values []protorecord.Built[BinaryEncoderView]) *EncryptingBinaryEncoderAdditionalDataInputBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
@@ -132,11 +126,11 @@ func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) ComputeSize() (int, 
 		mask |= 0x4
 		payloadsSize += protorecord.SizeInt(int64(b.f1))
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
+		elementsSize, _ := b.f2.FieldSize()
 		payloadsSize += elementsSize
-		flags |= elementsFlags
+		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -152,9 +146,9 @@ func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) AppendTo(dst []byte)
 		sizes[n] = protorecord.SizeInt(int64(b.f1))
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f2)
+		sizes[n], kinds[n] = b.f2.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -165,7 +159,7 @@ func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) AppendTo(dst []byte)
 		dst = protorecord.AppendInt(dst, int64(b.f1))
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f2)
+		dst = b.f2.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -191,8 +185,12 @@ func NewEncryptingBinaryEncoderAdditionalDataInputBuilderFromProto(m *Encrypting
 	}
 	b := &EncryptingBinaryEncoderAdditionalDataInputBuilder{}
 	b.f1 = m.GetEncodingMode()
-	for _, element := range m.GetAdditionalEncoders() {
-		b.AddAdditionalEncoders(NewBinaryEncoderBuilderFromProto(element).Build())
+	if elements := m.GetAdditionalEncoders(); len(elements) > 0 {
+		built := make([]protorecord.Built[BinaryEncoderView], 0, len(elements))
+		for _, element := range elements {
+			built = append(built, NewBinaryEncoderBuilderFromProto(element).Build())
+		}
+		b.SetAdditionalEncoders(protorecord.BuildRepeatedMessage(built...))
 	}
 	return b
 }

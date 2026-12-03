@@ -46,13 +46,13 @@ func TestViewsEqual(t *testing.T) {
 	})
 
 	t.Run("List", func(t *testing.T) {
-		l1 := model_core.Nested(newView(0, "x", referenceA), protorecord.NewRepeatedFromSlice([]model_core_pb.DecodableReferenceView{
+		l1 := model_core.Nested(newView(0, "x", referenceA), protorecord.NewRepeatedMessageFromSlice([]model_core_pb.DecodableReferenceView{
 			newView(0, "x").Message,
 		}))
-		l2 := model_core.Nested(newView(1, "x", referenceB, referenceA), protorecord.NewRepeatedFromSlice([]model_core_pb.DecodableReferenceView{
+		l2 := model_core.Nested(newView(1, "x", referenceB, referenceA), protorecord.NewRepeatedMessageFromSlice([]model_core_pb.DecodableReferenceView{
 			newView(1, "x").Message,
 		}))
 		require.True(t, model_core.ViewsEqualList(l1, l2))
-		require.False(t, model_core.ViewsEqualList(l1, model_core.Nested(l2, protorecord.Repeated[model_core_pb.DecodableReferenceView]{})))
+		require.False(t, model_core.ViewsEqualList(l1, model_core.Nested(l2, protorecord.RepeatedMessage[model_core_pb.DecodableReferenceView]{})))
 	})
 }

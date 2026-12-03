@@ -70,12 +70,12 @@ func TestPackageGroupContains(t *testing.T) {
 // PackageGroup.Subpackages.overrides, containing a list of packages
 // that is stored inline. The packages must be sorted by component.
 func newInlinePackageGroupOverrides(packages []*model_starlark_pb.PackageGroup_PackageBuilder) protorecord.Built[model_core_spill_pb.SpillableListView[model_starlark_pb.PackageGroup_SubpackagesView, model_starlark_pb.PackageGroup_PackageNodeView]] {
-	overrides := &list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageNodeView]{}
+	nodes := make([]protorecord.Built[model_starlark_pb.PackageGroup_PackageNodeView], 0, len(packages))
 	for _, p := range packages {
-		overrides.AddElements((&model_starlark_pb.PackageGroup_PackageNodeBuilder{}).SetLeaf(p.Build()).Build())
+		nodes = append(nodes, (&model_starlark_pb.PackageGroup_PackageNodeBuilder{}).SetLeaf(p.Build()).Build())
 	}
 	return (&model_core_spill_pb.SpillableListBuilder[model_starlark_pb.PackageGroup_SubpackagesView, model_starlark_pb.PackageGroup_PackageNodeView]{}).
-		SetInline(overrides.Build()).
+		SetInline((&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageNodeView]{}).SetElements(protorecord.BuildRepeatedMessage(nodes...)).Build()).
 		Build()
 }
 

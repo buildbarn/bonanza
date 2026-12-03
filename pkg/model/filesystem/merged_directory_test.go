@@ -50,7 +50,7 @@ type mergedDirectoryTester struct {
 	ctx        context.Context
 	parameters *model_filesystem.DirectoryCreationParameters
 	objects    *countingObjectReader
-	reader     model_parser.MessageObjectReader[model_core.CreatedObjectTree, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]]
+	reader     model_parser.MessageObjectReader[model_core.CreatedObjectTree, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]]
 }
 
 func newMergedDirectoryTester(t *testing.T) *mergedDirectoryTester {
@@ -128,15 +128,15 @@ func (mt *mergedDirectoryTester) create(tree testTree) model_filesystem.CreatedD
 
 // contents returns the top level of the B-tree of a directory described
 // by a testTree, in literal form.
-func (mt *mergedDirectoryTester) contents(tree testTree) model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree] {
+func (mt *mergedDirectoryTester) contents(tree testTree) model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree] {
 	createdDirectory := mt.create(tree)
 	return mt.toView(createdDirectory)
 }
 
 // directoryEntriesFromData parses the top level of a directory's
 // B-tree that is stored in the list layout.
-func directoryEntriesFromData(t *testing.T, data []byte) protorecord.Repeated[model_filesystem_pb.DirectoryEntryView] {
-	entries, err := protorecord.NewRepeatedFromList[model_filesystem_pb.DirectoryEntryView](
+func directoryEntriesFromData(t *testing.T, data []byte) protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView] {
+	entries, err := protorecord.ParseRepeatedMessage[model_filesystem_pb.DirectoryEntryView](
 		data,
 		func(r protorecord.Region) error {
 			_, err := (model_filesystem_pb.DirectoryEntryView{}).Parse(r, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize)
@@ -150,7 +150,7 @@ func directoryEntriesFromData(t *testing.T, data []byte) protorecord.Repeated[mo
 // toView converts the top level of the B-tree of a directory that was
 // created to views, which is the form in which directories are
 // accessed when read from storage.
-func (mt *mergedDirectoryTester) toView(createdDirectory model_filesystem.CreatedDirectory[model_core.CreatedObjectTree]) model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree] {
+func (mt *mergedDirectoryTester) toView(createdDirectory model_filesystem.CreatedDirectory[model_core.CreatedObjectTree]) model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree] {
 	m := createdDirectory.NewInlineCandidateMarshaler()
 	_, metadata := m.Patcher.SortAndSetReferences()
 	data := protorecord.BuildPayload[[]byte](m.Message).Marshal()
@@ -175,7 +175,7 @@ func (mt *mergedDirectoryTester) flatten(createdDirectory model_filesystem.Creat
 	return mt.flattenContents(mt.toView(createdDirectory))
 }
 
-func (mt *mergedDirectoryTester) flattenContents(contents model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree]) testTree {
+func (mt *mergedDirectoryTester) flattenContents(contents model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree]) testTree {
 	tree := testTree{}
 	var errIter error
 	for node := range model_filesystem.DirectoryAllNodes(mt.ctx, mt.reader, contents, &errIter) {

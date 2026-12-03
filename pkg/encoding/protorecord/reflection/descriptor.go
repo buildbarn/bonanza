@@ -250,7 +250,7 @@ func (m MessageDescriptor) template() (MessageDescriptor, bool) {
 // File returns the file in which the message is declared.
 func (m MessageDescriptor) File() *FileDescriptor { return m.file }
 
-func (m MessageDescriptor) fieldRecords() protorecord.Repeated[descriptor_pb.FieldRecordView] {
+func (m MessageDescriptor) fieldRecords() protorecord.RepeatedMessage[descriptor_pb.FieldRecordView] {
 	return m.record().GetFields()
 }
 
@@ -405,7 +405,7 @@ func (e EnumDescriptor) record() descriptor_pb.EnumRecordView {
 	return e.file.record.GetEnums().At(e.index)
 }
 
-func (e EnumDescriptor) valueRecords() protorecord.Repeated[descriptor_pb.EnumValueRecordView] {
+func (e EnumDescriptor) valueRecords() protorecord.RepeatedMessage[descriptor_pb.EnumValueRecordView] {
 	return e.record().GetValues()
 }
 
@@ -504,7 +504,7 @@ func NewOption[TView protorecord.ParsableView[TView]](name string) Option[TView]
 // Name returns the full name of the extension declaring the option.
 func (o Option[TView]) Name() string { return o.name }
 
-func (o Option[TView]) get(options protorecord.Repeated[descriptor_pb.OptionRecordView]) (TView, bool) {
+func (o Option[TView]) get(options protorecord.RepeatedMessage[descriptor_pb.OptionRecordView]) (TView, bool) {
 	for option := range options.Values() {
 		if option.GetName() == o.name {
 			view, err := o.parse(option.GetValue())

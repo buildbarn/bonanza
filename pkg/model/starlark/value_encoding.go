@@ -137,12 +137,15 @@ func NewListBuilder[TReference any, TMetadata model_core.ReferenceMetadata](opti
 	return btree.NewBuilder(options.Context, options.btreeOptions(), btree.Summarizer[model_starlark_pb.ValueView, model_starlark_pb.ValueListSummaryView, uint64](ValueListSummarizer{}))
 }
 
-// AddListElements adds the elements of a Starlark list under
-// construction to a repeated field of type ValueList.
-func AddListElements[TBuilder any](elements []ListElement, addElement func(protorecord.Built[model_starlark_pb.ValueListView]) TBuilder) {
+// BuildListElements combines the elements of a Starlark list under
+// construction into a list, so that they can be stored in a repeated
+// field of type ValueList.
+func BuildListElements(elements []ListElement) protorecord.Built[protorecord.RepeatedMessage[model_starlark_pb.ValueListView]] {
+	built := make([]protorecord.Built[model_starlark_pb.ValueListView], 0, len(elements))
 	for _, element := range elements {
-		addElement(element.Built)
+		built = append(built, element.Built)
 	}
+	return protorecord.BuildRepeatedMessage(built...)
 }
 
 // EncodedValue is the result of encoding a Starlark value. It contains
@@ -219,24 +222,21 @@ func EncodeValue[TReference any, TMetadata model_core.ReferenceMetadata](thread 
 		if err != nil {
 			return EncodedValue[TMetadata]{}, err
 		}
-		list := &list_pb.ListBuilder[model_starlark_pb.ValueListView]{}
-		AddListElements(elements.Message, list.AddElements)
+		list := (&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).SetElements(BuildListElements(elements.Message))
 		return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetList(list.Build()), elements.Patcher), nil
 	case eval.Set:
 		elements, err := encodeIterable(thread, typedValue, path, options)
 		if err != nil {
 			return EncodedValue[TMetadata]{}, err
 		}
-		set := &list_pb.ListBuilder[model_starlark_pb.ValueListView]{}
-		AddListElements(elements.Message, set.AddElements)
+		set := (&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).SetElements(BuildListElements(elements.Message))
 		return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetSet(set.Build()), elements.Patcher), nil
 	case eval.Tuple:
 		elements, err := encodeIterable(thread, typedValue, path, options)
 		if err != nil {
 			return EncodedValue[TMetadata]{}, err
 		}
-		tuple := &list_pb.ListBuilder[model_starlark_pb.ValueListView]{}
-		AddListElements(elements.Message, tuple.AddElements)
+		tuple := (&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).SetElements(BuildListElements(elements.Message))
 		return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetTuple(tuple.Build()), elements.Patcher), nil
 	case eval.Dict:
 		return encodeDict(thread, typedValue, path, options)
@@ -261,8 +261,9 @@ func EncodeStructFields[TReference any, TMetadata model_core.ReferenceMetadata](
 	if err != nil {
 		return model_core.PatchedMessage[*model_starlark_pb.Struct_FieldsBuilder, TMetadata]{}, err
 	}
-	structFields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(keys)
-	AddListElements(values.Message, structFields.AddValues)
+	structFields := (&model_starlark_pb.Struct_FieldsBuilder{}).
+		SetKeys(keys).
+		SetValues(BuildListElements(values.Message))
 	return model_core.NewPatchedMessage(structFields, values.Patcher), nil
 }
 

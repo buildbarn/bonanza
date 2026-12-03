@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -156,8 +157,8 @@ func (rr *repositoryRule[TReference, TMetadata]) CallInternal(thread *eval.Threa
 	if err != nil {
 		return nil, err
 	}
-	fields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(attrKeys)
-	AddListElements(attrValuesBuilders.Message, fields.AddValues)
+	fields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(attrKeys).
+		SetValues(BuildListElements(attrValuesBuilders.Message))
 
 	return eval.None, repoRegistrar.registerRepo(
 		name,
@@ -238,7 +239,7 @@ func (rrd *starlarkRepositoryRuleDefinition[TReference, TMetadata]) Encode(threa
 
 	definition := (&model_starlark_pb.RepositoryRule_DefinitionBuilder{}).
 		SetImplementation(implementation.Message)
-	addNamedAttrs(namedAttrs.Merge(patcher), definition.AddAttrs)
+	definition.SetAttrs(protorecord.BuildAll(namedAttrs.Merge(patcher)))
 	return model_core.NewPatchedMessage(definition, patcher), nil
 }
 

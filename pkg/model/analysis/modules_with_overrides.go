@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
@@ -48,9 +49,7 @@ func (baseComputer[TReference, TMetadata]) ComputeModulesWithOverridesValue(ctx 
 	}
 
 	value := &model_analysis_pb.ModulesWithOverrides_ValueBuilder{}
-	for _, module := range overrideList {
-		value.AddOverridesList(module.Build())
-	}
+	value.SetOverridesList(protorecord.BuildAll(overrideList))
 	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
 }
 

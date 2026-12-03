@@ -95,8 +95,8 @@ func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadat
 
 	// Keys of globals are stored next to their values, so that
 	// they are spilled together.
-	globalsFields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(globalsKeys)
-	AddListElements(globalsValues.Message, globalsFields.AddValues)
+	globalsFields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(globalsKeys).
+		SetValues(BuildListElements(globalsValues.Message))
 
 	return spill.Build(
 		options.Context,

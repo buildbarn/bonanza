@@ -69,10 +69,10 @@ func GetList[
 	reader model_parser.MessageObjectReader[TReference, TOuterView],
 	outer model_core.Message[TOuterView, TReference],
 	getField func(TOuterView) model_core_spill_pb.SpillableListView[TOuterView, TElementView],
-) (model_core.Message[protorecord.Repeated[TElementView], TReference], error) {
+) (model_core.Message[protorecord.RepeatedMessage[TElementView], TReference], error) {
 	list, err := Get(ctx, reader, outer, getField)
 	if err != nil {
-		return model_core.Message[protorecord.Repeated[TElementView], TReference]{}, err
+		return model_core.Message[protorecord.RepeatedMessage[TElementView], TReference]{}, err
 	}
 	return model_core.Nested(list, list.Message.GetElements()), nil
 }

@@ -114,7 +114,7 @@ func convertDictToEnvironmentVariableList[TMetadata model_core.ReferenceMetadata
 	actionEncoder model_encoding.DeterministicBinaryEncoder,
 	referenceFormat object.ReferenceFormat,
 	capturer model_core.CreatedObjectCapturer[TMetadata],
-) (model_core.PatchedMessage[[]protorecord.Built[model_command_pb.EnvironmentVariableListView], TMetadata], error) {
+) (model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[model_command_pb.EnvironmentVariableListView]], TMetadata], error) {
 	environmentVariablesBuilder := btree.NewBuilder(
 		ctx,
 		newActionBTreeOptions(actionEncoder, referenceFormat, capturer),
@@ -131,12 +131,12 @@ func convertDictToEnvironmentVariableList[TMetadata model_core.ReferenceMetadata
 			),
 			struct{}{},
 		); err != nil {
-			return model_core.PatchedMessage[[]protorecord.Built[model_command_pb.EnvironmentVariableListView], TMetadata]{}, err
+			return model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[model_command_pb.EnvironmentVariableListView]], TMetadata]{}, err
 		}
 	}
 	envList, err := environmentVariablesBuilder.FinalizeList()
 	if err != nil {
-		return model_core.PatchedMessage[[]protorecord.Built[model_command_pb.EnvironmentVariableListView], TMetadata]{}, err
+		return model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[model_command_pb.EnvironmentVariableListView]], TMetadata]{}, err
 	}
 	return buildAllPatched(envList), nil
 }
@@ -173,12 +173,12 @@ func newActionSpillOptions[TMetadata model_core.ReferenceMetadata](actionEncoder
 // newPlainArgumentList creates the root of a B-tree of type
 // Command.ArgumentNode containing a small number of arguments, which
 // are stored as leaves.
-func newPlainArgumentList[TMetadata model_core.ReferenceMetadata](arguments ...string) model_core.PatchedMessage[[]protorecord.Built[model_command_pb.Command_ArgumentNodeView], TMetadata] {
+func newPlainArgumentList[TMetadata model_core.ReferenceMetadata](arguments ...string) model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[model_command_pb.Command_ArgumentNodeView]], TMetadata] {
 	elements := make([]protorecord.Built[model_command_pb.Command_ArgumentNodeView], 0, len(arguments))
 	for _, argument := range arguments {
 		elements = append(elements, newArgumentListLeaf(argument).Built)
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](elements)
+	return model_core.NewSimplePatchedMessage[TMetadata](protorecord.BuildRepeatedMessage(elements...))
 }
 
 // buildCommand builds a Command message, given a builder that has all
@@ -194,8 +194,8 @@ func buildCommand[TReference object.BasicReference, TMetadata model_core.Referen
 	command *model_command_pb.CommandBuilder,
 	directoryCreationParameters model_core.Message[model_filesystem_pb.DirectoryCreationParametersView, TReference],
 	fileCreationParameters model_core.Message[model_filesystem_pb.FileCreationParametersView, TReference],
-	arguments model_core.PatchedMessage[[]protorecord.Built[model_command_pb.Command_ArgumentNodeView], TMetadata],
-	environmentVariables model_core.PatchedMessage[[]protorecord.Built[model_command_pb.EnvironmentVariableListView], TMetadata],
+	arguments model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[model_command_pb.Command_ArgumentNodeView]], TMetadata],
+	environmentVariables model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[model_command_pb.EnvironmentVariableListView]], TMetadata],
 	outputPathPattern model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata],
 ) (model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata], error) {
 	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()

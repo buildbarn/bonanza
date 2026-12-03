@@ -105,8 +105,6 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionResultValue(ctx
 	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 	value := &model_analysis_pb.TargetActionResult_ValueBuilder{}
 	createMetadata := model_core.NewExistingObjectMetadataCreator(outputs.OutgoingReferences, e)
-	for entry := range outputs.Message.GetOutputRoot().Values() {
-		value.AddOutputRoot(model_core.EmbedView(patcher, model_core.Nested(outputs, entry), createMetadata))
-	}
+	value.SetOutputRoot(model_core.EmbedView(patcher, model_core.Nested(outputs, outputs.Message.GetOutputRoot()), createMetadata))
 	return model_core.NewPatchedMessage(value, patcher), nil
 }

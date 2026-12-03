@@ -28,7 +28,7 @@ func (SpillableView[TOuter, TInner]) FromValidatedRegion(r protorecord.Region) S
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (SpillableView[TOuter, TInner]) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core.spill").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Spillable").AddArguments((*new(TOuter)).Type()).AddArguments((*new(TInner)).Type()).Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core.spill").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Spillable").SetArguments(protorecord.BuildRepeatedMessage((*new(TOuter)).Type(), (*new(TInner)).Type())).Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.spill.Spillable

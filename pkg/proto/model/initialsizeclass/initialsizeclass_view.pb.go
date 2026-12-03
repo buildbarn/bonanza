@@ -27,7 +27,7 @@ func (PreviousExecutionView) FromValidatedRegion(r protorecord.Region) PreviousE
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (PreviousExecutionView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.initialsizeclass").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PreviousExecution").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.initialsizeclass").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("PreviousExecution").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.initialsizeclass.PreviousExecution
@@ -174,7 +174,7 @@ func (PerSizeClassStatsView) FromValidatedRegion(r protorecord.Region) PerSizeCl
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (PerSizeClassStatsView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.initialsizeclass").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PerSizeClassStats").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.initialsizeclass").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("PerSizeClassStats").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.initialsizeclass.PerSizeClassStats
@@ -245,8 +245,8 @@ func (PerSizeClassStatsView) validate(r protorecord.Region, maximumDepth, linkTa
 }
 
 // GetPreviousExecutions returns the value of field previous_executions.
-func (v PerSizeClassStatsView) GetPreviousExecutions() protorecord.Repeated[PreviousExecutionView] {
-	return protorecord.NewRepeatedFromValidatedField[PreviousExecutionView](v.Message, 1)
+func (v PerSizeClassStatsView) GetPreviousExecutions() protorecord.RepeatedMessage[PreviousExecutionView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[PreviousExecutionView](v.Message, 1)
 }
 
 // GetInitialPageRankProbability returns the value of field initial_page_rank_probability.
@@ -303,7 +303,7 @@ func (PreviousExecutionStatsView) FromValidatedRegion(r protorecord.Region) Prev
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (PreviousExecutionStatsView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.initialsizeclass").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PreviousExecutionStats").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.initialsizeclass").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("PreviousExecutionStats").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.initialsizeclass.PreviousExecutionStats
@@ -354,8 +354,8 @@ func (PreviousExecutionStatsView) validate(r protorecord.Region, maximumDepth, l
 }
 
 // GetSizeClasses returns the value of field size_classes.
-func (v PreviousExecutionStatsView) GetSizeClasses() protorecord.Repeated[PerSizeClassStatsView] {
-	return protorecord.NewRepeatedFromValidatedField[PerSizeClassStatsView](v.Message, 1)
+func (v PreviousExecutionStatsView) GetSizeClasses() protorecord.RepeatedMessage[PerSizeClassStatsView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[PerSizeClassStatsView](v.Message, 1)
 }
 
 // GetLastSeenFailure returns the value of field last_seen_failure.
@@ -407,7 +407,7 @@ func (TagKeyDataView) FromValidatedRegion(r protorecord.Region) TagKeyDataView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TagKeyDataView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.initialsizeclass").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("TagKeyData").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.initialsizeclass").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("TagKeyData").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.initialsizeclass.TagKeyData

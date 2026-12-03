@@ -3,6 +3,7 @@ package analysis_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
@@ -28,8 +29,8 @@ func TestRuleImplementationWrappers(t *testing.T) {
 	newFunction := func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], name string) *model_starlark_pb.FunctionBuilder {
 		return (&model_starlark_pb.FunctionBuilder{}).
 			SetFilename("@@rules+//:wrappers.bzl").
-			AddNamePath((&model_starlark_pb.Function_NameBuilder{}).
-				SetName(name).Build())
+			SetNamePath(protorecord.BuildRepeatedMessage((&model_starlark_pb.Function_NameBuilder{}).
+				SetName(name).Build()))
 	}
 	expectGlobal := func(e *MockRuleImplementationWrappersEnvironmentForTesting, identifier, name string) {
 		message := model_core.Message[*model_analysis_pb.CompiledBzlFileGlobal_ValueBuilder, model_core.CreatedObjectTree]{}

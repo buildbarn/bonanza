@@ -25,15 +25,15 @@ type ValueReaders[TReference any] struct {
 	// programs, which contain the globals and functions of a
 	// program if they are too large to be stored inline.
 	CompiledProgram          model_parser.MessageObjectReader[TReference, model_starlark_pb.CompiledProgramView]
-	CompiledProgramFunctions model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.CompiledProgram_FunctionNodeView]]
-	PackageGroupPackage      model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.PackageGroup_PackageNodeView]]
+	CompiledProgramFunctions model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.CompiledProgram_FunctionNodeView]]
+	PackageGroupPackage      model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.PackageGroup_PackageNodeView]]
 	PackageGroupSubpackages  model_parser.MessageObjectReader[TReference, model_starlark_pb.PackageGroup_SubpackagesView]
 
 	// Readers of lists and dicts that return views. These are used
 	// by values that are backed by storage, so that lists and
 	// dicts can be accessed without unmarshaling them.
-	ListView model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.ValueListView]]
-	DictView model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.Dict_EntryNodeView]]
+	ListView model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.ValueListView]]
+	DictView model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.Dict_EntryNodeView]]
 
 	// FileReader is used to read the contents of strings that are
 	// too large to be stored inline.
@@ -338,7 +338,7 @@ func encodeStoredValue[TReference object.BasicReference, TMetadata model_core.Re
 // that the length can be computed by only looking at the root.
 type storedSequence[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
 	value    model_core.Message[model_starlark_pb.ValueView, TReference]
-	elements model_core.Message[protorecord.Repeated[model_starlark_pb.ValueListView], TReference]
+	elements model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.ValueListView], TReference]
 
 	// Length of the sequence, or -1 if not computed yet.
 	length int

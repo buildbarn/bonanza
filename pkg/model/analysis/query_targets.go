@@ -165,7 +165,7 @@ func (c *baseComputer[TReference, TMetadata]) buildQueryTargets(
 	ctx context.Context,
 	e buildQueryTargetsEnvironment[TReference, TMetadata],
 	analysisEncoders *Encoders[TReference],
-	targetLabels model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference],
+	targetLabels model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView], TReference],
 	definitionDetail model_analysis_pb.QueryTarget_DefinitionDetail,
 ) (model_core.PatchedMessage[[]queryTargetNode, TMetadata], error) {
 	switch definitionDetail {

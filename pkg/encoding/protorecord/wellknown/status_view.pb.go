@@ -25,7 +25,7 @@ func (StatusView) FromValidatedRegion(r protorecord.Region) StatusView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (StatusView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.rpc").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Status").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.rpc").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Status").Build())).Build()
 }
 
 // Parse validates the marshaled form of message google.rpc.Status
@@ -109,8 +109,8 @@ func (v StatusView) GetMessage() string {
 }
 
 // GetDetails returns the value of field details.
-func (v StatusView) GetDetails() protorecord.Repeated[AnyView] {
-	return protorecord.NewRepeatedFromValidatedField[AnyView](v.Message, 3)
+func (v StatusView) GetDetails() protorecord.RepeatedMessage[AnyView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[AnyView](v.Message, 3)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links

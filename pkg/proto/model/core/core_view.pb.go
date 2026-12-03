@@ -25,7 +25,7 @@ func (ReferenceView) FromValidatedRegion(r protorecord.Region) ReferenceView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ReferenceView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Reference").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Reference").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.Reference
@@ -99,7 +99,7 @@ func (DecodableReferenceView) FromValidatedRegion(r protorecord.Region) Decodabl
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (DecodableReferenceView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DecodableReference").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("DecodableReference").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.DecodableReference
@@ -205,7 +205,7 @@ func (WeakDecodableReferenceView) FromValidatedRegion(r protorecord.Region) Weak
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (WeakDecodableReferenceView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("WeakDecodableReference").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("WeakDecodableReference").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.WeakDecodableReference
@@ -321,7 +321,7 @@ func (ReferenceSetView) FromValidatedRegion(r protorecord.Region) ReferenceSetVi
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ReferenceSetView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ReferenceSet").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("ReferenceSet").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.ReferenceSet
@@ -393,7 +393,7 @@ func (TopLevelAnyView) FromValidatedRegion(r protorecord.Region) TopLevelAnyView
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TopLevelAnyView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("TopLevelAny").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("TopLevelAny").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.TopLevelAny
@@ -505,7 +505,7 @@ func (AnyView) FromValidatedRegion(r protorecord.Region) AnyView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (AnyView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Any").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Any").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.Any
@@ -611,7 +611,7 @@ func (OpaqueView) FromValidatedRegion(r protorecord.Region) OpaqueView {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (OpaqueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Opaque").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Opaque").Build())).Build()
 }
 
 // Parse validates the marshaled form of message bonanza.model.core.Opaque

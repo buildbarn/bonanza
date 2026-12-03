@@ -30,7 +30,7 @@ func TestTargetReferenceProviders(t *testing.T) {
 		util.Must(label.NewResolvedLabel("@@main+//:target")),
 		model_starlark.NewConfiguredTargetReference[object.LocalReference, model_core.NoopReferenceMetadata](
 			util.Must(label.NewCanonicalLabel("@@main+//:target")),
-			model_core.NewSimpleMessage[object.LocalReference](protorecord.NewRepeatedFromSlice([]model_starlark_pb.StructView{
+			model_core.NewSimpleMessage[object.LocalReference](protorecord.NewRepeatedMessageFromSlice([]model_starlark_pb.StructView{
 				model_core.MustBuildView[model_starlark_pb.StructView]((&model_starlark_pb.StructBuilder{}).
 					SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).Build()).
 					SetProviderInstanceProperties((&model_starlark_pb.Provider_InstancePropertiesBuilder{}).

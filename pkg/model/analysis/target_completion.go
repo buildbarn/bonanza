@@ -60,7 +60,7 @@ func buildFilesInDepset[TReference object.BasicReference, TMetadata model_core.R
 // findProviderInstance looks up the instance of a provider in a list of
 // provider instances that is sorted by provider identifier.
 func findProviderInstance[TReference any](
-	providerInstances model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference],
+	providerInstances model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.StructView], TReference],
 	providerIdentifier string,
 ) (model_core.Message[model_starlark_pb.StructView, TReference], bool) {
 	index, ok := sort.Find(
