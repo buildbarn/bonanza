@@ -271,7 +271,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleUsageValue(ct
 		return PatchedConfiguredRuleUsageValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	transitionAttr, err := newRuleUsageTransitionAttr[TReference, TMetadata](ruleDefinition, key.Message.GetExplicitPublicAttrIndices(), starlarkValueEncoders)
+	transitionAttr, err := newRuleUsageTransitionAttr[TReference, TMetadata](ruleDefinition, key.Message.GetExplicitPublicAttrIndices().ToSlice(), starlarkValueEncoders)
 	if err != nil {
 		return PatchedConfiguredRuleUsageValue[TMetadata]{}, err
 	}

@@ -311,6 +311,13 @@ func testBuilderView[TView model_format.ViewParser[TView]](builder protorecord.P
 	return util.Must(protorecord.Parse[TView](protorecord.BuildPayload[[]byte](builder).Marshal(), protorecord.UnknownLinkTableSize))
 }
 
+// setTestIntList sets a repeated integer field of a builder to the
+// provided values. It can be used in combination with method
+// expressions of setters.
+func setTestIntList[TBuilder any, T protorecord.Integer](builder TBuilder, values []T, set func(TBuilder, protorecord.Built[protorecord.RepeatedInt[T]]) TBuilder) TBuilder {
+	return set(builder, protorecord.BuildRepeatedInt(values...))
+}
+
 // setTestStrings sets a repeated string field of a builder to the
 // provided values. It can be used in combination with method
 // expressions of setters.
@@ -376,19 +383,6 @@ func requireEqualPatchedBuilders[TWant, TGot protorecord.PayloadBuilder](
 	gotReferences, _ := got.Patcher.SortAndSetReferences()
 	require.True(t, slices.Equal(wantReferences, gotReferences), "wanted outgoing references %v, got %v", wantReferences, gotReferences)
 	requireEqualBuilders(t, want.Message, got.Message)
-}
-
-func addTestFields[TBuilder, TField, TValue any](builder TBuilder, fields []TField, add func(TBuilder, TValue) TBuilder) TBuilder {
-	for _, field := range fields {
-		// Builders of message fields are built before being
-		// added.
-		if b, ok := any(field).(interface{ Build() TValue }); ok {
-			add(builder, b.Build())
-		} else {
-			add(builder, any(field).(TValue))
-		}
-	}
-	return builder
 }
 
 func requireEqualBuilders(t *testing.T, want, got protorecord.PayloadBuilder) {

@@ -124,7 +124,7 @@ func encodeFuncode(funcode *compile.Funcode) (*model_starlark_pb.FuncodeBuilder,
 		SetColumn(uint32(funcode.Pos.Column)).
 		SetCode(funcode.Code).
 		SetLineTable(funcode.LineTable).
-		SetFloatConstants(funcode.FloatConstants).
+		SetFloatConstants(protorecord.BuildRepeatedFloat[float64](funcode.FloatConstants...)).
 		SetNames(protorecord.BuildRepeatedString(funcode.Names...)).
 		SetLocals(protorecord.BuildRepeatedString(funcode.Locals...)).
 		SetFreeVariables(protorecord.BuildRepeatedString(funcode.FreeVars...)).
@@ -153,12 +153,14 @@ func encodeFuncode(funcode *compile.Funcode) (*model_starlark_pb.FuncodeBuilder,
 		}
 		imports = append(imports, filename.AppendStarlarkIdentifier(identifier).String())
 	}
+	cells := make([]uint32, 0, len(funcode.Cells))
+	for _, cell := range funcode.Cells {
+		cells = append(cells, uint32(cell))
+	}
 	b.SetStringConstants(protorecord.BuildRepeatedBytes(stringConstants...)).
 		SetIntConstants(protorecord.BuildRepeatedBytes(intConstants...)).
-		SetImports(protorecord.BuildRepeatedString(imports...))
-	for _, cell := range funcode.Cells {
-		b.AddCells(uint32(cell))
-	}
+		SetImports(protorecord.BuildRepeatedString(imports...)).
+		SetCells(protorecord.BuildRepeatedInt[uint32](cells...))
 	nestedFunctions := make([]protorecord.Built[model_starlark_pb.Funcode_NestedFunctionView], 0, len(funcode.Functions))
 	for i, nestedFuncode := range funcode.Functions {
 		encodedNestedFuncode, err := encodeFuncode(nestedFuncode)
@@ -265,10 +267,10 @@ func getTopLevelFuncode[TReference object.BasicReference](thread *eval.Thread, f
 		return nil, fmt.Errorf("code of function does not exist in file %#v", filename.String())
 	}
 	lines := compiledProgram.Message.GetTopLevelFunctionLines()
-	if index >= uint64(len(lines)) {
+	if index >= uint64(lines.Len()) {
 		return nil, fmt.Errorf("line of function does not exist in file %#v", filename.String())
 	}
-	funcode, err := DecodeFuncode(code, name.Name, int32(lines[index]))
+	funcode, err := DecodeFuncode(code, name.Name, int32(lines.At(int(index))))
 	if err != nil {
 		return nil, err
 	}
@@ -297,12 +299,12 @@ func DecodeFuncode(m model_starlark_pb.FuncodeView, name string, line int32) (*c
 		LineTable:            m.GetLineTable(),
 		StringConstants:      make([]string, 0, stringConstants.Len()),
 		IntConstants:         make([]*big.Int, 0, intConstants.Len()),
-		FloatConstants:       m.GetFloatConstants(),
+		FloatConstants:       m.GetFloatConstants().ToSlice(),
 		Names:                m.GetNames().ToSlice(),
 		Imports:              make([]compile.Import, 0, imports.Len()),
 		Functions:            make([]*compile.Funcode, 0, functions.Len()),
 		Locals:               locals.ToSlice(),
-		Cells:                make([]int, 0, len(cells)),
+		Cells:                make([]int, 0, cells.Len()),
 		FreeVars:             m.GetFreeVariables().ToSlice(),
 		NumParams:            int(m.GetNumParams()),
 		NumKeywordOnlyParams: int(m.GetNumKeywordOnlyParams()),
@@ -326,7 +328,7 @@ func DecodeFuncode(m model_starlark_pb.FuncodeView, name string, line int32) (*c
 			Name:   identifier.GetStarlarkIdentifier().String(),
 		})
 	}
-	for _, cell := range cells {
+	for cell := range cells.Values() {
 		if cell >= uint32(locals.Len()) {
 			return nil, fmt.Errorf("cell %d refers to a local variable that does not exist", cell)
 		}

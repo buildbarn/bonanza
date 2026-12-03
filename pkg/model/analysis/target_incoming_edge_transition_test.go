@@ -172,9 +172,9 @@ func TestTargetIncomingEdgeTransition(t *testing.T) {
 				SetIdentifier("@@rules+//:defs.bzl%my_transition").Build()))
 		e.EXPECT().GetRuleUsageIncomingEdgeTransitionValue(
 			eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.RuleUsageIncomingEdgeTransition_KeyBuilder {
-				return addTestFields((&model_analysis_pb.RuleUsageIncomingEdgeTransition_KeyBuilder{}).
+				return setTestIntList((&model_analysis_pb.RuleUsageIncomingEdgeTransition_KeyBuilder{}).
 					SetIdentifier("@@rules+//:defs.bzl%my_rule").
-					SetConfigurationReference(attachObject(patcher, requestedConfiguration).Build()), []uint32{1}, (*model_analysis_pb.RuleUsageIncomingEdgeTransition_KeyBuilder).AddExplicitPublicAttrIndices)
+					SetConfigurationReference(attachObject(patcher, requestedConfiguration).Build()), []uint32{1}, (*model_analysis_pb.RuleUsageIncomingEdgeTransition_KeyBuilder).SetExplicitPublicAttrIndices)
 			}),
 		).Return(testMessageBuilderView[model_analysis_pb.RuleUsageIncomingEdgeTransition_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.RuleUsageIncomingEdgeTransition_ValueBuilder {
 			return (&model_analysis_pb.RuleUsageIncomingEdgeTransition_ValueBuilder{}).

@@ -724,7 +724,7 @@ func (b *LogBuilder) Build() protorecord.Built[LogView] {
 // LogTimingBuilder constructs message bonanza.model.command.LogTiming.
 type LogTimingBuilder struct {
 	f1    protorecord.Built[wellknown.DurationView]
-	f2    []uint64
+	f2    protorecord.Built[protorecord.RepeatedInt[uint64]]
 	f3    protorecord.Built[core.DecodableReferenceView]
 	state uint8
 }
@@ -738,17 +738,11 @@ func (b *LogTimingBuilder) SetTotalDelay(value protorecord.Built[wellknown.Durat
 	return b
 }
 
-// AddLogSizesBytes appends an element to repeated field log_sizes_bytes.
-func (b *LogTimingBuilder) AddLogSizesBytes(value uint64) *LogTimingBuilder {
+// SetLogSizesBytes sets repeated field log_sizes_bytes. Providing an
+// unset value clears the field.
+func (b *LogTimingBuilder) SetLogSizesBytes(value protorecord.Built[protorecord.RepeatedInt[uint64]]) *LogTimingBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetLogSizesBytes sets repeated field log_sizes_bytes.
-func (b *LogTimingBuilder) SetLogSizesBytes(values []uint64) *LogTimingBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
@@ -780,16 +774,11 @@ func (b *LogTimingBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += b.f1.SizeBytes()
 		flags |= b.f1.Flags()
 	}
-	if len(b.f2) == 1 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += protorecord.SizeUint(uint64(b.f2[0]))
-	} else if len(b.f2) > 1 {
-		mask |= 0x8
-		valueSize := 0
-		for _, element := range b.f2 {
-			valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-		}
-		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f2), valueSize)
+		elementsSize, _ := b.f2.FieldSize()
+		payloadsSize += elementsSize
+		flags |= b.f2.Flags()
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
@@ -813,18 +802,9 @@ func (b *LogTimingBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		if len(b.f2) == 1 {
-			sizes[n] = protorecord.SizeUint(uint64(b.f2[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f2 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f2), valueSize)
-			kinds[n] = protorecord.LinkKindPacked
-		}
+		sizes[n], kinds[n] = b.f2.FieldSize()
 		n++
 	}
 	if b.f3.IsSet() {
@@ -843,18 +823,7 @@ func (b *LogTimingBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
-		if len(b.f2) == 1 {
-			dst = protorecord.AppendUint(dst, uint64(b.f2[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f2 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			dst = protorecord.AppendPackedHeader(dst, len(b.f2), valueSize, false)
-			for _, element := range b.f2 {
-				dst = protorecord.AppendPaddedUint(dst, uint64(element), valueSize)
-			}
-		}
+		dst = b.f2.AppendFieldTo(dst)
 	}
 	if mask&0x10 != 0 {
 		dst = b.f3.AppendTo(dst)

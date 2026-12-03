@@ -764,7 +764,7 @@ func NewUploadObjectResponse_CompleteBuilderFromProto(m *UploadObjectResponse_Co
 // UploadObjectResponse_IncompleteBuilder constructs message bonanza.storage.object.UploadObjectResponse.Incomplete.
 type UploadObjectResponse_IncompleteBuilder struct {
 	f1    []byte
-	f2    []uint32
+	f2    protorecord.Built[protorecord.RepeatedInt[uint32]]
 	state uint8
 }
 
@@ -777,17 +777,11 @@ func (b *UploadObjectResponse_IncompleteBuilder) SetContents(value []byte) *Uplo
 	return b
 }
 
-// AddWantOutgoingReferencesLeases appends an element to repeated field want_outgoing_references_leases.
-func (b *UploadObjectResponse_IncompleteBuilder) AddWantOutgoingReferencesLeases(value uint32) *UploadObjectResponse_IncompleteBuilder {
+// SetWantOutgoingReferencesLeases sets repeated field want_outgoing_references_leases. Providing an
+// unset value clears the field.
+func (b *UploadObjectResponse_IncompleteBuilder) SetWantOutgoingReferencesLeases(value protorecord.Built[protorecord.RepeatedInt[uint32]]) *UploadObjectResponse_IncompleteBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetWantOutgoingReferencesLeases sets repeated field want_outgoing_references_leases.
-func (b *UploadObjectResponse_IncompleteBuilder) SetWantOutgoingReferencesLeases(values []uint32) *UploadObjectResponse_IncompleteBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
@@ -806,16 +800,11 @@ func (b *UploadObjectResponse_IncompleteBuilder) ComputeSize() (int, protorecord
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	if len(b.f2) == 1 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += protorecord.SizeUint(uint64(b.f2[0]))
-	} else if len(b.f2) > 1 {
-		mask |= 0x8
-		valueSize := 0
-		for _, element := range b.f2 {
-			valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-		}
-		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f2), valueSize)
+		elementsSize, _ := b.f2.FieldSize()
+		payloadsSize += elementsSize
+		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -831,18 +820,9 @@ func (b *UploadObjectResponse_IncompleteBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = len(b.f1)
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		if len(b.f2) == 1 {
-			sizes[n] = protorecord.SizeUint(uint64(b.f2[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f2 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f2), valueSize)
-			kinds[n] = protorecord.LinkKindPacked
-		}
+		sizes[n], kinds[n] = b.f2.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -853,18 +833,7 @@ func (b *UploadObjectResponse_IncompleteBuilder) AppendTo(dst []byte) []byte {
 		dst = append(dst, b.f1...)
 	}
 	if mask&0x8 != 0 {
-		if len(b.f2) == 1 {
-			dst = protorecord.AppendUint(dst, uint64(b.f2[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f2 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			dst = protorecord.AppendPackedHeader(dst, len(b.f2), valueSize, false)
-			for _, element := range b.f2 {
-				dst = protorecord.AppendPaddedUint(dst, uint64(element), valueSize)
-			}
-		}
+		dst = b.f2.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -890,7 +859,9 @@ func NewUploadObjectResponse_IncompleteBuilderFromProto(m *UploadObjectResponse_
 	}
 	b := &UploadObjectResponse_IncompleteBuilder{}
 	b.f1 = m.GetContents()
-	b.f2 = m.GetWantOutgoingReferencesLeases()
+	if elements := m.GetWantOutgoingReferencesLeases(); len(elements) > 0 {
+		b.SetWantOutgoingReferencesLeases(protorecord.BuildRepeatedInt(elements...))
+	}
 	return b
 }
 

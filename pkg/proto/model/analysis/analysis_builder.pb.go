@@ -4986,7 +4986,7 @@ func (b *AspectChain_KeyBuilder) Build() protorecord.Built[AspectChain_KeyView] 
 
 // AspectChain_ValueBuilder constructs message bonanza.model.analysis.AspectChain.Value.
 type AspectChain_ValueBuilder struct {
-	f1    []uint32
+	f1    protorecord.Built[protorecord.RepeatedInt[uint32]]
 	f2    protorecord.Built[AspectChain_Value_PropagatingAspectsView]
 	f3    protorecord.Built[AspectChain_Value_PropagatingAspectsView]
 	state uint8
@@ -4994,17 +4994,11 @@ type AspectChain_ValueBuilder struct {
 
 var _ protorecord.PayloadBuilder = (*AspectChain_ValueBuilder)(nil)
 
-// AddVisibleAspectIndices appends an element to repeated field visible_aspect_indices.
-func (b *AspectChain_ValueBuilder) AddVisibleAspectIndices(value uint32) *AspectChain_ValueBuilder {
+// SetVisibleAspectIndices sets repeated field visible_aspect_indices. Providing an
+// unset value clears the field.
+func (b *AspectChain_ValueBuilder) SetVisibleAspectIndices(value protorecord.Built[protorecord.RepeatedInt[uint32]]) *AspectChain_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetVisibleAspectIndices sets repeated field visible_aspect_indices.
-func (b *AspectChain_ValueBuilder) SetVisibleAspectIndices(values []uint32) *AspectChain_ValueBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
@@ -5038,16 +5032,11 @@ func (b *AspectChain_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags)
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) == 1 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeUint(uint64(b.f1[0]))
-	} else if len(b.f1) > 1 {
-		mask |= 0x4
-		valueSize := 0
-		for _, element := range b.f1 {
-			valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-		}
-		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f1), valueSize)
+		elementsSize, _ := b.f1.FieldSize()
+		payloadsSize += elementsSize
+		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
@@ -5068,18 +5057,9 @@ func (b *AspectChain_ValueBuilder) AppendTo(dst []byte) []byte {
 	var sizes [3]int
 	var kinds [3]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		if len(b.f1) == 1 {
-			sizes[n] = protorecord.SizeUint(uint64(b.f1[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f1 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f1), valueSize)
-			kinds[n] = protorecord.LinkKindPacked
-		}
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.f2.IsSet() {
@@ -5103,18 +5083,7 @@ func (b *AspectChain_ValueBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		if len(b.f1) == 1 {
-			dst = protorecord.AppendUint(dst, uint64(b.f1[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f1 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			dst = protorecord.AppendPackedHeader(dst, len(b.f1), valueSize, false)
-			for _, element := range b.f1 {
-				dst = protorecord.AppendPaddedUint(dst, uint64(element), valueSize)
-			}
-		}
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	if mask&0x8 != 0 {
 		dst = b.f2.AppendTo(dst)
@@ -5140,24 +5109,18 @@ func (b *AspectChain_ValueBuilder) Build() protorecord.Built[AspectChain_ValueVi
 
 // AspectChain_Value_PropagatingAspectsBuilder constructs message bonanza.model.analysis.AspectChain.Value.PropagatingAspects.
 type AspectChain_Value_PropagatingAspectsBuilder struct {
-	f1    []uint32
+	f1    protorecord.Built[protorecord.RepeatedInt[uint32]]
 	f2    protorecord.Built[protorecord.RepeatedMessage[AspectChain_Value_PropagatingAspects_EdgeView]]
 	state uint8
 }
 
 var _ protorecord.PayloadBuilder = (*AspectChain_Value_PropagatingAspectsBuilder)(nil)
 
-// AddAllAspectIndices appends an element to repeated field all_aspect_indices.
-func (b *AspectChain_Value_PropagatingAspectsBuilder) AddAllAspectIndices(value uint32) *AspectChain_Value_PropagatingAspectsBuilder {
+// SetAllAspectIndices sets repeated field all_aspect_indices. Providing an
+// unset value clears the field.
+func (b *AspectChain_Value_PropagatingAspectsBuilder) SetAllAspectIndices(value protorecord.Built[protorecord.RepeatedInt[uint32]]) *AspectChain_Value_PropagatingAspectsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetAllAspectIndices sets repeated field all_aspect_indices.
-func (b *AspectChain_Value_PropagatingAspectsBuilder) SetAllAspectIndices(values []uint32) *AspectChain_Value_PropagatingAspectsBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
@@ -5175,16 +5138,11 @@ func (b *AspectChain_Value_PropagatingAspectsBuilder) ComputeSize() (int, protor
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) == 1 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeUint(uint64(b.f1[0]))
-	} else if len(b.f1) > 1 {
-		mask |= 0x4
-		valueSize := 0
-		for _, element := range b.f1 {
-			valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-		}
-		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f1), valueSize)
+		elementsSize, _ := b.f1.FieldSize()
+		payloadsSize += elementsSize
+		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
@@ -5201,18 +5159,9 @@ func (b *AspectChain_Value_PropagatingAspectsBuilder) AppendTo(dst []byte) []byt
 	var sizes [2]int
 	var kinds [2]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		if len(b.f1) == 1 {
-			sizes[n] = protorecord.SizeUint(uint64(b.f1[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f1 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f1), valueSize)
-			kinds[n] = protorecord.LinkKindPacked
-		}
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.f2.IsSet() {
@@ -5225,18 +5174,7 @@ func (b *AspectChain_Value_PropagatingAspectsBuilder) AppendTo(dst []byte) []byt
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		if len(b.f1) == 1 {
-			dst = protorecord.AppendUint(dst, uint64(b.f1[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f1 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			dst = protorecord.AppendPackedHeader(dst, len(b.f1), valueSize, false)
-			for _, element := range b.f1 {
-				dst = protorecord.AppendPaddedUint(dst, uint64(element), valueSize)
-			}
-		}
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	if mask&0x8 != 0 {
 		dst = b.f2.AppendFieldTo(dst)
@@ -5260,7 +5198,7 @@ func (b *AspectChain_Value_PropagatingAspectsBuilder) Build() protorecord.Built[
 // AspectChain_Value_PropagatingAspects_EdgeBuilder constructs message bonanza.model.analysis.AspectChain.Value.PropagatingAspects.Edge.
 type AspectChain_Value_PropagatingAspects_EdgeBuilder struct {
 	f1    string
-	f2    []uint32
+	f2    protorecord.Built[protorecord.RepeatedInt[uint32]]
 	state uint8
 }
 
@@ -5273,17 +5211,11 @@ func (b *AspectChain_Value_PropagatingAspects_EdgeBuilder) SetName(value string)
 	return b
 }
 
-// AddAspectIndices appends an element to repeated field aspect_indices.
-func (b *AspectChain_Value_PropagatingAspects_EdgeBuilder) AddAspectIndices(value uint32) *AspectChain_Value_PropagatingAspects_EdgeBuilder {
+// SetAspectIndices sets repeated field aspect_indices. Providing an
+// unset value clears the field.
+func (b *AspectChain_Value_PropagatingAspects_EdgeBuilder) SetAspectIndices(value protorecord.Built[protorecord.RepeatedInt[uint32]]) *AspectChain_Value_PropagatingAspects_EdgeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetAspectIndices sets repeated field aspect_indices.
-func (b *AspectChain_Value_PropagatingAspects_EdgeBuilder) SetAspectIndices(values []uint32) *AspectChain_Value_PropagatingAspects_EdgeBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
@@ -5302,16 +5234,11 @@ func (b *AspectChain_Value_PropagatingAspects_EdgeBuilder) ComputeSize() (int, p
 		mask |= 0x4
 		payloadsSize += len(b.f1)
 	}
-	if len(b.f2) == 1 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += protorecord.SizeUint(uint64(b.f2[0]))
-	} else if len(b.f2) > 1 {
-		mask |= 0x8
-		valueSize := 0
-		for _, element := range b.f2 {
-			valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-		}
-		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f2), valueSize)
+		elementsSize, _ := b.f2.FieldSize()
+		payloadsSize += elementsSize
+		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -5327,18 +5254,9 @@ func (b *AspectChain_Value_PropagatingAspects_EdgeBuilder) AppendTo(dst []byte) 
 		sizes[n] = len(b.f1)
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		if len(b.f2) == 1 {
-			sizes[n] = protorecord.SizeUint(uint64(b.f2[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f2 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f2), valueSize)
-			kinds[n] = protorecord.LinkKindPacked
-		}
+		sizes[n], kinds[n] = b.f2.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -5349,18 +5267,7 @@ func (b *AspectChain_Value_PropagatingAspects_EdgeBuilder) AppendTo(dst []byte) 
 		dst = append(dst, b.f1...)
 	}
 	if mask&0x8 != 0 {
-		if len(b.f2) == 1 {
-			dst = protorecord.AppendUint(dst, uint64(b.f2[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f2 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			dst = protorecord.AppendPackedHeader(dst, len(b.f2), valueSize, false)
-			for _, element := range b.f2 {
-				dst = protorecord.AppendPaddedUint(dst, uint64(element), valueSize)
-			}
-		}
+		dst = b.f2.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -5477,23 +5384,17 @@ func (b *GeneratingRuleAspects_KeyBuilder) Build() protorecord.Built[GeneratingR
 
 // GeneratingRuleAspects_ValueBuilder constructs message bonanza.model.analysis.GeneratingRuleAspects.Value.
 type GeneratingRuleAspects_ValueBuilder struct {
-	f1    []uint32
+	f1    protorecord.Built[protorecord.RepeatedInt[uint32]]
 	state uint8
 }
 
 var _ protorecord.PayloadBuilder = (*GeneratingRuleAspects_ValueBuilder)(nil)
 
-// AddAspectIndices appends an element to repeated field aspect_indices.
-func (b *GeneratingRuleAspects_ValueBuilder) AddAspectIndices(value uint32) *GeneratingRuleAspects_ValueBuilder {
+// SetAspectIndices sets repeated field aspect_indices. Providing an
+// unset value clears the field.
+func (b *GeneratingRuleAspects_ValueBuilder) SetAspectIndices(value protorecord.Built[protorecord.RepeatedInt[uint32]]) *GeneratingRuleAspects_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetAspectIndices sets repeated field aspect_indices.
-func (b *GeneratingRuleAspects_ValueBuilder) SetAspectIndices(values []uint32) *GeneratingRuleAspects_ValueBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
@@ -5503,16 +5404,11 @@ func (b *GeneratingRuleAspects_ValueBuilder) ComputeSize() (int, protorecord.Pay
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) == 1 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeUint(uint64(b.f1[0]))
-	} else if len(b.f1) > 1 {
-		mask |= 0x4
-		valueSize := 0
-		for _, element := range b.f1 {
-			valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-		}
-		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f1), valueSize)
+		elementsSize, _ := b.f1.FieldSize()
+		payloadsSize += elementsSize
+		flags |= b.f1.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -5523,18 +5419,9 @@ func (b *GeneratingRuleAspects_ValueBuilder) AppendTo(dst []byte) []byte {
 	var sizes [1]int
 	var kinds [1]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		if len(b.f1) == 1 {
-			sizes[n] = protorecord.SizeUint(uint64(b.f1[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f1 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f1), valueSize)
-			kinds[n] = protorecord.LinkKindPacked
-		}
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -5542,18 +5429,7 @@ func (b *GeneratingRuleAspects_ValueBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		if len(b.f1) == 1 {
-			dst = protorecord.AppendUint(dst, uint64(b.f1[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f1 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			dst = protorecord.AppendPackedHeader(dst, len(b.f1), valueSize, false)
-			for _, element := range b.f1 {
-				dst = protorecord.AppendPaddedUint(dst, uint64(element), valueSize)
-			}
-		}
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -6952,7 +6828,7 @@ func (b *ConfiguredRuleUsageBuilder) Build() protorecord.Built[ConfiguredRuleUsa
 type ConfiguredRuleUsage_KeyBuilder struct {
 	f1    string
 	f2    protorecord.Built[core.DecodableReferenceView]
-	f3    []uint32
+	f3    protorecord.Built[protorecord.RepeatedInt[uint32]]
 	state uint8
 }
 
@@ -6972,17 +6848,11 @@ func (b *ConfiguredRuleUsage_KeyBuilder) SetConfigurationReference(value protore
 	return b
 }
 
-// AddExplicitPublicAttrIndices appends an element to repeated field explicit_public_attr_indices.
-func (b *ConfiguredRuleUsage_KeyBuilder) AddExplicitPublicAttrIndices(value uint32) *ConfiguredRuleUsage_KeyBuilder {
+// SetExplicitPublicAttrIndices sets repeated field explicit_public_attr_indices. Providing an
+// unset value clears the field.
+func (b *ConfiguredRuleUsage_KeyBuilder) SetExplicitPublicAttrIndices(value protorecord.Built[protorecord.RepeatedInt[uint32]]) *ConfiguredRuleUsage_KeyBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = append(b.f3, value)
-	return b
-}
-
-// SetExplicitPublicAttrIndices sets repeated field explicit_public_attr_indices.
-func (b *ConfiguredRuleUsage_KeyBuilder) SetExplicitPublicAttrIndices(values []uint32) *ConfiguredRuleUsage_KeyBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = values
+	b.f3 = value
 	return b
 }
 
@@ -7011,16 +6881,11 @@ func (b *ConfiguredRuleUsage_KeyBuilder) ComputeSize() (int, protorecord.Payload
 		payloadsSize += b.f2.SizeBytes()
 		flags |= b.f2.Flags()
 	}
-	if len(b.f3) == 1 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		payloadsSize += protorecord.SizeUint(uint64(b.f3[0]))
-	} else if len(b.f3) > 1 {
-		mask |= 0x10
-		valueSize := 0
-		for _, element := range b.f3 {
-			valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-		}
-		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f3), valueSize)
+		elementsSize, _ := b.f3.FieldSize()
+		payloadsSize += elementsSize
+		flags |= b.f3.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -7044,18 +6909,9 @@ func (b *ConfiguredRuleUsage_KeyBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		if len(b.f3) == 1 {
-			sizes[n] = protorecord.SizeUint(uint64(b.f3[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f3 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f3), valueSize)
-			kinds[n] = protorecord.LinkKindPacked
-		}
+		sizes[n], kinds[n] = b.f3.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -7069,18 +6925,7 @@ func (b *ConfiguredRuleUsage_KeyBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f2.AppendTo(dst)
 	}
 	if mask&0x10 != 0 {
-		if len(b.f3) == 1 {
-			dst = protorecord.AppendUint(dst, uint64(b.f3[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f3 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			dst = protorecord.AppendPackedHeader(dst, len(b.f3), valueSize, false)
-			for _, element := range b.f3 {
-				dst = protorecord.AppendPaddedUint(dst, uint64(element), valueSize)
-			}
-		}
+		dst = b.f3.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -7438,7 +7283,7 @@ func (b *RuleUsageIncomingEdgeTransitionBuilder) Build() protorecord.Built[RuleU
 type RuleUsageIncomingEdgeTransition_KeyBuilder struct {
 	f1    string
 	f2    protorecord.Built[core.DecodableReferenceView]
-	f3    []uint32
+	f3    protorecord.Built[protorecord.RepeatedInt[uint32]]
 	state uint8
 }
 
@@ -7458,17 +7303,11 @@ func (b *RuleUsageIncomingEdgeTransition_KeyBuilder) SetConfigurationReference(v
 	return b
 }
 
-// AddExplicitPublicAttrIndices appends an element to repeated field explicit_public_attr_indices.
-func (b *RuleUsageIncomingEdgeTransition_KeyBuilder) AddExplicitPublicAttrIndices(value uint32) *RuleUsageIncomingEdgeTransition_KeyBuilder {
+// SetExplicitPublicAttrIndices sets repeated field explicit_public_attr_indices. Providing an
+// unset value clears the field.
+func (b *RuleUsageIncomingEdgeTransition_KeyBuilder) SetExplicitPublicAttrIndices(value protorecord.Built[protorecord.RepeatedInt[uint32]]) *RuleUsageIncomingEdgeTransition_KeyBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = append(b.f3, value)
-	return b
-}
-
-// SetExplicitPublicAttrIndices sets repeated field explicit_public_attr_indices.
-func (b *RuleUsageIncomingEdgeTransition_KeyBuilder) SetExplicitPublicAttrIndices(values []uint32) *RuleUsageIncomingEdgeTransition_KeyBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = values
+	b.f3 = value
 	return b
 }
 
@@ -7497,16 +7336,11 @@ func (b *RuleUsageIncomingEdgeTransition_KeyBuilder) ComputeSize() (int, protore
 		payloadsSize += b.f2.SizeBytes()
 		flags |= b.f2.Flags()
 	}
-	if len(b.f3) == 1 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		payloadsSize += protorecord.SizeUint(uint64(b.f3[0]))
-	} else if len(b.f3) > 1 {
-		mask |= 0x10
-		valueSize := 0
-		for _, element := range b.f3 {
-			valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-		}
-		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f3), valueSize)
+		elementsSize, _ := b.f3.FieldSize()
+		payloadsSize += elementsSize
+		flags |= b.f3.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -7530,18 +7364,9 @@ func (b *RuleUsageIncomingEdgeTransition_KeyBuilder) AppendTo(dst []byte) []byte
 		}
 		n++
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		if len(b.f3) == 1 {
-			sizes[n] = protorecord.SizeUint(uint64(b.f3[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f3 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f3), valueSize)
-			kinds[n] = protorecord.LinkKindPacked
-		}
+		sizes[n], kinds[n] = b.f3.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -7555,18 +7380,7 @@ func (b *RuleUsageIncomingEdgeTransition_KeyBuilder) AppendTo(dst []byte) []byte
 		dst = b.f2.AppendTo(dst)
 	}
 	if mask&0x10 != 0 {
-		if len(b.f3) == 1 {
-			dst = protorecord.AppendUint(dst, uint64(b.f3[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f3 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			dst = protorecord.AppendPackedHeader(dst, len(b.f3), valueSize, false)
-			for _, element := range b.f3 {
-				dst = protorecord.AppendPaddedUint(dst, uint64(element), valueSize)
-			}
-		}
+		dst = b.f3.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -19211,23 +19025,17 @@ func (b *Select_KeyBuilder) Build() protorecord.Built[Select_KeyView] {
 
 // Select_ValueBuilder constructs message bonanza.model.analysis.Select.Value.
 type Select_ValueBuilder struct {
-	f1    []uint32
+	f1    protorecord.Built[protorecord.RepeatedInt[uint32]]
 	state uint8
 }
 
 var _ protorecord.PayloadBuilder = (*Select_ValueBuilder)(nil)
 
-// AddConditionIndices appends an element to repeated field condition_indices.
-func (b *Select_ValueBuilder) AddConditionIndices(value uint32) *Select_ValueBuilder {
+// SetConditionIndices sets repeated field condition_indices. Providing an
+// unset value clears the field.
+func (b *Select_ValueBuilder) SetConditionIndices(value protorecord.Built[protorecord.RepeatedInt[uint32]]) *Select_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetConditionIndices sets repeated field condition_indices.
-func (b *Select_ValueBuilder) SetConditionIndices(values []uint32) *Select_ValueBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
@@ -19237,16 +19045,11 @@ func (b *Select_ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) == 1 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeUint(uint64(b.f1[0]))
-	} else if len(b.f1) > 1 {
-		mask |= 0x4
-		valueSize := 0
-		for _, element := range b.f1 {
-			valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-		}
-		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f1), valueSize)
+		elementsSize, _ := b.f1.FieldSize()
+		payloadsSize += elementsSize
+		flags |= b.f1.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -19257,18 +19060,9 @@ func (b *Select_ValueBuilder) AppendTo(dst []byte) []byte {
 	var sizes [1]int
 	var kinds [1]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		if len(b.f1) == 1 {
-			sizes[n] = protorecord.SizeUint(uint64(b.f1[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f1 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f1), valueSize)
-			kinds[n] = protorecord.LinkKindPacked
-		}
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -19276,18 +19070,7 @@ func (b *Select_ValueBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		if len(b.f1) == 1 {
-			dst = protorecord.AppendUint(dst, uint64(b.f1[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f1 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			dst = protorecord.AppendPackedHeader(dst, len(b.f1), valueSize, false)
-			for _, element := range b.f1 {
-				dst = protorecord.AppendPaddedUint(dst, uint64(element), valueSize)
-			}
-		}
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	return dst
 }

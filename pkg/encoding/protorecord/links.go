@@ -155,7 +155,7 @@ func ValidateLinkIndex(b []byte, linkTableSize int) error {
 
 // validatePackedLinkIndices checks that all values of a packed list
 // holding links are below linkTableSize.
-func validatePackedLinkIndices(p Packed, linkTableSize int) error {
+func validatePackedLinkIndices(p PackedList, linkTableSize int) error {
 	if linkTableSize == UnknownLinkTableSize {
 		return nil
 	}

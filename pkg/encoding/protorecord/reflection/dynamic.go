@@ -316,7 +316,7 @@ func (m DynamicMessage) GetList(fd FieldDescriptor) DynamicList {
 			// may be encoded as a packed list of indices.
 			return DynamicList{field: fd, single: payload, count: 1}
 		}
-		p := protorecord.NewValidatedPacked(payload.Raw())
+		p := protorecord.NewValidatedPackedList(payload.Raw())
 		return DynamicList{field: fd, packed: p, count: p.Len()}
 	default:
 		return DynamicList{field: fd, single: payload, count: 1}
@@ -329,7 +329,7 @@ type DynamicList struct {
 	field  FieldDescriptor
 	single protorecord.Region
 	list   protorecord.List
-	packed protorecord.Packed
+	packed protorecord.PackedList
 	count  int
 }
 

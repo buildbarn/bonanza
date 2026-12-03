@@ -1503,7 +1503,7 @@ func TestQueryExpansion(t *testing.T) {
 					SetTests(protorecord.BuildAll(newTestSuiteTests("@@main+//:a"))).
 					SetPositiveTags(protorecord.BuildRepeatedString("integration")).
 					SetNegativeTags(protorecord.BuildRepeatedString("flaky")).
-					AddSizes(model_starlark_pb.TestSize_SMALL).
+					SetSizes(protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](model_starlark_pb.TestSize_SMALL)).
 					SetManual(true).Build()).Build())))).AnyTimes()
 
 		for query, expected := range map[string][]string{

@@ -219,7 +219,7 @@ func (intAttrType[TReference, TMetadata]) Type() string {
 }
 
 func (at *intAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferenceMessagePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
-	out.SetInt((&model_starlark_pb.Attr_IntTypeBuilder{}).SetValues(at.values).Build())
+	out.SetInt((&model_starlark_pb.Attr_IntTypeBuilder{}).SetValues(protorecord.BuildRepeatedInt[int32](at.values...)).Build())
 	return nil
 }
 

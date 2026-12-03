@@ -825,10 +825,8 @@ func (v LogTimingView) GetTotalDelay() wellknown.DurationView {
 }
 
 // GetLogSizesBytes returns the value of field log_sizes_bytes.
-func (v LogTimingView) GetLogSizesBytes() []uint64 {
-	return protorecord.DecodePackedField(v.Region(), 2, func(value []byte) uint64 {
-		return uint64(protorecord.DecodeUint(value))
-	})
+func (v LogTimingView) GetLogSizesBytes() protorecord.RepeatedInt[uint64] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint64](v.Message, 2)
 }
 
 // GetParentReference returns the value of field parent_reference.

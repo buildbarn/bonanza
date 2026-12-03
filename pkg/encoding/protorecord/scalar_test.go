@@ -126,7 +126,7 @@ func TestScalar(t *testing.T) {
 	})
 }
 
-func TestPacked(t *testing.T) {
+func TestPackedList(t *testing.T) {
 	t.Run("Ints", func(t *testing.T) {
 		values := []int64{1, -1, 300, 0}
 		data := protorecord.AppendPackedInts(nil, values)

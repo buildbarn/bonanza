@@ -989,10 +989,8 @@ func (v UploadObjectResponse_IncompleteView) GetContents() []byte {
 }
 
 // GetWantOutgoingReferencesLeases returns the value of field want_outgoing_references_leases.
-func (v UploadObjectResponse_IncompleteView) GetWantOutgoingReferencesLeases() []uint32 {
-	return protorecord.DecodePackedField(v.Region(), 2, func(value []byte) uint32 {
-		return uint32(protorecord.DecodeUint(value))
-	})
+func (v UploadObjectResponse_IncompleteView) GetWantOutgoingReferencesLeases() protorecord.RepeatedInt[uint32] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint32](v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -1023,8 +1021,12 @@ func (v UploadObjectResponse_IncompleteView) ToProto() *UploadObjectResponse_Inc
 	}
 	m := &UploadObjectResponse_Incomplete{}
 	m.SetContents(protorecord.CloneBytes(v.GetContents()))
-	if elements := v.GetWantOutgoingReferencesLeases(); len(elements) > 0 {
-		m.SetWantOutgoingReferencesLeases(elements)
+	if elements := v.GetWantOutgoingReferencesLeases(); !elements.IsEmpty() {
+		values := make([]uint32, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetWantOutgoingReferencesLeases(values)
 	}
 	return m
 }

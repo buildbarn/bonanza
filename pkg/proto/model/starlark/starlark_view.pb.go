@@ -487,10 +487,8 @@ func (v CompiledProgramView) GetFunctions() spill.SpillableView[CompiledProgramV
 }
 
 // GetTopLevelFunctionLines returns the value of field top_level_function_lines.
-func (v CompiledProgramView) GetTopLevelFunctionLines() []uint32 {
-	return protorecord.DecodePackedField(v.Region(), 3, func(value []byte) uint32 {
-		return uint32(protorecord.DecodeUint(value))
-	})
+func (v CompiledProgramView) GetTopLevelFunctionLines() protorecord.RepeatedInt[uint32] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint32](v.Message, 3)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -2993,10 +2991,8 @@ func (Attr_IntTypeView) validate(r protorecord.Region, maximumDepth, linkTableSi
 }
 
 // GetValues returns the value of field values.
-func (v Attr_IntTypeView) GetValues() []int32 {
-	return protorecord.DecodePackedField(v.Region(), 1, func(value []byte) int32 {
-		return int32(protorecord.DecodeInt(value))
-	})
+func (v Attr_IntTypeView) GetValues() protorecord.RepeatedInt[int32] {
+	return protorecord.NewRepeatedIntFromValidatedField[int32](v.Message, 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -5793,10 +5789,8 @@ func (v FuncodeView) GetIntConstants() protorecord.RepeatedBytes {
 }
 
 // GetFloatConstants returns the value of field float_constants.
-func (v FuncodeView) GetFloatConstants() []float64 {
-	return protorecord.DecodePackedField(v.Region(), 6, func(value []byte) float64 {
-		return protorecord.DecodeFloat(value)
-	})
+func (v FuncodeView) GetFloatConstants() protorecord.RepeatedFloat[float64] {
+	return protorecord.NewRepeatedFloatFromValidatedField[float64](v.Message, 6)
 }
 
 // GetNames returns the value of field names.
@@ -5815,10 +5809,8 @@ func (v FuncodeView) GetLocals() protorecord.RepeatedString {
 }
 
 // GetCells returns the value of field cells.
-func (v FuncodeView) GetCells() []uint32 {
-	return protorecord.DecodePackedField(v.Region(), 10, func(value []byte) uint32 {
-		return uint32(protorecord.DecodeUint(value))
-	})
+func (v FuncodeView) GetCells() protorecord.RepeatedInt[uint32] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint32](v.Message, 10)
 }
 
 // GetFreeVariables returns the value of field free_variables.
@@ -11062,10 +11054,8 @@ func (v TestSuiteView) GetNegativeTags() protorecord.RepeatedString {
 }
 
 // GetSizes returns the value of field sizes.
-func (v TestSuiteView) GetSizes() []TestSize {
-	return protorecord.DecodePackedField(v.Region(), 4, func(value []byte) TestSize {
-		return TestSize(protorecord.DecodeInt(value))
-	})
+func (v TestSuiteView) GetSizes() protorecord.RepeatedInt[TestSize] {
+	return protorecord.NewRepeatedIntFromValidatedField[TestSize](v.Message, 4)
 }
 
 // GetVisibility returns the value of field visibility.

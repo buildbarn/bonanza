@@ -207,7 +207,7 @@ func TestTargetDirectDependencies(t *testing.T) {
 					SetTestSuite((&model_starlark_pb.TestSuiteBuilder{}).
 						SetTests(protorecord.BuildAll(newTestSuiteTests("@@main+//bar:nested_suite", "@@main+//foo:test"))).
 						SetPositiveTags(protorecord.BuildRepeatedString("integration")).
-						AddSizes(model_starlark_pb.TestSize_SMALL).Build()).Build()))))
+						SetSizes(protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](model_starlark_pb.TestSize_SMALL)).Build()).Build()))))
 			value, err := bct.computer.ComputeTargetDirectDependenciesValue(ctx, testBuilderView[model_analysis_pb.TargetDirectDependencies_KeyView]((&model_analysis_pb.TargetDirectDependencies_KeyBuilder{}).SetLabel("@@main+//foo:suite").SetIncludeImplicitDeps(includeImplicitDeps)), e)
 			require.NoError(t, err)
 			require.Equal(t, []string{"@@main+//bar:nested_suite", "@@main+//foo:test"}, getTargetLabels(t, testBuilderView[model_analysis_pb.TargetDirectDependencies_ValueView](value.Message).GetTargetLabels()))

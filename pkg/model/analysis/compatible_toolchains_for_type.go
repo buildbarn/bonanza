@@ -97,7 +97,7 @@ FindCompatibleToolchains:
 				missingDependencies = true
 				continue
 			}
-			if len(selectValue.Message.GetConditionIndices()) == 0 {
+			if selectValue.Message.GetConditionIndices().IsEmpty() {
 				// Incompatible target setting.
 				continue FindCompatibleToolchains
 			}

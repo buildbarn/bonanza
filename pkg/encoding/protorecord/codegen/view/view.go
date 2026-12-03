@@ -164,18 +164,26 @@ func (gen *generator) fieldViewType(field *schema.Field) string {
 }
 
 // repeatedType returns the type through which views provide access to
-// the value of a repeated field whose elements are stored in the list
-// layout, and the name of the function that creates it.
-func (gen *generator) repeatedType(field *schema.Field) (string, string) {
-	switch field.Kind {
-	case protoreflect.StringKind:
-		return gen.pv("RepeatedString"), gen.pv("NewRepeatedStringFromValidatedField")
-	case protoreflect.BytesKind:
-		return gen.pv("RepeatedBytes"), gen.pv("NewRepeatedBytesFromValidatedField")
-	default:
-		elementType := "[" + gen.fieldViewType(field) + "]"
-		return gen.pv("RepeatedMessage") + elementType, gen.pv("NewRepeatedMessageFromValidatedField") + elementType
+// the value of a repeated field, and the name of the function that
+// creates it.
+func (gen *generator) repeatedType(field *schema.Field) (string, string, error) {
+	typeName, _, generic, err := codegen.RepeatedTypeName(field)
+	if err != nil {
+		return "", "", err
 	}
+	typeArguments := ""
+	if generic {
+		if field.Kind == protoreflect.MessageKind {
+			typeArguments = "[" + gen.fieldViewType(field) + "]"
+		} else {
+			s, err := gen.fieldRecordScalar(field)
+			if err != nil {
+				return "", "", err
+			}
+			typeArguments = "[" + s.goType + "]"
+		}
+	}
+	return gen.pv(typeName) + typeArguments, gen.pv("New"+typeName+"FromValidatedField") + typeArguments, nil
 }
 
 // newFieldView returns an expression that creates a view of a validated
@@ -406,12 +414,10 @@ func (gen *generator) generateToProto(message *schema.Message, viewName string) 
 				g.P("for element := range ", getter, ".Values() {")
 				g.P("m.", field.GoName, " = append(m.", field.GoName, ", element.ToProto())")
 				g.P("}")
-			case protoreflect.StringKind, protoreflect.BytesKind:
+			default:
 				g.P("for element := range ", getter, ".Values() {")
 				g.P("m.", field.GoName, " = append(m.", field.GoName, ", ", gen.convertValue(field, "element"), ")")
 				g.P("}")
-			default:
-				g.P("m.", field.GoName, " = ", getter)
 			}
 		case codegen.HasExplicitPresence(field):
 			g.P("if v.Has", field.GoName, "() {")
@@ -467,17 +473,13 @@ func (gen *generator) generateToProtoUsingAccessors(message *schema.Message) {
 				g.P("}")
 				g.P(setter, "(values)")
 				g.P("}")
-			case field.Kind == protoreflect.StringKind || field.Kind == protoreflect.BytesKind:
+			default:
 				g.P("if elements := ", getter, "; !elements.IsEmpty() {")
 				g.P("values := make([]", gen.nativeType(field), ", 0, elements.Len())")
 				g.P("for element := range elements.Values() {")
 				g.P("values = append(values, ", gen.convertValue(field, "element"), ")")
 				g.P("}")
 				g.P(setter, "(values)")
-				g.P("}")
-			default:
-				g.P("if elements := ", getter, "; len(elements) > 0 {")
-				g.P(setter, "(elements)")
 				g.P("}")
 			}
 		case codegen.HasExplicitPresence(field):

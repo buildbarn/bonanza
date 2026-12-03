@@ -114,7 +114,7 @@ func (b *CompiledProgramFunctionListSummaryBuilder) Build() protorecord.Built[Co
 type CompiledProgramBuilder struct {
 	f1    protorecord.Built[spill.SpillableView[CompiledProgramView, Struct_FieldsView]]
 	f2    protorecord.Built[spill.SpillableView[CompiledProgramView, list.ListView[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]]]]
-	f3    []uint32
+	f3    protorecord.Built[protorecord.RepeatedInt[uint32]]
 	state uint8
 }
 
@@ -134,17 +134,11 @@ func (b *CompiledProgramBuilder) SetFunctions(value protorecord.Built[spill.Spil
 	return b
 }
 
-// AddTopLevelFunctionLines appends an element to repeated field top_level_function_lines.
-func (b *CompiledProgramBuilder) AddTopLevelFunctionLines(value uint32) *CompiledProgramBuilder {
+// SetTopLevelFunctionLines sets repeated field top_level_function_lines. Providing an
+// unset value clears the field.
+func (b *CompiledProgramBuilder) SetTopLevelFunctionLines(value protorecord.Built[protorecord.RepeatedInt[uint32]]) *CompiledProgramBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = append(b.f3, value)
-	return b
-}
-
-// SetTopLevelFunctionLines sets repeated field top_level_function_lines.
-func (b *CompiledProgramBuilder) SetTopLevelFunctionLines(values []uint32) *CompiledProgramBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = values
+	b.f3 = value
 	return b
 }
 
@@ -174,16 +168,11 @@ func (b *CompiledProgramBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += b.f2.SizeBytes()
 		flags |= b.f2.Flags()
 	}
-	if len(b.f3) == 1 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		payloadsSize += protorecord.SizeUint(uint64(b.f3[0]))
-	} else if len(b.f3) > 1 {
-		mask |= 0x10
-		valueSize := 0
-		for _, element := range b.f3 {
-			valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-		}
-		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f3), valueSize)
+		elementsSize, _ := b.f3.FieldSize()
+		payloadsSize += elementsSize
+		flags |= b.f3.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -210,18 +199,9 @@ func (b *CompiledProgramBuilder) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		if len(b.f3) == 1 {
-			sizes[n] = protorecord.SizeUint(uint64(b.f3[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f3 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f3), valueSize)
-			kinds[n] = protorecord.LinkKindPacked
-		}
+		sizes[n], kinds[n] = b.f3.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -235,18 +215,7 @@ func (b *CompiledProgramBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f2.AppendTo(dst)
 	}
 	if mask&0x10 != 0 {
-		if len(b.f3) == 1 {
-			dst = protorecord.AppendUint(dst, uint64(b.f3[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f3 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			dst = protorecord.AppendPackedHeader(dst, len(b.f3), valueSize, false)
-			for _, element := range b.f3 {
-				dst = protorecord.AppendPaddedUint(dst, uint64(element), valueSize)
-			}
-		}
+		dst = b.f3.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -2694,23 +2663,17 @@ func (b *Attr_CompositeOptionsBuilder) Build() protorecord.Built[Attr_CompositeO
 
 // Attr_IntTypeBuilder constructs message bonanza.model.starlark.Attr.IntType.
 type Attr_IntTypeBuilder struct {
-	f1    []int32
+	f1    protorecord.Built[protorecord.RepeatedInt[int32]]
 	state uint8
 }
 
 var _ protorecord.PayloadBuilder = (*Attr_IntTypeBuilder)(nil)
 
-// AddValues appends an element to repeated field values.
-func (b *Attr_IntTypeBuilder) AddValues(value int32) *Attr_IntTypeBuilder {
+// SetValues sets repeated field values. Providing an
+// unset value clears the field.
+func (b *Attr_IntTypeBuilder) SetValues(value protorecord.Built[protorecord.RepeatedInt[int32]]) *Attr_IntTypeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetValues sets repeated field values.
-func (b *Attr_IntTypeBuilder) SetValues(values []int32) *Attr_IntTypeBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
@@ -2720,16 +2683,11 @@ func (b *Attr_IntTypeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(b.f1) == 1 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeInt(int64(b.f1[0]))
-	} else if len(b.f1) > 1 {
-		mask |= 0x4
-		valueSize := 0
-		for _, element := range b.f1 {
-			valueSize = max(valueSize, protorecord.SizeInt(int64(element)))
-		}
-		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f1), valueSize)
+		elementsSize, _ := b.f1.FieldSize()
+		payloadsSize += elementsSize
+		flags |= b.f1.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -2740,18 +2698,9 @@ func (b *Attr_IntTypeBuilder) AppendTo(dst []byte) []byte {
 	var sizes [1]int
 	var kinds [1]protorecord.LinkKind
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		if len(b.f1) == 1 {
-			sizes[n] = protorecord.SizeInt(int64(b.f1[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f1 {
-				valueSize = max(valueSize, protorecord.SizeInt(int64(element)))
-			}
-			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f1), valueSize)
-			kinds[n] = protorecord.LinkKindPacked
-		}
+		sizes[n], kinds[n] = b.f1.FieldSize()
 		n++
 	}
 	if mask == 0 {
@@ -2759,18 +2708,7 @@ func (b *Attr_IntTypeBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		if len(b.f1) == 1 {
-			dst = protorecord.AppendInt(dst, int64(b.f1[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f1 {
-				valueSize = max(valueSize, protorecord.SizeInt(int64(element)))
-			}
-			dst = protorecord.AppendPackedHeader(dst, len(b.f1), valueSize, false)
-			for _, element := range b.f1 {
-				dst = protorecord.AppendPaddedInt(dst, int64(element), valueSize)
-			}
-		}
+		dst = b.f1.AppendFieldTo(dst)
 	}
 	return dst
 }
@@ -4941,11 +4879,11 @@ type FuncodeBuilder struct {
 	f3    []byte
 	f4    protorecord.Built[protorecord.RepeatedBytes]
 	f5    protorecord.Built[protorecord.RepeatedBytes]
-	f6    []float64
+	f6    protorecord.Built[protorecord.RepeatedFloat[float64]]
 	f7    protorecord.Built[protorecord.RepeatedString]
 	f8    protorecord.Built[protorecord.RepeatedString]
 	f9    protorecord.Built[protorecord.RepeatedString]
-	f10   []uint32
+	f10   protorecord.Built[protorecord.RepeatedInt[uint32]]
 	f11   protorecord.Built[protorecord.RepeatedString]
 	f17   protorecord.Built[protorecord.RepeatedMessage[Funcode_NestedFunctionView]]
 	state uint32
@@ -4994,17 +4932,11 @@ func (b *FuncodeBuilder) SetIntConstants(value protorecord.Built[protorecord.Rep
 	return b
 }
 
-// AddFloatConstants appends an element to repeated field float_constants.
-func (b *FuncodeBuilder) AddFloatConstants(value float64) *FuncodeBuilder {
+// SetFloatConstants sets repeated field float_constants. Providing an
+// unset value clears the field.
+func (b *FuncodeBuilder) SetFloatConstants(value protorecord.Built[protorecord.RepeatedFloat[float64]]) *FuncodeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f6 = append(b.f6, value)
-	return b
-}
-
-// SetFloatConstants sets repeated field float_constants.
-func (b *FuncodeBuilder) SetFloatConstants(values []float64) *FuncodeBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f6 = values
+	b.f6 = value
 	return b
 }
 
@@ -5032,17 +4964,11 @@ func (b *FuncodeBuilder) SetLocals(value protorecord.Built[protorecord.RepeatedS
 	return b
 }
 
-// AddCells appends an element to repeated field cells.
-func (b *FuncodeBuilder) AddCells(value uint32) *FuncodeBuilder {
+// SetCells sets repeated field cells. Providing an
+// unset value clears the field.
+func (b *FuncodeBuilder) SetCells(value protorecord.Built[protorecord.RepeatedInt[uint32]]) *FuncodeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f10 = append(b.f10, value)
-	return b
-}
-
-// SetCells sets repeated field cells.
-func (b *FuncodeBuilder) SetCells(values []uint32) *FuncodeBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f10 = values
+	b.f10 = value
 	return b
 }
 
@@ -5175,16 +5101,11 @@ func (b *FuncodeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += elementsSize
 		flags |= b.f5.Flags()
 	}
-	if len(b.f6) == 1 {
+	if b.f6.IsSet() {
 		mask |= 0x80
-		payloadsSize += protorecord.SizeFloat(b.f6[0])
-	} else if len(b.f6) > 1 {
-		mask |= 0x80
-		valueSize := 0
-		for _, element := range b.f6 {
-			valueSize = max(valueSize, protorecord.SizeFloat(element))
-		}
-		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f6), valueSize)
+		elementsSize, _ := b.f6.FieldSize()
+		payloadsSize += elementsSize
+		flags |= b.f6.Flags()
 	}
 	if b.f7.IsSet() {
 		mask |= 0x100
@@ -5204,16 +5125,11 @@ func (b *FuncodeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += elementsSize
 		flags |= b.f9.Flags()
 	}
-	if len(b.f10) == 1 {
+	if b.f10.IsSet() {
 		mask |= 0x800
-		payloadsSize += protorecord.SizeUint(uint64(b.f10[0]))
-	} else if len(b.f10) > 1 {
-		mask |= 0x800
-		valueSize := 0
-		for _, element := range b.f10 {
-			valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-		}
-		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f10), valueSize)
+		elementsSize, _ := b.f10.FieldSize()
+		payloadsSize += elementsSize
+		flags |= b.f10.Flags()
 	}
 	if b.f11.IsSet() {
 		mask |= 0x1000
@@ -5281,18 +5197,9 @@ func (b *FuncodeBuilder) AppendTo(dst []byte) []byte {
 		sizes[n], kinds[n] = b.f5.FieldSize()
 		n++
 	}
-	if len(b.f6) > 0 {
+	if b.f6.IsSet() {
 		mask |= 0x80
-		if len(b.f6) == 1 {
-			sizes[n] = protorecord.SizeFloat(b.f6[0])
-		} else {
-			valueSize := 0
-			for _, element := range b.f6 {
-				valueSize = max(valueSize, protorecord.SizeFloat(element))
-			}
-			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f6), valueSize)
-			kinds[n] = protorecord.LinkKindPacked
-		}
+		sizes[n], kinds[n] = b.f6.FieldSize()
 		n++
 	}
 	if b.f7.IsSet() {
@@ -5310,18 +5217,9 @@ func (b *FuncodeBuilder) AppendTo(dst []byte) []byte {
 		sizes[n], kinds[n] = b.f9.FieldSize()
 		n++
 	}
-	if len(b.f10) > 0 {
+	if b.f10.IsSet() {
 		mask |= 0x800
-		if len(b.f10) == 1 {
-			sizes[n] = protorecord.SizeUint(uint64(b.f10[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f10 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f10), valueSize)
-			kinds[n] = protorecord.LinkKindPacked
-		}
+		sizes[n], kinds[n] = b.f10.FieldSize()
 		n++
 	}
 	if b.f11.IsSet() {
@@ -5379,18 +5277,7 @@ func (b *FuncodeBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f5.AppendFieldTo(dst)
 	}
 	if mask&0x80 != 0 {
-		if len(b.f6) == 1 {
-			dst = protorecord.AppendFloat(dst, b.f6[0])
-		} else {
-			valueSize := 0
-			for _, element := range b.f6 {
-				valueSize = max(valueSize, protorecord.SizeFloat(element))
-			}
-			dst = protorecord.AppendPackedHeader(dst, len(b.f6), valueSize, false)
-			for _, element := range b.f6 {
-				dst = protorecord.AppendPaddedFloat(dst, element, valueSize)
-			}
-		}
+		dst = b.f6.AppendFieldTo(dst)
 	}
 	if mask&0x100 != 0 {
 		dst = b.f7.AppendFieldTo(dst)
@@ -5402,18 +5289,7 @@ func (b *FuncodeBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f9.AppendFieldTo(dst)
 	}
 	if mask&0x800 != 0 {
-		if len(b.f10) == 1 {
-			dst = protorecord.AppendUint(dst, uint64(b.f10[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f10 {
-				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
-			}
-			dst = protorecord.AppendPackedHeader(dst, len(b.f10), valueSize, false)
-			for _, element := range b.f10 {
-				dst = protorecord.AppendPaddedUint(dst, uint64(element), valueSize)
-			}
-		}
+		dst = b.f10.AppendFieldTo(dst)
 	}
 	if mask&0x1000 != 0 {
 		dst = b.f11.AppendFieldTo(dst)
@@ -10188,7 +10064,7 @@ type TestSuiteBuilder struct {
 	f1    protorecord.Built[protorecord.RepeatedMessage[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]]
 	f2    protorecord.Built[protorecord.RepeatedString]
 	f3    protorecord.Built[protorecord.RepeatedString]
-	f4    []TestSize
+	f4    protorecord.Built[protorecord.RepeatedInt[TestSize]]
 	f5    protorecord.Built[PackageGroupView]
 	state uint8
 }
@@ -10219,17 +10095,11 @@ func (b *TestSuiteBuilder) SetNegativeTags(value protorecord.Built[protorecord.R
 	return b
 }
 
-// AddSizes appends an element to repeated field sizes.
-func (b *TestSuiteBuilder) AddSizes(value TestSize) *TestSuiteBuilder {
+// SetSizes sets repeated field sizes. Providing an
+// unset value clears the field.
+func (b *TestSuiteBuilder) SetSizes(value protorecord.Built[protorecord.RepeatedInt[TestSize]]) *TestSuiteBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f4 = append(b.f4, value)
-	return b
-}
-
-// SetSizes sets repeated field sizes.
-func (b *TestSuiteBuilder) SetSizes(values []TestSize) *TestSuiteBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f4 = values
+	b.f4 = value
 	return b
 }
 
@@ -10285,16 +10155,11 @@ func (b *TestSuiteBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += elementsSize
 		flags |= b.f3.Flags()
 	}
-	if len(b.f4) == 1 {
+	if b.f4.IsSet() {
 		mask |= 0x20
-		payloadsSize += protorecord.SizeInt(int64(b.f4[0]))
-	} else if len(b.f4) > 1 {
-		mask |= 0x20
-		valueSize := 0
-		for _, element := range b.f4 {
-			valueSize = max(valueSize, protorecord.SizeInt(int64(element)))
-		}
-		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f4), valueSize)
+		elementsSize, _ := b.f4.FieldSize()
+		payloadsSize += elementsSize
+		flags |= b.f4.Flags()
 	}
 	if b.f5.IsSet() {
 		mask |= 0x40
@@ -10329,18 +10194,9 @@ func (b *TestSuiteBuilder) AppendTo(dst []byte) []byte {
 		sizes[n], kinds[n] = b.f3.FieldSize()
 		n++
 	}
-	if len(b.f4) > 0 {
+	if b.f4.IsSet() {
 		mask |= 0x20
-		if len(b.f4) == 1 {
-			sizes[n] = protorecord.SizeInt(int64(b.f4[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f4 {
-				valueSize = max(valueSize, protorecord.SizeInt(int64(element)))
-			}
-			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f4), valueSize)
-			kinds[n] = protorecord.LinkKindPacked
-		}
+		sizes[n], kinds[n] = b.f4.FieldSize()
 		n++
 	}
 	if b.f5.IsSet() {
@@ -10370,18 +10226,7 @@ func (b *TestSuiteBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f3.AppendFieldTo(dst)
 	}
 	if mask&0x20 != 0 {
-		if len(b.f4) == 1 {
-			dst = protorecord.AppendInt(dst, int64(b.f4[0]))
-		} else {
-			valueSize := 0
-			for _, element := range b.f4 {
-				valueSize = max(valueSize, protorecord.SizeInt(int64(element)))
-			}
-			dst = protorecord.AppendPackedHeader(dst, len(b.f4), valueSize, false)
-			for _, element := range b.f4 {
-				dst = protorecord.AppendPaddedInt(dst, int64(element), valueSize)
-			}
-		}
+		dst = b.f4.AppendFieldTo(dst)
 	}
 	if mask&0x40 != 0 {
 		dst = b.f5.AppendTo(dst)

@@ -1335,94 +1335,68 @@ func (RepeatedScalarsView) validate(r protorecord.Region, maximumDepth, linkTabl
 }
 
 // GetBool returns the value of field bool.
-func (v RepeatedScalarsView) GetBool() []bool {
-	return protorecord.DecodePackedField(v.Region(), 1, func(value []byte) bool {
-		return protorecord.DecodeUint(value) != 0
-	})
+func (v RepeatedScalarsView) GetBool() protorecord.RepeatedBool {
+	return protorecord.NewRepeatedBoolFromValidatedField(v.Message, 1)
 }
 
 // GetInt32 returns the value of field int32.
-func (v RepeatedScalarsView) GetInt32() []int32 {
-	return protorecord.DecodePackedField(v.Region(), 2, func(value []byte) int32 {
-		return int32(protorecord.DecodeInt(value))
-	})
+func (v RepeatedScalarsView) GetInt32() protorecord.RepeatedInt[int32] {
+	return protorecord.NewRepeatedIntFromValidatedField[int32](v.Message, 2)
 }
 
 // GetSint32 returns the value of field sint32.
-func (v RepeatedScalarsView) GetSint32() []int32 {
-	return protorecord.DecodePackedField(v.Region(), 3, func(value []byte) int32 {
-		return int32(protorecord.DecodeInt(value))
-	})
+func (v RepeatedScalarsView) GetSint32() protorecord.RepeatedInt[int32] {
+	return protorecord.NewRepeatedIntFromValidatedField[int32](v.Message, 3)
 }
 
 // GetInt64 returns the value of field int64.
-func (v RepeatedScalarsView) GetInt64() []int64 {
-	return protorecord.DecodePackedField(v.Region(), 4, func(value []byte) int64 {
-		return int64(protorecord.DecodeInt(value))
-	})
+func (v RepeatedScalarsView) GetInt64() protorecord.RepeatedInt[int64] {
+	return protorecord.NewRepeatedIntFromValidatedField[int64](v.Message, 4)
 }
 
 // GetSint64 returns the value of field sint64.
-func (v RepeatedScalarsView) GetSint64() []int64 {
-	return protorecord.DecodePackedField(v.Region(), 5, func(value []byte) int64 {
-		return int64(protorecord.DecodeInt(value))
-	})
+func (v RepeatedScalarsView) GetSint64() protorecord.RepeatedInt[int64] {
+	return protorecord.NewRepeatedIntFromValidatedField[int64](v.Message, 5)
 }
 
 // GetUint32 returns the value of field uint32.
-func (v RepeatedScalarsView) GetUint32() []uint32 {
-	return protorecord.DecodePackedField(v.Region(), 6, func(value []byte) uint32 {
-		return uint32(protorecord.DecodeUint(value))
-	})
+func (v RepeatedScalarsView) GetUint32() protorecord.RepeatedInt[uint32] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint32](v.Message, 6)
 }
 
 // GetUint64 returns the value of field uint64.
-func (v RepeatedScalarsView) GetUint64() []uint64 {
-	return protorecord.DecodePackedField(v.Region(), 7, func(value []byte) uint64 {
-		return uint64(protorecord.DecodeUint(value))
-	})
+func (v RepeatedScalarsView) GetUint64() protorecord.RepeatedInt[uint64] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint64](v.Message, 7)
 }
 
 // GetFixed32 returns the value of field fixed32.
-func (v RepeatedScalarsView) GetFixed32() []uint32 {
-	return protorecord.DecodePackedField(v.Region(), 8, func(value []byte) uint32 {
-		return uint32(protorecord.DecodeUint(value))
-	})
+func (v RepeatedScalarsView) GetFixed32() protorecord.RepeatedInt[uint32] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint32](v.Message, 8)
 }
 
 // GetSfixed32 returns the value of field sfixed32.
-func (v RepeatedScalarsView) GetSfixed32() []int32 {
-	return protorecord.DecodePackedField(v.Region(), 9, func(value []byte) int32 {
-		return int32(protorecord.DecodeInt(value))
-	})
+func (v RepeatedScalarsView) GetSfixed32() protorecord.RepeatedInt[int32] {
+	return protorecord.NewRepeatedIntFromValidatedField[int32](v.Message, 9)
 }
 
 // GetFixed64 returns the value of field fixed64.
-func (v RepeatedScalarsView) GetFixed64() []uint64 {
-	return protorecord.DecodePackedField(v.Region(), 10, func(value []byte) uint64 {
-		return uint64(protorecord.DecodeUint(value))
-	})
+func (v RepeatedScalarsView) GetFixed64() protorecord.RepeatedInt[uint64] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint64](v.Message, 10)
 }
 
 // GetSfixed64 returns the value of field sfixed64.
-func (v RepeatedScalarsView) GetSfixed64() []int64 {
-	return protorecord.DecodePackedField(v.Region(), 11, func(value []byte) int64 {
-		return int64(protorecord.DecodeInt(value))
-	})
+func (v RepeatedScalarsView) GetSfixed64() protorecord.RepeatedInt[int64] {
+	return protorecord.NewRepeatedIntFromValidatedField[int64](v.Message, 11)
 }
 
 // GetFloat returns the value of field float.
-func (v RepeatedScalarsView) GetFloat() []float32 {
-	return protorecord.DecodePackedField(v.Region(), 12, func(value []byte) float32 {
-		return protorecord.NarrowFloat64(protorecord.DecodeFloat(value))
-	})
+func (v RepeatedScalarsView) GetFloat() protorecord.RepeatedFloat[float32] {
+	return protorecord.NewRepeatedFloatFromValidatedField[float32](v.Message, 12)
 }
 
 // GetDouble returns the value of field double.
-func (v RepeatedScalarsView) GetDouble() []float64 {
-	return protorecord.DecodePackedField(v.Region(), 13, func(value []byte) float64 {
-		return protorecord.DecodeFloat(value)
-	})
+func (v RepeatedScalarsView) GetDouble() protorecord.RepeatedFloat[float64] {
+	return protorecord.NewRepeatedFloatFromValidatedField[float64](v.Message, 13)
 }
 
 // GetString_ returns the value of field string.
@@ -1436,10 +1410,8 @@ func (v RepeatedScalarsView) GetBytes() protorecord.RepeatedBytes {
 }
 
 // GetColor returns the value of field color.
-func (v RepeatedScalarsView) GetColor() []Color {
-	return protorecord.DecodePackedField(v.Region(), 16, func(value []byte) Color {
-		return Color(protorecord.DecodeInt(value))
-	})
+func (v RepeatedScalarsView) GetColor() protorecord.RepeatedInt[Color] {
+	return protorecord.NewRepeatedIntFromValidatedField[Color](v.Message, 16)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -1469,44 +1441,96 @@ func (v RepeatedScalarsView) ToProto() *RepeatedScalars {
 		return nil
 	}
 	m := &RepeatedScalars{}
-	if elements := v.GetBool(); len(elements) > 0 {
-		m.SetBool(elements)
+	if elements := v.GetBool(); !elements.IsEmpty() {
+		values := make([]bool, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetBool(values)
 	}
-	if elements := v.GetInt32(); len(elements) > 0 {
-		m.SetInt32(elements)
+	if elements := v.GetInt32(); !elements.IsEmpty() {
+		values := make([]int32, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetInt32(values)
 	}
-	if elements := v.GetSint32(); len(elements) > 0 {
-		m.SetSint32(elements)
+	if elements := v.GetSint32(); !elements.IsEmpty() {
+		values := make([]int32, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetSint32(values)
 	}
-	if elements := v.GetInt64(); len(elements) > 0 {
-		m.SetInt64(elements)
+	if elements := v.GetInt64(); !elements.IsEmpty() {
+		values := make([]int64, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetInt64(values)
 	}
-	if elements := v.GetSint64(); len(elements) > 0 {
-		m.SetSint64(elements)
+	if elements := v.GetSint64(); !elements.IsEmpty() {
+		values := make([]int64, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetSint64(values)
 	}
-	if elements := v.GetUint32(); len(elements) > 0 {
-		m.SetUint32(elements)
+	if elements := v.GetUint32(); !elements.IsEmpty() {
+		values := make([]uint32, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetUint32(values)
 	}
-	if elements := v.GetUint64(); len(elements) > 0 {
-		m.SetUint64(elements)
+	if elements := v.GetUint64(); !elements.IsEmpty() {
+		values := make([]uint64, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetUint64(values)
 	}
-	if elements := v.GetFixed32(); len(elements) > 0 {
-		m.SetFixed32(elements)
+	if elements := v.GetFixed32(); !elements.IsEmpty() {
+		values := make([]uint32, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetFixed32(values)
 	}
-	if elements := v.GetSfixed32(); len(elements) > 0 {
-		m.SetSfixed32(elements)
+	if elements := v.GetSfixed32(); !elements.IsEmpty() {
+		values := make([]int32, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetSfixed32(values)
 	}
-	if elements := v.GetFixed64(); len(elements) > 0 {
-		m.SetFixed64(elements)
+	if elements := v.GetFixed64(); !elements.IsEmpty() {
+		values := make([]uint64, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetFixed64(values)
 	}
-	if elements := v.GetSfixed64(); len(elements) > 0 {
-		m.SetSfixed64(elements)
+	if elements := v.GetSfixed64(); !elements.IsEmpty() {
+		values := make([]int64, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetSfixed64(values)
 	}
-	if elements := v.GetFloat(); len(elements) > 0 {
-		m.SetFloat(elements)
+	if elements := v.GetFloat(); !elements.IsEmpty() {
+		values := make([]float32, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetFloat(values)
 	}
-	if elements := v.GetDouble(); len(elements) > 0 {
-		m.SetDouble(elements)
+	if elements := v.GetDouble(); !elements.IsEmpty() {
+		values := make([]float64, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetDouble(values)
 	}
 	if elements := v.GetString_(); !elements.IsEmpty() {
 		values := make([]string, 0, elements.Len())
@@ -1522,8 +1546,12 @@ func (v RepeatedScalarsView) ToProto() *RepeatedScalars {
 		}
 		m.SetBytes(values)
 	}
-	if elements := v.GetColor(); len(elements) > 0 {
-		m.SetColor(elements)
+	if elements := v.GetColor(); !elements.IsEmpty() {
+		values := make([]Color, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetColor(values)
 	}
 	return m
 }

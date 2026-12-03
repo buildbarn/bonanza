@@ -403,20 +403,32 @@ func UsesAccessors(message *schema.Message) bool {
 	}
 }
 
-// UsesRepeated returns whether the value of a repeated field is exposed
-// as a protorecord.RepeatedMessage, as opposed to a slice. This is the
-// case for repeated fields whose elements are messages, strings or byte
-// sequences, as these are stored in the list layout if the field holds
-// more than one element.
-func UsesRepeated(field *schema.Field) bool {
-	if !field.IsList {
-		return false
-	}
+// RepeatedTypeName returns the name of the type in package protorecord
+// that provides access to the value of a repeated field, and the name
+// of the function that builds its value. If generic is set, the type
+// needs to be instantiated with the type of the elements, being the
+// view of the message for repeated message fields, and the Go type of
+// the values otherwise.
+func RepeatedTypeName(field *schema.Field) (typeName, buildName string, generic bool, err error) {
 	switch field.Kind {
-	case protoreflect.MessageKind, protoreflect.StringKind, protoreflect.BytesKind:
-		return true
+	case protoreflect.MessageKind:
+		return "RepeatedMessage", "BuildRepeatedMessage", true, nil
+	case protoreflect.StringKind:
+		return "RepeatedString", "BuildRepeatedString", false, nil
+	case protoreflect.BytesKind:
+		return "RepeatedBytes", "BuildRepeatedBytes", false, nil
+	case protoreflect.BoolKind:
+		return "RepeatedBool", "BuildRepeatedBool", false, nil
+	case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Sfixed32Kind,
+		protoreflect.Int64Kind, protoreflect.Sint64Kind, protoreflect.Sfixed64Kind,
+		protoreflect.Uint32Kind, protoreflect.Fixed32Kind,
+		protoreflect.Uint64Kind, protoreflect.Fixed64Kind,
+		protoreflect.EnumKind:
+		return "RepeatedInt", "BuildRepeatedInt", true, nil
+	case protoreflect.FloatKind, protoreflect.DoubleKind:
+		return "RepeatedFloat", "BuildRepeatedFloat", true, nil
 	default:
-		return false
+		return "", "", false, fmt.Errorf("field %s of kind %s cannot be repeated", field.FullName, field.Kind)
 	}
 }
 

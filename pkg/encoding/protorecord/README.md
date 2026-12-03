@@ -328,6 +328,25 @@ for element := range v.GetElements().Values() { // Accessors don't fail.
 }
 ```
 
+Repeated fields are always set as a whole. Views expose them through a
+type that depends on the type of the elements, and that decodes
+elements only when accessed:
+
+| Elements | Type | Built using |
+| --- | --- | --- |
+| Messages | `RepeatedMessage[TView]` | `BuildRepeatedMessage()` |
+| `string` | `RepeatedString` | `BuildRepeatedString()` |
+| `bytes` | `RepeatedBytes` | `BuildRepeatedBytes()` |
+| `bool` | `RepeatedBool` | `BuildRepeatedBool()` |
+| Integers and enums | `RepeatedInt[T]` | `BuildRepeatedInt()` |
+| `float`, `double` | `RepeatedFloat[T]` | `BuildRepeatedFloat()` |
+
+All of these provide the same methods, such as `Len()`, `At()`,
+`Values()` and `ToSlice()`. As there is only a single type for each
+type of field, functions accept these types directly, as opposed to
+accepting an interface. As they are views as well, repeated fields can
+be copied between messages using `NewEmbedded()`.
+
 Views refer to the data they were parsed from, so the data must not be
 modified while views of it are in use. Messages backed by a view can be
 copied into a message under construction without unmarshaling them

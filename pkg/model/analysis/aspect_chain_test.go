@@ -74,14 +74,14 @@ func TestAspectChain(t *testing.T) {
 
 		value, err := compute(e, aspect1, aspect2, aspect3, aspect4)
 		require.NoError(t, err)
-		requireEqualBuilders(t, addTestFields((&model_analysis_pb.AspectChain_ValueBuilder{}).
-			SetAttrPropagatingAspects(addTestFields((&model_analysis_pb.AspectChain_Value_PropagatingAspectsBuilder{}).
-				SetEdges(protorecord.BuildRepeatedMessage(addTestFields((&model_analysis_pb.AspectChain_Value_PropagatingAspects_EdgeBuilder{}).
-					SetName("deps"), []uint32{0, 3}, (*model_analysis_pb.AspectChain_Value_PropagatingAspects_EdgeBuilder).AddAspectIndices).Build(), addTestFields((&model_analysis_pb.AspectChain_Value_PropagatingAspects_EdgeBuilder{}).
-					SetName("srcs"), []uint32{3}, (*model_analysis_pb.AspectChain_Value_PropagatingAspects_EdgeBuilder).AddAspectIndices).Build())), []uint32{1, 2}, (*model_analysis_pb.AspectChain_Value_PropagatingAspectsBuilder).AddAllAspectIndices).Build()).
-			SetToolchainPropagatingAspects(addTestFields((&model_analysis_pb.AspectChain_Value_PropagatingAspectsBuilder{}).
-				SetEdges(protorecord.BuildRepeatedMessage(addTestFields((&model_analysis_pb.AspectChain_Value_PropagatingAspects_EdgeBuilder{}).
-					SetName("@@rules+//:toolchain_type"), []uint32{1, 2}, (*model_analysis_pb.AspectChain_Value_PropagatingAspects_EdgeBuilder).AddAspectIndices).Build())), []uint32{3}, (*model_analysis_pb.AspectChain_Value_PropagatingAspectsBuilder).AddAllAspectIndices).Build()), []uint32{1}, (*model_analysis_pb.AspectChain_ValueBuilder).AddVisibleAspectIndices), value.Message)
+		requireEqualBuilders(t, setTestIntList((&model_analysis_pb.AspectChain_ValueBuilder{}).
+			SetAttrPropagatingAspects(setTestIntList((&model_analysis_pb.AspectChain_Value_PropagatingAspectsBuilder{}).
+				SetEdges(protorecord.BuildRepeatedMessage(setTestIntList((&model_analysis_pb.AspectChain_Value_PropagatingAspects_EdgeBuilder{}).
+					SetName("deps"), []uint32{0, 3}, (*model_analysis_pb.AspectChain_Value_PropagatingAspects_EdgeBuilder).SetAspectIndices).Build(), setTestIntList((&model_analysis_pb.AspectChain_Value_PropagatingAspects_EdgeBuilder{}).
+					SetName("srcs"), []uint32{3}, (*model_analysis_pb.AspectChain_Value_PropagatingAspects_EdgeBuilder).SetAspectIndices).Build())), []uint32{1, 2}, (*model_analysis_pb.AspectChain_Value_PropagatingAspectsBuilder).SetAllAspectIndices).Build()).
+			SetToolchainPropagatingAspects(setTestIntList((&model_analysis_pb.AspectChain_Value_PropagatingAspectsBuilder{}).
+				SetEdges(protorecord.BuildRepeatedMessage(setTestIntList((&model_analysis_pb.AspectChain_Value_PropagatingAspects_EdgeBuilder{}).
+					SetName("@@rules+//:toolchain_type"), []uint32{1, 2}, (*model_analysis_pb.AspectChain_Value_PropagatingAspects_EdgeBuilder).SetAspectIndices).Build())), []uint32{3}, (*model_analysis_pb.AspectChain_Value_PropagatingAspectsBuilder).SetAllAspectIndices).Build()), []uint32{1}, (*model_analysis_pb.AspectChain_ValueBuilder).SetVisibleAspectIndices), value.Message)
 	})
 
 	t.Run("PropagationFunction", func(t *testing.T) {

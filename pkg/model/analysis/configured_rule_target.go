@@ -898,7 +898,7 @@ func (c *baseComputer[TReference, TMetadata]) configureRuleTargetAttrs(
 				(&model_analysis_pb.ConfiguredRuleUsage_KeyBuilder{}).
 					SetIdentifier(ruleIdentifier.String()).
 					SetConfigurationReference(patchedConfigurationReference.Message).
-					SetExplicitPublicAttrIndices(explicitPublicAttrIndices),
+					SetExplicitPublicAttrIndices(protorecord.BuildRepeatedInt[uint32](explicitPublicAttrIndices...)),
 				patchedConfigurationReference.Patcher,
 			),
 		)

@@ -128,20 +128,6 @@ func NewRepeatedMessageFromValidatedField[T RepeatedMessageElement[T]](m Message
 	return RepeatedMessage[T]{repeatedList: newRepeatedListFromValidatedField(m, num)}
 }
 
-// DecodePackedField decodes the values of a repeated scalar field
-// contained in a validated record. It is used by generated code.
-func DecodePackedField[T any](r Region, num FieldNumber, decode func([]byte) T) []T {
-	payload, kind, ok := GetRecordFieldOfKind(r, num)
-	switch {
-	case !ok:
-		return nil
-	case kind == LinkKindPacked:
-		return DecodePacked(payload.Raw(), decode)
-	default:
-		return []T{decode(payload.Raw())}
-	}
-}
-
 // The encoding of sets of links (messages having option
 // bonanza.encoding.protorecord.link_set) in the record layout follows the same
 // rules as repeated fields: an empty set is stored as zero bytes, a set

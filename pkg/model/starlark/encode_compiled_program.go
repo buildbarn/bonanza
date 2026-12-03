@@ -102,7 +102,7 @@ func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadat
 		options.Context,
 		options.spillOptions(),
 		model_core.NewSimplePatchedMessage[TMetadata](
-			(&model_starlark_pb.CompiledProgramBuilder{}).SetTopLevelFunctionLines(lines),
+			(&model_starlark_pb.CompiledProgramBuilder{}).SetTopLevelFunctionLines(protorecord.BuildRepeatedInt[uint32](lines...)),
 		),
 		spill.NewField((*model_starlark_pb.CompiledProgramBuilder).SetGlobals, model_core.NewPatchedMessage(globalsFields.Build(), globalsValues.Patcher)),
 		spill.NewListField(
@@ -279,7 +279,7 @@ func DecodeAttrType[TReference object.BasicReference, TMetadata model_core.Refer
 	case model_starlark_pb.Attr_Bool_case:
 		return NewBoolAttrType[TReference, TMetadata](), nil
 	case model_starlark_pb.Attr_Int_case:
-		return NewIntAttrType[TReference, TMetadata](v.GetInt().GetValues()), nil
+		return NewIntAttrType[TReference, TMetadata](v.GetInt().GetValues().ToSlice()), nil
 	case model_starlark_pb.Attr_IntList_case:
 		return NewIntListAttrType[TReference, TMetadata](v.GetIntList().GetListOptions().GetAllowEmpty()), nil
 	case model_starlark_pb.Attr_Label_case:

@@ -47,7 +47,7 @@ func TestGeneratingRuleAspects(t *testing.T) {
 
 		value, err := bct.computer.ComputeGeneratingRuleAspectsValue(ctx, testBuilderView[model_analysis_pb.GeneratingRuleAspects_KeyView]((&model_analysis_pb.GeneratingRuleAspects_KeyBuilder{}).SetAspectIdentifiers(protorecord.BuildRepeatedString(aspect1, aspect2, aspect3))), e)
 		require.NoError(t, err)
-		require.Equal(t, []uint32{0, 2}, testBuilderView[model_analysis_pb.GeneratingRuleAspects_ValueView](value.Message).GetAspectIndices())
+		require.Equal(t, []uint32{0, 2}, testBuilderView[model_analysis_pb.GeneratingRuleAspects_ValueView](value.Message).GetAspectIndices().ToSlice())
 	})
 
 	t.Run("MissingDefinition", func(t *testing.T) {

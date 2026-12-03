@@ -292,7 +292,7 @@ func TestFunctionStorageLines(t *testing.T) {
 			require.NoError(t, err)
 		}
 		require.Equal(t, functionCount, getGlobals(t, store, encoder, original).Message.GetKeys().Len())
-		require.Len(t, original.Message.GetTopLevelFunctionLines(), functionCount)
+		require.Equal(t, functionCount, original.Message.GetTopLevelFunctionLines().Len())
 	})
 
 	t.Run("InlineGlobalsAndFunctions", func(t *testing.T) {

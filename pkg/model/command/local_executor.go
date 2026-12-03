@@ -705,7 +705,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 					result.SetLogTimings(protorecord.BuildRepeatedMessage(
 						(&model_command_pb.LogTimingBuilder{}).
 							SetTotalDelay((&wellknown.DurationBuilder{}).Build()).
-							SetLogSizesBytes(logSizesBytes).Build(),
+							SetLogSizesBytes(protorecord.BuildRepeatedInt[uint64](logSizesBytes...)).Build(),
 					))
 				}
 			}

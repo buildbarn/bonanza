@@ -278,20 +278,13 @@ func (gen *generator) generateRecordAccessor(viewName string, field *schema.Fiel
 	}
 	g.P("// ", getter, " returns the value of field ", field.Name, ".")
 	switch {
-	case codegen.UsesRepeated(field):
-		repeatedType, newRepeated := gen.repeatedType(field)
-		g.P("func (v ", viewName, ") ", getter, "() ", repeatedType, " {")
-		g.P("return ", newRepeated, "(v.Message, ", num, ")")
-		g.P("}")
 	case field.IsList:
-		s, err := gen.fieldRecordScalar(field)
+		repeatedType, newRepeated, err := gen.repeatedType(field)
 		if err != nil {
 			return err
 		}
-		g.P("func (v ", viewName, ") ", getter, "() []", s.goType, " {")
-		g.P("return ", gen.pv("DecodePackedField"), "(v.Region(), ", num, ", func(value []byte) ", s.goType, " {")
-		g.P("return ", s.decode("value"))
-		g.P("})")
+		g.P("func (v ", viewName, ") ", getter, "() ", repeatedType, " {")
+		g.P("return ", newRepeated, "(v.Message, ", num, ")")
 		g.P("}")
 	case field.Kind == protoreflect.MessageKind:
 		viewType := gen.fieldViewType(field)

@@ -217,7 +217,7 @@ func TestExistingRules(t *testing.T) {
 					SetLeaf(wellknown.NewStringValue("@@main+//foo:test")).Build())).
 				SetPositiveTags(protorecord.BuildRepeatedString("fast")).
 				SetNegativeTags(protorecord.BuildRepeatedString("flaky")).
-				AddSizes(model_starlark_pb.TestSize_SMALL).
+				SetSizes(protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](model_starlark_pb.TestSize_SMALL)).
 				SetManual(true).Build()),
 	}
 

@@ -387,9 +387,9 @@ func (sr *StarlarkRenderer) renderAttr(attr model_core.Message[model_starlark_pb
 	}
 	switch attrType {
 	case model_starlark_pb.Attr_Int_case:
-		if values := attr.Message.GetInt().GetValues(); len(values) > 0 {
-			elements := make([]Doc, 0, len(values))
-			for _, value := range values {
+		if values := attr.Message.GetInt().GetValues(); values.Len() > 0 {
+			elements := make([]Doc, 0, values.Len())
+			for value := range values.Values() {
 				elements = append(elements, starlarkLiteral(fmt.Sprintf("%d", value)))
 			}
 			arguments = append(arguments, starlarkKeywordArgument("values", Sequence(Text("["), Text("]"), elements, true, false)))

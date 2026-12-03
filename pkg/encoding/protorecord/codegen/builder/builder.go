@@ -76,24 +76,36 @@ func (gen *generator) builtType(field *schema.Field) string {
 }
 
 // repeatedType returns the type through which views provide access to
-// the value of a repeated field whose elements are stored in the list
-// layout.
-func (gen *generator) repeatedType(field *schema.Field) string {
-	switch field.Kind {
-	case protoreflect.StringKind:
-		return gen.pv("RepeatedString")
-	case protoreflect.BytesKind:
-		return gen.pv("RepeatedBytes")
-	default:
-		return gen.pv("RepeatedMessage") + "[" + gen.packages.GeneratedType(gen.g, field.Type(), "View") + "]"
+// the value of a repeated field, and the name of the function that
+// builds its value.
+func (gen *generator) repeatedType(field *schema.Field) (string, string, error) {
+	typeName, buildName, generic, err := codegen.RepeatedTypeName(field)
+	if err != nil {
+		return "", "", err
 	}
+	typeArguments := ""
+	if generic {
+		if field.Kind == protoreflect.MessageKind {
+			typeArguments = "[" + gen.packages.GeneratedType(gen.g, field.Type(), "View") + "]"
+		} else {
+			s, err := gen.fieldScalar(field)
+			if err != nil {
+				return "", "", err
+			}
+			typeArguments = "[" + s.goType + "]"
+		}
+	}
+	return gen.pv(typeName) + typeArguments, gen.pv(buildName), nil
 }
 
 // builtListType returns the type of a list that has been built, which
-// can be stored in a repeated field whose elements are stored in the
-// list layout.
-func (gen *generator) builtListType(field *schema.Field) string {
-	return gen.pv("Built") + "[" + gen.repeatedType(field) + "]"
+// can be stored in a repeated field.
+func (gen *generator) builtListType(field *schema.Field) (string, error) {
+	repeatedType, _, err := gen.repeatedType(field)
+	if err != nil {
+		return "", err
+	}
+	return gen.pv("Built") + "[" + repeatedType + "]", nil
 }
 
 // checkMutable emits code that panics if a setter is called after
@@ -547,8 +559,8 @@ func (gen *generator) generateLinkAccessors(message *schema.Message, builderName
 // storageType returns the type of the struct field in which the value of
 // a field is stored.
 func (gen *generator) storageType(field *schema.Field) (string, error) {
-	if codegen.UsesRepeated(field) {
-		return gen.builtListType(field), nil
+	if field.IsList {
+		return gen.builtListType(field)
 	}
 	if field.Kind == protoreflect.MessageKind {
 		return gen.builtType(field), nil
@@ -556,9 +568,6 @@ func (gen *generator) storageType(field *schema.Field) (string, error) {
 	s, err := gen.fieldScalar(field)
 	if err != nil {
 		return "", err
-	}
-	if field.IsList {
-		return "[]" + s.goType, nil
 	}
 	return s.goType, nil
 }
@@ -578,14 +587,17 @@ func (gen *generator) generateSetters(message *schema.Message, builderName strin
 			}
 		}
 		switch {
-		case codegen.UsesRepeated(field):
-			// Lists can be built using
-			// BuildRepeatedMessage(), BuildRepeatedString()
-			// or BuildRepeatedBytes(), or be copied from
-			// views.
+		case field.IsList:
+			// Lists can be built using functions such as
+			// BuildRepeatedMessage() and
+			// BuildRepeatedInt(), or be copied from views.
+			builtListType, err := gen.builtListType(field)
+			if err != nil {
+				return err
+			}
 			g.P("// Set", field.GoName, " sets repeated field ", field.Name, ". Providing an")
 			g.P("// unset value clears the field.")
-			g.P("func (b *", builderName, ") Set", field.GoName, "(value ", gen.builtListType(field), ") *", builderName, " {")
+			g.P("func (b *", builderName, ") Set", field.GoName, "(value ", builtListType, ") *", builderName, " {")
 			gen.checkMutable()
 			g.P("b.", name, " = value")
 			g.P("return b")
@@ -623,22 +635,7 @@ func (gen *generator) generateSetters(message *schema.Message, builderName strin
 			if err != nil {
 				return err
 			}
-			if field.IsList {
-				g.P("// Add", field.GoName, " appends an element to repeated field ", field.Name, ".")
-				g.P("func (b *", builderName, ") Add", field.GoName, "(value ", s.goType, ") *", builderName, " {")
-				gen.checkMutable()
-				g.P("b.", name, " = append(b.", name, ", value)")
-				g.P("return b")
-				g.P("}")
-				g.P()
-				g.P("// Set", field.GoName, " sets repeated field ", field.Name, ".")
-				g.P("func (b *", builderName, ") Set", field.GoName, "(values []", s.goType, ") *", builderName, " {")
-				gen.checkMutable()
-				g.P("b.", name, " = values")
-				g.P("return b")
-				g.P("}")
-				g.P()
-			} else if field.DeferredPayload {
+			if field.DeferredPayload {
 				g.P("// Set", field.GoName, " sets field ", field.Name, " to a payload. Payloads")
 				g.P("// that have already been marshaled can be provided using BuildBytes(),")
 				g.P("// while payloads that have been built can be provided using Untyped().")
@@ -729,27 +726,27 @@ func (gen *generator) generateFromProto(message *schema.Message, builderName str
 		switch {
 		case isRealOneof(field):
 			// Handled below.
-		case codegen.UsesRepeated(field):
+		case field.IsList:
 			g.P("if elements := ", getter, "; len(elements) > 0 {")
 			switch field.Kind {
-			case protoreflect.StringKind:
-				g.P("b.Set", field.GoName, "(", gen.pv("BuildRepeatedString"), "(elements...))")
-			case protoreflect.BytesKind:
-				g.P("b.Set", field.GoName, "(", gen.pv("BuildRepeatedBytes"), "(elements...))")
-			default:
+			case protoreflect.MessageKind:
 				g.P("built := make([]", gen.builtType(field), ", 0, len(elements))")
 				g.P("for _, element := range elements {")
 				g.P("built = append(built, ", convertMessage(field, "element"), ")")
 				g.P("}")
 				g.P("b.Set", field.GoName, "(", gen.pv("BuildRepeatedMessage"), "(built...))")
+			default:
+				_, buildName, err := gen.repeatedType(field)
+				if err != nil {
+					return err
+				}
+				g.P("b.Set", field.GoName, "(", buildName, "(elements...))")
 			}
 			g.P("}")
 		case field.Kind == protoreflect.MessageKind:
 			g.P("if value := ", getter, "; value != nil {")
 			g.P("b.Set", field.GoName, "(", convertMessage(field, "value"), ")")
 			g.P("}")
-		case field.IsList:
-			g.P("b.", fieldName(field), " = ", getter)
 		case codegen.HasExplicitPresence(field) && accessors:
 			g.P("if m.", codegen.AccessorName(field, "Has"), "() {")
 			g.P("b.Set", field.GoName, "(", getter, ")")

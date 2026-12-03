@@ -1006,7 +1006,7 @@ func TestRendererSpillableList(t *testing.T) {
 					SetParent((&model_core_btree_pb.Node_ParentBuilder[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView]{}).
 						SetSummary((&model_starlark_pb.CompiledProgramFunctionListSummaryBuilder{}).
 							SetFunctionCount(4).Build()).Build()).Build())).Build()).Build()).
-		SetTopLevelFunctionLines([]uint32{1, 2})
+		SetTopLevelFunctionLines(protorecord.BuildRepeatedInt[uint32](1, 2))
 
 	t.Run("Pretty", func(t *testing.T) {
 		require.Equal(

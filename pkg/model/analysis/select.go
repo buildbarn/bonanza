@@ -171,7 +171,7 @@ CheckConditions:
 
 	return model_core.NewSimplePatchedMessage[TMetadata](
 		(&model_analysis_pb.Select_ValueBuilder{}).
-			SetConditionIndices(matchingIndices),
+			SetConditionIndices(protorecord.BuildRepeatedInt[uint32](matchingIndices...)),
 	), nil
 }
 

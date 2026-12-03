@@ -57,8 +57,10 @@ func TestField(t *testing.T) {
 			2: {payload: protorecord.AppendInt(nil, 5)},
 		})
 		require.False(t, protorecord.RecordHasLinks(mustNewRegion(data)))
-		require.Equal(t, []int64{1, 300}, protorecord.DecodePackedField(mustNewRegion(data), 1, protorecord.DecodeInt))
-		require.Equal(t, []int64{5}, protorecord.DecodePackedField(mustNewRegion(data), 2, protorecord.DecodeInt))
+		message := protorecord.NewValidatedMessage(data)
+		require.Equal(t, []int64{1, 300}, protorecord.NewRepeatedIntFromValidatedField[int64](message, 1).ToSlice())
+		require.Equal(t, []int64{5}, protorecord.NewRepeatedIntFromValidatedField[int64](message, 2).ToSlice())
+		require.Nil(t, protorecord.NewRepeatedIntFromValidatedField[int64](message, 3).ToSlice())
 		payload, ok := protorecord.GetRecordSingularField(mustNewRegion(data), 1)
 		require.True(t, ok)
 		require.Equal(t, int64(300), protorecord.DecodeInt(payload))

@@ -243,10 +243,7 @@ def _impl(name, visibility, actual, _private):
 					SetName("m_tests").
 					SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 						SetTestSuite((&model_starlark_pb.TestSuiteBuilder{}).
-							AddSizes(model_starlark_pb.TestSize_SMALL).
-							AddSizes(model_starlark_pb.TestSize_MEDIUM).
-							AddSizes(model_starlark_pb.TestSize_LARGE).
-							AddSizes(model_starlark_pb.TestSize_ENORMOUS).
+							SetSizes(protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](model_starlark_pb.TestSize_SMALL, model_starlark_pb.TestSize_MEDIUM, model_starlark_pb.TestSize_LARGE, model_starlark_pb.TestSize_ENORMOUS)).
 							SetVisibility(newVisibility("@@rules+//:__pkg__").Build()).Build()).Build()).Build()).Build())), value)
 	})
 

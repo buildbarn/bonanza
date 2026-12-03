@@ -22,12 +22,12 @@ import (
 	"go.uber.org/mock/gomock"
 )
 
-var allTestSizes = []model_starlark_pb.TestSize{
+var allTestSizes = protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](
 	model_starlark_pb.TestSize_SMALL,
 	model_starlark_pb.TestSize_MEDIUM,
 	model_starlark_pb.TestSize_LARGE,
 	model_starlark_pb.TestSize_ENORMOUS,
-}
+)
 
 func TestTestSuite(t *testing.T) {
 	ctrl, ctx := gomock.WithContext(t.Context(), t)
@@ -189,7 +189,7 @@ func TestTestSuite(t *testing.T) {
 			SetTests(protorecord.BuildRepeatedMessage((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 				SetLeaf(wellknown.NewStringValue("@@main+//foo:a_small")).Build())).
 			SetNegativeTags(protorecord.BuildRepeatedString("flaky")).
-			AddSizes(model_starlark_pb.TestSize_SMALL), getTestSuite(t, targetRegistrar, "small_without_flaky"))
+			SetSizes(protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](model_starlark_pb.TestSize_SMALL)), getTestSuite(t, targetRegistrar, "small_without_flaky"))
 
 		// Test suites listing tests explicitly should not be
 		// affected.
@@ -209,7 +209,7 @@ func TestTestSuite(t *testing.T) {
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
 			SetPositiveTags(protorecord.BuildRepeatedString("manual", "requires-network")).
 			SetNegativeTags(protorecord.BuildRepeatedString("flaky", "nightly")).
-			AddSizes(model_starlark_pb.TestSize_SMALL).
+			SetSizes(protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](model_starlark_pb.TestSize_SMALL)).
 			SetManual(true), testSuite)
 
 		// The tags should be reconstructed in a form that
@@ -232,8 +232,7 @@ func TestTestSuite(t *testing.T) {
 		testSuite, err := callTestSuite(t, eval.NamedArg{Name: "tags", Value: stringList("-enormous", "-small")})
 		require.NoError(t, err)
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
-			AddSizes(model_starlark_pb.TestSize_MEDIUM).
-			AddSizes(model_starlark_pb.TestSize_LARGE), testSuite)
+			SetSizes(protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](model_starlark_pb.TestSize_MEDIUM, model_starlark_pb.TestSize_LARGE)), testSuite)
 		tags := model_starlark.GetTestSuiteTags(testSuite)
 		require.Equal(t, []string{"-enormous", "-small"}, tags)
 		reconstructedTestSuite, err := callTestSuite(t, eval.NamedArg{Name: "tags", Value: stringList(tags...)})
@@ -247,7 +246,7 @@ func TestTestSuite(t *testing.T) {
 		testSuite, err := callTestSuite(t, eval.NamedArg{Name: "tags", Value: stringList("-enormous", "-large", "-small")})
 		require.NoError(t, err)
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.TestSuiteBuilder{}).
-			AddSizes(model_starlark_pb.TestSize_MEDIUM), testSuite)
+			SetSizes(protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](model_starlark_pb.TestSize_MEDIUM)), testSuite)
 		require.Equal(t, []string{"medium"}, model_starlark.GetTestSuiteTags(testSuite))
 	})
 
@@ -286,8 +285,7 @@ func TestTestSuiteMatchesTest(t *testing.T) {
 	testSuite := model_core.MustBuildView[model_starlark_pb.TestSuiteView]((&model_starlark_pb.TestSuiteBuilder{}).
 		SetPositiveTags(protorecord.BuildRepeatedString("a", "b")).
 		SetNegativeTags(protorecord.BuildRepeatedString("c")).
-		AddSizes(model_starlark_pb.TestSize_SMALL).
-		AddSizes(model_starlark_pb.TestSize_LARGE))
+		SetSizes(protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](model_starlark_pb.TestSize_SMALL, model_starlark_pb.TestSize_LARGE)))
 
 	t.Run("Match", func(t *testing.T) {
 		require.True(t, model_starlark.TestSuiteMatchesTest(testSuite, []string{"a", "b", "d"}, model_starlark_pb.TestSize_SMALL))

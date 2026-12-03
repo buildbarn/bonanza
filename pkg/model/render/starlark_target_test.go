@@ -232,8 +232,7 @@ func TestStarlarkRendererTarget(t *testing.T) {
 					SetLeaf(wellknown.NewStringValue("@@main+//foo:b")).Build())).
 				SetPositiveTags(protorecord.BuildRepeatedString("manual")).
 				SetNegativeTags(protorecord.BuildRepeatedString("flaky")).
-				AddSizes(model_starlark_pb.TestSize_SMALL).
-				AddSizes(model_starlark_pb.TestSize_LARGE).
+				SetSizes(protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](model_starlark_pb.TestSize_SMALL, model_starlark_pb.TestSize_LARGE)).
 				SetManual(true).Build()), nil, 0))
 
 		// Test suites without any tags or tests should only
@@ -242,10 +241,7 @@ func TestStarlarkRendererTarget(t *testing.T) {
     name = "bar",
 )`, renderTarget("@@main+//foo:bar", (&model_starlark_pb.Target_DefinitionBuilder{}).
 			SetTestSuite((&model_starlark_pb.TestSuiteBuilder{}).
-				AddSizes(model_starlark_pb.TestSize_SMALL).
-				AddSizes(model_starlark_pb.TestSize_MEDIUM).
-				AddSizes(model_starlark_pb.TestSize_LARGE).
-				AddSizes(model_starlark_pb.TestSize_ENORMOUS).Build()), nil, 0))
+				SetSizes(protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](model_starlark_pb.TestSize_SMALL, model_starlark_pb.TestSize_MEDIUM, model_starlark_pb.TestSize_LARGE, model_starlark_pb.TestSize_ENORMOUS)).Build()), nil, 0))
 	})
 
 	t.Run("SourceFile", func(t *testing.T) {

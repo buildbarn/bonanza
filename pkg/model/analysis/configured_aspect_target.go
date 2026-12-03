@@ -43,7 +43,7 @@ func getPropagatedAspectsByEdge[TReference any](
 		return model_core.Nested(aspects, protorecord.NewRepeatedMessageFromSlice(propagatedAspects)), nil
 	}
 
-	allAspectIndices := propagatingAspects.GetAllAspectIndices()
+	allAspectIndices := propagatingAspects.GetAllAspectIndices().ToSlice()
 	allAspects, err := getAspects(allAspectIndices)
 	if err != nil {
 		return nil, err
@@ -54,7 +54,10 @@ func getPropagatedAspectsByEdge[TReference any](
 		// Aspects need to be applied in the order in which
 		// they are listed, so merge the indices of aspects that
 		// propagate along all edges and along this specific edge.
-		aspectIndices := append(slices.Clone(allAspectIndices), edge.GetAspectIndices()...)
+		aspectIndices := slices.Clone(allAspectIndices)
+		for aspectIndex := range edge.GetAspectIndices().Values() {
+			aspectIndices = append(aspectIndices, aspectIndex)
+		}
 		slices.Sort(aspectIndices)
 		aspectsForEdge, err := getAspects(slices.Compact(aspectIndices))
 		if err != nil {
@@ -158,7 +161,7 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 	// aspect requires.
 	targetProviderSources := []providerInstanceSource[TReference]{}
 	missingDependencies := false
-	for i, prefixLength := range append([]uint32{0}, aspectChain.Message.GetVisibleAspectIndices()...) {
+	for i, prefixLength := range append([]uint32{0}, aspectChain.Message.GetVisibleAspectIndices().ToSlice()...) {
 		if i > 0 {
 			prefixLength++
 		}

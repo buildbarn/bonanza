@@ -532,8 +532,8 @@ func (b *existingRuleBuilder[TReference, TMetadata]) addTestSuiteAttrs(testSuite
 	for tag := range testSuite.Message.GetNegativeTags().Values() {
 		tags = append(tags, eval.String("-"+tag))
 	}
-	if sizes := testSuite.Message.GetSizes(); len(sizes) < len(testSizeNames) {
-		for _, size := range sizes {
+	if sizes := testSuite.Message.GetSizes(); sizes.Len() < len(testSizeNames) {
+		for size := range sizes.Values() {
 			tags = append(tags, eval.String(testSizeNames[size]))
 		}
 	}

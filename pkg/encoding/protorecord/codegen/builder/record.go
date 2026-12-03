@@ -17,12 +17,6 @@ import (
 type recordScalar struct {
 	sizeExpr   func(v string) string
 	appendExpr func(dst, v string) string
-
-	// For use in packed lists: an expression that yields the width
-	// of a value, and an expression that appends a value padded to
-	// a given width.
-	packedSizeExpr   func(v string) string
-	packedAppendExpr func(dst, v, width string) string
 }
 
 func (gen *generator) recordScalarOf(field *schema.Field) (recordScalar, error) {
@@ -34,12 +28,6 @@ func (gen *generator) recordScalarOf(field *schema.Field) (recordScalar, error) 
 			appendExpr: func(dst, v string) string {
 				return gen.pv("AppendInt") + "(" + dst + ", " + fmt.Sprintf(conv, v) + ")"
 			},
-			packedSizeExpr: func(v string) string {
-				return gen.pv("SizeInt") + "(" + fmt.Sprintf(conv, v) + ")"
-			},
-			packedAppendExpr: func(dst, v, width string) string {
-				return gen.pv("AppendPaddedInt") + "(" + dst + ", " + fmt.Sprintf(conv, v) + ", " + width + ")"
-			},
 		}
 	}
 	unsigned := func(conv string) recordScalar {
@@ -49,12 +37,6 @@ func (gen *generator) recordScalarOf(field *schema.Field) (recordScalar, error) 
 			},
 			appendExpr: func(dst, v string) string {
 				return gen.pv("AppendUint") + "(" + dst + ", " + fmt.Sprintf(conv, v) + ")"
-			},
-			packedSizeExpr: func(v string) string {
-				return gen.pv("SizeUint") + "(" + fmt.Sprintf(conv, v) + ")"
-			},
-			packedAppendExpr: func(dst, v, width string) string {
-				return gen.pv("AppendPaddedUint") + "(" + dst + ", " + fmt.Sprintf(conv, v) + ", " + width + ")"
 			},
 		}
 	}
@@ -66,24 +48,14 @@ func (gen *generator) recordScalarOf(field *schema.Field) (recordScalar, error) 
 			appendExpr: func(dst, v string) string {
 				return gen.pv("AppendFloat") + "(" + dst + ", " + fmt.Sprintf(conv, v) + ")"
 			},
-			packedSizeExpr: func(v string) string {
-				return gen.pv("SizeFloat") + "(" + fmt.Sprintf(conv, v) + ")"
-			},
-			packedAppendExpr: func(dst, v, width string) string {
-				return gen.pv("AppendPaddedFloat") + "(" + dst + ", " + fmt.Sprintf(conv, v) + ", " + width + ")"
-			},
 		}
 	}
 	switch field.Kind {
 	case protoreflect.BoolKind:
-		s := unsigned("%s")
-		s.sizeExpr = func(v string) string { return gen.pv("SizeBool") + "(" + v + ")" }
-		s.appendExpr = func(dst, v string) string { return gen.pv("AppendBool") + "(" + dst + ", " + v + ")" }
-		s.packedSizeExpr = func(v string) string { return gen.pv("SizeBool") + "(" + v + ")" }
-		s.packedAppendExpr = func(dst, v, width string) string {
-			return gen.pv("AppendPaddedUint") + "(" + dst + ", uint64(" + gen.pv("SizeBool") + "(" + v + ")), " + width + ")"
-		}
-		return s, nil
+		return recordScalar{
+			sizeExpr:   func(v string) string { return gen.pv("SizeBool") + "(" + v + ")" },
+			appendExpr: func(dst, v string) string { return gen.pv("AppendBool") + "(" + dst + ", " + v + ")" },
+		}, nil
 	case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Sfixed32Kind,
 		protoreflect.Int64Kind, protoreflect.Sint64Kind, protoreflect.Sfixed64Kind,
 		protoreflect.EnumKind:
@@ -122,15 +94,6 @@ func recordFields(message *schema.Message) []*schema.Field {
 	})
 }
 
-// isListPresentExpr returns an expression that indicates whether a
-// repeated field needs to be emitted when marshaling.
-func isListPresentExpr(field *schema.Field) string {
-	if codegen.UsesRepeated(field) {
-		return "b." + fieldName(field) + ".IsSet()"
-	}
-	return "len(b." + fieldName(field) + ") > 0"
-}
-
 func (gen *generator) generateRecordComputeSize(message *schema.Message, builderName string) error {
 	g := gen.g
 	g.P("// ComputeSize returns the size of the marshaled message, and its")
@@ -166,7 +129,7 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 			name := valueExpr(field)
 			bit := codegen.RecordFieldBit(field)
 			switch {
-			case codegen.UsesRepeated(field):
+			case field.IsList:
 				g.P("if ", name, ".IsSet() {")
 				g.P("mask |= ", bit)
 				g.P("elementsSize, _ := ", name, ".FieldSize()")
@@ -182,18 +145,6 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 				g.P("mask |= ", bit)
 				g.P("payloadsSize += ", name, ".SizeBytes()")
 				g.P("flags |= ", name, ".Flags()")
-				g.P("}")
-			case field.IsList:
-				s, err := gen.recordScalarOf(field)
-				if err != nil {
-					return err
-				}
-				g.P("if len(", name, ") == 1 {")
-				g.P("mask |= ", bit)
-				g.P("payloadsSize += ", s.sizeExpr(name+"[0]"))
-				g.P("} else if len(", name, ") > 1 {")
-				g.P("mask |= ", bit)
-				gen.generateRecordRepeatedScalarSize(field, s, "payloadsSize +=")
 				g.P("}")
 			default:
 				s, err := gen.recordScalarOf(field)
@@ -216,27 +167,6 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 	g.P()
 
 	return nil
-}
-
-// generateRecordRepeatedScalarSize emits code that computes the size
-// of a repeated numeric field holding two or more values, which is
-// stored in the packed layout. The size is assigned or added to a
-// target, using the provided assignment prefix.
-func (gen *generator) generateRecordRepeatedScalarSize(field *schema.Field, s recordScalar, assign string) {
-	g := gen.g
-	name := "b." + fieldName(field)
-	gen.generateRecordPackedWidth(field, s, "valueSize")
-	g.P(assign, " ", gen.pv("ComputePackedSizeBytes"), "(len(", name, "), valueSize)")
-}
-
-// generateRecordPackedWidth emits code that computes the width of the
-// values of a repeated scalar field stored in the packed layout.
-func (gen *generator) generateRecordPackedWidth(field *schema.Field, s recordScalar, variable string) {
-	g := gen.g
-	g.P(variable, " := 0")
-	g.P("for _, element := range b.", fieldName(field), " {")
-	g.P(variable, " = max(", variable, ", ", s.packedSizeExpr("element"), ")")
-	g.P("}")
 }
 
 func (gen *generator) generateRecordAppendTo(message *schema.Message, builderName string) error {
@@ -296,7 +226,7 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 		}
 		field := unit.fields[0]
 		name := valueExpr(field)
-		present := isListPresentExpr(field)
+		present := "b." + fieldName(field) + ".IsSet()"
 		if !field.IsList {
 			var err error
 			present, err = gen.isPresentExpr(field)
@@ -307,7 +237,7 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 		g.P("if ", present, " {")
 		g.P("mask |= ", codegen.RecordFieldBit(field))
 		switch {
-		case codegen.UsesRepeated(field):
+		case field.IsList:
 			g.P("sizes[n], kinds[n] = ", name, ".FieldSize()")
 		case field.Kind == protoreflect.MessageKind:
 			g.P("sizes[n] = ", name, ".SizeBytes()")
@@ -318,17 +248,6 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 				g.P("kinds[n] = ", gen.pv("LinkKindSingle"))
 				g.P("}")
 			}
-		case field.IsList:
-			s, err := gen.recordScalarOf(field)
-			if err != nil {
-				return err
-			}
-			g.P("if len(", name, ") == 1 {")
-			g.P("sizes[n] = ", s.sizeExpr(name+"[0]"))
-			g.P("} else {")
-			gen.generateRecordRepeatedScalarSize(field, s, "sizes[n] =")
-			g.P("kinds[n] = ", gen.pv("LinkKindPacked"))
-			g.P("}")
 		default:
 			s, err := gen.recordScalarOf(field)
 			if err != nil {
@@ -356,24 +275,10 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 		name := valueExpr(field)
 		g.P("if mask&", codegen.RecordFieldBit(field), " != 0 {")
 		switch {
-		case codegen.UsesRepeated(field):
+		case field.IsList:
 			g.P("dst = ", name, ".AppendFieldTo(dst)")
 		case field.Kind == protoreflect.MessageKind:
 			g.P("dst = ", name, ".AppendTo(dst)")
-		case field.IsList:
-			s, err := gen.recordScalarOf(field)
-			if err != nil {
-				return err
-			}
-			g.P("if len(", name, ") == 1 {")
-			g.P("dst = ", s.appendExpr("dst", name+"[0]"))
-			g.P("} else {")
-			gen.generateRecordPackedWidth(field, s, "valueSize")
-			g.P("dst = ", gen.pv("AppendPackedHeader"), "(dst, len(", name, "), valueSize, false)")
-			g.P("for _, element := range ", name, " {")
-			g.P("dst = ", s.packedAppendExpr("dst", "element", "valueSize"))
-			g.P("}")
-			g.P("}")
 		default:
 			s, err := gen.recordScalarOf(field)
 			if err != nil {

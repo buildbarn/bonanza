@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -35,7 +36,7 @@ func (baseComputer[TReference, TMetadata]) ComputeGeneratingRuleAspectsValue(ctx
 		return PatchedGeneratingRuleAspectsValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 	return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.GeneratingRuleAspects_ValueBuilder{}).
-		SetAspectIndices(aspectIndices)), nil
+		SetAspectIndices(protorecord.BuildRepeatedInt[uint32](aspectIndices...))), nil
 }
 
 // GeneratingRuleAspectsEnvironmentForTesting is used to generate mocks

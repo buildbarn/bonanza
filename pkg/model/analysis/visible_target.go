@@ -49,8 +49,8 @@ func getValueFromSelectGroup[TReference object.BasicReference, TMetadata model_c
 		if !selectValue.IsSet() {
 			return model_core.Message[model_starlark_pb.ValueView, TReference]{}, evaluation.ErrMissingDependency
 		}
-		if conditionIndices := selectValue.Message.GetConditionIndices(); len(conditionIndices) > 0 {
-			firstIndex := conditionIndices[0]
+		if conditionIndices := selectValue.Message.GetConditionIndices(); conditionIndices.Len() > 0 {
+			firstIndex := conditionIndices.At(0)
 			if firstIndex >= uint32(conditions.Len()) {
 				return model_core.Message[model_starlark_pb.ValueView, TReference]{}, fmt.Errorf("condition index %d is out of bounds, as the select group only has %d conditions", firstIndex, conditions.Len())
 			}
@@ -59,7 +59,8 @@ func getValueFromSelectGroup[TReference object.BasicReference, TMetadata model_c
 			// It is valid if multiple conditions match.
 			// However, in that case the resulting values
 			// must be identical.
-			for _, additionalIndex := range conditionIndices[1:] {
+			for i := 1; i < conditionIndices.Len(); i++ {
+				additionalIndex := conditionIndices.At(i)
 				if additionalIndex >= uint32(conditions.Len()) {
 					return model_core.Message[model_starlark_pb.ValueView, TReference]{}, fmt.Errorf("condition index %d is out of bounds, as the select group only has %d conditions", additionalIndex, conditions.Len())
 				}

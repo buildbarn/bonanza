@@ -315,11 +315,11 @@ func (c *baseComputer[TReference, TMetadata]) computeConfiguredTargetValueWithAs
 			return PatchedConfiguredTargetValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
 		aspectIndices := generatingRuleAspectsValue.Message.GetAspectIndices()
-		if len(aspectIndices) == 0 || aspectIndices[len(aspectIndices)-1] != uint32(aspects.Len()-1) {
+		if aspectIndices.IsEmpty() || aspectIndices.At(aspectIndices.Len()-1) != uint32(aspects.Len()-1) {
 			return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.ConfiguredTarget_ValueBuilder{}), nil
 		}
-		generatingRuleAspects := make([]model_starlark_pb.AppliedAspectView, 0, len(aspectIndices))
-		for _, aspectIndex := range aspectIndices {
+		generatingRuleAspects := make([]model_starlark_pb.AppliedAspectView, 0, aspectIndices.Len())
+		for aspectIndex := range aspectIndices.Values() {
 			generatingRuleAspects = append(generatingRuleAspects, aspects.At(int(aspectIndex)))
 		}
 

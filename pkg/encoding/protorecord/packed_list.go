@@ -139,8 +139,8 @@ func AppendPackedLinks(dst []byte, indices []uint32) []byte {
 	return dst
 }
 
-// Packed provides access to the values of a packed list.
-type Packed struct {
+// PackedList provides access to the values of a packed list.
+type PackedList struct {
 	data           []byte
 	width          int
 	count          int
@@ -150,14 +150,14 @@ type Packed struct {
 
 // readPacked reads the header of a packed list that has already been
 // validated.
-func readPacked(b []byte) Packed {
+func readPacked(b []byte) PackedList {
 	if len(b) == 0 {
-		return Packed{}
+		return PackedList{}
 	}
 	w := widthBytes(len(b), 1)
 	header := readListInteger(b[:w])
 	count := header>>1 + 1
-	return Packed{
+	return PackedList{
 		data:           b,
 		width:          w,
 		count:          count,
@@ -168,31 +168,31 @@ func readPacked(b []byte) Packed {
 
 // parsePackedStructure validates the header of a packed list, without
 // making any assumptions about the type of its values.
-func parsePackedStructure(b []byte) (Packed, error) {
+func parsePackedStructure(b []byte) (PackedList, error) {
 	if len(b) == 0 {
-		return Packed{}, nil
+		return PackedList{}, nil
 	}
 	w := widthBytes(len(b), 1)
 	if len(b) < w {
-		return Packed{}, errListTooSmall
+		return PackedList{}, errListTooSmall
 	}
 	// The number of values is bounded, even if the values have
 	// zero width. Such lists consist of a header only, meaning
 	// L = w = 1, and they thus contain at most 128 values.
 	count := readListInteger(b[:w])>>1 + 1
 	if (len(b)-w)%count != 0 {
-		return Packed{}, fmt.Errorf("packed list of %d bytes cannot hold %d values of equal width", len(b), count)
+		return PackedList{}, fmt.Errorf("packed list of %d bytes cannot hold %d values of equal width", len(b), count)
 	}
 	p := readPacked(b)
 	if p.hasLinks && p.valueSizeBytes != LinkSizeBytes {
-		return Packed{}, fmt.Errorf("packed list holds links of %d bytes in size, while %d bytes were expected", p.valueSizeBytes, LinkSizeBytes)
+		return PackedList{}, fmt.Errorf("packed list holds links of %d bytes in size, while %d bytes were expected", p.valueSizeBytes, LinkSizeBytes)
 	}
 	return p, nil
 }
 
-// NewValidatedPacked provides access to the values of a packed list
+// NewValidatedPackedList provides access to the values of a packed list
 // that has already been validated. It is used by generated code.
-func NewValidatedPacked(b []byte) Packed {
+func NewValidatedPackedList(b []byte) PackedList {
 	return readPacked(b)
 }
 
@@ -216,29 +216,29 @@ const (
 // ParsePacked validates the header of a packed list of scalar values,
 // and checks that the width of the values is permitted. The values
 // themselves are not validated.
-func ParsePacked(b []byte, width PackedWidth) (Packed, error) {
+func ParsePacked(b []byte, width PackedWidth) (PackedList, error) {
 	p, err := parsePackedStructure(b)
 	if err != nil || p.count == 0 {
 		return p, err
 	}
 	if p.hasLinks {
-		return Packed{}, errors.New("packed list of scalar values is flagged as containing links")
+		return PackedList{}, errors.New("packed list of scalar values is flagged as containing links")
 	}
 	var isMinimal func([]byte) bool
 	switch width {
 	case PackedWidthInteger:
 		if p.valueSizeBytes > maximumIntegerSizeBytes {
-			return Packed{}, errIntegerOutOfRange
+			return PackedList{}, errIntegerOutOfRange
 		}
 		isMinimal = func(b []byte) bool { return checkIntegerMinimal(b) == nil }
 	case PackedWidthFloat:
 		if p.valueSizeBytes > 8 {
-			return Packed{}, errors.New("floating point values of packed list are more than 8 bytes in size")
+			return PackedList{}, errors.New("floating point values of packed list are more than 8 bytes in size")
 		}
 		isMinimal = isMinimalPackedFloat
 	default:
 		if p.valueSizeBytes != int(width) {
-			return Packed{}, fmt.Errorf("values of packed list are %d bytes in size, while %d bytes were expected", p.valueSizeBytes, width)
+			return PackedList{}, fmt.Errorf("values of packed list are %d bytes in size, while %d bytes were expected", p.valueSizeBytes, width)
 		}
 		return p, nil
 	}
@@ -249,24 +249,24 @@ func ParsePacked(b []byte, width PackedWidth) (Packed, error) {
 		minimal = isMinimal(p.At(i))
 	}
 	if !minimal {
-		return Packed{}, errPackedValueNotMinimal
+		return PackedList{}, errPackedValueNotMinimal
 	}
 	return p, nil
 }
 
 // HasLinks returns whether the values of the packed list are indices of
 // links.
-func (p Packed) HasLinks() bool {
+func (p PackedList) HasLinks() bool {
 	return p.hasLinks
 }
 
 // Len returns the number of values in the packed list.
-func (p Packed) Len() int {
+func (p PackedList) Len() int {
 	return p.count
 }
 
 // At returns the raw bytes of the value at a given index.
-func (p Packed) At(index int) []byte {
+func (p PackedList) At(index int) []byte {
 	if index < 0 || index >= p.count {
 		panic(fmt.Sprintf("index %d out of range with length %d", index, p.count))
 	}
@@ -304,7 +304,7 @@ func AppendPaddedUint(dst []byte, v uint64, sizeBytes int) []byte {
 }
 
 // DecodePacked decodes all values of a packed list that has already
-// been validated. It is used by generated code.
+// been validated. It is used to obtain the indices of sets of links.
 func DecodePacked[T any](b []byte, decode func([]byte) T) []T {
 	p := readPacked(b)
 	if p.count == 0 {

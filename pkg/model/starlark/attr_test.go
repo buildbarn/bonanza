@@ -199,8 +199,7 @@ func TestAttrValues(t *testing.T) {
 	for name, expectedType := range map[string]*model_starlark_pb.AttrBuilder{
 		"INT": (&model_starlark_pb.AttrBuilder{}).
 			SetInt((&model_starlark_pb.Attr_IntTypeBuilder{}).
-				AddValues(1).
-				AddValues(2).Build()),
+				SetValues(protorecord.BuildRepeatedInt[int32](1, 2)).Build()),
 		"STRING": (&model_starlark_pb.AttrBuilder{}).
 			SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).
 				SetValues(protorecord.BuildRepeatedString("a", "b")).Build()),

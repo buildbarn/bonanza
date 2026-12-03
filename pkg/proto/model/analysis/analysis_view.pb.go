@@ -6490,10 +6490,8 @@ func (AspectChain_ValueView) validate(r protorecord.Region, maximumDepth, linkTa
 }
 
 // GetVisibleAspectIndices returns the value of field visible_aspect_indices.
-func (v AspectChain_ValueView) GetVisibleAspectIndices() []uint32 {
-	return protorecord.DecodePackedField(v.Region(), 1, func(value []byte) uint32 {
-		return uint32(protorecord.DecodeUint(value))
-	})
+func (v AspectChain_ValueView) GetVisibleAspectIndices() protorecord.RepeatedInt[uint32] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint32](v.Message, 1)
 }
 
 // GetAttrPropagatingAspects returns the value of field attr_propagating_aspects.
@@ -6606,10 +6604,8 @@ func (AspectChain_Value_PropagatingAspectsView) validate(r protorecord.Region, m
 }
 
 // GetAllAspectIndices returns the value of field all_aspect_indices.
-func (v AspectChain_Value_PropagatingAspectsView) GetAllAspectIndices() []uint32 {
-	return protorecord.DecodePackedField(v.Region(), 1, func(value []byte) uint32 {
-		return uint32(protorecord.DecodeUint(value))
-	})
+func (v AspectChain_Value_PropagatingAspectsView) GetAllAspectIndices() protorecord.RepeatedInt[uint32] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint32](v.Message, 1)
 }
 
 // GetEdges returns the value of field edges.
@@ -6730,10 +6726,8 @@ func (v AspectChain_Value_PropagatingAspects_EdgeView) GetName() string {
 }
 
 // GetAspectIndices returns the value of field aspect_indices.
-func (v AspectChain_Value_PropagatingAspects_EdgeView) GetAspectIndices() []uint32 {
-	return protorecord.DecodePackedField(v.Region(), 2, func(value []byte) uint32 {
-		return uint32(protorecord.DecodeUint(value))
-	})
+func (v AspectChain_Value_PropagatingAspects_EdgeView) GetAspectIndices() protorecord.RepeatedInt[uint32] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint32](v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -6994,10 +6988,8 @@ func (GeneratingRuleAspects_ValueView) validate(r protorecord.Region, maximumDep
 }
 
 // GetAspectIndices returns the value of field aspect_indices.
-func (v GeneratingRuleAspects_ValueView) GetAspectIndices() []uint32 {
-	return protorecord.DecodePackedField(v.Region(), 1, func(value []byte) uint32 {
-		return uint32(protorecord.DecodeUint(value))
-	})
+func (v GeneratingRuleAspects_ValueView) GetAspectIndices() protorecord.RepeatedInt[uint32] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint32](v.Message, 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -8830,10 +8822,8 @@ func (v ConfiguredRuleUsage_KeyView) GetConfigurationReference() core.DecodableR
 }
 
 // GetExplicitPublicAttrIndices returns the value of field explicit_public_attr_indices.
-func (v ConfiguredRuleUsage_KeyView) GetExplicitPublicAttrIndices() []uint32 {
-	return protorecord.DecodePackedField(v.Region(), 3, func(value []byte) uint32 {
-		return uint32(protorecord.DecodeUint(value))
-	})
+func (v ConfiguredRuleUsage_KeyView) GetExplicitPublicAttrIndices() protorecord.RepeatedInt[uint32] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint32](v.Message, 3)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -9434,10 +9424,8 @@ func (v RuleUsageIncomingEdgeTransition_KeyView) GetConfigurationReference() cor
 }
 
 // GetExplicitPublicAttrIndices returns the value of field explicit_public_attr_indices.
-func (v RuleUsageIncomingEdgeTransition_KeyView) GetExplicitPublicAttrIndices() []uint32 {
-	return protorecord.DecodePackedField(v.Region(), 3, func(value []byte) uint32 {
-		return uint32(protorecord.DecodeUint(value))
-	})
+func (v RuleUsageIncomingEdgeTransition_KeyView) GetExplicitPublicAttrIndices() protorecord.RepeatedInt[uint32] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint32](v.Message, 3)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -27056,10 +27044,8 @@ func (Select_ValueView) validate(r protorecord.Region, maximumDepth, linkTableSi
 }
 
 // GetConditionIndices returns the value of field condition_indices.
-func (v Select_ValueView) GetConditionIndices() []uint32 {
-	return protorecord.DecodePackedField(v.Region(), 1, func(value []byte) uint32 {
-		return uint32(protorecord.DecodeUint(value))
-	})
+func (v Select_ValueView) GetConditionIndices() protorecord.RepeatedInt[uint32] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint32](v.Message, 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links

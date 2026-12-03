@@ -94,10 +94,25 @@ var allTestSizes = []model_starlark_pb.TestSize{
 	model_starlark_pb.TestSize_ENORMOUS,
 }
 
+// testSizes is the type of the list of test sizes for which tests are
+// eligible to be part of a test suite.
+type testSizes = protorecord.RepeatedInt[model_starlark_pb.TestSize]
+
+// containsTestSize returns whether a list of test sizes contains a given
+// test size.
+func containsTestSize(sizes testSizes, size model_starlark_pb.TestSize) bool {
+	for s := range sizes.Values() {
+		if s == size {
+			return true
+		}
+	}
+	return false
+}
+
 type testSuiteFilter struct {
 	positiveTags protorecord.RepeatedString
 	negativeTags protorecord.RepeatedString
-	sizes        []model_starlark_pb.TestSize
+	sizes        testSizes
 }
 
 func (f testSuiteFilter) GetPositiveTags() protorecord.RepeatedString {
@@ -108,7 +123,7 @@ func (f testSuiteFilter) GetNegativeTags() protorecord.RepeatedString {
 	return f.negativeTags
 }
 
-func (f testSuiteFilter) GetSizes() []model_starlark_pb.TestSize {
+func (f testSuiteFilter) GetSizes() testSizes {
 	return f.sizes
 }
 
@@ -179,15 +194,16 @@ func newTestSuite(tags []string) (*model_starlark_pb.TestSuiteBuilder, testSuite
 
 	builtPositiveTags := protorecord.BuildRepeatedString(positiveTags...)
 	builtNegativeTags := protorecord.BuildRepeatedString(negativeTags...)
+	builtSizes := protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](sizes...)
 	return (&model_starlark_pb.TestSuiteBuilder{}).
 			SetManual(manual).
 			SetPositiveTags(builtPositiveTags).
 			SetNegativeTags(builtNegativeTags).
-			SetSizes(sizes),
+			SetSizes(builtSizes),
 		testSuiteFilter{
 			positiveTags: protorecord.ToView(builtPositiveTags),
 			negativeTags: protorecord.ToView(builtNegativeTags),
-			sizes:        sizes,
+			sizes:        protorecord.ToView(builtSizes),
 		},
 		nil
 }
@@ -208,7 +224,7 @@ func isSpecialTestSuiteTag(tag string) bool {
 func GetTestSuiteTags(testSuite interface {
 	GetPositiveTags() protorecord.RepeatedString
 	GetNegativeTags() protorecord.RepeatedString
-	GetSizes() []model_starlark_pb.TestSize
+	GetSizes() testSizes
 	GetManual() bool
 },
 ) []string {
@@ -224,14 +240,14 @@ func GetTestSuiteTags(testSuite interface {
 	for negativeTag := range negativeTags.Values() {
 		tags = append(tags, "-"+negativeTag)
 	}
-	if len(sizes) == 1 {
+	if sizes.Len() == 1 {
 		// Only tests of a single size are eligible.
-		tags = append(tags, FormatTestSize(sizes[0]))
+		tags = append(tags, FormatTestSize(sizes.At(0)))
 	} else {
 		// Tests of multiple sizes are eligible. This can only
 		// be expressed by excluding the other sizes.
 		for _, size := range allTestSizes {
-			if !slices.Contains(sizes, size) {
+			if !containsTestSize(sizes, size) {
 				tags = append(tags, "-"+FormatTestSize(size))
 			}
 		}
@@ -265,11 +281,11 @@ func GetTestSuiteQueryTags(testSuite interface {
 // tags and size, passes the filters on tags and sizes of a test suite.
 // The tags of the test must be sorted alphabetically.
 func TestSuiteMatchesTest[TTestSuite interface {
-	GetSizes() []model_starlark_pb.TestSize
+	GetSizes() testSizes
 	GetPositiveTags() protorecord.RepeatedString
 	GetNegativeTags() protorecord.RepeatedString
 }](testSuite TTestSuite, testTags []string, testSize model_starlark_pb.TestSize) bool {
-	if !slices.Contains(testSuite.GetSizes(), testSize) {
+	if !containsTestSize(testSuite.GetSizes(), testSize) {
 		return false
 	}
 	for tag := range testSuite.GetPositiveTags().Values() {

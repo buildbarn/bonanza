@@ -106,7 +106,7 @@ func (baseComputer[TReference, TMetadata]) ComputeAspectChainValue(ctx context.C
 	}
 
 	return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.AspectChain_ValueBuilder{}).
-		SetVisibleAspectIndices(visibleAspectIndices).
+		SetVisibleAspectIndices(protorecord.BuildRepeatedInt[uint32](visibleAspectIndices...)).
 		SetAttrPropagatingAspects(attrPropagatingAspects.Build()).
 		SetToolchainPropagatingAspects(toolchainPropagatingAspects.Build())), nil
 }
@@ -171,11 +171,11 @@ func computePropagatingAspects(
 			}
 		}
 		if len(aspectIndices) > 0 {
-			edges = append(edges, (&model_analysis_pb.AspectChain_Value_PropagatingAspects_EdgeBuilder{}).SetName(name).SetAspectIndices(aspectIndices).Build())
+			edges = append(edges, (&model_analysis_pb.AspectChain_Value_PropagatingAspects_EdgeBuilder{}).SetName(name).SetAspectIndices(protorecord.BuildRepeatedInt[uint32](aspectIndices...)).Build())
 		}
 	}
 	return (&model_analysis_pb.AspectChain_Value_PropagatingAspectsBuilder{}).
-		SetAllAspectIndices(slices.Sorted(maps.Keys(allAspects))).
+		SetAllAspectIndices(protorecord.BuildRepeatedInt[uint32](slices.Sorted(maps.Keys(allAspects))...)).
 		SetEdges(protorecord.BuildRepeatedMessage(edges...)), nil
 }
 
