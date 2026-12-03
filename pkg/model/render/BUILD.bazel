@@ -48,6 +48,7 @@ go_test(
     deps = [
         ":render",
         "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/protorecordtest",
         "//pkg/encoding/protorecord/reflection",
         "//pkg/encoding/protorecord/wellknown",
         "//pkg/label",

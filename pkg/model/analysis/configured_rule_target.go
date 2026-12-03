@@ -72,16 +72,16 @@ type ruleTargetAnalysis[TReference object.BasicReference, TMetadata model_core.R
 	// If set, aspects that are being applied to the rule target,
 	// and need to be propagated to the targets referenced by its
 	// label attrs, keyed by attr name.
-	propagatedAspects func(attrName string) model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference]
+	propagatedAspects func(attrName string) model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference]
 	outputsValues     map[string]any
 	splitAttrValues   map[string]any
 }
 
 // getPropagatedAspects returns the aspects that need to be applied to
 // the targets referenced by a label attr of the rule.
-func (a *ruleTargetAnalysis[TReference, TMetadata]) getPropagatedAspects(attrName string) model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference] {
+func (a *ruleTargetAnalysis[TReference, TMetadata]) getPropagatedAspects(attrName string) model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference] {
 	if a.propagatedAspects == nil {
-		return model_core.NewSimpleMessage[TReference](protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView]{})
+		return model_core.NewSimpleMessage[TReference]([]model_starlark_pb.AppliedAspectView(nil))
 	}
 	return a.propagatedAspects(attrName)
 }
@@ -119,7 +119,7 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) getAspectParameters(
 // aspects that are propagated along the attr, followed by the aspects
 // listed in attr.label(aspects = ...). Aspects that occur multiple
 // times with identical parameters are only applied once.
-func (a *ruleTargetAnalysis[TReference, TMetadata]) getLabelAttrAspects(namedAttr model_starlark_pb.NamedAttrView) (model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference], error) {
+func (a *ruleTargetAnalysis[TReference, TMetadata]) getLabelAttrAspects(namedAttr model_starlark_pb.NamedAttrView) (model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference], error) {
 	propagatedAspects := a.getPropagatedAspects(namedAttr.GetName())
 	labelOptions, _, _ := getLabelAttrOptions(namedAttr.GetAttr())
 	attrAspectIdentifiers := labelOptions.GetAspects()
@@ -132,10 +132,10 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) getLabelAttrAspects(namedAtt
 		SetAspectIdentifiers(protorecord.NewEmbedded(attrAspectIdentifiers, noReferences)))
 	valueEncodingOptionsFactory, err := a.computer.newValueEncodingOptionsFactory(e, a.starlarkValueEncoders)
 	if err != nil {
-		return model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference]{}, err
+		return model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference]{}, err
 	}
 	if !labelAttrAspects.IsSet() {
-		return model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference]{}, evaluation.ErrMissingDependency
+		return model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference]{}, evaluation.ErrMissingDependency
 	}
 
 	// Compute the parameters of the aspects listed by the attr.
@@ -144,15 +144,15 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) getLabelAttrAspects(namedAtt
 	for aspect := range labelAttrAspects.Message.GetAspects().Values() {
 		parameters, err := a.getAspectParameters(model_core.Nested(labelAttrAspects, aspect), valueEncodingOptions)
 		if err != nil {
-			return model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference]{}, err
+			return model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference]{}, err
 		}
 		attrAspectParameters = append(attrAspectParameters, parameters)
 	}
 
 	patchedAspects, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (protorecord.Built[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView]], error) {
-		aspects := make([]protorecord.Built[model_starlark_pb.AppliedAspectView], 0, propagatedAspects.Message.Len()+len(attrAspectParameters))
+		aspects := make([]protorecord.Built[model_starlark_pb.AppliedAspectView], 0, len(propagatedAspects.Message)+len(attrAspectParameters))
 		createMetadata := model_core.NewExistingObjectMetadataCreator(propagatedAspects.OutgoingReferences, e)
-		for aspect := range propagatedAspects.Message.Values() {
+		for _, aspect := range propagatedAspects.Message {
 			aspects = append(aspects, model_core.EmbedView(patcher, model_core.Nested(propagatedAspects, aspect), createMetadata))
 		}
 		for i, aspect := range labelAttrAspects.Message.GetAspects().All() {
@@ -169,9 +169,10 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) getLabelAttrAspects(namedAtt
 		return protorecord.BuildRepeatedMessage(aspects...), nil
 	})
 	if err != nil {
-		return model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference]{}, err
+		return model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference]{}, err
 	}
-	aspects := model_core.Unpatch(e, patchedAspects).Decay()
+	unpatchedAspects := model_core.Unpatch(e, patchedAspects).Decay()
+	aspects := model_core.Nested(unpatchedAspects, unpatchedAspects.Message.ToSlice())
 
 	// Remove duplicate aspects. It is an error for an aspect to
 	// occur multiple times with different parameters.
@@ -179,14 +180,14 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) getLabelAttrAspects(namedAtt
 		hasParameters bool
 		parameters    model_core.Decodable[TReference]
 	}
-	seenAspects := make(map[string]seenAspect, aspects.Message.Len())
-	deduplicatedAspects := make([]model_starlark_pb.AppliedAspectView, 0, aspects.Message.Len())
-	for _, aspect := range aspects.Message.All() {
+	seenAspects := make(map[string]seenAspect, len(aspects.Message))
+	deduplicatedAspects := make([]model_starlark_pb.AppliedAspectView, 0, len(aspects.Message))
+	for _, aspect := range aspects.Message {
 		var current seenAspect
 		if aspectParameters := aspect.GetParameters(); aspectParameters.IsSet() {
 			parameters, err := model_core.FlattenDecodableReference(model_core.Nested(aspects, aspectParameters))
 			if err != nil {
-				return model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference]{}, fmt.Errorf("invalid parameters of aspect %#v: %w", aspect.GetIdentifier(), err)
+				return model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference]{}, fmt.Errorf("invalid parameters of aspect %#v: %w", aspect.GetIdentifier(), err)
 			}
 			current = seenAspect{hasParameters: true, parameters: parameters}
 		}
@@ -195,14 +196,14 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) getLabelAttrAspects(namedAtt
 				(current.hasParameters &&
 					(previous.parameters.Value.GetLocalReference() != current.parameters.Value.GetLocalReference() ||
 						!bytes.Equal(previous.parameters.GetDecodingParameters(), current.parameters.GetDecodingParameters()))) {
-				return model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference]{}, fmt.Errorf("aspect %#v is applied multiple times with different parameters", aspect.GetIdentifier())
+				return model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference]{}, fmt.Errorf("aspect %#v is applied multiple times with different parameters", aspect.GetIdentifier())
 			}
 			continue
 		}
 		seenAspects[aspect.GetIdentifier()] = current
 		deduplicatedAspects = append(deduplicatedAspects, aspect)
 	}
-	return model_core.Nested(aspects, protorecord.NewRepeatedMessageFromSlice(deduplicatedAspects)), nil
+	return model_core.Nested(aspects, deduplicatedAspects), nil
 }
 
 // attrs iterates over all attrs of the rule, providing the value of the
@@ -682,8 +683,8 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) configureSubrules(configured
 			a.environment,
 			a.thread,
 			a.starlarkValueEncoders,
-			model_core.Nested(subruleDefinition, subruleDefinition.Message.GetAttrs()),
-			model_core.Nested(configuredSubrules, configuredSubruleValue.GetAttrs()),
+			model_core.Nested(subruleDefinition, subruleDefinition.Message.GetAttrs().Values()),
+			model_core.Nested(configuredSubrules, configuredSubruleValue.GetAttrs().Values()),
 			/* files = */ nil,
 		)
 		if err != nil {
@@ -850,7 +851,7 @@ func (c *baseComputer[TReference, TMetadata]) configureRuleTargetAttrs(
 	ruleTarget model_core.Message[model_starlark_pb.RuleTargetView, TReference],
 	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
 	outputRegistrar *targetOutputRegistrar[TReference, TMetadata],
-	propagatedAspects func(attrName string) model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference],
+	propagatedAspects func(attrName string) model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference],
 ) (*ruleTargetAnalysis[TReference, TMetadata], model_core.Message[model_analysis_pb.ConfiguredRule_ValueView, TReference], []targetContextExecGroupState, error) {
 	attrValues, edgeTransitionAttrValues, err := getConfigurationFreeAttrValues[TReference, TMetadata](
 		thread,

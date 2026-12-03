@@ -74,11 +74,11 @@ func newTargetLabelNodeFromProto[TReference object.BasicReference, TMetadata mod
 // TargetLabelList containing a sorted list of labels, so that they can
 // be merged with B-trees that are stored.
 func newTargetLabelLeafViews[TReference any](labels []label.CanonicalLabel) model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView], TReference] {
-	leaves := make([]model_analysis_pb.TargetLabelListView, 0, len(labels))
+	leaves := make([]protorecord.Built[model_analysis_pb.TargetLabelListView], 0, len(labels))
 	for _, l := range labels {
-		leaves = append(leaves, protorecord.ToView((&model_analysis_pb.TargetLabelListBuilder{}).SetLeaf(newTargetLabelValue(l)).Build()))
+		leaves = append(leaves, (&model_analysis_pb.TargetLabelListBuilder{}).SetLeaf(newTargetLabelValue(l)).Build())
 	}
-	return model_core.NewSimpleMessage[TReference](protorecord.NewRepeatedMessageFromSlice(leaves))
+	return model_core.NewSimpleMessage[TReference](protorecord.ToView(protorecord.BuildRepeatedMessage(leaves...)))
 }
 
 // newTargetLabelTreeBuilder creates a B-tree builder for storing lists

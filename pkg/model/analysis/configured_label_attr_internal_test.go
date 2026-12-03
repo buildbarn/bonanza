@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
@@ -24,7 +25,7 @@ func TestCheckRequiredProviders(t *testing.T) {
 				(&model_starlark_pb.Provider_InstancePropertiesBuilder{}).SetProviderIdentifier(providerIdentifier).Build(),
 			).Build().Marshal(), protorecord.UnknownLinkTableSize)))
 		}
-		return protorecord.NewRepeatedMessageFromSlice(providerInstances)
+		return protorecordtest.NewRepeatedMessage(providerInstances...)
 	}
 	newProviderSet := func(providerIdentifiers ...string) *model_starlark_pb.ProviderSetBuilder {
 		return (&model_starlark_pb.ProviderSetBuilder{}).

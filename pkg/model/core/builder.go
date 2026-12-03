@@ -171,15 +171,21 @@ func MustBuildView[TView protorecord.ParsableView[TView]](b protorecord.PayloadB
 }
 
 // MustBuildRepeatedMessage marshals a list of messages that are
-// constructed using builders, and returns a list of views of them. This
-// function is typically used by tests.
+// constructed using builders, and returns a list of views of them. Each
+// message is validated. This function is typically used by tests.
 func MustBuildRepeatedMessage[TView interface {
 	protorecord.RepeatedMessageElement[TView]
 	protorecord.ParsableView[TView]
 }, TBuilder protorecord.PayloadBuilder](builders ...TBuilder) protorecord.RepeatedMessage[TView] {
-	views := make([]TView, 0, len(builders))
+	elements := make([]protorecord.Built[TView], 0, len(builders))
 	for _, b := range builders {
-		views = append(views, MustBuildView[TView](b))
+		elements = append(elements, protorecord.BuildPayload[TView](b))
 	}
-	return protorecord.NewRepeatedMessageFromSlice(views)
+	list := protorecord.ToView(protorecord.BuildRepeatedMessage(elements...))
+	for element := range list.Values() {
+		if _, err := protorecord.Parse[TView](element.Raw(), protorecord.UnknownLinkTableSize); err != nil {
+			panic(err)
+		}
+	}
+	return list
 }

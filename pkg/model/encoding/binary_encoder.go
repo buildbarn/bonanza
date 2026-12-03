@@ -61,16 +61,18 @@ func NewBinaryEncoderFactory(permitUnencryptedBinaryEncoders bool) BinaryEncoder
 // configurations that are stored as regular messages (e.g., because
 // they are part of a configuration file) to views.
 func NewBinaryEncoderViews(configurations []*model_encoding_pb.BinaryEncoder) (protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView], error) {
-	views := make([]model_encoding_pb.BinaryEncoderView, 0, len(configurations))
+	elements := make([]protorecord.Built[model_encoding_pb.BinaryEncoderView], 0, len(configurations))
 	for _, configuration := range configurations {
-		// Configurations don't have any outgoing references.
-		view, err := protorecord.Parse[model_encoding_pb.BinaryEncoderView](model_encoding_pb.NewBinaryEncoderBuilderFromProto(configuration).Build().Marshal(), 0)
-		if err != nil {
-			return protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView]{}, util.StatusWrapWithCode(err, codes.InvalidArgument, "Invalid binary encoder")
-		}
-		views = append(views, view)
+		elements = append(elements, model_encoding_pb.NewBinaryEncoderBuilderFromProto(configuration).Build())
 	}
-	return protorecord.NewRepeatedMessageFromSlice(views), nil
+	views := protorecord.ToView(protorecord.BuildRepeatedMessage(elements...))
+	for i, view := range views.All() {
+		// Configurations don't have any outgoing references.
+		if _, err := protorecord.Parse[model_encoding_pb.BinaryEncoderView](view.Raw(), 0); err != nil {
+			return protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView]{}, util.StatusWrapfWithCode(err, codes.InvalidArgument, "Invalid binary encoder at index %d", i)
+		}
+	}
+	return views, nil
 }
 
 func newBinaryEncoder[T any](

@@ -102,7 +102,7 @@ func TestRepeated(t *testing.T) {
 				// data they point to.
 				copied := r
 				require.True(t, r.Identity() == copied.Identity())
-				require.True(t, r.Identity() != protorecord.NewRepeatedMessageFromSlice(r.ToSlice()).Identity())
+				require.True(t, r.Identity() != protorecord.ToView(protorecord.BuildRepeatedMessage(elements...)).Identity())
 				require.True(t, r.Identity() != protorecord.RepeatedIdentity{})
 			})
 		})
@@ -154,12 +154,6 @@ func TestRepeated(t *testing.T) {
 		require.Equal(t, len(listData), built.SizeBytes())
 		require.True(t, built.ContainsLinks())
 		require.Equal(t, listData, built.Marshal())
-	})
-
-	t.Run("FromSlice", func(t *testing.T) {
-		r := protorecord.NewRepeatedMessageFromSlice(list.GetElements().ToSlice()[3:5])
-		require.Equal(t, []uint32{4, 5}, getIndices(r))
-		require.Equal(t, uint32(5), getIndex(r.At(1)))
 	})
 
 	t.Run("FromSingle", func(t *testing.T) {

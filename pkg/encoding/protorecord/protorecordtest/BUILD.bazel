@@ -6,6 +6,7 @@ go_library(
         "conversions.go",
         "embed.go",
         "protorecordtest.go",
+        "repeated.go",
     ],
     importpath = "bonanza.build/pkg/encoding/protorecord/protorecordtest",
     visibility = ["//visibility:public"],

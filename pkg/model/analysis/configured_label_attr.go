@@ -2,7 +2,9 @@ package analysis
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"iter"
 	"strings"
 
 	"bonanza.build/pkg/encoding/protorecord"
@@ -235,7 +237,7 @@ func newConfiguredTargetReferenceCreator[TReference object.BasicReference, TMeta
 	entry *labelAttrConfigurationEntry[TReference],
 	visibilityFromPackage label.CanonicalPackage,
 	requirements *labelAttrRequirements[TReference, TMetadata],
-	aspects model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference],
+	aspects model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference],
 	missingDependencies *bool,
 	onConfiguredTarget func(resolvedLabel string, providerInstances model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.StructView], TReference]) error,
 ) func(label.ResolvedLabel) (eval.Value, error) {
@@ -350,24 +352,27 @@ func configureResolvedLabelAttrs[TReference object.BasicReference, TMetadata mod
 	e configuredTargetReferenceCreatorEnvironment[TReference, TMetadata],
 	thread *eval.Thread,
 	starlarkValueEncoders *StarlarkValueEncoders[TReference],
-	namedAttrs model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.NamedAttrView], TReference],
-	configuredAttrs model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.ConfiguredLabelAttrView], TReference],
+	namedAttrs model_core.Message[iter.Seq[model_starlark_pb.NamedAttrView], TReference],
+	configuredAttrs model_core.Message[iter.Seq[model_analysis_pb.ConfiguredLabelAttrView], TReference],
 	files *labelAttrFiles[TReference, TMetadata],
 ) ([]eval.NamedArg, error) {
-	if configuredAttrs.Message.Len() != namedAttrs.Message.Len() {
-		return nil, fmt.Errorf("%d attrs were provided, while %d configured attrs were provided", namedAttrs.Message.Len(), configuredAttrs.Message.Len())
-	}
+	nextConfiguredAttr, stopConfiguredAttrs := iter.Pull(configuredAttrs.Message)
+	defer stopConfiguredAttrs()
 
 	missingDependencies := false
-	kwargs := make([]eval.NamedArg, 0, namedAttrs.Message.Len())
-	for i, namedAttr := range namedAttrs.Message.All() {
+	var kwargs []eval.NamedArg
+	for namedAttr := range namedAttrs.Message {
+		configuredAttr, ok := nextConfiguredAttr()
+		if !ok {
+			return nil, errors.New("fewer configured attrs were provided than attrs")
+		}
 		labelOptions, isScalar, _ := getLabelAttrOptions(namedAttr.GetAttr())
 		requirements, err := newLabelAttrRequirements[TReference, TMetadata](ctx, thread, &starlarkValueEncoders.Readers, namedAttr.GetAttr())
 		if err != nil {
 			return nil, fmt.Errorf("attr %#v: %w", namedAttr.GetName(), err)
 		}
 		configuration := newLabelAttrConfigurationFromProto(
-			model_core.Nested(configuredAttrs, configuredAttrs.Message.At(i)),
+			model_core.Nested(configuredAttrs, configuredAttr),
 			labelOptions.GetCfg(),
 		)
 		if !configuration.defaultValueLabelsResolved {
@@ -417,7 +422,7 @@ func configureResolvedLabelAttrs[TReference object.BasicReference, TMetadata mod
 							&configuration.entries[i],
 							/* visibilityFromPackage = */ label.CanonicalPackage{},
 							requirements,
-							/* aspects = */ model_core.NewSimpleMessage[TReference](protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView]{}),
+							/* aspects = */ model_core.NewSimpleMessage[TReference]([]model_starlark_pb.AppliedAspectView(nil)),
 							&missingDependencies,
 							onConfiguredTarget,
 						),
@@ -457,6 +462,9 @@ func configureResolvedLabelAttrs[TReference object.BasicReference, TMetadata mod
 			Name:  namedAttr.GetName(),
 			Value: attr,
 		})
+	}
+	if _, ok := nextConfiguredAttr(); ok {
+		return nil, errors.New("more configured attrs were provided than attrs")
 	}
 	if missingDependencies {
 		return nil, evaluation.ErrMissingDependency

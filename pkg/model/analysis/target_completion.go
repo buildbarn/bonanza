@@ -194,7 +194,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetCompletionValue(ctx con
 					SetLabel(key.Message.GetLabel()).
 					SetVariant(newTargetVariant(
 						patcher, e, model_core.Patch(e, model_core.Nested(incomingEdgeTransition, incomingEdgeTransition.Message.GetOutputConfigurationReference())).Merge(patcher),
-						model_core.Nested(key, aspects),
+						model_core.Nested(key, aspects.ToSlice()),
 					).Build())
 			}),
 		)

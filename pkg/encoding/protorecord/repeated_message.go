@@ -70,10 +70,9 @@ type RepeatedMessageElement[T any] interface {
 }
 
 // NewRepeatedMessageFromSingle creates a RepeatedMessage containing a
-// single element. Unlike NewRepeatedMessageFromSlice(), it does not
-// copy the element. The resulting list refers to the element in the
-// same way as a repeated field holding a single element, which is
-// stored as if the field were singular.
+// single element, without copying it. The resulting list refers to the
+// element in the same way as a repeated field holding a single element,
+// which is stored as if the field were singular.
 func NewRepeatedMessageFromSingle[T RepeatedMessageElement[T]](element T) RepeatedMessage[T] {
 	return RepeatedMessage[T]{
 		repeatedList: repeatedList{
@@ -82,25 +81,6 @@ func NewRepeatedMessageFromSingle[T RepeatedMessageElement[T]](element T) Repeat
 			singleHasLinks: element.ContainsLinks(),
 		},
 	}
-}
-
-// NewRepeatedMessageFromSlice creates a RepeatedMessage containing a
-// copy of a list of views. This can be used to construct lists of
-// messages that do not originate from storage, such as in tests.
-func NewRepeatedMessageFromSlice[T RepeatedMessageElement[T]](elements []T) RepeatedMessage[T] {
-	sizes := make([]int, 0, len(elements))
-	payloadsSizeBytes := 0
-	for _, element := range elements {
-		sizes = append(sizes, len(element.Raw()))
-		payloadsSizeBytes += len(element.Raw())
-	}
-	data := AppendList(
-		make([]byte, 0, ComputeListSizeBytes(len(sizes), payloadsSizeBytes)),
-		sizes,
-		func(i int) bool { return elements[i].ContainsLinks() },
-		func(dst []byte, i int) []byte { return append(dst, elements[i].Raw()...) },
-	)
-	return RepeatedMessage[T]{repeatedList: newValidatedRepeatedList(newValidatedRegion(data))}
 }
 
 // FromValidatedRegion creates a RepeatedMessage that provides access to

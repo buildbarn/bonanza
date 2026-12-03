@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
@@ -283,11 +284,11 @@ func TestStarlarkRendererExternalListViews(t *testing.T) {
 		Context: t.Context(),
 		ListReader: starlarkListViewReader{
 			child: model_core.NewMessage(
-				protorecord.NewRepeatedMessageFromSlice([]model_starlark_pb.ValueListView{view(leaf("child")), view(parent)}),
+				protorecordtest.NewRepeatedMessage(view(leaf("child")), view(parent)),
 				object.OutgoingReferencesList[object.LocalReference]{grandchild},
 			),
 			grandchild: model_core.NewSimpleMessage[object.LocalReference](
-				protorecord.NewRepeatedMessageFromSlice([]model_starlark_pb.ValueListView{view(leaf("grandchild"))}),
+				protorecordtest.NewRepeatedMessage(view(leaf("grandchild"))),
 			),
 		},
 	}

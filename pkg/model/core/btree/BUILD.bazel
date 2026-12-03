@@ -54,6 +54,7 @@ go_test(
     embed = [":btree"],
     deps = [
         "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/protorecordtest",
         "//pkg/encoding/protorecord/wellknown",
         "//pkg/model/chunking",
         "//pkg/model/core",

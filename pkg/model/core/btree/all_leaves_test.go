@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -27,7 +28,7 @@ func newStringNodes(values ...string) model_core.Message[protorecord.RepeatedMes
 		nodes = append(nodes, util.Must(protorecord.Parse[stringNodeView]((&model_core_btree_pb.NodeBuilder[wellknown.StringValueView, wellknown.EmptyView]{}).
 			SetLeaf(wellknown.NewStringValue(value)).Build().Marshal(), protorecord.UnknownLinkTableSize)))
 	}
-	return model_core.NewSimpleMessage[object.LocalReference](protorecord.NewRepeatedMessageFromSlice(nodes))
+	return model_core.NewSimpleMessage[object.LocalReference](protorecordtest.NewRepeatedMessage(nodes...))
 }
 
 func TestAllLeaves(t *testing.T) {
@@ -45,10 +46,10 @@ func TestAllLeaves(t *testing.T) {
 		// Nodes that are neither leaves nor parents should
 		// cause iteration to stop.
 		nodes := newStringNodes("a")
-		nodes.Message = protorecord.NewRepeatedMessageFromSlice([]stringNodeView{
+		nodes.Message = protorecordtest.NewRepeatedMessage(
 			nodes.Message.At(0),
 			util.Must(protorecord.Parse[stringNodeView]((&model_core_btree_pb.NodeBuilder[wellknown.StringValueView, wellknown.EmptyView]{}).Build().Marshal(), protorecord.UnknownLinkTableSize)),
-		})
+		)
 		var values []string
 		var errIter error
 		for leaf := range btree.AllLeaves(t.Context(), nil, nodes, &errIter) {

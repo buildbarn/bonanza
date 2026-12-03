@@ -66,9 +66,9 @@ func requireEqualBuilders(t *testing.T, want, got protorecord.PayloadBuilder) {
 }
 
 func buildersToViews[TView model_format.ListViewParser[TView], TBuilder protorecord.PayloadBuilder](builders []TBuilder) protorecord.RepeatedMessage[TView] {
-	views := make([]TView, 0, len(builders))
+	elements := make([]protorecord.Built[TView], 0, len(builders))
 	for _, builder := range builders {
-		views = append(views, builderToView[TView](builder))
+		elements = append(elements, protorecord.BuildPayload[TView](builder))
 	}
-	return protorecord.NewRepeatedMessageFromSlice(views)
+	return protorecord.ToView(protorecord.BuildRepeatedMessage(elements...))
 }

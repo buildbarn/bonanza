@@ -37,9 +37,9 @@ func newTargetVariant[TReference object.BasicReference, TMetadata model_core.Ref
 	patcher *model_core.ReferenceMessagePatcher[TMetadata],
 	capturer model_core.ExistingObjectCapturer[TReference, TMetadata],
 	configurationReference protorecord.Built[model_core_pb.DecodableReferenceView],
-	aspects model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference],
+	aspects model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference],
 ) *model_starlark_pb.TargetVariantBuilder {
-	return newTargetVariantBuilderWithAspectsPrefix(patcher, capturer, configurationReference, aspects, aspects.Message.Len())
+	return newTargetVariantBuilderWithAspectsPrefix(patcher, capturer, configurationReference, aspects, len(aspects.Message))
 }
 
 // newTargetVariantBuilderWithAspectsPrefix is identical to
@@ -49,7 +49,7 @@ func newTargetVariantBuilderWithAspectsPrefix[TReference object.BasicReference, 
 	patcher *model_core.ReferenceMessagePatcher[TMetadata],
 	capturer model_core.ExistingObjectCapturer[TReference, TMetadata],
 	configurationReference protorecord.Built[model_core_pb.DecodableReferenceView],
-	aspects model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference],
+	aspects model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference],
 	aspectsCount int,
 ) *model_starlark_pb.TargetVariantBuilder {
 	if !configurationReference.IsSet() && aspectsCount == 0 {
@@ -57,7 +57,7 @@ func newTargetVariantBuilderWithAspectsPrefix[TReference object.BasicReference, 
 	}
 	createMetadata := model_core.NewExistingObjectMetadataCreator(aspects.OutgoingReferences, capturer)
 	embeddedAspects := make([]protorecord.Built[model_starlark_pb.AppliedAspectView], 0, aspectsCount)
-	for i, aspect := range aspects.Message.All() {
+	for i, aspect := range aspects.Message {
 		if i >= aspectsCount {
 			break
 		}

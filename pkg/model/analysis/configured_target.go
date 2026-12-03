@@ -333,7 +333,7 @@ func (c *baseComputer[TReference, TMetadata]) computeConfiguredTargetValueWithAs
 					SetLabel(targetLabel.GetCanonicalPackage().AppendTargetName(ownerTargetName).String()).
 					SetVariant(newTargetVariant(
 						patcher, e, model_core.Patch(e, model_core.Nested(key, key.Message.GetVariant().GetConfigurationReference())).Merge(patcher),
-						model_core.Nested(key, protorecord.NewRepeatedMessageFromSlice(generatingRuleAspects)),
+						model_core.Nested(key, generatingRuleAspects),
 					).Build())
 			}),
 		)

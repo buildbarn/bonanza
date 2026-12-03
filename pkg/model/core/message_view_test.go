@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	model_core "bonanza.build/pkg/model/core"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	"bonanza.build/pkg/storage/object"
@@ -46,12 +47,8 @@ func TestViewsEqual(t *testing.T) {
 	})
 
 	t.Run("List", func(t *testing.T) {
-		l1 := model_core.Nested(newView(0, "x", referenceA), protorecord.NewRepeatedMessageFromSlice([]model_core_pb.DecodableReferenceView{
-			newView(0, "x").Message,
-		}))
-		l2 := model_core.Nested(newView(1, "x", referenceB, referenceA), protorecord.NewRepeatedMessageFromSlice([]model_core_pb.DecodableReferenceView{
-			newView(1, "x").Message,
-		}))
+		l1 := model_core.Nested(newView(0, "x", referenceA), protorecordtest.NewRepeatedMessage(newView(0, "x").Message))
+		l2 := model_core.Nested(newView(1, "x", referenceB, referenceA), protorecordtest.NewRepeatedMessage(newView(1, "x").Message))
 		require.True(t, model_core.ViewsEqualList(l1, l2))
 		require.False(t, model_core.ViewsEqualList(l1, model_core.Nested(l2, protorecord.RepeatedMessage[model_core_pb.DecodableReferenceView]{})))
 	})

@@ -141,7 +141,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetProvidersValue(ctx co
 		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
 			return (&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
 				SetLabel(key.Message.GetLabel()).
-				SetVariant(newTargetVariant(patcher, e, model_core.Patch(e, configurationReference).Merge(patcher), model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView], TReference]{}).Build())
+				SetVariant(newTargetVariant(patcher, e, model_core.Patch(e, configurationReference).Merge(patcher), model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference]{}).Build())
 		}),
 	)
 	if !configuredTarget.IsSet() {
@@ -188,14 +188,14 @@ func (c *baseComputer[TReference, TMetadata]) computeTargetProvidersValueWithAsp
 	// aspects preceding it, meaning that aspects are applied to
 	// every prefix of the list. Aspects are applied in the same
 	// configuration as the target itself.
-	aspects := key.Message.GetVariant().GetAspects()
-	sources := make([]providerInstanceSource[TReference], 0, 1+aspects.Len())
+	aspects := key.Message.GetVariant().GetAspects().ToSlice()
+	sources := make([]providerInstanceSource[TReference], 0, 1+len(aspects))
 	sources = append(sources, providerInstanceSource[TReference]{
 		description:       fmt.Sprintf("target %#v", key.Message.GetLabel()),
 		providerInstances: model_core.Nested(configuredTarget, configuredTarget.Message.GetProviderInstances()),
 	})
 	missingDependencies := false
-	for i, aspect := range aspects.All() {
+	for i, aspect := range aspects {
 		aspectConfiguredTarget := e.GetConfiguredTargetValue(
 			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
 				return (&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
