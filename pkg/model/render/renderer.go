@@ -202,14 +202,14 @@ func (r *Renderer) renderField(fieldDescriptor reflection.FieldDescriptor, value
 		message := v.Message()
 		switch message.Descriptor().FullName() {
 		case decodableReferenceFullName:
-			if view, err := protorecord.Parse[model_core_pb.DecodableReferenceView](message.Raw(), value.OutgoingReferences.GetDegree()); err == nil {
+			if view, err := (model_core_pb.DecodableReferenceView{}).Parse(message.Region(), protorecord.DefaultMaximumDepth, value.OutgoingReferences.GetDegree()); err == nil {
 				if reference, err := model_core.FlattenDecodableReference(model_core.Nested(value, view)); err == nil {
 					return r.renderReferenceField(fieldDescriptor, reference)
 				}
 			}
 		case weakDecodableReferenceFullName:
 			if r.ReferenceFormat != nil {
-				if view, err := protorecord.Parse[model_core_pb.WeakDecodableReferenceView](message.Raw(), value.OutgoingReferences.GetDegree()); err == nil {
+				if view, err := (model_core_pb.WeakDecodableReferenceView{}).Parse(message.Region(), protorecord.DefaultMaximumDepth, value.OutgoingReferences.GetDegree()); err == nil {
 					if reference, err := model_core.NewDecodableLocalReferenceFromWeak(*r.ReferenceFormat, view); err == nil {
 						return r.renderReferenceField(fieldDescriptor, reference)
 					}
@@ -240,7 +240,7 @@ func (r *Renderer) renderField(fieldDescriptor reflection.FieldDescriptor, value
 // renders an anypb.Any.
 func (r *Renderer) TopLevelMessage(m model_core.TopLevelMessage[reflection.DynamicMessage, object.LocalReference]) Doc {
 	if m.Message.Descriptor().FullName() == topLevelAnyFullName {
-		topLevelAny, err := protorecord.Parse[model_core_pb.TopLevelAnyView](m.Message.Raw(), m.OutgoingReferences.GetDegree())
+		topLevelAny, err := (model_core_pb.TopLevelAnyView{}).Parse(m.Message.Region(), protorecord.DefaultMaximumDepth, m.OutgoingReferences.GetDegree())
 		if err != nil {
 			return errorf("%s", err)
 		}
@@ -256,7 +256,7 @@ func (r *Renderer) TopLevelMessage(m model_core.TopLevelMessage[reflection.Dynam
 func (r *Renderer) Message(m model_core.Message[reflection.DynamicMessage, object.LocalReference]) Doc {
 	switch m.Message.Descriptor().FullName() {
 	case anyFullName:
-		anyView, err := protorecord.Parse[model_core_pb.AnyView](m.Message.Raw(), m.OutgoingReferences.GetDegree())
+		anyView, err := (model_core_pb.AnyView{}).Parse(m.Message.Region(), protorecord.DefaultMaximumDepth, m.OutgoingReferences.GetDegree())
 		if err != nil {
 			return errorf("%s", err)
 		}
@@ -266,7 +266,7 @@ func (r *Renderer) Message(m model_core.Message[reflection.DynamicMessage, objec
 		}
 		return r.renderTopLevelAny(flattened.Message.GetFormat().GetProto().String(), model_core.NewTopLevelMessage(flattened.Message.GetValue(), flattened.OutgoingReferences))
 	case opaqueFullName:
-		opaque, err := protorecord.Parse[model_core_pb.OpaqueView](m.Message.Raw(), m.OutgoingReferences.GetDegree())
+		opaque, err := (model_core_pb.OpaqueView{}).Parse(m.Message.Region(), protorecord.DefaultMaximumDepth, m.OutgoingReferences.GetDegree())
 		if err != nil {
 			return errorf("%s", err)
 		}
@@ -378,7 +378,7 @@ func (r *Renderer) renderMessageCommon(m model_core.Message[reflection.DynamicMe
 	}
 
 	if m.Message.Descriptor().FullName() == durationFullName {
-		if duration, err := protorecord.Parse[wellknown.DurationView](m.Message.Raw(), m.OutgoingReferences.GetDegree()); err == nil {
+		if duration, err := (wellknown.DurationView{}).Parse(m.Message.Region(), protorecord.DefaultMaximumDepth, m.OutgoingReferences.GetDegree()); err == nil {
 			return Styled(RoleLiteral, formatDurationJSON(duration))
 		}
 	}
@@ -479,7 +479,7 @@ func parseDirectoryEntries(messages []reflection.DynamicMessage, degree int) ([]
 		if message.Descriptor().FullName() != directoryEntryFullName {
 			return nil, false
 		}
-		entry, err := protorecord.Parse[model_filesystem_pb.DirectoryEntryView](message.Raw(), degree)
+		entry, err := (model_filesystem_pb.DirectoryEntryView{}).Parse(message.Region(), protorecord.DefaultMaximumDepth, degree)
 		if err != nil {
 			return nil, false
 		}
@@ -518,7 +518,7 @@ func renderPrettyList(list model_core.Message[[]reflection.DynamicMessage, objec
 func (r *Renderer) renderPretty(m model_core.Message[reflection.DynamicMessage, object.LocalReference]) Doc {
 	fullName := m.Message.Descriptor().FullName()
 	if fullName == functionEntryLeafFullName {
-		leaf, err := protorecord.Parse[model_starlark_pb.CompiledProgram_FunctionEntryView](m.Message.Raw(), m.OutgoingReferences.GetDegree())
+		leaf, err := (model_starlark_pb.CompiledProgram_FunctionEntryView{}).Parse(m.Message.Region(), protorecord.DefaultMaximumDepth, m.OutgoingReferences.GetDegree())
 		if err != nil {
 			return nil
 		}

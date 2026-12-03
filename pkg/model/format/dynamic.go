@@ -103,7 +103,7 @@ func (f DynamicList) Unmarshal(data []byte, degree int) ([]reflection.DynamicMes
 	}
 	messages := make([]reflection.DynamicMessage, 0, l.Len())
 	for i := range l.Len() {
-		m, err := reflection.ParseDynamicMessage(f.descriptor, l.At(i).Raw(), degree)
+		m, err := reflection.ParseDynamicMessageFromRegion(f.descriptor, l.At(i), degree)
 		if err != nil {
 			return nil, util.StatusWrapfWithCode(err, codes.InvalidArgument, "Failed to parse element %d", i)
 		}

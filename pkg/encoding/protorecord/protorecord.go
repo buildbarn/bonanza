@@ -161,7 +161,7 @@ func Parse[TView ParsableView[TView]](b []byte, linkTableSize int) (TView, error
 
 // IsSet returns whether the message is present.
 func (m Message) IsSet() bool {
-	return m.region.buffer != nil
+	return m.region.IsSet()
 }
 
 // Raw returns the marshaled data of the message.

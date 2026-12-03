@@ -1037,31 +1037,31 @@ func renderStarlark(m model_core.Message[reflection.DynamicMessage, object.Local
 	var sr StarlarkRenderer
 	switch m.Message.Descriptor().FullName() {
 	case model_format.TypeName((model_starlark_pb.AttrView{}).Type()):
-		return renderAsView(m, protorecord.Parse[model_starlark_pb.AttrView], sr.renderAttr)
+		return renderAsView(m, sr.renderAttr)
 	case model_format.TypeName((model_starlark_pb.Dict_EntryNodeView{}).Type()):
-		return renderAsView(m, protorecord.Parse[model_starlark_pb.Dict_EntryNodeView], sr.renderDictEntry)
+		return renderAsView(m, sr.renderDictEntry)
 	case model_format.TypeName((model_starlark_pb.FileView{}).Type()):
-		return renderAsView(m, protorecord.Parse[model_starlark_pb.FileView], sr.renderFile)
+		return renderAsView(m, sr.renderFile)
 	case model_format.TypeName((model_starlark_pb.ValueListView{}).Type()):
-		return renderAsView(m, protorecord.Parse[model_starlark_pb.ValueListView], sr.renderListElement)
+		return renderAsView(m, sr.renderListElement)
 	case model_format.TypeName((model_starlark_pb.Select_GroupView{}).Type()):
-		return renderAsView(m, protorecord.Parse[model_starlark_pb.Select_GroupView], sr.renderSelectGroup)
+		return renderAsView(m, sr.renderSelectGroup)
 	case model_format.TypeName((model_starlark_pb.StructView{}).Type()):
-		return renderAsView(m, protorecord.Parse[model_starlark_pb.StructView], sr.renderStruct)
+		return renderAsView(m, sr.renderStruct)
 	case model_format.TypeName((model_starlark_pb.Struct_FieldsView{}).Type()):
-		return renderAsView(m, protorecord.Parse[model_starlark_pb.Struct_FieldsView], func(view model_core.Message[model_starlark_pb.Struct_FieldsView, object.LocalReference]) Doc {
+		return renderAsView(m, func(view model_core.Message[model_starlark_pb.Struct_FieldsView, object.LocalReference]) Doc {
 			return sr.renderStructFieldViews(starlarkCallee("struct", ""), view)
 		})
 	case model_format.TypeName((model_starlark_pb.ToolchainTypeView{}).Type()):
-		return renderAsView(m, protorecord.Parse[model_starlark_pb.ToolchainTypeView], func(view model_core.Message[model_starlark_pb.ToolchainTypeView, object.LocalReference]) Doc {
+		return renderAsView(m, func(view model_core.Message[model_starlark_pb.ToolchainTypeView, object.LocalReference]) Doc {
 			return renderToolchainType(view.Message)
 		})
 	case model_format.TypeName((model_starlark_pb.TransitionView{}).Type()):
-		return renderAsView(m, protorecord.Parse[model_starlark_pb.TransitionView], func(view model_core.Message[model_starlark_pb.TransitionView, object.LocalReference]) Doc {
+		return renderAsView(m, func(view model_core.Message[model_starlark_pb.TransitionView, object.LocalReference]) Doc {
 			return sr.renderTransition(view.Message)
 		})
 	case model_format.TypeName((model_starlark_pb.ValueView{}).Type()):
-		return renderAsView(m, protorecord.Parse[model_starlark_pb.ValueView], sr.ValueView)
+		return renderAsView(m, sr.ValueView)
 	default:
 		return nil
 	}
@@ -1069,8 +1069,9 @@ func renderStarlark(m model_core.Message[reflection.DynamicMessage, object.Local
 
 // renderAsView renders a message that is accessed through a
 // DynamicMessage using a function that accepts a view of the message.
-func renderAsView[TView any](message model_core.Message[reflection.DynamicMessage, object.LocalReference], parse func([]byte, int) (TView, error), render func(model_core.Message[TView, object.LocalReference]) Doc) Doc {
-	view, err := parse(message.Message.Raw(), message.OutgoingReferences.GetDegree())
+func renderAsView[TView protorecord.ParsableView[TView]](message model_core.Message[reflection.DynamicMessage, object.LocalReference], render func(model_core.Message[TView, object.LocalReference]) Doc) Doc {
+	var zero TView
+	view, err := zero.Parse(message.Message.Region(), protorecord.DefaultMaximumDepth, message.OutgoingReferences.GetDegree())
 	if err != nil {
 		return starlarkErrorf("Invalid Starlark message: %s", err)
 	}

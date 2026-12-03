@@ -49,6 +49,11 @@ func (r Region) nested(inner span) Region {
 	return Region{buffer: r.buffer, span: r.span.nested(inner)}
 }
 
+// IsSet returns whether the region refers to a buffer.
+func (r Region) IsSet() bool {
+	return r.buffer != nil
+}
+
 // Raw returns the data contained in the region, or nil if the region
 // is not set.
 func (r Region) Raw() []byte {

@@ -311,7 +311,7 @@ func getProgressCounter(message reflection.DynamicMessage) model_evaluation_pb.P
 		return model_evaluation_pb.ProgressCounterView{}
 	}
 	// Progress counters don't contain any links.
-	counter, err := protorecord.Parse[model_evaluation_pb.ProgressCounterView](message.Raw(), 0)
+	counter, err := (model_evaluation_pb.ProgressCounterView{}).Parse(message.Region(), protorecord.DefaultMaximumDepth, 0)
 	if err != nil {
 		return model_evaluation_pb.ProgressCounterView{}
 	}
