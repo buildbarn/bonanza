@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"net/url"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	browser_pb "bonanza.build/pkg/proto/browser"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 
@@ -57,9 +58,13 @@ func noLinks(uint32) *uint32 {
 // newLinkedEncoder creates an entry of browser_pb.LinkedEncoders,
 // containing the encoders used to create objects stored in a given
 // field of a message.
-func newLinkedEncoder(messageType, fieldName string, configuration []*model_encoding_pb.BinaryEncoder) *browser_pb.RecentlyObservedEncoder {
+func newLinkedEncoder(messageType, fieldName string, configuration protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView]) *browser_pb.RecentlyObservedEncoder {
+	encoders := make([]*model_encoding_pb.BinaryEncoder, 0, configuration.Len())
+	for encoder := range configuration.Values() {
+		encoders = append(encoders, encoder.ToProto())
+	}
 	return browser_pb.RecentlyObservedEncoder_builder{
-		Configuration: configuration,
+		Configuration: encoders,
 		LastObservation: browser_pb.RecentlyObservedEncoder_LastObservation_builder{
 			MessageType: messageType,
 			FieldName:   fieldName,

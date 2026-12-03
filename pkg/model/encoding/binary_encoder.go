@@ -57,10 +57,10 @@ func NewBinaryEncoderFactory(permitUnencryptedBinaryEncoders bool) BinaryEncoder
 	}
 }
 
-// NewBinaryEncoderViews converts a list of binary encoder
+// newBinaryEncoderViews converts a list of binary encoder
 // configurations that are stored as regular messages (e.g., because
 // they are part of a configuration file) to views.
-func NewBinaryEncoderViews(configurations []*model_encoding_pb.BinaryEncoder) (protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView], error) {
+func newBinaryEncoderViews(configurations []*model_encoding_pb.BinaryEncoder) (protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView], error) {
 	elements := make([]protorecord.Built[model_encoding_pb.BinaryEncoderView], 0, len(configurations))
 	for _, configuration := range configurations {
 		elements = append(elements, model_encoding_pb.NewBinaryEncoderBuilderFromProto(configuration).Build())
@@ -179,7 +179,7 @@ type DeterministicBinaryEncoder interface {
 // DeterministicBinaryEncoder that behaves according to the
 // specification provided in the form of a Protobuf message.
 func (f BinaryEncoderFactory) NewDeterministicBinaryEncoderFromProto(configurations []*model_encoding_pb.BinaryEncoder, maximumDecodedSizeBytes uint32) (DeterministicBinaryEncoder, error) {
-	views, err := NewBinaryEncoderViews(configurations)
+	views, err := newBinaryEncoderViews(configurations)
 	if err != nil {
 		return nil, err
 	}
@@ -234,7 +234,7 @@ type KeyedBinaryEncoder interface {
 // behaves according to the specification provided in the form of a
 // Protobuf message.
 func (f BinaryEncoderFactory) NewKeyedBinaryEncoderFromProto(configurations []*model_encoding_pb.BinaryEncoder, maximumDecodedSizeBytes uint32) (KeyedBinaryEncoder, error) {
-	views, err := NewBinaryEncoderViews(configurations)
+	views, err := newBinaryEncoderViews(configurations)
 	if err != nil {
 		return nil, err
 	}
