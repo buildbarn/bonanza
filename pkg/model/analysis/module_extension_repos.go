@@ -415,6 +415,9 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 			// across executions. Bonanza has no lockfile,
 			// so there are never any facts from a previous
 			// execution.
+			//
+			// TODO: Revisit this if we ever add support for
+			// MODULE.bazel.lock.
 			"facts": eval.NewDict(),
 			"extension_metadata": eval.NewBuiltin(
 				"module_ctx.extension_metadata",
