@@ -55,10 +55,6 @@ func (TypeView) validate(r protorecord.Region, maximumDepth, linkTableSize int) 
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.messagetype.Type", "package", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -167,10 +163,6 @@ func (Type_MessageView) validate(r protorecord.Region, maximumDepth, linkTableSi
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.messagetype.Type.Message", "name", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch

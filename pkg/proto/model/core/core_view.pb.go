@@ -135,10 +135,6 @@ func (DecodableReferenceView) validate(r protorecord.Region, maximumDepth, linkT
 				return protorecord.FieldError("bonanza.model.core.DecodableReference", "reference", err)
 			}
 		case 2:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.core.DecodableReference", "decoding_parameters", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -237,10 +233,6 @@ func (WeakDecodableReferenceView) validate(r protorecord.Region, maximumDepth, l
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.core.WeakDecodableReference", "reference", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -250,10 +242,6 @@ func (WeakDecodableReferenceView) validate(r protorecord.Region, maximumDepth, l
 				return protorecord.FieldError("bonanza.model.core.WeakDecodableReference", "reference", err)
 			}
 		case 2:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.core.WeakDecodableReference", "decoding_parameters", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -429,10 +417,6 @@ func (TopLevelAnyView) validate(r protorecord.Region, maximumDepth, linkTableSiz
 				return protorecord.FieldError("bonanza.model.core.TopLevelAny", "format", err)
 			}
 		case 2:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.core.TopLevelAny", "value", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -643,10 +627,6 @@ func (OpaqueView) validate(r protorecord.Region, maximumDepth, linkTableSize int
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.core.Opaque", "value", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch

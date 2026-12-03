@@ -58,9 +58,6 @@ func (DoubleValueView) validate(r protorecord.Region, maximumDepth, linkTableSiz
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.DoubleValue", "value", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthFloat, func(value []byte) error {
 				return protorecord.ValidateFloat(value, 64)
 			}, func(value []byte) error {
@@ -165,9 +162,6 @@ func (FloatValueView) validate(r protorecord.Region, maximumDepth, linkTableSize
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.FloatValue", "value", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthFloat, func(value []byte) error {
 				return protorecord.ValidateFloat(value, 32)
 			}, func(value []byte) error {
@@ -272,9 +266,6 @@ func (Int64ValueView) validate(r protorecord.Region, maximumDepth, linkTableSize
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.Int64Value", "value", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 64)
 			}, func(value []byte) error {
@@ -379,9 +370,6 @@ func (UInt64ValueView) validate(r protorecord.Region, maximumDepth, linkTableSiz
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.UInt64Value", "value", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 64)
 			}, func(value []byte) error {
@@ -486,9 +474,6 @@ func (Int32ValueView) validate(r protorecord.Region, maximumDepth, linkTableSize
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.Int32Value", "value", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
@@ -593,9 +578,6 @@ func (UInt32ValueView) validate(r protorecord.Region, maximumDepth, linkTableSiz
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.UInt32Value", "value", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
@@ -700,9 +682,6 @@ func (BoolValueView) validate(r protorecord.Region, maximumDepth, linkTableSize 
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.BoolValue", "value", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateBool(value)
 			}, func(value []byte) error {
@@ -806,10 +785,6 @@ func (StringValueView) validate(r protorecord.Region, maximumDepth, linkTableSiz
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.StringValue", "value", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -914,10 +889,6 @@ func (BytesValueView) validate(r protorecord.Region, maximumDepth, linkTableSize
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.BytesValue", "value", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch

@@ -99,9 +99,6 @@ func (SubresourceIntegrityView) validate(r protorecord.Region, maximumDepth, lin
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.fetch.SubresourceIntegrity", "hash_algorithm", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
@@ -110,10 +107,6 @@ func (SubresourceIntegrityView) validate(r protorecord.Region, maximumDepth, lin
 				return protorecord.FieldError("bonanza.model.fetch.SubresourceIntegrity", "hash_algorithm", err)
 			}
 		case 2:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.fetch.SubresourceIntegrity", "hash", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -331,10 +324,6 @@ func (Target_HeaderView) validate(r protorecord.Region, maximumDepth, linkTableS
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.fetch.Target.Header", "name", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -344,10 +333,6 @@ func (Target_HeaderView) validate(r protorecord.Region, maximumDepth, linkTableS
 				return protorecord.FieldError("bonanza.model.fetch.Target.Header", "name", err)
 			}
 		case 2:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.fetch.Target.Header", "value", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -551,10 +536,6 @@ func (EventView) validate(r protorecord.Region, maximumDepth, linkTableSize int)
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.fetch.Event", "url", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -565,9 +546,6 @@ func (EventView) validate(r protorecord.Region, maximumDepth, linkTableSize int)
 			}
 		case 2:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.fetch.Event", "downloaded_size_bytes", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 64)
 			}, func(value []byte) error {
@@ -577,9 +555,6 @@ func (EventView) validate(r protorecord.Region, maximumDepth, linkTableSize int)
 			}
 		case 3:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.fetch.Event", "total_size_bytes", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 64)
 			}, func(value []byte) error {
@@ -821,10 +796,6 @@ func (Result_SuccessView) validate(r protorecord.Region, maximumDepth, linkTable
 				return protorecord.FieldError("bonanza.model.fetch.Result.Success", "contents", err)
 			}
 		case 2:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.fetch.Result.Success", "sha256", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch

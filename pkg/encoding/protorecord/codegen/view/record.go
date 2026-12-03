@@ -203,22 +203,16 @@ func (*generator) oneofMask(oneof *schema.Oneof) string {
 // multiple values.
 func (gen *generator) generateRecordValidateField(field *schema.Field, fieldError func(err string) string) error {
 	g := gen.g
-	implicitPresence := field.Kind != protoreflect.MessageKind &&
-		!field.IsList &&
-		!codegen.HasExplicitPresence(field) &&
-		(field.Oneof == nil || field.Oneof.IsSynthetic)
+	// Fields with implicit presence holding their zero value are
+	// permitted to be present, as they may have been written using
+	// a schema in which the field is repeated. A repeated field
+	// holding a single zero value is stored as zero bytes.
 	isMessage := field.Kind == protoreflect.MessageKind && !field.IsLinkSet()
 	isBytes := field.Kind == protoreflect.StringKind || field.Kind == protoreflect.BytesKind
-	if implicitPresence || !(isMessage || isBytes) {
+	if !(isMessage || isBytes) {
 		// The payload is inspected directly, as opposed to
 		// being split up into elements.
 		g.P("payload := field.Region.Raw()")
-	}
-	if implicitPresence {
-		// Fields holding zero values must be omitted.
-		g.P("if field.LinkKind == ", gen.pv("LinkKindNone"), " && len(payload) == 0 {")
-		g.P("return ", fieldError(gen.pv("ErrImplicitZeroPresent")))
-		g.P("}")
 	}
 
 	switch {

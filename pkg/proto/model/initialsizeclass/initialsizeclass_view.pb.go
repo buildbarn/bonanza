@@ -211,9 +211,6 @@ func (PerSizeClassStatsView) validate(r protorecord.Region, maximumDepth, linkTa
 			}
 		case 2:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.initialsizeclass.PerSizeClassStats", "initial_page_rank_probability", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthFloat, func(value []byte) error {
 				return protorecord.ValidateFloat(value, 64)
 			}, func(value []byte) error {
@@ -223,9 +220,6 @@ func (PerSizeClassStatsView) validate(r protorecord.Region, maximumDepth, linkTa
 			}
 		case 3:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.initialsizeclass.PerSizeClassStats", "size_class", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
@@ -443,10 +437,6 @@ func (TagKeyDataView) validate(r protorecord.Region, maximumDepth, linkTableSize
 				return protorecord.FieldError("bonanza.model.initialsizeclass.TagKeyData", "common_key_data_reference", err)
 			}
 		case 2:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.initialsizeclass.TagKeyData", "platform_pkix_public_key", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -456,10 +446,6 @@ func (TagKeyDataView) validate(r protorecord.Region, maximumDepth, linkTableSize
 				return protorecord.FieldError("bonanza.model.initialsizeclass.TagKeyData", "platform_pkix_public_key", err)
 			}
 		case 3:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.initialsizeclass.TagKeyData", "stable_fingerprint", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch

@@ -145,10 +145,6 @@ func (NamespaceView) validate(r protorecord.Region, maximumDepth, linkTableSize 
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.storage.object.Namespace", "instance_name", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -159,9 +155,6 @@ func (NamespaceView) validate(r protorecord.Region, maximumDepth, linkTableSize 
 			}
 		case 2:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.storage.object.Namespace", "reference_format", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
@@ -276,10 +269,6 @@ func (DownloadObjectRequestView) validate(r protorecord.Region, maximumDepth, li
 				return protorecord.FieldError("bonanza.storage.object.DownloadObjectRequest", "namespace", err)
 			}
 		case 2:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.storage.object.DownloadObjectRequest", "reference", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -398,10 +387,6 @@ func (DownloadObjectResponseView) validate(r protorecord.Region, maximumDepth, l
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.storage.object.DownloadObjectResponse", "contents", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -510,10 +495,6 @@ func (UploadObjectRequestView) validate(r protorecord.Region, maximumDepth, link
 				return protorecord.FieldError("bonanza.storage.object.UploadObjectRequest", "namespace", err)
 			}
 		case 2:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.storage.object.UploadObjectRequest", "reference", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -523,10 +504,6 @@ func (UploadObjectRequestView) validate(r protorecord.Region, maximumDepth, link
 				return protorecord.FieldError("bonanza.storage.object.UploadObjectRequest", "reference", err)
 			}
 		case 3:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.storage.object.UploadObjectRequest", "contents", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -546,9 +523,6 @@ func (UploadObjectRequestView) validate(r protorecord.Region, maximumDepth, link
 			}
 		case 5:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.storage.object.UploadObjectRequest", "want_contents_if_incomplete", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateBool(value)
 			}, func(value []byte) error {
@@ -842,10 +816,6 @@ func (UploadObjectResponse_CompleteView) validate(r protorecord.Region, maximumD
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.storage.object.UploadObjectResponse.Complete", "lease", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -950,10 +920,6 @@ func (UploadObjectResponse_IncompleteView) validate(r protorecord.Region, maximu
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.storage.object.UploadObjectResponse.Incomplete", "contents", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -1083,10 +1049,6 @@ func (GetWatermarkResponseView) validate(r protorecord.Region, maximumDepth, lin
 				return protorecord.FieldError("bonanza.storage.object.GetWatermarkResponse", "watermark", err)
 			}
 		case 2:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.storage.object.GetWatermarkResponse", "incarnation", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -1329,10 +1291,6 @@ func (LeaseValidationContextView) validate(r protorecord.Region, maximumDepth, l
 				return protorecord.FieldError("bonanza.storage.object.LeaseValidationContext", "watermark", err)
 			}
 		case 2:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.storage.object.LeaseValidationContext", "incarnations_hash", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -1342,10 +1300,6 @@ func (LeaseValidationContextView) validate(r protorecord.Region, maximumDepth, l
 				return protorecord.FieldError("bonanza.storage.object.LeaseValidationContext", "incarnations_hash", err)
 			}
 		case 3:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.storage.object.LeaseValidationContext", "expected_incarnation", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -1581,10 +1535,6 @@ func (IncarnationsHashInput_ShardView) validate(r protorecord.Region, maximumDep
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.storage.object.IncarnationsHashInput.Shard", "name", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -1595,9 +1545,6 @@ func (IncarnationsHashInput_ShardView) validate(r protorecord.Region, maximumDep
 			}
 		case 2:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.storage.object.IncarnationsHashInput.Shard", "weight", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
@@ -1606,10 +1553,6 @@ func (IncarnationsHashInput_ShardView) validate(r protorecord.Region, maximumDep
 				return protorecord.FieldError("bonanza.storage.object.IncarnationsHashInput.Shard", "weight", err)
 			}
 		case 3:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.storage.object.IncarnationsHashInput.Shard", "incarnation", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -1729,9 +1672,6 @@ func (LimitView) validate(r protorecord.Region, maximumDepth, linkTableSize int)
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.storage.object.Limit", "count", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
@@ -1741,9 +1681,6 @@ func (LimitView) validate(r protorecord.Region, maximumDepth, linkTableSize int)
 			}
 		case 2:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.storage.object.Limit", "size_bytes", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 64)
 			}, func(value []byte) error {

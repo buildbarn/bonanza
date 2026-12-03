@@ -279,9 +279,8 @@ refer to objects in gRPC APIs instead.
 
 ### Canonical form
 
-Builders always produce the same encoding for a given message, and views
-reject any other encoding. In addition to the rules described above,
-this means that:
+Builders always produce the same encoding for a given message. In
+addition to the rules described above, this means that:
 
 - Integers, floating point values, presence masks, and the widths of
   headers and packed values use the fewest bytes possible.
@@ -289,6 +288,13 @@ this means that:
 - At most one member of each oneof is present.
 - Lists and packed lists contain at least two values.
 - Link kinds and the flags in list headers match the data.
+
+Views reject encodings that builders don't produce, with one exception:
+as fields can be changed from repeated to singular, singular fields
+accept any encoding that builders produce for their repeated
+counterparts. This means that singular fields may hold multiple values,
+and that fields with implicit presence may be present while holding
+their zero value.
 
 Fields that are unknown to the reader are permitted. They are only
 validated to the extent needed to locate the links contained in them.

@@ -107,10 +107,6 @@ func (ActionTagKeyDataView) validate(r protorecord.Region, maximumDepth, linkTab
 				return protorecord.FieldError("bonanza.model.evaluation.cache.ActionTagKeyData", "common_tag_key_data", err)
 			}
 		case 2:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.evaluation.cache.ActionTagKeyData", "key_references_with_overrides_hash", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -440,9 +436,6 @@ func (LookupTagKeyData_SubsequentLookupView) validate(r protorecord.Region, maxi
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.evaluation.cache.LookupTagKeyData.SubsequentLookup", "scope", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
@@ -451,10 +444,6 @@ func (LookupTagKeyData_SubsequentLookupView) validate(r protorecord.Region, maxi
 				return protorecord.FieldError("bonanza.model.evaluation.cache.LookupTagKeyData.SubsequentLookup", "scope", err)
 			}
 		case 2:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.evaluation.cache.LookupTagKeyData.SubsequentLookup", "dependencies_hash", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch

@@ -56,10 +56,6 @@ func (AnnotationView) validate(r protorecord.Region, maximumDepth, linkTableSize
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Annotation", "text", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -330,10 +326,6 @@ func (NotDirectlyEmbeddableView) validate(r protorecord.Region, maximumDepth, li
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddable", "text", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -538,9 +530,6 @@ func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "bool", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateBool(value)
 			}, func(value []byte) error {
@@ -550,9 +539,6 @@ func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 			}
 		case 2:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "int32", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
@@ -562,9 +548,6 @@ func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 			}
 		case 3:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "sint32", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
@@ -574,9 +557,6 @@ func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 			}
 		case 4:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "int64", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 64)
 			}, func(value []byte) error {
@@ -586,9 +566,6 @@ func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 			}
 		case 5:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "sint64", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 64)
 			}, func(value []byte) error {
@@ -598,9 +575,6 @@ func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 			}
 		case 6:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "uint32", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
@@ -610,9 +584,6 @@ func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 			}
 		case 7:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "uint64", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 64)
 			}, func(value []byte) error {
@@ -622,9 +593,6 @@ func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 			}
 		case 8:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "fixed32", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
@@ -634,9 +602,6 @@ func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 			}
 		case 9:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "sfixed32", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
@@ -646,9 +611,6 @@ func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 			}
 		case 10:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "fixed64", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 64)
 			}, func(value []byte) error {
@@ -658,9 +620,6 @@ func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 			}
 		case 11:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "sfixed64", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 64)
 			}, func(value []byte) error {
@@ -670,9 +629,6 @@ func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 			}
 		case 12:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "float", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthFloat, func(value []byte) error {
 				return protorecord.ValidateFloat(value, 32)
 			}, func(value []byte) error {
@@ -682,9 +638,6 @@ func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 			}
 		case 13:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "double", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthFloat, func(value []byte) error {
 				return protorecord.ValidateFloat(value, 64)
 			}, func(value []byte) error {
@@ -693,10 +646,6 @@ func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "double", err)
 			}
 		case 14:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "string", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -706,10 +655,6 @@ func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "string", err)
 			}
 		case 15:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "bytes", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
@@ -720,9 +665,6 @@ func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 			}
 		case 16:
 			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "color", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
@@ -1657,10 +1599,6 @@ func (NestedView) validate(r protorecord.Region, maximumDepth, linkTableSize int
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "link_set", protorecord.LinkKindError(field.LinkKind, expectedKind))
 			}
 		case 15:
-			payload := field.Region.Raw()
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "secret", protorecord.ErrImplicitZeroPresent)
-			}
 			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch

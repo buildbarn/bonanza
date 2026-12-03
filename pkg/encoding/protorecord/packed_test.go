@@ -129,3 +129,47 @@ func TestPacked(t *testing.T) {
 		}
 	})
 }
+
+func TestRepeatedSingleZeroAsSingular(t *testing.T) {
+	// A repeated field holding a single zero value is stored as if
+	// the field were singular, meaning it is present while holding
+	// its zero value. Fields with implicit presence should accept
+	// this, so that fields can be changed from repeated to singular.
+	data := (&testmessages_pb.RepeatedScalarsBuilder{}).
+		SetBool(protorecord.BuildRepeatedBool(false)).
+		SetInt32(protorecord.BuildRepeatedInt[int32](0)).
+		SetSint32(protorecord.BuildRepeatedInt[int32](0)).
+		SetInt64(protorecord.BuildRepeatedInt[int64](0)).
+		SetSint64(protorecord.BuildRepeatedInt[int64](0)).
+		SetUint32(protorecord.BuildRepeatedInt[uint32](0)).
+		SetUint64(protorecord.BuildRepeatedInt[uint64](0)).
+		SetFixed32(protorecord.BuildRepeatedInt[uint32](0)).
+		SetSfixed32(protorecord.BuildRepeatedInt[int32](0)).
+		SetFixed64(protorecord.BuildRepeatedInt[uint64](0)).
+		SetSfixed64(protorecord.BuildRepeatedInt[int64](0)).
+		SetFloat(protorecord.BuildRepeatedFloat[float32](0)).
+		SetDouble(protorecord.BuildRepeatedFloat[float64](0)).
+		SetString_(protorecord.BuildRepeatedString("")).
+		SetBytes(protorecord.BuildRepeatedBytes([]byte{})).
+		SetColor(protorecord.BuildRepeatedInt[testmessages_pb.Color](0)).Build().Marshal()
+	require.NotEmpty(t, data)
+
+	v, err := protorecord.Parse[testmessages_pb.ScalarsView](data, protorecord.UnknownLinkTableSize)
+	require.NoError(t, err)
+	require.False(t, v.GetBool())
+	require.Zero(t, v.GetInt32())
+	require.Zero(t, v.GetSint32())
+	require.Zero(t, v.GetInt64())
+	require.Zero(t, v.GetSint64())
+	require.Zero(t, v.GetUint32())
+	require.Zero(t, v.GetUint64())
+	require.Zero(t, v.GetFixed32())
+	require.Zero(t, v.GetSfixed32())
+	require.Zero(t, v.GetFixed64())
+	require.Zero(t, v.GetSfixed64())
+	require.Zero(t, v.GetFloat())
+	require.Zero(t, v.GetDouble())
+	require.Empty(t, v.GetString_())
+	require.Empty(t, v.GetBytes())
+	require.Zero(t, v.GetColor())
+}

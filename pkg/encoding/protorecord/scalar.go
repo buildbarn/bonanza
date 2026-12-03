@@ -326,11 +326,6 @@ func ValidateUTF8(b []byte) error {
 	return nil
 }
 
-// ErrImplicitZeroPresent is returned when a field without explicit
-// presence is present, while holding its zero value. Such fields must
-// be omitted instead.
-var ErrImplicitZeroPresent = errors.New("field holds its zero value, meaning it must be omitted")
-
 // DecodeFixed decodes a little endian unsigned integer, such as the
 // index of a link.
 func DecodeFixed(b []byte) uint64 {
