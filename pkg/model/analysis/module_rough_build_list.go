@@ -378,27 +378,12 @@ ProcessModule:
 			ignoreDevDependencies: ignoreDevDependencies,
 		}
 		ignoreDevDependencies = true
-		if err := dotbazel.ParseModule(
+		if err := parseModuleDotBazelData(
 			string(moduleFileData),
-			module.name.
-				ToModuleInstance(nil).
-				GetBareCanonicalRepo().
-				GetRootPackage().
-				AppendTargetName(dotbazel.ModuleTargetName),
-			nil,
+			module.name.ToModuleInstance(nil),
 			dotbazel.NewOverrideIgnoringRootHandler(&handler),
 		); err != nil {
 			return PatchedModuleRoughBuildListValue[TMetadata]{}, formatStarlarkError(err)
-		}
-		if module.name != bazelToolsModule {
-			// Every module implicitly depends on
-			// "bazel_tools". Its dependencies need to take
-			// part in version selection, as they are
-			// visited when processing MODULE.bazel files of
-			// all modules in the final build list.
-			handler.dependencies = append(handler.dependencies, bazelDep{
-				module: bazelToolsModule,
-			})
 		}
 
 		if buildListEntry != nil {

@@ -88,9 +88,19 @@ func parseModuleDotBazel[TReference object.BasicReference](ctx context.Context, 
 		return err
 	}
 
+	return parseModuleDotBazelData(string(moduleFileContents), moduleInstance, handler)
+}
+
+// parseModuleDotBazelData parses the contents of a MODULE.bazel file,
+// forwarding all declarations to the provided handler. As every module
+// other than "bazel_tools" implicitly depends on "bazel_tools", a call
+// to bazel_dep() for it is reported to the handler as well. This
+// ensures that @bazel_tools//... works, and that dependencies of
+// "bazel_tools" take part in version selection.
+func parseModuleDotBazelData(moduleFileContents string, moduleInstance label.ModuleInstance, handler dotbazel.RootHandler) error {
 	if err := dotbazel.ParseModule(
-		string(moduleFileContents),
-		moduleTarget,
+		moduleFileContents,
+		moduleInstance.GetBareCanonicalRepo().GetRootPackage().AppendTargetName(dotbazel.ModuleTargetName),
 		nil,
 		handler,
 	); err != nil {
@@ -98,9 +108,6 @@ func parseModuleDotBazel[TReference object.BasicReference](ctx context.Context, 
 	}
 
 	if moduleInstance.GetModule() != bazelToolsModule {
-		// Every module implicitly depends on "bazel_tools". Add
-		// it here, so that @bazel_tools//... works and
-		// bazel_tools+/MODULE.bazel also gets processed.
 		bazelToolsRepo := bazelToolsModule.ToApparentRepo()
 		if err := handler.BazelDep(
 			bazelToolsModule,
@@ -111,7 +118,6 @@ func parseModuleDotBazel[TReference object.BasicReference](ctx context.Context, 
 			return err
 		}
 	}
-
 	return nil
 }
 
