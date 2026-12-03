@@ -492,13 +492,11 @@ func (p *Packages) GenerateAliases(g *protogen.GeneratedFile, file *schema.File,
 			var walk func(messages []*schema.Message)
 			walk = func(messages []*schema.Message) {
 				for _, nested := range messages {
-					if !nested.IsMapEntry {
-						nestedName := alias.GoIdent.GoName + strings.TrimPrefix(nested.GoIdent.GoName, template.GoIdent.GoName) + suffix
-						nestedType := &schema.TypeExpression{Message: nested, Arguments: alias.Type.Arguments}
-						g.P("// ", nestedName, " is an alias of ", TypeExpressionString(nestedType), ".")
-						g.P("type ", nestedName, typeParametersDeclaration, " = ", p.GeneratedType(g, nestedType, suffix))
-						g.P()
-					}
+					nestedName := alias.GoIdent.GoName + strings.TrimPrefix(nested.GoIdent.GoName, template.GoIdent.GoName) + suffix
+					nestedType := &schema.TypeExpression{Message: nested, Arguments: alias.Type.Arguments}
+					g.P("// ", nestedName, " is an alias of ", TypeExpressionString(nestedType), ".")
+					g.P("type ", nestedName, typeParametersDeclaration, " = ", p.GeneratedType(g, nestedType, suffix))
+					g.P()
 					walk(nested.Messages)
 				}
 			}

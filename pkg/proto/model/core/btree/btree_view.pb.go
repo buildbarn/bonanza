@@ -60,11 +60,11 @@ func (NodeView[TLeaf, TSummary]) validate(b []byte, depth, linkTableSize int) er
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[TLeaf](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TLeaf](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.btree.Node", "leaf", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Node_ParentView[TLeaf, TSummary]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Node_ParentView[TLeaf, TSummary]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.btree.Node", "parent", err)
 			}
 		default:
@@ -195,11 +195,11 @@ func (Node_ParentView[TLeaf, TSummary]) validate(b []byte, depth, linkTableSize 
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.btree.Node.Parent", "reference", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[TSummary](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TSummary](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.btree.Node.Parent", "summary", err)
 			}
 		default:

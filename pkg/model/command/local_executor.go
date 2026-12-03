@@ -260,8 +260,13 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 		// Fetch the Command message, so that we know the arguments
 		// and environment variables of the process to spawn.
 		result := &model_command_pb.ResultBuilder{}
-		for key, value := range e.workerID {
-			result.PutWorkerId(key, value)
+		for _, key := range slices.Sorted(maps.Keys(e.workerID)) {
+			result.AddWorkerId(
+				(&model_command_pb.WorkerIdPropertyBuilder{}).
+					SetKey(key).
+					SetValue(e.workerID[key]).
+					Build(),
+			)
 		}
 		setStatus := func(s *status.Status) {
 			resultStatusCode = s.Code()

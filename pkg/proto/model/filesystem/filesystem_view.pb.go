@@ -64,7 +64,7 @@ func (FilePropertiesView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[btree.NodeView[FilePartView, FileSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[FilePartView, FileSummaryView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FileProperties", "contents", err)
 			}
 		case 2:
@@ -368,11 +368,11 @@ func (DirectoryLeafView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[list.ListView[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[list.ListView[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryLeaf", "directory_contents", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[DirectoryLeaf_NodeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[DirectoryLeaf_NodeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryLeaf", "node", err)
 			}
 		default:
@@ -514,15 +514,15 @@ func (DirectoryLeaf_NodeView) validate(b []byte, depth, linkTableSize int) error
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryLeaf.Node", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[FilePropertiesView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FilePropertiesView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryLeaf.Node", "file", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[SymlinkPropertiesView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[SymlinkPropertiesView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryLeaf.Node", "symlink", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[DirectoryPropertiesView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[DirectoryPropertiesView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryLeaf.Node", "directory", err)
 			}
 		default:
@@ -835,7 +835,7 @@ func (DirectoryReferenceView) validate(b []byte, depth, linkTableSize int) error
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryReference", "reference", err)
 			}
 		case 2:
@@ -1078,15 +1078,15 @@ func (FilePartView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FilePart", "chunk_reference", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FilePart", "hole", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[FileContentsStatsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FileContentsStatsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FilePart", "stats", err)
 			}
 		default:
@@ -1223,7 +1223,7 @@ func (FileSummaryView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[FileContentsStatsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FileContentsStatsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FileSummary", "stats", err)
 			}
 		case 2:
@@ -1343,7 +1343,7 @@ func (MaybeInlineFileContentsView) validate(b []byte, depth, linkTableSize int) 
 				return protorecord.FieldError("bonanza.model.filesystem.MaybeInlineFileContents", "contents_inline", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[btree.NodeView[FilePartView, FileSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[FilePartView, FileSummaryView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.MaybeInlineFileContents", "contents_external", err)
 			}
 		default:
@@ -1472,7 +1472,7 @@ func (DirectoryAccessParametersView) validate(b []byte, depth, linkTableSize int
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[encoding.BinaryEncoderView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[encoding.BinaryEncoderView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryAccessParameters", "encoders", err)
 			}
 		default:
@@ -1566,11 +1566,11 @@ func (DirectoryCreationParametersView) validate(b []byte, depth, linkTableSize i
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[DirectoryAccessParametersView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[DirectoryAccessParametersView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryCreationParameters", "access", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[chunking.ParametersView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[chunking.ParametersView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.DirectoryCreationParameters", "directories_parameters", err)
 			}
 		default:
@@ -1671,11 +1671,11 @@ func (FileAccessParametersView) validate(b []byte, depth, linkTableSize int) err
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[encoding.BinaryEncoderView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[encoding.BinaryEncoderView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FileAccessParameters", "chunk_encoders", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[encoding.BinaryEncoderView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[encoding.BinaryEncoderView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FileAccessParameters", "file_contents_list_encoders", err)
 			}
 		default:
@@ -1776,11 +1776,11 @@ func (FileCreationParametersView) validate(b []byte, depth, linkTableSize int) e
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[FileAccessParametersView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FileAccessParametersView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FileCreationParameters", "access", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[chunking.ParametersView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[chunking.ParametersView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FileCreationParameters", "chunk_parameters", err)
 			}
 		case 3:
@@ -1796,7 +1796,7 @@ func (FileCreationParametersView) validate(b []byte, depth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.model.filesystem.FileCreationParameters", "chunk_gear_table_seed", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[chunking.ParametersView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[chunking.ParametersView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FileCreationParameters", "file_contents_list_parameters", err)
 			}
 		default:

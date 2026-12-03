@@ -1,11 +1,9 @@
 package codegen
 
 import (
-	"bytes"
 	"cmp"
 	"encoding/binary"
 	"fmt"
-	"math"
 	"slices"
 
 	"bonanza.build/pkg/encoding/protorecord"
@@ -57,27 +55,7 @@ func marshalRecordMessage(m protoreflect.Message) ([]byte, bool, error) {
 		var field recordField
 		switch {
 		case fd.IsMap():
-			mapValue := m.Get(fd).Map()
-			if mapValue.Len() == 0 {
-				continue
-			}
-			var keys []protoreflect.MapKey
-			mapValue.Range(func(key protoreflect.MapKey, _ protoreflect.Value) bool {
-				keys = append(keys, key)
-				return true
-			})
-			slices.SortFunc(keys, func(a, b protoreflect.MapKey) int {
-				return compareMapKeys(fd.MapKey().Kind(), a, b)
-			})
-			elements := make([]recordField, 0, len(keys))
-			for _, key := range keys {
-				entry, entryHasLinks, err := marshalRecordMapEntry(fd, key.Value(), mapValue.Get(key))
-				if err != nil {
-					return nil, false, err
-				}
-				elements = append(elements, newRecordElement(entry, entryHasLinks))
-			}
-			field = joinRecordElements(elements, protorecord.LinkKindList)
+			return nil, false, fmt.Errorf("field %s is a map, which cannot be stored in the record layout", fd.FullName())
 		case fd.IsList() && fd.Kind() == protoreflect.MessageKind:
 			list := m.Get(fd).List()
 			if list.Len() == 0 {
@@ -136,41 +114,6 @@ func marshalRecordMessage(m protoreflect.Message) ([]byte, bool, error) {
 		}
 		mask |= protorecord.RecordFieldBit(protorecord.Number(fd.Number()))
 		fields = append(fields, field)
-	}
-	return appendRecordFields(nil, mask, fields), containsLinks, nil
-}
-
-// marshalRecordMapEntry marshals an entry of a map field in the same
-// way as the builders do: the key and value are always set.
-func marshalRecordMapEntry(fd protoreflect.FieldDescriptor, key, value protoreflect.Value) ([]byte, bool, error) {
-	keyField, valueField := fd.MapKey(), fd.MapValue()
-	var mask uint64
-	var fields []recordField
-	if keyField.HasPresence() || !isZeroScalar(keyField.Kind(), key) {
-		payload, err := appendRecordScalar(nil, keyField.Kind(), key)
-		if err != nil {
-			return nil, false, err
-		}
-		mask |= protorecord.RecordFieldBit(1)
-		fields = append(fields, recordField{payload: payload})
-	}
-	containsLinks := false
-	if valueField.Kind() == protoreflect.MessageKind {
-		payload, hasLinks, err := marshalRecordMessage(value.Message())
-		if err != nil {
-			return nil, false, err
-		}
-		field := newRecordElement(payload, hasLinks)
-		containsLinks = hasLinks
-		mask |= protorecord.RecordFieldBit(2)
-		fields = append(fields, field)
-	} else if valueField.HasPresence() || !isZeroScalar(valueField.Kind(), value) {
-		payload, err := appendRecordScalar(nil, valueField.Kind(), value)
-		if err != nil {
-			return nil, false, err
-		}
-		mask |= protorecord.RecordFieldBit(2)
-		fields = append(fields, recordField{payload: payload})
 	}
 	return appendRecordFields(nil, mask, fields), containsLinks, nil
 }
@@ -341,50 +284,4 @@ func appendRecordScalar(dst []byte, kind protoreflect.Kind, value protoreflect.V
 	default:
 		return nil, fmt.Errorf("unsupported kind %s", kind)
 	}
-}
-
-func isZeroScalar(kind protoreflect.Kind, value protoreflect.Value) bool {
-	switch kind {
-	case protoreflect.BoolKind:
-		return !value.Bool()
-	case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Int64Kind, protoreflect.Sint64Kind,
-		protoreflect.Sfixed32Kind, protoreflect.Sfixed64Kind:
-		return value.Int() == 0
-	case protoreflect.EnumKind:
-		return value.Enum() == 0
-	case protoreflect.Uint32Kind, protoreflect.Uint64Kind, protoreflect.Fixed32Kind, protoreflect.Fixed64Kind:
-		return value.Uint() == 0
-	case protoreflect.FloatKind, protoreflect.DoubleKind:
-		return math.Float64bits(value.Float()) == 0
-	case protoreflect.StringKind:
-		return value.String() == ""
-	case protoreflect.BytesKind:
-		return len(value.Bytes()) == 0
-	default:
-		return false
-	}
-}
-
-// compareMapKeys orders the keys of a map in the same way as
-// slices.Sorted() does for the Go types used by builders.
-func compareMapKeys(kind protoreflect.Kind, a, b protoreflect.MapKey) int {
-	switch kind {
-	case protoreflect.BoolKind:
-		return cmp.Compare(boolToInt(a.Bool()), boolToInt(b.Bool()))
-	case protoreflect.Uint32Kind, protoreflect.Uint64Kind, protoreflect.Fixed32Kind, protoreflect.Fixed64Kind:
-		return cmp.Compare(a.Uint(), b.Uint())
-	case protoreflect.StringKind:
-		return cmp.Compare(a.String(), b.String())
-	case protoreflect.BytesKind:
-		return bytes.Compare(a.Value().Bytes(), b.Value().Bytes())
-	default:
-		return cmp.Compare(a.Int(), b.Int())
-	}
-}
-
-func boolToInt(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
 }

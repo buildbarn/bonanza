@@ -1,6 +1,7 @@
 package initialsizeclass
 
 import (
+	"maps"
 	"math"
 	"slices"
 	"time"
@@ -32,13 +33,12 @@ type PerSizeClassStats struct {
 // from the stored history.
 func NewPreviousExecutionStatsFromView(view model_initialsizeclass_pb.PreviousExecutionStatsView) *PreviousExecutionStats {
 	stats := &PreviousExecutionStats{LastSeenFailure: view.GetLastSeenFailure()}
-	if entries := view.GetSizeClasses(); len(entries) != 0 {
-		stats.SizeClasses = make(map[uint32]*PerSizeClassStats, len(entries))
-		for _, entry := range entries {
-			value := entry.GetValue()
-			stats.SizeClasses[entry.GetKey()] = &PerSizeClassStats{
-				PreviousExecutions:         value.GetPreviousExecutions().ToSlice(),
-				InitialPageRankProbability: value.GetInitialPageRankProbability(),
+	if sizeClasses := view.GetSizeClasses(); !sizeClasses.IsEmpty() {
+		stats.SizeClasses = make(map[uint32]*PerSizeClassStats, sizeClasses.Len())
+		for sizeClass := range sizeClasses.Values() {
+			stats.SizeClasses[sizeClass.GetSizeClass()] = &PerSizeClassStats{
+				PreviousExecutions:         sizeClass.GetPreviousExecutions().ToSlice(),
+				InitialPageRankProbability: sizeClass.GetInitialPageRankProbability(),
 			}
 		}
 	}
@@ -64,13 +64,15 @@ func (s *PreviousExecutionStats) Clone() *PreviousExecutionStats {
 func (s *PreviousExecutionStats) Builder() protorecord.MessageBuilder {
 	builder := (&model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}).
 		SetLastSeenFailure(model_core.EmbedViewWithoutReferences(s.LastSeenFailure))
-	for sizeClass, stats := range s.SizeClasses {
+	for _, sizeClass := range slices.Sorted(maps.Keys(s.SizeClasses)) {
+		stats := s.SizeClasses[sizeClass]
 		entry := (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
+			SetSizeClass(sizeClass).
 			SetInitialPageRankProbability(stats.InitialPageRankProbability)
 		for _, execution := range stats.PreviousExecutions {
 			entry.AddPreviousExecutions(model_core.EmbedViewWithoutReferences(execution))
 		}
-		builder.PutSizeClasses(sizeClass, entry.Build())
+		builder.AddSizeClasses(entry.Build())
 	}
 	return builder
 }

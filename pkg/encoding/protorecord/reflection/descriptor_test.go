@@ -94,14 +94,8 @@ func requireEqualEnumDescriptors(t *testing.T, expected protoreflect.EnumDescrip
 
 func requireEqualMessageDescriptors(t *testing.T, expected protoreflect.MessageDescriptor, actual reflection.MessageDescriptor) {
 	fullName := expected.FullName()
-	require.Equal(t, expected.IsMapEntry(), actual.IsMapEntry(), fullName)
-	if expected.IsMapEntry() {
-		// Names of map entries are not stored.
-		require.Equal(t, "", actual.FullName())
-	} else {
-		require.Equal(t, string(fullName), actual.FullName())
-		require.Equal(t, string(expected.Name()), actual.Name())
-	}
+	require.Equal(t, string(fullName), actual.FullName())
+	require.Equal(t, string(expected.Name()), actual.Name())
 
 	fields := expected.Fields()
 	actualFields := slices.Collect(actual.Fields())
@@ -113,7 +107,6 @@ func requireEqualMessageDescriptors(t *testing.T, expected protoreflect.MessageD
 		require.Equal(t, protorecord.Number(expectedField.Number()), actualField.Number())
 		require.Equal(t, kindsFromProtoreflect[expectedField.Kind()], actualField.Kind(), expectedField.FullName())
 		require.Equal(t, expectedField.Cardinality() == protoreflect.Repeated, actualField.IsList(), expectedField.FullName())
-		require.Equal(t, expectedField.IsMap(), actualField.IsMap(), expectedField.FullName())
 		require.Equal(t, actual, actualField.ContainingMessage())
 		byName, ok := actual.FieldByJSONName(expectedField.JSONName())
 		require.True(t, ok)
@@ -122,11 +115,7 @@ func requireEqualMessageDescriptors(t *testing.T, expected protoreflect.MessageD
 		require.True(t, ok)
 		require.Equal(t, actualField, byNumber)
 		if message := expectedField.Message(); message != nil {
-			if message.IsMapEntry() {
-				requireEqualMessageDescriptors(t, message, actualField.Message())
-			} else {
-				require.Equal(t, string(message.FullName()), actualField.Message().FullName())
-			}
+			require.Equal(t, string(message.FullName()), actualField.Message().FullName())
 		} else {
 			require.False(t, actualField.Message().IsValid())
 		}
@@ -235,7 +224,6 @@ func TestZeroDescriptors(t *testing.T) {
 	require.False(t, message.IsValid())
 	require.Equal(t, "", message.FullName())
 	require.Equal(t, 0, message.NumFields())
-	require.False(t, message.IsMapEntry())
 	_, ok := message.FieldByJSONName("foo")
 	require.False(t, ok)
 
@@ -243,7 +231,6 @@ func TestZeroDescriptors(t *testing.T) {
 	require.False(t, field.IsValid())
 	require.Equal(t, "", field.JSONName())
 	require.False(t, field.Message().IsValid())
-	require.False(t, field.IsMap())
 
 	var enum reflection.EnumDescriptor
 	require.Equal(t, 0, enum.NumValues())

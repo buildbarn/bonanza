@@ -33,15 +33,13 @@ message FileRecord {
 
 // Descriptor of a message.
 message MessageRecord {
-  // The fully qualified name of the message. Omitted for entries of
-  // maps.
+  // The fully qualified name of the message.
   string full_name = 1;
 
   // The fields of the message, in declaration order.
   repeated FieldRecord fields = 2;
 
-  // Whether the message is the entry of a map field.
-  bool is_map_entry = 3;
+  reserved 3;
 
   // Values of custom options set on the message.
   repeated OptionRecord options = 4;

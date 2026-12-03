@@ -7,7 +7,6 @@ import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	testmessages "bonanza.build/pkg/proto/encoding/protorecord/testmessages"
-	errors "errors"
 	strconv "strconv"
 )
 
@@ -61,11 +60,11 @@ func (PairView[TFirst, TSecond]) validate(b []byte, depth, linkTableSize int) er
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[TFirst](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TFirst](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Pair", "first", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[TSecond](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TSecond](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Pair", "second", err)
 			}
 		default:
@@ -167,40 +166,16 @@ func (TreeView[TLeaf, TSummary]) validate(b []byte, depth, linkTableSize int) er
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[TLeaf](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TLeaf](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree", "leaf", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Tree_ParentView[TLeaf, TSummary]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Tree_ParentView[TLeaf, TSummary]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree", "parent", err)
 			}
-		case 3:
-			var previousKey string
-			if err := protorecord.ValidateMessageField(payload, field.LinkKind, depth+1, linkTableSize, func(i int, entry Tree_LeavesByNameEntryView[TLeaf, TSummary]) error {
-				key := entry.GetKey()
-				if i > 0 && !(previousKey < key) {
-					return errors.New("map keys are not sorted and unique")
-				}
-				previousKey = key
-				return nil
-			}); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree", "leaves_by_name", err)
-			}
 		case 4:
-			if err := protorecord.ValidateMessageField[TLeaf](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TLeaf](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree", "all_leaves", err)
-			}
-		case 5:
-			var previousKey string
-			if err := protorecord.ValidateMessageField(payload, field.LinkKind, depth+1, linkTableSize, func(i int, entry Tree_CountsEntryView[TLeaf, TSummary]) error {
-				key := entry.GetKey()
-				if i > 0 && !(previousKey < key) {
-					return errors.New("map keys are not sorted and unique")
-				}
-				previousKey = key
-				return nil
-			}); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree", "counts", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
@@ -252,23 +227,9 @@ func (v TreeView[TLeaf, TSummary]) GetParent() Tree_ParentView[TLeaf, TSummary] 
 	return Tree_ParentView[TLeaf, TSummary]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
-// GetLeavesByName returns the value of field leaves_by_name.
-func (v TreeView[TLeaf, TSummary]) GetLeavesByName() []Tree_LeavesByNameEntryView[TLeaf, TSummary] {
-	return protorecord.GetValidatedFieldElements(v.Raw(), 3, func(element []byte) Tree_LeavesByNameEntryView[TLeaf, TSummary] {
-		return Tree_LeavesByNameEntryView[TLeaf, TSummary]{Message: protorecord.NewValidatedMessage(element)}
-	})
-}
-
 // GetAllLeaves returns the value of field all_leaves.
 func (v TreeView[TLeaf, TSummary]) GetAllLeaves() protorecord.Repeated[TLeaf] {
 	return protorecord.NewRepeatedFromValidatedField[TLeaf](v.Raw(), 4)
-}
-
-// GetCounts returns the value of field counts.
-func (v TreeView[TLeaf, TSummary]) GetCounts() []Tree_CountsEntryView[TLeaf, TSummary] {
-	return protorecord.GetValidatedFieldElements(v.Raw(), 5, func(element []byte) Tree_CountsEntryView[TLeaf, TSummary] {
-		return Tree_CountsEntryView[TLeaf, TSummary]{Message: protorecord.NewValidatedMessage(element)}
-	})
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -288,18 +249,14 @@ func (v TreeView[TLeaf, TSummary]) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v TreeView[TLeaf, TSummary]) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x7c, 0x7c, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x2c, 0x2c, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
 			return protorecord.ViewFromValidatedMessage[TLeaf](protorecord.NewValidatedMessage(element)).HasUnknownFields()
 		case 2:
 			return Tree_ParentView[TLeaf, TSummary]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		case 3:
-			return Tree_LeavesByNameEntryView[TLeaf, TSummary]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 4:
 			return protorecord.ViewFromValidatedMessage[TLeaf](protorecord.NewValidatedMessage(element)).HasUnknownFields()
-		case 5:
-			return Tree_CountsEntryView[TLeaf, TSummary]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
@@ -355,15 +312,15 @@ func (Tree_ParentView[TLeaf, TSummary]) validate(b []byte, depth, linkTableSize 
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[TreeView[TLeaf, TSummary]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TreeView[TLeaf, TSummary]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.Parent", "children", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[TSummary](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TSummary](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.Parent", "summary", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[testmessages.LinkView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[testmessages.LinkView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.Parent", "link", err)
 			}
 		default:
@@ -420,234 +377,6 @@ func (v Tree_ParentView[TLeaf, TSummary]) HasUnknownFields() bool {
 	})
 }
 
-// Tree_LeavesByNameEntryView is a read-only view of message bonanza.encoding.protorecord.testtemplates.Tree.LeavesByNameEntry.
-type Tree_LeavesByNameEntryView[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (Tree_LeavesByNameEntryView[TLeaf, TSummary]) FromValidatedMessage(m protorecord.Message) Tree_LeavesByNameEntryView[TLeaf, TSummary] {
-	return Tree_LeavesByNameEntryView[TLeaf, TSummary]{Message: m}
-}
-
-// Type returns the type of the instance of message bonanza.encoding.protorecord.testtemplates.Tree.LeavesByNameEntry,
-// which depends on the types of the type arguments. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (Tree_LeavesByNameEntryView[TLeaf, TSummary]) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testtemplates").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Tree").AddArguments((*new(TLeaf)).Type()).AddArguments((*new(TSummary)).Type()).Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("LeavesByNameEntry").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree.LeavesByNameEntry,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v Tree_LeavesByNameEntryView[TLeaf, TSummary]) Parse(b []byte, depth, linkTableSize int) (Tree_LeavesByNameEntryView[TLeaf, TSummary], error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return Tree_LeavesByNameEntryView[TLeaf, TSummary]{}, err
-	}
-	return Tree_LeavesByNameEntryView[TLeaf, TSummary]{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree.LeavesByNameEntry.
-func (Tree_LeavesByNameEntryView[TLeaf, TSummary]) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.LeavesByNameEntry", "key", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
-				if flagged {
-					return protorecord.ErrLinkFlagMismatch
-				}
-				return protorecord.ValidateUTF8(element)
-			}); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.LeavesByNameEntry", "key", err)
-			}
-		case 2:
-			if err := protorecord.ValidateMessageField[TLeaf](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.LeavesByNameEntry", "value", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetKey returns the value of field key.
-func (v Tree_LeavesByNameEntryView[TLeaf, TSummary]) GetKey() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
-	return protorecord.StringFromBytes(payload)
-}
-
-// GetValue returns the value of field value.
-func (v Tree_LeavesByNameEntryView[TLeaf, TSummary]) GetValue() TLeaf {
-	return protorecord.ViewFromValidatedMessage[TLeaf](protorecord.GetRecordMessage(v.Raw(), 2))
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v Tree_LeavesByNameEntryView[TLeaf, TSummary]) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v Tree_LeavesByNameEntryView[TLeaf, TSummary]) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v Tree_LeavesByNameEntryView[TLeaf, TSummary]) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 2:
-			return protorecord.ViewFromValidatedMessage[TLeaf](protorecord.NewValidatedMessage(element)).HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// Tree_CountsEntryView is a read-only view of message bonanza.encoding.protorecord.testtemplates.Tree.CountsEntry.
-type Tree_CountsEntryView[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (Tree_CountsEntryView[TLeaf, TSummary]) FromValidatedMessage(m protorecord.Message) Tree_CountsEntryView[TLeaf, TSummary] {
-	return Tree_CountsEntryView[TLeaf, TSummary]{Message: m}
-}
-
-// Type returns the type of the instance of message bonanza.encoding.protorecord.testtemplates.Tree.CountsEntry,
-// which depends on the types of the type arguments. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (Tree_CountsEntryView[TLeaf, TSummary]) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testtemplates").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Tree").AddArguments((*new(TLeaf)).Type()).AddArguments((*new(TSummary)).Type()).Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("CountsEntry").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree.CountsEntry,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v Tree_CountsEntryView[TLeaf, TSummary]) Parse(b []byte, depth, linkTableSize int) (Tree_CountsEntryView[TLeaf, TSummary], error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return Tree_CountsEntryView[TLeaf, TSummary]{}, err
-	}
-	return Tree_CountsEntryView[TLeaf, TSummary]{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.encoding.protorecord.testtemplates.Tree.CountsEntry.
-func (Tree_CountsEntryView[TLeaf, TSummary]) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.CountsEntry", "key", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
-				if flagged {
-					return protorecord.ErrLinkFlagMismatch
-				}
-				return protorecord.ValidateUTF8(element)
-			}); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.CountsEntry", "key", err)
-			}
-		case 2:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.CountsEntry", "value", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateInt(value, 64)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedInt(value, 64)
-			}); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.CountsEntry", "value", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetKey returns the value of field key.
-func (v Tree_CountsEntryView[TLeaf, TSummary]) GetKey() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
-	return protorecord.StringFromBytes(payload)
-}
-
-// GetValue returns the value of field value.
-func (v Tree_CountsEntryView[TLeaf, TSummary]) GetValue() int64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
-	return int64(protorecord.DecodeInt(payload))
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v Tree_CountsEntryView[TLeaf, TSummary]) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v Tree_CountsEntryView[TLeaf, TSummary]) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v Tree_CountsEntryView[TLeaf, TSummary]) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
-}
-
 // ContainerView is a read-only view of message bonanza.encoding.protorecord.testtemplates.Container.
 type ContainerView struct {
 	protorecord.Message
@@ -697,23 +426,23 @@ func (ContainerView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[TreeView[testmessages.ScalarsView, testmessages.AnnotationView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TreeView[testmessages.ScalarsView, testmessages.AnnotationView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Container", "tree", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[PairView[testmessages.ScalarsView, TreeView[testmessages.ScalarsView, testmessages.AnnotationView]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[PairView[testmessages.ScalarsView, TreeView[testmessages.ScalarsView, testmessages.AnnotationView]]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Container", "pairs", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[Tree_ParentView[testmessages.ScalarsView, testmessages.AnnotationView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Tree_ParentView[testmessages.ScalarsView, testmessages.AnnotationView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Container", "parent", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[PairView[PairView[testmessages.AnnotationView, testmessages.AnnotationView], testmessages.AnnotationView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[PairView[PairView[testmessages.AnnotationView, testmessages.AnnotationView], testmessages.AnnotationView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Container", "nested_pair", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[testmessages.ScalarsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[testmessages.ScalarsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Container", "plain", err)
 			}
 		default:

@@ -84,9 +84,6 @@ func TestKey(t *testing.T) {
 				AddChildren((&testmessages.NestedBuilder{}).Build()).
 				AddChildren(protorecord.EmbedVerbatim(unknownNested)).
 				Build(),
-			"Map": (&testmessages.NestedBuilder{}).
-				PutNestedById(7, protorecord.EmbedVerbatim(unknownNested)).
-				Build(),
 		} {
 			t.Run(name, func(t *testing.T) {
 				_, err := protorecord.NewKey(parent)

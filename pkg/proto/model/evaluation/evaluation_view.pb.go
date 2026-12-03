@@ -229,11 +229,11 @@ func (EvaluationView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.OpaqueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[core.OpaqueView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.Evaluation", "value", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[EvaluationView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[EvaluationView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.Evaluation", "direct_variable_dependency_keys", err)
 			}
 		default:
@@ -334,11 +334,11 @@ func (GraphletView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[GraphletView, EvaluationView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[GraphletView, EvaluationView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.Graphlet", "evaluation", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[GraphletView, list.ListView[btree.NodeView[EvaluatedKeyView, EvaluationsSummaryView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[GraphletView, list.ListView[btree.NodeView[EvaluatedKeyView, EvaluationsSummaryView]]]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.Graphlet", "dependency_evaluations", err)
 			}
 		default:
@@ -548,7 +548,7 @@ func (EvaluatedKeyView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.evaluation.EvaluatedKey", "key_reference", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[GraphletView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[GraphletView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.EvaluatedKey", "graphlet", err)
 			}
 		default:
@@ -648,15 +648,15 @@ func (ActionView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.Action", "overrides_reference", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[btree.NodeView[core.AnyView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[core.AnyView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.Action", "requested_keys", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[chunking.ParametersView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[chunking.ParametersView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.Action", "chunking_parameters", err)
 			}
 		default:
@@ -786,7 +786,7 @@ func (ProgressView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.evaluation.Progress", "evaluatable_keys_count", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[Progress_EvaluatingKeyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Progress_EvaluatingKeyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.Progress", "oldest_evaluating_keys", err)
 			}
 		case 4:
@@ -960,15 +960,15 @@ func (Progress_EvaluatingKeyView) validate(b []byte, depth, linkTableSize int) e
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.AnyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[core.AnyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.Progress.EvaluatingKey", "key", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[wellknown.TimestampView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.TimestampView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.Progress.EvaluatingKey", "first_evaluation_start", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[wellknown.TimestampView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.TimestampView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.Progress.EvaluatingKey", "current_evaluation_start", err)
 			}
 		case 4:
@@ -1113,11 +1113,11 @@ func (ResultView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Result_FailureView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Result_FailureView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.Result", "failure", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.Result", "outcomes_reference", err)
 			}
 		default:
@@ -1218,11 +1218,11 @@ func (Result_FailureView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.AnyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[core.AnyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.Result.Failure", "stack_trace_keys", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[wellknown.StatusView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.StatusView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.Result.Failure", "status", err)
 			}
 		default:

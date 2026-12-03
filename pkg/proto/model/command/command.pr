@@ -189,6 +189,12 @@ message Action {
   bonanza.model.filesystem.DirectoryReference input_root_reference = 2;
 }
 
+// A key-value property that is part of the ID of a worker.
+message WorkerIdProperty {
+  string key = 1;
+  string value = 2;
+}
+
 message Result {
   google.rpc.Status status = 1;
 
@@ -207,11 +213,8 @@ message Result {
   repeated google.protobuf.Any auxiliary_metadata = 4;
 
   // Set of key-value properties that uniquely identify (a thread of)
-  // the worker that ran the action.
-  //
-  // TODO: Should this be a list, so that it's easy to encode
-  // deterministically?
-  map<string, string> worker_id = 5;
+  // the worker that ran the action, sorted by key.
+  repeated WorkerIdProperty worker_id = 5;
 
   // B-tree describing the order in which data was written to the logs
   // contained in the Outputs message referenced by outputs_reference,

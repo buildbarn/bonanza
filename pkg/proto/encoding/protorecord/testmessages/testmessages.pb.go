@@ -1141,9 +1141,6 @@ type Nested struct {
 	xxx_hidden_RepeatedScalars  *RepeatedScalars       `protobuf:"bytes,3,opt,name=repeated_scalars,json=repeatedScalars"`
 	xxx_hidden_Child            *Nested                `protobuf:"bytes,4,opt,name=child"`
 	xxx_hidden_Children         *[]*Nested             `protobuf:"bytes,5,rep,name=children"`
-	xxx_hidden_Counts           map[string]int64       `protobuf:"bytes,6,rep,name=counts" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
-	xxx_hidden_NestedById       map[uint32]*Nested     `protobuf:"bytes,7,rep,name=nested_by_id,json=nestedById" protobuf_key:"varint,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	xxx_hidden_Colors           map[int64]Color        `protobuf:"bytes,8,rep,name=colors" protobuf_key:"varint,1,opt,name=key" protobuf_val:"varint,2,opt,name=value,enum=bonanza.encoding.protorecord.testmessages.Color"`
 	xxx_hidden_Choice           isNested_Choice        `protobuf_oneof:"choice"`
 	xxx_hidden_Link             *Link                  `protobuf:"bytes,12,opt,name=link"`
 	xxx_hidden_Links            *[]*Link               `protobuf:"bytes,13,rep,name=links"`
@@ -1211,27 +1208,6 @@ func (x *Nested) GetChildren() []*Nested {
 		if x.xxx_hidden_Children != nil {
 			return *x.xxx_hidden_Children
 		}
-	}
-	return nil
-}
-
-func (x *Nested) GetCounts() map[string]int64 {
-	if x != nil {
-		return x.xxx_hidden_Counts
-	}
-	return nil
-}
-
-func (x *Nested) GetNestedById() map[uint32]*Nested {
-	if x != nil {
-		return x.xxx_hidden_NestedById
-	}
-	return nil
-}
-
-func (x *Nested) GetColors() map[int64]Color {
-	if x != nil {
-		return x.xxx_hidden_Colors
 	}
 	return nil
 }
@@ -1311,18 +1287,6 @@ func (x *Nested) SetChild(v *Nested) {
 
 func (x *Nested) SetChildren(v []*Nested) {
 	x.xxx_hidden_Children = &v
-}
-
-func (x *Nested) SetCounts(v map[string]int64) {
-	x.xxx_hidden_Counts = v
-}
-
-func (x *Nested) SetNestedById(v map[uint32]*Nested) {
-	x.xxx_hidden_NestedById = v
-}
-
-func (x *Nested) SetColors(v map[int64]Color) {
-	x.xxx_hidden_Colors = v
 }
 
 func (x *Nested) SetText(v string) {
@@ -1509,9 +1473,6 @@ type Nested_builder struct {
 	RepeatedScalars  *RepeatedScalars
 	Child            *Nested
 	Children         []*Nested
-	Counts           map[string]int64
-	NestedById       map[uint32]*Nested
-	Colors           map[int64]Color
 	// Fields of oneof xxx_hidden_Choice:
 	Text          *string
 	ChoiceScalars *Scalars
@@ -1532,9 +1493,6 @@ func (b0 Nested_builder) Build() *Nested {
 	x.xxx_hidden_RepeatedScalars = b.RepeatedScalars
 	x.xxx_hidden_Child = b.Child
 	x.xxx_hidden_Children = &b.Children
-	x.xxx_hidden_Counts = b.Counts
-	x.xxx_hidden_NestedById = b.NestedById
-	x.xxx_hidden_Colors = b.Colors
 	if b.Text != nil {
 		x.xxx_hidden_Choice = &nested_Text{*b.Text}
 	}
@@ -1658,18 +1616,14 @@ const file_bonanza_build_pkg_proto_encoding_protorecord_testmessages_testmessage
 	"\x06double\x18\r \x03(\x01R\x06double\x12\x16\n" +
 	"\x06string\x18\x0e \x03(\tR\x06string\x12\x14\n" +
 	"\x05bytes\x18\x0f \x03(\fR\x05bytes\x12F\n" +
-	"\x05color\x18\x10 \x03(\x0e20.bonanza.encoding.protorecord.testmessages.ColorR\x05color\"\xc2\v\n" +
+	"\x05color\x18\x10 \x03(\x0e20.bonanza.encoding.protorecord.testmessages.ColorR\x05color\"\xa7\a\n" +
 	"\x06Nested\x12L\n" +
 	"\ascalars\x18\x01 \x01(\v22.bonanza.encoding.protorecord.testmessages.ScalarsR\ascalars\x12h\n" +
 	"\x11explicit_presence\x18\x02 \x01(\v2;.bonanza.encoding.protorecord.testmessages.ExplicitPresenceR\x10explicitPresence\x12e\n" +
 	"\x10repeated_scalars\x18\x03 \x01(\v2:.bonanza.encoding.protorecord.testmessages.RepeatedScalarsR\x0frepeatedScalars\x12T\n" +
 	"\x05child\x18\x04 \x01(\v21.bonanza.encoding.protorecord.testmessages.NestedB\v\xb2\xd8 \a\n" +
 	"\x05childR\x05child\x12M\n" +
-	"\bchildren\x18\x05 \x03(\v21.bonanza.encoding.protorecord.testmessages.NestedR\bchildren\x12U\n" +
-	"\x06counts\x18\x06 \x03(\v2=.bonanza.encoding.protorecord.testmessages.Nested.CountsEntryR\x06counts\x12c\n" +
-	"\fnested_by_id\x18\a \x03(\v2A.bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntryR\n" +
-	"nestedById\x12U\n" +
-	"\x06colors\x18\b \x03(\v2=.bonanza.encoding.protorecord.testmessages.Nested.ColorsEntryR\x06colors\x12\x14\n" +
+	"\bchildren\x18\x05 \x03(\v21.bonanza.encoding.protorecord.testmessages.NestedR\bchildren\x12\x14\n" +
 	"\x04text\x18\t \x01(\tH\x00R\x04text\x12[\n" +
 	"\x0echoice_scalars\x18\n" +
 	" \x01(\v22.bonanza.encoding.protorecord.testmessages.ScalarsH\x00R\rchoiceScalars\x12R\n" +
@@ -1678,17 +1632,8 @@ const file_bonanza_build_pkg_proto_encoding_protorecord_testmessages_testmessage
 	"\x04link\x18\f \x01(\v2/.bonanza.encoding.protorecord.testmessages.LinkR\x04link\x12E\n" +
 	"\x05links\x18\r \x03(\v2/.bonanza.encoding.protorecord.testmessages.LinkR\x05links\x12M\n" +
 	"\blink_set\x18\x0e \x01(\v22.bonanza.encoding.protorecord.testmessages.LinkSetR\alinkSet\x12\x1b\n" +
-	"\x06secret\x18\x0f \x01(\tB\x03\x80\x01\x01R\x06secret\x1a9\n" +
-	"\vCountsEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\x03R\x05value:\x028\x01\x1ap\n" +
-	"\x0fNestedByIdEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\rR\x03key\x12G\n" +
-	"\x05value\x18\x02 \x01(\v21.bonanza.encoding.protorecord.testmessages.NestedR\x05value:\x028\x01\x1ak\n" +
-	"\vColorsEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\x03R\x03key\x12F\n" +
-	"\x05value\x18\x02 \x01(\x0e20.bonanza.encoding.protorecord.testmessages.ColorR\x05value:\x028\x01B\b\n" +
-	"\x06choice*:\n" +
+	"\x06secret\x18\x0f \x01(\tB\x03\x80\x01\x01R\x06secretB\b\n" +
+	"\x06choiceJ\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\t*:\n" +
 	"\x05Color\x12\x11\n" +
 	"\rCOLOR_UNKNOWN\x10\x00\x12\r\n" +
 	"\tCOLOR_RED\x10\x01\x12\x0f\n" +
@@ -1698,7 +1643,7 @@ const file_bonanza_build_pkg_proto_encoding_protorecord_testmessages_testmessage
 	"annotationB@Z9bonanza.build/pkg/proto/encoding/protorecord/testmessages\x92\x03\x02\b\x02b\beditionsp\xe9\a"
 
 var file_bonanza_build_pkg_proto_encoding_protorecord_testmessages_testmessages_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_bonanza_build_pkg_proto_encoding_protorecord_testmessages_testmessages_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_bonanza_build_pkg_proto_encoding_protorecord_testmessages_testmessages_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_bonanza_build_pkg_proto_encoding_protorecord_testmessages_testmessages_proto_goTypes = []any{
 	(Color)(0),                            // 0: bonanza.encoding.protorecord.testmessages.Color
 	(*Annotation)(nil),                    // 1: bonanza.encoding.protorecord.testmessages.Annotation
@@ -1710,10 +1655,7 @@ var file_bonanza_build_pkg_proto_encoding_protorecord_testmessages_testmessages_
 	(*ExplicitPresence)(nil),              // 7: bonanza.encoding.protorecord.testmessages.ExplicitPresence
 	(*RepeatedScalars)(nil),               // 8: bonanza.encoding.protorecord.testmessages.RepeatedScalars
 	(*Nested)(nil),                        // 9: bonanza.encoding.protorecord.testmessages.Nested
-	nil,                                   // 10: bonanza.encoding.protorecord.testmessages.Nested.CountsEntry
-	nil,                                   // 11: bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry
-	nil,                                   // 12: bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry
-	(*descriptorpb.FieldOptions)(nil),     // 13: google.protobuf.FieldOptions
+	(*descriptorpb.FieldOptions)(nil),     // 10: google.protobuf.FieldOptions
 }
 var file_bonanza_build_pkg_proto_encoding_protorecord_testmessages_testmessages_proto_depIdxs = []int32{
 	4,  // 0: bonanza.encoding.protorecord.testmessages.ContainsNotDirectlyEmbeddable.field:type_name -> bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddable
@@ -1725,23 +1667,18 @@ var file_bonanza_build_pkg_proto_encoding_protorecord_testmessages_testmessages_
 	8,  // 6: bonanza.encoding.protorecord.testmessages.Nested.repeated_scalars:type_name -> bonanza.encoding.protorecord.testmessages.RepeatedScalars
 	9,  // 7: bonanza.encoding.protorecord.testmessages.Nested.child:type_name -> bonanza.encoding.protorecord.testmessages.Nested
 	9,  // 8: bonanza.encoding.protorecord.testmessages.Nested.children:type_name -> bonanza.encoding.protorecord.testmessages.Nested
-	10, // 9: bonanza.encoding.protorecord.testmessages.Nested.counts:type_name -> bonanza.encoding.protorecord.testmessages.Nested.CountsEntry
-	11, // 10: bonanza.encoding.protorecord.testmessages.Nested.nested_by_id:type_name -> bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry
-	12, // 11: bonanza.encoding.protorecord.testmessages.Nested.colors:type_name -> bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry
-	6,  // 12: bonanza.encoding.protorecord.testmessages.Nested.choice_scalars:type_name -> bonanza.encoding.protorecord.testmessages.Scalars
-	2,  // 13: bonanza.encoding.protorecord.testmessages.Nested.choice_link:type_name -> bonanza.encoding.protorecord.testmessages.Link
-	2,  // 14: bonanza.encoding.protorecord.testmessages.Nested.link:type_name -> bonanza.encoding.protorecord.testmessages.Link
-	2,  // 15: bonanza.encoding.protorecord.testmessages.Nested.links:type_name -> bonanza.encoding.protorecord.testmessages.Link
-	3,  // 16: bonanza.encoding.protorecord.testmessages.Nested.link_set:type_name -> bonanza.encoding.protorecord.testmessages.LinkSet
-	9,  // 17: bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry.value:type_name -> bonanza.encoding.protorecord.testmessages.Nested
-	0,  // 18: bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry.value:type_name -> bonanza.encoding.protorecord.testmessages.Color
-	13, // 19: bonanza.encoding.protorecord.testmessages.annotation:extendee -> google.protobuf.FieldOptions
-	1,  // 20: bonanza.encoding.protorecord.testmessages.annotation:type_name -> bonanza.encoding.protorecord.testmessages.Annotation
-	21, // [21:21] is the sub-list for method output_type
-	21, // [21:21] is the sub-list for method input_type
-	20, // [20:21] is the sub-list for extension type_name
-	19, // [19:20] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	6,  // 9: bonanza.encoding.protorecord.testmessages.Nested.choice_scalars:type_name -> bonanza.encoding.protorecord.testmessages.Scalars
+	2,  // 10: bonanza.encoding.protorecord.testmessages.Nested.choice_link:type_name -> bonanza.encoding.protorecord.testmessages.Link
+	2,  // 11: bonanza.encoding.protorecord.testmessages.Nested.link:type_name -> bonanza.encoding.protorecord.testmessages.Link
+	2,  // 12: bonanza.encoding.protorecord.testmessages.Nested.links:type_name -> bonanza.encoding.protorecord.testmessages.Link
+	3,  // 13: bonanza.encoding.protorecord.testmessages.Nested.link_set:type_name -> bonanza.encoding.protorecord.testmessages.LinkSet
+	10, // 14: bonanza.encoding.protorecord.testmessages.annotation:extendee -> google.protobuf.FieldOptions
+	1,  // 15: bonanza.encoding.protorecord.testmessages.annotation:type_name -> bonanza.encoding.protorecord.testmessages.Annotation
+	16, // [16:16] is the sub-list for method output_type
+	16, // [16:16] is the sub-list for method input_type
+	15, // [15:16] is the sub-list for extension type_name
+	14, // [14:15] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_bonanza_build_pkg_proto_encoding_protorecord_testmessages_testmessages_proto_init() }
@@ -1760,7 +1697,7 @@ func file_bonanza_build_pkg_proto_encoding_protorecord_testmessages_testmessages
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_bonanza_build_pkg_proto_encoding_protorecord_testmessages_testmessages_proto_rawDesc), len(file_bonanza_build_pkg_proto_encoding_protorecord_testmessages_testmessages_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   12,
+			NumMessages:   9,
 			NumExtensions: 1,
 			NumServices:   0,
 		},

@@ -24,7 +24,7 @@ message Outer {
   // A field.
   repeated string names = 1;
   uint32 count = 2 [features.field_presence = EXPLICIT];
-  map<string, Outer> children = 3;
+  repeated Outer children = 3;
 
   oneof level {
     google.protobuf.Empty empty = 4;
@@ -71,9 +71,9 @@ enum TopLevel {
 		require.Equal(t, "features.field_presence", count.Options[0].Name.Builtin)
 		require.Equal(t, pr.Value{Position: count.Options[0].Value.Position, Kind: pr.ValueKindIdentifier, Text: "EXPLICIT"}, count.Options[0].Value)
 
-		children := outer.Elements[3].(*pr.MapField)
-		require.Equal(t, "string", children.KeyType.Name)
-		require.Equal(t, "Outer", children.ValueType.Name)
+		children := outer.Elements[3].(*pr.Field)
+		require.True(t, children.Repeated)
+		require.Equal(t, "Outer", children.Type.Name)
 
 		level := outer.Elements[4].(*pr.Oneof)
 		require.Len(t, level.Fields, 2)
@@ -93,7 +93,7 @@ enum TopLevel {
 		file, err := pr.Parse("example.pr", []byte(`package example.v1;
 
 message Node<TLeaf, TSummary> {
-  map<string, Pair<TLeaf, .example.v1.Pair<TSummary, TLeaf>>> by_name = 1;
+  repeated Pair<TLeaf, .example.v1.Pair<TSummary, TLeaf>> by_name = 1;
 }
 
 alias ValueList = btree.Node<Value, ValueListSummary>.Parent;
@@ -104,9 +104,9 @@ alias ValueList = btree.Node<Value, ValueListSummary>.Parent;
 		btree := file.Declarations[0].(*pr.Message)
 		require.Len(t, btree.TypeParameters, 2)
 		require.Equal(t, "TSummary", btree.TypeParameters[1].Name)
-		byName := btree.Elements[0].(*pr.MapField)
-		require.Equal(t, "Pair<TLeaf, .example.v1.Pair<TSummary, TLeaf>>", byName.ValueType.String())
-		require.Equal(t, ".example.v1.Pair", byName.ValueType.Arguments[1].Name)
+		byName := btree.Elements[0].(*pr.Field)
+		require.Equal(t, "Pair<TLeaf, .example.v1.Pair<TSummary, TLeaf>>", byName.Type.String())
+		require.Equal(t, ".example.v1.Pair", byName.Type.Arguments[1].Name)
 
 		alias := file.Declarations[1].(*pr.Alias)
 		require.Equal(t, "ValueList", alias.Name)
@@ -148,7 +148,8 @@ message Graphlet {
 			"UnterminatedMessage":  {"package foo;\nmessage Foo {\n", `example.pr:3:1: expected "}", got end of file`},
 			"UnterminatedString":   {"package foo;\nimport \"foo;\n", `example.pr:2:8: unterminated string literal`},
 			"UnterminatedLiteral":  {"package foo;\nmessage Foo { option (a) = { b: 1 ", `example.pr:2:28: unterminated message literal`},
-			"RepeatedOneofMember":  {"package foo;\nmessage Foo { oneof a { repeated string b = 1; } }", `example.pr:2:25: members of oneofs cannot be repeated fields or maps`},
+			"RepeatedOneofMember":  {"package foo;\nmessage Foo { oneof a { repeated string b = 1; } }", `example.pr:2:25: members of oneofs cannot be repeated fields`},
+			"MapField":             {"package foo;\nmessage Foo { map<string, string> a = 1; }", `example.pr:2:15: map fields are not supported, as repeated fields of messages sorted by key can be used instead`},
 			"UnexpectedCharacter":  {"package foo;\nmessage Foo { string a = 1 @ }", `example.pr:2:28: unexpected character '@'`},
 			"TopLevelField":        {"package foo;\nstring a = 1;", `example.pr:2:1: expected message, enum or alias declaration, got "string"`},
 			"MissingFieldNumber":   {"package foo;\nmessage Foo { string a; }", `example.pr:2:23: expected "=", got ";"`},

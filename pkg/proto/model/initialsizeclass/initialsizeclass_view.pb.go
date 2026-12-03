@@ -8,7 +8,6 @@ import (
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
 	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	core "bonanza.build/pkg/proto/model/core"
-	errors "errors"
 	strconv "strconv"
 )
 
@@ -61,15 +60,15 @@ func (PreviousExecutionView) validate(b []byte, depth, linkTableSize int) error 
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.initialsizeclass.PreviousExecution", "failed", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[wellknown.DurationView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.DurationView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.initialsizeclass.PreviousExecution", "timed_out", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[wellknown.DurationView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.DurationView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.initialsizeclass.PreviousExecution", "succeeded", err)
 			}
 		default:
@@ -209,7 +208,7 @@ func (PerSizeClassStatsView) validate(b []byte, depth, linkTableSize int) error 
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[PreviousExecutionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[PreviousExecutionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.initialsizeclass.PerSizeClassStats", "previous_executions", err)
 			}
 		case 2:
@@ -222,6 +221,17 @@ func (PerSizeClassStatsView) validate(b []byte, depth, linkTableSize int) error 
 				return protorecord.ValidatePackedFloat(value, 64)
 			}); err != nil {
 				return protorecord.FieldError("bonanza.model.initialsizeclass.PerSizeClassStats", "initial_page_rank_probability", err)
+			}
+		case 3:
+			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
+				return protorecord.FieldError("bonanza.model.initialsizeclass.PerSizeClassStats", "size_class", protorecord.ErrImplicitZeroPresent)
+			}
+			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateUint(value, 32)
+			}, func(value []byte) error {
+				return protorecord.ValidatePackedUint(value, 32)
+			}); err != nil {
+				return protorecord.FieldError("bonanza.model.initialsizeclass.PerSizeClassStats", "size_class", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
@@ -245,6 +255,12 @@ func (v PerSizeClassStatsView) GetInitialPageRankProbability() float64 {
 	return protorecord.DecodeFloat(payload)
 }
 
+// GetSizeClass returns the value of field size_class.
+func (v PerSizeClassStatsView) GetSizeClass() uint32 {
+	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 3)
+	return uint32(protorecord.DecodeUint(payload))
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v PerSizeClassStatsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -262,7 +278,7 @@ func (v PerSizeClassStatsView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v PerSizeClassStatsView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x4, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
 			return PreviousExecutionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -320,19 +336,11 @@ func (PreviousExecutionStatsView) validate(b []byte, depth, linkTableSize int) e
 		payload := field.Payload
 		switch num {
 		case 1:
-			var previousKey uint32
-			if err := protorecord.ValidateMessageField(payload, field.LinkKind, depth+1, linkTableSize, func(i int, entry PreviousExecutionStats_SizeClassesEntryView) error {
-				key := entry.GetKey()
-				if i > 0 && !(previousKey < key) {
-					return errors.New("map keys are not sorted and unique")
-				}
-				previousKey = key
-				return nil
-			}); err != nil {
+			if err := protorecord.ValidateMessageField[PerSizeClassStatsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.initialsizeclass.PreviousExecutionStats", "size_classes", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[wellknown.TimestampView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.TimestampView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.initialsizeclass.PreviousExecutionStats", "last_seen_failure", err)
 			}
 		default:
@@ -347,10 +355,8 @@ func (PreviousExecutionStatsView) validate(b []byte, depth, linkTableSize int) e
 }
 
 // GetSizeClasses returns the value of field size_classes.
-func (v PreviousExecutionStatsView) GetSizeClasses() []PreviousExecutionStats_SizeClassesEntryView {
-	return protorecord.GetValidatedFieldElements(v.Raw(), 1, func(element []byte) PreviousExecutionStats_SizeClassesEntryView {
-		return PreviousExecutionStats_SizeClassesEntryView{Message: protorecord.NewValidatedMessage(element)}
-	})
+func (v PreviousExecutionStatsView) GetSizeClasses() protorecord.Repeated[PerSizeClassStatsView] {
+	return protorecord.NewRepeatedFromValidatedField[PerSizeClassStatsView](v.Raw(), 1)
 }
 
 // GetLastSeenFailure returns the value of field last_seen_failure.
@@ -378,120 +384,9 @@ func (v PreviousExecutionStatsView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
-			return PreviousExecutionStats_SizeClassesEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return PerSizeClassStatsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
 			return wellknown.TimestampView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// PreviousExecutionStats_SizeClassesEntryView is a read-only view of message bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry.
-type PreviousExecutionStats_SizeClassesEntryView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (PreviousExecutionStats_SizeClassesEntryView) FromValidatedMessage(m protorecord.Message) PreviousExecutionStats_SizeClassesEntryView {
-	return PreviousExecutionStats_SizeClassesEntryView{Message: m}
-}
-
-// Type returns the type of message bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (PreviousExecutionStats_SizeClassesEntryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.initialsizeclass").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("PreviousExecutionStats").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("SizeClassesEntry").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v PreviousExecutionStats_SizeClassesEntryView) Parse(b []byte, depth, linkTableSize int) (PreviousExecutionStats_SizeClassesEntryView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return PreviousExecutionStats_SizeClassesEntryView{}, err
-	}
-	return PreviousExecutionStats_SizeClassesEntryView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry.
-func (PreviousExecutionStats_SizeClassesEntryView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry", "key", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateUint(value, 32)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 32)
-			}); err != nil {
-				return protorecord.FieldError("bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry", "key", err)
-			}
-		case 2:
-			if err := protorecord.ValidateMessageField[PerSizeClassStatsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry", "value", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetKey returns the value of field key.
-func (v PreviousExecutionStats_SizeClassesEntryView) GetKey() uint32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
-	return uint32(protorecord.DecodeUint(payload))
-}
-
-// GetValue returns the value of field value.
-func (v PreviousExecutionStats_SizeClassesEntryView) GetValue() PerSizeClassStatsView {
-	return PerSizeClassStatsView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v PreviousExecutionStats_SizeClassesEntryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v PreviousExecutionStats_SizeClassesEntryView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v PreviousExecutionStats_SizeClassesEntryView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 2:
-			return PerSizeClassStatsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
@@ -546,7 +441,7 @@ func (TagKeyDataView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.ReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[core.ReferenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.initialsizeclass.TagKeyData", "common_key_data_reference", err)
 			}
 		case 2:

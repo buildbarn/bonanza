@@ -215,7 +215,6 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	viewType := viewName + typeParametersUse
 	isGeneric := typeParametersUse != ""
 	fullName := string(message.FullName)
-	isMapEntry := message.IsMapEntry
 	if isGeneric && !gen.packages.OmitRegularMessages() {
 		return fmt.Errorf("message %s is a template or nested in one, meaning no regular messages can be generated for it", fullName)
 	}
@@ -333,9 +332,8 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	gen.generateContainsLinks(message, viewType)
 	gen.generateHasUnknownFields(message, viewType)
 
-	// Conversion to a regular message. Map entries are converted as
-	// part of the map field.
-	if !isMapEntry && !gen.packages.OmitRegularMessages() {
+	// Conversion to a regular message.
+	if !gen.packages.OmitRegularMessages() {
 		if err := gen.generateToProto(message, viewName); err != nil {
 			return err
 		}
@@ -381,23 +379,6 @@ func (gen *generator) generateToProto(message *schema.Message, viewName string) 
 		switch {
 		case field.Oneof != nil && !field.Oneof.IsSynthetic:
 			// Handled below.
-		case field.IsMap:
-			keyField, valueField := field.Message.Fields[0], field.Message.Fields[1]
-			mapType := fmt.Sprintf("map[%s]%s", gen.mapElementType(keyField), gen.mapElementType(valueField))
-			g.P("if entries := ", getter, "; len(entries) > 0 {")
-			g.P("m.", field.GoName, " = make(", mapType, ", len(entries))")
-			g.P("for _, entry := range entries {")
-			value := gen.convertValue(valueField, "entry.GetValue()")
-			if valueField.Kind == protoreflect.MessageKind {
-				g.P("value := ", value)
-				g.P("if value == nil {")
-				g.P("value = &", g.QualifiedGoIdent(gen.messageStructIdent(valueField.Message)), "{}")
-				g.P("}")
-				value = "value"
-			}
-			g.P("m.", field.GoName, "[", gen.convertValue(keyField, "entry.GetKey()"), "] = ", value)
-			g.P("}")
-			g.P("}")
 		case field.IsList:
 			switch field.Kind {
 			case protoreflect.MessageKind:
@@ -455,24 +436,6 @@ func (gen *generator) generateToProtoUsingAccessors(message *schema.Message) {
 		switch {
 		case field.Oneof != nil && !field.Oneof.IsSynthetic:
 			// Handled below.
-		case field.IsMap:
-			keyField, valueField := field.Message.Fields[0], field.Message.Fields[1]
-			mapType := fmt.Sprintf("map[%s]%s", gen.mapElementType(keyField), gen.mapElementType(valueField))
-			g.P("if entries := ", getter, "; len(entries) > 0 {")
-			g.P("values := make(", mapType, ", len(entries))")
-			g.P("for _, entry := range entries {")
-			value := gen.convertValue(valueField, "entry.GetValue()")
-			if valueField.Kind == protoreflect.MessageKind {
-				g.P("value := ", value)
-				g.P("if value == nil {")
-				g.P("value = &", g.QualifiedGoIdent(gen.messageStructIdent(valueField.Message)), "{}")
-				g.P("}")
-				value = "value"
-			}
-			g.P("values[", gen.convertValue(keyField, "entry.GetKey()"), "] = ", value)
-			g.P("}")
-			g.P(setter, "(values)")
-			g.P("}")
 		case field.IsList:
 			switch {
 			case field.Kind == protoreflect.MessageKind:
@@ -485,7 +448,7 @@ func (gen *generator) generateToProtoUsingAccessors(message *schema.Message) {
 				g.P("}")
 			case field.Kind == protoreflect.StringKind || field.Kind == protoreflect.BytesKind:
 				g.P("if elements := ", getter, "; len(elements) > 0 {")
-				g.P("values := make([]", gen.mapElementType(field), ", 0, len(elements))")
+				g.P("values := make([]", gen.nativeType(field), ", 0, len(elements))")
 				g.P("for _, element := range elements {")
 				g.P("values = append(values, ", gen.convertValue(field, "element"), ")")
 				g.P("}")
@@ -531,7 +494,9 @@ func (gen *generator) generateToProtoUsingAccessors(message *schema.Message) {
 	}
 }
 
-func (gen *generator) mapElementType(field *schema.Field) string {
+// nativeType returns the Go type that is used by regular messages to
+// store the values of a field.
+func (gen *generator) nativeType(field *schema.Field) string {
 	switch field.Kind {
 	case protoreflect.StringKind:
 		return "string"

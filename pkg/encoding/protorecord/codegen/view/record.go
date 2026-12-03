@@ -223,7 +223,6 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 	g := gen.g
 	implicitPresence := field.Kind != protoreflect.MessageKind &&
 		!field.IsList &&
-		!field.IsMap &&
 		!codegen.HasExplicitPresence(field) &&
 		(field.Oneof == nil || field.Oneof.IsSynthetic)
 	if implicitPresence {
@@ -244,33 +243,8 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 		g.P("return ", fieldError(gen.pv("LinkKindError")+"(field.LinkKind, expectedKind)"))
 		g.P("}")
 	case field.Kind == protoreflect.MessageKind:
-		var keyGoType string
-		if field.IsMap {
-			keyField := field.Message.Fields[0]
-			if keyField.Kind == protoreflect.BoolKind {
-				return fmt.Errorf("field %s is a map with boolean keys, which is not supported", field.FullName)
-			}
-			keyScalar, err := gen.fieldRecordScalar(keyField)
-			if err != nil {
-				return err
-			}
-			keyGoType = keyScalar.goType
-			g.P("var previousKey ", keyGoType)
-		}
 		childView := gen.fieldViewType(field)
-		if field.IsMap {
-			// Entries of maps need to be sorted by key.
-			g.P("if err := ", gen.pv("ValidateMessageField"), "(payload, field.LinkKind, depth+1, linkTableSize, func(i int, entry ", childView, ") error {")
-			g.P("key := entry.GetKey()")
-			g.P("if i > 0 && !(previousKey < key) {")
-			g.P("return ", g.QualifiedGoIdent(protogen.GoImportPath("errors").Ident("New")), "(\"map keys are not sorted and unique\")")
-			g.P("}")
-			g.P("previousKey = key")
-			g.P("return nil")
-			g.P("}); err != nil {")
-		} else {
-			g.P("if err := ", gen.pv("ValidateMessageField"), "[", childView, "](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {")
-		}
+		g.P("if err := ", gen.pv("ValidateMessageField"), "[", childView, "](payload, field.LinkKind, depth+1, linkTableSize); err != nil {")
 		g.P("return ", fieldError("err"))
 		g.P("}")
 	case field.Kind == protoreflect.StringKind || field.Kind == protoreflect.BytesKind:
@@ -319,13 +293,6 @@ func (gen *generator) generateRecordAccessor(viewName string, field *schema.Fiel
 		elementType := gen.fieldViewType(field)
 		g.P("func (v ", viewName, ") ", getter, "() ", gen.pv("Repeated"), "[", elementType, "] {")
 		g.P("return ", gen.pv("NewRepeatedFromValidatedField"), "[", elementType, "](v.Raw(), ", num, ")")
-		g.P("}")
-	case field.IsMap:
-		elementType := gen.fieldViewType(field)
-		g.P("func (v ", viewName, ") ", getter, "() []", elementType, " {")
-		g.P("return ", gen.pv("GetValidatedFieldElements"), "(v.Raw(), ", num, ", func(element []byte) ", elementType, " {")
-		g.P("return ", elementType, "{Message: ", gen.pv("NewValidatedMessage"), "(element)}")
-		g.P("})")
 		g.P("}")
 	case field.IsList:
 		s, err := gen.fieldRecordScalar(field)

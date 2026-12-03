@@ -6,9 +6,7 @@ package testmessages
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	binary "encoding/binary"
-	maps "maps"
 	bits "math/bits"
-	slices "slices"
 )
 
 // AnnotationBuilder constructs message bonanza.encoding.protorecord.testmessages.Annotation.
@@ -1958,9 +1956,6 @@ type NestedBuilder struct {
 	f3                 protorecord.Built[RepeatedScalarsView]
 	f4                 protorecord.Built[NestedView]
 	f5                 []protorecord.Built[NestedView]
-	f6                 map[string]int64
-	f7                 map[uint32]protorecord.Built[NestedView]
-	f8                 map[int64]Color
 	f12                protorecord.Built[LinkView]
 	f13                []protorecord.Built[LinkView]
 	f14                protorecord.Built[LinkSetView]
@@ -2011,36 +2006,6 @@ func (b *NestedBuilder) AddChildren(value protorecord.Built[NestedView]) *Nested
 func (b *NestedBuilder) SetChildren(values []protorecord.Built[NestedView]) *NestedBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f5 = values
-	return b
-}
-
-// PutCounts adds an entry to map field counts.
-func (b *NestedBuilder) PutCounts(key string, value int64) *NestedBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if b.f6 == nil {
-		b.f6 = map[string]int64{}
-	}
-	b.f6[key] = value
-	return b
-}
-
-// PutNestedById adds an entry to map field nested_by_id.
-func (b *NestedBuilder) PutNestedById(key uint32, value protorecord.Built[NestedView]) *NestedBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if b.f7 == nil {
-		b.f7 = map[uint32]protorecord.Built[NestedView]{}
-	}
-	b.f7[key] = value
-	return b
-}
-
-// PutColors adds an entry to map field colors.
-func (b *NestedBuilder) PutColors(key int64, value Color) *NestedBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if b.f8 == nil {
-		b.f8 = map[int64]Color{}
-	}
-	b.f8[key] = value
 	return b
 }
 
@@ -2176,9 +2141,6 @@ func (b *NestedBuilder) WhichChoice() case_Nested_Choice {
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
 func (b *NestedBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	f6Entries := b.f6Entries()
-	f7Entries := b.f7Entries()
-	f8Entries := b.f8Entries()
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
@@ -2205,24 +2167,6 @@ func (b *NestedBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	if len(b.f5) > 0 {
 		mask |= 0x40
 		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f5)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
-	}
-	if len(f6Entries) > 0 {
-		mask |= 0x80
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(f6Entries)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
-	}
-	if len(f7Entries) > 0 {
-		mask |= 0x100
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(f7Entries)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
-	}
-	if len(f8Entries) > 0 {
-		mask |= 0x200
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(f8Entries)
 		payloadsSize += elementsSize
 		flags |= elementsFlags
 	}
@@ -2258,50 +2202,11 @@ func (b *NestedBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
-// f6Entries returns the entries of map field counts, sorted by key.
-func (b *NestedBuilder) f6Entries() []protorecord.Built[Nested_CountsEntryView] {
-	if len(b.f6) == 0 {
-		return nil
-	}
-	entries := make([]protorecord.Built[Nested_CountsEntryView], 0, len(b.f6))
-	for _, key := range slices.Sorted(maps.Keys(b.f6)) {
-		entries = append(entries, (&Nested_CountsEntryBuilder{}).SetKey(key).SetValue(b.f6[key]).Build())
-	}
-	return entries
-}
-
-// f7Entries returns the entries of map field nested_by_id, sorted by key.
-func (b *NestedBuilder) f7Entries() []protorecord.Built[Nested_NestedByIdEntryView] {
-	if len(b.f7) == 0 {
-		return nil
-	}
-	entries := make([]protorecord.Built[Nested_NestedByIdEntryView], 0, len(b.f7))
-	for _, key := range slices.Sorted(maps.Keys(b.f7)) {
-		entries = append(entries, (&Nested_NestedByIdEntryBuilder{}).SetKey(key).SetValue(b.f7[key]).Build())
-	}
-	return entries
-}
-
-// f8Entries returns the entries of map field colors, sorted by key.
-func (b *NestedBuilder) f8Entries() []protorecord.Built[Nested_ColorsEntryView] {
-	if len(b.f8) == 0 {
-		return nil
-	}
-	entries := make([]protorecord.Built[Nested_ColorsEntryView], 0, len(b.f8))
-	for _, key := range slices.Sorted(maps.Keys(b.f8)) {
-		entries = append(entries, (&Nested_ColorsEntryBuilder{}).SetKey(key).SetValue(b.f8[key]).Build())
-	}
-	return entries
-}
-
 // AppendTo appends the marshaled message to a buffer.
 func (b *NestedBuilder) AppendTo(dst []byte) []byte {
-	f6Entries := b.f6Entries()
-	f7Entries := b.f7Entries()
-	f8Entries := b.f8Entries()
 	var mask uint64
-	var sizes [13]int
-	var kinds [13]protorecord.LinkKind
+	var sizes [10]int
+	var kinds [10]protorecord.LinkKind
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
@@ -2338,21 +2243,6 @@ func (b *NestedBuilder) AppendTo(dst []byte) []byte {
 	if len(b.f5) > 0 {
 		mask |= 0x40
 		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f5)
-		n++
-	}
-	if len(f6Entries) > 0 {
-		mask |= 0x80
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(f6Entries)
-		n++
-	}
-	if len(f7Entries) > 0 {
-		mask |= 0x100
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(f7Entries)
-		n++
-	}
-	if len(f8Entries) > 0 {
-		mask |= 0x200
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(f8Entries)
 		n++
 	}
 	if b.state&0x400 != 0 {
@@ -2411,15 +2301,6 @@ func (b *NestedBuilder) AppendTo(dst []byte) []byte {
 	if mask&0x40 != 0 {
 		dst = protorecord.AppendRepeatedMessageField(dst, b.f5)
 	}
-	if mask&0x80 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, f6Entries)
-	}
-	if mask&0x100 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, f7Entries)
-	}
-	if mask&0x200 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, f8Entries)
-	}
 	if mask&0x400 != 0 {
 		dst = append(dst, b.oneofChoiceString...)
 	}
@@ -2476,15 +2357,6 @@ func NewNestedBuilderFromProto(m *Nested) *NestedBuilder {
 	for _, element := range m.GetChildren() {
 		b.AddChildren(NewNestedBuilderFromProto(element).Build())
 	}
-	for key, value := range m.GetCounts() {
-		b.PutCounts(key, value)
-	}
-	for key, value := range m.GetNestedById() {
-		b.PutNestedById(key, NewNestedBuilderFromProto(value).Build())
-	}
-	for key, value := range m.GetColors() {
-		b.PutColors(key, value)
-	}
 	if value := m.GetLink(); value != nil {
 		b.SetLink(NewLinkBuilderFromProto(value).Build())
 	}
@@ -2504,284 +2376,4 @@ func NewNestedBuilderFromProto(m *Nested) *NestedBuilder {
 		b.SetChoiceLink(protorecord.OrEmptyBuilder(NewLinkBuilderFromProto(m.GetChoiceLink())).Build())
 	}
 	return b
-}
-
-// Nested_CountsEntryBuilder constructs message bonanza.encoding.protorecord.testmessages.Nested.CountsEntry.
-type Nested_CountsEntryBuilder struct {
-	f1    string
-	f2    int64
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*Nested_CountsEntryBuilder)(nil)
-
-// SetKey sets field key.
-func (b *Nested_CountsEntryBuilder) SetKey(value string) *Nested_CountsEntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = value
-	return b
-}
-
-// SetValue sets field value.
-func (b *Nested_CountsEntryBuilder) SetValue(value int64) *Nested_CountsEntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = value
-	return b
-}
-
-// GetKey returns the value of field key.
-func (b *Nested_CountsEntryBuilder) GetKey() string {
-	return b.f1
-}
-
-// GetValue returns the value of field value.
-func (b *Nested_CountsEntryBuilder) GetValue() int64 {
-	return b.f2
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *Nested_CountsEntryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if !(len(b.f1) == 0) {
-		mask |= 0x4
-		payloadsSize += len(b.f1)
-	}
-	if !(b.f2 == 0) {
-		mask |= 0x8
-		payloadsSize += protorecord.SizeInt(int64(b.f2))
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *Nested_CountsEntryBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
-	n := 0
-	if !(len(b.f1) == 0) {
-		mask |= 0x4
-		sizes[n] = len(b.f1)
-		n++
-	}
-	if !(b.f2 == 0) {
-		mask |= 0x8
-		sizes[n] = protorecord.SizeInt(int64(b.f2))
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = append(dst, b.f1...)
-	}
-	if mask&0x8 != 0 {
-		dst = protorecord.AppendInt(dst, int64(b.f2))
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *Nested_CountsEntryBuilder) Build() protorecord.Built[Nested_CountsEntryView] {
-	if b == nil {
-		return protorecord.Built[Nested_CountsEntryView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[Nested_CountsEntryView](b)
-}
-
-// Nested_NestedByIdEntryBuilder constructs message bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry.
-type Nested_NestedByIdEntryBuilder struct {
-	f2    protorecord.Built[NestedView]
-	f1    uint32
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*Nested_NestedByIdEntryBuilder)(nil)
-
-// SetKey sets field key.
-func (b *Nested_NestedByIdEntryBuilder) SetKey(value uint32) *Nested_NestedByIdEntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = value
-	return b
-}
-
-// SetValue sets field value. Providing an unset value clears the field.
-func (b *Nested_NestedByIdEntryBuilder) SetValue(value protorecord.Built[NestedView]) *Nested_NestedByIdEntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = value
-	return b
-}
-
-// GetKey returns the value of field key.
-func (b *Nested_NestedByIdEntryBuilder) GetKey() uint32 {
-	return b.f1
-}
-
-// HasValue returns whether field value is set.
-func (b *Nested_NestedByIdEntryBuilder) HasValue() bool {
-	return b.f2.IsSet()
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *Nested_NestedByIdEntryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if !(b.f1 == 0) {
-		mask |= 0x4
-		payloadsSize += protorecord.SizeUint(uint64(b.f1))
-	}
-	if b.f2.IsSet() {
-		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
-		flags |= b.f2.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *Nested_NestedByIdEntryBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
-	n := 0
-	if !(b.f1 == 0) {
-		mask |= 0x4
-		sizes[n] = protorecord.SizeUint(uint64(b.f1))
-		n++
-	}
-	if b.f2.IsSet() {
-		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = protorecord.AppendUint(dst, uint64(b.f1))
-	}
-	if mask&0x8 != 0 {
-		dst = b.f2.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *Nested_NestedByIdEntryBuilder) Build() protorecord.Built[Nested_NestedByIdEntryView] {
-	if b == nil {
-		return protorecord.Built[Nested_NestedByIdEntryView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[Nested_NestedByIdEntryView](b)
-}
-
-// Nested_ColorsEntryBuilder constructs message bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry.
-type Nested_ColorsEntryBuilder struct {
-	f1    int64
-	f2    Color
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*Nested_ColorsEntryBuilder)(nil)
-
-// SetKey sets field key.
-func (b *Nested_ColorsEntryBuilder) SetKey(value int64) *Nested_ColorsEntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = value
-	return b
-}
-
-// SetValue sets field value.
-func (b *Nested_ColorsEntryBuilder) SetValue(value Color) *Nested_ColorsEntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = value
-	return b
-}
-
-// GetKey returns the value of field key.
-func (b *Nested_ColorsEntryBuilder) GetKey() int64 {
-	return b.f1
-}
-
-// GetValue returns the value of field value.
-func (b *Nested_ColorsEntryBuilder) GetValue() Color {
-	return b.f2
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *Nested_ColorsEntryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if !(b.f1 == 0) {
-		mask |= 0x4
-		payloadsSize += protorecord.SizeInt(int64(b.f1))
-	}
-	if !(b.f2 == 0) {
-		mask |= 0x8
-		payloadsSize += protorecord.SizeInt(int64(b.f2))
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *Nested_ColorsEntryBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
-	n := 0
-	if !(b.f1 == 0) {
-		mask |= 0x4
-		sizes[n] = protorecord.SizeInt(int64(b.f1))
-		n++
-	}
-	if !(b.f2 == 0) {
-		mask |= 0x8
-		sizes[n] = protorecord.SizeInt(int64(b.f2))
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = protorecord.AppendInt(dst, int64(b.f1))
-	}
-	if mask&0x8 != 0 {
-		dst = protorecord.AppendInt(dst, int64(b.f2))
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *Nested_ColorsEntryBuilder) Build() protorecord.Built[Nested_ColorsEntryView] {
-	if b == nil {
-		return protorecord.Built[Nested_ColorsEntryView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[Nested_ColorsEntryView](b)
 }

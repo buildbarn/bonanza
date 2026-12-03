@@ -11,8 +11,6 @@ import (
 	btree "bonanza.build/pkg/proto/model/core/btree"
 	spill "bonanza.build/pkg/proto/model/core/spill"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
-	maps "maps"
-	slices "slices"
 )
 
 // CommandBuilder constructs message bonanza.model.command.Command.
@@ -989,13 +987,105 @@ func (b *ActionBuilder) Build() protorecord.Built[ActionView] {
 	return protorecord.NewBuilt[ActionView](b)
 }
 
+// WorkerIdPropertyBuilder constructs message bonanza.model.command.WorkerIdProperty.
+type WorkerIdPropertyBuilder struct {
+	f1    string
+	f2    string
+	state uint8
+}
+
+var _ protorecord.MessageBuilder = (*WorkerIdPropertyBuilder)(nil)
+
+// SetKey sets field key.
+func (b *WorkerIdPropertyBuilder) SetKey(value string) *WorkerIdPropertyBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f1 = value
+	return b
+}
+
+// SetValue sets field value.
+func (b *WorkerIdPropertyBuilder) SetValue(value string) *WorkerIdPropertyBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f2 = value
+	return b
+}
+
+// GetKey returns the value of field key.
+func (b *WorkerIdPropertyBuilder) GetKey() string {
+	return b.f1
+}
+
+// GetValue returns the value of field value.
+func (b *WorkerIdPropertyBuilder) GetValue() string {
+	return b.f2
+}
+
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *WorkerIdPropertyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+	var mask uint64
+	payloadsSize := 0
+	var flags protorecord.PayloadFlags
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		payloadsSize += len(b.f1)
+	}
+	if !(len(b.f2) == 0) {
+		mask |= 0x8
+		payloadsSize += len(b.f2)
+	}
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
+}
+
+// AppendTo appends the marshaled message to a buffer.
+func (b *WorkerIdPropertyBuilder) AppendTo(dst []byte) []byte {
+	var mask uint64
+	var sizes [2]int
+	var kinds [2]protorecord.LinkKind
+	n := 0
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		sizes[n] = len(b.f1)
+		n++
+	}
+	if !(len(b.f2) == 0) {
+		mask |= 0x8
+		sizes[n] = len(b.f2)
+		n++
+	}
+	if mask == 0 {
+		return dst
+	}
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	if mask&0x4 != 0 {
+		dst = append(dst, b.f1...)
+	}
+	if mask&0x8 != 0 {
+		dst = append(dst, b.f2...)
+	}
+	return dst
+}
+
+// Build freezes the message, so that it can be stored in fields of
+// other messages under construction, or be marshaled. The builder
+// may no longer be modified afterwards. Calling Build() on a nil
+// builder yields an unset message, so that fields set to it are
+// cleared.
+func (b *WorkerIdPropertyBuilder) Build() protorecord.Built[WorkerIdPropertyView] {
+	if b == nil {
+		return protorecord.Built[WorkerIdPropertyView]{}
+	}
+	b.state |= 0x1
+	return protorecord.NewBuilt[WorkerIdPropertyView](b)
+}
+
 // ResultBuilder constructs message bonanza.model.command.Result.
 type ResultBuilder struct {
 	f1    protorecord.Built[wellknown.StatusView]
 	f2    int64
 	f3    protorecord.Built[core.DecodableReferenceView]
 	f4    []protorecord.Built[wellknown.AnyView]
-	f5    map[string]string
+	f5    []protorecord.Built[WorkerIdPropertyView]
 	f6    []protorecord.Built[LogTimingView]
 	state uint8
 }
@@ -1037,13 +1127,17 @@ func (b *ResultBuilder) SetAuxiliaryMetadata(values []protorecord.Built[wellknow
 	return b
 }
 
-// PutWorkerId adds an entry to map field worker_id.
-func (b *ResultBuilder) PutWorkerId(key string, value string) *ResultBuilder {
+// AddWorkerId appends an element to repeated field worker_id.
+func (b *ResultBuilder) AddWorkerId(value protorecord.Built[WorkerIdPropertyView]) *ResultBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	if b.f5 == nil {
-		b.f5 = map[string]string{}
-	}
-	b.f5[key] = value
+	b.f5 = append(b.f5, value)
+	return b
+}
+
+// SetWorkerId replaces the elements of repeated field worker_id.
+func (b *ResultBuilder) SetWorkerId(values []protorecord.Built[WorkerIdPropertyView]) *ResultBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f5 = values
 	return b
 }
 
@@ -1079,7 +1173,6 @@ func (b *ResultBuilder) HasOutputsReference() bool {
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
 func (b *ResultBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	f5Entries := b.f5Entries()
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
@@ -1103,9 +1196,9 @@ func (b *ResultBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += elementsSize
 		flags |= elementsFlags
 	}
-	if len(f5Entries) > 0 {
+	if len(b.f5) > 0 {
 		mask |= 0x40
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(f5Entries)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f5)
 		payloadsSize += elementsSize
 		flags |= elementsFlags
 	}
@@ -1118,21 +1211,8 @@ func (b *ResultBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
-// f5Entries returns the entries of map field worker_id, sorted by key.
-func (b *ResultBuilder) f5Entries() []protorecord.Built[Result_WorkerIdEntryView] {
-	if len(b.f5) == 0 {
-		return nil
-	}
-	entries := make([]protorecord.Built[Result_WorkerIdEntryView], 0, len(b.f5))
-	for _, key := range slices.Sorted(maps.Keys(b.f5)) {
-		entries = append(entries, (&Result_WorkerIdEntryBuilder{}).SetKey(key).SetValue(b.f5[key]).Build())
-	}
-	return entries
-}
-
 // AppendTo appends the marshaled message to a buffer.
 func (b *ResultBuilder) AppendTo(dst []byte) []byte {
-	f5Entries := b.f5Entries()
 	var mask uint64
 	var sizes [6]int
 	var kinds [6]protorecord.LinkKind
@@ -1163,9 +1243,9 @@ func (b *ResultBuilder) AppendTo(dst []byte) []byte {
 		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f4)
 		n++
 	}
-	if len(f5Entries) > 0 {
+	if len(b.f5) > 0 {
 		mask |= 0x40
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(f5Entries)
+		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f5)
 		n++
 	}
 	if len(b.f6) > 0 {
@@ -1190,7 +1270,7 @@ func (b *ResultBuilder) AppendTo(dst []byte) []byte {
 		dst = protorecord.AppendRepeatedMessageField(dst, b.f4)
 	}
 	if mask&0x40 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, f5Entries)
+		dst = protorecord.AppendRepeatedMessageField(dst, b.f5)
 	}
 	if mask&0x80 != 0 {
 		dst = protorecord.AppendRepeatedMessageField(dst, b.f6)
@@ -1209,98 +1289,6 @@ func (b *ResultBuilder) Build() protorecord.Built[ResultView] {
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[ResultView](b)
-}
-
-// Result_WorkerIdEntryBuilder constructs message bonanza.model.command.Result.WorkerIdEntry.
-type Result_WorkerIdEntryBuilder struct {
-	f1    string
-	f2    string
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*Result_WorkerIdEntryBuilder)(nil)
-
-// SetKey sets field key.
-func (b *Result_WorkerIdEntryBuilder) SetKey(value string) *Result_WorkerIdEntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = value
-	return b
-}
-
-// SetValue sets field value.
-func (b *Result_WorkerIdEntryBuilder) SetValue(value string) *Result_WorkerIdEntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = value
-	return b
-}
-
-// GetKey returns the value of field key.
-func (b *Result_WorkerIdEntryBuilder) GetKey() string {
-	return b.f1
-}
-
-// GetValue returns the value of field value.
-func (b *Result_WorkerIdEntryBuilder) GetValue() string {
-	return b.f2
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *Result_WorkerIdEntryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if !(len(b.f1) == 0) {
-		mask |= 0x4
-		payloadsSize += len(b.f1)
-	}
-	if !(len(b.f2) == 0) {
-		mask |= 0x8
-		payloadsSize += len(b.f2)
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *Result_WorkerIdEntryBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
-	n := 0
-	if !(len(b.f1) == 0) {
-		mask |= 0x4
-		sizes[n] = len(b.f1)
-		n++
-	}
-	if !(len(b.f2) == 0) {
-		mask |= 0x8
-		sizes[n] = len(b.f2)
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = append(dst, b.f1...)
-	}
-	if mask&0x8 != 0 {
-		dst = append(dst, b.f2...)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *Result_WorkerIdEntryBuilder) Build() protorecord.Built[Result_WorkerIdEntryView] {
-	if b == nil {
-		return protorecord.Built[Result_WorkerIdEntryView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[Result_WorkerIdEntryView](b)
 }
 
 // EnvironmentVariableListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.command.EnvironmentVariable,google.protobuf.Empty>.

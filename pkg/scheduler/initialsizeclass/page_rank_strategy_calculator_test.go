@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_initialsizeclass_pb "bonanza.build/pkg/proto/model/initialsizeclass"
 	"bonanza.build/pkg/scheduler/initialsizeclass"
@@ -13,36 +14,39 @@ import (
 )
 
 type testPageRankStrategyCalculator struct {
-	t          *testing.T
 	calculator initialsizeclass.StrategyCalculator
 }
 
-func newTestPageRankStrategyCalculator(t *testing.T, minimumExecutionTimeout time.Duration, acceptableExecutionTimeExponent, maximumExecutionTimeoutMultiplier, convergenceLimit float64) testPageRankStrategyCalculator {
-	return testPageRankStrategyCalculator{t, initialsizeclass.NewPageRankStrategyCalculator(minimumExecutionTimeout, acceptableExecutionTimeExponent, maximumExecutionTimeoutMultiplier, convergenceLimit)}
+func newTestPageRankStrategyCalculator(minimumExecutionTimeout time.Duration, acceptableExecutionTimeExponent, maximumExecutionTimeoutMultiplier, convergenceLimit float64) testPageRankStrategyCalculator {
+	return testPageRankStrategyCalculator{initialsizeclass.NewPageRankStrategyCalculator(minimumExecutionTimeout, acceptableExecutionTimeExponent, maximumExecutionTimeoutMultiplier, convergenceLimit)}
 }
 
 func (sc testPageRankStrategyCalculator) GetStrategies(stats map[uint32]*model_initialsizeclass_pb.PerSizeClassStatsBuilder, sizeClasses []uint32, timeout time.Duration) []initialsizeclass.Strategy {
-	return sc.calculator.GetStrategies(statsFromMap(sc.t, stats).SizeClasses, sizeClasses, timeout)
+	return sc.calculator.GetStrategies(sizeClassStatsFromMap(stats), sizeClasses, timeout)
 }
 
 func (sc testPageRankStrategyCalculator) GetBackgroundExecutionTimeout(stats map[uint32]*model_initialsizeclass_pb.PerSizeClassStatsBuilder, sizeClasses []uint32, sizeClassIndex int, timeout time.Duration) time.Duration {
-	return sc.calculator.GetBackgroundExecutionTimeout(statsFromMap(sc.t, stats).SizeClasses, sizeClasses, sizeClassIndex, timeout)
+	return sc.calculator.GetBackgroundExecutionTimeout(sizeClassStatsFromMap(stats), sizeClasses, sizeClassIndex, timeout)
 }
 
-// statsFromMap converts the statistics of a set of size classes to the
-// form used by StrategyCalculator.
-func statsFromMap(t *testing.T, stats map[uint32]*model_initialsizeclass_pb.PerSizeClassStatsBuilder) *initialsizeclass.PreviousExecutionStats {
-	b := &model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}
+// sizeClassStatsFromMap converts the statistics of a set of size
+// classes to the form used by StrategyCalculator.
+func sizeClassStatsFromMap(stats map[uint32]*model_initialsizeclass_pb.PerSizeClassStatsBuilder) map[uint32]*initialsizeclass.PerSizeClassStats {
+	sizeClasses := make(map[uint32]*initialsizeclass.PerSizeClassStats, len(stats))
 	for sizeClass, perSizeClassStats := range stats {
-		b.PutSizeClasses(sizeClass, perSizeClassStats.Build())
+		v := protorecord.ToView(perSizeClassStats.Build())
+		sizeClasses[sizeClass] = &initialsizeclass.PerSizeClassStats{
+			PreviousExecutions:         v.GetPreviousExecutions().ToSlice(),
+			InitialPageRankProbability: v.GetInitialPageRankProbability(),
+		}
 	}
-	return statsFromBuilder(t, b)
+	return sizeClasses
 }
 
 // If only a single size class is available, there is no need to make
 // any choices. We should always run on that size class.
 func TestPageRankStrategyCalculatorSingleSizeClass(t *testing.T) {
-	strategyCalculator := newTestPageRankStrategyCalculator(t, 5*time.Second, 0.5, 1.5, 0.001)
+	strategyCalculator := newTestPageRankStrategyCalculator(5*time.Second, 0.5, 1.5, 0.001)
 	require.Empty(t, strategyCalculator.GetStrategies(map[uint32]*model_initialsizeclass_pb.PerSizeClassStatsBuilder{}, []uint32{8}, 15*time.Minute))
 }
 
@@ -63,7 +67,7 @@ func requireEqualStrategies(t *testing.T, expected, actual []initialsizeclass.St
 // The first time an action is executed, all of the smaller size classes
 // should have an equal probability of running the action.
 func TestPageRankStrategyCalculatorEmpty(t *testing.T) {
-	strategyCalculator := newTestPageRankStrategyCalculator(t, 5*time.Second, 0.5, 1.5, 0.001)
+	strategyCalculator := newTestPageRankStrategyCalculator(5*time.Second, 0.5, 1.5, 0.001)
 	strategies := strategyCalculator.GetStrategies(map[uint32]*model_initialsizeclass_pb.PerSizeClassStatsBuilder{
 		1: {},
 		2: {},
@@ -88,7 +92,7 @@ func TestPageRankStrategyCalculatorEmpty(t *testing.T) {
 // class. The size classes without any outcomes should have a higher
 // probability, so that those also get trained.
 func TestPageRankStrategyCalculatorSingleRunSuccess(t *testing.T) {
-	strategyCalculator := newTestPageRankStrategyCalculator(t, 5*time.Second, 0.5, 1.5, 0.001)
+	strategyCalculator := newTestPageRankStrategyCalculator(5*time.Second, 0.5, 1.5, 0.001)
 	strategies := strategyCalculator.GetStrategies(map[uint32]*model_initialsizeclass_pb.PerSizeClassStatsBuilder{
 		1: (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
 			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
@@ -126,7 +130,7 @@ func TestPageRankStrategyCalculatorSingleRunSuccess(t *testing.T) {
 // size class 2. The reason being that if we know that that succeeds, we
 // don't need to perform any background runs to train size class 4.
 func TestPageRankStrategyCalculatorSingleRunFailure(t *testing.T) {
-	strategyCalculator := newTestPageRankStrategyCalculator(t, 5*time.Second, 0.5, 1.5, 0.001)
+	strategyCalculator := newTestPageRankStrategyCalculator(5*time.Second, 0.5, 1.5, 0.001)
 	strategies := strategyCalculator.GetStrategies(map[uint32]*model_initialsizeclass_pb.PerSizeClassStatsBuilder{
 		1: (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
 			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
@@ -161,7 +165,7 @@ func TestPageRankStrategyCalculatorSingleRunFailure(t *testing.T) {
 // In this case the largest size class should be the one with the
 // highest probability, so that we reduce the need for doing retries.
 func TestPageRankStrategyCalculatorCloseToTimeout(t *testing.T) {
-	strategyCalculator := newTestPageRankStrategyCalculator(t, 5*time.Second, 0.5, 1.5, 0.001)
+	strategyCalculator := newTestPageRankStrategyCalculator(5*time.Second, 0.5, 1.5, 0.001)
 	strategies := strategyCalculator.GetStrategies(map[uint32]*model_initialsizeclass_pb.PerSizeClassStatsBuilder{
 		1: (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
 			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
@@ -346,7 +350,7 @@ func TestPageRankStrategyCalculatorCloseToTimeout(t *testing.T) {
 // receive a high probability. This ensures that we properly test all of
 // them.
 func TestPageRankStrategyCalculatorUntestedSizeClass(t *testing.T) {
-	strategyCalculator := newTestPageRankStrategyCalculator(t, 5*time.Second, 0.5, 1.5, 0.001)
+	strategyCalculator := newTestPageRankStrategyCalculator(5*time.Second, 0.5, 1.5, 0.001)
 	strategies := strategyCalculator.GetStrategies(map[uint32]*model_initialsizeclass_pb.PerSizeClassStatsBuilder{
 		1: (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
 			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
@@ -470,7 +474,7 @@ func TestPageRankStrategyCalculatorUntestedSizeClass(t *testing.T) {
 // classes, except the largest. The resulting probability values should
 // be very low.
 func TestPageRankStrategyCalculatorExtremelyHighProbability(t *testing.T) {
-	strategyCalculator := newTestPageRankStrategyCalculator(t, 5*time.Second, 1.0, 1.5, 0.001)
+	strategyCalculator := newTestPageRankStrategyCalculator(5*time.Second, 1.0, 1.5, 0.001)
 	thirtyFailures := (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
 		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
@@ -654,7 +658,7 @@ func TestPageRankStrategyCalculatorExtremelyHighProbability(t *testing.T) {
 // GetBackgroundExecutionTimeout() behave correctly and return proper
 // results.
 func TestPageRankStrategyCalculatorExecutionTimesLargerThanTimeout(t *testing.T) {
-	strategyCalculator := newTestPageRankStrategyCalculator(t, 5*time.Second, 1.0, 1.5, 0.001)
+	strategyCalculator := newTestPageRankStrategyCalculator(5*time.Second, 1.0, 1.5, 0.001)
 	stats := map[uint32]*model_initialsizeclass_pb.PerSizeClassStatsBuilder{
 		8: (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
 			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).

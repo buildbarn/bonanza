@@ -23,9 +23,7 @@ message Tree<TLeaf, TSummary> {
     Parent parent = 2;
   }
 
-  map<string, TLeaf> leaves_by_name = 3;
   repeated TLeaf all_leaves = 4;
-  map<string, int64> counts = 5;
 }
 
 alias ScalarsTree = Tree<testmessages.Scalars, testmessages.Annotation>;

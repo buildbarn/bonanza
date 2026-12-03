@@ -23,7 +23,6 @@ const (
 
 	messageFieldFullName           protorecord.Number = 1
 	messageFieldFields             protorecord.Number = 2
-	messageFieldIsMapEntry         protorecord.Number = 3
 	messageFieldOptions            protorecord.Number = 4
 	messageFieldIsLink             protorecord.Number = 5
 	messageFieldIsLinkSet          protorecord.Number = 6
@@ -103,12 +102,10 @@ type FileDescriptorData struct {
 
 // MessageDescriptorData contains the schema of a message.
 type MessageDescriptorData struct {
-	// Fully qualified name of the message. This is left empty for
-	// entries of maps, as these can't be referenced by name.
-	FullName   string
-	Fields     []FieldDescriptorData
-	IsMapEntry bool
-	Options    []OptionData
+	// Fully qualified name of the message.
+	FullName string
+	Fields   []FieldDescriptorData
+	Options  []OptionData
 	// Whether the message has option bonanza.encoding.protorecord.link or
 	// link_set set.
 	IsLink    bool
@@ -368,7 +365,6 @@ func MarshalFileDescriptor(data *FileDescriptorData) ([]byte, []int, error) {
 			fields = append(fields, fw.marshal())
 		}
 		mw.records(messageFieldFields, fields)
-		mw.bool(messageFieldIsMapEntry, message.IsMapEntry)
 		mw.options(messageFieldOptions, message.Options)
 		mw.bool(messageFieldIsLink, message.IsLink)
 		mw.bool(messageFieldIsLinkSet, message.IsLinkSet)

@@ -192,9 +192,6 @@ repeated. Singular fields accept lists and packed lists as well, in
 which case the last value is used, so that fields can also be changed
 from repeated to singular, as is the case for the Protobuf wire format.
 
-Maps are stored as repeated fields whose values are the map's entry
-messages, sorted by key. Maps with boolean keys are not supported.
-
 ### Lists
 
 The list layout stores a sequence of byte strings, such as marshaled
@@ -293,7 +290,6 @@ this means that:
 - Fields with implicit presence holding their zero value are omitted.
 - At most one member of each oneof is present.
 - Lists and packed lists contain at least two values.
-- The keys of maps are sorted and unique.
 - Link kinds and the flags in list headers match the data.
 
 Fields that are unknown to the reader are permitted. They are only

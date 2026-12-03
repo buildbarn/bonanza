@@ -133,11 +133,11 @@ func (FileRecordView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[MessageRecordView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[MessageRecordView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.FileRecord", "messages", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[EnumRecordView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[EnumRecordView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.FileRecord", "enums", err)
 			}
 		case 3:
@@ -261,22 +261,11 @@ func (MessageRecordView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.MessageRecord", "full_name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[FieldRecordView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FieldRecordView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.MessageRecord", "fields", err)
 			}
-		case 3:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.MessageRecord", "is_map_entry", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.MessageRecord", "is_map_entry", err)
-			}
 		case 4:
-			if err := protorecord.ValidateMessageField[OptionRecordView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[OptionRecordView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.MessageRecord", "options", err)
 			}
 		case 5:
@@ -334,12 +323,6 @@ func (v MessageRecordView) GetFields() protorecord.Repeated[FieldRecordView] {
 	return protorecord.NewRepeatedFromValidatedField[FieldRecordView](v.Raw(), 2)
 }
 
-// GetIsMapEntry returns the value of field is_map_entry.
-func (v MessageRecordView) GetIsMapEntry() bool {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 3)
-	return protorecord.DecodeUint(payload) != 0
-}
-
 // GetOptions returns the value of field options.
 func (v MessageRecordView) GetOptions() protorecord.Repeated[OptionRecordView] {
 	return protorecord.NewRepeatedFromValidatedField[OptionRecordView](v.Raw(), 4)
@@ -380,7 +363,7 @@ func (v MessageRecordView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v MessageRecordView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1fc, 0x28, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1ec, 0x28, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 2:
 			return FieldRecordView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -500,7 +483,7 @@ func (FieldRecordView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.FieldRecord", "type_index", err)
 			}
 		case 7:
-			if err := protorecord.ValidateMessageField[OptionRecordView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[OptionRecordView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.FieldRecord", "options", err)
 			}
 		case 8:
@@ -512,7 +495,7 @@ func (FieldRecordView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.FieldRecord", "type_parameter", err)
 			}
 		case 9:
-			if err := protorecord.ValidateMessageField[TypeReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TypeReferenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.FieldRecord", "type_arguments", err)
 			}
 		default:
@@ -683,7 +666,7 @@ func (TypeReferenceView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeReference", "parameter", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[TypeReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TypeReferenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeReference", "arguments", err)
 			}
 		default:
@@ -793,7 +776,7 @@ func (EnumRecordView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[EnumValueRecordView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[EnumValueRecordView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.EnumRecord", "values", err)
 			}
 		default:
@@ -1011,7 +994,7 @@ func (OptionRecordView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.OptionRecord", "value", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[OptionLocationView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[OptionLocationView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.OptionRecord", "type_expressions", err)
 			}
 		default:
@@ -1110,7 +1093,7 @@ func (OptionLocationView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[OptionLocation_StepView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[OptionLocation_StepView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.OptionLocation", "steps", err)
 			}
 		default:
@@ -1315,7 +1298,7 @@ func (TypeExpressionView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeExpression", "package", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[TypeExpression_MessageView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TypeExpression_MessageView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeExpression", "messages", err)
 			}
 		case 3:
@@ -1439,7 +1422,7 @@ func (TypeExpression_MessageView) validate(b []byte, depth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeExpression.Message", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[TypeExpressionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TypeExpressionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeExpression.Message", "arguments", err)
 			}
 		default:

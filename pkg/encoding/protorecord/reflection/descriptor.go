@@ -116,7 +116,7 @@ func countSequence[T any](count int, get func(int) T) iter.Seq[T] {
 }
 
 // Messages returns all messages declared in the file, including nested
-// ones and entries of maps.
+// ones.
 func (f *FileDescriptor) Messages() iter.Seq[MessageDescriptor] {
 	return countSequence(f.record.GetMessages().Len(), f.Message)
 }
@@ -161,8 +161,7 @@ func (m MessageDescriptor) record() descriptor_pb.MessageRecordView {
 // IsValid returns whether the MessageDescriptor refers to a message.
 func (m MessageDescriptor) IsValid() bool { return m.file != nil }
 
-// FullName returns the fully qualified name of the message. For entries
-// of maps, the empty string is returned.
+// FullName returns the fully qualified name of the message.
 func (m MessageDescriptor) FullName() string {
 	return m.record().GetFullName()
 }
@@ -308,11 +307,6 @@ func (m MessageDescriptor) IsLinkSet() bool {
 	return m.record().GetIsLinkSet()
 }
 
-// IsMapEntry returns whether the message is the entry of a map field.
-func (m MessageDescriptor) IsMapEntry() bool {
-	return m.record().GetIsMapEntry()
-}
-
 // FieldDescriptor contains the schema of a field of a message. The
 // zero value does not refer to any field.
 type FieldDescriptor struct {
@@ -347,33 +341,13 @@ func (f FieldDescriptor) Number() protorecord.Number {
 	return protorecord.Number(f.record().GetNumber())
 }
 
-// Kind returns the type of the values of the field. For maps, this is
-// MessageKind, the values being the entries of the map.
+// Kind returns the type of the values of the field.
 func (f FieldDescriptor) Kind() Kind {
 	return f.record().GetKind()
 }
 
-// IsList returns whether the field is repeated. This is also the case
-// for maps.
+// IsList returns whether the field is repeated.
 func (f FieldDescriptor) IsList() bool { return f.flags()&fieldFlagIsList != 0 }
-
-// IsMap returns whether the field is a map.
-func (f FieldDescriptor) IsMap() bool {
-	message := f.Message()
-	return message.IsValid() && message.IsMapEntry()
-}
-
-// MapKey returns the key field of the entries of a map field.
-func (f FieldDescriptor) MapKey() FieldDescriptor {
-	key, _ := f.Message().FieldByNumber(1)
-	return key
-}
-
-// MapValue returns the value field of the entries of a map field.
-func (f FieldDescriptor) MapValue() FieldDescriptor {
-	value, _ := f.Message().FieldByNumber(2)
-	return value
-}
 
 // DebugRedact returns whether the value of the field is sensitive, and
 // should not be displayed.
@@ -594,10 +568,9 @@ func NewRegistry(files ...*FileDescriptor) (*Registry, error) {
 		visited[file] = struct{}{}
 		templateEnd := 0
 		for m := range file.Messages() {
-			if m.IsMapEntry() || m.index < templateEnd {
-				// Entries of maps can't be referred to by
-				// name. Messages nested in templates can
-				// only be used through instances.
+			if m.index < templateEnd {
+				// Messages nested in templates can only
+				// be used through instances.
 				continue
 			}
 			fullName := m.FullName()

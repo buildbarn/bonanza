@@ -56,10 +56,6 @@ func TestTemplateExpansion(t *testing.T) {
 		allLeaves := fieldByJSONName(t, tree, "allLeaves")
 		require.True(t, allLeaves.IsList())
 		require.Equal(t, testmessagesPackage+".Scalars", allLeaves.Message().FullName())
-		leavesByName := fieldByJSONName(t, tree, "leavesByName")
-		require.True(t, leavesByName.IsMap())
-		require.Equal(t, testmessagesPackage+".Scalars", leavesByName.MapValue().Message().FullName())
-		require.Equal(t, reflection.Int64Kind, fieldByJSONName(t, tree, "counts").MapValue().Kind())
 
 		// Messages nested in the instance are instances as well.
 		parent := fieldByJSONName(t, tree, "parent").Message()

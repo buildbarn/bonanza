@@ -31,6 +31,9 @@ message PerSizeClassStats {
   // computations. Reloading them may make it possible to recompute
   // future PageRank probabilities values more quickly.
   double initial_page_rank_probability = 2;
+
+  // The size class to which these outcomes apply.
+  uint32 size_class = 3;
 }
 
 // PreviousExecutionStats holds outcomes of previous executions of an
@@ -38,8 +41,9 @@ message PerSizeClassStats {
 // shape to pick the initial size class on which the action needs to be
 // run.
 message PreviousExecutionStats {
-  // Outcomes of previous executions of actions, per size class.
-  map<uint32, PerSizeClassStats> size_classes = 1;
+  // Outcomes of previous executions of actions, per size class,
+  // sorted by size class.
+  repeated PerSizeClassStats size_classes = 1;
 
   // The time at which this action failed on the largest size class.
   google.protobuf.Timestamp last_seen_failure = 2;

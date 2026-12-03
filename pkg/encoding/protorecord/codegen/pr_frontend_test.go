@@ -214,7 +214,7 @@ message Outer {
   repeated common.Thing things = 1;
   uint32 count = 2 [features.field_presence = EXPLICIT];
   uint32 implicit_count = 3;
-  map<string, Inner> inner_by_name = 4;
+  repeated Inner inners = 4;
   bytes payload = 5 [(bonanza.encoding.protorecord.deferred_payload) = {}];
   string descriptor = 6 [(.example.options.field_description) = { template: "x" }];
   Kind kind = 7;
@@ -259,19 +259,10 @@ message Link {
 		require.Equal(t, "example.v1.Outer", formatName(formats.Get(0)))
 		require.Equal(t, "example.common.Thing", formatName(formats.Get(1)))
 
-		// The map entry is declared at the position of the map
-		// field, followed by the explicitly declared message.
-		require.Len(t, outer.Messages, 2)
-		entry := outer.Messages[0]
-		require.Equal(t, "example.v1.Outer.InnerByNameEntry", entry.FullName)
-		require.Equal(t, "Outer_InnerByNameEntry", entry.GoIdent.GoName)
-		require.True(t, entry.IsMapEntry)
-		require.Len(t, entry.Fields, 2)
-		require.Equal(t, protoreflect.StringKind, entry.Fields[0].Kind)
-		require.False(t, entry.Fields[0].HasPresence)
-		require.Equal(t, outer.Messages[1], entry.Fields[1].Message)
-		require.True(t, entry.Fields[1].HasPresence)
-		require.Equal(t, "Outer_Inner", outer.Messages[1].GoIdent.GoName)
+		require.Len(t, outer.Messages, 1)
+		inner := outer.Messages[0]
+		require.Equal(t, "example.v1.Outer.Inner", inner.FullName)
+		require.Equal(t, "Outer_Inner", inner.GoIdent.GoName)
 
 		require.Len(t, outer.Enums, 1)
 		require.Equal(t, "Outer_Kind", outer.Enums[0].GoIdent.GoName)
@@ -286,9 +277,8 @@ message Link {
 		require.False(t, fields[2].HasPresence)
 		require.Equal(t, "implicitCount", fields[2].JSONName)
 		require.Equal(t, "ImplicitCount", fields[2].GoName)
-		require.True(t, fields[3].IsMap)
-		require.False(t, fields[3].IsList)
-		require.Equal(t, entry, fields[3].Message)
+		require.True(t, fields[3].IsList)
+		require.Equal(t, inner, fields[3].Message)
 		require.True(t, fields[4].DeferredPayload)
 		require.Empty(t, fields[4].Options)
 		require.Equal(t, "Descriptor_", fields[5].GoName)
@@ -331,7 +321,7 @@ message Tree<TLeaf> {
     TLeaf leaf = 1;
     Parent parent = 2;
   }
-  map<string, TLeaf> by_name = 3;
+  repeated Parent parents = 3;
 }
 
 alias StringTree = Tree<Leaf>;
@@ -361,15 +351,13 @@ message Container {
 		// parameters. References to them from within the
 		// template have the template's type parameters as
 		// arguments.
-		parent, entry := tree.Messages[0], tree.Messages[2]
+		parent := tree.Messages[0]
 		require.Equal(t, "example.v1.Tree.Parent", parent.FullName)
 		require.Equal(t, tree, parent.Template())
 		parentField := tree.Fields[1]
 		require.Equal(t, parent, parentField.Message)
 		require.Equal(t, []*schema.TypeExpression{{Parameter: tree.TypeParameters[0]}}, parentField.TypeArguments)
 		require.Equal(t, tree, parent.Fields[0].Message)
-		require.Equal(t, tree, entry.Template())
-		require.Equal(t, tree.TypeParameters[0], entry.Fields[1].TypeParameter)
 		require.Equal(t, parentField.TypeArguments, tree.Fields[2].TypeArguments)
 
 		// Aliases are resolved to the type expression they
@@ -664,10 +652,6 @@ message Foo {
 			"WrongTypeArgumentCountInOption": {
 				"package example.v1;\nmessage Pair<T> { T a = 1; }\nmessage Foo { option (options.message_description) = {\n  format: Pair<Foo, Foo>\n}; }",
 				"example/v1/v1.pr:4:11: template example.v1.Pair has 1 type parameters, while 2 type arguments are provided",
-			},
-			"FloatMapKey": {
-				"package example.v1;\nmessage Foo { map<double, string> a = 1; }",
-				"example/v1/v1.pr:2:19: type double cannot be used as the key of a map",
 			},
 		} {
 			t.Run(name, func(t *testing.T) {

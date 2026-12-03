@@ -7,9 +7,7 @@ import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	testmessages "bonanza.build/pkg/proto/encoding/protorecord/testmessages"
-	maps "maps"
 	bits "math/bits"
-	slices "slices"
 )
 
 // PairBuilder constructs message bonanza.encoding.protorecord.testtemplates.Pair.
@@ -112,9 +110,7 @@ func (b *PairBuilder[TFirst, TSecond]) Build() protorecord.Built[PairView[TFirst
 
 // TreeBuilder constructs message bonanza.encoding.protorecord.testtemplates.Tree.
 type TreeBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
-	f3                map[string]protorecord.Built[TLeaf]
 	f4                []protorecord.Built[TLeaf]
-	f5                map[string]int64
 	oneofLevelPayload protorecord.BuiltPayload
 	state             uint8
 }
@@ -143,16 +139,6 @@ func (b *TreeBuilder[TLeaf, TSummary]) SetParent(value protorecord.Built[Tree_Pa
 	return b
 }
 
-// PutLeavesByName adds an entry to map field leaves_by_name.
-func (b *TreeBuilder[TLeaf, TSummary]) PutLeavesByName(key string, value protorecord.Built[TLeaf]) *TreeBuilder[TLeaf, TSummary] {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if b.f3 == nil {
-		b.f3 = map[string]protorecord.Built[TLeaf]{}
-	}
-	b.f3[key] = value
-	return b
-}
-
 // AddAllLeaves appends an element to repeated field all_leaves.
 func (b *TreeBuilder[TLeaf, TSummary]) AddAllLeaves(value protorecord.Built[TLeaf]) *TreeBuilder[TLeaf, TSummary] {
 	protorecord.CheckMutable(b.state&0x1 != 0)
@@ -164,16 +150,6 @@ func (b *TreeBuilder[TLeaf, TSummary]) AddAllLeaves(value protorecord.Built[TLea
 func (b *TreeBuilder[TLeaf, TSummary]) SetAllLeaves(values []protorecord.Built[TLeaf]) *TreeBuilder[TLeaf, TSummary] {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f4 = values
-	return b
-}
-
-// PutCounts adds an entry to map field counts.
-func (b *TreeBuilder[TLeaf, TSummary]) PutCounts(key string, value int64) *TreeBuilder[TLeaf, TSummary] {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if b.f5 == nil {
-		b.f5 = map[string]int64{}
-	}
-	b.f5[key] = value
 	return b
 }
 
@@ -198,8 +174,6 @@ func (b *TreeBuilder[TLeaf, TSummary]) WhichLevel() case_Tree_Level {
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
 func (b *TreeBuilder[TLeaf, TSummary]) ComputeSize() (int, protorecord.PayloadFlags) {
-	f3Entries := b.f3Entries()
-	f5Entries := b.f5Entries()
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
@@ -208,58 +182,20 @@ func (b *TreeBuilder[TLeaf, TSummary]) ComputeSize() (int, protorecord.PayloadFl
 		payloadsSize += b.oneofLevelPayload.SizeBytes()
 		flags |= b.oneofLevelPayload.Flags()
 	}
-	if len(f3Entries) > 0 {
-		mask |= 0x10
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(f3Entries)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
-	}
 	if len(b.f4) > 0 {
 		mask |= 0x20
 		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f4)
 		payloadsSize += elementsSize
 		flags |= elementsFlags
 	}
-	if len(f5Entries) > 0 {
-		mask |= 0x40
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(f5Entries)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
-	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// f3Entries returns the entries of map field leaves_by_name, sorted by key.
-func (b *TreeBuilder[TLeaf, TSummary]) f3Entries() []protorecord.Built[Tree_LeavesByNameEntryView[TLeaf, TSummary]] {
-	if len(b.f3) == 0 {
-		return nil
-	}
-	entries := make([]protorecord.Built[Tree_LeavesByNameEntryView[TLeaf, TSummary]], 0, len(b.f3))
-	for _, key := range slices.Sorted(maps.Keys(b.f3)) {
-		entries = append(entries, (&Tree_LeavesByNameEntryBuilder[TLeaf, TSummary]{}).SetKey(key).SetValue(b.f3[key]).Build())
-	}
-	return entries
-}
-
-// f5Entries returns the entries of map field counts, sorted by key.
-func (b *TreeBuilder[TLeaf, TSummary]) f5Entries() []protorecord.Built[Tree_CountsEntryView[TLeaf, TSummary]] {
-	if len(b.f5) == 0 {
-		return nil
-	}
-	entries := make([]protorecord.Built[Tree_CountsEntryView[TLeaf, TSummary]], 0, len(b.f5))
-	for _, key := range slices.Sorted(maps.Keys(b.f5)) {
-		entries = append(entries, (&Tree_CountsEntryBuilder[TLeaf, TSummary]{}).SetKey(key).SetValue(b.f5[key]).Build())
-	}
-	return entries
 }
 
 // AppendTo appends the marshaled message to a buffer.
 func (b *TreeBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
-	f3Entries := b.f3Entries()
-	f5Entries := b.f5Entries()
 	var mask uint64
-	var sizes [4]int
-	var kinds [4]protorecord.LinkKind
+	var sizes [2]int
+	var kinds [2]protorecord.LinkKind
 	n := 0
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
@@ -269,19 +205,9 @@ func (b *TreeBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if len(f3Entries) > 0 {
-		mask |= 0x10
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(f3Entries)
-		n++
-	}
 	if len(b.f4) > 0 {
 		mask |= 0x20
 		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f4)
-		n++
-	}
-	if len(f5Entries) > 0 {
-		mask |= 0x40
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(f5Entries)
 		n++
 	}
 	if mask == 0 {
@@ -291,14 +217,8 @@ func (b *TreeBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
 	if mask&0xc != 0 {
 		dst = b.oneofLevelPayload.AppendTo(dst)
 	}
-	if mask&0x10 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, f3Entries)
-	}
 	if mask&0x20 != 0 {
 		dst = protorecord.AppendRepeatedMessageField(dst, b.f4)
-	}
-	if mask&0x40 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, f5Entries)
 	}
 	return dst
 }
@@ -441,190 +361,6 @@ func (b *Tree_ParentBuilder[TLeaf, TSummary]) Build() protorecord.Built[Tree_Par
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[Tree_ParentView[TLeaf, TSummary]](b)
-}
-
-// Tree_LeavesByNameEntryBuilder constructs message bonanza.encoding.protorecord.testtemplates.Tree.LeavesByNameEntry.
-type Tree_LeavesByNameEntryBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
-	f1    string
-	f2    protorecord.Built[TLeaf]
-	state uint8
-}
-
-// SetKey sets field key.
-func (b *Tree_LeavesByNameEntryBuilder[TLeaf, TSummary]) SetKey(value string) *Tree_LeavesByNameEntryBuilder[TLeaf, TSummary] {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = value
-	return b
-}
-
-// SetValue sets field value. Providing an unset value clears the field.
-func (b *Tree_LeavesByNameEntryBuilder[TLeaf, TSummary]) SetValue(value protorecord.Built[TLeaf]) *Tree_LeavesByNameEntryBuilder[TLeaf, TSummary] {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = value
-	return b
-}
-
-// GetKey returns the value of field key.
-func (b *Tree_LeavesByNameEntryBuilder[TLeaf, TSummary]) GetKey() string {
-	return b.f1
-}
-
-// HasValue returns whether field value is set.
-func (b *Tree_LeavesByNameEntryBuilder[TLeaf, TSummary]) HasValue() bool {
-	return b.f2.IsSet()
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *Tree_LeavesByNameEntryBuilder[TLeaf, TSummary]) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if !(len(b.f1) == 0) {
-		mask |= 0x4
-		payloadsSize += len(b.f1)
-	}
-	if b.f2.IsSet() {
-		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
-		flags |= b.f2.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *Tree_LeavesByNameEntryBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
-	n := 0
-	if !(len(b.f1) == 0) {
-		mask |= 0x4
-		sizes[n] = len(b.f1)
-		n++
-	}
-	if b.f2.IsSet() {
-		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = append(dst, b.f1...)
-	}
-	if mask&0x8 != 0 {
-		dst = b.f2.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *Tree_LeavesByNameEntryBuilder[TLeaf, TSummary]) Build() protorecord.Built[Tree_LeavesByNameEntryView[TLeaf, TSummary]] {
-	if b == nil {
-		return protorecord.Built[Tree_LeavesByNameEntryView[TLeaf, TSummary]]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[Tree_LeavesByNameEntryView[TLeaf, TSummary]](b)
-}
-
-// Tree_CountsEntryBuilder constructs message bonanza.encoding.protorecord.testtemplates.Tree.CountsEntry.
-type Tree_CountsEntryBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
-	f1    string
-	f2    int64
-	state uint8
-}
-
-// SetKey sets field key.
-func (b *Tree_CountsEntryBuilder[TLeaf, TSummary]) SetKey(value string) *Tree_CountsEntryBuilder[TLeaf, TSummary] {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = value
-	return b
-}
-
-// SetValue sets field value.
-func (b *Tree_CountsEntryBuilder[TLeaf, TSummary]) SetValue(value int64) *Tree_CountsEntryBuilder[TLeaf, TSummary] {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = value
-	return b
-}
-
-// GetKey returns the value of field key.
-func (b *Tree_CountsEntryBuilder[TLeaf, TSummary]) GetKey() string {
-	return b.f1
-}
-
-// GetValue returns the value of field value.
-func (b *Tree_CountsEntryBuilder[TLeaf, TSummary]) GetValue() int64 {
-	return b.f2
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *Tree_CountsEntryBuilder[TLeaf, TSummary]) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if !(len(b.f1) == 0) {
-		mask |= 0x4
-		payloadsSize += len(b.f1)
-	}
-	if !(b.f2 == 0) {
-		mask |= 0x8
-		payloadsSize += protorecord.SizeInt(int64(b.f2))
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *Tree_CountsEntryBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
-	n := 0
-	if !(len(b.f1) == 0) {
-		mask |= 0x4
-		sizes[n] = len(b.f1)
-		n++
-	}
-	if !(b.f2 == 0) {
-		mask |= 0x8
-		sizes[n] = protorecord.SizeInt(int64(b.f2))
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = append(dst, b.f1...)
-	}
-	if mask&0x8 != 0 {
-		dst = protorecord.AppendInt(dst, int64(b.f2))
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *Tree_CountsEntryBuilder[TLeaf, TSummary]) Build() protorecord.Built[Tree_CountsEntryView[TLeaf, TSummary]] {
-	if b == nil {
-		return protorecord.Built[Tree_CountsEntryView[TLeaf, TSummary]]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[Tree_CountsEntryView[TLeaf, TSummary]](b)
 }
 
 // ContainerBuilder constructs message bonanza.encoding.protorecord.testtemplates.Container.

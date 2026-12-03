@@ -82,7 +82,7 @@ func (CommonKeyDataView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.tag.CommonKeyData", "reference_format", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[encoding.BinaryEncoderView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[encoding.BinaryEncoderView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.tag.CommonKeyData", "object_encoders", err)
 			}
 		default:

@@ -243,7 +243,7 @@ func boolsType(message *schema.Message) string {
 }
 
 // valueExpr returns an expression that yields the value of a singular
-// field, or the storage of a repeated or map field.
+// field, or the storage of a repeated field.
 func valueExpr(field *schema.Field) string {
 	switch {
 	case isStateBool(field):
@@ -265,7 +265,7 @@ type structField struct {
 // fieldAlignment returns the alignment in bytes of the Go type that is
 // used to store the value of a field in a builder.
 func fieldAlignment(field *schema.Field) int {
-	if field.IsList || field.IsMap {
+	if field.IsList {
 		return 8
 	}
 	switch field.Kind {
@@ -464,7 +464,7 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	g.P("return ", gen.pv("NewBuilt"), "[", viewType, "](b)")
 	g.P("}")
 	g.P()
-	if !message.IsMapEntry && !gen.packages.OmitRegularMessages() {
+	if !gen.packages.OmitRegularMessages() {
 		if err := gen.generateFromProto(message, builderName); err != nil {
 			return err
 		}
@@ -526,17 +526,6 @@ func (gen *generator) generateLinkAccessors(message *schema.Message, builderName
 // storageType returns the type of the struct field in which the value of
 // a field is stored.
 func (gen *generator) storageType(field *schema.Field) (string, error) {
-	if field.IsMap {
-		keyType, err := gen.mapElementType(field.Message.Fields[0])
-		if err != nil {
-			return "", err
-		}
-		valueType, err := gen.mapElementType(field.Message.Fields[1])
-		if err != nil {
-			return "", err
-		}
-		return "map[" + keyType + "]" + valueType, nil
-	}
 	if field.Kind == protoreflect.MessageKind {
 		if field.IsList {
 			return "[]" + gen.builtType(field), nil
@@ -551,14 +540,6 @@ func (gen *generator) storageType(field *schema.Field) (string, error) {
 		return "[]" + s.goType, nil
 	}
 	return s.goType, nil
-}
-
-func (gen *generator) mapElementType(field *schema.Field) (string, error) {
-	if field.Kind == protoreflect.MessageKind {
-		return gen.builtType(field), nil
-	}
-	s, err := gen.fieldScalar(field)
-	return s.goType, err
 }
 
 func (gen *generator) generateSetters(message *schema.Message, builderName string) error {
@@ -576,20 +557,6 @@ func (gen *generator) generateSetters(message *schema.Message, builderName strin
 			}
 		}
 		switch {
-		case field.IsMap:
-			keyType, _ := gen.mapElementType(field.Message.Fields[0])
-			valueType, _ := gen.mapElementType(field.Message.Fields[1])
-			g.P("// Put", field.GoName, " adds an entry to map field ", field.Name, ".")
-			g.P("func (b *", builderName, ") Put", field.GoName, "(key ", keyType, ", value ", valueType, ") *", builderName, " {")
-			gen.checkMutable()
-			g.P("if b.", name, " == nil {")
-			storage, _ := gen.storageType(field)
-			g.P("b.", name, " = ", storage, "{}")
-			g.P("}")
-			g.P("b.", name, "[key] = value")
-			g.P("return b")
-			g.P("}")
-			g.P()
 		case field.Kind == protoreflect.MessageKind:
 			builtType := gen.builtType(field)
 			if field.IsList {
@@ -753,15 +720,6 @@ func (gen *generator) generateFromProto(message *schema.Message, builderName str
 		switch {
 		case isRealOneof(field):
 			// Handled below.
-		case field.IsMap:
-			valueField := field.Message.Fields[1]
-			g.P("for key, value := range ", getter, " {")
-			if valueField.Kind == protoreflect.MessageKind {
-				g.P("b.Put", field.GoName, "(key, ", convertMessage(valueField, "value"), ")")
-			} else {
-				g.P("b.Put", field.GoName, "(key, value)")
-			}
-			g.P("}")
 		case field.Kind == protoreflect.MessageKind:
 			suffix := ""
 			if field.IsList {
@@ -834,7 +792,7 @@ func (gen *generator) generateFromProto(message *schema.Message, builderName str
 func (gen *generator) generateGetters(message *schema.Message, builderName string) error {
 	g := gen.g
 	for _, field := range message.Fields {
-		if field.IsList || field.IsMap || field.DeferredPayload {
+		if field.IsList || field.DeferredPayload {
 			// Deferred payloads cannot be read back, as
 			// they may not have been marshaled yet.
 			continue

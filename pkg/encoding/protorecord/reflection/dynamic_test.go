@@ -67,17 +67,6 @@ func requireEqualDynamicMessage(t *testing.T, expected protoreflect.Message, act
 		actualField, ok := actual.Descriptor().FieldByNumber(protorecord.Number(fd.Number()))
 		require.True(t, ok, fd.FullName())
 		switch {
-		case fd.IsMap():
-			expectedMap := expected.Get(fd).Map()
-			actualEntries := actual.GetList(actualField)
-			require.Equal(t, expectedMap.Len(), actualEntries.Len(), fd.FullName())
-			keyField, valueField := actualField.MapKey(), actualField.MapValue()
-			for entry := range actualEntries.All() {
-				entryMessage := entry.Message()
-				key := dynamicScalarToProtoreflect(fd.MapKey(), entryMessage.Get(keyField)).MapKey()
-				require.True(t, expectedMap.Has(key), fd.FullName())
-				requireEqualDynamicValue(t, fd.MapValue(), expectedMap.Get(key), entryMessage.Get(valueField))
-			}
 		case fd.IsList():
 			expectedList := expected.Get(fd).List()
 			actualList := actual.GetList(actualField)

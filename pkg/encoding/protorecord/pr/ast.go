@@ -47,9 +47,8 @@ type Declaration interface {
 	isDeclaration()
 }
 
-// MessageElement is an element contained in a message: a field, a map
-// field, a oneof, a nested message, a nested enum, a nested alias, or
-// an option.
+// MessageElement is an element contained in a message: a field, a
+// oneof, a nested message, a nested enum, a nested alias, or an option.
 type MessageElement interface {
 	isMessageElement()
 }
@@ -144,19 +143,6 @@ type Field struct {
 }
 
 func (*Field) isMessageElement() {}
-
-// MapField is a field of a message whose type is a map.
-type MapField struct {
-	Position  Position
-	Doc       []string
-	KeyType   TypeReference
-	ValueType TypeReference
-	Name      string
-	Number    int64
-	Options   []*Option
-}
-
-func (*MapField) isMessageElement() {}
 
 // Oneof declaration.
 type Oneof struct {

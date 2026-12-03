@@ -108,7 +108,7 @@ message RepeatedScalars {
   repeated Color color = 16;
 }
 
-// Nested messages, lists of messages, maps, oneofs and links.
+// Nested messages, lists of messages, oneofs and links.
 message Nested {
   Scalars scalars = 1;
   ExplicitPresence explicit_presence = 2;
@@ -118,9 +118,7 @@ message Nested {
   Nested child = 4 [(annotation) = { text: "child" }];
   repeated Nested children = 5;
 
-  map<string, int64> counts = 6;
-  map<uint32, Nested> nested_by_id = 7;
-  map<int64, Color> colors = 8;
+  reserved 6, 7, 8;
 
   oneof choice {
     string text = 9;

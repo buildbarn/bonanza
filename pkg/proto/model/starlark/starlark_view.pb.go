@@ -339,7 +339,7 @@ func (CompiledProgramFunctionListSummaryView) validate(b []byte, depth, linkTabl
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Function_NameView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Function_NameView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.CompiledProgramFunctionListSummary", "first_name", err)
 			}
 		case 2:
@@ -450,11 +450,11 @@ func (CompiledProgramView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[CompiledProgramView, Struct_FieldsView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[CompiledProgramView, Struct_FieldsView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.CompiledProgram", "globals", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[CompiledProgramView, list.ListView[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[CompiledProgramView, list.ListView[btree.NodeView[CompiledProgram_FunctionEntryView, CompiledProgramFunctionListSummaryView]]]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.CompiledProgram", "functions", err)
 			}
 		case 3:
@@ -570,11 +570,11 @@ func (CompiledProgram_FunctionEntryView) validate(b []byte, depth, linkTableSize
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Function_NameView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Function_NameView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.CompiledProgram.FunctionEntry", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[FuncodeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FuncodeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.CompiledProgram.FunctionEntry", "code", err)
 			}
 		default:
@@ -675,11 +675,11 @@ func (ValueView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[AspectView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[AspectView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "aspect", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[AttrView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[AttrView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "attr", err)
 			}
 		case 3:
@@ -700,27 +700,27 @@ func (ValueView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "builtin", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[filesystem.MaybeInlineFileContentsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[filesystem.MaybeInlineFileContentsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "bytes", err)
 			}
 		case 6:
-			if err := protorecord.ValidateMessageField[DepsetView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[DepsetView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "depset", err)
 			}
 		case 7:
-			if err := protorecord.ValidateMessageField[DictView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[DictView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "dict", err)
 			}
 		case 8:
-			if err := protorecord.ValidateMessageField[ExecGroupView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ExecGroupView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "exec_group", err)
 			}
 		case 9:
-			if err := protorecord.ValidateMessageField[FileView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FileView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "file", err)
 			}
 		case 10:
-			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "function", err)
 			}
 		case 11:
@@ -742,71 +742,71 @@ func (ValueView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "label", err)
 			}
 		case 13:
-			if err := protorecord.ValidateMessageField[list.ListView[btree.NodeView[ValueView, ValueListSummaryView]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[list.ListView[btree.NodeView[ValueView, ValueListSummaryView]]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "list", err)
 			}
 		case 30:
-			if err := protorecord.ValidateMessageField[MacroView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[MacroView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "macro", err)
 			}
 		case 14:
-			if err := protorecord.ValidateMessageField[ModuleExtensionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ModuleExtensionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "module_extension", err)
 			}
 		case 15:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "none", err)
 			}
 		case 16:
-			if err := protorecord.ValidateMessageField[ProviderView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ProviderView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "provider", err)
 			}
 		case 17:
-			if err := protorecord.ValidateMessageField[RepositoryRuleView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[RepositoryRuleView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "repository_rule", err)
 			}
 		case 18:
-			if err := protorecord.ValidateMessageField[RuleView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[RuleView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "rule", err)
 			}
 		case 20:
-			if err := protorecord.ValidateMessageField[SelectView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[SelectView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "select", err)
 			}
 		case 21:
-			if err := protorecord.ValidateMessageField[list.ListView[btree.NodeView[ValueView, ValueListSummaryView]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[list.ListView[btree.NodeView[ValueView, ValueListSummaryView]]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "set", err)
 			}
 		case 22:
-			if err := protorecord.ValidateMessageField[filesystem.MaybeInlineFileContentsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[filesystem.MaybeInlineFileContentsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "str", err)
 			}
 		case 23:
-			if err := protorecord.ValidateMessageField[StructView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[StructView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "struct", err)
 			}
 		case 24:
-			if err := protorecord.ValidateMessageField[SubruleView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[SubruleView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "subrule", err)
 			}
 		case 25:
-			if err := protorecord.ValidateMessageField[TagClassView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TagClassView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "tag_class", err)
 			}
 		case 26:
-			if err := protorecord.ValidateMessageField[TargetReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TargetReferenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "target_reference", err)
 			}
 		case 27:
-			if err := protorecord.ValidateMessageField[ToolchainTypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ToolchainTypeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "toolchain_type", err)
 			}
 		case 28:
-			if err := protorecord.ValidateMessageField[TransitionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TransitionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "transition", err)
 			}
 		case 29:
-			if err := protorecord.ValidateMessageField[list.ListView[btree.NodeView[ValueView, ValueListSummaryView]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[list.ListView[btree.NodeView[ValueView, ValueListSummaryView]]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "tuple", err)
 			}
 		default:
@@ -1202,11 +1202,11 @@ func (AliasView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Select_GroupView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Select_GroupView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Alias", "actual", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[PackageGroupView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[PackageGroupView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Alias", "visibility", err)
 			}
 		default:
@@ -1316,7 +1316,7 @@ func (AspectView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.Aspect", "reference", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Aspect_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Aspect_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Aspect", "definition", err)
 			}
 		default:
@@ -1445,15 +1445,15 @@ func (Aspect_PropagationEdgesView) validate(b []byte, depth, linkTableSize int) 
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Aspect_PropagationEdges_FixedView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Aspect_PropagationEdges_FixedView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Aspect.PropagationEdges", "fixed", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Aspect.PropagationEdges", "all", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Aspect.PropagationEdges", "function", err)
 			}
 		default:
@@ -1686,27 +1686,27 @@ func (Aspect_DefinitionView) validate(b []byte, depth, linkTableSize int) error 
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[NamedAttrView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[NamedAttrView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Aspect.Definition", "attrs", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Aspect_PropagationEdgesView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Aspect_PropagationEdgesView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Aspect.Definition", "attr_aspects", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[NamedExecGroupView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[NamedExecGroupView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Aspect.Definition", "exec_groups", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Aspect.Definition", "implementation", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[ProviderSetView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ProviderSetView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Aspect.Definition", "required_providers", err)
 			}
 		case 6:
-			if err := protorecord.ValidateMessageField[ProviderSetView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ProviderSetView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Aspect.Definition", "required_aspect_providers", err)
 			}
 		case 7:
@@ -1748,11 +1748,11 @@ func (Aspect_DefinitionView) validate(b []byte, depth, linkTableSize int) error 
 				return protorecord.FieldError("bonanza.model.starlark.Aspect.Definition", "subrule_identifiers", err)
 			}
 		case 11:
-			if err := protorecord.ValidateMessageField[Aspect_PropagationEdgesView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Aspect_PropagationEdgesView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Aspect.Definition", "toolchains_aspects", err)
 			}
 		case 12:
-			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Aspect.Definition", "propagation_predicate", err)
 			}
 		default:
@@ -1928,7 +1928,7 @@ func (AppliedAspectView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.AppliedAspect", "identifier", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.AppliedAspect", "parameters", err)
 			}
 		default:
@@ -2040,7 +2040,7 @@ func (BuildSettingOverrideView) validate(b []byte, depth, linkTableSize int) err
 				return protorecord.FieldError("bonanza.model.starlark.BuildSettingOverride", "label", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.BuildSettingOverride", "value", err)
 			}
 		default:
@@ -2237,11 +2237,11 @@ func (TargetVariantView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.TargetVariant", "configuration_reference", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[AppliedAspectView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[AppliedAspectView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.TargetVariant", "aspects", err)
 			}
 		default:
@@ -2342,7 +2342,7 @@ func (AttrView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr", "default", err)
 			}
 		case 15:
@@ -2357,55 +2357,55 @@ func (AttrView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.Attr", "configurable", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr", "bool", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[Attr_IntTypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_IntTypeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr", "int", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[Attr_IntListTypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_IntListTypeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr", "int_list", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[Attr_LabelTypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_LabelTypeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr", "label", err)
 			}
 		case 6:
-			if err := protorecord.ValidateMessageField[Attr_LabelKeyedStringDictTypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_LabelKeyedStringDictTypeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr", "label_keyed_string_dict", err)
 			}
 		case 7:
-			if err := protorecord.ValidateMessageField[Attr_LabelListTypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_LabelListTypeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr", "label_list", err)
 			}
 		case 8:
-			if err := protorecord.ValidateMessageField[Attr_OutputTypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_OutputTypeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr", "output", err)
 			}
 		case 9:
-			if err := protorecord.ValidateMessageField[Attr_OutputListTypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_OutputListTypeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr", "output_list", err)
 			}
 		case 10:
-			if err := protorecord.ValidateMessageField[Attr_StringTypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_StringTypeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr", "string", err)
 			}
 		case 11:
-			if err := protorecord.ValidateMessageField[Attr_StringDictTypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_StringDictTypeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr", "string_dict", err)
 			}
 		case 12:
-			if err := protorecord.ValidateMessageField[Attr_StringListTypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_StringListTypeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr", "string_list", err)
 			}
 		case 14:
-			if err := protorecord.ValidateMessageField[Attr_StringKeyedLabelDictTypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_StringKeyedLabelDictTypeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr", "string_keyed_label_dict", err)
 			}
 		case 13:
-			if err := protorecord.ValidateMessageField[Attr_StringListDictTypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_StringListDictTypeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr", "string_list_dict", err)
 			}
 		default:
@@ -2755,7 +2755,7 @@ func (Attr_LabelOptionsView) validate(b []byte, depth, linkTableSize int) error 
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[ProviderSetView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ProviderSetView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.LabelOptions", "providers", err)
 			}
 		case 2:
@@ -2768,11 +2768,11 @@ func (Attr_LabelOptionsView) validate(b []byte, depth, linkTableSize int) error 
 				return protorecord.FieldError("bonanza.model.starlark.Attr.LabelOptions", "aspects", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[TransitionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TransitionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.LabelOptions", "cfg", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[Attr_AllowFilesView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_AllowFilesView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.LabelOptions", "allow_files", err)
 			}
 		default:
@@ -3075,7 +3075,7 @@ func (Attr_IntListTypeView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Attr_CompositeOptionsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_CompositeOptionsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.IntListType", "list_options", err)
 			}
 		default:
@@ -3169,7 +3169,7 @@ func (Attr_LabelTypeView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Attr_LabelOptionsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_LabelOptionsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.LabelType", "value_options", err)
 			}
 		case 2:
@@ -3314,11 +3314,11 @@ func (Attr_LabelKeyedStringDictTypeView) validate(b []byte, depth, linkTableSize
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Attr_CompositeOptionsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_CompositeOptionsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.LabelKeyedStringDictType", "dict_options", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Attr_LabelOptionsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_LabelOptionsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.LabelKeyedStringDictType", "dict_key_options", err)
 			}
 		default:
@@ -3419,11 +3419,11 @@ func (Attr_LabelListTypeView) validate(b []byte, depth, linkTableSize int) error
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Attr_CompositeOptionsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_CompositeOptionsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.LabelListType", "list_options", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Attr_LabelOptionsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_LabelOptionsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.LabelListType", "list_value_options", err)
 			}
 		default:
@@ -3621,7 +3621,7 @@ func (Attr_OutputListTypeView) validate(b []byte, depth, linkTableSize int) erro
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Attr_CompositeOptionsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_CompositeOptionsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.OutputListType", "list_options", err)
 			}
 		default:
@@ -3808,7 +3808,7 @@ func (Attr_StringDictTypeView) validate(b []byte, depth, linkTableSize int) erro
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Attr_CompositeOptionsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_CompositeOptionsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.StringDictType", "dict_options", err)
 			}
 		default:
@@ -3902,7 +3902,7 @@ func (Attr_StringListTypeView) validate(b []byte, depth, linkTableSize int) erro
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Attr_CompositeOptionsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_CompositeOptionsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.StringListType", "list_options", err)
 			}
 		default:
@@ -3996,11 +3996,11 @@ func (Attr_StringKeyedLabelDictTypeView) validate(b []byte, depth, linkTableSize
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Attr_CompositeOptionsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_CompositeOptionsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.StringKeyedLabelDictType", "dict_options", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Attr_LabelOptionsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_LabelOptionsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.StringKeyedLabelDictType", "dict_value_options", err)
 			}
 		default:
@@ -4101,7 +4101,7 @@ func (Attr_StringListDictTypeView) validate(b []byte, depth, linkTableSize int) 
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Attr_CompositeOptionsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Attr_CompositeOptionsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.StringListDictType", "dict_options", err)
 			}
 		default:
@@ -4206,23 +4206,23 @@ func (BuildSettingView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.BuildSetting", "flag", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.BuildSetting", "bool", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.BuildSetting", "int", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[BuildSetting_ListTypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[BuildSetting_ListTypeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.BuildSetting", "label_list", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.BuildSetting", "string", err)
 			}
 		case 6:
-			if err := protorecord.ValidateMessageField[BuildSetting_ListTypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[BuildSetting_ListTypeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.BuildSetting", "string_list", err)
 			}
 		default:
@@ -4484,7 +4484,7 @@ func (DepsetView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[btree.NodeView[ValueView, ValueListSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[ValueView, ValueListSummaryView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Depset", "elements", err)
 			}
 		case 2:
@@ -4613,7 +4613,7 @@ func (DictView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[btree.NodeView[Dict_EntryView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[Dict_EntryView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Dict", "entries", err)
 			}
 		default:
@@ -4707,11 +4707,11 @@ func (Dict_EntryView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Dict.Entry", "key", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Dict.Entry", "value", err)
 			}
 		default:
@@ -4821,7 +4821,7 @@ func (ExecGroupView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.ExecGroup", "exec_compatible_with", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[ToolchainTypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ToolchainTypeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.ExecGroup", "toolchains", err)
 			}
 		default:
@@ -4920,7 +4920,7 @@ func (FileView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[File_OwnerView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[File_OwnerView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.File", "owner", err)
 			}
 		case 2:
@@ -5032,7 +5032,7 @@ func (File_OwnerView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[TargetVariantView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TargetVariantView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.File.Owner", "variant", err)
 			}
 		case 2:
@@ -5173,11 +5173,11 @@ func (FunctionView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.Function", "filename", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Function_NameView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Function_NameView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Function", "name_path", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[Function_ClosureView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Function_ClosureView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Function", "closure", err)
 			}
 		default:
@@ -5398,11 +5398,11 @@ func (Function_ClosureView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Function_Closure_DefaultParameterView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Function_Closure_DefaultParameterView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Function.Closure", "default_parameters", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Function.Closure", "free_variables", err)
 			}
 		default:
@@ -5503,7 +5503,7 @@ func (Function_Closure_DefaultParameterView) validate(b []byte, depth, linkTable
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Function.Closure.DefaultParameter", "value", err)
 			}
 		default:
@@ -5757,7 +5757,7 @@ func (FuncodeView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.Funcode", "max_stack", err)
 			}
 		case 17:
-			if err := protorecord.ValidateMessageField[Funcode_NestedFunctionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Funcode_NestedFunctionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Funcode", "functions", err)
 			}
 		default:
@@ -5955,7 +5955,7 @@ func (Funcode_NestedFunctionView) validate(b []byte, depth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.model.starlark.Funcode.NestedFunction", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[FuncodeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FuncodeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Funcode.NestedFunction", "funcode", err)
 			}
 		case 3:
@@ -6104,7 +6104,7 @@ func (InheritableAttrsView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.InheritableAttrs", "testonly", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[PackageGroupView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[PackageGroupView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.InheritableAttrs", "visibility", err)
 			}
 		case 5:
@@ -6277,11 +6277,11 @@ func (LabelSettingView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.LabelSetting", "singleton_list", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[PackageGroupView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[PackageGroupView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.LabelSetting", "visibility", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[BuildSettingScopeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[BuildSettingScopeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.LabelSetting", "scope", err)
 			}
 		case 6:
@@ -6418,15 +6418,15 @@ func (BuildSettingScopeView) validate(b []byte, depth, linkTableSize int) error 
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.BuildSettingScope", "target", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.BuildSettingScope", "project", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.BuildSettingScope", "universal", err)
 			}
 		case 4:
@@ -6689,7 +6689,7 @@ func (MacroView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.Macro", "reference", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Macro_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Macro_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Macro", "definition", err)
 			}
 		default:
@@ -6818,11 +6818,11 @@ func (Macro_DefinitionView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[NamedAttrView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[NamedAttrView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Macro.Definition", "attrs", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Macro.Definition", "implementation", err)
 			}
 		case 3:
@@ -6952,7 +6952,7 @@ func (MacroExpansionContextView) validate(b []byte, depth, linkTableSize int) er
 				return protorecord.FieldError("bonanza.model.starlark.MacroExpansionContext", "name_suffix", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[MacroExpansionContext_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[MacroExpansionContext_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.MacroExpansionContext", "definition", err)
 			}
 		default:
@@ -7052,7 +7052,7 @@ func (MacroExpansionContext_DefinitionView) validate(b []byte, depth, linkTableS
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[MacroInstance_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[MacroInstance_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.MacroExpansionContext.Definition", "root_macro_instance_definition", err)
 			}
 		case 2:
@@ -7074,7 +7074,7 @@ func (MacroExpansionContext_DefinitionView) validate(b []byte, depth, linkTableS
 				return protorecord.FieldError("bonanza.model.starlark.MacroExpansionContext.Definition", "forbidden_target_name_suffixes", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[btree.NodeView[MacroInstanceView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[MacroInstanceView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.MacroExpansionContext.Definition", "nested_macro_instances", err)
 			}
 		default:
@@ -7294,7 +7294,7 @@ func (MacroInstanceView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.MacroInstance", "name_suffix", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[MacroInstance_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[MacroInstance_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.MacroInstance", "definition", err)
 			}
 		default:
@@ -7406,11 +7406,11 @@ func (MacroInstance_DefinitionView) validate(b []byte, depth, linkTableSize int)
 				return protorecord.FieldError("bonanza.model.starlark.MacroInstance.Definition", "macro_identifier", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[RuleTarget_PublicAttrValueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[RuleTarget_PublicAttrValueView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.MacroInstance.Definition", "public_attr_values", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[InheritableAttrsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[InheritableAttrsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.MacroInstance.Definition", "inheritable_attrs", err)
 			}
 		case 4:
@@ -7534,11 +7534,11 @@ func (ModuleExtensionView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.ModuleExtension", "implementation", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[ModuleExtension_NamedTagClassView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ModuleExtension_NamedTagClassView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.ModuleExtension", "tag_classes", err)
 			}
 		default:
@@ -7651,7 +7651,7 @@ func (ModuleExtension_NamedTagClassView) validate(b []byte, depth, linkTableSize
 				return protorecord.FieldError("bonanza.model.starlark.ModuleExtension.NamedTagClass", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[TagClassView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TagClassView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.ModuleExtension.NamedTagClass", "tag_class", err)
 			}
 		default:
@@ -7945,7 +7945,7 @@ func (PackageGroupView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[PackageGroup_SubpackagesView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[PackageGroup_SubpackagesView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.PackageGroup", "tree", err)
 			}
 		case 2:
@@ -8076,7 +8076,7 @@ func (PackageGroup_PackageView) validate(b []byte, depth, linkTableSize int) err
 				return protorecord.FieldError("bonanza.model.starlark.PackageGroup.Package", "include_package", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[PackageGroup_SubpackagesView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[PackageGroup_SubpackagesView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.PackageGroup.Package", "subpackages", err)
 			}
 		default:
@@ -8193,7 +8193,7 @@ func (PackageGroup_SubpackagesView) validate(b []byte, depth, linkTableSize int)
 				return protorecord.FieldError("bonanza.model.starlark.PackageGroup.Subpackages", "include_subpackages", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[PackageGroup_SubpackagesView, list.ListView[btree.NodeView[PackageGroup_PackageView, PackageGroupPackageNodeSummaryView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[PackageGroup_SubpackagesView, list.ListView[btree.NodeView[PackageGroup_PackageView, PackageGroupPackageNodeSummaryView]]]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.PackageGroup.Subpackages", "overrides", err)
 			}
 		default:
@@ -8293,11 +8293,11 @@ func (ProviderView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Provider_InstancePropertiesView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Provider_InstancePropertiesView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Provider", "instance_properties", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Provider", "init_function", err)
 			}
 		case 3:
@@ -8435,7 +8435,7 @@ func (Provider_InstancePropertiesView) validate(b []byte, depth, linkTableSize i
 				return protorecord.FieldError("bonanza.model.starlark.Provider.InstanceProperties", "dict_like", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[Provider_InstanceProperties_ComputedFieldView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Provider_InstanceProperties_ComputedFieldView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Provider.InstanceProperties", "computed_fields", err)
 			}
 		case 4:
@@ -8571,7 +8571,7 @@ func (Provider_InstanceProperties_ComputedFieldView) validate(b []byte, depth, l
 				return protorecord.FieldError("bonanza.model.starlark.Provider.InstanceProperties.ComputedField", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Provider.InstanceProperties.ComputedField", "function", err)
 			}
 		default:
@@ -8671,11 +8671,11 @@ func (StructView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Struct_FieldsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Struct_FieldsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Struct", "fields", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Provider_InstancePropertiesView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Provider_InstancePropertiesView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Struct", "provider_instance_properties", err)
 			}
 		default:
@@ -8785,7 +8785,7 @@ func (Struct_FieldsView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.Struct.Fields", "keys", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[btree.NodeView[ValueView, ValueListSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[ValueView, ValueListSummaryView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Struct.Fields", "values", err)
 			}
 		default:
@@ -8884,7 +8884,7 @@ func (TagClassView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[NamedAttrView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[NamedAttrView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.TagClass", "attrs", err)
 			}
 		default:
@@ -8990,7 +8990,7 @@ func (TargetReferenceView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.TargetReference", "original_label", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[TargetReference_ConfiguredView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TargetReference_ConfiguredView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.TargetReference", "configured", err)
 			}
 		default:
@@ -9102,7 +9102,7 @@ func (TargetReference_ConfiguredView) validate(b []byte, depth, linkTableSize in
 				return protorecord.FieldError("bonanza.model.starlark.TargetReference.Configured", "label", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[StructView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[StructView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.TargetReference.Configured", "providers", err)
 			}
 		default:
@@ -9421,7 +9421,7 @@ func (NamedAttrView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.NamedAttr", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[AttrView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[AttrView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.NamedAttr", "attr", err)
 			}
 		default:
@@ -9533,7 +9533,7 @@ func (NamedExecGroupView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.NamedExecGroup", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[ExecGroupView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ExecGroupView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.NamedExecGroup", "exec_group", err)
 			}
 		default:
@@ -9645,7 +9645,7 @@ func (RepoView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.Repo", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Repo_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Repo_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Repo", "definition", err)
 			}
 		default:
@@ -9757,7 +9757,7 @@ func (Repo_DefinitionView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.Repo.Definition", "repository_rule_identifier", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Struct_FieldsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Struct_FieldsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Repo.Definition", "attr_values", err)
 			}
 		default:
@@ -9866,7 +9866,7 @@ func (RepositoryRuleView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.RepositoryRule", "reference", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[RepositoryRule_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[RepositoryRule_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.RepositoryRule", "definition", err)
 			}
 		default:
@@ -9995,11 +9995,11 @@ func (RepositoryRule_DefinitionView) validate(b []byte, depth, linkTableSize int
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[NamedAttrView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[NamedAttrView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.RepositoryRule.Definition", "attrs", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.RepositoryRule.Definition", "implementation", err)
 			}
 		default:
@@ -10109,7 +10109,7 @@ func (RuleView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.Rule", "reference", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Rule_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Rule_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Rule", "definition", err)
 			}
 		default:
@@ -10238,27 +10238,27 @@ func (Rule_DefinitionView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[NamedAttrView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[NamedAttrView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Rule.Definition", "attrs", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[BuildSettingView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[BuildSettingView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Rule.Definition", "build_setting", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[Transition_UserDefinedView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Transition_UserDefinedView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Rule.Definition", "cfg_transition", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[NamedExecGroupView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[NamedExecGroupView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Rule.Definition", "exec_groups", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Rule.Definition", "implementation", err)
 			}
 		case 6:
-			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Rule.Definition", "initializer", err)
 			}
 		case 7:
@@ -10444,7 +10444,7 @@ func (RuleTargetView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.RuleTarget", "rule_identifier", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[RuleTarget_PublicAttrValueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[RuleTarget_PublicAttrValueView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.RuleTarget", "public_attr_values", err)
 			}
 		case 3:
@@ -10466,19 +10466,19 @@ func (RuleTargetView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.RuleTarget", "tags", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[Select_GroupView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Select_GroupView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.RuleTarget", "target_compatible_with", err)
 			}
 		case 6:
-			if err := protorecord.ValidateMessageField[InheritableAttrsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[InheritableAttrsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.RuleTarget", "inheritable_attrs", err)
 			}
 		case 7:
-			if err := protorecord.ValidateMessageField[RuleTarget_BuildSettingView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[RuleTarget_BuildSettingView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.RuleTarget", "build_setting", err)
 			}
 		case 8:
-			if err := protorecord.ValidateMessageField[RuleTarget_TestView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[RuleTarget_TestView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.RuleTarget", "test", err)
 			}
 		default:
@@ -10616,7 +10616,7 @@ func (RuleTarget_PublicAttrValueView) validate(b []byte, depth, linkTableSize in
 		payload := field.Payload
 		switch num {
 		case 2:
-			if err := protorecord.ValidateMessageField[Select_GroupView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Select_GroupView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.RuleTarget.PublicAttrValue", "value_parts", err)
 			}
 		default:
@@ -10710,15 +10710,15 @@ func (RuleTarget_BuildSettingView) validate(b []byte, depth, linkTableSize int) 
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.RuleTarget.BuildSetting", "default", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[BuildSettingScopeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[BuildSettingScopeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.RuleTarget.BuildSetting", "scope", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.RuleTarget.BuildSetting", "on_leave_scope", err)
 			}
 		default:
@@ -10870,11 +10870,11 @@ func (RuleTarget_TestView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.RuleTarget.Test", "local", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[Select_GroupView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Select_GroupView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.RuleTarget.Test", "shard_count", err)
 			}
 		case 6:
-			if err := protorecord.ValidateMessageField[Select_GroupView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Select_GroupView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.RuleTarget.Test", "args", err)
 			}
 		default:
@@ -10999,7 +10999,7 @@ func (TestSuiteView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.TestSuite", "tests", err)
 			}
 		case 2:
@@ -11029,7 +11029,7 @@ func (TestSuiteView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.TestSuite", "sizes", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[PackageGroupView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[PackageGroupView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.TestSuite", "visibility", err)
 			}
 		case 6:
@@ -11164,7 +11164,7 @@ func (SelectView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Select_GroupView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Select_GroupView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Select", "groups", err)
 			}
 		case 2:
@@ -11287,7 +11287,7 @@ func (Select_ConditionView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.Select.Condition", "condition_identifier", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Select.Condition", "value", err)
 			}
 		default:
@@ -11387,11 +11387,11 @@ func (Select_GroupView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[Select_ConditionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Select_ConditionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Select.Group", "conditions", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ValueView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Select.Group", "no_match_value", err)
 			}
 		case 3:
@@ -11536,7 +11536,7 @@ func (SourceFileTargetView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 4:
-			if err := protorecord.ValidateMessageField[PackageGroupView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[PackageGroupView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.SourceFileTarget", "visibility", err)
 			}
 		default:
@@ -11639,7 +11639,7 @@ func (SubruleView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.Subrule", "reference", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Subrule_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Subrule_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Subrule", "definition", err)
 			}
 		default:
@@ -11768,11 +11768,11 @@ func (Subrule_DefinitionView) validate(b []byte, depth, linkTableSize int) error
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[NamedAttrView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[NamedAttrView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Subrule.Definition", "attrs", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Subrule.Definition", "implementation", err)
 			}
 		case 3:
@@ -11899,7 +11899,7 @@ func (TargetView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.Target", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Target_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Target_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Target", "definition", err)
 			}
 		default:
@@ -11999,31 +11999,31 @@ func (Target_DefinitionView) validate(b []byte, depth, linkTableSize int) error 
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[AliasView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[AliasView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Target.Definition", "alias", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[LabelSettingView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[LabelSettingView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Target.Definition", "label_setting", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[PackageGroupView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[PackageGroupView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Target.Definition", "package_group", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[PredeclaredOutputFileTargetView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[PredeclaredOutputFileTargetView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Target.Definition", "predeclared_output_file_target", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[RuleTargetView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[RuleTargetView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Target.Definition", "rule_target", err)
 			}
 		case 6:
-			if err := protorecord.ValidateMessageField[SourceFileTargetView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[SourceFileTargetView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Target.Definition", "source_file_target", err)
 			}
 		case 7:
-			if err := protorecord.ValidateMessageField[TestSuiteView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TestSuiteView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Target.Definition", "test_suite", err)
 			}
 		default:
@@ -12212,19 +12212,19 @@ func (TransitionView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.starlark.Transition", "exec_group", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Transition", "none", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Transition", "target", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[Transition_UserDefinedView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Transition_UserDefinedView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Transition", "user_defined", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Transition", "unconfigured", err)
 			}
 		default:
@@ -12392,7 +12392,7 @@ func (Transition_UserDefinedView) validate(b []byte, depth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.model.starlark.Transition.UserDefined", "identifier", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Transition_UserDefined_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Transition_UserDefined_DefinitionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Transition.UserDefined", "definition", err)
 			}
 		default:
@@ -12521,7 +12521,7 @@ func (Transition_UserDefined_DefinitionView) validate(b []byte, depth, linkTable
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[FunctionView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Transition.UserDefined.Definition", "implementation", err)
 			}
 		case 2:

@@ -6,7 +6,6 @@ package testmessages
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
-	errors "errors"
 )
 
 // AnnotationView is a read-only view of message bonanza.encoding.protorecord.testmessages.Annotation.
@@ -433,7 +432,7 @@ func (ContainsNotDirectlyEmbeddableView) validate(b []byte, depth, linkTableSize
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[NotDirectlyEmbeddableView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[NotDirectlyEmbeddableView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.ContainsNotDirectlyEmbeddable", "field", err)
 			}
 		default:
@@ -1547,60 +1546,24 @@ func (NestedView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[ScalarsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ScalarsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "scalars", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[ExplicitPresenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ExplicitPresenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "explicit_presence", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[RepeatedScalarsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[RepeatedScalarsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "repeated_scalars", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[NestedView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[NestedView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "child", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[NestedView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[NestedView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "children", err)
-			}
-		case 6:
-			var previousKey string
-			if err := protorecord.ValidateMessageField(payload, field.LinkKind, depth+1, linkTableSize, func(i int, entry Nested_CountsEntryView) error {
-				key := entry.GetKey()
-				if i > 0 && !(previousKey < key) {
-					return errors.New("map keys are not sorted and unique")
-				}
-				previousKey = key
-				return nil
-			}); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "counts", err)
-			}
-		case 7:
-			var previousKey uint32
-			if err := protorecord.ValidateMessageField(payload, field.LinkKind, depth+1, linkTableSize, func(i int, entry Nested_NestedByIdEntryView) error {
-				key := entry.GetKey()
-				if i > 0 && !(previousKey < key) {
-					return errors.New("map keys are not sorted and unique")
-				}
-				previousKey = key
-				return nil
-			}); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "nested_by_id", err)
-			}
-		case 8:
-			var previousKey int64
-			if err := protorecord.ValidateMessageField(payload, field.LinkKind, depth+1, linkTableSize, func(i int, entry Nested_ColorsEntryView) error {
-				key := entry.GetKey()
-				if i > 0 && !(previousKey < key) {
-					return errors.New("map keys are not sorted and unique")
-				}
-				previousKey = key
-				return nil
-			}); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "colors", err)
 			}
 		case 9:
 			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
@@ -1612,19 +1575,19 @@ func (NestedView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "text", err)
 			}
 		case 10:
-			if err := protorecord.ValidateMessageField[ScalarsView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[ScalarsView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "choice_scalars", err)
 			}
 		case 11:
-			if err := protorecord.ValidateMessageField[LinkView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[LinkView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "choice_link", err)
 			}
 		case 12:
-			if err := protorecord.ValidateMessageField[LinkView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[LinkView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "link", err)
 			}
 		case 13:
-			if err := protorecord.ValidateMessageField[LinkView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[LinkView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "links", err)
 			}
 		case 14:
@@ -1690,27 +1653,6 @@ func (v NestedView) GetChildren() protorecord.Repeated[NestedView] {
 	return protorecord.NewRepeatedFromValidatedField[NestedView](v.Raw(), 5)
 }
 
-// GetCounts returns the value of field counts.
-func (v NestedView) GetCounts() []Nested_CountsEntryView {
-	return protorecord.GetValidatedFieldElements(v.Raw(), 6, func(element []byte) Nested_CountsEntryView {
-		return Nested_CountsEntryView{Message: protorecord.NewValidatedMessage(element)}
-	})
-}
-
-// GetNestedById returns the value of field nested_by_id.
-func (v NestedView) GetNestedById() []Nested_NestedByIdEntryView {
-	return protorecord.GetValidatedFieldElements(v.Raw(), 7, func(element []byte) Nested_NestedByIdEntryView {
-		return Nested_NestedByIdEntryView{Message: protorecord.NewValidatedMessage(element)}
-	})
-}
-
-// GetColors returns the value of field colors.
-func (v NestedView) GetColors() []Nested_ColorsEntryView {
-	return protorecord.GetValidatedFieldElements(v.Raw(), 8, func(element []byte) Nested_ColorsEntryView {
-		return Nested_ColorsEntryView{Message: protorecord.NewValidatedMessage(element)}
-	})
-}
-
 // GetText returns the value of field text.
 func (v NestedView) GetText() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 9)
@@ -1769,7 +1711,7 @@ func (v NestedView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v NestedView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1fffc, 0xbfc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1fc7c, 0x87c, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 1:
 			return ScalarsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -1781,12 +1723,6 @@ func (v NestedView) HasUnknownFields() bool {
 			return NestedView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 5:
 			return NestedView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		case 6:
-			return Nested_CountsEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		case 7:
-			return Nested_NestedByIdEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		case 8:
-			return Nested_ColorsEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 10:
 			return ScalarsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
@@ -1820,31 +1756,6 @@ func (v NestedView) ToProto() *Nested {
 		}
 		m.SetChildren(values)
 	}
-	if entries := v.GetCounts(); len(entries) > 0 {
-		values := make(map[string]int64, len(entries))
-		for _, entry := range entries {
-			values[protorecord.CloneString(entry.GetKey())] = entry.GetValue()
-		}
-		m.SetCounts(values)
-	}
-	if entries := v.GetNestedById(); len(entries) > 0 {
-		values := make(map[uint32]*Nested, len(entries))
-		for _, entry := range entries {
-			value := entry.GetValue().ToProto()
-			if value == nil {
-				value = &Nested{}
-			}
-			values[entry.GetKey()] = value
-		}
-		m.SetNestedById(values)
-	}
-	if entries := v.GetColors(); len(entries) > 0 {
-		values := make(map[int64]Color, len(entries))
-		for _, entry := range entries {
-			values[entry.GetKey()] = entry.GetValue()
-		}
-		m.SetColors(values)
-	}
 	if value := v.GetLink().ToProto(); value != nil {
 		m.SetLink(value)
 	}
@@ -1876,342 +1787,4 @@ func (v NestedView) ToProto() *Nested {
 		m.SetChoiceLink(value)
 	}
 	return m
-}
-
-// Nested_CountsEntryView is a read-only view of message bonanza.encoding.protorecord.testmessages.Nested.CountsEntry.
-type Nested_CountsEntryView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (Nested_CountsEntryView) FromValidatedMessage(m protorecord.Message) Nested_CountsEntryView {
-	return Nested_CountsEntryView{Message: m}
-}
-
-// Type returns the type of message bonanza.encoding.protorecord.testmessages.Nested.CountsEntry. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (Nested_CountsEntryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Nested").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("CountsEntry").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Nested.CountsEntry,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v Nested_CountsEntryView) Parse(b []byte, depth, linkTableSize int) (Nested_CountsEntryView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return Nested_CountsEntryView{}, err
-	}
-	return Nested_CountsEntryView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Nested.CountsEntry.
-func (Nested_CountsEntryView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested.CountsEntry", "key", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
-				if flagged {
-					return protorecord.ErrLinkFlagMismatch
-				}
-				return protorecord.ValidateUTF8(element)
-			}); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested.CountsEntry", "key", err)
-			}
-		case 2:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested.CountsEntry", "value", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateInt(value, 64)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedInt(value, 64)
-			}); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested.CountsEntry", "value", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetKey returns the value of field key.
-func (v Nested_CountsEntryView) GetKey() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
-	return protorecord.StringFromBytes(payload)
-}
-
-// GetValue returns the value of field value.
-func (v Nested_CountsEntryView) GetValue() int64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
-	return int64(protorecord.DecodeInt(payload))
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v Nested_CountsEntryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v Nested_CountsEntryView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v Nested_CountsEntryView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
-}
-
-// Nested_NestedByIdEntryView is a read-only view of message bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry.
-type Nested_NestedByIdEntryView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (Nested_NestedByIdEntryView) FromValidatedMessage(m protorecord.Message) Nested_NestedByIdEntryView {
-	return Nested_NestedByIdEntryView{Message: m}
-}
-
-// Type returns the type of message bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (Nested_NestedByIdEntryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Nested").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("NestedByIdEntry").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v Nested_NestedByIdEntryView) Parse(b []byte, depth, linkTableSize int) (Nested_NestedByIdEntryView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return Nested_NestedByIdEntryView{}, err
-	}
-	return Nested_NestedByIdEntryView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry.
-func (Nested_NestedByIdEntryView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry", "key", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateUint(value, 32)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 32)
-			}); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry", "key", err)
-			}
-		case 2:
-			if err := protorecord.ValidateMessageField[NestedView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested.NestedByIdEntry", "value", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetKey returns the value of field key.
-func (v Nested_NestedByIdEntryView) GetKey() uint32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
-	return uint32(protorecord.DecodeUint(payload))
-}
-
-// GetValue returns the value of field value.
-func (v Nested_NestedByIdEntryView) GetValue() NestedView {
-	return NestedView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v Nested_NestedByIdEntryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v Nested_NestedByIdEntryView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v Nested_NestedByIdEntryView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
-		switch num {
-		case 2:
-			return NestedView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// Nested_ColorsEntryView is a read-only view of message bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry.
-type Nested_ColorsEntryView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (Nested_ColorsEntryView) FromValidatedMessage(m protorecord.Message) Nested_ColorsEntryView {
-	return Nested_ColorsEntryView{Message: m}
-}
-
-// Type returns the type of message bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (Nested_ColorsEntryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Nested").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ColorsEntry").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v Nested_ColorsEntryView) Parse(b []byte, depth, linkTableSize int) (Nested_ColorsEntryView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return Nested_ColorsEntryView{}, err
-	}
-	return Nested_ColorsEntryView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry.
-func (Nested_ColorsEntryView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry", "key", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateInt(value, 64)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedInt(value, 64)
-			}); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry", "key", err)
-			}
-		case 2:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry", "value", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateInt(value, 32)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedInt(value, 32)
-			}); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested.ColorsEntry", "value", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetKey returns the value of field key.
-func (v Nested_ColorsEntryView) GetKey() int64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
-	return int64(protorecord.DecodeInt(payload))
-}
-
-// GetValue returns the value of field value.
-func (v Nested_ColorsEntryView) GetValue() Color {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
-	return Color(protorecord.DecodeInt(payload))
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v Nested_ColorsEntryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v Nested_ColorsEntryView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v Nested_ColorsEntryView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
 }

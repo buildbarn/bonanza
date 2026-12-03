@@ -71,15 +71,15 @@ func (OuterView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.core.spill.testmessages.Outer", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[OuterView, InnerView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[OuterView, InnerView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.spill.testmessages.Outer", "a", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[OuterView, InnerView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[OuterView, InnerView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.spill.testmessages.Outer", "b", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[OuterView, InnerView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[OuterView, InnerView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.spill.testmessages.Outer", "c", err)
 			}
 		default:
@@ -205,7 +205,7 @@ func (InnerView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.core.spill.testmessages.Inner", "data", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.spill.testmessages.Inner", "child", err)
 			}
 		default:

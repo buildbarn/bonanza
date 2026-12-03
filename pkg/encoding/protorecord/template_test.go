@@ -61,11 +61,8 @@ func TestTemplate(t *testing.T) {
 				SetLink((&testmessages.LinkBuilder{}).SetIndex(0).Build()).
 				Build(),
 		).
-		PutLeavesByName("y", scalars("second")).
-		PutLeavesByName("x", scalars("first")).
 		AddAllLeaves(scalars("a")).
 		AddAllLeaves(scalars("b")).
-		PutCounts("leaves", 3).
 		Build()
 
 	container := (&testtemplates.ContainerBuilder{}).
@@ -108,12 +105,6 @@ func TestTemplate(t *testing.T) {
 		require.Equal(t, "a", parent.GetChildren().At(0).GetLeaf().GetString_())
 		require.Equal(t, "c", parent.GetChildren().At(1).GetParent().GetChildren().At(1).GetLeaf().GetString_())
 
-		// Entries of maps are sorted by key.
-		entries := tree.GetLeavesByName()
-		require.Len(t, entries, 2)
-		require.Equal(t, "x", entries[0].GetKey())
-		require.Equal(t, "first", entries[0].GetValue().GetString_())
-		require.Equal(t, int64(3), tree.GetCounts()[0].GetValue())
 		require.Equal(t, 2, tree.GetAllLeaves().Len())
 
 		pair := v.GetPairs().At(0)

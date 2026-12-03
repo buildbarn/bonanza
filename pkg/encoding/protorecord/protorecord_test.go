@@ -1,11 +1,9 @@
 package protorecord_test
 
 import (
-	"cmp"
 	"encoding/binary"
 	"math/rand/v2"
 	"slices"
-	"strings"
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
@@ -106,28 +104,6 @@ func appendLinkIndices(indices []uint32, m protoreflect.Message) []uint32 {
 			continue
 		}
 		switch {
-		case field.IsMap():
-			if field.MapValue().Message() != nil {
-				mapValue := m.Get(field).Map()
-				var keys []protoreflect.MapKey
-				mapValue.Range(func(key protoreflect.MapKey, _ protoreflect.Value) bool {
-					keys = append(keys, key)
-					return true
-				})
-				slices.SortFunc(keys, func(a, b protoreflect.MapKey) int {
-					switch av := a.Interface().(type) {
-					case string:
-						return strings.Compare(av, b.Interface().(string))
-					case uint32:
-						return cmp.Compare(av, b.Interface().(uint32))
-					default:
-						panic("unsupported map key type")
-					}
-				})
-				for _, key := range keys {
-					indices = appendLinkIndices(indices, mapValue.Get(key).Message())
-				}
-			}
 		case field.Message() != nil && field.IsList():
 			list := m.Get(field).List()
 			for j := 0; j < list.Len(); j++ {

@@ -117,20 +117,6 @@ func FillRandom(r *rand.Rand, m protoreflect.Message, depth int) {
 			continue
 		}
 		switch {
-		case field.IsMap():
-			mapValue := m.Mutable(field).Map()
-			for j := r.IntN(3); j > 0; j-- {
-				key := randomScalar(r, field.MapKey()).MapKey()
-				if field.MapValue().Kind() == protoreflect.MessageKind {
-					value := mapValue.NewValue()
-					if depth > 0 {
-						FillRandom(r, value.Message(), depth-1)
-					}
-					mapValue.Set(key, value)
-				} else {
-					mapValue.Set(key, randomScalar(r, field.MapValue()))
-				}
-			}
 		case field.IsList():
 			list := m.Mutable(field).List()
 			for j := r.IntN(4); j > 0; j-- {

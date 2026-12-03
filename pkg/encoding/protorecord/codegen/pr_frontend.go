@@ -98,9 +98,6 @@ type aliasState struct {
 type pendingMessage struct {
 	message *schema.Message
 	syntax  *pr.Message
-	// For map entry messages, the map field from which they were
-	// synthesized.
-	mapField *pr.MapField
 }
 
 // ConvertFile converts the syntax tree of a .pr file to the intermediate
@@ -170,13 +167,7 @@ func (f *PrFrontend) ConvertFile(syntax *pr.File, filePath string, goImportPath 
 		}
 	}
 	for _, pending := range c.pending {
-		var err error
-		if pending.mapField != nil {
-			err = c.convertMapEntry(pending.message, pending.mapField)
-		} else {
-			err = c.convertMessageContents(pending.message, pending.syntax)
-		}
-		if err != nil {
+		if err := c.convertMessageContents(pending.message, pending.syntax); err != nil {
 			return nil, err
 		}
 	}
@@ -274,8 +265,7 @@ func (c *prFileConverter) declareMessage(syntax *pr.Message, parent *schema.Mess
 	c.positions[message] = syntax.Position
 	c.pending = append(c.pending, pendingMessage{message: message, syntax: syntax})
 
-	// Nested declarations. Entry messages of maps are declared at
-	// the position of the map field, as is done by protoc.
+	// Nested declarations.
 	for _, element := range syntax.Elements {
 		switch e := element.(type) {
 		case *pr.Message:
@@ -296,22 +286,6 @@ func (c *prFileConverter) declareMessage(syntax *pr.Message, parent *schema.Mess
 				return nil, err
 			}
 			message.Aliases = append(message.Aliases, alias)
-		case *pr.MapField:
-			entryFullName := c.fullName(message, mapEntryName(e.Name))
-			if err := c.checkUnique(e.Position, entryFullName); err != nil {
-				return nil, err
-			}
-			entry := &schema.Message{
-				File:       c.file,
-				Parent:     message,
-				FullName:   entryFullName,
-				GoIdent:    c.goIdent(entryFullName),
-				IsMapEntry: true,
-			}
-			c.messages[entryFullName] = entry
-			c.positions[entry] = e.Position
-			c.pending = append(c.pending, pendingMessage{message: entry, mapField: e})
-			message.Messages = append(message.Messages, entry)
 		}
 	}
 	return message, nil
@@ -703,9 +677,7 @@ func (c *prFileConverter) checkNestedMessagesDependOnTypeParameters(template *sc
 	}
 
 	for _, message := range nested {
-		// Entries of maps are synthesized, meaning they can't
-		// be moved. Their values may be of any type.
-		if !depends[message] && !message.IsMapEntry {
+		if !depends[message] {
 			return c.positions[message].Errorf("message %s is nested in template %s, but does not depend on its type parameters, meaning it needs to be declared outside of the template", message.FullName, template.FullName)
 		}
 	}
@@ -751,23 +723,6 @@ func (c *prFileConverter) newField(message *schema.Message, position pr.Position
 	return field, nil
 }
 
-func (c *prFileConverter) convertMapEntry(entry *schema.Message, mapField *pr.MapField) error {
-	if _, ok := scalarKinds[mapField.KeyType.Name]; !ok || mapField.KeyType.Name == "float" || mapField.KeyType.Name == "double" || mapField.KeyType.Name == "bytes" {
-		return mapField.KeyType.Position.Errorf("type %s cannot be used as the key of a map", mapField.KeyType.Name)
-	}
-	key, err := c.newField(entry, mapField.Position, "key", 1, mapField.KeyType)
-	if err != nil {
-		return err
-	}
-	value, err := c.newField(entry, mapField.Position, "value", 2, mapField.ValueType)
-	if err != nil {
-		return err
-	}
-	entry.Fields = []*schema.Field{key, value}
-	assignGoNames(entry)
-	return nil
-}
-
 func (c *prFileConverter) convertMessageContents(message *schema.Message, syntax *pr.Message) error {
 	numbers := map[int64]struct{}{}
 	names := map[string]struct{}{}
@@ -797,30 +752,6 @@ func (c *prFileConverter) convertMessageContents(message *schema.Message, syntax
 				field.HasPresence = false
 			}
 			if err := c.applyFieldOptions(field, e.Options, true); err != nil {
-				return err
-			}
-			if err := addField(field, e.Position); err != nil {
-				return err
-			}
-		case *pr.MapField:
-			entry := c.messages[c.fullName(message, mapEntryName(e.Name))]
-			field := &schema.Field{
-				Parent:        message,
-				Name:          e.Name,
-				FullName:      message.FullName + "." + e.Name,
-				JSONName:      jsonCamelCase(e.Name),
-				Number:        protoreflect.FieldNumber(e.Number),
-				Kind:          protoreflect.MessageKind,
-				IsMap:         true,
-				Message:       entry,
-				TypeArguments: c.mapEntryTypeArguments(entry),
-				GoName:        goCamelCase(e.Name),
-				AccessorNames: map[string]string{},
-			}
-			if e.Number < 1 || e.Number > 62 {
-				return e.Position.Errorf("field %s has number %d, while field numbers must be between 1 and 62", e.Name, e.Number)
-			}
-			if err := c.applyFieldOptions(field, e.Options, false); err != nil {
 				return err
 			}
 			if err := addField(field, e.Position); err != nil {
@@ -860,17 +791,6 @@ func (c *prFileConverter) convertMessageContents(message *schema.Message, syntax
 		return err
 	}
 	assignGoNames(message)
-	return nil
-}
-
-// mapEntryTypeArguments returns the type arguments of the entry message
-// of a map field. If the map field is declared in a template, its entry
-// message is nested in the template, and has the template's type
-// parameters as arguments.
-func (*prFileConverter) mapEntryTypeArguments(entry *schema.Message) []*schema.TypeExpression {
-	if template := entry.Template(); template != nil {
-		return typeParameterExpressions(template)
-	}
 	return nil
 }
 
@@ -1114,28 +1034,6 @@ func assignGoNames(message *schema.Message) {
 			field.Oneof.GoName = makeNameUnique(field.Oneof.GoName, false)
 		}
 	}
-}
-
-// mapEntryName returns the name of the entry message of a map field, in
-// the same way as protoc does.
-func mapEntryName(fieldName string) string {
-	var b strings.Builder
-	upper := true
-	for i := 0; i < len(fieldName); i++ {
-		c := fieldName[i]
-		switch {
-		case c == '_':
-			upper = true
-		case upper && c >= 'a' && c <= 'z':
-			b.WriteByte(c - 'a' + 'A')
-			upper = false
-		default:
-			b.WriteByte(c)
-			upper = false
-		}
-	}
-	b.WriteString("Entry")
-	return b.String()
 }
 
 func isASCIILower(c byte) bool {

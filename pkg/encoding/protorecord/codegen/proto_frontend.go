@@ -125,14 +125,13 @@ func (f *protoFrontend) newEnum(enum *protogen.Enum, file *schema.File, parent *
 
 func (f *protoFrontend) newMessage(message *protogen.Message, file *schema.File, parent *schema.Message) *schema.Message {
 	schemaMessage := &schema.Message{
-		File:       file,
-		Parent:     parent,
-		FullName:   string(message.Desc.FullName()),
-		GoIdent:    message.GoIdent,
-		APILevel:   message.APILevel,
-		IsMapEntry: message.Desc.IsMapEntry(),
-		IsLink:     IsLink(message.Desc),
-		IsLinkSet:  IsLinkSet(message.Desc),
+		File:      file,
+		Parent:    parent,
+		FullName:  string(message.Desc.FullName()),
+		GoIdent:   message.GoIdent,
+		APILevel:  message.APILevel,
+		IsLink:    IsLink(message.Desc),
+		IsLinkSet: IsLinkSet(message.Desc),
 
 		NotDirectlyEmbeddable: IsNotDirectlyEmbeddable(message.Desc),
 	}
@@ -186,6 +185,9 @@ func (f *protoFrontend) convertMessageContents(messages []*protogen.Message) err
 		}
 		for _, field := range message.Fields {
 			fd := field.Desc
+			if fd.IsMap() {
+				return fmt.Errorf("field %s is a map, which is not supported, as repeated fields of messages sorted by key can be used instead", fd.FullName())
+			}
 			schemaField := &schema.Field{
 				Parent:        schemaMessage,
 				Name:          string(fd.Name()),
@@ -194,7 +196,6 @@ func (f *protoFrontend) convertMessageContents(messages []*protogen.Message) err
 				Number:        fd.Number(),
 				Kind:          fd.Kind(),
 				IsList:        fd.IsList(),
-				IsMap:         fd.IsMap(),
 				HasPresence:   fd.HasPresence(),
 				GoName:        field.GoName,
 				GoIdent:       field.GoIdent,

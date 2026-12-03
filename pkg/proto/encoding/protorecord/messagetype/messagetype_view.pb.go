@@ -68,7 +68,7 @@ func (TypeView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.encoding.protorecord.messagetype.Type", "package", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Type_MessageView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[Type_MessageView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.messagetype.Type", "messages", err)
 			}
 		default:
@@ -180,7 +180,7 @@ func (Type_MessageView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.encoding.protorecord.messagetype.Type.Message", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[TypeView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[TypeView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.messagetype.Type.Message", "arguments", err)
 			}
 		default:

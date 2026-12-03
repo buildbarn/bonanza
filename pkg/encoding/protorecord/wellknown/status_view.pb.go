@@ -81,7 +81,7 @@ func (StatusView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("google.rpc.Status", "message", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[AnyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[AnyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("google.rpc.Status", "details", err)
 			}
 		default:

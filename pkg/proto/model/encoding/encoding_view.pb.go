@@ -178,7 +178,7 @@ func (EncryptingBinaryEncoderAdditionalDataInputView) validate(b []byte, depth, 
 				return protorecord.FieldError("bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput", "encoding_mode", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[BinaryEncoderView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[BinaryEncoderView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.encoding.EncryptingBinaryEncoderAdditionalDataInput", "additional_encoders", err)
 			}
 		default:
@@ -296,11 +296,11 @@ func (BinaryEncoderView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.EmptyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.encoding.BinaryEncoder", "zstd_compressing", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[EncryptingBinaryEncoderView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[EncryptingBinaryEncoderView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.encoding.BinaryEncoder", "encrypting", err)
 			}
 		default:

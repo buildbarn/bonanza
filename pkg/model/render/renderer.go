@@ -407,23 +407,7 @@ func (r *Renderer) renderMessageCommon(m model_core.Message[reflection.DynamicMe
 	// Iterate over all message fields and render their values.
 	for fieldDescriptor := range m.Message.Fields() {
 		var valueDoc Doc
-		if fieldDescriptor.IsMap() {
-			entries := m.Message.GetList(fieldDescriptor)
-			keyField, valueField := fieldDescriptor.MapKey(), fieldDescriptor.MapValue()
-			entryDocs := make([]Doc, 0, entries.Len())
-			for entry := range entries.All() {
-				entryMessage := model_core.Nested(m, entry.Message())
-				entryDocs = append(
-					entryDocs,
-					Concat(
-						r.renderField(keyField, model_core.Nested(m, entryMessage.Message.Get(keyField))),
-						Text(": "),
-						r.renderField(valueField, model_core.Nested(m, entryMessage.Message.Get(valueField))),
-					),
-				)
-			}
-			valueDoc = Sequence(Text("{"), Text("}"), entryDocs, false, false)
-		} else if fieldDescriptor.IsList() {
+		if fieldDescriptor.IsList() {
 			valueDoc = r.renderListField(m, fieldDescriptor)
 		} else {
 			valueDoc = r.renderField(fieldDescriptor, model_core.Nested(m, m.Message.Get(fieldDescriptor)))

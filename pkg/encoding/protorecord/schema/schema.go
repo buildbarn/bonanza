@@ -73,8 +73,6 @@ type Message struct {
 	Extensions []*Extension
 	Aliases    []*Alias
 
-	// Whether the message is the synthetic entry message of a map.
-	IsMapEntry bool
 	// Whether the message has option bonanza.encoding.protorecord.link
 	// or link_set set, meaning that it is encoded as a plain 4-byte
 	// index or a set of them in the record layout.
@@ -166,11 +164,8 @@ type Field struct {
 	Number   protoreflect.FieldNumber
 	Kind     protoreflect.Kind
 
-	// Whether the field is a repeated field or a map. Maps are
-	// stored as repeated fields of entry messages, but IsList is
-	// false for them, as is the case for protoreflect.
+	// Whether the field is a repeated field.
 	IsList bool
-	IsMap  bool
 	// Whether the field tracks presence. This is the case for message
 	// fields, members of oneofs, and scalar fields with explicit
 	// presence.

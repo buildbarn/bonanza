@@ -7,9 +7,7 @@ import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
 	core "bonanza.build/pkg/proto/model/core"
-	maps "maps"
 	bits "math/bits"
-	slices "slices"
 )
 
 // PreviousExecutionBuilder constructs message bonanza.model.initialsizeclass.PreviousExecution.
@@ -134,6 +132,7 @@ func (b *PreviousExecutionBuilder) Build() protorecord.Built[PreviousExecutionVi
 type PerSizeClassStatsBuilder struct {
 	f1    []protorecord.Built[PreviousExecutionView]
 	f2    float64
+	f3    uint32
 	state uint8
 }
 
@@ -160,9 +159,21 @@ func (b *PerSizeClassStatsBuilder) SetInitialPageRankProbability(value float64) 
 	return b
 }
 
+// SetSizeClass sets field size_class.
+func (b *PerSizeClassStatsBuilder) SetSizeClass(value uint32) *PerSizeClassStatsBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f3 = value
+	return b
+}
+
 // GetInitialPageRankProbability returns the value of field initial_page_rank_probability.
 func (b *PerSizeClassStatsBuilder) GetInitialPageRankProbability() float64 {
 	return b.f2
+}
+
+// GetSizeClass returns the value of field size_class.
+func (b *PerSizeClassStatsBuilder) GetSizeClass() uint32 {
+	return b.f3
 }
 
 // ComputeSize returns the size of the marshaled message, and its
@@ -181,14 +192,18 @@ func (b *PerSizeClassStatsBuilder) ComputeSize() (int, protorecord.PayloadFlags)
 		mask |= 0x8
 		payloadsSize += protorecord.SizeFloat(b.f2)
 	}
+	if !(b.f3 == 0) {
+		mask |= 0x10
+		payloadsSize += protorecord.SizeUint(uint64(b.f3))
+	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
 // AppendTo appends the marshaled message to a buffer.
 func (b *PerSizeClassStatsBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
-	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var sizes [3]int
+	var kinds [3]protorecord.LinkKind
 	n := 0
 	if len(b.f1) > 0 {
 		mask |= 0x4
@@ -200,6 +215,11 @@ func (b *PerSizeClassStatsBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = protorecord.SizeFloat(b.f2)
 		n++
 	}
+	if !(b.f3 == 0) {
+		mask |= 0x10
+		sizes[n] = protorecord.SizeUint(uint64(b.f3))
+		n++
+	}
 	if mask == 0 {
 		return dst
 	}
@@ -209,6 +229,9 @@ func (b *PerSizeClassStatsBuilder) AppendTo(dst []byte) []byte {
 	}
 	if mask&0x8 != 0 {
 		dst = protorecord.AppendFloat(dst, b.f2)
+	}
+	if mask&0x10 != 0 {
+		dst = protorecord.AppendUint(dst, uint64(b.f3))
 	}
 	return dst
 }
@@ -228,20 +251,24 @@ func (b *PerSizeClassStatsBuilder) Build() protorecord.Built[PerSizeClassStatsVi
 
 // PreviousExecutionStatsBuilder constructs message bonanza.model.initialsizeclass.PreviousExecutionStats.
 type PreviousExecutionStatsBuilder struct {
-	f1    map[uint32]protorecord.Built[PerSizeClassStatsView]
+	f1    []protorecord.Built[PerSizeClassStatsView]
 	f2    protorecord.Built[wellknown.TimestampView]
 	state uint8
 }
 
 var _ protorecord.MessageBuilder = (*PreviousExecutionStatsBuilder)(nil)
 
-// PutSizeClasses adds an entry to map field size_classes.
-func (b *PreviousExecutionStatsBuilder) PutSizeClasses(key uint32, value protorecord.Built[PerSizeClassStatsView]) *PreviousExecutionStatsBuilder {
+// AddSizeClasses appends an element to repeated field size_classes.
+func (b *PreviousExecutionStatsBuilder) AddSizeClasses(value protorecord.Built[PerSizeClassStatsView]) *PreviousExecutionStatsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	if b.f1 == nil {
-		b.f1 = map[uint32]protorecord.Built[PerSizeClassStatsView]{}
-	}
-	b.f1[key] = value
+	b.f1 = append(b.f1, value)
+	return b
+}
+
+// SetSizeClasses replaces the elements of repeated field size_classes.
+func (b *PreviousExecutionStatsBuilder) SetSizeClasses(values []protorecord.Built[PerSizeClassStatsView]) *PreviousExecutionStatsBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f1 = values
 	return b
 }
 
@@ -260,13 +287,12 @@ func (b *PreviousExecutionStatsBuilder) HasLastSeenFailure() bool {
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
 func (b *PreviousExecutionStatsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	f1Entries := b.f1Entries()
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if len(f1Entries) > 0 {
+	if len(b.f1) > 0 {
 		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(f1Entries)
+		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
 		payloadsSize += elementsSize
 		flags |= elementsFlags
 	}
@@ -278,28 +304,15 @@ func (b *PreviousExecutionStatsBuilder) ComputeSize() (int, protorecord.PayloadF
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
-// f1Entries returns the entries of map field size_classes, sorted by key.
-func (b *PreviousExecutionStatsBuilder) f1Entries() []protorecord.Built[PreviousExecutionStats_SizeClassesEntryView] {
-	if len(b.f1) == 0 {
-		return nil
-	}
-	entries := make([]protorecord.Built[PreviousExecutionStats_SizeClassesEntryView], 0, len(b.f1))
-	for _, key := range slices.Sorted(maps.Keys(b.f1)) {
-		entries = append(entries, (&PreviousExecutionStats_SizeClassesEntryBuilder{}).SetKey(key).SetValue(b.f1[key]).Build())
-	}
-	return entries
-}
-
 // AppendTo appends the marshaled message to a buffer.
 func (b *PreviousExecutionStatsBuilder) AppendTo(dst []byte) []byte {
-	f1Entries := b.f1Entries()
 	var mask uint64
 	var sizes [2]int
 	var kinds [2]protorecord.LinkKind
 	n := 0
-	if len(f1Entries) > 0 {
+	if len(b.f1) > 0 {
 		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(f1Entries)
+		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
 		n++
 	}
 	if b.f2.IsSet() {
@@ -315,7 +328,7 @@ func (b *PreviousExecutionStatsBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, f1Entries)
+		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
 	}
 	if mask&0x8 != 0 {
 		dst = b.f2.AppendTo(dst)
@@ -334,102 +347,6 @@ func (b *PreviousExecutionStatsBuilder) Build() protorecord.Built[PreviousExecut
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[PreviousExecutionStatsView](b)
-}
-
-// PreviousExecutionStats_SizeClassesEntryBuilder constructs message bonanza.model.initialsizeclass.PreviousExecutionStats.SizeClassesEntry.
-type PreviousExecutionStats_SizeClassesEntryBuilder struct {
-	f2    protorecord.Built[PerSizeClassStatsView]
-	f1    uint32
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*PreviousExecutionStats_SizeClassesEntryBuilder)(nil)
-
-// SetKey sets field key.
-func (b *PreviousExecutionStats_SizeClassesEntryBuilder) SetKey(value uint32) *PreviousExecutionStats_SizeClassesEntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = value
-	return b
-}
-
-// SetValue sets field value. Providing an unset value clears the field.
-func (b *PreviousExecutionStats_SizeClassesEntryBuilder) SetValue(value protorecord.Built[PerSizeClassStatsView]) *PreviousExecutionStats_SizeClassesEntryBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = value
-	return b
-}
-
-// GetKey returns the value of field key.
-func (b *PreviousExecutionStats_SizeClassesEntryBuilder) GetKey() uint32 {
-	return b.f1
-}
-
-// HasValue returns whether field value is set.
-func (b *PreviousExecutionStats_SizeClassesEntryBuilder) HasValue() bool {
-	return b.f2.IsSet()
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *PreviousExecutionStats_SizeClassesEntryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if !(b.f1 == 0) {
-		mask |= 0x4
-		payloadsSize += protorecord.SizeUint(uint64(b.f1))
-	}
-	if b.f2.IsSet() {
-		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
-		flags |= b.f2.Flags()
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *PreviousExecutionStats_SizeClassesEntryBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
-	n := 0
-	if !(b.f1 == 0) {
-		mask |= 0x4
-		sizes[n] = protorecord.SizeUint(uint64(b.f1))
-		n++
-	}
-	if b.f2.IsSet() {
-		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
-		}
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = protorecord.AppendUint(dst, uint64(b.f1))
-	}
-	if mask&0x8 != 0 {
-		dst = b.f2.AppendTo(dst)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *PreviousExecutionStats_SizeClassesEntryBuilder) Build() protorecord.Built[PreviousExecutionStats_SizeClassesEntryView] {
-	if b == nil {
-		return protorecord.Built[PreviousExecutionStats_SizeClassesEntryView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[PreviousExecutionStats_SizeClassesEntryView](b)
 }
 
 // TagKeyDataBuilder constructs message bonanza.model.initialsizeclass.TagKeyData.

@@ -13,17 +13,19 @@ descriptors are generated.
 
 - **Stay close to `.proto`.** Anyone who can read today's schemas should
   be able to read `.pr` files. Constructs that work well in `.proto`
-  (messages, fields with explicit numbers, oneofs, enums, maps, text
-  format literals) are kept as they are.
+  (messages, fields with explicit numbers, oneofs, enums, text format
+  literals) are kept as they are.
 - **Drop what is inconvenient.** `.pr` files are only used for our own
   storage schemas, so there is no need to carry over boilerplate or
   features that exist for compatibility with other Protobuf
   implementations.
 - **Only support what we use.** The schemas in `pkg/proto/model` use
-  editions, nested messages, oneofs, enums, maps, custom options set
-  using text format literals, `export` and explicit field presence.
-  They don't use services, `reserved`, groups, extension ranges or
-  default values. `.pr` supports the former, and leaves out the latter.
+  editions, nested messages, oneofs, enums, custom options set using
+  text format literals, `export` and explicit field presence. They
+  don't use services, `reserved`, groups, extension ranges, default
+  values or maps. `.pr` supports the former, and leaves out the latter.
+  Maps can be expressed as repeated fields of messages holding a key
+  and a value, sorted by key.
 - **One canonical formatting.** A formatter produces the canonical
   layout of every file, like `gofmt` does for Go.
 
@@ -171,7 +173,6 @@ Fields are declared as:
 
 ```
 [repeated] Type name = number [options];
-map<KeyType, ValueType> name = number [options];
 ```
 
 - Field numbers must be between 1 and 62, as the generated code tests
@@ -180,8 +181,6 @@ map<KeyType, ValueType> name = number [options];
 - Scalar types are those of `.proto`: `bool`, `int32`, `int64`,
   `uint32`, `uint64`, `sint32`, `sint64`, `fixed32`, `fixed64`,
   `sfixed32`, `sfixed64`, `float`, `double`, `string` and `bytes`.
-- Map keys may be any integer type or `string`. Maps with boolean keys
-  are not supported, as is the case for the record layout today.
 
 ### Field presence
 
@@ -199,13 +198,12 @@ uint32 maximum_symlink_escapement_levels = 6 [features.field_presence = EXPLICIT
 Protobuf editions don't support the `optional` keyword, so neither does
 `.pr`. `features.field_presence` is the only feature that is supported,
 and it can only be set on fields. Singular message fields always have
-explicit presence, and repeated fields and maps have no presence, as is
-the case today.
+explicit presence, and repeated fields have no presence, as is the case
+today.
 
 ## Oneofs
 
-Oneofs are declared as in `.proto`. Members may not be repeated or
-maps.
+Oneofs are declared as in `.proto`. Members may not be repeated.
 
 Members that carry no data are declared using `google.protobuf.Empty`,
 as in `.proto` (e.g., `FileContents.hole` and `Format.raw`). Such members

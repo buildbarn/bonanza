@@ -213,14 +213,12 @@ func ValidateLinkSet(b []byte, linkTableSize int) error {
 // messages, and checks that the flags indicating whether elements
 // contain links match their contents. As messages of any type may
 // contain links in fields that are unknown to the schema, the contents
-// of each element are inspected. If visit is not nil, it is called for
-// each element after it has been validated. It is used by generated
-// code.
+// of each element are inspected. It is used by generated code.
 func ValidateMessageField[TView interface {
 	View[TView]
 	ContainsLinks() bool
-}](payload []byte, kind LinkKind, depth, linkTableSize int, visit func(i int, element TView) error) error {
-	return ValidateFieldElements(payload, kind, func(i int, element []byte, flagged bool) error {
+}](payload []byte, kind LinkKind, depth, linkTableSize int) error {
+	return ValidateFieldElements(payload, kind, func(_ int, element []byte, flagged bool) error {
 		var zero TView
 		view, err := zero.Parse(element, depth, linkTableSize)
 		if err != nil {
@@ -228,9 +226,6 @@ func ValidateMessageField[TView interface {
 		}
 		if flagged != view.ContainsLinks() {
 			return ErrLinkFlagMismatch
-		}
-		if visit != nil {
-			return visit(i, view)
 		}
 		return nil
 	})

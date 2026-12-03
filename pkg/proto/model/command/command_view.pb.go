@@ -12,7 +12,6 @@ import (
 	btree "bonanza.build/pkg/proto/model/core/btree"
 	spill "bonanza.build/pkg/proto/model/core/spill"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
-	errors "errors"
 )
 
 // CommandView is a read-only view of message bonanza.model.command.Command.
@@ -64,23 +63,23 @@ func (CommandView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[CommandView, list.ListView[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[CommandView, list.ListView[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Command", "arguments", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Command", "environment_variables", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[filesystem.DirectoryCreationParametersView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[filesystem.DirectoryCreationParametersView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Command", "directory_creation_parameters", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[filesystem.FileCreationParametersView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[filesystem.FileCreationParametersView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Command", "file_creation_parameters", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[CommandView, PathPatternView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[CommandView, PathPatternView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Command", "output_path_pattern", err)
 			}
 		case 6:
@@ -255,7 +254,7 @@ func (PathPatternView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[PathPatternView, list.ListView[btree.NodeView[PathPattern_ChildView, wellknown.EmptyView]]]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[PathPatternView, list.ListView[btree.NodeView[PathPattern_ChildView, wellknown.EmptyView]]]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.PathPattern", "children", err)
 			}
 		default:
@@ -361,7 +360,7 @@ func (PathPattern_ChildView) validate(b []byte, depth, linkTableSize int) error 
 				return protorecord.FieldError("bonanza.model.command.PathPattern.Child", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[PathPatternView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[PathPatternView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.PathPattern.Child", "pattern", err)
 			}
 		default:
@@ -576,11 +575,11 @@ func (OutputsView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[LogView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[LogView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Outputs", "logs", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Outputs", "output_root", err)
 			}
 		default:
@@ -693,7 +692,7 @@ func (LogView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.command.Log", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Log", "contents", err)
 			}
 		default:
@@ -793,7 +792,7 @@ func (LogTimingView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[wellknown.DurationView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.DurationView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.LogTiming", "total_delay", err)
 			}
 		case 2:
@@ -805,7 +804,7 @@ func (LogTimingView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.command.LogTiming", "log_sizes_bytes", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.LogTiming", "parent_reference", err)
 			}
 		default:
@@ -913,11 +912,11 @@ func (ActionView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Action", "command_reference", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[filesystem.DirectoryReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[filesystem.DirectoryReferenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Action", "input_root_reference", err)
 			}
 		default:
@@ -969,6 +968,121 @@ func (v ActionView) HasUnknownFields() bool {
 	})
 }
 
+// WorkerIdPropertyView is a read-only view of message bonanza.model.command.WorkerIdProperty.
+type WorkerIdPropertyView struct {
+	protorecord.Message
+}
+
+// FromValidatedMessage creates a view of a message that has already
+// been validated. It is provided, so that generic code can create
+// views of a given type.
+func (WorkerIdPropertyView) FromValidatedMessage(m protorecord.Message) WorkerIdPropertyView {
+	return WorkerIdPropertyView{Message: m}
+}
+
+// Type returns the type of message bonanza.model.command.WorkerIdProperty. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (WorkerIdPropertyView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("WorkerIdProperty").Build()).Build()
+}
+
+// Parse validates the marshaled form of message bonanza.model.command.WorkerIdProperty,
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
+//
+// The depth is the nesting depth of the message, which is zero for
+// top-level messages. All links contained in the message must have
+// an index below linkTableSize, which is the number of entries in the
+// table that links refer to.
+func (v WorkerIdPropertyView) Parse(b []byte, depth, linkTableSize int) (WorkerIdPropertyView, error) {
+	if err := v.validate(b, depth, linkTableSize); err != nil {
+		return WorkerIdPropertyView{}, err
+	}
+	return WorkerIdPropertyView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.command.WorkerIdProperty.
+func (WorkerIdPropertyView) validate(b []byte, depth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(depth); err != nil {
+		return err
+	}
+	r, err := protorecord.ParseRecord(b)
+	if err != nil {
+		return err
+	}
+	for num, field := range r.Fields() {
+		payload := field.Payload
+		switch num {
+		case 1:
+			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
+				return protorecord.FieldError("bonanza.model.command.WorkerIdProperty", "key", protorecord.ErrImplicitZeroPresent)
+			}
+			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+				if flagged {
+					return protorecord.ErrLinkFlagMismatch
+				}
+				return protorecord.ValidateUTF8(element)
+			}); err != nil {
+				return protorecord.FieldError("bonanza.model.command.WorkerIdProperty", "key", err)
+			}
+		case 2:
+			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
+				return protorecord.FieldError("bonanza.model.command.WorkerIdProperty", "value", protorecord.ErrImplicitZeroPresent)
+			}
+			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+				if flagged {
+					return protorecord.ErrLinkFlagMismatch
+				}
+				return protorecord.ValidateUTF8(element)
+			}); err != nil {
+				return protorecord.FieldError("bonanza.model.command.WorkerIdProperty", "value", err)
+			}
+		default:
+			// Unknown fields can only be validated to the extent needed to locate
+			// the links contained in them.
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// GetKey returns the value of field key.
+func (v WorkerIdPropertyView) GetKey() string {
+	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	return protorecord.StringFromBytes(payload)
+}
+
+// GetValue returns the value of field value.
+func (v WorkerIdPropertyView) GetValue() string {
+	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+	return protorecord.StringFromBytes(payload)
+}
+
+// AppendLinkSlots appends the locations of the indices of all links
+// contained in the message.
+func (v WorkerIdPropertyView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	return dst
+}
+
+// ContainsLinks returns whether the message contains any links,
+// including those contained in fields that are unknown to the schema.
+func (v WorkerIdPropertyView) ContainsLinks() bool {
+	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v WorkerIdPropertyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
 // ResultView is a read-only view of message bonanza.model.command.Result.
 type ResultView struct {
 	protorecord.Message
@@ -1018,7 +1132,7 @@ func (ResultView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[wellknown.StatusView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.StatusView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Result", "status", err)
 			}
 		case 2:
@@ -1033,27 +1147,19 @@ func (ResultView) validate(b []byte, depth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.command.Result", "exit_code", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Result", "outputs_reference", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[wellknown.AnyView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.AnyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Result", "auxiliary_metadata", err)
 			}
 		case 5:
-			var previousKey string
-			if err := protorecord.ValidateMessageField(payload, field.LinkKind, depth+1, linkTableSize, func(i int, entry Result_WorkerIdEntryView) error {
-				key := entry.GetKey()
-				if i > 0 && !(previousKey < key) {
-					return errors.New("map keys are not sorted and unique")
-				}
-				previousKey = key
-				return nil
-			}); err != nil {
+			if err := protorecord.ValidateMessageField[WorkerIdPropertyView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Result", "worker_id", err)
 			}
 		case 6:
-			if err := protorecord.ValidateMessageField[LogTimingView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[LogTimingView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Result", "log_timings", err)
 			}
 		default:
@@ -1089,10 +1195,8 @@ func (v ResultView) GetAuxiliaryMetadata() protorecord.Repeated[wellknown.AnyVie
 }
 
 // GetWorkerId returns the value of field worker_id.
-func (v ResultView) GetWorkerId() []Result_WorkerIdEntryView {
-	return protorecord.GetValidatedFieldElements(v.Raw(), 5, func(element []byte) Result_WorkerIdEntryView {
-		return Result_WorkerIdEntryView{Message: protorecord.NewValidatedMessage(element)}
-	})
+func (v ResultView) GetWorkerId() protorecord.Repeated[WorkerIdPropertyView] {
+	return protorecord.NewRepeatedFromValidatedField[WorkerIdPropertyView](v.Raw(), 5)
 }
 
 // GetLogTimings returns the value of field log_timings.
@@ -1126,127 +1230,12 @@ func (v ResultView) HasUnknownFields() bool {
 		case 4:
 			return wellknown.AnyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 5:
-			return Result_WorkerIdEntryView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return WorkerIdPropertyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 6:
 			return LogTimingView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
-}
-
-// Result_WorkerIdEntryView is a read-only view of message bonanza.model.command.Result.WorkerIdEntry.
-type Result_WorkerIdEntryView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (Result_WorkerIdEntryView) FromValidatedMessage(m protorecord.Message) Result_WorkerIdEntryView {
-	return Result_WorkerIdEntryView{Message: m}
-}
-
-// Type returns the type of message bonanza.model.command.Result.WorkerIdEntry. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (Result_WorkerIdEntryView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Result").Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("WorkerIdEntry").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.command.Result.WorkerIdEntry,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The depth is the nesting depth of the message, which is zero for
-// top-level messages. All links contained in the message must have
-// an index below linkTableSize, which is the number of entries in the
-// table that links refer to.
-func (v Result_WorkerIdEntryView) Parse(b []byte, depth, linkTableSize int) (Result_WorkerIdEntryView, error) {
-	if err := v.validate(b, depth, linkTableSize); err != nil {
-		return Result_WorkerIdEntryView{}, err
-	}
-	return Result_WorkerIdEntryView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.command.Result.WorkerIdEntry.
-func (Result_WorkerIdEntryView) validate(b []byte, depth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(depth); err != nil {
-		return err
-	}
-	r, err := protorecord.ParseRecord(b)
-	if err != nil {
-		return err
-	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
-		switch num {
-		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.command.Result.WorkerIdEntry", "key", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
-				if flagged {
-					return protorecord.ErrLinkFlagMismatch
-				}
-				return protorecord.ValidateUTF8(element)
-			}); err != nil {
-				return protorecord.FieldError("bonanza.model.command.Result.WorkerIdEntry", "key", err)
-			}
-		case 2:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.command.Result.WorkerIdEntry", "value", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
-				if flagged {
-					return protorecord.ErrLinkFlagMismatch
-				}
-				return protorecord.ValidateUTF8(element)
-			}); err != nil {
-				return protorecord.FieldError("bonanza.model.command.Result.WorkerIdEntry", "value", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, depth+1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetKey returns the value of field key.
-func (v Result_WorkerIdEntryView) GetKey() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
-	return protorecord.StringFromBytes(payload)
-}
-
-// GetValue returns the value of field value.
-func (v Result_WorkerIdEntryView) GetValue() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
-	return protorecord.StringFromBytes(payload)
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v Result_WorkerIdEntryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v Result_WorkerIdEntryView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v Result_WorkerIdEntryView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
 }
 
 // EnvironmentVariableListView is an alias of bonanza.model.core.btree.Node<bonanza.model.command.EnvironmentVariable,google.protobuf.Empty>.

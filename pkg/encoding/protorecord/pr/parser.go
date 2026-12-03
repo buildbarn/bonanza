@@ -432,7 +432,7 @@ func (p *parser) parseMessage() (*Message, error) {
 		case p.is("oneof"):
 			element, err = p.parseOneof()
 		case p.is("map"):
-			element, err = p.parseMapField()
+			err = p.current.position.Errorf("map fields are not supported, as repeated fields of messages sorted by key can be used instead")
 		case p.is("option"):
 			element, err = p.parseOptionStatement()
 		default:
@@ -593,36 +593,6 @@ func (p *parser) parseField(allowRepeated bool) (*Field, error) {
 	return field, nil
 }
 
-func (p *parser) parseMapField() (*MapField, error) {
-	field := &MapField{Position: p.current.position, Doc: p.current.doc}
-	if err := p.expect("map"); err != nil {
-		return nil, err
-	}
-	if err := p.expect("<"); err != nil {
-		return nil, err
-	}
-	keyType, err := p.parseTypeReference()
-	if err != nil {
-		return nil, err
-	}
-	field.KeyType = keyType
-	if err := p.expect(","); err != nil {
-		return nil, err
-	}
-	valueType, err := p.parseTypeReference()
-	if err != nil {
-		return nil, err
-	}
-	field.ValueType = valueType
-	if err := p.expect(">"); err != nil {
-		return nil, err
-	}
-	if err := p.parseFieldTail(&field.Name, &field.Number, &field.Options); err != nil {
-		return nil, err
-	}
-	return field, nil
-}
-
 func (p *parser) parseOneof() (*Oneof, error) {
 	oneof := &Oneof{Position: p.current.position, Doc: p.current.doc}
 	if err := p.expect("oneof"); err != nil {
@@ -640,8 +610,8 @@ func (p *parser) parseOneof() (*Oneof, error) {
 		if p.current.kind == tokenEOF {
 			return nil, p.current.position.Errorf("expected \"}\", got end of file")
 		}
-		if p.is("repeated") || p.is("map") {
-			return nil, p.current.position.Errorf("members of oneofs cannot be repeated fields or maps")
+		if p.is("repeated") {
+			return nil, p.current.position.Errorf("members of oneofs cannot be repeated fields")
 		}
 		field, err := p.parseField(false)
 		if err != nil {

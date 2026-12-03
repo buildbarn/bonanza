@@ -79,23 +79,18 @@ func (*generator) newFileDescriptorData(file *schema.File, dependencies []*schem
 	data := &codegen.FileDescriptorData{Package: file.Package}
 	for _, message := range codegen.AllMessages(file) {
 		isGeneric := message.Template() != nil
-		// Entries of maps can't be referenced by name, so there
-		// is no need to store their names.
 		messageData := codegen.MessageDescriptorData{
-			IsMapEntry: message.IsMapEntry,
-			IsLink:     message.IsLink,
-			IsLinkSet:  message.IsLinkSet,
-		}
-		messageData.TypeParameterCount = len(message.TypeParameters)
-		if !messageData.IsMapEntry {
-			messageData.FullName = message.FullName
+			FullName:           message.FullName,
+			IsLink:             message.IsLink,
+			IsLinkSet:          message.IsLinkSet,
+			TypeParameterCount: len(message.TypeParameters),
 		}
 		for _, field := range message.Fields {
 			fieldData := codegen.FieldDescriptorData{
 				JSONName:    field.JSONName,
 				Number:      protorecord.Number(field.Number),
 				Kind:        field.Kind,
-				IsList:      field.IsList || field.IsMap,
+				IsList:      field.IsList,
 				DebugRedact: field.DebugRedact,
 			}
 			var reference typeReference

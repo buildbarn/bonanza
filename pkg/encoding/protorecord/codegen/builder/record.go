@@ -140,34 +140,9 @@ func recordFields(message *schema.Message) []*schema.Field {
 	})
 }
 
-// recordListElements returns an expression for the slice holding the
-// elements of a repeated message field or map field. Maps are stored as
-// lists of entry messages, which are constructed by a method that is
-// called at the start of ComputeSize() and AppendTo() (see
-// generateRecordMapEntriesLocals).
-func recordListElements(field *schema.Field) string {
-	if field.IsMap {
-		return fieldName(field) + "Entries"
-	}
-	return "b." + fieldName(field)
-}
-
-// generateRecordMapEntriesLocals emits code that converts the contents
-// of all map fields of a message to sorted lists of entry messages.
-func (gen *generator) generateRecordMapEntriesLocals(message *schema.Message) {
-	for _, field := range message.Fields {
-		if field.IsMap {
-			gen.g.P(recordListElements(field), " := b.", fieldName(field), "Entries()")
-		}
-	}
-}
-
 // isListPresentExpr returns an expression that indicates whether a
 // repeated field needs to be emitted when marshaling.
 func isListPresentExpr(field *schema.Field) string {
-	if field.IsMap || field.Kind == protoreflect.MessageKind {
-		return "len(" + recordListElements(field) + ") > 0"
-	}
 	return "len(b." + fieldName(field) + ") > 0"
 }
 
@@ -188,7 +163,6 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 		g.P("}")
 		g.P("return ", gen.pv("ComputeLinkSetSizeBytes"), "(len(b.indices)), ", gen.pv("PayloadContainsLinks"), "|", gen.pv("PayloadContainsLinksOrUnknownFields"))
 	default:
-		gen.generateRecordMapEntriesLocals(message)
 		g.P("var mask uint64")
 		g.P("payloadsSize := 0")
 		g.P("var flags ", gen.pv("PayloadFlags"))
@@ -207,8 +181,8 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 			name := valueExpr(field)
 			bit := codegen.RecordFieldBit(field)
 			switch {
-			case field.IsMap || (field.IsList && field.Kind == protoreflect.MessageKind):
-				elements := recordListElements(field)
+			case field.IsList && field.Kind == protoreflect.MessageKind:
+				elements := "b." + fieldName(field)
 				g.P("if len(", elements, ") > 0 {")
 				g.P("mask |= ", bit)
 				g.P("elementsSize, _, elementsFlags := ", gen.pv("RepeatedMessageFieldSize"), "(", elements, ")")
@@ -265,14 +239,6 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 	g.P("}")
 	g.P()
 
-	// Methods for converting map fields to sorted lists of entries.
-	for _, field := range message.Fields {
-		if field.IsMap {
-			if err := gen.generateRecordMapEntries(builderName, field); err != nil {
-				return err
-			}
-		}
-	}
 	return nil
 }
 
@@ -302,28 +268,6 @@ func (gen *generator) generateRecordPackedWidth(field *schema.Field, s recordSca
 	g.P("}")
 }
 
-// generateRecordMapEntries emits a method that converts the contents of
-// a map field to a sorted list of entry messages, so that it can be
-// stored as a list in the record layout.
-func (gen *generator) generateRecordMapEntries(builderName string, field *schema.Field) error {
-	g := gen.g
-	name := "b." + fieldName(field)
-	entryBuilder := gen.packages.GeneratedType(g, field.Type(), "Builder")
-	g.P("// ", fieldName(field), "Entries returns the entries of map field ", field.Name, ", sorted by key.")
-	g.P("func (b *", builderName, ") ", fieldName(field), "Entries() []", gen.builtType(field), " {")
-	g.P("if len(", name, ") == 0 {")
-	g.P("return nil")
-	g.P("}")
-	g.P("entries := make([]", gen.builtType(field), ", 0, len(", name, "))")
-	g.P("for _, key := range ", g.QualifiedGoIdent(protogen.GoImportPath("slices").Ident("Sorted")), "(", g.QualifiedGoIdent(protogen.GoImportPath("maps").Ident("Keys")), "(", name, ")) {")
-	g.P("entries = append(entries, (&", entryBuilder, "{}).SetKey(key).SetValue(", name, "[key]).Build())")
-	g.P("}")
-	g.P("return entries")
-	g.P("}")
-	g.P()
-	return nil
-}
-
 func (gen *generator) generateRecordAppendTo(message *schema.Message, builderName string) error {
 	g := gen.g
 	g.P("// AppendTo appends the marshaled message to a buffer.")
@@ -350,7 +294,6 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 	// Compute the presence mask, and the sizes and link kinds of
 	// all fields that are present, so that the header can be
 	// emitted.
-	gen.generateRecordMapEntriesLocals(message)
 	// At most one member of each oneof is present, so the number
 	// of fields that are present is bounded by the number of fields
 	// outside of oneofs, plus the number of oneofs.
@@ -383,7 +326,7 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 		field := unit.fields[0]
 		name := valueExpr(field)
 		present := isListPresentExpr(field)
-		if !field.IsList && !field.IsMap {
+		if !field.IsList {
 			var err error
 			present, err = gen.isPresentExpr(field)
 			if err != nil {
@@ -393,8 +336,8 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 		g.P("if ", present, " {")
 		g.P("mask |= ", codegen.RecordFieldBit(field))
 		switch {
-		case field.IsMap || (field.IsList && field.Kind == protoreflect.MessageKind):
-			elements := recordListElements(field)
+		case field.IsList && field.Kind == protoreflect.MessageKind:
+			elements := "b." + fieldName(field)
 			g.P("sizes[n], kinds[n], _ = ", gen.pv("RepeatedMessageFieldSize"), "(", elements, ")")
 		case field.Kind == protoreflect.MessageKind:
 			g.P("sizes[n] = ", name, ".SizeBytes()")
@@ -447,8 +390,8 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 		name := valueExpr(field)
 		g.P("if mask&", codegen.RecordFieldBit(field), " != 0 {")
 		switch {
-		case field.IsMap || (field.IsList && field.Kind == protoreflect.MessageKind):
-			elements := recordListElements(field)
+		case field.IsList && field.Kind == protoreflect.MessageKind:
+			elements := "b." + fieldName(field)
 			g.P("dst = ", gen.pv("AppendRepeatedMessageField"), "(dst, ", elements, ")")
 		case field.Kind == protoreflect.MessageKind:
 			g.P("dst = ", name, ".AppendTo(dst)")

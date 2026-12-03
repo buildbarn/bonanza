@@ -273,7 +273,7 @@ func (DownloadObjectRequestView) validate(b []byte, depth, linkTableSize int) er
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[NamespaceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[NamespaceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.storage.object.DownloadObjectRequest", "namespace", err)
 			}
 		case 2:
@@ -507,7 +507,7 @@ func (UploadObjectRequestView) validate(b []byte, depth, linkTableSize int) erro
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[NamespaceView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[NamespaceView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.storage.object.UploadObjectRequest", "namespace", err)
 			}
 		case 2:
@@ -555,7 +555,7 @@ func (UploadObjectRequestView) validate(b []byte, depth, linkTableSize int) erro
 				return protorecord.FieldError("bonanza.storage.object.UploadObjectRequest", "want_contents_if_incomplete", err)
 			}
 		case 6:
-			if err := protorecord.ValidateMessageField[LeaseValidationContextView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[LeaseValidationContextView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.storage.object.UploadObjectRequest", "lease_validation_context", err)
 			}
 		default:
@@ -705,11 +705,11 @@ func (UploadObjectResponseView) validate(b []byte, depth, linkTableSize int) err
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[UploadObjectResponse_CompleteView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[UploadObjectResponse_CompleteView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.storage.object.UploadObjectResponse", "complete", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[UploadObjectResponse_IncompleteView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[UploadObjectResponse_IncompleteView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.storage.object.UploadObjectResponse", "incomplete", err)
 			}
 		default:
@@ -1076,7 +1076,7 @@ func (GetWatermarkResponseView) validate(b []byte, depth, linkTableSize int) err
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[WatermarkView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[WatermarkView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.storage.object.GetWatermarkResponse", "watermark", err)
 			}
 		case 2:
@@ -1202,11 +1202,11 @@ func (WatermarkView) validate(b []byte, depth, linkTableSize int) error {
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[wellknown.TimestampView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.TimestampView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.storage.object.Watermark", "watermark", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[wellknown.TimestampView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[wellknown.TimestampView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.storage.object.Watermark", "obtained_at", err)
 			}
 		default:
@@ -1323,7 +1323,7 @@ func (LeaseValidationContextView) validate(b []byte, depth, linkTableSize int) e
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[WatermarkView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[WatermarkView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.storage.object.LeaseValidationContext", "watermark", err)
 			}
 		case 2:
@@ -1468,7 +1468,7 @@ func (IncarnationsHashInputView) validate(b []byte, depth, linkTableSize int) er
 		payload := field.Payload
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[IncarnationsHashInput_ShardView](payload, field.LinkKind, depth+1, linkTableSize, nil); err != nil {
+			if err := protorecord.ValidateMessageField[IncarnationsHashInput_ShardView](payload, field.LinkKind, depth+1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.storage.object.IncarnationsHashInput", "shards", err)
 			}
 		default:

@@ -88,9 +88,6 @@ func isProgressCounterField(fieldDescriptor reflection.FieldDescriptor) bool {
 // isDescribableField returns true if the value of a field can be
 // emitted as part of a message description.
 func isDescribableField(fieldDescriptor reflection.FieldDescriptor) bool {
-	if fieldDescriptor.IsMap() {
-		return false
-	}
 	switch fieldDescriptor.Kind() {
 	case reflection.BytesKind:
 		return false
