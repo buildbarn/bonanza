@@ -930,9 +930,10 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 	// Embed all encoders that are used by the build into links to
 	// the Bonanza Browser, so that it can display any of the objects
 	// created by the build.
-	browser, err := newBrowserLinker(
-		commonFlags.BrowserUrl, browser_pb.LinkedEncoders_builder{
-			Encoders: []*browser_pb.RecentlyObservedEncoder{
+	browser := newBrowserLinker(
+		commonFlags.BrowserUrl,
+		(&browser_pb.LinkedEncodersBuilder{}).
+			SetEncoders(protorecord.BuildRepeatedMessage(
 				newLinkedEncoder("DirectoryAccessParameters", "encoders", directoryEncoders),
 				newLinkedEncoder("FileAccessParameters", "chunk_encoders", chunkEncoders),
 				newLinkedEncoder("FileAccessParameters", "file_contents_list_encoders", fileContentsListEncoders),
@@ -940,12 +941,8 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 				newLinkedEncoder("BuildSpecification", "action_encoders", actionEncoders),
 				newLinkedEncoder("BuildSpecification", "analysis_encoders", analysisEncoders),
 				newLinkedEncoder("BuildSpecification", "starlark_value_encoders", starlarkValueEncoders),
-			},
-		}.Build(),
+			)),
 	)
-	if err != nil {
-		logger.Fatal(formatted.Textf("Failed to create links to the Bonanza Browser: %s", err))
-	}
 	objectPathPrefix := []string{
 		"object",
 		instanceName.AsURLSafeComponent(),

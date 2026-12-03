@@ -23,6 +23,7 @@ import (
 	"bonanza.build/pkg/crypto"
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/reflection"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/encryptedaction"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -86,11 +87,11 @@ func NewBrowserService(buildQueueStateClient buildqueuestate_pb.BuildQueueStateC
 // configuration cannot be used to decode objects (e.g., because it
 // contains an encryption key of an unsupported size). This prevents
 // such configurations from being stored in the cookie.
-func validateEncoderConfiguration(configuration []*model_encoding_pb.BinaryEncoder) error {
+func validateEncoderConfiguration(configuration protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView]) error {
 	// The maximum decoded size only limits the size of data that
 	// is decoded. It does not affect whether the configuration is
 	// valid.
-	_, err := browserBinaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(configuration, 1)
+	_, err := browserBinaryEncoderFactory.NewDeterministicBinaryEncoder(configuration, 1)
 	return err
 }
 
@@ -116,37 +117,50 @@ func importLinkedEncoders(w http.ResponseWriter, r *http.Request) bool {
 		http.Error(w, "failed to decode linked encoders: "+err.Error(), http.StatusBadRequest)
 		return true
 	}
-	var linkedEncoders browser_pb.LinkedEncoders
-	if err := proto.Unmarshal(data, &linkedEncoders); err != nil {
-		http.Error(w, "failed to unmarshal linked encoders: "+err.Error(), http.StatusBadRequest)
+	linkedEncoders, err := protorecord.Parse[browser_pb.LinkedEncodersView](data, 0)
+	if err != nil {
+		http.Error(w, "failed to parse linked encoders: "+err.Error(), http.StatusBadRequest)
 		return true
 	}
 
-	now := timestamppb.Now()
-	for i, encoder := range linkedEncoders.GetEncoders() {
-		if err := validateEncoderConfiguration(encoder.GetConfiguration()); err != nil {
+	now := time.Now()
+	encoders := make([]browser_pb.RecentlyObservedEncoderView, 0, linkedEncoders.GetEncoders().Len())
+	for i, encoder := range linkedEncoders.GetEncoders().All() {
+		configuration := encoder.GetConfiguration()
+		if err := validateEncoderConfiguration(configuration); err != nil {
 			http.Error(w, fmt.Sprintf("invalid linked encoder at index %d: %s", i, err), http.StatusBadRequest)
 			return true
 		}
-		if o := encoder.GetLastObservation(); o != nil {
-			o.SetTime(now)
+		if o := encoder.GetLastObservation(); o.IsSet() {
+			encoder = newRecentlyObservedEncoder(configuration, now, o.GetMessageType(), o.GetFieldName())
 		}
+		encoders = append(encoders, encoder)
 	}
 	cookie := getCookie(r)
-	cookie.SetRecentlyObservedEncoders(trimRecentlyObservedEncoders(
-		append(linkedEncoders.GetEncoders(), cookie.GetRecentlyObservedEncoders()...),
-	))
+	cookie.recentlyObservedEncoders = trimRecentlyObservedEncoders(
+		append(encoders, cookie.recentlyObservedEncoders...),
+	)
 	setCookie(w, cookie)
 	http.Redirect(w, r, r.URL.RequestURI(), http.StatusSeeOther)
 	return true
 }
 
-// importEncoderConfiguration processes an encoder configuration that
-// was submitted through a form, either by entering a new configuration
-// or by selecting a recently observed one. The configuration is stored
-// in the cookie, after which the client is redirected to the same page.
-// This prevents the browser from asking to resubmit the form when the
-// page is reloaded.
+// useEncoder places an encoder at the front of the list of recently
+// observed encoders stored in the cookie, after which the client is
+// redirected to the same page. This prevents the browser from asking
+// to resubmit the form when the page is reloaded.
+func useEncoder(w http.ResponseWriter, r *http.Request, encoder browser_pb.RecentlyObservedEncoderView) {
+	cookie := getCookie(r)
+	cookie.recentlyObservedEncoders = trimRecentlyObservedEncoders(
+		append([]browser_pb.RecentlyObservedEncoderView{encoder}, cookie.recentlyObservedEncoders...),
+	)
+	setCookie(w, cookie)
+	http.Redirect(w, r, r.URL.RequestURI(), http.StatusSeeOther)
+}
+
+// importEncoderConfiguration processes an encoder configuration in
+// JSON form that was entered by the user through a form, and starts
+// using it.
 //
 // Invalid configurations are rejected by displaying an error page.
 //
@@ -165,27 +179,59 @@ func importEncoderConfiguration(w http.ResponseWriter, r *http.Request) bool {
 		http.Error(w, "failed to unmarshal encoder configuration: "+err.Error(), http.StatusBadRequest)
 		return true
 	}
-	if err := validateEncoderConfiguration(configuration); err != nil {
+	encoders := make([]protorecord.Built[model_encoding_pb.BinaryEncoderView], 0, len(configuration))
+	for _, encoder := range configuration {
+		encoders = append(encoders, model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
+	}
+	configurationView := protorecord.ToView(protorecord.BuildRepeatedMessage(encoders...))
+	if err := validateEncoderConfiguration(configurationView); err != nil {
 		http.Error(w, "invalid encoder configuration: "+err.Error(), http.StatusBadRequest)
 		return true
 	}
-	cookie := getCookie(r)
-	cookie.SetRecentlyObservedEncoders(trimRecentlyObservedEncoders(
-		append(
-			[]*browser_pb.RecentlyObservedEncoder{browser_pb.RecentlyObservedEncoder_builder{
-				Configuration: configuration,
-			}.Build()},
-			cookie.GetRecentlyObservedEncoders()...,
-		),
+	useEncoder(w, r, protorecord.ToView(
+		(&browser_pb.RecentlyObservedEncoderBuilder{}).
+			SetConfiguration(protorecord.NewEmbedded(configurationView, noLinks)).
+			Build(),
 	))
-	setCookie(w, cookie)
-	http.Redirect(w, r, r.URL.RequestURI(), http.StatusSeeOther)
+	return true
+}
+
+// importRecentlyObservedEncoder processes a recently observed encoder
+// that was selected by the user, and starts using it. The encoder is
+// submitted as a marshaled browser_pb.RecentlyObservedEncoder message,
+// base64url encoded without padding.
+//
+// This function returns true if the request contained a recently
+// observed encoder, meaning a response has already been written.
+func importRecentlyObservedEncoder(w http.ResponseWriter, r *http.Request) bool {
+	if r.Method != http.MethodPost {
+		return false
+	}
+	value := r.PostFormValue("recently_observed_encoder")
+	if value == "" {
+		return false
+	}
+	data, err := base64.RawURLEncoding.DecodeString(value)
+	if err != nil {
+		http.Error(w, "failed to decode recently observed encoder: "+err.Error(), http.StatusBadRequest)
+		return true
+	}
+	encoder, err := protorecord.Parse[browser_pb.RecentlyObservedEncoderView](data, 0)
+	if err != nil {
+		http.Error(w, "failed to parse recently observed encoder: "+err.Error(), http.StatusBadRequest)
+		return true
+	}
+	if err := validateEncoderConfiguration(encoder.GetConfiguration()); err != nil {
+		http.Error(w, "invalid recently observed encoder: "+err.Error(), http.StatusBadRequest)
+		return true
+	}
+	useEncoder(w, r, encoder)
 	return true
 }
 
 func wrapHandler(handler func(http.ResponseWriter, *http.Request) (g.Node, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if importLinkedEncoders(w, r) || importEncoderConfiguration(w, r) {
+		if importLinkedEncoders(w, r) || importEncoderConfiguration(w, r) || importRecentlyObservedEncoder(w, r) {
 			return
 		}
 		node, err := handler(w, r)
@@ -314,29 +360,69 @@ func getReferenceFromRequest(r *http.Request) (model_core.Decodable[object.Globa
 	), nil
 }
 
+// noLinks can be provided to protorecord.NewEmbedded() to embed
+// messages that are parsed without a link table, or are constructed
+// locally without any links. Such messages cannot contain any links.
+func noLinks(uint32) *uint32 {
+	panic("message without a link table contains links")
+}
+
+// newRecentlyObservedEncoder creates an entry for the list of recently
+// observed encoders, containing an encoder configuration that was
+// observed at a given time.
+func newRecentlyObservedEncoder(configuration protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView], observationTime time.Time, messageType, fieldName string) browser_pb.RecentlyObservedEncoderView {
+	return protorecord.ToView(
+		(&browser_pb.RecentlyObservedEncoderBuilder{}).
+			SetConfiguration(protorecord.NewEmbedded(configuration, noLinks)).
+			SetLastObservation(
+				(&browser_pb.RecentlyObservedEncoder_LastObservationBuilder{}).
+					SetTime(wellknown.NewTimestampBuilderFromTime(observationTime).Build()).
+					SetMessageType(messageType).
+					SetFieldName(fieldName).
+					Build(),
+			).
+			Build(),
+	)
+}
+
+// getLastObservationTime returns the time at which an encoder was last
+// observed. The zero time is returned if the encoder was never
+// observed.
+func getLastObservationTime(encoder browser_pb.RecentlyObservedEncoderView) time.Time {
+	t, _ := encoder.GetLastObservation().GetTime().Time()
+	return t
+}
+
 // trimRecentlyObservedEncoders takes a list of recently observed object
 // encoders and removes all encoders that have the same configuration.
 // It also limits the maximum number of entries to a small number, so
 // that the page doesn't become too cluttered.
-func trimRecentlyObservedEncoders(in []*browser_pb.RecentlyObservedEncoder) []*browser_pb.RecentlyObservedEncoder {
-	var out []*browser_pb.RecentlyObservedEncoder
-	seen := map[string]int{}
+func trimRecentlyObservedEncoders(in []browser_pb.RecentlyObservedEncoderView) []browser_pb.RecentlyObservedEncoderView {
+	var out []browser_pb.RecentlyObservedEncoderView
+	seen := map[protorecord.Key[browser_pb.RecentlyObservedEncoderView]]int{}
 	for _, encoder := range in {
-		if marshaled, err := proto.Marshal(
-			browser_pb.RecentlyObservedEncoder_builder{
-				Configuration: encoder.GetConfiguration(),
-			}.Build(),
-		); err == nil {
-			key := string(marshaled)
-			if index, ok := seen[key]; ok {
-				if existing := out[index]; encoder.GetLastObservation().GetTime().AsTime().
-					After(existing.GetLastObservation().GetTime().AsTime()) {
-					existing.SetLastObservation(encoder.GetLastObservation())
-				}
-			} else {
-				seen[key] = len(out)
-				out = append(out, encoder)
+		key, err := protorecord.NewKey(
+			(&browser_pb.RecentlyObservedEncoderBuilder{}).
+				SetConfiguration(protorecord.NewEmbedded(encoder.GetConfiguration(), noLinks)).
+				Build(),
+		)
+		if err != nil {
+			// Configurations containing fields that are
+			// unknown to the schema cannot be compared.
+			continue
+		}
+		if index, ok := seen[key]; ok {
+			if getLastObservationTime(encoder).After(getLastObservationTime(out[index])) {
+				out[index] = protorecord.ToView(
+					(&browser_pb.RecentlyObservedEncoderBuilder{}).
+						SetConfiguration(protorecord.NewEmbedded(out[index].GetConfiguration(), noLinks)).
+						SetLastObservation(protorecord.NewEmbedded(encoder.GetLastObservation(), noLinks)).
+						Build(),
+				)
 			}
+		} else {
+			seen[key] = len(out)
+			out = append(out, encoder)
 		}
 	}
 	if maximumCount := 10; len(out) > maximumCount {
@@ -345,42 +431,61 @@ func trimRecentlyObservedEncoders(in []*browser_pb.RecentlyObservedEncoder) []*b
 	return out
 }
 
-func getCookie(r *http.Request) *browser_pb.Cookie {
+// browserCookie contains the state of the browser that is stored in a
+// cookie, decoded from its browser_pb.Cookie representation. Lists
+// are stored as slices, so that they can be reordered and extended
+// while processing a request.
+type browserCookie struct {
+	recentlyObservedEncoders []browser_pb.RecentlyObservedEncoderView
+	ecdhPrivateKeys          [][]byte
+}
+
+func getCookie(r *http.Request) *browserCookie {
 	cookie, err := r.Cookie("bonanza_browser")
 	if err != nil {
-		return &browser_pb.Cookie{}
+		return &browserCookie{}
 	}
 	cookieBytes, err := base64.RawURLEncoding.AppendDecode(nil, []byte(cookie.Value))
 	if err != nil {
-		return &browser_pb.Cookie{}
+		return &browserCookie{}
 	}
-	var cookieMessage browser_pb.Cookie
-	if err := proto.Unmarshal(cookieBytes, &cookieMessage); err != nil {
-		return &browser_pb.Cookie{}
+	cookieMessage, err := protorecord.Parse[browser_pb.CookieView](cookieBytes, 0)
+	if err != nil {
+		return &browserCookie{}
 	}
-	return &cookieMessage
+	return &browserCookie{
+		recentlyObservedEncoders: cookieMessage.GetRecentlyObservedEncoders().ToSlice(),
+		ecdhPrivateKeys:          cookieMessage.GetEcdhPrivateKeys().ToSlice(),
+	}
 }
 
-func setCookie(w http.ResponseWriter, cookieMessage *browser_pb.Cookie) {
-	if cookieBytes, err := proto.Marshal(cookieMessage); err == nil {
-		http.SetCookie(w, &http.Cookie{
-			Name:     "bonanza_browser",
-			Value:    base64.RawURLEncoding.EncodeToString(cookieBytes),
-			Path:     "/",
-			HttpOnly: true,
-			SameSite: http.SameSiteStrictMode,
-		})
+func setCookie(w http.ResponseWriter, cookie *browserCookie) {
+	recentlyObservedEncoders := make([]protorecord.Built[browser_pb.RecentlyObservedEncoderView], 0, len(cookie.recentlyObservedEncoders))
+	for _, encoder := range cookie.recentlyObservedEncoders {
+		recentlyObservedEncoders = append(recentlyObservedEncoders, protorecord.NewEmbedded(encoder, noLinks))
 	}
+	http.SetCookie(w, &http.Cookie{
+		Name: "bonanza_browser",
+		Value: base64.RawURLEncoding.EncodeToString((&browser_pb.CookieBuilder{}).
+			SetRecentlyObservedEncoders(protorecord.BuildRepeatedMessage(recentlyObservedEncoders...)).
+			SetEcdhPrivateKeys(protorecord.BuildRepeatedBytes(cookie.ecdhPrivateKeys...)).Build().Marshal()),
+		Path:     "/",
+		HttpOnly: true,
+		SameSite: http.SameSiteStrictMode,
+	})
 }
 
 // getEncodersFromRequest returns the cookie containing the list of
 // recently observed encoders. An empty encoder is always appended to
 // the list, guaranteeing that it is non-empty.
-func getEncodersFromRequest(r *http.Request) *browser_pb.Cookie {
+func getEncodersFromRequest(r *http.Request) *browserCookie {
 	cookie := getCookie(r)
-	cookie.SetRecentlyObservedEncoders(trimRecentlyObservedEncoders(
-		append(cookie.GetRecentlyObservedEncoders(), &browser_pb.RecentlyObservedEncoder{}),
-	))
+	cookie.recentlyObservedEncoders = trimRecentlyObservedEncoders(
+		append(
+			cookie.recentlyObservedEncoders,
+			protorecord.ToView((&browser_pb.RecentlyObservedEncoderBuilder{}).Build()),
+		),
+	)
 	return cookie
 }
 
@@ -538,7 +643,7 @@ func renderReferenceCard(title string, decodableReference model_core.Decodable[o
 // prefilled with the configuration that is currently in use, as that
 // would reveal secrets (e.g., encryption keys). It only contains text
 // if the configuration that was previously submitted was invalid.
-func renderEncoderSelector(registry *reflection.Registry, pageReference model_core.Decodable[object.GlobalReference], recentlyObservedEncoders []*browser_pb.RecentlyObservedEncoder, encoderUsed bool) []g.Node {
+func renderEncoderSelector(registry *reflection.Registry, pageReference model_core.Decodable[object.GlobalReference], recentlyObservedEncoders []browser_pb.RecentlyObservedEncoderView, encoderUsed bool) []g.Node {
 	recentlyObservedEncodersNodes := []g.Node{
 		h.Class("card bg-base-200 w-full p-4 shadow"),
 		h.H1(
@@ -551,7 +656,7 @@ func renderEncoderSelector(registry *reflection.Registry, pageReference model_co
 	shadowed := false
 	for i, recentlyObservedEncoder := range recentlyObservedEncoders {
 		applicable, autoDetecting := false, false
-		if binaryEncoder, err := browserBinaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(
+		if binaryEncoder, err := browserBinaryEncoderFactory.NewDeterministicBinaryEncoder(
 			recentlyObservedEncoder.GetConfiguration(),
 			uint32(pageReference.Value.GetReferenceFormat().GetMaximumObjectSizeBytes()),
 		); err == nil {
@@ -564,17 +669,12 @@ func renderEncoderSelector(registry *reflection.Registry, pageReference model_co
 		}
 
 		encoders := recentlyObservedEncoder.GetConfiguration()
-		l := protoList[model_encoding_pb.BinaryEncoder, *model_encoding_pb.BinaryEncoder](encoders)
-		compact, err := json.Marshal(l)
-		if err != nil {
-			continue
-		}
-		configuration := make([]reflection.DynamicMessage, 0, len(encoders))
+		configuration := make([]reflection.DynamicMessage, 0, encoders.Len())
 		binaryEncoderDescriptor, _ := registry.FindMessageByName(binaryEncoderFullName)
-		for _, encoder := range encoders {
-			message, err := reflection.ParseDynamicMessage(
+		for encoder := range encoders.Values() {
+			message, err := reflection.ParseDynamicMessageFromRegion(
 				binaryEncoderDescriptor,
-				model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build().Marshal(),
+				encoder.Region(),
 				/* degree = */ 0,
 			)
 			if err != nil {
@@ -592,7 +692,7 @@ func renderEncoderSelector(registry *reflection.Registry, pageReference model_co
 		}
 		cardBody := []g.Node{h.Class(cardClass)}
 		titleText := "User provided"
-		if o := recentlyObservedEncoder.GetLastObservation(); o != nil {
+		if o := recentlyObservedEncoder.GetLastObservation(); o.IsSet() {
 			titleText = o.GetMessageType() + "." + o.GetFieldName()
 		}
 		var titleAction g.Node
@@ -609,13 +709,13 @@ func renderEncoderSelector(registry *reflection.Registry, pageReference model_co
 				titleAction,
 			),
 		)
-		if o := recentlyObservedEncoder.GetLastObservation(); o != nil {
+		if t, ok := recentlyObservedEncoder.GetLastObservation().GetTime().Time(); ok {
 			cardBody = append(
 				cardBody,
 				h.P(
 					h.Class("text-xs"),
 					g.Text("Last observed: "),
-					g.Text(o.GetTime().AsTime().Format(time.RFC3339)),
+					g.Text(t.Format(time.RFC3339)),
 				),
 			)
 		}
@@ -639,8 +739,8 @@ func renderEncoderSelector(registry *reflection.Registry, pageReference model_co
 				h.Method("post"),
 				h.Input(
 					h.Type("hidden"),
-					h.Name("encoder_configuration"),
-					h.Value(string(compact)),
+					h.Name("recently_observed_encoder"),
+					h.Value(base64.RawURLEncoding.EncodeToString(recentlyObservedEncoder.Raw())),
 				),
 				h.Div(cardBody...),
 			),
@@ -697,7 +797,7 @@ func (s *BrowserService) renderEvaluationPage(
 	valueNodes []g.Node,
 	dependenciesNodes []g.Node,
 	encoderUsed bool,
-	cookie *browser_pb.Cookie,
+	cookie *browserCookie,
 ) g.Node {
 	setCookie(w, cookie)
 
@@ -742,7 +842,7 @@ func (s *BrowserService) renderEvaluationPage(
 					h.Class("flex flex-col w-1/3 space-y-4"),
 					renderReferenceCard("Evaluations list reference", evaluationsListReference),
 				},
-				renderEncoderSelector(s.registry, evaluationsListReference, cookie.GetRecentlyObservedEncoders(), encoderUsed)...,
+				renderEncoderSelector(s.registry, evaluationsListReference, cookie.recentlyObservedEncoders, encoderUsed)...,
 			)...),
 
 			h.Div(evaluationCard...),
@@ -862,8 +962,8 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	var keysReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[protorecord.RepeatedMessage[model_evaluation_pb.KeysView], object.LocalReference]]
 	var evaluationsList model_core.Message[protorecord.RepeatedMessage[model_evaluation_pb.EvaluationsView], object.LocalReference]
 	usedEncoderIndex := -1
-	for i, recentlyObservedEncoder := range cookie.GetRecentlyObservedEncoders() {
-		binaryEncoder, encoderErr := browserBinaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(
+	for i, recentlyObservedEncoder := range cookie.recentlyObservedEncoders {
+		binaryEncoder, encoderErr := browserBinaryEncoderFactory.NewDeterministicBinaryEncoder(
 			recentlyObservedEncoder.GetConfiguration(),
 			uint32(referenceFormat.GetMaximumObjectSizeBytes()),
 		)
@@ -933,14 +1033,14 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 
 	// For future page views, put the encoder that was used to
 	// decode the evaluations list first.
-	recentlyObservedEncoders := cookie.GetRecentlyObservedEncoders()
-	cookie.SetRecentlyObservedEncoders(append(
+	recentlyObservedEncoders := cookie.recentlyObservedEncoders
+	cookie.recentlyObservedEncoders = append(
 		append(
-			[]*browser_pb.RecentlyObservedEncoder{recentlyObservedEncoders[usedEncoderIndex]},
+			[]browser_pb.RecentlyObservedEncoderView{recentlyObservedEncoders[usedEncoderIndex]},
 			recentlyObservedEncoders[:usedEncoderIndex]...,
 		),
 		recentlyObservedEncoders[usedEncoderIndex+1:]...,
-	))
+	)
 	encoderUsed = true
 
 	// If the key to display is contained within a graphlet, we must
@@ -1161,16 +1261,16 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	}
 
 	// Rendering values might reveal the existence of additional encoders.
-	recentlyObservedEncoders = cookie.GetRecentlyObservedEncoders()
-	cookie.SetRecentlyObservedEncoders(trimRecentlyObservedEncoders(
+	recentlyObservedEncoders = cookie.recentlyObservedEncoders
+	cookie.recentlyObservedEncoders = trimRecentlyObservedEncoders(
 		append(
 			append(
-				[]*browser_pb.RecentlyObservedEncoder{recentlyObservedEncoders[0]},
+				[]browser_pb.RecentlyObservedEncoderView{recentlyObservedEncoders[0]},
 				jsonRenderer.observedEncoders...,
 			),
 			recentlyObservedEncoders[1:]...,
 		),
-	))
+	)
 	return s.renderEvaluationPage(
 		w,
 		evaluationsListReference,
@@ -1192,7 +1292,7 @@ func (s *BrowserService) renderObjectPage(
 	payloadRenderers []payloadRenderer,
 	currentPayloadRendererIndex int,
 	encoderUsed bool,
-	cookie *browser_pb.Cookie,
+	cookie *browserCookie,
 	titlePrefix string,
 	payload []g.Node,
 ) g.Node {
@@ -1216,7 +1316,7 @@ func (s *BrowserService) renderObjectPage(
 					h.Class("flex flex-col w-1/3 space-y-4"),
 					renderReferenceCard("Object reference", decodableReference),
 				},
-				renderEncoderSelector(s.registry, decodableReference, cookie.GetRecentlyObservedEncoders(), encoderUsed)...,
+				renderEncoderSelector(s.registry, decodableReference, cookie.recentlyObservedEncoders, encoderUsed)...,
 			)...),
 
 			h.Div(
@@ -1296,7 +1396,7 @@ func (s *BrowserService) doObject(
 			renderErrorAlert(fmt.Errorf("failed to download object: %w", err)),
 		), nil
 	}
-	recentlyObservedEncoders := cookie.GetRecentlyObservedEncoders()
+	recentlyObservedEncoders := cookie.recentlyObservedEncoders
 	rendered, usedEncoderIndex, encodersInObject := payloadRenderers[currentPayloadRendererIndex].render(
 		r,
 		model_core.CopyDecodable(objectReference, o),
@@ -1309,18 +1409,18 @@ func (s *BrowserService) doObject(
 	//   displayed.
 	// - All existing encoders that were not used this time.
 	if usedEncoderIndex >= 0 {
-		cookie.SetRecentlyObservedEncoders(trimRecentlyObservedEncoders(
+		cookie.recentlyObservedEncoders = trimRecentlyObservedEncoders(
 			append(
 				append(
 					append(
-						[]*browser_pb.RecentlyObservedEncoder{recentlyObservedEncoders[usedEncoderIndex]},
+						[]browser_pb.RecentlyObservedEncoderView{recentlyObservedEncoders[usedEncoderIndex]},
 						encodersInObject...,
 					),
 					recentlyObservedEncoders[:usedEncoderIndex]...,
 				),
 				recentlyObservedEncoders[usedEncoderIndex+1:]...,
 			),
-		))
+		)
 		encoderUsed = true
 	}
 
@@ -1687,11 +1787,11 @@ func (s *BrowserService) doOperation(w http.ResponseWriter, r *http.Request) (g.
 		if err != nil {
 			return nil, fmt.Errorf("failed to marshal private key: %w", err)
 		}
-		ecdhPrivateKeys := append([][]byte{marshaledPrivateKey}, cookie.GetEcdhPrivateKeys()...)
+		ecdhPrivateKeys := append([][]byte{marshaledPrivateKey}, cookie.ecdhPrivateKeys...)
 		if maximumCount := 10; len(ecdhPrivateKeys) > maximumCount {
 			ecdhPrivateKeys = ecdhPrivateKeys[:maximumCount]
 		}
-		cookie.SetEcdhPrivateKeys(ecdhPrivateKeys)
+		cookie.ecdhPrivateKeys = ecdhPrivateKeys
 	}
 
 	action := operation.GetAction()
@@ -1717,7 +1817,7 @@ func (s *BrowserService) doOperation(w http.ResponseWriter, r *http.Request) (g.
 
 	var ecdhPrivateKey *ecdh.PrivateKey
 	var ecdhPublicKey *ecdh.PublicKey
-	for _, rawECDHPrivateKey := range cookie.GetEcdhPrivateKeys() {
+	for _, rawECDHPrivateKey := range cookie.ecdhPrivateKeys {
 		ecdhPrivateKey, err = crypto.ParsePKCS8ECDHPrivateKey(rawECDHPrivateKey)
 		if err == nil {
 			if ecdhPrivateKey.PublicKey().Equal(platformECDHPublicKey) {
@@ -1836,15 +1936,15 @@ func (s *BrowserService) doOperation(w http.ResponseWriter, r *http.Request) (g.
 				renderedAction...,
 			)...,
 		)
-		cookie.SetRecentlyObservedEncoders(trimRecentlyObservedEncoders(
+		cookie.recentlyObservedEncoders = trimRecentlyObservedEncoders(
 			append(
 				append(
-					[]*browser_pb.RecentlyObservedEncoder(nil),
+					[]browser_pb.RecentlyObservedEncoderView(nil),
 					jsonRenderer.observedEncoders...,
 				),
-				cookie.GetRecentlyObservedEncoders()...,
+				cookie.recentlyObservedEncoders...,
 			),
-		))
+		)
 	}
 
 	setCookie(w, cookie)
@@ -2209,25 +2309,7 @@ type protoList[
 	},
 ] []*TMessage
 
-var (
-	_ json.Marshaler   = protoList[model_encoding_pb.BinaryEncoder, *model_encoding_pb.BinaryEncoder]{}
-	_ json.Unmarshaler = &protoList[model_encoding_pb.BinaryEncoder, *model_encoding_pb.BinaryEncoder]{}
-)
-
-func (pl protoList[TMessage, TMessagePtr]) MarshalJSON() ([]byte, error) {
-	b := []byte("[")
-	for i, m := range pl {
-		var err error
-		b, err = protojson.MarshalOptions{}.MarshalAppend(b, TMessagePtr(m))
-		if err != nil {
-			return nil, err
-		}
-		if i != len(pl)-1 {
-			b = append(b, ',')
-		}
-	}
-	return append(b, ']'), nil
-}
+var _ json.Unmarshaler = &protoList[model_encoding_pb.BinaryEncoder, *model_encoding_pb.BinaryEncoder]{}
 
 func (pl *protoList[TMessage, TMessagePtr]) UnmarshalJSON(b []byte) error {
 	decoder := json.NewDecoder(bytes.NewReader(b))
@@ -2274,7 +2356,7 @@ type payloadRenderer interface {
 	name() string
 	// Render the object, returning the index of the encoder that
 	// was used to decode it, or -1 if the object was not decoded.
-	render(r *http.Request, o model_core.Decodable[*object.Contents], recentlyObservedEncoders []*browser_pb.RecentlyObservedEncoder) ([]g.Node, int, []*browser_pb.RecentlyObservedEncoder)
+	render(r *http.Request, o model_core.Decodable[*object.Contents], recentlyObservedEncoders []browser_pb.RecentlyObservedEncoderView) ([]g.Node, int, []browser_pb.RecentlyObservedEncoderView)
 }
 
 // rawPayloadRenderer renders an object without performing any decoding
@@ -2286,7 +2368,7 @@ var _ payloadRenderer = rawPayloadRenderer{}
 func (rawPayloadRenderer) queryParameter() string { return "raw" }
 func (rawPayloadRenderer) name() string           { return "Raw" }
 
-func (rawPayloadRenderer) render(r *http.Request, o model_core.Decodable[*object.Contents], recentlyObservedEncoders []*browser_pb.RecentlyObservedEncoder) ([]g.Node, int, []*browser_pb.RecentlyObservedEncoder) {
+func (rawPayloadRenderer) render(r *http.Request, o model_core.Decodable[*object.Contents], recentlyObservedEncoders []browser_pb.RecentlyObservedEncoderView) ([]g.Node, int, []browser_pb.RecentlyObservedEncoderView) {
 	return []g.Node{
 		h.Pre(g.Text(hex.Dump(o.Value.GetPayload()))),
 	}, -1, nil
@@ -2307,10 +2389,10 @@ func mayTryEncoder(index int, binaryEncoder model_encoding.BinaryDecoder) bool {
 	return index == 0 || binaryEncoder.IsAutoDetecting()
 }
 
-func decodeObject(o model_core.Decodable[*object.Contents], recentlyObservedEncoders []*browser_pb.RecentlyObservedEncoder) ([]byte, int, error) {
+func decodeObject(o model_core.Decodable[*object.Contents], recentlyObservedEncoders []browser_pb.RecentlyObservedEncoderView) ([]byte, int, error) {
 	for i, recentlyObservedEncoder := range recentlyObservedEncoders {
 		objectReference := o.Value.GetLocalReference()
-		binaryEncoder, err := browserBinaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(
+		binaryEncoder, err := browserBinaryEncoderFactory.NewDeterministicBinaryEncoder(
 			recentlyObservedEncoder.GetConfiguration(),
 			uint32(objectReference.GetReferenceFormat().GetMaximumObjectSizeBytes()),
 		)
@@ -2339,7 +2421,7 @@ var _ payloadRenderer = decodedPayloadRenderer{}
 func (decodedPayloadRenderer) queryParameter() string { return "decoded" }
 func (decodedPayloadRenderer) name() string           { return "Decoded" }
 
-func (decodedPayloadRenderer) render(r *http.Request, o model_core.Decodable[*object.Contents], recentlyObservedEncoders []*browser_pb.RecentlyObservedEncoder) ([]g.Node, int, []*browser_pb.RecentlyObservedEncoder) {
+func (decodedPayloadRenderer) render(r *http.Request, o model_core.Decodable[*object.Contents], recentlyObservedEncoders []browser_pb.RecentlyObservedEncoderView) ([]g.Node, int, []browser_pb.RecentlyObservedEncoderView) {
 	decodedObject, usedEncoderIndex, err := decodeObject(o, recentlyObservedEncoders)
 	if err != nil {
 		return renderErrorAlert(err), -1, nil
@@ -2360,7 +2442,7 @@ var _ payloadRenderer = textPayloadRenderer{}
 func (textPayloadRenderer) queryParameter() string { return "text" }
 func (textPayloadRenderer) name() string           { return "Text" }
 
-func (textPayloadRenderer) render(r *http.Request, o model_core.Decodable[*object.Contents], recentlyObservedEncoders []*browser_pb.RecentlyObservedEncoder) ([]g.Node, int, []*browser_pb.RecentlyObservedEncoder) {
+func (textPayloadRenderer) render(r *http.Request, o model_core.Decodable[*object.Contents], recentlyObservedEncoders []browser_pb.RecentlyObservedEncoderView) ([]g.Node, int, []browser_pb.RecentlyObservedEncoderView) {
 	decodedObject, usedEncoderIndex, err := decodeObject(o, recentlyObservedEncoders)
 	if err != nil {
 		return renderErrorAlert(err), -1, nil
@@ -2464,7 +2546,7 @@ func (s messagePayloadRenderer) queryParameter() string {
 }
 func (s messagePayloadRenderer) name() string { return payloadRendererName(s.pretty) }
 
-func (s messagePayloadRenderer) render(r *http.Request, o model_core.Decodable[*object.Contents], recentlyObservedEncoders []*browser_pb.RecentlyObservedEncoder) ([]g.Node, int, []*browser_pb.RecentlyObservedEncoder) {
+func (s messagePayloadRenderer) render(r *http.Request, o model_core.Decodable[*object.Contents], recentlyObservedEncoders []browser_pb.RecentlyObservedEncoderView) ([]g.Node, int, []browser_pb.RecentlyObservedEncoderView) {
 	decodedObject, usedEncoderIndex, err := decodeObject(o, recentlyObservedEncoders)
 	if err != nil {
 		return renderErrorAlert(err), -1, nil
@@ -2501,7 +2583,7 @@ func (s messageListPayloadRenderer) queryParameter() string {
 }
 func (s messageListPayloadRenderer) name() string { return payloadRendererName(s.pretty) }
 
-func (s messageListPayloadRenderer) render(r *http.Request, o model_core.Decodable[*object.Contents], recentlyObservedEncoders []*browser_pb.RecentlyObservedEncoder) ([]g.Node, int, []*browser_pb.RecentlyObservedEncoder) {
+func (s messageListPayloadRenderer) render(r *http.Request, o model_core.Decodable[*object.Contents], recentlyObservedEncoders []browser_pb.RecentlyObservedEncoderView) ([]g.Node, int, []browser_pb.RecentlyObservedEncoderView) {
 	decodedObject, usedEncoderIndex, err := decodeObject(o, recentlyObservedEncoders)
 	if err != nil {
 		return renderErrorAlert(err), -1, nil

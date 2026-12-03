@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	model_core "bonanza.build/pkg/model/core"
 	browser_pb "bonanza.build/pkg/proto/browser"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
@@ -13,27 +15,37 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func newEncryptingConfiguration(key byte) []*model_encoding_pb.BinaryEncoder {
-	return []*model_encoding_pb.BinaryEncoder{model_encoding_pb.BinaryEncoder_builder{
-		Encrypting: model_encoding_pb.EncryptingBinaryEncoder_builder{
-			EncryptionKey: bytes.Repeat([]byte{key}, 32),
-		}.Build(),
-	}.Build()}
+func newEncryptingConfiguration(key byte) protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView] {
+	return newEncryptingConfigurationWithKey(bytes.Repeat([]byte{key}, 32))
 }
 
-func newRecentlyObservedEncoders(configurations ...[]*model_encoding_pb.BinaryEncoder) []*browser_pb.RecentlyObservedEncoder {
-	recentlyObservedEncoders := make([]*browser_pb.RecentlyObservedEncoder, 0, len(configurations))
+func newEncryptingConfigurationWithKey(key []byte) protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView] {
+	return protorecord.ToView(protorecord.BuildRepeatedMessage(
+		(&model_encoding_pb.BinaryEncoderBuilder{}).
+			SetEncrypting(
+				(&model_encoding_pb.EncryptingBinaryEncoderBuilder{}).
+					SetEncryptionKey(key).
+					Build(),
+			).
+			Build(),
+	))
+}
+
+func newRecentlyObservedEncoders(configurations ...protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView]) []browser_pb.RecentlyObservedEncoderView {
+	recentlyObservedEncoders := make([]browser_pb.RecentlyObservedEncoderView, 0, len(configurations))
 	for _, configuration := range configurations {
-		recentlyObservedEncoders = append(recentlyObservedEncoders, browser_pb.RecentlyObservedEncoder_builder{
-			Configuration: configuration,
-		}.Build())
+		recentlyObservedEncoders = append(recentlyObservedEncoders, protorecord.ToView(
+			(&browser_pb.RecentlyObservedEncoderBuilder{}).
+				SetConfiguration(protorecordtest.EmbedWithSameLinks(configuration)).
+				Build(),
+		))
 	}
 	return recentlyObservedEncoders
 }
 
 func TestDecodeObject(t *testing.T) {
 	// Create an object that is encrypted using a given key.
-	binaryEncoder, err := browserBinaryEncoderFactory.NewDeterministicBinaryEncoderFromProto(newEncryptingConfiguration(1), 1<<20)
+	binaryEncoder, err := browserBinaryEncoderFactory.NewDeterministicBinaryEncoder(newEncryptingConfiguration(1), 1<<20)
 	require.NoError(t, err)
 	encodedPayload, decodingParameters, err := binaryEncoder.EncodeBinary([]byte("Hello"), 0)
 	require.NoError(t, err)
@@ -64,7 +76,7 @@ func TestDecodeObject(t *testing.T) {
 		// If the first encoder fails, auto-detecting encoders
 		// should be tried.
 		decodedPayload, usedEncoderIndex, err := decodeObject(encryptedObject, newRecentlyObservedEncoders(
-			nil,
+			protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView]{},
 			newEncryptingConfiguration(2),
 			newEncryptingConfiguration(1),
 		))
@@ -77,11 +89,7 @@ func TestDecodeObject(t *testing.T) {
 		// Encoders that cannot be constructed (e.g., because
 		// the encryption key has an unsupported size) should
 		// not prevent other encoders from being tried.
-		invalidConfiguration := []*model_encoding_pb.BinaryEncoder{model_encoding_pb.BinaryEncoder_builder{
-			Encrypting: model_encoding_pb.EncryptingBinaryEncoder_builder{
-				EncryptionKey: []byte("short"),
-			}.Build(),
-		}.Build()}
+		invalidConfiguration := newEncryptingConfigurationWithKey([]byte("short"))
 		require.Error(t, validateEncoderConfiguration(invalidConfiguration))
 
 		decodedPayload, usedEncoderIndex, err := decodeObject(encryptedObject, newRecentlyObservedEncoders(
@@ -100,12 +108,12 @@ func TestDecodeObject(t *testing.T) {
 		// any object without decoding parameters.
 		_, _, err := decodeObject(plainObject, newRecentlyObservedEncoders(
 			newEncryptingConfiguration(1),
-			nil,
+			protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView]{},
 		))
 		require.EqualError(t, err, "object can't be decoded using the selected encoder or any of the recently observed auto-detecting encoders")
 
 		decodedPayload, usedEncoderIndex, err := decodeObject(plainObject, newRecentlyObservedEncoders(
-			nil,
+			protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView]{},
 			newEncryptingConfiguration(1),
 		))
 		require.NoError(t, err)

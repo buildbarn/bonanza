@@ -16,8 +16,6 @@ import (
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 	"bonanza.build/pkg/storage/object"
 
-	"google.golang.org/protobuf/types/known/timestamppb"
-
 	g "maragu.dev/gomponents"
 	h "maragu.dev/gomponents/html"
 )
@@ -48,7 +46,7 @@ type messageRenderer struct {
 	width int
 
 	now              time.Time
-	observedEncoders []*browser_pb.RecentlyObservedEncoder
+	observedEncoders []browser_pb.RecentlyObservedEncoderView
 }
 
 func newMessageRenderer(registry *reflection.Registry, basePath string, referenceFormat *object.ReferenceFormat, pretty bool) *messageRenderer {
@@ -79,25 +77,23 @@ func (mr *messageRenderer) observeEncoders(m reflection.DynamicMessage) {
 			continue
 		}
 		values := m.GetList(fieldDescriptor)
-		configuration := make([]*model_encoding_pb.BinaryEncoder, 0, values.Len())
+		configuration := make([]protorecord.Built[model_encoding_pb.BinaryEncoderView], 0, values.Len())
 		for value := range values.All() {
 			// Binary encoders don't contain any links.
 			encoder, err := (model_encoding_pb.BinaryEncoderView{}).Parse(value.Message().Region(), protorecord.DefaultMaximumDepth, 0)
 			if err != nil {
 				return
 			}
-			configuration = append(configuration, encoder.ToProto())
+			configuration = append(configuration, protorecord.NewEmbedded(encoder, noLinks))
 		}
 		mr.observedEncoders = append(
 			mr.observedEncoders,
-			browser_pb.RecentlyObservedEncoder_builder{
-				Configuration: configuration,
-				LastObservation: browser_pb.RecentlyObservedEncoder_LastObservation_builder{
-					Time:        timestamppb.New(mr.now),
-					MessageType: m.Descriptor().Name(),
-					FieldName:   fieldDescriptor.JSONName(),
-				}.Build(),
-			}.Build(),
+			newRecentlyObservedEncoder(
+				protorecord.ToView(protorecord.BuildRepeatedMessage(configuration...)),
+				mr.now,
+				m.Descriptor().Name(),
+				fieldDescriptor.JSONName(),
+			),
 		)
 	}
 }

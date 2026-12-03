@@ -4,6 +4,7 @@ load("@rules_go//proto:compiler.bzl", "go_proto_compiler")
 # Packages containing messages that are stored in the record layout,
 # for which views and builders are generated next to the messages.
 PACKAGES = [
+    "package=bonanza.build/pkg/proto/browser",
     "package=bonanza.build/pkg/proto/encoding/protorecord/messagetype",
     "package=bonanza.build/pkg/proto/encoding/protorecord/testmessages",
     "package=bonanza.build/pkg/proto/model/",
