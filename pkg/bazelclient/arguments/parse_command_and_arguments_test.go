@@ -843,6 +843,8 @@ func TestParseCommandAndArguments(t *testing.T) {
 					"--stamp",
 					"--nostamp",
 					"--incompatible_strict_action_env=no",
+					"--xcode_version=16.4",
+					"--protocopt=--experimental_allow_proto3_optional",
 					"//...",
 				},
 			)
@@ -857,6 +859,8 @@ func TestParseCommandAndArguments(t *testing.T) {
 				{Label: nativeOption("stamp"), Value: "true"},
 				{Label: nativeOption("stamp"), Value: "false"},
 				{Label: nativeOption("incompatible_strict_action_env"), Value: "false"},
+				{Label: nativeOption("xcode_version"), Value: "16.4"},
+				{Label: nativeOption("protocopt"), Value: "--experimental_allow_proto3_optional"},
 			}, command.(*arguments.BuildCommand).BuildSettingOverrides)
 			require.Equal(t, []string{"//..."}, command.(*arguments.BuildCommand).Arguments)
 		})

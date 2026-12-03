@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"maps"
+	"os"
 	"slices"
 	"sort"
 	"strings"
@@ -15,11 +16,6 @@ type flag struct {
 	flagType    flagType
 }
 
-type nativeBuildOption struct {
-	name   string
-	isBool bool
-}
-
 // nativeBuildOptionShortNames contains the short names of native
 // build options, using the same names as Bazel.
 var nativeBuildOptionShortNames = map[string]string{
@@ -30,7 +26,7 @@ var nativeBuildOptionShortNames = map[string]string{
 // are not declared explicitly to the "build" command, so that they are
 // converted to overrides of @bazel_tools//command_line_option build
 // settings.
-func addNativeBuildOptions() {
+func addNativeBuildOptions(nativeBuildOptions []nativeBuildOption) {
 	declaredFlags := map[string]struct{}{}
 	for _, f := range commonFlags {
 		declaredFlags[f.longName] = struct{}{}
@@ -82,7 +78,16 @@ func toSymbolName(s string, public bool) string {
 }
 
 func main() {
-	addNativeBuildOptions()
+	if len(os.Args) != 2 {
+		fmt.Fprintf(os.Stderr, "Usage: %s @bazel_tools//command_line_option/BUILD\n", os.Args[0])
+		os.Exit(1)
+	}
+	nativeBuildOptions, err := loadNativeBuildOptions(os.Args[1])
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Failed to load native build options: %s\n", err)
+		os.Exit(1)
+	}
+	addNativeBuildOptions(nativeBuildOptions)
 
 	fmt.Println("package arguments")
 	fmt.Println("import (")

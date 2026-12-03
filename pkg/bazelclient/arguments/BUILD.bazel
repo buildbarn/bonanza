@@ -4,7 +4,8 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 genrule(
     name = "generate_flags",
     outs = ["flags.go"],
-    cmd = "$(location //pkg/bazelclient/arguments/generator) > $@",
+    srcs = ["//pkg/bazelclient/embeddedmodules:bazel_tools/command_line_option/BUILD.tools"],
+    cmd = "$(location //pkg/bazelclient/arguments/generator) $(location //pkg/bazelclient/embeddedmodules:bazel_tools/command_line_option/BUILD.tools) > $@",
     tools = ["//pkg/bazelclient/arguments/generator"],
 )
 
