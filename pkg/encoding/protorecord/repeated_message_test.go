@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -159,5 +160,30 @@ func TestRepeated(t *testing.T) {
 		r := protorecord.NewRepeatedMessageFromSlice(list.GetElements().ToSlice()[3:5])
 		require.Equal(t, []uint32{4, 5}, getIndices(r))
 		require.Equal(t, uint32(5), getIndex(r.At(1)))
+	})
+
+	t.Run("FromSingle", func(t *testing.T) {
+		// The list should refer to the element without copying
+		// it, and be identical to a list obtained from a
+		// repeated field holding a single element.
+		element := list.GetElements().At(2)
+		r := protorecord.NewRepeatedMessageFromSingle(element)
+		require.Equal(t, 1, r.Len())
+		require.Equal(t, []uint32{3}, getIndices(r))
+		require.True(t, r.ContainsLinks())
+		require.Equal(t, &element.Raw()[0], &r.Raw()[0])
+		require.Equal(t, element.Region(), r.At(0).Region())
+
+		single := (&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
+			SetElements(protorecord.BuildRepeatedMessage(elements[2])).Build().Marshal()
+		singleList, err := protorecord.Parse[list_pb.ListView[model_starlark_pb.ValueListView]](single, protorecord.UnknownLinkTableSize)
+		require.NoError(t, err)
+		require.Equal(
+			t,
+			single,
+			(&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
+				SetElements(protorecordtest.EmbedWithSameLinks(r)).Build().Marshal(),
+		)
+		require.Equal(t, getIndices(singleList.GetElements()), getIndices(r))
 	})
 }

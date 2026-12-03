@@ -448,7 +448,7 @@ func (dlc *depsetToListConverter[TReference, TMetadata]) appendChildren(children
 		for encodedElement := range AllListLeafElementsSkippingDuplicateParents(
 			dlc.thread.Context(),
 			dlc.valueDecodingOptions.Readers.ListView,
-			model_core.Nested(v, protorecord.NewRepeatedMessageFromSlice([]model_starlark_pb.ValueListView{v.Message})),
+			model_core.Nested(v, protorecord.NewRepeatedMessageFromSingle(v.Message)),
 			dlc.encodedListsSeen,
 			&errIter,
 		) {

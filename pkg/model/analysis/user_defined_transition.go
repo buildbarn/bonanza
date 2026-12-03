@@ -176,7 +176,7 @@ func getBuildSettingOverridesFromReference[TReference any](configurationReferenc
 			).Build(),
 		).Build(),
 	)
-	return model_core.Nested(configurationReference, protorecord.NewRepeatedMessageFromSlice([]model_starlark_pb.BuildSettingOverrideListView{override}))
+	return model_core.Nested(configurationReference, protorecord.NewRepeatedMessageFromSingle(override))
 }
 
 // namedExpectedTransitionOutput contains information about a declared

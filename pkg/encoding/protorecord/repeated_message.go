@@ -63,9 +63,25 @@ func ParseRepeatedMessage[T RepeatedMessageElement[T]](data []byte, validate fun
 type RepeatedMessageElement[T any] interface {
 	ValidatedViewConstructor[T]
 	UnknownFieldsReporter
+	Region() Region
 	Raw() []byte
 	ContainsLinks() bool
 	AppendLinkSlots(dst []LinkSlot, offset int) []LinkSlot
+}
+
+// NewRepeatedMessageFromSingle creates a RepeatedMessage containing a
+// single element. Unlike NewRepeatedMessageFromSlice(), it does not
+// copy the element. The resulting list refers to the element in the
+// same way as a repeated field holding a single element, which is
+// stored as if the field were singular.
+func NewRepeatedMessageFromSingle[T RepeatedMessageElement[T]](element T) RepeatedMessage[T] {
+	return RepeatedMessage[T]{
+		repeatedList: repeatedList{
+			list:           List{region: element.Region()},
+			single:         true,
+			singleHasLinks: element.ContainsLinks(),
+		},
+	}
 }
 
 // NewRepeatedMessageFromSlice creates a RepeatedMessage containing a

@@ -296,7 +296,7 @@ func newExistingRule[TReference object.BasicReference, TMetadata model_core.Refe
 		}
 		if err := b.setValueParts(
 			"actual",
-			model_core.Nested(definition, protorecord.NewRepeatedMessageFromSlice([]model_starlark_pb.Select_GroupView{definition.Message.GetAlias().GetActual()})),
+			model_core.Nested(definition, protorecord.NewRepeatedMessageFromSingle(definition.Message.GetAlias().GetActual())),
 			0,
 		); err != nil {
 			return nil, err

@@ -1626,7 +1626,7 @@ func (c *baseComputer[TReference, TMetadata]) mergeTargetLabels(ctx context.Cont
 			// of the other B-trees, except for ones that
 			// have an identical node. Copy it as is, and
 			// skip over it in all B-trees.
-			if err := pushTargetLabelNodes(treeBuilder, e, model_core.Nested(cursor.getHead(), protorecord.NewRepeatedMessageFromSlice([]model_analysis_pb.TargetLabelListView{cursor.getHead().Message}))); err != nil {
+			if err := pushTargetLabelNodes(treeBuilder, e, model_core.Nested(cursor.getHead(), protorecord.NewRepeatedMessageFromSingle(cursor.getHead().Message))); err != nil {
 				return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 			}
 			for _, i := range slices.Backward(identical) {
@@ -1747,7 +1747,7 @@ func (c *baseComputer[TReference, TMetadata]) intersectOrSubtractTargetLabels(ct
 		}
 
 		if copyLeft {
-			if err := pushTargetLabelNodes(treeBuilder, e, model_core.Nested(leftCursor.getHead(), protorecord.NewRepeatedMessageFromSlice([]model_analysis_pb.TargetLabelListView{leftCursor.getHead().Message}))); err != nil {
+			if err := pushTargetLabelNodes(treeBuilder, e, model_core.Nested(leftCursor.getHead(), protorecord.NewRepeatedMessageFromSingle(leftCursor.getHead().Message))); err != nil {
 				return model_core.PatchedMessage[[]targetLabelNode, TMetadata]{}, err
 			}
 		}
