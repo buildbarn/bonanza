@@ -36,23 +36,19 @@ type Kind = descriptor_pb.FieldRecord_Kind
 // Kinds of fields, which are provided under shorter names for
 // convenience.
 const (
-	BoolKind     = descriptor_pb.FieldRecord_BOOL
-	Int32Kind    = descriptor_pb.FieldRecord_INT32
-	Sint32Kind   = descriptor_pb.FieldRecord_SINT32
-	Int64Kind    = descriptor_pb.FieldRecord_INT64
-	Sint64Kind   = descriptor_pb.FieldRecord_SINT64
-	Uint32Kind   = descriptor_pb.FieldRecord_UINT32
-	Uint64Kind   = descriptor_pb.FieldRecord_UINT64
-	Fixed32Kind  = descriptor_pb.FieldRecord_FIXED32
-	Sfixed32Kind = descriptor_pb.FieldRecord_SFIXED32
-	Fixed64Kind  = descriptor_pb.FieldRecord_FIXED64
-	Sfixed64Kind = descriptor_pb.FieldRecord_SFIXED64
-	FloatKind    = descriptor_pb.FieldRecord_FLOAT
-	DoubleKind   = descriptor_pb.FieldRecord_DOUBLE
-	StringKind   = descriptor_pb.FieldRecord_STRING
-	BytesKind    = descriptor_pb.FieldRecord_BYTES
-	EnumKind     = descriptor_pb.FieldRecord_ENUM
-	MessageKind  = descriptor_pb.FieldRecord_MESSAGE
+	BoolKind    = descriptor_pb.FieldRecord_BOOL
+	Int32Kind   = descriptor_pb.FieldRecord_INT32
+	Sint32Kind  = descriptor_pb.FieldRecord_SINT32
+	Int64Kind   = descriptor_pb.FieldRecord_INT64
+	Sint64Kind  = descriptor_pb.FieldRecord_SINT64
+	Uint32Kind  = descriptor_pb.FieldRecord_UINT32
+	Uint64Kind  = descriptor_pb.FieldRecord_UINT64
+	FloatKind   = descriptor_pb.FieldRecord_FLOAT
+	DoubleKind  = descriptor_pb.FieldRecord_DOUBLE
+	StringKind  = descriptor_pb.FieldRecord_STRING
+	BytesKind   = descriptor_pb.FieldRecord_BYTES
+	EnumKind    = descriptor_pb.FieldRecord_ENUM
+	MessageKind = descriptor_pb.FieldRecord_MESSAGE
 )
 
 // FileDescriptor contains the schema of a .proto file.

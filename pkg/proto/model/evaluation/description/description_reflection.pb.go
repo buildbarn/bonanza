@@ -10,7 +10,7 @@ import (
 const rawDescriptionFileDescriptor = "" +
 	"\x14\x1c\x01" +
 	"\f\xdc\x00bonanza.model.evaluation.description.MessageDescription" +
-	"\x1c $template\x01\x0ebonanza.model.evaluation.description"
+	"\x1c $template\x01\nbonanza.model.evaluation.description"
 
 // DescriptionFileDescriptor contains the schema of bonanza.build/pkg/proto/model/evaluation/description/description.proto.
 var DescriptionFileDescriptor = reflection.NewFileDescriptor(rawDescriptionFileDescriptor)

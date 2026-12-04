@@ -12,44 +12,44 @@ const rawObjectFileDescriptor = "" +
 	"\x1e\xc0\x12\x1c\x13\x1a\x00N\x00\xe2\x00\x82\x01\xfa\x01x\x03\x1c\x04\x9e\x04t\x05\x16\x06\xa2\x06\x84\a\x00\b\xb8\b" +
 	"\x04bonanza.storage.object.ReferenceFormat" +
 	"\f\x82\x00bonanza.storage.object.Namespace\x02\"" +
-	"\x1c04instanceName\x01\x0e" +
-	"\x1c<@referenceFormat\x02\x10" +
+	"\x1c04instanceName\x01\n" +
+	"\x1c<@referenceFormat\x02\f" +
 	"\f\xb2\x00bonanza.storage.object.DownloadObjectRequest\x02\"" +
-	"\x9c\x01$(,namespace\x01\x11\x01" +
-	"\x1c$(reference\x02\x0f" +
+	"\x9c\x01$(,namespace\x01\r\x01" +
+	"\x1c$(reference\x02\v" +
 	"\f\xb4bonanza.storage.object.DownloadObjectResponse" +
-	"\x1c $contents\x01\x0f" +
+	"\x1c $contents\x01\v" +
 	"\f\xaa\x00bonanza.storage.object.UploadObjectRequest\n\x00\"\x00>\x00X\x00\x96\x00\xd0\x00" +
-	"\x9c\x01$(,namespace\x01\x11\x01" +
-	"\x1c$(reference\x02\x0f" +
-	"\x1c $contents\x03\x0f" +
-	"<`dhoutgoingReferencesLeases\x04\x0f\x01" +
+	"\x9c\x01$(,namespace\x01\r\x01" +
+	"\x1c$(reference\x02\v" +
+	"\x1c $contents\x03\v" +
+	"<`dhoutgoingReferencesLeases\x04\v\x01" +
 	"\x1c`dwantContentsIfIncomplete\x05\x01" +
-	"\x9c\x01X\\`leaseValidationContext\x06\x11\n" +
+	"\x9c\x01X\\`leaseValidationContext\x06\r\n" +
 	"\f\xae\x00bonanza.storage.object.UploadObjectResponse\x02 " +
-	"\x9c\x01 $(complete\x01\x11\x06" +
-	"\x9c\x01(,0incomplete\x02\x11\a" +
+	"\x9c\x01 $(complete\x01\r\x06" +
+	"\x9c\x01(,0incomplete\x02\r\a" +
 	"\f\xd0\x00bonanza.storage.object.UploadObjectResponse.Complete" +
-	"\x1c\x14\x18lease\x01\x0f" +
+	"\x1c\x14\x18lease\x01\v" +
 	"\f\xda\x00bonanza.storage.object.UploadObjectResponse.Incomplete\x02\x1a" +
-	"\x1c $contents\x01\x0f" +
+	"\x1c $contents\x01\v" +
 	"<ptxwantOutgoingReferencesLeases\x02\x06\x01" +
 	"\f\xae\x00bonanza.storage.object.GetWatermarkResponse\x02\"" +
-	"\x9c\x01$(,watermark\x01\x11\t" +
-	"\x1c,0incarnation\x02\x0f" +
+	"\x9c\x01$(,watermark\x01\r\t" +
+	"\x1c,0incarnation\x02\v" +
 	"\f\x82\x00bonanza.storage.object.Watermark\x02 " +
-	"\\$(,watermark\x01\x11\x02" +
-	"\\(,0obtainedAt\x02\x11\x02" +
+	"\\$(,watermark\x01\r\x02" +
+	"\\(,0obtainedAt\x02\r\x02" +
 	"\f\xb6\x00bonanza.storage.object.LeaseValidationContext\x04\"L" +
-	"\x9c\x01$(,watermark\x01\x11\t" +
-	"\x1c@DincarnationsHash\x02\x0f" +
-	"\x1cLPexpectedIncarnation\x03\x0f" +
+	"\x9c\x01$(,watermark\x01\r\t" +
+	"\x1c@DincarnationsHash\x02\v" +
+	"\x1cLPexpectedIncarnation\x03\v" +
 	"\f\xb0bonanza.storage.object.IncarnationsHashInput" +
-	"\xbc\x01\x18\x1c $shards\x01\x11\x01\f" +
+	"\xbc\x01\x18\x1c $shards\x01\r\x01\f" +
 	"\f\xca\x00bonanza.storage.object.IncarnationsHashInput.Shard\x04\x12(" +
-	"\x1c\x10\x14name\x01\x0e" +
+	"\x1c\x10\x14name\x01\n" +
 	"\x1c\x18\x1cweight\x02\x06" +
-	"\x1c,0incarnation\x03\x0f" +
+	"\x1c,0incarnation\x03\v" +
 	"\frbonanza.storage.object.Limit\x02\x14" +
 	"\x1c\x14\x18count\x01\x06" +
 	"\x1c$(sizeBytes\x02\a" +

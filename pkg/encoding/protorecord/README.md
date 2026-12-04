@@ -75,9 +75,7 @@ from the enclosing record or list.
 
 | Type | Encoding |
 | --- | --- |
-| Integers (`int32`, `int64`, `uint32`, `uint64`, `sint32`, `sint64`, enums) | Little endian two's complement, using the fewest bytes that hold the value. Zero is stored as zero bytes. |
-| `fixed32`, `sfixed32` | Little endian, using exactly 4 bytes. Zero is stored as zero bytes. |
-| `fixed64`, `sfixed64` | Little endian, using exactly 8 bytes. Zero is stored as zero bytes. |
+| Integers (`int32`, `int64`, `uint32`, `uint64`, `sint32`, `sint64`, `fixed32`, `fixed64`, `sfixed32`, `sfixed64`, enums) | Little endian two's complement, using the fewest bytes that hold the value. Zero is stored as zero bytes. |
 | `float`, `double` | IEEE 754 double precision, big endian, with trailing zero bytes removed. Positive zero is stored as zero bytes. |
 | `bool` | `01` if true, zero bytes if false. |
 | `string`, `bytes` | Stored as is. Strings must be valid UTF-8. |
@@ -235,9 +233,8 @@ the size of the list: *v = (L - w) / n*.
 Integers and floating point values are stored using the fewest bytes
 that hold every value, so a list containing only zeros consists of its
 header only. Floating point values are padded with trailing zero bytes.
-Fixed width integers always have *v = 4* or *v = 8*, and links always
-have *v = 4*. For example, the packed list `[1, 300]` is stored as
-`02 01 00 2c 01`.
+Links always have *v = 4*. For example, the packed list `[1, 300]` is
+stored as `02 01 00 2c 01`.
 
 ### Links
 

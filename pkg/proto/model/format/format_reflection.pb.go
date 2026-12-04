@@ -12,9 +12,9 @@ import (
 const rawFormatFileDescriptor = "" +
 	"\x14\x1c\x01" +
 	"\fn\x00bonanza.model.format.Format\x04\x14," +
-	"\\\f\x10\x14raw\x01\x11\x02" +
-	"\\\x14\x18\x1cproto\x02\x11\x01" +
-	"\\$(,protoList\x03\x11\x01bonanza.model.format"
+	"\\\f\x10\x14raw\x01\r\x02" +
+	"\\\x14\x18\x1cproto\x02\r\x01" +
+	"\\$(,protoList\x03\r\x01bonanza.model.format"
 
 // FormatFileDescriptor contains the schema of bonanza.build/pkg/proto/model/format/format.proto.
 var FormatFileDescriptor = reflection.NewFileDescriptor(rawFormatFileDescriptor, messagetype.MessagetypeFileDescriptor, wellknown.EmptyFileDescriptor)

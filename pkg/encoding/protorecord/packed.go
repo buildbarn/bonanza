@@ -24,9 +24,8 @@ import (
 // the fewest bytes that hold every value. A list containing only zeros
 // thus has v = 0, and consists of its header only. Floating point
 // values are stored using the fewest bytes that hold every value, padded
-// with trailing zero bytes. Fixed width integers always have v = 4 or
-// v = 8. Indices of links always have v = 4, so that they can be
-// patched in place.
+// with trailing zero bytes. Indices of links always have v = 4, so that
+// they can be patched in place.
 //
 // Fields of records only use the packed layout for two or more values.
 // A single value is stored as if the field were singular.

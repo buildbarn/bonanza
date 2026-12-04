@@ -187,11 +187,9 @@ func (r *Renderer) renderField(fieldDescriptor reflection.FieldDescriptor, value
 	case reflection.BoolKind:
 		return jsonValue(v.Bool())
 	case reflection.Int32Kind, reflection.Int64Kind,
-		reflection.Sint32Kind, reflection.Sint64Kind,
-		reflection.Sfixed32Kind, reflection.Sfixed64Kind:
+		reflection.Sint32Kind, reflection.Sint64Kind:
 		return jsonValue(v.Int())
-	case reflection.Uint32Kind, reflection.Uint64Kind,
-		reflection.Fixed32Kind, reflection.Fixed64Kind:
+	case reflection.Uint32Kind, reflection.Uint64Kind:
 		return jsonValue(v.Uint())
 	case reflection.FloatKind, reflection.DoubleKind:
 		return jsonValue(v.Float())

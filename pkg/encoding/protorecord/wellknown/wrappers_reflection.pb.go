@@ -10,9 +10,9 @@ import (
 const rawWrappersFileDescriptor = "" +
 	"\x16\xac\x05\x10\x00N\x00\x9a\x00\xe6\x004\x01\x80\x01\xce\x01\x18\x02f\x02" +
 	"\flgoogle.protobuf.DoubleValue" +
-	"\x1c\x14\x18value\x01\r" +
+	"\x1c\x14\x18value\x01\t" +
 	"\fhgoogle.protobuf.FloatValue" +
-	"\x1c\x14\x18value\x01\f" +
+	"\x1c\x14\x18value\x01\b" +
 	"\fhgoogle.protobuf.Int64Value" +
 	"\x1c\x14\x18value\x01\x04" +
 	"\flgoogle.protobuf.UInt64Value" +
@@ -24,9 +24,9 @@ const rawWrappersFileDescriptor = "" +
 	"\fdgoogle.protobuf.BoolValue" +
 	"\x1c\x14\x18value\x01\x01" +
 	"\flgoogle.protobuf.StringValue" +
-	"\x1c\x14\x18value\x01\x0e" +
+	"\x1c\x14\x18value\x01\n" +
 	"\fhgoogle.protobuf.BytesValue" +
-	"\x1c\x14\x18value\x01\x0fgoogle.protobuf"
+	"\x1c\x14\x18value\x01\vgoogle.protobuf"
 
 // WrappersFileDescriptor contains the schema of google/protobuf/wrappers.proto.
 var WrappersFileDescriptor = reflection.NewFileDescriptor(rawWrappersFileDescriptor)

@@ -138,7 +138,6 @@ func validateDynamicField(fd FieldDescriptor, payload []byte, kind protorecord.L
 }
 
 func dynamicScalarValidators(kind Kind) (validateSingle, validatePacked func([]byte) error, width protorecord.PackedWidth, err error) {
-	noValidation := func([]byte) error { return nil }
 	signed := func(bitSize int) (func([]byte) error, func([]byte) error, protorecord.PackedWidth, error) {
 		return func(b []byte) error { return protorecord.ValidateInt(b, bitSize) },
 			func(b []byte) error { return protorecord.ValidatePackedInt(b, bitSize) },
@@ -148,9 +147,6 @@ func dynamicScalarValidators(kind Kind) (validateSingle, validatePacked func([]b
 		return func(b []byte) error { return protorecord.ValidateUint(b, bitSize) },
 			func(b []byte) error { return protorecord.ValidatePackedUint(b, bitSize) },
 			protorecord.PackedWidthInteger, nil
-	}
-	fixed := func(sizeBytes int) (func([]byte) error, func([]byte) error, protorecord.PackedWidth, error) {
-		return func(b []byte) error { return protorecord.ValidateFixed(b, sizeBytes) }, noValidation, protorecord.PackedWidth(sizeBytes), nil
 	}
 	float := func(bitSize int) (func([]byte) error, func([]byte) error, protorecord.PackedWidth, error) {
 		return func(b []byte) error { return protorecord.ValidateFloat(b, bitSize) },
@@ -168,10 +164,6 @@ func dynamicScalarValidators(kind Kind) (validateSingle, validatePacked func([]b
 		return unsigned(32)
 	case Uint64Kind:
 		return unsigned(64)
-	case Fixed32Kind, Sfixed32Kind:
-		return fixed(4)
-	case Fixed64Kind, Sfixed64Kind:
-		return fixed(8)
 	case FloatKind:
 		return float(32)
 	case DoubleKind:
@@ -363,28 +355,11 @@ func (v DynamicValue) Field() FieldDescriptor { return v.field }
 func (v DynamicValue) Bool() bool { return protorecord.DecodeUint(v.payload) != 0 }
 
 // Int returns the value of a field of kind Int32Kind, Sint32Kind,
-// Int64Kind, Sint64Kind, Sfixed32Kind or Sfixed64Kind.
-func (v DynamicValue) Int() int64 {
-	switch v.field.Kind() {
-	case Sfixed32Kind:
-		return int64(int32(uint32(protorecord.DecodeFixed(v.payload))))
-	case Sfixed64Kind:
-		return int64(protorecord.DecodeFixed(v.payload))
-	default:
-		return protorecord.DecodeInt(v.payload)
-	}
-}
+// Int64Kind or Sint64Kind.
+func (v DynamicValue) Int() int64 { return protorecord.DecodeInt(v.payload) }
 
-// Uint returns the value of a field of kind Uint32Kind, Uint64Kind,
-// Fixed32Kind or Fixed64Kind.
-func (v DynamicValue) Uint() uint64 {
-	switch v.field.Kind() {
-	case Fixed32Kind, Fixed64Kind:
-		return protorecord.DecodeFixed(v.payload)
-	default:
-		return protorecord.DecodeUint(v.payload)
-	}
-}
+// Uint returns the value of a field of kind Uint32Kind or Uint64Kind.
+func (v DynamicValue) Uint() uint64 { return protorecord.DecodeUint(v.payload) }
 
 // Float returns the value of a field of kind FloatKind or DoubleKind.
 func (v DynamicValue) Float() float64 {

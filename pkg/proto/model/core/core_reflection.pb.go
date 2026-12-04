@@ -12,21 +12,21 @@ const rawCoreFileDescriptor = "" +
 	"\x16t\x06\f\x00>\x00\xdc\x00\x82\x01\xc8\x01:\x02\xac\x02" +
 	"Dpbonanza.model.core.Reference\x01" +
 	"\f\x96\x00bonanza.model.core.DecodableReference\x02\x1c" +
-	"\x1c$(reference\x01\x11" +
-	"\x1cHLdecodingParameters\x02\x0f" +
+	"\x1c$(reference\x01\r" +
+	"\x1cHLdecodingParameters\x02\v" +
 	"\f\xa6\x00bonanza.model.core.WeakDecodableReference\x02\x1c" +
-	"\x1c$(reference\x01\x0f" +
-	"\x1cHLdecodingParameters\x02\x0f" +
+	"\x1c$(reference\x01\v" +
+	"\x1cHLdecodingParameters\x02\v" +
 	"\x84\x01|bonanza.model.core.ReferenceSet\x01" +
 	"\fzbonanza.model.core.TopLevelAny\x02\x1a" +
-	"\\\x18\x1c format\x01\x11\x01" +
-	"\x1c\x14\x18value\x02\x0f" +
+	"\\\x18\x1c format\x01\r\x01" +
+	"\x1c\x14\x18value\x02\v" +
 	"\fZbonanza.model.core.Any\x02\x1a" +
-	"\x9c\x01\x14\x18\x1cvalue\x01\x11\x04" +
-	"\x9c\x01(,0references\x02\x11\x03" +
+	"\x9c\x01\x14\x18\x1cvalue\x01\r\x04" +
+	"\x9c\x01(,0references\x02\r\x03" +
 	"\ffbonanza.model.core.Opaque\x02\x14" +
-	"\x1c\x14\x18value\x01\x0f" +
-	"\x9c\x01(,0references\x02\x11\x03bonanza.model.core"
+	"\x1c\x14\x18value\x01\v" +
+	"\x9c\x01(,0references\x02\r\x03bonanza.model.core"
 
 // CoreFileDescriptor contains the schema of bonanza.build/pkg/proto/model/core/core.proto.
 var CoreFileDescriptor = reflection.NewFileDescriptor(rawCoreFileDescriptor, format.FormatFileDescriptor)

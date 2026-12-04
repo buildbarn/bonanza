@@ -184,56 +184,27 @@ func marshalRecordRepeatedScalar(fd protoreflect.FieldDescriptor, values []proto
 	}
 
 	// Determine the width of the values in the packed layout.
-	width, fixed := fixedScalarSizeBytes(kind)
-	if !fixed {
-		for _, value := range values {
-			width = max(width, packedScalarSizeBytes(kind, value))
-		}
+	width := 0
+	for _, value := range values {
+		width = max(width, packedScalarSizeBytes(kind, value))
 	}
 	payload := protorecord.AppendPackedHeader(nil, len(values), width, false)
 	for _, value := range values {
 		switch kind {
 		case protoreflect.BoolKind:
 			payload = protorecord.AppendPaddedUint(payload, uint64(protorecord.SizeBool(value.Bool())), width)
-		case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Int64Kind, protoreflect.Sint64Kind:
+		case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Sfixed32Kind,
+			protoreflect.Int64Kind, protoreflect.Sint64Kind, protoreflect.Sfixed64Kind:
 			payload = protorecord.AppendPaddedInt(payload, value.Int(), width)
 		case protoreflect.EnumKind:
 			payload = protorecord.AppendPaddedInt(payload, int64(value.Enum()), width)
-		case protoreflect.Uint32Kind, protoreflect.Uint64Kind:
+		case protoreflect.Uint32Kind, protoreflect.Fixed32Kind, protoreflect.Uint64Kind, protoreflect.Fixed64Kind:
 			payload = protorecord.AppendPaddedUint(payload, value.Uint(), width)
 		case protoreflect.FloatKind, protoreflect.DoubleKind:
 			payload = protorecord.AppendPaddedFloat(payload, recordFloatValue(kind, value), width)
-		default:
-			payload = protorecord.AppendPaddedUint(payload, fixedScalarBits(kind, value), width)
 		}
 	}
 	return recordField{payload: payload, kind: protorecord.LinkKindPacked}, nil
-}
-
-func fixedScalarSizeBytes(kind protoreflect.Kind) (int, bool) {
-	switch kind {
-	case protoreflect.Fixed32Kind, protoreflect.Sfixed32Kind:
-		return 4, true
-	case protoreflect.Fixed64Kind, protoreflect.Sfixed64Kind:
-		return 8, true
-	default:
-		return 0, false
-	}
-}
-
-func fixedScalarBits(kind protoreflect.Kind, value protoreflect.Value) uint64 {
-	switch kind {
-	case protoreflect.Fixed32Kind:
-		return value.Uint()
-	case protoreflect.Sfixed32Kind:
-		return uint64(uint32(value.Int()))
-	case protoreflect.Fixed64Kind:
-		return value.Uint()
-	case protoreflect.Sfixed64Kind:
-		return uint64(value.Int())
-	default:
-		panic("not a fixed size kind")
-	}
 }
 
 // recordFloatValue returns the value of a floating point field in the
@@ -252,7 +223,7 @@ func packedScalarSizeBytes(kind protoreflect.Kind, value protoreflect.Value) int
 		return protorecord.SizeBool(value.Bool())
 	case protoreflect.EnumKind:
 		return protorecord.SizeInt(int64(value.Enum()))
-	case protoreflect.Uint32Kind, protoreflect.Uint64Kind:
+	case protoreflect.Uint32Kind, protoreflect.Fixed32Kind, protoreflect.Uint64Kind, protoreflect.Fixed64Kind:
 		return protorecord.SizeUint(value.Uint())
 	case protoreflect.FloatKind, protoreflect.DoubleKind:
 		return protorecord.SizeFloat(recordFloatValue(kind, value))
@@ -265,18 +236,15 @@ func appendRecordScalar(dst []byte, kind protoreflect.Kind, value protoreflect.V
 	switch kind {
 	case protoreflect.BoolKind:
 		return protorecord.AppendBool(dst, value.Bool()), nil
-	case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Int64Kind, protoreflect.Sint64Kind:
+	case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Sfixed32Kind,
+		protoreflect.Int64Kind, protoreflect.Sint64Kind, protoreflect.Sfixed64Kind:
 		return protorecord.AppendInt(dst, value.Int()), nil
 	case protoreflect.EnumKind:
 		return protorecord.AppendInt(dst, int64(value.Enum())), nil
-	case protoreflect.Uint32Kind, protoreflect.Uint64Kind:
+	case protoreflect.Uint32Kind, protoreflect.Fixed32Kind, protoreflect.Uint64Kind, protoreflect.Fixed64Kind:
 		return protorecord.AppendUint(dst, value.Uint()), nil
 	case protoreflect.FloatKind, protoreflect.DoubleKind:
 		return protorecord.AppendFloat(dst, recordFloatValue(kind, value)), nil
-	case protoreflect.Fixed32Kind, protoreflect.Sfixed32Kind,
-		protoreflect.Fixed64Kind, protoreflect.Sfixed64Kind:
-		sizeBytes, _ := fixedScalarSizeBytes(kind)
-		return protorecord.AppendFixed(dst, fixedScalarBits(kind, value), sizeBytes), nil
 	case protoreflect.StringKind:
 		return append(dst, value.String()...), nil
 	case protoreflect.BytesKind:

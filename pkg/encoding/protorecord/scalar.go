@@ -2,7 +2,6 @@ package protorecord
 
 import (
 	"errors"
-	"fmt"
 	"math"
 	"math/bits"
 	"unicode/utf8"
@@ -332,49 +331,12 @@ func ValidateUTF8(b []byte) error {
 // be omitted instead.
 var ErrImplicitZeroPresent = errors.New("field holds its zero value, meaning it must be omitted")
 
-// AppendFixed appends a fixed width unsigned integer to a byte slice.
-// Fields of type fixed32, fixed64, sfixed32 and sfixed64 are stored as
-// little endian integers using exactly 4 or 8 bytes, or as zero bytes
-// if their value is zero. This permits indices of links to be patched
-// in place.
-func AppendFixed(dst []byte, v uint64, sizeBytes int) []byte {
-	if v == 0 {
-		return dst
-	}
-	return AppendPaddedUint(dst, v, sizeBytes)
-}
-
-// SizeFixed returns the number of bytes needed to store a fixed width
-// integer.
-func SizeFixed(v uint64, sizeBytes int) int {
-	if v == 0 {
-		return 0
-	}
-	return sizeBytes
-}
-
-// DecodeFixed decodes a validated fixed width integer.
+// DecodeFixed decodes a little endian unsigned integer, such as the
+// index of a link.
 func DecodeFixed(b []byte) uint64 {
 	var v uint64
 	for i, c := range b {
 		v |= uint64(c) << (8 * i)
 	}
 	return v
-}
-
-// ValidateFixed validates the encoding of a fixed width integer of a
-// given size in bytes.
-func ValidateFixed(b []byte, sizeBytes int) error {
-	if len(b) == 0 {
-		return nil
-	}
-	if len(b) != sizeBytes {
-		return fmt.Errorf("fixed width integer must be stored as zero or %d bytes", sizeBytes)
-	}
-	for _, c := range b {
-		if c != 0 {
-			return nil
-		}
-	}
-	return errors.New("fixed width integer with value zero must be stored as zero bytes")
 }

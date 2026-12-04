@@ -44,15 +44,6 @@ func (gen *generator) recordScalarOf(field *schema.Field, enumIdent *protogen.Go
 			validatePacked: func(b string) string { return fmt.Sprintf("%s(%s, %d)", pv("ValidatePackedUint"), b, bitSize) },
 		}
 	}
-	fixed := func(goType, decode string, sizeBytes int) recordScalar {
-		return recordScalar{
-			goType:         goType,
-			decode:         func(b string) string { return fmt.Sprintf(decode, pv("DecodeFixed")+"("+b+")") },
-			validate:       func(b string) string { return fmt.Sprintf("%s(%s, %d)", pv("ValidateFixed"), b, sizeBytes) },
-			packedWidth:    strconv.Itoa(sizeBytes),
-			validatePacked: func(string) string { return "nil" },
-		}
-	}
 	float := func(goType, decode string, bitSize int) recordScalar {
 		return recordScalar{
 			goType:         goType,
@@ -71,25 +62,17 @@ func (gen *generator) recordScalarOf(field *schema.Field, enumIdent *protogen.Go
 			packedWidth:    pv("PackedWidthInteger"),
 			validatePacked: func(b string) string { return pv("ValidatePackedUint") + "(" + b + ", 1)" },
 		}, nil
-	case protoreflect.Int32Kind, protoreflect.Sint32Kind:
+	case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Sfixed32Kind:
 		return signed("int32", 32), nil
-	case protoreflect.Int64Kind, protoreflect.Sint64Kind:
+	case protoreflect.Int64Kind, protoreflect.Sint64Kind, protoreflect.Sfixed64Kind:
 		return signed("int64", 64), nil
 	case protoreflect.EnumKind:
 		s := signed(gen.g.QualifiedGoIdent(*enumIdent), 32)
 		return s, nil
-	case protoreflect.Uint32Kind:
+	case protoreflect.Uint32Kind, protoreflect.Fixed32Kind:
 		return unsigned("uint32", 32), nil
-	case protoreflect.Uint64Kind:
+	case protoreflect.Uint64Kind, protoreflect.Fixed64Kind:
 		return unsigned("uint64", 64), nil
-	case protoreflect.Fixed32Kind:
-		return fixed("uint32", "uint32(%s)", 4), nil
-	case protoreflect.Sfixed32Kind:
-		return fixed("int32", "int32(uint32(%s))", 4), nil
-	case protoreflect.Fixed64Kind:
-		return fixed("uint64", "%s", 8), nil
-	case protoreflect.Sfixed64Kind:
-		return fixed("int64", "int64(%s)", 8), nil
 	case protoreflect.FloatKind:
 		// Values of fields of type float are stored as double
 		// precision values.

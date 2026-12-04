@@ -67,23 +67,29 @@ const (
 // FieldRecord for each of the kinds of fields that are supported. These
 // correspond to the values of reflection.Kind.
 var descriptorKinds = map[protoreflect.Kind]uint64{
-	protoreflect.BoolKind:     1,
-	protoreflect.Int32Kind:    2,
-	protoreflect.Sint32Kind:   3,
-	protoreflect.Int64Kind:    4,
-	protoreflect.Sint64Kind:   5,
-	protoreflect.Uint32Kind:   6,
-	protoreflect.Uint64Kind:   7,
-	protoreflect.Fixed32Kind:  8,
-	protoreflect.Sfixed32Kind: 9,
-	protoreflect.Fixed64Kind:  10,
-	protoreflect.Sfixed64Kind: 11,
-	protoreflect.FloatKind:    12,
-	protoreflect.DoubleKind:   13,
-	protoreflect.StringKind:   14,
-	protoreflect.BytesKind:    15,
-	protoreflect.EnumKind:     16,
-	protoreflect.MessageKind:  17,
+	protoreflect.BoolKind:    1,
+	protoreflect.Int32Kind:   2,
+	protoreflect.Sint32Kind:  3,
+	protoreflect.Int64Kind:   4,
+	protoreflect.Sint64Kind:  5,
+	protoreflect.Uint32Kind:  6,
+	protoreflect.Uint64Kind:  7,
+	protoreflect.FloatKind:   8,
+	protoreflect.DoubleKind:  9,
+	protoreflect.StringKind:  10,
+	protoreflect.BytesKind:   11,
+	protoreflect.EnumKind:    12,
+	protoreflect.MessageKind: 13,
+}
+
+// variableWidthKinds maps kinds of fixed width integer fields to their
+// variable width counterparts. As they are stored identically,
+// descriptors don't distinguish between them.
+var variableWidthKinds = map[protoreflect.Kind]protoreflect.Kind{
+	protoreflect.Fixed32Kind:  protoreflect.Uint32Kind,
+	protoreflect.Sfixed32Kind: protoreflect.Int32Kind,
+	protoreflect.Fixed64Kind:  protoreflect.Uint64Kind,
+	protoreflect.Sfixed64Kind: protoreflect.Int64Kind,
 }
 
 // FileDescriptorData contains the schema of a .proto file. It is used
@@ -338,7 +344,11 @@ func MarshalFileDescriptor(data *FileDescriptorData) ([]byte, []int, error) {
 			var fw descriptorRecordWriter
 			fw.string(fieldFieldName, field.JSONName)
 			fw.uint(fieldFieldNumber, uint64(field.Number))
-			kind, ok := descriptorKinds[field.Kind]
+			fieldKind := field.Kind
+			if k, ok := variableWidthKinds[fieldKind]; ok {
+				fieldKind = k
+			}
+			kind, ok := descriptorKinds[fieldKind]
 			if !ok {
 				return nil, nil, fmt.Errorf("field %s of message %s has unsupported kind %s", field.JSONName, message.FullName, field.Kind)
 			}

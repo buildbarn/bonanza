@@ -19,16 +19,12 @@ const (
 	FieldRecord_SINT64           FieldRecord_Kind = 5
 	FieldRecord_UINT32           FieldRecord_Kind = 6
 	FieldRecord_UINT64           FieldRecord_Kind = 7
-	FieldRecord_FIXED32          FieldRecord_Kind = 8
-	FieldRecord_SFIXED32         FieldRecord_Kind = 9
-	FieldRecord_FIXED64          FieldRecord_Kind = 10
-	FieldRecord_SFIXED64         FieldRecord_Kind = 11
-	FieldRecord_FLOAT            FieldRecord_Kind = 12
-	FieldRecord_DOUBLE           FieldRecord_Kind = 13
-	FieldRecord_STRING           FieldRecord_Kind = 14
-	FieldRecord_BYTES            FieldRecord_Kind = 15
-	FieldRecord_ENUM             FieldRecord_Kind = 16
-	FieldRecord_MESSAGE          FieldRecord_Kind = 17
+	FieldRecord_FLOAT            FieldRecord_Kind = 8
+	FieldRecord_DOUBLE           FieldRecord_Kind = 9
+	FieldRecord_STRING           FieldRecord_Kind = 10
+	FieldRecord_BYTES            FieldRecord_Kind = 11
+	FieldRecord_ENUM             FieldRecord_Kind = 12
+	FieldRecord_MESSAGE          FieldRecord_Kind = 13
 )
 
 // Enum value maps for FieldRecord_Kind.
@@ -42,16 +38,12 @@ var (
 		5:  "SINT64",
 		6:  "UINT32",
 		7:  "UINT64",
-		8:  "FIXED32",
-		9:  "SFIXED32",
-		10: "FIXED64",
-		11: "SFIXED64",
-		12: "FLOAT",
-		13: "DOUBLE",
-		14: "STRING",
-		15: "BYTES",
-		16: "ENUM",
-		17: "MESSAGE",
+		8:  "FLOAT",
+		9:  "DOUBLE",
+		10: "STRING",
+		11: "BYTES",
+		12: "ENUM",
+		13: "MESSAGE",
 	}
 	FieldRecord_Kind_value = map[string]int32{
 		"KIND_UNSPECIFIED": 0,
@@ -62,16 +54,12 @@ var (
 		"SINT64":           5,
 		"UINT32":           6,
 		"UINT64":           7,
-		"FIXED32":          8,
-		"SFIXED32":         9,
-		"FIXED64":          10,
-		"SFIXED64":         11,
-		"FLOAT":            12,
-		"DOUBLE":           13,
-		"STRING":           14,
-		"BYTES":            15,
-		"ENUM":             16,
-		"MESSAGE":          17,
+		"FLOAT":            8,
+		"DOUBLE":           9,
+		"STRING":           10,
+		"BYTES":            11,
+		"ENUM":             12,
+		"MESSAGE":          13,
 	}
 )
 

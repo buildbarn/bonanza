@@ -629,19 +629,19 @@ func (b *ScalarsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	}
 	if !(b.f8 == 0) {
 		mask |= 0x200
-		payloadsSize += protorecord.SizeFixed(uint64(uint32(b.f8)), 4)
+		payloadsSize += protorecord.SizeUint(uint64(b.f8))
 	}
 	if !(b.f9 == 0) {
 		mask |= 0x400
-		payloadsSize += protorecord.SizeFixed(uint64(uint32(b.f9)), 4)
+		payloadsSize += protorecord.SizeInt(int64(b.f9))
 	}
 	if !(b.f10 == 0) {
 		mask |= 0x800
-		payloadsSize += protorecord.SizeFixed(uint64(b.f10), 8)
+		payloadsSize += protorecord.SizeUint(uint64(b.f10))
 	}
 	if !(b.f11 == 0) {
 		mask |= 0x1000
-		payloadsSize += protorecord.SizeFixed(uint64(b.f11), 8)
+		payloadsSize += protorecord.SizeInt(int64(b.f11))
 	}
 	if !(protorecord.IsZeroFloat32(b.f12)) {
 		mask |= 0x2000
@@ -709,22 +709,22 @@ func (b *ScalarsBuilder) AppendTo(dst []byte) []byte {
 	}
 	if !(b.f8 == 0) {
 		mask |= 0x200
-		sizes[n] = protorecord.SizeFixed(uint64(uint32(b.f8)), 4)
+		sizes[n] = protorecord.SizeUint(uint64(b.f8))
 		n++
 	}
 	if !(b.f9 == 0) {
 		mask |= 0x400
-		sizes[n] = protorecord.SizeFixed(uint64(uint32(b.f9)), 4)
+		sizes[n] = protorecord.SizeInt(int64(b.f9))
 		n++
 	}
 	if !(b.f10 == 0) {
 		mask |= 0x800
-		sizes[n] = protorecord.SizeFixed(uint64(b.f10), 8)
+		sizes[n] = protorecord.SizeUint(uint64(b.f10))
 		n++
 	}
 	if !(b.f11 == 0) {
 		mask |= 0x1000
-		sizes[n] = protorecord.SizeFixed(uint64(b.f11), 8)
+		sizes[n] = protorecord.SizeInt(int64(b.f11))
 		n++
 	}
 	if !(protorecord.IsZeroFloat32(b.f12)) {
@@ -778,16 +778,16 @@ func (b *ScalarsBuilder) AppendTo(dst []byte) []byte {
 		dst = protorecord.AppendUint(dst, uint64(b.f7))
 	}
 	if mask&0x200 != 0 {
-		dst = protorecord.AppendFixed(dst, uint64(uint32(b.f8)), 4)
+		dst = protorecord.AppendUint(dst, uint64(b.f8))
 	}
 	if mask&0x400 != 0 {
-		dst = protorecord.AppendFixed(dst, uint64(uint32(b.f9)), 4)
+		dst = protorecord.AppendInt(dst, int64(b.f9))
 	}
 	if mask&0x800 != 0 {
-		dst = protorecord.AppendFixed(dst, uint64(b.f10), 8)
+		dst = protorecord.AppendUint(dst, uint64(b.f10))
 	}
 	if mask&0x1000 != 0 {
-		dst = protorecord.AppendFixed(dst, uint64(b.f11), 8)
+		dst = protorecord.AppendInt(dst, int64(b.f11))
 	}
 	if mask&0x2000 != 0 {
 		dst = protorecord.AppendFloat(dst, protorecord.WidenFloat32(b.f12))
@@ -1437,34 +1437,46 @@ func (b *RepeatedScalarsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	}
 	if len(b.f8) == 1 {
 		mask |= 0x200
-		payloadsSize += protorecord.SizeFixed(uint64(uint32(b.f8[0])), 4)
+		payloadsSize += protorecord.SizeUint(uint64(b.f8[0]))
 	} else if len(b.f8) > 1 {
 		mask |= 0x200
-		valueSize := 4
+		valueSize := 0
+		for _, element := range b.f8 {
+			valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
+		}
 		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f8), valueSize)
 	}
 	if len(b.f9) == 1 {
 		mask |= 0x400
-		payloadsSize += protorecord.SizeFixed(uint64(uint32(b.f9[0])), 4)
+		payloadsSize += protorecord.SizeInt(int64(b.f9[0]))
 	} else if len(b.f9) > 1 {
 		mask |= 0x400
-		valueSize := 4
+		valueSize := 0
+		for _, element := range b.f9 {
+			valueSize = max(valueSize, protorecord.SizeInt(int64(element)))
+		}
 		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f9), valueSize)
 	}
 	if len(b.f10) == 1 {
 		mask |= 0x800
-		payloadsSize += protorecord.SizeFixed(uint64(b.f10[0]), 8)
+		payloadsSize += protorecord.SizeUint(uint64(b.f10[0]))
 	} else if len(b.f10) > 1 {
 		mask |= 0x800
-		valueSize := 8
+		valueSize := 0
+		for _, element := range b.f10 {
+			valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
+		}
 		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f10), valueSize)
 	}
 	if len(b.f11) == 1 {
 		mask |= 0x1000
-		payloadsSize += protorecord.SizeFixed(uint64(b.f11[0]), 8)
+		payloadsSize += protorecord.SizeInt(int64(b.f11[0]))
 	} else if len(b.f11) > 1 {
 		mask |= 0x1000
-		valueSize := 8
+		valueSize := 0
+		for _, element := range b.f11 {
+			valueSize = max(valueSize, protorecord.SizeInt(int64(element)))
+		}
 		payloadsSize += protorecord.ComputePackedSizeBytes(len(b.f11), valueSize)
 	}
 	if len(b.f12) == 1 {
@@ -1620,9 +1632,12 @@ func (b *RepeatedScalarsBuilder) AppendTo(dst []byte) []byte {
 	if len(b.f8) > 0 {
 		mask |= 0x200
 		if len(b.f8) == 1 {
-			sizes[n] = protorecord.SizeFixed(uint64(uint32(b.f8[0])), 4)
+			sizes[n] = protorecord.SizeUint(uint64(b.f8[0]))
 		} else {
-			valueSize := 4
+			valueSize := 0
+			for _, element := range b.f8 {
+				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
+			}
 			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f8), valueSize)
 			kinds[n] = protorecord.LinkKindPacked
 		}
@@ -1631,9 +1646,12 @@ func (b *RepeatedScalarsBuilder) AppendTo(dst []byte) []byte {
 	if len(b.f9) > 0 {
 		mask |= 0x400
 		if len(b.f9) == 1 {
-			sizes[n] = protorecord.SizeFixed(uint64(uint32(b.f9[0])), 4)
+			sizes[n] = protorecord.SizeInt(int64(b.f9[0]))
 		} else {
-			valueSize := 4
+			valueSize := 0
+			for _, element := range b.f9 {
+				valueSize = max(valueSize, protorecord.SizeInt(int64(element)))
+			}
 			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f9), valueSize)
 			kinds[n] = protorecord.LinkKindPacked
 		}
@@ -1642,9 +1660,12 @@ func (b *RepeatedScalarsBuilder) AppendTo(dst []byte) []byte {
 	if len(b.f10) > 0 {
 		mask |= 0x800
 		if len(b.f10) == 1 {
-			sizes[n] = protorecord.SizeFixed(uint64(b.f10[0]), 8)
+			sizes[n] = protorecord.SizeUint(uint64(b.f10[0]))
 		} else {
-			valueSize := 8
+			valueSize := 0
+			for _, element := range b.f10 {
+				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
+			}
 			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f10), valueSize)
 			kinds[n] = protorecord.LinkKindPacked
 		}
@@ -1653,9 +1674,12 @@ func (b *RepeatedScalarsBuilder) AppendTo(dst []byte) []byte {
 	if len(b.f11) > 0 {
 		mask |= 0x1000
 		if len(b.f11) == 1 {
-			sizes[n] = protorecord.SizeFixed(uint64(b.f11[0]), 8)
+			sizes[n] = protorecord.SizeInt(int64(b.f11[0]))
 		} else {
-			valueSize := 8
+			valueSize := 0
+			for _, element := range b.f11 {
+				valueSize = max(valueSize, protorecord.SizeInt(int64(element)))
+			}
 			sizes[n] = protorecord.ComputePackedSizeBytes(len(b.f11), valueSize)
 			kinds[n] = protorecord.LinkKindPacked
 		}
@@ -1817,31 +1841,40 @@ func (b *RepeatedScalarsBuilder) AppendTo(dst []byte) []byte {
 	}
 	if mask&0x200 != 0 {
 		if len(b.f8) == 1 {
-			dst = protorecord.AppendFixed(dst, uint64(uint32(b.f8[0])), 4)
+			dst = protorecord.AppendUint(dst, uint64(b.f8[0]))
 		} else {
-			valueSize := 4
+			valueSize := 0
+			for _, element := range b.f8 {
+				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
+			}
 			dst = protorecord.AppendPackedHeader(dst, len(b.f8), valueSize, false)
 			for _, element := range b.f8 {
-				dst = protorecord.AppendPaddedUint(dst, uint64(uint32(element)), valueSize)
+				dst = protorecord.AppendPaddedUint(dst, uint64(element), valueSize)
 			}
 		}
 	}
 	if mask&0x400 != 0 {
 		if len(b.f9) == 1 {
-			dst = protorecord.AppendFixed(dst, uint64(uint32(b.f9[0])), 4)
+			dst = protorecord.AppendInt(dst, int64(b.f9[0]))
 		} else {
-			valueSize := 4
+			valueSize := 0
+			for _, element := range b.f9 {
+				valueSize = max(valueSize, protorecord.SizeInt(int64(element)))
+			}
 			dst = protorecord.AppendPackedHeader(dst, len(b.f9), valueSize, false)
 			for _, element := range b.f9 {
-				dst = protorecord.AppendPaddedUint(dst, uint64(uint32(element)), valueSize)
+				dst = protorecord.AppendPaddedInt(dst, int64(element), valueSize)
 			}
 		}
 	}
 	if mask&0x800 != 0 {
 		if len(b.f10) == 1 {
-			dst = protorecord.AppendFixed(dst, uint64(b.f10[0]), 8)
+			dst = protorecord.AppendUint(dst, uint64(b.f10[0]))
 		} else {
-			valueSize := 8
+			valueSize := 0
+			for _, element := range b.f10 {
+				valueSize = max(valueSize, protorecord.SizeUint(uint64(element)))
+			}
 			dst = protorecord.AppendPackedHeader(dst, len(b.f10), valueSize, false)
 			for _, element := range b.f10 {
 				dst = protorecord.AppendPaddedUint(dst, uint64(element), valueSize)
@@ -1850,12 +1883,15 @@ func (b *RepeatedScalarsBuilder) AppendTo(dst []byte) []byte {
 	}
 	if mask&0x1000 != 0 {
 		if len(b.f11) == 1 {
-			dst = protorecord.AppendFixed(dst, uint64(b.f11[0]), 8)
+			dst = protorecord.AppendInt(dst, int64(b.f11[0]))
 		} else {
-			valueSize := 8
+			valueSize := 0
+			for _, element := range b.f11 {
+				valueSize = max(valueSize, protorecord.SizeInt(int64(element)))
+			}
 			dst = protorecord.AppendPackedHeader(dst, len(b.f11), valueSize, false)
 			for _, element := range b.f11 {
-				dst = protorecord.AppendPaddedUint(dst, uint64(element), valueSize)
+				dst = protorecord.AppendPaddedInt(dst, int64(element), valueSize)
 			}
 		}
 	}

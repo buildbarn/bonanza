@@ -619,10 +619,10 @@ func (ScalarsView) validate(b []byte, maximumDepth, linkTableSize int) error {
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "fixed32", protorecord.ErrImplicitZeroPresent)
 			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, 4, func(value []byte) error {
-				return protorecord.ValidateFixed(value, 4)
+			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
-				return nil
+				return protorecord.ValidatePackedUint(value, 32)
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "fixed32", err)
 			}
@@ -630,10 +630,10 @@ func (ScalarsView) validate(b []byte, maximumDepth, linkTableSize int) error {
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "sfixed32", protorecord.ErrImplicitZeroPresent)
 			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, 4, func(value []byte) error {
-				return protorecord.ValidateFixed(value, 4)
+			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
-				return nil
+				return protorecord.ValidatePackedInt(value, 32)
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "sfixed32", err)
 			}
@@ -641,10 +641,10 @@ func (ScalarsView) validate(b []byte, maximumDepth, linkTableSize int) error {
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "fixed64", protorecord.ErrImplicitZeroPresent)
 			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, 8, func(value []byte) error {
-				return protorecord.ValidateFixed(value, 8)
+			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateUint(value, 64)
 			}, func(value []byte) error {
-				return nil
+				return protorecord.ValidatePackedUint(value, 64)
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "fixed64", err)
 			}
@@ -652,10 +652,10 @@ func (ScalarsView) validate(b []byte, maximumDepth, linkTableSize int) error {
 			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "sfixed64", protorecord.ErrImplicitZeroPresent)
 			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, 8, func(value []byte) error {
-				return protorecord.ValidateFixed(value, 8)
+			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateInt(value, 64)
 			}, func(value []byte) error {
-				return nil
+				return protorecord.ValidatePackedInt(value, 64)
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "sfixed64", err)
 			}
@@ -772,25 +772,25 @@ func (v ScalarsView) GetUint64() uint64 {
 // GetFixed32 returns the value of field fixed32.
 func (v ScalarsView) GetFixed32() uint32 {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 8)
-	return uint32(protorecord.DecodeFixed(payload))
+	return uint32(protorecord.DecodeUint(payload))
 }
 
 // GetSfixed32 returns the value of field sfixed32.
 func (v ScalarsView) GetSfixed32() int32 {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 9)
-	return int32(uint32(protorecord.DecodeFixed(payload)))
+	return int32(protorecord.DecodeInt(payload))
 }
 
 // GetFixed64 returns the value of field fixed64.
 func (v ScalarsView) GetFixed64() uint64 {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 10)
-	return protorecord.DecodeFixed(payload)
+	return uint64(protorecord.DecodeUint(payload))
 }
 
 // GetSfixed64 returns the value of field sfixed64.
 func (v ScalarsView) GetSfixed64() int64 {
 	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 11)
-	return int64(protorecord.DecodeFixed(payload))
+	return int64(protorecord.DecodeInt(payload))
 }
 
 // GetFloat returns the value of field float.
@@ -1219,34 +1219,34 @@ func (RepeatedScalarsView) validate(b []byte, maximumDepth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "uint64", err)
 			}
 		case 8:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, 4, func(value []byte) error {
-				return protorecord.ValidateFixed(value, 4)
+			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
-				return nil
+				return protorecord.ValidatePackedUint(value, 32)
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "fixed32", err)
 			}
 		case 9:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, 4, func(value []byte) error {
-				return protorecord.ValidateFixed(value, 4)
+			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
-				return nil
+				return protorecord.ValidatePackedInt(value, 32)
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "sfixed32", err)
 			}
 		case 10:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, 8, func(value []byte) error {
-				return protorecord.ValidateFixed(value, 8)
+			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateUint(value, 64)
 			}, func(value []byte) error {
-				return nil
+				return protorecord.ValidatePackedUint(value, 64)
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "fixed64", err)
 			}
 		case 11:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, 8, func(value []byte) error {
-				return protorecord.ValidateFixed(value, 8)
+			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateInt(value, 64)
 			}, func(value []byte) error {
-				return nil
+				return protorecord.ValidatePackedInt(value, 64)
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "sfixed64", err)
 			}
@@ -1355,28 +1355,28 @@ func (v RepeatedScalarsView) GetUint64() []uint64 {
 // GetFixed32 returns the value of field fixed32.
 func (v RepeatedScalarsView) GetFixed32() []uint32 {
 	return protorecord.DecodePackedField(v.Raw(), 8, func(value []byte) uint32 {
-		return uint32(protorecord.DecodeFixed(value))
+		return uint32(protorecord.DecodeUint(value))
 	})
 }
 
 // GetSfixed32 returns the value of field sfixed32.
 func (v RepeatedScalarsView) GetSfixed32() []int32 {
 	return protorecord.DecodePackedField(v.Raw(), 9, func(value []byte) int32 {
-		return int32(uint32(protorecord.DecodeFixed(value)))
+		return int32(protorecord.DecodeInt(value))
 	})
 }
 
 // GetFixed64 returns the value of field fixed64.
 func (v RepeatedScalarsView) GetFixed64() []uint64 {
 	return protorecord.DecodePackedField(v.Raw(), 10, func(value []byte) uint64 {
-		return protorecord.DecodeFixed(value)
+		return uint64(protorecord.DecodeUint(value))
 	})
 }
 
 // GetSfixed64 returns the value of field sfixed64.
 func (v RepeatedScalarsView) GetSfixed64() []int64 {
 	return protorecord.DecodePackedField(v.Raw(), 11, func(value []byte) int64 {
-		return int64(protorecord.DecodeFixed(value))
+		return int64(protorecord.DecodeInt(value))
 	})
 }
 

@@ -20,9 +20,7 @@ type recordScalar struct {
 
 	// For use in packed lists: an expression that yields the width
 	// of a value, and an expression that appends a value padded to
-	// a given width. If fixedSizeBytes is non-zero, all values have
-	// that width.
-	fixedSizeBytes   int
+	// a given width.
 	packedSizeExpr   func(v string) string
 	packedAppendExpr func(dst, v, width string) string
 }
@@ -60,20 +58,6 @@ func (gen *generator) recordScalarOf(field *schema.Field) (recordScalar, error) 
 			},
 		}
 	}
-	fixed := func(conv string, sizeBytes int) recordScalar {
-		return recordScalar{
-			sizeExpr: func(v string) string {
-				return fmt.Sprintf("%s(%s, %d)", gen.pv("SizeFixed"), fmt.Sprintf(conv, v), sizeBytes)
-			},
-			appendExpr: func(dst, v string) string {
-				return fmt.Sprintf("%s(%s, %s, %d)", gen.pv("AppendFixed"), dst, fmt.Sprintf(conv, v), sizeBytes)
-			},
-			fixedSizeBytes: sizeBytes,
-			packedAppendExpr: func(dst, v, width string) string {
-				return gen.pv("AppendPaddedUint") + "(" + dst + ", " + fmt.Sprintf(conv, v) + ", " + width + ")"
-			},
-		}
-	}
 	float := func(conv string) recordScalar {
 		return recordScalar{
 			sizeExpr: func(v string) string {
@@ -100,14 +84,12 @@ func (gen *generator) recordScalarOf(field *schema.Field) (recordScalar, error) 
 			return gen.pv("AppendPaddedUint") + "(" + dst + ", uint64(" + gen.pv("SizeBool") + "(" + v + ")), " + width + ")"
 		}
 		return s, nil
-	case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.EnumKind, protoreflect.Int64Kind, protoreflect.Sint64Kind:
+	case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Sfixed32Kind,
+		protoreflect.Int64Kind, protoreflect.Sint64Kind, protoreflect.Sfixed64Kind,
+		protoreflect.EnumKind:
 		return signed("int64(%s)"), nil
-	case protoreflect.Uint32Kind, protoreflect.Uint64Kind:
+	case protoreflect.Uint32Kind, protoreflect.Fixed32Kind, protoreflect.Uint64Kind, protoreflect.Fixed64Kind:
 		return unsigned("uint64(%s)"), nil
-	case protoreflect.Fixed32Kind, protoreflect.Sfixed32Kind:
-		return fixed("uint64(uint32(%s))", 4), nil
-	case protoreflect.Fixed64Kind, protoreflect.Sfixed64Kind:
-		return fixed("uint64(%s)", 8), nil
 	case protoreflect.FloatKind:
 		// Values of fields of type float are widened to double
 		// precision before being stored.
@@ -258,10 +240,6 @@ func (gen *generator) generateRecordRepeatedScalarSize(field *schema.Field, s re
 // values of a repeated scalar field stored in the packed layout.
 func (gen *generator) generateRecordPackedWidth(field *schema.Field, s recordScalar, variable string) {
 	g := gen.g
-	if s.fixedSizeBytes != 0 {
-		g.P(variable, " := ", s.fixedSizeBytes)
-		return
-	}
 	g.P(variable, " := 0")
 	g.P("for _, element := range b.", fieldName(field), " {")
 	g.P(variable, " = max(", variable, ", ", s.packedSizeExpr("element"), ")")

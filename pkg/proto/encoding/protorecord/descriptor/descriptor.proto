@@ -76,16 +76,12 @@ message FieldRecord {
     SINT64 = 5;
     UINT32 = 6;
     UINT64 = 7;
-    FIXED32 = 8;
-    SFIXED32 = 9;
-    FIXED64 = 10;
-    SFIXED64 = 11;
-    FLOAT = 12;
-    DOUBLE = 13;
-    STRING = 14;
-    BYTES = 15;
-    ENUM = 16;
-    MESSAGE = 17;
+    FLOAT = 8;
+    DOUBLE = 9;
+    STRING = 10;
+    BYTES = 11;
+    ENUM = 12;
+    MESSAGE = 13;
   }
 
   // The name of the field, as it is used when the message is

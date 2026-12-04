@@ -324,9 +324,9 @@ func formatMessageDescriptionScalar(fieldDescriptor reflection.FieldDescriptor, 
 	switch fieldDescriptor.Kind() {
 	case reflection.BoolKind:
 		return strconv.FormatBool(value.Bool())
-	case reflection.Int32Kind, reflection.Sint32Kind, reflection.Int64Kind, reflection.Sint64Kind, reflection.Sfixed32Kind, reflection.Sfixed64Kind:
+	case reflection.Int32Kind, reflection.Sint32Kind, reflection.Int64Kind, reflection.Sint64Kind:
 		return strconv.FormatInt(value.Int(), 10)
-	case reflection.Uint32Kind, reflection.Uint64Kind, reflection.Fixed32Kind, reflection.Fixed64Kind:
+	case reflection.Uint32Kind, reflection.Uint64Kind:
 		return strconv.FormatUint(value.Uint(), 10)
 	case reflection.EnumKind:
 		if enumValue, ok := fieldDescriptor.Enum().ValueByNumber(value.Enum()); ok {
