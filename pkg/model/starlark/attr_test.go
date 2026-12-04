@@ -149,7 +149,7 @@ func TestAttrAllowEmpty(t *testing.T) {
 				decodedAttr, err := model_starlark.DecodeValue[object.LocalReference, model_core.CreatedObjectTree](
 					thread,
 					model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.ValueView]((&model_starlark_pb.ValueBuilder{}).
-						SetAttr(protorecord.EmbedVerbatim(encodedAttr)))),
+						SetAttr(protorecordtest.EmbedWithSameLinks(encodedAttr)))),
 					nil,
 				)
 				require.NoError(t, err)

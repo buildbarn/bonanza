@@ -172,7 +172,7 @@ func getBuildSettingOverridesFromReference[TReference any](configurationReferenc
 	override := protorecord.ToView(
 		(&model_starlark_pb.BuildSettingOverrideListBuilder{}).SetParent(
 			(&model_starlark_pb.BuildSettingOverrideList_ParentBuilder{}).SetReference(
-				protorecord.EmbedVerbatim(reference),
+				protorecord.NewEmbedded(reference, func(oldIndex uint32) *uint32 { return &oldIndex }),
 			).Build(),
 		).Build(),
 	)
@@ -741,7 +741,7 @@ func singleTransitionResult[TReference any](reference model_core.Message[model_c
 	// embedded configuration reference keeps its indices.
 	success := (&model_analysis_pb.UserDefinedTransition_Value_SuccessBuilder{}).
 		AddEntries((&model_analysis_pb.UserDefinedTransition_Value_Success_EntryBuilder{}).
-			SetOutputConfigurationReference(protorecord.EmbedVerbatim(reference.Message)).Build())
+			SetOutputConfigurationReference(protorecord.NewEmbedded(reference.Message, func(oldIndex uint32) *uint32 { return &oldIndex })).Build())
 	return model_core.Nested(reference, protorecord.ToView(success.Build()))
 }
 

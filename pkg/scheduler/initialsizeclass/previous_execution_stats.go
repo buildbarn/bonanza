@@ -8,7 +8,6 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
-	model_core "bonanza.build/pkg/model/core"
 	model_initialsizeclass_pb "bonanza.build/pkg/proto/model/initialsizeclass"
 )
 
@@ -60,17 +59,24 @@ func (s *PreviousExecutionStats) Clone() *PreviousExecutionStats {
 	return result
 }
 
+// noReferences can be provided to protorecord.NewEmbedded() to embed
+// messages stored in PreviousExecutionStats. These messages are stored
+// in objects that have no outgoing references.
+func noReferences(uint32) *uint32 {
+	panic("previous execution stats cannot contain references")
+}
+
 // Builder prepares a snapshot for serialization.
 func (s *PreviousExecutionStats) Builder() protorecord.PayloadBuilder {
 	builder := (&model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}).
-		SetLastSeenFailure(model_core.EmbedViewWithoutReferences(s.LastSeenFailure))
+		SetLastSeenFailure(protorecord.NewEmbedded(s.LastSeenFailure, noReferences))
 	for _, sizeClass := range slices.Sorted(maps.Keys(s.SizeClasses)) {
 		stats := s.SizeClasses[sizeClass]
 		entry := (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
 			SetSizeClass(sizeClass).
 			SetInitialPageRankProbability(stats.InitialPageRankProbability)
 		for _, execution := range stats.PreviousExecutions {
-			entry.AddPreviousExecutions(model_core.EmbedViewWithoutReferences(execution))
+			entry.AddPreviousExecutions(protorecord.NewEmbedded(execution, noReferences))
 		}
 		builder.AddSizeClasses(entry.Build())
 	}

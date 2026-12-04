@@ -24,9 +24,10 @@ func (baseComputer[TReference, TMetadata]) ComputeRegisteredToolchainsForTypeVal
 		},
 	); ok {
 		// Found one or more toolchains for this type.
+		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 		value := &model_analysis_pb.RegisteredToolchainsForType_ValueBuilder{}
-		addViewsWithoutReferences(registeredToolchains.At(index).GetToolchains(), value.AddToolchains)
-		return model_core.NewSimplePatchedMessage[TMetadata](value), nil
+		addPatchedViews(e, patcher, model_core.Nested(registeredToolchainsValue, registeredToolchains.At(index).GetToolchains()), value.AddToolchains)
+		return model_core.NewPatchedMessage(value, patcher), nil
 	}
 
 	// No toolchains registered for this type.

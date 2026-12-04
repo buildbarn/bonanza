@@ -68,6 +68,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeCompatibleToolchainsForTypeVa
 
 	missingDependencies := false
 	allToolchains := registeredToolchains.Message.GetToolchains()
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 	value := &model_analysis_pb.CompatibleToolchainsForType_ValueBuilder{}
 FindCompatibleToolchains:
 	for toolchain := range allToolchains.Values() {
@@ -100,11 +101,11 @@ FindCompatibleToolchains:
 				continue FindCompatibleToolchains
 			}
 		}
-		value.AddToolchains(model_core.EmbedViewWithoutReferences(toolchain))
+		value.AddToolchains(model_core.Patch(e, model_core.Nested(registeredToolchains, toolchain)).Merge(patcher))
 	}
 	if missingDependencies {
 		return PatchedCompatibleToolchainsForTypeValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
+	return model_core.NewPatchedMessage(value, patcher), nil
 }

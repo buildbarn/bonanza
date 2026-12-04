@@ -79,7 +79,7 @@ func (c *client) RunAction(
 		SetActionReference(model_core.OptionalDecodableLocalReferenceToWeakBuilder(action.Reference).Build()).
 		SetActionFormat(action.Format.Built())
 	for encoder := range action.Encoders.Values() {
-		actionMessage.AddActionEncoders(protorecord.EmbedVerbatim(encoder))
+		actionMessage.AddActionEncoders(protorecord.NewEmbedded(encoder, func(uint32) *uint32 { panic("binary encoder configurations cannot contain links") }))
 	}
 
 	var resultMessage model_executewithstorage_pb.ResultView

@@ -16,11 +16,12 @@ func (baseComputer[TReference, TMetadata]) ComputeCompatibleExecutionPlatformsVa
 	}
 
 	allExecutionPlatforms := registeredExecutionPlatforms.Message.GetExecutionPlatforms()
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 	value := &model_analysis_pb.CompatibleExecutionPlatforms_ValueBuilder{}
 	compatibleExecutionPlatforms := 0
 	for executionPlatform := range allExecutionPlatforms.Values() {
 		if constraintsAreCompatible(executionPlatform.GetConstraints().Values(), key.GetConstraints().Values()) {
-			value.AddExecutionPlatforms(model_core.EmbedViewWithoutReferences(executionPlatform))
+			value.AddExecutionPlatforms(model_core.Patch(e, model_core.Nested(registeredExecutionPlatforms, executionPlatform)).Merge(patcher))
 			compatibleExecutionPlatforms++
 		}
 	}
@@ -28,5 +29,5 @@ func (baseComputer[TReference, TMetadata]) ComputeCompatibleExecutionPlatformsVa
 		return PatchedCompatibleExecutionPlatformsValue[TMetadata]{}, fmt.Errorf("none of the %d registered execution platforms are compatible with the provided constraints", allExecutionPlatforms.Len())
 	}
 
-	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
+	return model_core.NewPatchedMessage(value, patcher), nil
 }

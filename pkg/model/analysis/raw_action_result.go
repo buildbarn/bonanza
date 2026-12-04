@@ -22,6 +22,7 @@ import (
 	encryptedaction_pb "bonanza.build/pkg/proto/encryptedaction"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
+	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/remoteexecution"
 	"bonanza.build/pkg/storage/object"
 
@@ -181,24 +182,30 @@ func newPlainArgumentList[TMetadata model_core.ReferenceMetadata](arguments ...s
 }
 
 // buildCommand builds a Command message, given a builder that has all
-// fields set that are not spillable. The arguments, environment
-// variables and output path pattern are spilled into a separate object
-// if the command is large. Ownership of the values is transferred to
-// buildCommand().
-func buildCommand[TMetadata model_core.ReferenceMetadata](
+// fields set that are not spillable, other than the directory and file
+// creation parameters. The arguments, environment variables and output
+// path pattern are spilled into a separate object if the command is
+// large. Ownership of the values is transferred to buildCommand().
+func buildCommand[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	ctx context.Context,
 	actionEncoder model_encoding.DeterministicBinaryEncoder,
 	referenceFormat object.ReferenceFormat,
-	capturer model_core.CreatedObjectCapturer[TMetadata],
+	capturer model_core.ObjectCapturer[TReference, TMetadata],
 	command *model_command_pb.CommandBuilder,
+	directoryCreationParameters model_core.Message[model_filesystem_pb.DirectoryCreationParametersView, TReference],
+	fileCreationParameters model_core.Message[model_filesystem_pb.FileCreationParametersView, TReference],
 	arguments model_core.PatchedMessage[[]protorecord.Built[model_command_pb.Command_ArgumentNodeView], TMetadata],
 	environmentVariables model_core.PatchedMessage[[]protorecord.Built[model_command_pb.EnvironmentVariableListView], TMetadata],
 	outputPathPattern model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata],
 ) (model_core.PatchedMessage[*model_command_pb.CommandBuilder, TMetadata], error) {
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	command.
+		SetDirectoryCreationParameters(model_core.Patch(capturer, directoryCreationParameters).Merge(patcher)).
+		SetFileCreationParameters(model_core.Patch(capturer, fileCreationParameters).Merge(patcher))
 	return spill.Build(
 		ctx,
 		newActionSpillOptions(actionEncoder, referenceFormat, capturer),
-		model_core.NewSimplePatchedMessage[TMetadata](command),
+		model_core.NewPatchedMessage(command, patcher),
 		spill.NewListField((*model_command_pb.CommandBuilder).SetArguments, arguments),
 		spill.NewListField((*model_command_pb.CommandBuilder).SetEnvironmentVariables, environmentVariables),
 		spill.NewField((*model_command_pb.CommandBuilder).SetOutputPathPattern, outputPathPattern),

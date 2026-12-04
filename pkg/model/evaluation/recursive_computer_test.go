@@ -1064,7 +1064,7 @@ func TestRecursiveComputer(t *testing.T) {
 		// returning lists of keys in descending order.
 		newKeysLeaf := func(n uint32) *model_evaluation_pb.KeysBuilder {
 			return (&model_evaluation_pb.KeysBuilder{}).SetLeaf((&model_core_pb.AnyBuilder{}).
-				SetValue(protorecord.EmbedVerbatim(util.Must(marshalTestTopLevelAny(model_core.NewSimpleTopLevelMessage[object.LocalReference](proto.Message(&wrapperspb.UInt32Value{Value: n})))).Message)).
+				SetValue(protorecordtest.EmbedWithSameLinks(util.Must(marshalTestTopLevelAny(model_core.NewSimpleTopLevelMessage[object.LocalReference](proto.Message(&wrapperspb.UInt32Value{Value: n})))).Message)).
 				SetReferences((&model_core_pb.ReferenceSetBuilder{}).Build()).Build())
 		}
 		inlineKeys := func(keys ...protorecord.Built[model_evaluation_pb.KeysView]) protorecord.Built[model_core_spill_pb.SpillableListView[model_evaluation_cache_pb.LookupResult_InitialView, model_evaluation_pb.KeysView]] {

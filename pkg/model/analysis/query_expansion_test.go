@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/glob"
 	"bonanza.build/pkg/label"
@@ -463,7 +464,7 @@ func TestQueryExpansion(t *testing.T) {
 			e.EXPECT().GetTargetValue(
 				eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//foo:" + target.GetName())),
 			).Return(testMessageBuilderView[model_analysis_pb.Target_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.Target_ValueBuilder{}).
-				SetDefinition(protorecord.EmbedVerbatim(testBuilderView[model_starlark_pb.TargetView](target).GetDefinition()))))).AnyTimes()
+				SetDefinition(protorecordtest.EmbedWithSameLinks(testBuilderView[model_starlark_pb.TargetView](target).GetDefinition()))))).AnyTimes()
 		}
 
 		t.Run("ExcludeTag", func(t *testing.T) {

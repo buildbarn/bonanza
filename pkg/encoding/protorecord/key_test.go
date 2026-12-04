@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
@@ -49,7 +50,7 @@ func TestKey(t *testing.T) {
 
 		// Messages obtained from views of keys can be converted
 		// to keys again.
-		require.Equal(t, k, util.Must(protorecord.NewKey(protorecord.EmbedVerbatim(v))))
+		require.Equal(t, k, util.Must(protorecord.NewKey(protorecordtest.EmbedWithSameLinks(v))))
 	})
 
 	t.Run("Unset", func(t *testing.T) {
@@ -68,7 +69,7 @@ func TestKey(t *testing.T) {
 
 	t.Run("UnknownFields", func(t *testing.T) {
 		require.True(t, unknownNested.HasUnknownFields())
-		_, err := protorecord.NewKey(protorecord.EmbedVerbatim(unknownNested))
+		_, err := protorecord.NewKey(protorecordtest.EmbedWithSameLinks(unknownNested))
 		require.EqualError(t, err, "message contains fields that are unknown to the schema")
 	})
 
@@ -78,11 +79,11 @@ func TestKey(t *testing.T) {
 		// when using views.
 		for name, parent := range map[string]protorecord.Built[testmessages.NestedView]{
 			"Singular": (&testmessages.NestedBuilder{}).
-				SetChild(protorecord.EmbedVerbatim(unknownNested)).
+				SetChild(protorecordtest.EmbedWithSameLinks(unknownNested)).
 				Build(),
 			"List": (&testmessages.NestedBuilder{}).
 				AddChildren((&testmessages.NestedBuilder{}).Build()).
-				AddChildren(protorecord.EmbedVerbatim(unknownNested)).
+				AddChildren(protorecordtest.EmbedWithSameLinks(unknownNested)).
 				Build(),
 		} {
 			t.Run(name, func(t *testing.T) {
@@ -101,6 +102,6 @@ func TestKey(t *testing.T) {
 			Build()
 		view := protorecord.ToView(parent)
 		require.False(t, view.HasUnknownFields())
-		require.Equal(t, util.Must(protorecord.NewKey(parent)), util.Must(protorecord.NewKey(protorecord.EmbedVerbatim(view))))
+		require.Equal(t, util.Must(protorecord.NewKey(parent)), util.Must(protorecord.NewKey(protorecordtest.EmbedWithSameLinks(view))))
 	})
 }

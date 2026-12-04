@@ -260,13 +260,13 @@ func configureExecGroups[TReference object.BasicReference, TMetadata model_core.
 	e configureExecGroupsEnvironment[TReference, TMetadata],
 	valueReaders *model_starlark.ValueReaders[TReference],
 	definingPackage label.CanonicalPackage,
-	namedExecGroups protorecord.Repeated[model_starlark_pb.NamedExecGroupView],
+	namedExecGroups model_core.Message[protorecord.Repeated[model_starlark_pb.NamedExecGroupView], TReference],
 	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
 ) ([]*model_analysis_pb.ConfiguredExecGroupBuilder, map[string]string, error) {
 	missingDependencies := false
-	execGroups := make([]*model_analysis_pb.ConfiguredExecGroupBuilder, 0, namedExecGroups.Len())
-	execGroupPlatformLabels := make(map[string]string, namedExecGroups.Len())
-	for namedExecGroup := range namedExecGroups.Values() {
+	execGroups := make([]*model_analysis_pb.ConfiguredExecGroupBuilder, 0, namedExecGroups.Message.Len())
+	execGroupPlatformLabels := make(map[string]string, namedExecGroups.Message.Len())
+	for namedExecGroup := range namedExecGroups.Message.Values() {
 		execGroupDefinition := namedExecGroup.GetExecGroup()
 		if !execGroupDefinition.IsSet() {
 			return nil, nil, fmt.Errorf("missing definition of exec group %#v", namedExecGroup.GetName())
@@ -290,9 +290,7 @@ func configureExecGroups[TReference object.BasicReference, TMetadata model_core.
 			SetConfigurationReference(patchedConfigurationReference.Message)
 		addConstraints(execCompatibleWith, key.AddExecCompatibleWith)
 		toolchains := execGroupDefinition.GetToolchains()
-		for toolchain := range toolchains.Values() {
-			key.AddToolchains(model_core.EmbedViewWithoutReferences(toolchain))
-		}
+		addPatchedViews(e, patchedConfigurationReference.Patcher, model_core.Nested(namedExecGroups, toolchains), key.AddToolchains)
 		resolvedToolchains := e.GetResolvedToolchainsValue(model_core.NewPatchedMessage(key, patchedConfigurationReference.Patcher))
 		if !resolvedToolchains.IsSet() {
 			missingDependencies = true
@@ -474,7 +472,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleValue(ctx con
 		e,
 		valueReaders,
 		ruleIdentifier.GetCanonicalLabel().GetCanonicalPackage(),
-		ruleDefinition.Message.GetExecGroups(),
+		model_core.Nested(ruleDefinition, ruleDefinition.Message.GetExecGroups()),
 		configurationReference,
 	)
 	subruleDefinitions, subrulesErr := getSubruleDefinitions(e, ruleDefinition.Message.GetSubruleIdentifiers())

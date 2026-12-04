@@ -14,10 +14,12 @@ func (baseComputer[TReference, TMetadata]) ComputeDirectoryCreationParametersVal
 	if !buildSpecification.IsSet() {
 		return PatchedDirectoryCreationParametersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	return model_core.NewPatchedMessage(
 		(&model_analysis_pb.DirectoryCreationParameters_ValueBuilder{}).SetDirectoryCreationParameters(
-			model_core.EmbedViewWithoutReferences(buildSpecification.Message.GetDirectoryCreationParameters()),
+			model_core.Patch(e, model_core.Nested(buildSpecification, buildSpecification.Message.GetDirectoryCreationParameters())).Merge(patcher),
 		),
+		patcher,
 	), nil
 }
 

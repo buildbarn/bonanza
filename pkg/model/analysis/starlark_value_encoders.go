@@ -21,11 +21,12 @@ func (baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersValue(ctx
 	if !buildSpecification.IsSet() {
 		return PatchedStarlarkValueEncodersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 	value := (&model_analysis_pb.StarlarkValueEncoders_ValueBuilder{}).SetFileAccessParameters(
-		model_core.EmbedViewWithoutReferences(buildSpecification.Message.GetFileCreationParameters().GetAccess()),
+		model_core.Patch(e, model_core.Nested(buildSpecification, buildSpecification.Message.GetFileCreationParameters().GetAccess())).Merge(patcher),
 	)
-	addViewsWithoutReferences(buildSpecification.Message.GetStarlarkValueEncoders(), value.AddStarlarkValueEncoders)
-	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
+	addPatchedViews(e, patcher, model_core.Nested(buildSpecification, buildSpecification.Message.GetStarlarkValueEncoders()), value.AddStarlarkValueEncoders)
+	return model_core.NewPatchedMessage(value, patcher), nil
 }
 
 // StarlarkValueEncoders contains the encoder that needs to be used to

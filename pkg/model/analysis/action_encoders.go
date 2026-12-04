@@ -17,9 +17,10 @@ func (baseComputer[TReference, TMetadata]) ComputeActionEncodersValue(ctx contex
 	if !buildSpecification.IsSet() {
 		return PatchedActionEncodersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 	value := &model_analysis_pb.ActionEncoders_ValueBuilder{}
-	addViewsWithoutReferences(buildSpecification.Message.GetActionEncoders(), value.AddActionEncoders)
-	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
+	addPatchedViews(e, patcher, model_core.Nested(buildSpecification, buildSpecification.Message.GetActionEncoders()), value.AddActionEncoders)
+	return model_core.NewPatchedMessage(value, patcher), nil
 }
 
 // ActionReaders contains ObjectReaders that can be used to follow

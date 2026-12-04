@@ -60,10 +60,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ct
 		referenceFormat,
 		e,
 		(&model_command_pb.CommandBuilder{}).
-			SetDirectoryCreationParameters(model_core.EmbedViewWithoutReferences(directoryCreationParametersValue.Message.GetDirectoryCreationParameters())).
-			SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersValue.Message.GetFileCreationParameters())).
 			SetWorkingDirectory(path.EmptyBuilder.GetUNIXString()).
 			SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID),
+		model_core.Nested(directoryCreationParametersValue, directoryCreationParametersValue.Message.GetDirectoryCreationParameters()),
+		model_core.Nested(fileCreationParametersValue, fileCreationParametersValue.Message.GetFileCreationParameters()),
 		newPlainArgumentList[TMetadata]("pwd"),
 		environmentVariableList,
 		model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{},

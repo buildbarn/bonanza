@@ -112,6 +112,14 @@ func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadat
 	)
 }
 
+// noReferences can be provided to protorecord.NewEmbedded() to embed
+// messages that cannot contain any references, either because they are
+// lists of scalars, or because it has been checked that they don't
+// contain any links.
+func noReferences(uint32) *uint32 {
+	panic("message that cannot contain references contains references")
+}
+
 // compiledFunctionSummary is the native representation of the summary
 // of a B-tree of type CompiledProgram.FunctionNode.
 type compiledFunctionSummary struct {
@@ -140,16 +148,35 @@ func (compiledFunctionSummarizer) Build(summary compiledFunctionSummary) protore
 		Build()
 }
 
+// embedFunctionName copies the name of a function into a summary. As
+// summaries are stored in parent nodes of the B-tree, which have a
+// different table of outgoing references, names containing links
+// cannot be copied.
+func embedFunctionName(name model_starlark_pb.Function_NameView) (protorecord.Built[model_starlark_pb.Function_NameView], error) {
+	if name.ContainsLinks() {
+		return protorecord.Built[model_starlark_pb.Function_NameView]{}, errors.New("function name contains links")
+	}
+	return protorecord.NewEmbedded(name, noReferences), nil
+}
+
 func (compiledFunctionSummarizer) LeafFromView(entry model_starlark_pb.CompiledProgram_FunctionEntryView) (compiledFunctionSummary, error) {
+	firstName, err := embedFunctionName(entry.GetName())
+	if err != nil {
+		return compiledFunctionSummary{}, err
+	}
 	return compiledFunctionSummary{
-		firstName: protorecord.EmbedVerbatim(entry.GetName()),
+		firstName: firstName,
 		count:     1,
 	}, nil
 }
 
 func (compiledFunctionSummarizer) ParentFromView(summary model_starlark_pb.CompiledProgramFunctionListSummaryView) (compiledFunctionSummary, error) {
+	firstName, err := embedFunctionName(summary.GetFirstName())
+	if err != nil {
+		return compiledFunctionSummary{}, err
+	}
 	return compiledFunctionSummary{
-		firstName: protorecord.EmbedVerbatim(summary.GetFirstName()),
+		firstName: firstName,
 		count:     summary.GetFunctionCount(),
 	}, nil
 }

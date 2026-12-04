@@ -1508,12 +1508,12 @@ type moduleOrRepositoryContext[TReference object.BasicReference, TMetadata model
 	actionEncoder                      model_encoding.DeterministicBinaryEncoder
 	defaultWorkingDirectoryPath        *model_starlark.BarePath
 	directoryCreationParameters        *model_filesystem.DirectoryCreationParameters
-	directoryCreationParametersMessage model_filesystem_pb.DirectoryCreationParametersView
+	directoryCreationParametersMessage model_core.Message[model_filesystem_pb.DirectoryCreationParametersView, TReference]
 	directoryLoadOptions               *changeTrackingDirectoryLoadOptions[TReference]
 	directoryReaders                   *DirectoryReaders[TReference]
 	externalPath                       *model_starlark.BarePath
 	fileCreationParameters             *model_filesystem.FileCreationParameters
-	fileCreationParametersMessage      model_filesystem_pb.FileCreationParametersView
+	fileCreationParametersMessage      model_core.Message[model_filesystem_pb.FileCreationParametersView, TReference]
 	fileReader                         *model_filesystem.FileReader[TReference]
 	pathUnpackerInto                   unpack.UnpackerInto[*model_starlark.BarePath]
 	repoPlatform                       model_core.Message[model_analysis_pb.RegisteredRepoPlatform_ValueView, TReference]
@@ -1573,7 +1573,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) maybeGetDirectoryCr
 func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) maybeGetDirectoryCreationParametersMessage() {
 	if !mrc.directoryCreationParametersMessage.IsSet() {
 		if v := mrc.environment.GetDirectoryCreationParametersValue(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{}); v.IsSet() {
-			mrc.directoryCreationParametersMessage = v.Message.GetDirectoryCreationParameters()
+			mrc.directoryCreationParametersMessage = model_core.Nested(v, v.Message.GetDirectoryCreationParameters())
 		}
 	}
 }
@@ -1601,7 +1601,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) maybeGetFileCreatio
 func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) maybeGetFileCreationParametersMessage() {
 	if !mrc.fileCreationParametersMessage.IsSet() {
 		if v := mrc.environment.GetFileCreationParametersValue(&model_analysis_pb.FileCreationParameters_KeyBuilder{}); v.IsSet() {
-			mrc.fileCreationParametersMessage = v.Message.GetFileCreationParameters()
+			mrc.fileCreationParametersMessage = model_core.Nested(v, v.Message.GetFileCreationParameters())
 		}
 	}
 }
@@ -2127,11 +2127,11 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 		referenceFormat,
 		mrc.environment,
 		(&model_command_pb.CommandBuilder{}).
-			SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
-			SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
 			SetWorkingDirectory(workingDirectory.GetUNIXString()).
 			SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID).
 			SetNeedsWritableInputFiles(true),
+		mrc.directoryCreationParametersMessage,
+		mrc.fileCreationParametersMessage,
 		buildAllPatched(argumentList),
 		environmentVariableList,
 		outputPathPattern,
@@ -2457,10 +2457,10 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doRead(thread *eval
 		referenceFormat,
 		mrc.environment,
 		(&model_command_pb.CommandBuilder{}).
-			SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
-			SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
 			SetWorkingDirectory("/").
 			SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID),
+		mrc.directoryCreationParametersMessage,
+		mrc.fileCreationParametersMessage,
 		newPlainArgumentList[TMetadata]("cat", filePath.GetUNIXString()),
 		environmentVariableList,
 		model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{},
@@ -2606,9 +2606,9 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doWhich(thread *eva
 		referenceFormat,
 		mrc.environment,
 		(&model_command_pb.CommandBuilder{}).
-			SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
-			SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
 			SetWorkingDirectory(path.EmptyBuilder.GetUNIXString()),
+		mrc.directoryCreationParametersMessage,
+		mrc.fileCreationParametersMessage,
 		newPlainArgumentList[TMetadata]("sh", "-c", shellquote.Join("command", "-v", "--", program)),
 		environmentVariableList,
 		model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{},
@@ -2808,10 +2808,10 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) newHostCommandExecu
 		referenceFormat,
 		mrc.environment,
 		(&model_command_pb.CommandBuilder{}).
-			SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
-			SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
 			SetWorkingDirectory(workingDirectory).
 			SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID),
+		mrc.directoryCreationParametersMessage,
+		mrc.fileCreationParametersMessage,
 		newPlainArgumentList[TMetadata](arguments...),
 		environmentVariableList,
 		model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{},

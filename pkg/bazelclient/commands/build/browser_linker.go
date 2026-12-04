@@ -48,6 +48,12 @@ func (bl *browserLinker) getURL(pathComponents ...string) (string, bool) {
 	return pageURL + bl.fragment, true
 }
 
+// noLinks can be provided to protorecord.NewEmbedded() to embed
+// messages that are constructed locally without any links.
+func noLinks(uint32) *uint32 {
+	panic("message constructed without links contains links")
+}
+
 // newLinkedEncoder creates an entry of browser_pb.LinkedEncoders,
 // containing the encoders used to create objects stored in a given
 // field of a message.

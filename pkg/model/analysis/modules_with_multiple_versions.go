@@ -14,13 +14,14 @@ func (baseComputer[TReference, TMetadata]) ComputeModulesWithMultipleVersionsVal
 	if !modulesWithOverridesValue.IsSet() {
 		return PatchedModulesWithMultipleVersionsValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 	value := &model_analysis_pb.ModulesWithMultipleVersions_ValueBuilder{}
 	for module := range modulesWithOverridesValue.Message.GetOverridesList().Values() {
 		if len(module.GetVersions()) > 0 {
-			value.AddOverridesList(model_core.EmbedViewWithoutReferences(module))
+			value.AddOverridesList(model_core.Patch(e, model_core.Nested(modulesWithOverridesValue, module)).Merge(patcher))
 		}
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
+	return model_core.NewPatchedMessage(value, patcher), nil
 }
 
 func (baseComputer[TReference, TMetadata]) ComputeModulesWithMultipleVersionsObject(modulesWithMultipleVersionsValue model_core.Message[model_analysis_pb.ModulesWithMultipleVersions_ValueView, TReference]) (map[label.Module]OverrideVersions, error) {

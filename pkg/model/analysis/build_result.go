@@ -110,7 +110,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 							patcher, e, model_core.Patch(e, configurationReference).Merge(patcher),
 							model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference]{},
 						).Build()).
-						SetOutputs(protorecord.EmbedVerbatim(key.GetOutputs()))
+						SetOutputs(protorecord.NewEmbedded(key.GetOutputs(), noReferences))
 				}),
 			)
 			if targetCompletionValue.IsSet() {
@@ -134,7 +134,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 								topLevelAspects,
 								i+1,
 							).Build()).
-							SetOutputs(protorecord.EmbedVerbatim(key.GetOutputs()))
+							SetOutputs(protorecord.NewEmbedded(key.GetOutputs(), noReferences))
 					}),
 				)
 				if aspectCompletionValue.IsSet() {

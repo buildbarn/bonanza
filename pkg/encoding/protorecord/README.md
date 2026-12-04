@@ -331,9 +331,11 @@ for element := range v.GetElements().Values() { // Accessors don't fail.
 Views refer to the data they were parsed from, so the data must not be
 modified while views of it are in use. Messages backed by a view can be
 copied into a message under construction without unmarshaling them
-(see `EmbedVerbatim()`, and `EmbedView()` in `pkg/model/core`), which
-also yields a `Built`. When using `EmbedView()`, the indices of the
-links contained in them are rewritten.
+(see `NewEmbedded()`, and `EmbedView()` in `pkg/model/core`), which
+also yields a `Built`. The indices of the links contained in them are
+rewritten. As records and lists flag which of their fields and
+elements contain links, locating them only requires traversing the
+parts of the message that contain links.
 Messages declaring option
 `bonanza.encoding.protorecord.not_directly_embeddable` can only be
 copied as part of an enclosing message, as their contents are only

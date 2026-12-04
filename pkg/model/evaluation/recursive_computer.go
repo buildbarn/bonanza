@@ -2225,7 +2225,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) uploadVariableDependenciesLo
 	// and start from scratch. This ensures that the amount of
 	// indirection does not continue to grow over time.
 	graphletInitialDependencies, valueInitialDependencies := graphletVariableDependencies, valueVariableDependencies
-	var containsIndirectionSince protorecord.Built[wellknown.TimestampView]
+	containsIndirectionSince := model_core.NewSimplePatchedMessage[TMetadata](protorecord.Built[wellknown.TimestampView]{})
 	rootNeedsUpdate := true
 	if found {
 		if initial := model_core.Nested(rootLookupResult, rootLookupResult.Message.GetInitial()); initial.Message.IsSet() {
@@ -2256,7 +2256,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) uploadVariableDependenciesLo
 				if err != nil {
 					return badReference, err
 				}
-				containsIndirectionSince = model_core.EmbedViewWithoutReferences(since)
+				containsIndirectionSince = model_core.Patch(rc.objectManager, model_core.Nested(initial, since))
 				rootNeedsUpdate = graphletChanged || valueChanged
 			}
 		}
@@ -2297,8 +2297,8 @@ func (rc *RecursiveComputer[TReference, TMetadata]) uploadVariableDependenciesLo
 		return badReference, err
 	}
 
-	if (graphletContainsIndirection || valueContainsIndirection) && !containsIndirectionSince.IsSet() {
-		containsIndirectionSince = wellknown.NewTimestampBuilderFromTime(rc.clock.Now()).Build()
+	if (graphletContainsIndirection || valueContainsIndirection) && !containsIndirectionSince.Message.IsSet() {
+		containsIndirectionSince = model_core.NewSimplePatchedMessage[TMetadata](wellknown.NewTimestampBuilderFromTime(rc.clock.Now()).Build())
 		rootNeedsUpdate = true
 	}
 	if rootNeedsUpdate {
@@ -2461,7 +2461,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) storeInitialLookupResult(
 	tagKeyHash model_tag.DecodableKeyHash,
 	graphletVariableDependencies []*KeyState[TReference, TMetadata],
 	valueVariableDependencies []*KeyState[TReference, TMetadata],
-	containsIndirectionSince protorecord.Built[wellknown.TimestampView],
+	containsIndirectionSince model_core.PatchedMessage[protorecord.Built[wellknown.TimestampView], TMetadata],
 ) error {
 	graphletVariableDependencyKeys, err := rc.getKeysForSortedList(ctx, graphletVariableDependencies)
 	if err != nil {
@@ -2475,9 +2475,10 @@ func (rc *RecursiveComputer[TReference, TMetadata]) storeInitialLookupResult(
 	lookupResultInitial, err := spill.Build(
 		ctx,
 		rc.spillOptions,
-		model_core.NewSimplePatchedMessage[TMetadata](
+		model_core.NewPatchedMessage(
 			(&model_evaluation_cache_pb.LookupResult_InitialBuilder{}).
-				SetContainsIndirectionSince(containsIndirectionSince),
+				SetContainsIndirectionSince(containsIndirectionSince.Message),
+			containsIndirectionSince.Patcher,
 		),
 		spill.NewListField(
 			(*model_evaluation_cache_pb.LookupResult_InitialBuilder).SetGraphletVariableDependencyKeys,

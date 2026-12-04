@@ -85,6 +85,14 @@ func newBinaryEncoder[T any](
 	encoders := make([]T, 0, configurations.Len())
 	isEncrypting := false
 	for i, configuration := range configurations.All() {
+		// Configurations are embedded into other messages (e.g.,
+		// when computing additional data for encryption). As
+		// they don't have any outgoing references, links cannot
+		// be carried over.
+		if configuration.ContainsLinks() {
+			var badBinaryEncoder T
+			return badBinaryEncoder, status.Errorf(codes.InvalidArgument, "Binary encoder at index %d contains links", i)
+		}
 		switch configuration.WhichEncoder() {
 		case model_encoding_pb.BinaryEncoder_ZstdCompressing_case:
 			encoders = append(
@@ -102,7 +110,7 @@ func newBinaryEncoder[T any](
 			additionalDataInput := (&model_encoding_pb.EncryptingBinaryEncoderAdditionalDataInputBuilder{}).
 				SetEncodingMode(encodingMode)
 			for j := range i {
-				additionalDataInput.AddAdditionalEncoders(protorecord.EmbedVerbatim(configurations.At(j)))
+				additionalDataInput.AddAdditionalEncoders(protorecord.NewEmbedded(configurations.At(j), func(uint32) *uint32 { panic("binary encoder configurations cannot contain links") }))
 			}
 			additionalData := sha256.Sum256(additionalDataInput.Build().Marshal())
 

@@ -160,7 +160,7 @@ func TestPackage(t *testing.T) {
 				SetMacro((&model_starlark_pb.MacroBuilder{}).
 					SetDefinition((&model_starlark_pb.Macro_DefinitionBuilder{}).
 						SetAttrs(protorecord.BuildAll(attrs)).
-						SetImplementation(protorecord.EmbedVerbatim(implementation.Message)).Build()).Build()).Build())))
+						SetImplementation(protorecordtest.EmbedWithSameLinks(implementation.Message)).Build()).Build()).Build())))
 		e.EXPECT().GetCompiledBzlFileGlobalValue(
 			eqKey((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).SetIdentifier("@@rules+//:defs.bzl%my_macro")),
 		).Return(macroValue)
@@ -173,7 +173,7 @@ func TestPackage(t *testing.T) {
 		e.EXPECT().GetCompiledBzlFileValue(
 			eqKey((&model_analysis_pb.CompiledBzlFile_KeyBuilder{}).SetLabel("@@rules+//:defs.bzl")),
 		).Return(testMessageBuilderView[model_analysis_pb.CompiledBzlFile_ValueView](model_core.Nested(program, (&model_analysis_pb.CompiledBzlFile_ValueBuilder{}).
-			SetCompiledProgram(protorecord.EmbedVerbatim(program.Message))))).AnyTimes()
+			SetCompiledProgram(protorecordtest.EmbedWithSameLinks(program.Message))))).AnyTimes()
 		expectMacroGlobal(e, attrs, implementation)
 	}
 	// expectMacro sets up the expectations for expanding macro
@@ -534,7 +534,7 @@ def _impl(name, visibility):
 			eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//foo:other_y")),
 		).Return(newBuilderView[model_analysis_pb.Target_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Target_ValueBuilder {
 			return (&model_analysis_pb.Target_ValueBuilder{}).
-				SetDefinition(protorecord.EmbedVerbatim(testBuilderView[model_analysis_pb.TargetListView](newAlias("other_y")).GetLeaf().GetDefinition()))
+				SetDefinition(protorecordtest.EmbedWithSameLinks(testBuilderView[model_analysis_pb.TargetListView](newAlias("other_y")).GetLeaf().GetDefinition()))
 		}))
 
 		value, err := computeMacroInstance(e, "m")

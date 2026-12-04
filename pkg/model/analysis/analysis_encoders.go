@@ -17,9 +17,10 @@ func (baseComputer[TReference, TMetadata]) ComputeAnalysisEncodersValue(ctx cont
 	if !buildSpecification.IsSet() {
 		return PatchedAnalysisEncodersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
 	value := &model_analysis_pb.AnalysisEncoders_ValueBuilder{}
-	addViewsWithoutReferences(buildSpecification.Message.GetAnalysisEncoders(), value.AddAnalysisEncoders)
-	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
+	addPatchedViews(e, patcher, model_core.Nested(buildSpecification, buildSpecification.Message.GetAnalysisEncoders()), value.AddAnalysisEncoders)
+	return model_core.NewPatchedMessage(value, patcher), nil
 }
 
 // Readers contains ObjectReaders that can be used to follow

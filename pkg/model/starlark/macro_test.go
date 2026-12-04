@@ -176,7 +176,7 @@ func TestMacro(t *testing.T) {
 		macroExpansionContext := getMacroExpansionContextProto(t, targetRegistrar, name)
 		return model_core.MustBuildView[model_starlark_pb.MacroInstanceView]((&model_starlark_pb.MacroInstanceBuilder{}).
 			SetNameSuffix(macroExpansionContext.GetNameSuffix()).
-			SetDefinition(protorecord.EmbedVerbatim(macroExpansionContext.GetDefinition().GetRootMacroInstanceDefinition())))
+			SetDefinition(protorecordtest.EmbedWithSameLinks(macroExpansionContext.GetDefinition().GetRootMacroInstanceDefinition())))
 	}
 
 	t.Run("TopLevel", func(t *testing.T) {

@@ -44,6 +44,7 @@ func (baseComputer[TReference, TMetadata]) ComputeModuleFinalBuildListValue(ctx 
 	}
 
 	value := &model_analysis_pb.ModuleFinalBuildList_ValueBuilder{}
-	addViewsWithoutReferences(protorecord.NewRepeatedFromSlice(buildList), value.AddBuildList)
-	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
+	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	addPatchedViews(e, patcher, model_core.Nested(roughBuildListValue, protorecord.NewRepeatedFromSlice(buildList)), value.AddBuildList)
+	return model_core.NewPatchedMessage(value, patcher), nil
 }

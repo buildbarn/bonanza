@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	model_analysis "bonanza.build/pkg/model/analysis"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -134,7 +135,7 @@ func (bct *baseComputerTester) computeHTTPArchiveContents(ctx context.Context, t
 		eqKey((&model_analysis_pb.HttpFileContents_KeyBuilder{}).SetFetchOptions(testFetchOptions().Build())),
 	).Return(testMessageBuilderView[model_analysis_pb.HttpFileContents_ValueView](model_core.Nested(archiveContentsMessage, (&model_analysis_pb.HttpFileContents_ValueBuilder{}).
 		SetExists((&model_fetch_pb.Result_SuccessBuilder{}).
-			SetContents(protorecord.EmbedVerbatim(archiveContentsMessage.Message)).Build()))))
+			SetContents(protorecordtest.EmbedWithSameLinks(archiveContentsMessage.Message)).Build()))))
 	e.EXPECT().CaptureCreatedObject(gomock.Any(), gomock.Any()).
 		DoAndReturn(capturer.CaptureCreatedObject).AnyTimes()
 	e.EXPECT().CaptureExistingObject(gomock.Any()).

@@ -402,18 +402,6 @@ func (e *embeddedMessage) AppendTo(dst []byte) []byte {
 	return dst
 }
 
-// verbatimMessage is a message in marshaled form that is copied as is
-// into a message under construction, without rewriting the indices of
-// any links contained in it.
-type verbatimMessage struct {
-	data  []byte
-	flags PayloadFlags
-}
-
-func (v *verbatimMessage) ComputeSize() (int, PayloadFlags) {
-	return len(v.data), v.flags
-}
-
 // UnknownFieldsReporter is implemented by views of messages, indicating
 // whether the message contains fields that are unknown to the schema,
 // either directly or in messages nested in it.
@@ -435,10 +423,6 @@ func viewFlags(containsLinks bool, view UnknownFieldsReporter) PayloadFlags {
 	return 0
 }
 
-func (v *verbatimMessage) AppendTo(dst []byte) []byte {
-	return append(dst, v.data...)
-}
-
 // Embeddable is implemented by views of messages that can be embedded
 // into a message under construction using NewEmbedded().
 type Embeddable interface {
@@ -448,17 +432,25 @@ type Embeddable interface {
 }
 
 // NewEmbedded embeds a message backed by a view into a message under
-// construction. For every link slot in the message, a function is
+// construction. For every link contained in the message, a function is
 // called to obtain a pointer to the index that should be stored in it
 // when marshaling. This pointer is typically managed by
-// model_core.ReferenceMessagePatcher.
-func NewEmbedded[TView Embeddable](view TView, slots []LinkSlot, getNewIndex func(oldIndex uint32) *uint32) Built[TView] {
+// model_core.ReferenceMessagePatcher. Links are located using the
+// flags stored in the headers of records and lists, meaning that only
+// the parts of the message containing links are traversed. Embedding
+// messages without links is therefore cheap.
+//
+// Messages that are known not to contain any links, because they were
+// obtained from a source without a link table, may be embedded by
+// providing a function that panics.
+func NewEmbedded[TView Embeddable](view TView, getNewIndex func(oldIndex uint32) *uint32) Built[TView] {
 	data := view.Raw()
 	if data == nil {
 		// Messages copied from absent fields of views remain
 		// absent.
 		return Built[TView]{}
 	}
+	slots := view.AppendLinkSlots(nil, 0)
 	e := &embeddedMessage{
 		data:  data,
 		flags: viewFlags(len(slots) > 0, view),
@@ -473,31 +465,6 @@ func NewEmbedded[TView Embeddable](view TView, slots []LinkSlot, getNewIndex fun
 		}
 	}
 	return BuildPayload[TView](e)
-}
-
-// VerbatimEmbeddable is implemented by views of messages that can be
-// embedded into a message under construction using EmbedVerbatim().
-type VerbatimEmbeddable interface {
-	UnknownFieldsReporter
-	IsSet() bool
-	Raw() []byte
-	ContainsLinks() bool
-}
-
-// EmbedVerbatim embeds a message backed by a view into a message under
-// construction, without rewriting the indices of any links contained in
-// it. This may only be used if the links in the message under
-// construction refer to the same table (e.g., the same list of outgoing
-// references) as the message from which the view was obtained. If the
-// view does not contain a message, the returned value is unset.
-func EmbedVerbatim[TView VerbatimEmbeddable](view TView) Built[TView] {
-	if !view.IsSet() {
-		return Built[TView]{}
-	}
-	return BuildPayload[TView](&verbatimMessage{
-		data:  view.Raw(),
-		flags: viewFlags(view.ContainsLinks(), view),
-	})
 }
 
 // IsZeroFloat32 returns whether a float field holds a value that is

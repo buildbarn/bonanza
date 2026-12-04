@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	"bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 	"bonanza.build/pkg/proto/encoding/protorecord/testtemplates"
@@ -185,7 +186,7 @@ func TestTemplate(t *testing.T) {
 		))
 		pair := (&testtemplates.PairBuilder[testmessages.ScalarsView, testmessages.AnnotationView]{}).
 			SetFirst(scalars("first")).
-			SetSecond(protorecord.EmbedVerbatim(unknownAnnotation)).
+			SetSecond(protorecordtest.EmbedWithSameLinks(unknownAnnotation)).
 			Build()
 		_, err := protorecord.NewKey(pair)
 		require.EqualError(t, err, "message contains fields that are unknown to the schema")

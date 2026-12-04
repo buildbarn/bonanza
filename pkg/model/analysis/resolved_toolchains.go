@@ -117,7 +117,9 @@ func (baseComputer[TReference, TMetadata]) ComputeResolvedToolchainsValue(ctx co
 	// Obtain all compatible execution platforms and toolchains.
 	missingDependencies := false
 	platformKey := &model_analysis_pb.CompatibleExecutionPlatforms_KeyBuilder{}
-	addViewsWithoutReferences(key.Message.GetExecCompatibleWith(), platformKey.AddConstraints)
+	for constraint := range key.Message.GetExecCompatibleWith().Values() {
+		platformKey.AddConstraints(protorecord.NewEmbedded(constraint, noReferences))
+	}
 	compatibleExecutionPlatforms := e.GetCompatibleExecutionPlatformsValue(platformKey)
 	if !compatibleExecutionPlatforms.IsSet() {
 		missingDependencies = true

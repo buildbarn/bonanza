@@ -33,9 +33,8 @@ func EmbedView[
 	view Message[TView, TReference],
 	createMetadata ReferenceMetadataCreator[TMetadata],
 ) protorecord.Built[TView] {
-	slots := view.Message.AppendLinkSlots(nil, 0)
 	newIndices := map[uint32]*uint32{}
-	return protorecord.NewEmbedded(view.Message, slots, func(oldIndex uint32) *uint32 {
+	return protorecord.NewEmbedded(view.Message, func(oldIndex uint32) *uint32 {
 		if newIndex, ok := newIndices[oldIndex]; ok {
 			return newIndex
 		}
@@ -49,17 +48,6 @@ func EmbedView[
 		newIndices[oldIndex] = newIndex
 		return newIndex
 	})
-}
-
-// EmbedViewWithoutReferences prepares a message that is backed by a
-// view for being copied into a message under construction. The message
-// may not contain any references, as their outgoing references would
-// not be carried over. This is checked at runtime.
-func EmbedViewWithoutReferences[TView protorecord.VerbatimEmbeddable](view TView) protorecord.Built[TView] {
-	if view.ContainsLinks() {
-		panic("message is embedded without references, even though it contains references")
-	}
-	return protorecord.EmbedVerbatim(view)
 }
 
 // Patch prepares a message that is backed by a view for being
@@ -102,7 +90,7 @@ func EmbedTopLevelAny[TReference object.BasicReference, TMetadata ReferenceMetad
 	message TopLevelMessage[model_core_pb.TopLevelAnyView, TReference],
 ) *model_core_pb.AnyBuilder {
 	return (&model_core_pb.AnyBuilder{}).
-		SetValue(protorecord.EmbedVerbatim(message.Message)).
+		SetValue(protorecord.NewEmbedded(message.Message, func(oldIndex uint32) *uint32 { return &oldIndex })).
 		SetReferences(addTopLevelReferences(patcher, capturer, message.OutgoingReferences).Build())
 }
 

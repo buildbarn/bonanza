@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_initialsizeclass_pb "bonanza.build/pkg/proto/model/initialsizeclass"
@@ -71,13 +72,13 @@ func TestRecordGenerated(t *testing.T) {
 		}
 	})
 
-	t.Run("EmbedVerbatim", func(t *testing.T) {
+	t.Run("EmbedWithSameLinks", func(t *testing.T) {
 		// Messages embedded verbatim retain their links,
 		// meaning the parent must flag them as such.
 		reference, err := protorecord.Parse[model_core_pb.ReferenceView]([]byte{0x02, 0x00, 0x00, 0x00}, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
 		data := (&model_core_pb.DecodableReferenceBuilder{}).
-			SetReference(protorecord.EmbedVerbatim(reference)).
+			SetReference(protorecordtest.EmbedWithSameLinks(reference)).
 			SetDecodingParameters([]byte{0xaa}).Build().Marshal()
 
 		v, err := protorecord.Parse[model_core_pb.DecodableReferenceView](data, protorecord.UnknownLinkTableSize)

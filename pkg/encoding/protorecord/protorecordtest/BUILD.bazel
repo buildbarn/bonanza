@@ -4,6 +4,7 @@ go_library(
     name = "protorecordtest",
     srcs = [
         "conversions.go",
+        "embed.go",
         "protorecordtest.go",
     ],
     importpath = "bonanza.build/pkg/encoding/protorecord/protorecordtest",

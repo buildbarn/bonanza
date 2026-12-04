@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"bonanza.build/pkg/crypto"
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_executewithstorage "bonanza.build/pkg/model/executewithstorage"
@@ -54,11 +55,11 @@ func (c *baseComputer[TReference, TMetadata]) ComputeHTTPFileContentsValue(ctx c
 
 	referenceFormat := c.referenceFormat
 	createdAction, err := model_core.MarshalAndEncodeDeterministic(
-		model_core.NewSimplePatchedMessage[TMetadata](
-			(&model_fetch_pb.ActionBuilder{}).
-				SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersValue.Message.GetFileCreationParameters())).
-				SetTarget(model_core.EmbedViewWithoutReferences(target)),
-		).ToMarshaler(model_format.Builder[*model_fetch_pb.ActionBuilder]{}),
+		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_fetch_pb.ActionBuilder {
+			return (&model_fetch_pb.ActionBuilder{}).
+				SetFileCreationParameters(model_core.Patch(e, model_core.Nested(fileCreationParametersValue, fileCreationParametersValue.Message.GetFileCreationParameters())).Merge(patcher)).
+				SetTarget(protorecord.NewEmbedded(target, noReferences))
+		}).ToMarshaler(model_format.Builder[*model_fetch_pb.ActionBuilder]{}),
 		referenceFormat,
 		actionEncoders.Encoder,
 	)

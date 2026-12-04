@@ -38,7 +38,7 @@ func descriptorType(descriptor reflection.MessageDescriptor) protorecord.Built[m
 	if err != nil {
 		panic(fmt.Sprintf("invalid type of message %s: %s", descriptor.FullName(), err))
 	}
-	return protorecord.EmbedVerbatim(t)
+	return protorecord.NewEmbedded(t, func(uint32) *uint32 { panic("message types cannot contain links") })
 }
 
 // NewDynamicFromName creates a Dynamic for a message type, which is

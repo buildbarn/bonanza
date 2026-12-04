@@ -265,12 +265,12 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 			SetSignaturePublicKey(cacheTagSignaturePKIXPublicKey).
 			SetReferenceFormat(referenceFormat.ToProto())
 		for encoder := range action.Encoders.Values() {
-			commonTagKeyData.AddObjectEncoders(protorecord.EmbedVerbatim(encoder))
+			commonTagKeyData.AddObjectEncoders(protorecord.NewEmbedded(encoder, func(uint32) *uint32 { panic("binary encoder configurations cannot contain links") }))
 		}
 		actionTagKeyData := (&model_evaluation_cache_pb.ActionTagKeyDataBuilder{}).
 			SetCommonTagKeyData(commonTagKeyData.Build()).
 			SetKeyReferencesWithOverridesHash(keyReferencesWithOverridesHasher.Sum(nil)).
-			SetChunkingParameters(model_core.EmbedViewWithoutReferences(actionMessage.Message.GetChunkingParameters()))
+			SetChunkingParameters(protorecord.NewEmbedded(actionMessage.Message.GetChunkingParameters(), func(uint32) *uint32 { panic("action tag key data cannot contain references") }))
 		actionTagKeyReference, err := object.NewLocalReferenceFromData(referenceFormat, object.OutgoingReferencesList[object.LocalReference]{}, actionTagKeyData.Build().Marshal())
 		if err != nil {
 			setFailure(status.Convert(err))

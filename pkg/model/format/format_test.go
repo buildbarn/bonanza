@@ -246,7 +246,7 @@ func TestType(t *testing.T) {
 			0,
 		))
 		formatWithUnknownFields := util.Must(protorecord.Parse[model_format_pb.FormatView](
-			(&model_format_pb.FormatBuilder{}).SetProto(protorecord.EmbedVerbatim(unknownType)).Build().Marshal(),
+			(&model_format_pb.FormatBuilder{}).SetProto(protorecordtest.EmbedWithSameLinks(unknownType)).Build().Marshal(),
 			0,
 		))
 		require.Equal(t, model_format.Format{}, model_format.NewFormatFromView(formatWithUnknownFields))

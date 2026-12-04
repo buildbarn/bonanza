@@ -58,7 +58,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeConfiguredAspectValue(ctx con
 		e,
 		valueReaders,
 		aspectPackage,
-		aspectDefinition.Message.GetExecGroups(),
+		model_core.Nested(aspectDefinition, aspectDefinition.Message.GetExecGroups()),
 		configurationReference,
 	)
 	subruleDefinitions, subrulesErr := getSubruleDefinitions(e, aspectDefinition.Message.GetSubruleIdentifiers())
