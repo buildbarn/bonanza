@@ -367,7 +367,7 @@ b := (&model_starlark_pb.ListBuilder{}).
 		Build()))
 data := b.Build().Marshal()
 
-v, err := protorecord.Parse[model_starlark_pb.ListView](data) // Validates once.
+v, err := protorecord.Parse[model_starlark_pb.ListView](data, 0) // Validates once; no links.
 for element := range v.GetElements().Values() { // Accessors don't fail.
 	fmt.Println(element.GetLeaf().GetBuiltin())
 }
