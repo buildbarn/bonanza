@@ -17,7 +17,7 @@ func (baseComputer[TReference, TMetadata]) ComputeActionEncodersValue(ctx contex
 	if !buildSpecification.IsSet() {
 		return PatchedActionEncodersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	value := &model_analysis_pb.ActionEncoders_ValueBuilder{}
 	value.SetActionEncoders(model_core.Patch(e, model_core.Nested(buildSpecification, buildSpecification.Message.GetActionEncoders())).Merge(patcher))
 	return model_core.NewPatchedMessage(value, patcher), nil

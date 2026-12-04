@@ -186,7 +186,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeCompiledBzlFileGlobalValue(ct
 	}
 
 	// Copy the value of the global as is, without unmarshaling it.
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	return model_core.NewPatchedMessage(
 		(&model_analysis_pb.CompiledBzlFileGlobal_ValueBuilder{}).SetGlobal(
 			model_core.EmbedView(patcher, global, model_core.NewExistingObjectMetadataCreator(global.OutgoingReferences, e)),

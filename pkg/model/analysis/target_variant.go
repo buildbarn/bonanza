@@ -34,7 +34,7 @@ func newOwnedFileView[TReference any](variant model_core.Message[model_starlark_
 // newTargetVariant omits the variant when neither a configuration nor
 // any aspects are present, preserving the encoding of evaluation keys.
 func newTargetVariant[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
-	patcher *model_core.ReferenceMessagePatcher[TMetadata],
+	patcher *model_core.ReferencePatcher[TMetadata],
 	capturer model_core.ExistingObjectCapturer[TReference, TMetadata],
 	configurationReference protorecord.Built[model_core_pb.DecodableReferenceView],
 	aspects model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference],
@@ -46,7 +46,7 @@ func newTargetVariant[TReference object.BasicReference, TMetadata model_core.Ref
 // newTargetVariant(), except that only the first aspectsCount
 // aspects are included in the variant.
 func newTargetVariantBuilderWithAspectsPrefix[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
-	patcher *model_core.ReferenceMessagePatcher[TMetadata],
+	patcher *model_core.ReferencePatcher[TMetadata],
 	capturer model_core.ExistingObjectCapturer[TReference, TMetadata],
 	configurationReference protorecord.Built[model_core_pb.DecodableReferenceView],
 	aspects model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference],

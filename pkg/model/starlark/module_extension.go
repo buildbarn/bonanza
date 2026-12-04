@@ -118,7 +118,7 @@ func NewProtoModuleExtensionDefinition[TReference object.BasicReference, TMetada
 
 // EncodeValue encodes the value to a Value message.
 func (med *protoModuleExtensionDefinition[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	return newEncodedValue(
 		(&model_starlark_pb.ValueBuilder{}).SetModuleExtension(
 			model_core.EmbedView(patcher, med.message, model_core.NewExistingObjectMetadataCreator(med.message.OutgoingReferences, options.ObjectCapturer)),

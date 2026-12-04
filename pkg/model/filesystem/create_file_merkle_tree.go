@@ -124,7 +124,7 @@ func CreateFileMerkleTree[T model_core.ReferenceMetadata](ctx context.Context, p
 
 			// Insert a FileContents message for it into the B-tree.
 			if err := treeBuilder.PushChild(
-				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[T]) fileContentsNode {
+				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[T]) fileContentsNode {
 					return newFileContentsPart(
 						(&model_filesystem_pb.FilePartBuilder{}).
 							SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
@@ -183,7 +183,7 @@ func CreateChunkDiscardingFileMerkleTree(ctx context.Context, parameters *FileCr
 
 	return model_core.NewPatchedMessage(
 		fileContents.Message,
-		model_core.MapReferenceMessagePatcherMetadata(
+		model_core.MapReferencePatcherMetadata(
 			fileContents.Patcher,
 			func(capturedObject model_core.MetadataEntry[model_core.CreatedObjectTree]) dag.ObjectContentsWalker {
 				return NewCapturedFileWalker(

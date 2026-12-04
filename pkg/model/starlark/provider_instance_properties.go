@@ -34,7 +34,7 @@ func (pip *ProviderInstanceProperties[TReference, TMetadata]) Encode(thread *eva
 		return model_core.PatchedMessage[*model_starlark_pb.Provider_InstancePropertiesBuilder, TMetadata]{}, errors.New("provider does not have a name")
 	}
 
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	instanceProperties := (&model_starlark_pb.Provider_InstancePropertiesBuilder{}).
 		SetProviderIdentifier(pip.Identifier.String()).
 		SetDictLike(pip.dictLike).

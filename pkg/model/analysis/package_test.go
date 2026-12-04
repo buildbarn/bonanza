@@ -516,18 +516,18 @@ def _impl(name, visibility):
 `, nil)
 		e.EXPECT().GetPackageTargetsValue(
 			eqKey((&model_analysis_pb.PackageTargets_KeyBuilder{}).SetPackage("@@main+//foo").SetExcludeFinalizers(true)),
-		).Return(newBuilderView[model_analysis_pb.PackageTargets_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.PackageTargets_ValueBuilder {
+		).Return(newBuilderView[model_analysis_pb.PackageTargets_ValueView](func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.PackageTargets_ValueBuilder {
 			return (&model_analysis_pb.PackageTargets_ValueBuilder{}).
 				SetTargets(protorecord.BuildRepeatedMessage(newAlias("top").Build()))
 		}))
 		e.EXPECT().GetTargetValue(
 			eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//foo:m_x")),
-		).Return(newBuilderView[model_analysis_pb.Target_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Target_ValueBuilder {
+		).Return(newBuilderView[model_analysis_pb.Target_ValueView](func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Target_ValueBuilder {
 			return &model_analysis_pb.Target_ValueBuilder{}
 		}))
 		e.EXPECT().GetTargetValue(
 			eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//foo:other_y")),
-		).Return(newBuilderView[model_analysis_pb.Target_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Target_ValueBuilder {
+		).Return(newBuilderView[model_analysis_pb.Target_ValueView](func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Target_ValueBuilder {
 			return (&model_analysis_pb.Target_ValueBuilder{}).
 				SetDefinition(protorecordtest.EmbedWithSameLinks(testBuilderView[model_analysis_pb.TargetListView](newAlias("other_y")).GetLeaf().GetDefinition()))
 		}))
@@ -573,14 +573,14 @@ def _impl(name, visibility):
 		// instance declared them. The macro instance may
 		// declare targets in their namespace, which they may
 		// then not declare.
-		for name, nestedMacroInstances := range map[string]func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder{
-			"Inline": func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder {
+		for name, nestedMacroInstances := range map[string]func(*model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder{
+			"Inline": func(*model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder {
 				return []*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder{
 					newMacroInstanceEntry("_lib"),
 					newMacroInstanceEntry("_lib_x"),
 				}
 			},
-			"InOtherObjects": func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder {
+			"InOtherObjects": func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder {
 				return []*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder{
 					newMacroInstancesParent(patcher, "_lib"),
 					newMacroInstancesParent(patcher, "_lib_x"),
@@ -600,7 +600,7 @@ def _impl(name, visibility):
 					AnyTimes()
 				e.EXPECT().GetMacroExpansionContextValue(
 					eqKey((&model_analysis_pb.MacroExpansionContext_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName(protorecord.BuildRepeatedString("m"))),
-				).Return(testMessageBuilderView[model_analysis_pb.MacroExpansionContext_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.MacroExpansionContext_ValueBuilder {
+				).Return(testMessageBuilderView[model_analysis_pb.MacroExpansionContext_ValueView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.MacroExpansionContext_ValueBuilder {
 					definition := newMacroExpansionContextDefinition()
 					definition.SetNestedMacroInstances(protorecord.BuildAll(nestedMacroInstances(patcher)))
 					return (&model_analysis_pb.MacroExpansionContext_ValueBuilder{}).

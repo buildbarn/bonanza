@@ -8,8 +8,8 @@ import (
 )
 
 // CreatedObject holds the contents of an object that was created using
-// ReferenceMessagePatcher. It also holds the metadata that was provided
-// to ReferenceMessagePatcher.AddReference(), provided in the same order
+// ReferencePatcher. It also holds the metadata that was provided
+// to ReferencePatcher.AddReference(), provided in the same order
 // as the outgoing references of the created object.
 type CreatedObject[TMetadata ReferenceMetadata] struct {
 	*object.Contents
@@ -18,7 +18,7 @@ type CreatedObject[TMetadata ReferenceMetadata] struct {
 
 // Capture the contents of a created object, returning the metadata of
 // the object in the form of a MetadataEntry[TMetadata], which can be
-// provided to ReferenceMessagePatcher.AddReference() to let a message
+// provided to ReferencePatcher.AddReference() to let a message
 // refer to the object.
 //
 // Ownership of the metadata of the object's outgoing references is
@@ -45,7 +45,7 @@ func (o CreatedObject[TMetadata]) Discard() {
 
 // CreatedObjectTree is CreatedObject applied recursively. Namely, it
 // can hold the contents of a tree of objects that were created using
-// ReferenceMessagePatcher in memory.
+// ReferencePatcher in memory.
 type CreatedObjectTree CreatedObject[CreatedObjectTree]
 
 var (

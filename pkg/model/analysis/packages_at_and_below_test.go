@@ -50,10 +50,10 @@ func TestPackagesAtAndBelow(t *testing.T) {
 		}, true)
 		e.EXPECT().GetRepoValue(
 			eqKey((&model_analysis_pb.Repo_KeyBuilder{}).SetCanonicalRepo("main+")),
-		).Return(testMessageBuilderView[model_analysis_pb.Repo_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_ValueBuilder {
+		).Return(testMessageBuilderView[model_analysis_pb.Repo_ValueView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_ValueBuilder {
 			return (&model_analysis_pb.Repo_ValueBuilder{}).
 				SetRootDirectoryReference((&model_filesystem_pb.DirectoryReferenceBuilder{}).
-					SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
+					SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
 						return testDirectoryMarshaler(plainDirectory(
 							directoryNode("foo", packageDirectory(fooChildren...)),
 						))

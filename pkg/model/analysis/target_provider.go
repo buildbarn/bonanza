@@ -12,7 +12,7 @@ import (
 
 func (baseComputer[TReference, TMetadata]) ComputeTargetProviderValue(ctx context.Context, key model_core.Message[model_analysis_pb.TargetProvider_KeyView, TReference], e TargetProviderEnvironment[TReference, TMetadata]) (PatchedTargetProviderValue[TMetadata], error) {
 	targetProviders := e.GetTargetProvidersValue(
-		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetProviders_KeyBuilder {
+		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.TargetProviders_KeyBuilder {
 			return (&model_analysis_pb.TargetProviders_KeyBuilder{}).
 				SetLabel(key.Message.GetLabel()).
 				SetVariant(model_core.Patch(e, model_core.Nested(key, key.Message.GetVariant())).Merge(patcher))

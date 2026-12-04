@@ -262,7 +262,7 @@ func (b *directoryMerkleTreeBuilder[TDirectory, TFile]) finalizeDirectory(ud *un
 			if unfinalizedNode.fileContents.IsSet() {
 				fileContents = model_core.NewPatchedMessage(
 					unfinalizedNode.fileContents.Message,
-					model_core.MapReferenceMessagePatcherMetadata(
+					model_core.MapReferencePatcherMetadata(
 						unfinalizedNode.fileContents.Patcher,
 						func(capturedObject model_core.MetadataEntry[TFile]) TDirectory {
 							return b.capturer.CaptureFileNode(capturedObject.Metadata)
@@ -312,7 +312,7 @@ func NewFileDirectoryNode[TDirectory model_core.ReferenceMetadata](
 	isExecutable bool,
 	fileContents model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], TDirectory],
 ) DirectoryNode[TDirectory] {
-	patcher := model_core.NewReferenceMessagePatcher[TDirectory]()
+	patcher := model_core.NewReferencePatcher[TDirectory]()
 	fileProperties := (&model_filesystem_pb.FilePropertiesBuilder{}).SetIsExecutable(isExecutable)
 	if fileContents.IsSet() {
 		if fileContents.Message.IsSet() {
@@ -372,7 +372,7 @@ func NewDirectoryNodeFromView[TReference object.BasicReference, TDirectory model
 	default:
 		return DirectoryNode[TDirectory]{}, status.Errorf(codes.InvalidArgument, "Node %#v is not a file or symbolic link", name)
 	}
-	patcher := model_core.NewReferenceMessagePatcher[TDirectory]()
+	patcher := model_core.NewReferencePatcher[TDirectory]()
 	directoryNode.leaf = model_core.NewPatchedMessage[protorecord.Built[model_filesystem_pb.DirectoryLeaf_NodeView]](
 		model_core.EmbedView(patcher, node, model_core.NewExistingObjectMetadataCreator(node.OutgoingReferences, capturer)),
 		patcher,
@@ -467,7 +467,7 @@ func CreateDirectory[TDirectory model_core.ReferenceMetadata](
 	for i := range nodes {
 		node := &nodes[i]
 		var entry directoryEntry
-		var patcher *model_core.ReferenceMessagePatcher[TDirectory]
+		var patcher *model_core.ReferencePatcher[TDirectory]
 		if node.directory != nil {
 			entry = newDirectoryEntryLeaf(
 				(&model_filesystem_pb.DirectoryLeafBuilder{}).
@@ -484,7 +484,7 @@ func CreateDirectory[TDirectory model_core.ReferenceMetadata](
 				},
 				maximumSymlinkEscapementLevels{},
 			)
-			patcher = model_core.NewReferenceMessagePatcher[TDirectory]()
+			patcher = model_core.NewReferencePatcher[TDirectory]()
 		} else {
 			leaf := node.leaf.Move()
 			var escapementLevels maximumSymlinkEscapementLevels
@@ -613,7 +613,7 @@ func embedDirectoryEntries[TReference object.BasicReference, TDirectory model_co
 	contents model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference],
 	capturer model_core.ExistingObjectCapturer[TReference, TDirectory],
 ) (model_core.PatchedMessage[[]directoryEntry, TDirectory], error) {
-	patcher := model_core.NewReferenceMessagePatcher[TDirectory]()
+	patcher := model_core.NewReferencePatcher[TDirectory]()
 	entries := make([]directoryEntry, 0, contents.Message.Len())
 	for entry := range contents.Message.Values() {
 		newEntry, err := btree.NewNodeFromView(directoryEntrySummarizer{}, model_core.Nested(contents, entry), capturer)
@@ -658,10 +658,10 @@ func (cd *CreatedDirectory[TDirectory]) NewInlineCandidateMarshaler() model_core
 // B-tree into a message under construction. The entries are stored by
 // calling the setter of a field of type repeated DirectoryEntry.
 // Ownership of the references is transferred to the provided
-// ReferenceMessagePatcher.
+// ReferencePatcher.
 func SetCreatedDirectoryEntries[TDirectory model_core.ReferenceMetadata, TBuilder any](
 	cd *CreatedDirectory[TDirectory],
-	patcher *model_core.ReferenceMessagePatcher[TDirectory],
+	patcher *model_core.ReferencePatcher[TDirectory],
 	setEntries func(protorecord.Built[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]]) TBuilder,
 ) {
 	entries := cd.MoveEntries()
@@ -707,7 +707,7 @@ func (cd *CreatedDirectory[TDirectory]) CaptureDirectoryReference(
 	if err != nil {
 		return model_core.PatchedMessage[*model_filesystem_pb.DirectoryReferenceBuilder, TDirectory]{}, err
 	}
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TDirectory]) (*model_filesystem_pb.DirectoryReferenceBuilder, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TDirectory]) (*model_filesystem_pb.DirectoryReferenceBuilder, error) {
 		capturedObject, err := createdObject.Value.Capture(ctx, capturer)
 		if err != nil {
 			return nil, err

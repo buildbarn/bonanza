@@ -164,7 +164,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputePackageTargetsValue(ctx con
 		// Only a single list of targets is non-empty, meaning it
 		// can be returned as is.
 		targets := cursors.Slice[0].lists[0].targets
-		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+		patcher := model_core.NewReferencePatcher[TMetadata]()
 		createMetadata := model_core.NewExistingObjectMetadataCreator(targets.OutgoingReferences, e)
 		value := &model_analysis_pb.PackageTargets_ValueBuilder{}
 		value.SetTargets(model_core.EmbedView(patcher, targets, createMetadata))

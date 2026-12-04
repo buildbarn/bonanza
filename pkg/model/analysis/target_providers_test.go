@@ -73,7 +73,7 @@ func TestTargetProviders(t *testing.T) {
 
 	expectIncomingEdgeTransition := func(e *MockTargetProvidersEnvironmentForTesting, label string) {
 		e.EXPECT().GetTargetIncomingEdgeTransitionValue(
-			eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder {
+			eqPatchedBuilder(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder {
 				return (&model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder{}).
 					SetLabel(label)
 			}),
@@ -81,7 +81,7 @@ func TestTargetProviders(t *testing.T) {
 	}
 	expectConfiguredTarget := func(e *MockTargetProvidersEnvironmentForTesting, label string, aspects []*model_starlark_pb.AppliedAspectBuilder, value *model_analysis_pb.ConfiguredTarget_ValueBuilder) {
 		e.EXPECT().GetConfiguredTargetValue(
-			eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
+			eqPatchedBuilder(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
 				return (&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
 					SetLabel(label).
 					SetVariant(newTestTargetVariant(aspects).Build())
@@ -157,7 +157,7 @@ func TestTargetProviders(t *testing.T) {
 		// The values of struct fields are stored in B-trees,
 		// meaning they may not be stored inline. Merging
 		// instances of OutputGroupInfo should still work.
-		valuesObject := newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
+		valuesObject := newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
 			return model_format.MessageListMarshaler[*model_starlark_pb.ValueListBuilder]{}.NewMarshaler([]*model_starlark_pb.ValueListBuilder{
 				(&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf(boolValue(false).Build()),
@@ -171,12 +171,12 @@ func TestTargetProviders(t *testing.T) {
 			newStruct(outputGroupInfo, map[string]*model_starlark_pb.ValueBuilder{"y": boolValue(true)}),
 		}, (*model_analysis_pb.ConfiguredTarget_ValueBuilder).SetProviderInstances))
 		e.EXPECT().GetConfiguredTargetValue(
-			eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
+			eqPatchedBuilder(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
 				return (&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
 					SetLabel("@@main+//:foo").
 					SetVariant(newTestTargetVariant([]*model_starlark_pb.AppliedAspectBuilder{aspect1}).Build())
 			}),
-		).Return(testMessageBuilderView[model_analysis_pb.ConfiguredTarget_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.ConfiguredTarget_ValueBuilder {
+		).Return(testMessageBuilderView[model_analysis_pb.ConfiguredTarget_ValueView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.ConfiguredTarget_ValueBuilder {
 			return setTestMessages(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}, []*model_starlark_pb.StructBuilder{(&model_starlark_pb.StructBuilder{}).
 				SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).
 					SetKeys(protorecord.BuildRepeatedString("x", "z")).

@@ -23,7 +23,7 @@ type testChangeTrackingDirectory = changeTrackingDirectory[model_core.CreatedObj
 
 // newTestChunkReference creates a reference to a chunk containing the
 // provided data, which can be used as the contents of a small file.
-func newTestChunkReference(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], data string) *model_core_pb.DecodableReferenceBuilder {
+func newTestChunkReference(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree], data string) *model_core_pb.DecodableReferenceBuilder {
 	createdObject := util.Must(
 		model_core.MarshalAndEncodeDeterministic(
 			model_core.NewSimplePatchedMessage[model_core.CreatedObjectTree](model_format.Raw{}.NewMarshaler([]byte(data))),
@@ -41,7 +41,7 @@ func newTestChunkReference(patcher *model_core.ReferenceMessagePatcher[model_cor
 
 // newTestMessage creates a message that may contain references to
 // objects, as part of tests.
-func newTestMessage[TMessage any](builder func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) TMessage) model_core.Message[TMessage, model_core.CreatedObjectTree] {
+func newTestMessage[TMessage any](builder func(*model_core.ReferencePatcher[model_core.CreatedObjectTree]) TMessage) model_core.Message[TMessage, model_core.CreatedObjectTree] {
 	// Builders are retained, so that tests can embed them in
 	// other messages.
 	m := model_core.MustBuildPatchedMessage(builder)
@@ -51,7 +51,7 @@ func newTestMessage[TMessage any](builder func(*model_core.ReferenceMessagePatch
 
 // newTestFileProperties creates the properties of a file containing
 // the provided data. Empty files have no contents.
-func newTestFileProperties(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], data string, isExecutable bool) *model_filesystem_pb.FilePropertiesBuilder {
+func newTestFileProperties(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree], data string, isExecutable bool) *model_filesystem_pb.FilePropertiesBuilder {
 	properties := (&model_filesystem_pb.FilePropertiesBuilder{}).
 		SetIsExecutable(isExecutable)
 	if data != "" {
@@ -62,7 +62,7 @@ func newTestFileProperties(patcher *model_core.ReferenceMessagePatcher[model_cor
 
 // newTestFile creates a file that is backed by contents in storage.
 func newTestFile(t *testing.T, data string, isExecutable bool) *changeTrackingFile[model_core.CreatedObjectTree, model_core.CreatedObjectTree] {
-	m := newTestMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_filesystem_pb.FilePropertiesBuilder {
+	m := newTestMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_filesystem_pb.FilePropertiesBuilder {
 		return newTestFileProperties(patcher, data, isExecutable)
 	})
 	view := model_core.MustBuildView[model_filesystem_pb.FilePropertiesView](m.Message)
@@ -254,7 +254,7 @@ func TestChangeTrackingDirectoryMergeContents(t *testing.T) {
 	// newContents creates directory contents containing a single
 	// file at path "dir/sub/a", stored in inline messages.
 	newContents := func(data string, isExecutable bool) model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree] {
-		m := newTestMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_filesystem_pb.DirectoryEntryBuilder {
+		m := newTestMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_filesystem_pb.DirectoryEntryBuilder {
 			return []*model_filesystem_pb.DirectoryEntryBuilder{
 				testDirectoryContentsEntry(
 					testDirectoryContentsEntry((&model_filesystem_pb.DirectoryEntryBuilder{}).

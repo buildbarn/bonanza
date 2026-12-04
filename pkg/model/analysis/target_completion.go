@@ -151,7 +151,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetCompletionValue(ctx con
 		missingDependencies := !gotValueReaders
 		getProviderFields := func(providerIdentifier string) model_core.Message[model_starlark_pb.Struct_FieldsView, TReference] {
 			targetProvider := e.GetTargetProviderValue(
-				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetProvider_KeyBuilder {
+				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.TargetProvider_KeyBuilder {
 					return (&model_analysis_pb.TargetProvider_KeyBuilder{}).
 						SetLabel(key.Message.GetLabel()).
 						SetVariant(model_core.Patch(e, model_core.Nested(key, key.Message.GetVariant())).Merge(patcher)).
@@ -179,7 +179,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetCompletionValue(ctx con
 		// providers of the last aspect only, as opposed to the
 		// merged providers of the target and all aspects.
 		incomingEdgeTransition := e.GetTargetIncomingEdgeTransitionValue(
-			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder {
+			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder {
 				return (&model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder{}).
 					SetLabel(key.Message.GetLabel()).
 					SetConfigurationReference(model_core.Patch(e, model_core.Nested(key, key.Message.GetVariant().GetConfigurationReference())).Merge(patcher))
@@ -189,7 +189,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetCompletionValue(ctx con
 			return PatchedTargetCompletionValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
 		configuredTarget := e.GetConfiguredTargetValue(
-			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
+			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
 				return (&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
 					SetLabel(key.Message.GetLabel()).
 					SetVariant(newTargetVariant(

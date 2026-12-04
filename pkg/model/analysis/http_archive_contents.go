@@ -467,7 +467,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeHTTPArchiveContentsValue(ctx 
 		return PatchedHTTPArchiveContentsValue[TMetadata]{}, err
 	}
 
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.HttpArchiveContents_ValueBuilder {
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.HttpArchiveContents_ValueBuilder {
 		return (&model_analysis_pb.HttpArchiveContents_ValueBuilder{}).
 			SetExists((&model_analysis_pb.HttpArchiveContents_Value_ExistsBuilder{}).
 				SetContents(contentsReference.Merge(patcher).Build()).

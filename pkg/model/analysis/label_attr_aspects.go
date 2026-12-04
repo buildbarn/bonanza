@@ -73,7 +73,7 @@ func (baseComputer[TReference, TMetadata]) ComputeLabelAttrAspectsValue(ctx cont
 		}
 	}
 
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.LabelAttrAspects_ValueBuilder {
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.LabelAttrAspects_ValueBuilder {
 		aspects := make([]protorecord.Built[model_analysis_pb.LabelAttrAspects_Value_AspectView], 0, len(orderedAspectIdentifiers))
 		for _, aspectIdentifier := range orderedAspectIdentifiers {
 			aspectDefinition := aspectDefinitions[aspectIdentifier]

@@ -14,7 +14,7 @@ func (baseComputer[TReference, TMetadata]) ComputeDirectoryCreationParametersVal
 	if !buildSpecification.IsSet() {
 		return PatchedDirectoryCreationParametersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	return model_core.NewPatchedMessage(
 		(&model_analysis_pb.DirectoryCreationParameters_ValueBuilder{}).SetDirectoryCreationParameters(
 			model_core.Patch(e, model_core.Nested(buildSpecification, buildSpecification.Message.GetDirectoryCreationParameters())).Merge(patcher),

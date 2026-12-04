@@ -56,7 +56,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionResultValue(ctx
 
 	referenceFormat := c.referenceFormat
 	createdAction, err := model_core.MarshalAndEncodeDeterministic(
-		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) protorecord.PayloadBuilder {
+		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) protorecord.PayloadBuilder {
 			return (&model_command_pb.ActionBuilder{}).
 				SetCommandReference(model_core.Patch(e, model_core.Nested(command, command.Message.GetCommandReference())).Merge(patcher)).
 				SetInputRootReference(model_core.Patch(e, model_core.Nested(inputRoot, inputRoot.Message.GetInputRootReference())).Merge(patcher))
@@ -68,7 +68,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionResultValue(ctx
 		return PatchedTargetActionResultValue[TMetadata]{}, fmt.Errorf("failed to create action: %w", err)
 	}
 
-	actionResultKey, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.SuccessfulActionResult_KeyBuilder, error) {
+	actionResultKey, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.SuccessfulActionResult_KeyBuilder, error) {
 		actionReference, err := patcher.CaptureAndAddDecodableReference(ctx, createdAction, e)
 		if err != nil {
 			return nil, err
@@ -102,7 +102,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionResultValue(ctx
 	}
 	// Copy the output root into the value as is, without
 	// unmarshaling it.
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	value := &model_analysis_pb.TargetActionResult_ValueBuilder{}
 	createMetadata := model_core.NewExistingObjectMetadataCreator(outputs.OutgoingReferences, e)
 	value.SetOutputRoot(model_core.EmbedView(patcher, model_core.Nested(outputs, outputs.Message.GetOutputRoot()), createMetadata))

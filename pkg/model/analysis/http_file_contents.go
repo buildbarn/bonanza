@@ -55,7 +55,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeHTTPFileContentsValue(ctx c
 
 	referenceFormat := c.referenceFormat
 	createdAction, err := model_core.MarshalAndEncodeDeterministic(
-		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_fetch_pb.ActionBuilder {
+		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_fetch_pb.ActionBuilder {
 			return (&model_fetch_pb.ActionBuilder{}).
 				SetFileCreationParameters(model_core.Patch(e, model_core.Nested(fileCreationParametersValue, fileCreationParametersValue.Message.GetFileCreationParameters())).Merge(patcher)).
 				SetTarget(protorecord.NewEmbedded(target, noReferences))

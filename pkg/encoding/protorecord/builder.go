@@ -534,9 +534,9 @@ type Embeddable interface {
 // construction. For every link contained in the message, a function is
 // called to obtain a pointer to the index that should be stored in it
 // when marshaling. This pointer is typically managed by
-// model_core.ReferenceMessagePatcher. Links are located using the
-// flags stored in the headers of records and lists, meaning that only
-// the parts of the message containing links are traversed. Embedding
+// model_core.ReferencePatcher. Links are located using the flags
+// stored in the headers of records and lists, meaning that only the
+// parts of the message containing links are traversed. Embedding
 // messages without links is therefore cheap.
 //
 // Messages that are known not to contain any links, because they were

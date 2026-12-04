@@ -50,7 +50,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModulesWithRemoteOverridesV
 	handler := &overrideExtractingModuleDotBazelHandler[TReference, TMetadata]{
 		overrideModules:      &overrideModules,
 		valueEncodingOptions: valueEncodingOptionsFactory.newValueEncodingOptions(ctx, nil),
-		patcher:              model_core.NewReferenceMessagePatcher[TMetadata](),
+		patcher:              model_core.NewReferencePatcher[TMetadata](),
 	}
 	err = c.parseLocalModuleInstanceModuleDotBazel(ctx, rootModuleName.ToModuleInstance(nil), e, handler)
 	if err != nil {
@@ -71,7 +71,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModulesWithRemoteOverridesV
 type overrideExtractingModuleDotBazelHandler[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
 	overrideModules      *[]*model_analysis_pb.ModuleOverrideBuilder // Keep them in order for duplication checks and caching.
 	valueEncodingOptions *model_starlark.ValueEncodingOptions[TReference, TMetadata]
-	patcher              *model_core.ReferenceMessagePatcher[TMetadata]
+	patcher              *model_core.ReferencePatcher[TMetadata]
 }
 
 func stringersToStrings[E fmt.Stringer, T ~[]E](slice T) []string {

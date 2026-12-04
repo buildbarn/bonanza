@@ -345,7 +345,7 @@ func (c *baseComputer[TReference, TMetadata]) applyTransition(
 	if err != nil {
 		return model_core.PatchedMessage[*model_core_pb.DecodableReferenceBuilder, TMetadata]{}, fmt.Errorf("failed to marshal configuration: %w", err)
 	}
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_core_pb.DecodableReferenceBuilder, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_core_pb.DecodableReferenceBuilder, error) {
 		capturedConfiguration, err := createdConfiguration.Value.Capture(ctx, e)
 		if err != nil {
 			return nil, err
@@ -435,7 +435,7 @@ func (*baseComputer[TReference, TMetadata]) getBuildSettingValue(ctx context.Con
 		// FeatureFlagInfo if configured.
 		featureFlagInfoProviderIdentifierStr := featureFlagInfoProviderIdentifier.String()
 		featureFlagProvider := e.GetTargetProviderValue(
-			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetProvider_KeyBuilder {
+			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.TargetProvider_KeyBuilder {
 				return (&model_analysis_pb.TargetProvider_KeyBuilder{}).
 					SetLabel(visibleBuildSettingLabel).
 					SetVariant(newTargetVariant(patcher, e, model_core.Patch(e, configurationReference).Merge(patcher), model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference]{}).Build()).
@@ -702,7 +702,7 @@ func (c *baseComputer[TReference, TMetadata]) performAndApplyUserDefinedTransiti
 		return performAndApplyUserDefinedTransitionResult[TMetadata]{}, err
 	}
 
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	sortedKeys := slices.Sorted(maps.Keys(outputsDict))
 	entries := make([]protorecord.Built[model_analysis_pb.UserDefinedTransition_Value_Success_EntryView], 0, len(sortedKeys))
 	for i, key := range sortedKeys {

@@ -17,7 +17,7 @@ func (baseComputer[TReference, TMetadata]) ComputeCompatibleExecutionPlatformsVa
 	}
 
 	allExecutionPlatforms := registeredExecutionPlatforms.Message.GetExecutionPlatforms()
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	var compatibleExecutionPlatforms []protorecord.Built[model_analysis_pb.ExecutionPlatformView]
 	for executionPlatform := range allExecutionPlatforms.Values() {
 		if constraintsAreCompatible(executionPlatform.GetConstraints().Values(), key.GetConstraints().Values()) {

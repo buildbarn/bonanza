@@ -18,7 +18,7 @@ func (baseComputer[TReference, TMetadata]) ComputeDirectoryAccessParametersValue
 	if !buildSpecification.IsSet() {
 		return PatchedDirectoryAccessParametersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	return model_core.NewPatchedMessage(
 		(&model_analysis_pb.DirectoryAccessParameters_ValueBuilder{}).SetDirectoryAccessParameters(
 			model_core.Patch(e, model_core.Nested(buildSpecification, buildSpecification.Message.GetDirectoryCreationParameters().GetAccess())).Merge(patcher),

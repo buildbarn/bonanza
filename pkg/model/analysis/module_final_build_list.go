@@ -44,7 +44,7 @@ func (baseComputer[TReference, TMetadata]) ComputeModuleFinalBuildListValue(ctx 
 	}
 
 	value := &model_analysis_pb.ModuleFinalBuildList_ValueBuilder{}
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	builtBuildList := make([]protorecord.Built[model_analysis_pb.BuildListModuleView], 0, len(buildList))
 	for _, module := range buildList {
 		builtBuildList = append(builtBuildList, model_core.Patch(e, model_core.Nested(roughBuildListValue, module)).Merge(patcher))

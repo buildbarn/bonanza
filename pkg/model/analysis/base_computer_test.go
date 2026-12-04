@@ -215,7 +215,7 @@ func (bct *baseComputerTester) expectGetDirectoryAccessParametersObject(t *testi
 
 // newMessage creates a new message as part of tests.
 func newMessage[TMessage any](
-	builder func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) TMessage,
+	builder func(*model_core.ReferencePatcher[model_core.CreatedObjectTree]) TMessage,
 ) model_core.Message[TMessage, model_core.CreatedObjectTree] {
 	// Builders are retained, so that tests can embed them in
 	// other messages.
@@ -228,14 +228,14 @@ func newMessage[TMessage any](
 }
 
 func newBuilderView[TView model_format.ViewParser[TView], TBuilder protorecord.PayloadBuilder](
-	builder func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) TBuilder,
+	builder func(*model_core.ReferencePatcher[model_core.CreatedObjectTree]) TBuilder,
 ) model_core.Message[TView, model_core.CreatedObjectTree] {
 	return testMessageBuilderView[TView](newMessage(builder))
 }
 
 // newMessage creates a new storage object as part of tests.
 func newObject(
-	builder func(childPatcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder,
+	builder func(childPatcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder,
 ) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
 	return util.Must(
 		model_core.MarshalAndEncodeDeterministic(
@@ -249,7 +249,7 @@ func newObject(
 // attachObject can be called within the builder callback provided to
 // newMessage() to attach objects to a message.
 func attachObject(
-	parentPatcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree],
+	parentPatcher *model_core.ReferencePatcher[model_core.CreatedObjectTree],
 	createdObject model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]],
 ) *model_core_pb.DecodableReferenceBuilder {
 	return (&model_core_pb.DecodableReferenceBuilder{}).
@@ -344,7 +344,7 @@ type patchedBuilderMatcher struct {
 	want model_core.PatchedMessage[protorecord.PayloadBuilder, model_core.CreatedObjectTree]
 }
 
-func eqPatchedBuilder[TBuilder protorecord.PayloadBuilder](builder func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) TBuilder) gomock.Matcher {
+func eqPatchedBuilder[TBuilder protorecord.PayloadBuilder](builder func(*model_core.ReferencePatcher[model_core.CreatedObjectTree]) TBuilder) gomock.Matcher {
 	want := model_core.MustBuildPatchedMessage(builder)
 	return patchedBuilderMatcher{want: model_core.NewPatchedMessage[protorecord.PayloadBuilder](want.Message, want.Patcher)}
 }
@@ -358,7 +358,7 @@ func (m patchedBuilderMatcher) Matches(got any) bool {
 	if !ok {
 		return false
 	}
-	patcher, ok := value.FieldByName("Patcher").Interface().(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree])
+	patcher, ok := value.FieldByName("Patcher").Interface().(*model_core.ReferencePatcher[model_core.CreatedObjectTree])
 	if !ok {
 		return false
 	}
@@ -374,7 +374,7 @@ func (m patchedBuilderMatcher) String() string {
 
 func requireEqualPatchedBuilders[TWant, TGot protorecord.PayloadBuilder](
 	t *testing.T,
-	wantBuilder func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) TWant,
+	wantBuilder func(*model_core.ReferencePatcher[model_core.CreatedObjectTree]) TWant,
 	got model_core.PatchedMessage[TGot, model_core.CreatedObjectTree],
 ) {
 	t.Helper()

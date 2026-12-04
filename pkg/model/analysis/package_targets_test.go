@@ -58,11 +58,11 @@ func TestPackageTargets(t *testing.T) {
 	// newTargetsObject creates an object containing a list of
 	// targets, which can be referenced by parent nodes.
 	newTargetsObject := func(targets ...*model_analysis_pb.TargetListBuilder) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
-		return newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
+		return newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
 			return model_format.MessageListMarshaler[*model_analysis_pb.TargetListBuilder]{}.NewMarshaler(targets)
 		})
 	}
-	newParent := func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], createdObject model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]], firstName, lastName string) *model_analysis_pb.TargetListBuilder {
+	newParent := func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree], createdObject model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]], firstName, lastName string) *model_analysis_pb.TargetListBuilder {
 		return (&model_analysis_pb.TargetListBuilder{}).
 			SetParent((&model_analysis_pb.TargetList_ParentBuilder{}).
 				SetReference(attachObject(patcher, createdObject).Build()).
@@ -188,7 +188,7 @@ func TestPackageTargets(t *testing.T) {
 		expectCaptureObjects(e)
 		e.EXPECT().GetPackageValue(
 			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo")),
-		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Package_ValueBuilder {
+		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Package_ValueBuilder {
 			return setTestMessages((&model_analysis_pb.Package_ValueBuilder{}).
 				SetTargets(protorecord.BuildRepeatedMessage(newParent(patcher, copiedObject, "a", "b").Build(), newParent(patcher, newTargetsObject(
 					newRuleTargetDeclaration("e", "@@rules+//:defs.bzl%top_level"),
@@ -225,7 +225,7 @@ func TestPackageTargets(t *testing.T) {
 		expectCaptureObjects(e)
 		e.EXPECT().GetPackageValue(
 			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo")),
-		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Package_ValueBuilder {
+		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Package_ValueBuilder {
 			return setTestMessages((&model_analysis_pb.Package_ValueBuilder{}).
 				SetTargets(protorecord.BuildRepeatedMessage(newRuleTargetDeclaration("a", "@@rules+//:defs.bzl%top_level").Build(), newParent(patcher, newTargetsObject(
 					newRuleTargetDeclaration("b_a", "@@rules+//:defs.bzl%top_level"),

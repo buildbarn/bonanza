@@ -72,7 +72,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeConfiguredAspectValue(ctx con
 		return PatchedConfiguredAspectValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.ConfiguredAspect_ValueBuilder, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.ConfiguredAspect_ValueBuilder, error) {
 		missingDependencies := false
 		subrules, err := configureSubrules(
 			ctx,

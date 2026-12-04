@@ -278,8 +278,8 @@ pointers to indices using `protorecord.BuildRepeatedLink()`, or be
 copied from views using `protorecord.NewEmbedded()`, which rewrites the
 indices. Indices
 are only read when the message is marshaled. This permits them to be
-assigned after a field is set, which is what `ReferenceMessagePatcher`
-in `pkg/model/core` does. It also means that modifying an index after
+assigned after a field is set, which is what `ReferencePatcher` in
+`pkg/model/core` does. It also means that modifying an index after
 calling `Build()` affects the marshaled message. Marshaling a negative
 index, or one that doesn't fit in 32 bits, causes a panic. As links
 aren't messages, they can't be used as type arguments of templates.

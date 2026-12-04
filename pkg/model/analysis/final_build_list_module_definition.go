@@ -29,7 +29,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFinalBuildListModuleDefinition
 		// of other modules don't cause this value to change.
 		return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.FinalBuildListModuleDefinition_ValueBuilder{}), nil
 	}
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.FinalBuildListModuleDefinition_ValueBuilder {
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.FinalBuildListModuleDefinition_ValueBuilder {
 		return (&model_analysis_pb.FinalBuildListModuleDefinition_ValueBuilder{}).SetDefinition(
 			model_core.Patch(e, model_core.Nested(buildListValue, buildList.At(i).GetDefinition())).Merge(patcher),
 		)

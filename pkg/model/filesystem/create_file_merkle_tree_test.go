@@ -250,7 +250,7 @@ func TestCreateChunkDiscardingFileMerkleTree(t *testing.T) {
 
 		// Callers merge the patcher into that of an enclosing
 		// message, causing the indices to be reassigned.
-		patcher := model_core.NewReferenceMessagePatcher[dag.ObjectContentsWalker]()
+		patcher := model_core.NewReferencePatcher[dag.ObjectContentsWalker]()
 		properties := (&model_filesystem_pb.FilePropertiesBuilder{}).
 			SetContents(fileContents.Merge(patcher)).
 			Build()

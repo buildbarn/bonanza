@@ -256,7 +256,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 
 	var virtualExecutionDuration time.Duration
 	var resultStatusCode codes.Code
-	result := model_core.MustBuildPatchedMessage(func(resultPatcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) *model_command_pb.ResultBuilder {
+	result := model_core.MustBuildPatchedMessage(func(resultPatcher *model_core.ReferencePatcher[dag.ObjectContentsWalker]) *model_command_pb.ResultBuilder {
 		// Fetch the Command message, so that we know the arguments
 		// and environment variables of the process to spawn.
 		result := &model_command_pb.ResultBuilder{}
@@ -588,7 +588,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 
 		// Capture logs and output files.
 		outputs := &model_command_pb.OutputsBuilder{}
-		outputsPatcher := model_core.NewReferenceMessagePatcher[dag.ObjectContentsWalker]()
+		outputsPatcher := model_core.NewReferencePatcher[dag.ObjectContentsWalker]()
 
 		var logSizesBytes []uint64
 		if serverLogs, err := buildDirectory.LookupChild(serverLogsDirectoryComponent); err != nil {

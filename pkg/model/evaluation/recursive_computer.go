@@ -514,7 +514,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) GetKeyStateKeyMessage(ctx co
 }
 
 func (rc *RecursiveComputer[TReference, TMetadata]) computeDependenciesHashRecordReference(keyReference object.LocalReference, value model_core.TopLevelMessage[[]byte, TReference]) object.LocalReference {
-	dependenciesHashRecord, _ := model_core.SortAndSetReferences(model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.NoopReferenceMetadata]) protorecord.Built[model_evaluation_cache_pb.DependenciesHashRecordView] {
+	dependenciesHashRecord, _ := model_core.SortAndSetReferences(model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[model_core.NoopReferenceMetadata]) protorecord.Built[model_evaluation_cache_pb.DependenciesHashRecordView] {
 		return (&model_evaluation_cache_pb.DependenciesHashRecordBuilder{}).
 			SetKeyReference(patcher.AddReference(model_core.MetadataEntry[model_core.NoopReferenceMetadata]{
 				LocalReference: keyReference,
@@ -587,7 +587,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) GetProgress(ctx context.Cont
 	}
 	rc.lock.Unlock()
 
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_evaluation_pb.ProgressBuilder, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_evaluation_pb.ProgressBuilder, error) {
 		// TODO: Set additional_evaluating_keys_count if we have
 		// too many keys to fit in a message.
 		oldestEvaluatingKeys := make([]protorecord.Built[model_evaluation_pb.Progress_EvaluatingKeyView], 0, len(evaluatingKeys))
@@ -660,7 +660,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) getEvaluationsForSortedList(
 	defer evaluationsBuilder.Discard()
 
 	for _, ks := range sortedKeyStates {
-		evaluations, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (evaluationsNode, error) {
+		evaluations, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (evaluationsNode, error) {
 			rc.lock.RLock()
 			valueState := ks.valueState
 			rc.lock.RUnlock()
@@ -711,7 +711,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) getKeysForSortedList(ctx con
 	defer keysBuilder.Discard()
 
 	for _, ks := range sortedKeyStates {
-		directDependency, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (keysNode, error) {
+		directDependency, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (keysNode, error) {
 			key, err := ks.keyMessageFetcher.getAny(ctx, rc)
 			if err != nil {
 				return keysNode{}, err
@@ -765,7 +765,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) GetEvaluations(ctx context.C
 }
 
 func (rc *RecursiveComputer[TReference, TMetadata]) getCacheLookupTagKeyHash(ks *KeyState[TReference, TMetadata], subsequentLookup *model_evaluation_cache_pb.LookupTagKeyData_SubsequentLookupBuilder) (model_tag.DecodableKeyHash, error) {
-	tagKeyData, _ := model_core.SortAndSetReferences(model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.NoopReferenceMetadata]) protorecord.Built[model_evaluation_cache_pb.LookupTagKeyDataView] {
+	tagKeyData, _ := model_core.SortAndSetReferences(model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[model_core.NoopReferenceMetadata]) protorecord.Built[model_evaluation_cache_pb.LookupTagKeyDataView] {
 		return (&model_evaluation_cache_pb.LookupTagKeyDataBuilder{}).
 			SetActionTagKeyReference(patcher.AddReference(model_core.MetadataEntry[model_core.NoopReferenceMetadata]{
 				LocalReference: rc.actionTagKeyReference,
@@ -2085,7 +2085,7 @@ func (vs *noDependenciesComputedValueState[TReference, TMetadata]) upload(ctx co
 		ctx,
 		rootTagKeyHash,
 		model_core.MustBuildPatchedMessage(
-			func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_evaluation_cache_pb.LookupResultBuilder {
+			func(patcher *model_core.ReferencePatcher[TMetadata]) *model_evaluation_cache_pb.LookupResultBuilder {
 				return (&model_evaluation_cache_pb.LookupResultBuilder{}).
 					SetHitValue(model_core.EmbedTopLevelOpaque(patcher, rc.objectManager, vs.value).Build())
 			},
@@ -2134,7 +2134,7 @@ func (vs *variableDependenciesComputedValueState[TReference, TMetadata]) getDepe
 func (vs *variableDependenciesMarshaledValueState[TReference, TMetadata]) upload(ctx context.Context, rc *RecursiveComputer[TReference, TMetadata], ks *KeyState[TReference, TMetadata]) (valueState[TReference, TMetadata], error) {
 	buildHitGraphlet := func() (model_core.PatchedMessage[*model_evaluation_cache_pb.LookupResultBuilder, TMetadata], error) {
 		return model_core.MustBuildPatchedMessage(
-			func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_evaluation_cache_pb.LookupResultBuilder {
+			func(patcher *model_core.ReferencePatcher[TMetadata]) *model_evaluation_cache_pb.LookupResultBuilder {
 				return (&model_evaluation_cache_pb.LookupResultBuilder{}).
 					SetHitGraphlet(model_core.Patch(rc.objectManager, vs.graphlet).Merge(patcher))
 			},
@@ -2155,7 +2155,7 @@ func (vs *variableDependenciesMarshaledValueState[TReference, TMetadata]) upload
 				return model_core.PatchedMessage[*model_evaluation_cache_pb.LookupResultBuilder, TMetadata]{}, err
 			}
 			return model_core.MustBuildPatchedMessage(
-				func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_evaluation_cache_pb.LookupResultBuilder {
+				func(patcher *model_core.ReferencePatcher[TMetadata]) *model_evaluation_cache_pb.LookupResultBuilder {
 					return (&model_evaluation_cache_pb.LookupResultBuilder{}).
 						SetHitValue(model_core.Patch(rc.objectManager, model_core.Nested(evaluation, evaluation.Message.GetValue())).Merge(patcher))
 				},

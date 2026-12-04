@@ -18,7 +18,7 @@ type ReferenceSlotsAppender interface {
 // EmbedView prepares a message that is backed by a view for being
 // copied into a message under construction, without unmarshaling it.
 // References contained in the message are registered with the provided
-// ReferenceMessagePatcher, so that the indices stored in the copied
+// ReferencePatcher, so that the indices stored in the copied
 // message are rewritten to refer to the outgoing references of the
 // message under construction. For each distinct reference, a callback
 // is invoked to create metadata to associate with it.
@@ -27,7 +27,7 @@ func EmbedView[
 	TMetadata ReferenceMetadata,
 	TReference object.BasicReference,
 ](
-	patcher *ReferenceMessagePatcher[TMetadata],
+	patcher *ReferencePatcher[TMetadata],
 	view Message[TView, TReference],
 	createMetadata ReferenceMetadataCreator[TMetadata],
 ) protorecord.Built[TView] {
@@ -59,7 +59,7 @@ func Patch[
 	capturer ExistingObjectCapturer[TReference, TMetadata],
 	m Message[TView, TReference],
 ) PatchedMessage[protorecord.Built[TView], TMetadata] {
-	patcher := NewReferenceMessagePatcher[TMetadata]()
+	patcher := NewReferencePatcher[TMetadata]()
 	return NewPatchedMessage(
 		EmbedView(patcher, m, NewExistingObjectMetadataCreator(m.OutgoingReferences, capturer)),
 		patcher,
@@ -69,7 +69,7 @@ func Patch[
 // addTopLevelReferences maps a payload's reference table into the surrounding
 // object's table. The payload can keep its original reference indices.
 func addTopLevelReferences[TReference object.BasicReference, TMetadata ReferenceMetadata](
-	patcher *ReferenceMessagePatcher[TMetadata],
+	patcher *ReferencePatcher[TMetadata],
 	capturer ExistingObjectCapturer[TReference, TMetadata],
 	references object.OutgoingReferences[TReference],
 ) protorecord.Built[protorecord.RepeatedLink[model_core_pb.Reference]] {
@@ -83,7 +83,7 @@ func addTopLevelReferences[TReference object.BasicReference, TMetadata Reference
 
 // EmbedTopLevelAny embeds a key or other typed payload without decoding it.
 func EmbedTopLevelAny[TReference object.BasicReference, TMetadata ReferenceMetadata](
-	patcher *ReferenceMessagePatcher[TMetadata],
+	patcher *ReferencePatcher[TMetadata],
 	capturer ExistingObjectCapturer[TReference, TMetadata],
 	message TopLevelMessage[model_core_pb.TopLevelAnyView, TReference],
 ) *model_core_pb.AnyBuilder {
@@ -97,7 +97,7 @@ func EmbedTopLevelAny[TReference object.BasicReference, TMetadata ReferenceMetad
 // the field it is assigned to to be left unset. This permits
 // distinguishing it from a payload that is empty.
 func EmbedTopLevelOpaque[TReference object.BasicReference, TMetadata ReferenceMetadata](
-	patcher *ReferenceMessagePatcher[TMetadata],
+	patcher *ReferencePatcher[TMetadata],
 	capturer ExistingObjectCapturer[TReference, TMetadata],
 	message TopLevelMessage[[]byte, TReference],
 ) *model_core_pb.OpaqueBuilder {

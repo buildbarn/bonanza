@@ -56,7 +56,7 @@ func (c *leakCheckingComputer[TReference, TMetadata]) ComputeValue(ctx context.C
 	// Unwrap ReferenceMetadata objects created by the base implementation.
 	mappedValue := model_core.NewPatchedMessage(
 		value.Message,
-		model_core.MapReferenceMessagePatcherMetadata(
+		model_core.MapReferencePatcherMetadata(
 			value.Patcher,
 			func(entry model_core.MetadataEntry[*model_core.LeakCheckingReferenceMetadata[TMetadata]]) TMetadata {
 				return entry.Metadata.Unwrap()
@@ -120,7 +120,7 @@ func (e *leakCheckingEnvironment[TReference, TMetadata]) GetValue(key model_core
 	return e.environment.GetValue(
 		model_core.NewPatchedMessage(
 			key.Message,
-			model_core.MapReferenceMessagePatcherMetadata(
+			model_core.MapReferencePatcherMetadata(
 				key.Patcher,
 				func(entry model_core.MetadataEntry[*model_core.LeakCheckingReferenceMetadata[TMetadata]]) TMetadata {
 					return entry.Metadata.Unwrap()
@@ -135,7 +135,7 @@ func (e *leakCheckingEnvironment[TReference, TMetadata]) GetObject(key model_cor
 	return e.environment.GetObject(
 		model_core.NewPatchedMessage(
 			key.Message,
-			model_core.MapReferenceMessagePatcherMetadata(
+			model_core.MapReferencePatcherMetadata(
 				key.Patcher,
 				func(entry model_core.MetadataEntry[*model_core.LeakCheckingReferenceMetadata[TMetadata]]) TMetadata {
 					return entry.Metadata.Unwrap()

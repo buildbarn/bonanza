@@ -325,7 +325,7 @@ func DecodeValue[TReference object.BasicReference, TMetadata model_core.Referenc
 // encodeStoredValue re-encodes a value that is backed by storage, by
 // copying the original message as is.
 func encodeStoredValue[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](value model_core.Message[model_starlark_pb.ValueView, TReference], options *ValueEncodingOptions[TReference, TMetadata]) EncodedValue[TMetadata] {
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	return model_core.NewPatchedMessage(
 		model_core.EmbedView(patcher, value, model_core.NewExistingObjectMetadataCreator(value.OutgoingReferences, options.ObjectCapturer)),
 		patcher,

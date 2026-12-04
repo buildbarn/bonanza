@@ -328,7 +328,7 @@ func (c *baseComputer[TReference, TMetadata]) computeConfiguredTargetValueWithAs
 			return PatchedConfiguredTargetValue[TMetadata]{}, fmt.Errorf("invalid owner target name: %w", err)
 		}
 		ownerConfiguredTarget := e.GetConfiguredTargetValue(
-			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
+			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
 				return (&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
 					SetLabel(targetLabel.GetCanonicalPackage().AppendTargetName(ownerTargetName).String()).
 					SetVariant(newTargetVariant(
@@ -342,7 +342,7 @@ func (c *baseComputer[TReference, TMetadata]) computeConfiguredTargetValueWithAs
 		}
 		// Copy the provider instances of the owner as is,
 		// without unmarshaling them.
-		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+		patcher := model_core.NewReferencePatcher[TMetadata]()
 		value := &model_analysis_pb.ConfiguredTarget_ValueBuilder{}
 		createMetadata := model_core.NewExistingObjectMetadataCreator(ownerConfiguredTarget.OutgoingReferences, e)
 		value.SetProviderInstances(model_core.EmbedView(patcher, model_core.Nested(ownerConfiguredTarget, ownerConfiguredTarget.Message.GetProviderInstances()), createMetadata))
@@ -500,7 +500,7 @@ func getProviderFromConfiguredTarget[TReference object.BasicReference, TMetadata
 ) (model_core.Message[model_starlark_pb.Struct_FieldsView, TReference], error) {
 	providerIdentifierStr := providerIdentifier.String()
 	targetProvider := e.GetTargetProviderValue(
-		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetProvider_KeyBuilder {
+		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.TargetProvider_KeyBuilder {
 			key := (&model_analysis_pb.TargetProvider_KeyBuilder{}).
 				SetLabel(targetLabel).
 				SetProviderIdentifier(providerIdentifierStr)

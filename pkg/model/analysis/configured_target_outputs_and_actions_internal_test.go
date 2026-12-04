@@ -61,7 +61,7 @@ func TestEncodeTargetOutputsAndActions(t *testing.T) {
 		} else {
 			target := (&model_starlark_pb.FileBuilder{}).
 				SetLabel(fmt.Sprintf("@@main+//:target%04d", i))
-			patcher := model_core.NewReferenceMessagePatcher[model_core.CreatedObjectTree]()
+			patcher := model_core.NewReferencePatcher[model_core.CreatedObjectTree]()
 			require.NoError(t, output.setDefinition(model_core.NewPatchedMessage(
 				(&model_analysis_pb.TargetOutputDefinitionBuilder{}).SetSymlink(
 					(&model_analysis_pb.TargetOutputDefinition_SymlinkBuilder{}).

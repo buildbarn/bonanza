@@ -126,7 +126,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeFilesRootValue(ctx context.Co
 		return PatchedFilesRootValue[TMetadata]{}, err
 	}
 
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	value := &model_analysis_pb.FilesRoot_ValueBuilder{}
 	model_filesystem.SetCreatedDirectoryEntries(&createdRootDirectory, patcher, value.SetRootDirectory)
 	return model_core.NewPatchedMessage(value, patcher), nil

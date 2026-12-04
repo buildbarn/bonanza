@@ -591,7 +591,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 	if err != nil {
 		return PatchedTargetActionCommandValue[TMetadata]{}, fmt.Errorf("failed to get environment variables: %w", err)
 	}
-	environmentVariablesPatcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	environmentVariablesPatcher := model_core.NewReferencePatcher[TMetadata]()
 	environmentVariables := model_core.EmbedView(environmentVariablesPatcher, env, model_core.NewExistingObjectMetadataCreator(env.OutgoingReferences, e))
 
 	// The provided output path pattern is relative to the output
@@ -666,7 +666,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 		actionEncoders.Encoder,
 	)
 
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.TargetActionCommand_ValueBuilder, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.TargetActionCommand_ValueBuilder, error) {
 		capturedCommand, err := createdCommand.Value.Capture(ctx, e)
 		if err != nil {
 			return nil, err

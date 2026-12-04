@@ -68,7 +68,7 @@ func (f ExistingObjectCapturerFunc[TReference, TMetadata]) CaptureExistingObject
 
 // CaptureExistingObject creates reference metadata for an object that
 // already exists, and returns it in the form of a MetadataEntry that
-// can be passed to ReferenceMessagePatcher.AddReference().
+// can be passed to ReferencePatcher.AddReference().
 func CaptureExistingObject[TReference object.BasicReference, TMetadata any](
 	capturer ExistingObjectCapturer[TReference, TMetadata],
 	reference TReference,
@@ -97,11 +97,11 @@ type ObjectReferencer[TReference, TMetadata any] interface {
 }
 
 // unpatchReferences assigns indices to all references tracked by a
-// ReferenceMessagePatcher, and converts their metadata to references by
+// ReferencePatcher, and converts their metadata to references by
 // calling into an ObjectReferencer.
 func unpatchReferences[TReference any, TMetadata ReferenceMetadata](
 	referencer ObjectReferencer[TReference, TMetadata],
-	patcher *ReferenceMessagePatcher[TMetadata],
+	patcher *ReferencePatcher[TMetadata],
 ) object.OutgoingReferences[TReference] {
 	references, metadata := patcher.SortAndSetReferences()
 	outgoingReferences := make(object.OutgoingReferencesList[TReference], 0, len(metadata))
@@ -119,7 +119,7 @@ func unpatchReferences[TReference any, TMetadata ReferenceMetadata](
 
 // Unpatch performs the opposite of Patch(). Namely, it assigns indices
 // to all references contained in the current message. Metadata that is
-// tracked by the ReferenceMessagePatcher is converted to references by
+// tracked by the ReferencePatcher is converted to references by
 // calling into an ObjectReferencer.
 //
 // As the message can no longer be modified once indices have been

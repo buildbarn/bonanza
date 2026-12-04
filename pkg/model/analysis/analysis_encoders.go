@@ -17,7 +17,7 @@ func (baseComputer[TReference, TMetadata]) ComputeAnalysisEncodersValue(ctx cont
 	if !buildSpecification.IsSet() {
 		return PatchedAnalysisEncodersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	value := &model_analysis_pb.AnalysisEncoders_ValueBuilder{}
 	value.SetAnalysisEncoders(model_core.Patch(e, model_core.Nested(buildSpecification, buildSpecification.Message.GetAnalysisEncoders())).Merge(patcher))
 	return model_core.NewPatchedMessage(value, patcher), nil

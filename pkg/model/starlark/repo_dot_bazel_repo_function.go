@@ -118,7 +118,7 @@ func getDefaultInheritableAttrs[TReference object.BasicReference, TMetadata mode
 	}
 	mergedFeatures := previousFeatures.Merge(ParseFeatures(features))
 
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	var visibilityPackageGroup protorecord.Built[model_starlark_pb.PackageGroupView]
 	if len(visibility) > 0 {
 		group, err := NewPackageGroupFromVisibility[TMetadata](ctx, visibility, encoder, chunkingParameters, objectCapturer)

@@ -15,7 +15,7 @@ func (baseComputer[TReference, TMetadata]) ComputeModulesWithMultipleVersionsVal
 	if !modulesWithOverridesValue.IsSet() {
 		return PatchedModulesWithMultipleVersionsValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	var overridesList []protorecord.Built[model_analysis_pb.OverridesListModuleView]
 	for module := range modulesWithOverridesValue.Message.GetOverridesList().Values() {
 		if module.GetVersions().Len() > 0 {

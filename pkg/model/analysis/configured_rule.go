@@ -91,7 +91,7 @@ func configureDefaultLabelAttr[TReference object.BasicReference, TMetadata model
 	configuration *labelAttrConfiguration[TReference],
 	defaultValue model_core.Message[model_starlark_pb.ValueView, TReference],
 	visibilityFromPackage label.CanonicalPackage,
-	patcher *model_core.ReferenceMessagePatcher[TMetadata],
+	patcher *model_core.ReferencePatcher[TMetadata],
 ) (*model_analysis_pb.ConfiguredLabelAttrBuilder, error) {
 	// Gather all labels contained in the default value.
 	var originalLabels []string
@@ -142,7 +142,7 @@ func configureDefaultLabelAttr[TReference object.BasicReference, TMetadata model
 func newConfiguredLabelAttrWithoutLabels[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	e model_core.ObjectManager[TReference, TMetadata],
 	configuration *labelAttrConfiguration[TReference],
-	patcher *model_core.ReferenceMessagePatcher[TMetadata],
+	patcher *model_core.ReferencePatcher[TMetadata],
 ) *model_analysis_pb.ConfiguredLabelAttrBuilder {
 	entries := make([]protorecord.Built[model_analysis_pb.ConfiguredLabelAttr_EntryView], 0, len(configuration.entries))
 	for _, entry := range configuration.entries {
@@ -175,7 +175,7 @@ func (c *baseComputer[TReference, TMetadata]) configureRuleLabelAttr(
 	transitionAttr *ruleUsageTransitionAttr[TReference, TMetadata],
 	execGroupPlatformLabels map[string]string,
 	resolveDefaultValue bool,
-	patcher *model_core.ReferenceMessagePatcher[TMetadata],
+	patcher *model_core.ReferencePatcher[TMetadata],
 ) (*model_analysis_pb.ConfiguredLabelAttrBuilder, error) {
 	transitionResult, mayHaveMultipleConfigurations, err := c.performTransition(
 		ctx,
@@ -367,7 +367,7 @@ func configureBuiltinTransitionLabelAttr[TReference object.BasicReference, TMeta
 	visibilityFromPackage label.CanonicalPackage,
 	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
 	execGroupPlatformLabels map[string]string,
-	patcher *model_core.ReferenceMessagePatcher[TMetadata],
+	patcher *model_core.ReferencePatcher[TMetadata],
 ) (*model_analysis_pb.ConfiguredLabelAttrBuilder, error) {
 	transitionResult, err := performBuiltinTransition(e, cfg, configurationReference, execGroupPlatformLabels)
 	if err != nil {
@@ -399,7 +399,7 @@ func configureSubrules[TReference object.BasicReference, TMetadata model_core.Re
 	subruleDefinitions map[string]model_core.Message[model_starlark_pb.Subrule_DefinitionView, TReference],
 	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
 	execGroupPlatformLabels map[string]string,
-	patcher *model_core.ReferenceMessagePatcher[TMetadata],
+	patcher *model_core.ReferencePatcher[TMetadata],
 ) ([]*model_analysis_pb.ConfiguredSubruleBuilder, error) {
 	missingDependencies := false
 	sortedSubruleIdentifiers := slices.Sorted(maps.Keys(subruleDefinitions))
@@ -489,7 +489,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleValue(ctx con
 		return PatchedConfiguredRuleValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.ConfiguredRule_ValueBuilder, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.ConfiguredRule_ValueBuilder, error) {
 		missingDependencies := false
 		subrules, err := configureSubrules(
 			ctx,

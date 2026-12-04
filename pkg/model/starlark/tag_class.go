@@ -112,7 +112,7 @@ func NewProtoTagClassDefinition[TReference object.BasicReference, TMetadata mode
 }
 
 func (tcd *protoTagClassDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.Built[model_starlark_pb.TagClassView], TMetadata], error) {
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	return model_core.NewPatchedMessage(
 		model_core.EmbedView(patcher, tcd.message, model_core.NewExistingObjectMetadataCreator(tcd.message.OutgoingReferences, options.ObjectCapturer)),
 		patcher,

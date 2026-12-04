@@ -175,7 +175,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetActionInputRootValue(ct
 	if err != nil {
 		return PatchedTargetActionInputRootValue[TMetadata]{}, err
 	}
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetActionInputRoot_ValueBuilder {
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.TargetActionInputRoot_ValueBuilder {
 		return (&model_analysis_pb.TargetActionInputRoot_ValueBuilder{}).
 			SetInputRootReference(inputRootReference.Merge(patcher).Build())
 	}), nil

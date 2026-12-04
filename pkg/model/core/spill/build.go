@@ -412,7 +412,7 @@ func (b *builder[TBuilder, TBuilderPtr, TOuterView, TMetadata]) computeSpillObje
 // patcher of the message.
 func (b *builder[TBuilder, TBuilderPtr, TOuterView, TMetadata]) createSpillObject(ctx context.Context, spillObject fieldSet) (protorecord.Built[model_core_pb.DecodableReferenceView], error) {
 	message := TBuilderPtr(new(TBuilder))
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	for i := range spillObject.indices() {
 		field := b.fields[i]
 		field.setInline(message)

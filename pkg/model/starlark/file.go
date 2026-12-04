@@ -280,7 +280,7 @@ func (f *File[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []ev
 	if f.treeRelativePath != nil {
 		panic("files with tree relative paths should not be encoded, as they only exist during target action command computation")
 	}
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	return newEncodedValue(
 		(&model_starlark_pb.ValueBuilder{}).SetFile(
 			model_core.EmbedView(patcher, f.definition, model_core.NewExistingObjectMetadataCreator(f.definition.OutgoingReferences, options.ObjectCapturer)),

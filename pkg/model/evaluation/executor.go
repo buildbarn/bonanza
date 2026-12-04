@@ -166,7 +166,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 
 	objectManager := buffered.NewObjectManager(objectPool)
 	objectExporter := buffered.ObjectExporter
-	resultMessage := model_core.MustBuildPatchedMessage(func(resultPatcher *model_core.ReferenceMessagePatcher[buffered.ReferenceMetadata]) *model_evaluation_pb.ResultBuilder {
+	resultMessage := model_core.MustBuildPatchedMessage(func(resultPatcher *model_core.ReferencePatcher[buffered.ReferenceMetadata]) *model_evaluation_pb.ResultBuilder {
 		result := &model_evaluation_pb.ResultBuilder{}
 		setFailure := func(s *status.Status) {
 			result.SetFailure((&model_evaluation_pb.Result_FailureBuilder{}).

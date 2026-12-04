@@ -16,7 +16,7 @@ import (
 // NewField() and NewListField().
 type Field[TBuilderPtr any, TOuterView any, TMetadata model_core.ReferenceMetadata] interface {
 	getValue() protorecord.Built[[]byte]
-	getPatcher() *model_core.ReferenceMessagePatcher[TMetadata]
+	getPatcher() *model_core.ReferencePatcher[TMetadata]
 	getFieldNumber() protorecord.FieldNumber
 	getInlineSizeBytes() int
 	setInline(b TBuilderPtr)
@@ -111,7 +111,7 @@ func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getVal
 	return f.value.Message.Untyped()
 }
 
-func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getPatcher() *model_core.ReferenceMessagePatcher[TMetadata] {
+func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getPatcher() *model_core.ReferencePatcher[TMetadata] {
 	return f.value.Patcher
 }
 
@@ -150,7 +150,7 @@ func (noField[TBuilderPtr, TOuterView, TMetadata]) getValue() protorecord.Built[
 	return protorecord.Built[[]byte]{}
 }
 
-func (noField[TBuilderPtr, TOuterView, TMetadata]) getPatcher() *model_core.ReferenceMessagePatcher[TMetadata] {
+func (noField[TBuilderPtr, TOuterView, TMetadata]) getPatcher() *model_core.ReferencePatcher[TMetadata] {
 	return nil
 }
 

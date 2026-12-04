@@ -155,14 +155,14 @@ type EncodedValue[TMetadata model_core.ReferenceMetadata] = model_core.PatchedMe
 
 // newEncodedValue creates an EncodedValue from a builder of a Value
 // message.
-func newEncodedValue[TMetadata model_core.ReferenceMetadata](value *model_starlark_pb.ValueBuilder, patcher *model_core.ReferenceMessagePatcher[TMetadata]) EncodedValue[TMetadata] {
+func newEncodedValue[TMetadata model_core.ReferenceMetadata](value *model_starlark_pb.ValueBuilder, patcher *model_core.ReferencePatcher[TMetadata]) EncodedValue[TMetadata] {
 	return model_core.NewPatchedMessage(value.Build(), patcher)
 }
 
 // newSimpleEncodedValue creates an EncodedValue from a builder of a
 // Value message that does not contain any references.
 func newSimpleEncodedValue[TMetadata model_core.ReferenceMetadata](value *model_starlark_pb.ValueBuilder) EncodedValue[TMetadata] {
-	return newEncodedValue(value, model_core.NewReferenceMessagePatcher[TMetadata]())
+	return newEncodedValue(value, model_core.NewReferencePatcher[TMetadata]())
 }
 
 // EncodableValue is implemented by Starlark value types in this package

@@ -14,7 +14,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFileCreationParametersValue(ct
 	if !buildSpecification.IsSet() {
 		return PatchedFileCreationParametersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	return model_core.NewPatchedMessage(
 		(&model_analysis_pb.FileCreationParameters_ValueBuilder{}).SetFileCreationParameters(
 			model_core.Patch(e, model_core.Nested(buildSpecification, buildSpecification.Message.GetFileCreationParameters())).Merge(patcher),

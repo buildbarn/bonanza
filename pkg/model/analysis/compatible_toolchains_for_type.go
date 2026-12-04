@@ -69,7 +69,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeCompatibleToolchainsForTypeVa
 
 	missingDependencies := false
 	allToolchains := registeredToolchains.Message.GetToolchains()
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	var compatibleToolchains []protorecord.Built[model_analysis_pb.RegisteredToolchainView]
 FindCompatibleToolchains:
 	for toolchain := range allToolchains.Values() {
@@ -84,7 +84,7 @@ FindCompatibleToolchains:
 				return PatchedCompatibleToolchainsForTypeValue[TMetadata]{}, fmt.Errorf("invalid target setting label %#v: %w", targetSettingLabel, err)
 			}
 			selectValue := e.GetSelectValue(
-				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.Select_KeyBuilder {
+				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.Select_KeyBuilder {
 					return (&model_analysis_pb.Select_KeyBuilder{}).
 						SetConditionIdentifiers(protorecord.BuildRepeatedString(targetSetting)).
 						SetConfigurationReference(model_core.Patch(e, configurationReference).Merge(patcher)).

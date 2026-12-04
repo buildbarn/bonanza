@@ -13,18 +13,18 @@ import (
 
 // PatchedMessage is a tuple for storing a Protobuf message that
 // contains model_core_pb.Reference messages, and the associated
-// ReferenceMessagePatcher that can be used to assign indices to these
+// ReferencePatcher that can be used to assign indices to these
 // references.
 type PatchedMessage[TMessage any, TMetadata ReferenceMetadata] struct {
 	Message TMessage
-	Patcher *ReferenceMessagePatcher[TMetadata]
+	Patcher *ReferencePatcher[TMetadata]
 }
 
 // NewPatchedMessage creates a PatchedMessage, given an existing Protobuf
-// message and reference message patcher.
+// message and reference patcher.
 func NewPatchedMessage[TMessage any, TMetadata ReferenceMetadata](
 	message TMessage,
-	patcher *ReferenceMessagePatcher[TMetadata],
+	patcher *ReferencePatcher[TMetadata],
 ) PatchedMessage[TMessage, TMetadata] {
 	return PatchedMessage[TMessage, TMetadata]{
 		Message: message,
@@ -35,7 +35,7 @@ func NewPatchedMessage[TMessage any, TMetadata ReferenceMetadata](
 // NewSimplePatchedMessage is a helper function for creating instances
 // of PatchedMessage for messages that don't contain any references.
 func NewSimplePatchedMessage[TMetadata ReferenceMetadata, TMessage any](v TMessage) PatchedMessage[TMessage, TMetadata] {
-	return NewPatchedMessage(v, NewReferenceMessagePatcher[TMetadata]())
+	return NewPatchedMessage(v, NewReferencePatcher[TMetadata]())
 }
 
 // BuildPatched calls Build() on the message builder contained in a
@@ -52,14 +52,14 @@ func BuildPatched[
 }
 
 // BuildPatchedMessage is a convenience function for constructing
-// PatchedMessage that has a newly created ReferenceMessagePatcher
+// PatchedMessage that has a newly created ReferencePatcher
 // attached to it. A callback is invoked for creating a message that is
-// managed by the ReferenceMessagePatcher. If the callback returns an
+// managed by the ReferencePatcher. If the callback returns an
 // error, any intermediate metadata is discarded.
 func BuildPatchedMessage[TMessage any, TMetadata ReferenceMetadata](
-	builder func(*ReferenceMessagePatcher[TMetadata]) (TMessage, error),
+	builder func(*ReferencePatcher[TMetadata]) (TMessage, error),
 ) (PatchedMessage[TMessage, TMetadata], error) {
-	patcher := NewReferenceMessagePatcher[TMetadata]()
+	patcher := NewReferencePatcher[TMetadata]()
 	m, err := builder(patcher)
 	if err != nil {
 		patcher.Discard()
@@ -71,27 +71,27 @@ func BuildPatchedMessage[TMessage any, TMetadata ReferenceMetadata](
 // MustBuildPatchedMessage is equivalent to BuildPatchedMessage, except
 // that the callback that is invoked may not fail.
 func MustBuildPatchedMessage[TMessage any, TMetadata ReferenceMetadata](
-	builder func(*ReferenceMessagePatcher[TMetadata]) TMessage,
+	builder func(*ReferencePatcher[TMetadata]) TMessage,
 ) PatchedMessage[TMessage, TMetadata] {
-	patcher := NewReferenceMessagePatcher[TMetadata]()
+	patcher := NewReferencePatcher[TMetadata]()
 	return NewPatchedMessage(builder(patcher), patcher)
 }
 
 // IsSet returns true if the PatchedMessage is assigned to a message
-// and its associated reference message patcher.
+// and its associated reference patcher.
 func (m PatchedMessage[T, TMetadata]) IsSet() bool {
 	return m.Patcher != nil
 }
 
 // Clear the instance of PatchedMessage, disassociating it from its
-// message and reference message patcher. The reference message patcher
-// is not discarded, meaning that any resources owned by reference
-// metadata is not released.
+// message and reference patcher. The reference patcher is not
+// discarded, meaning that any resources owned by reference metadata is
+// not released.
 func (m *PatchedMessage[T, TMetadata]) Clear() {
 	*m = PatchedMessage[T, TMetadata]{}
 }
 
-// Discard the reference message patcher, releasing any resources owned
+// Discard the reference patcher, releasing any resources owned
 // by reference metadata.
 func (m *PatchedMessage[T, TMetadata]) Discard() {
 	if m.Patcher != nil {
@@ -110,7 +110,7 @@ func (m *PatchedMessage[T, TMetadata]) Move() PatchedMessage[T, TMetadata] {
 // Merge the references contained in the patched message into a provided
 // patcher, and return the message that is now owned by the provided
 // patcher.
-func (m PatchedMessage[T, TMetadata]) Merge(patcher *ReferenceMessagePatcher[TMetadata]) T {
+func (m PatchedMessage[T, TMetadata]) Merge(patcher *ReferencePatcher[TMetadata]) T {
 	patcher.Merge(m.Patcher)
 	return m.Message
 }
@@ -226,7 +226,7 @@ func newReferencesPatcher[TMetadata ReferenceMetadata](
 	outgoingReferences object.OutgoingReferences[object.LocalReference],
 	metadata []TMetadata,
 	height int,
-) (protorecord.Built[protorecord.RepeatedLink[model_core_pb.Reference]], *ReferenceMessagePatcher[TMetadata]) {
+) (protorecord.Built[protorecord.RepeatedLink[model_core_pb.Reference]], *ReferencePatcher[TMetadata]) {
 	// Construct a table for remapping references contained in the
 	// message to indices on the other message.
 	// The links are allocated together, as their number is known.
@@ -234,10 +234,10 @@ func newReferencesPatcher[TMetadata ReferenceMetadata](
 	links := make([]patchedReference, degree)
 	references := make([]*model_core_pb.Reference, 0, degree)
 
-	// Create a new reference message patcher that contains the same
+	// Create a new reference patcher that contains the same
 	// references and metadata as the original message, but instead
 	// managing the table used for remapping.
-	patcher := &ReferenceMessagePatcher[TMetadata]{
+	patcher := &ReferencePatcher[TMetadata]{
 		references: make(map[object.LocalReference]patchedReferences[TMetadata], degree),
 		height:     height,
 	}

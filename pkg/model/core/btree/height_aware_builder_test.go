@@ -17,7 +17,7 @@ import (
 // newTestNode creates a leaf node of a B-tree under construction,
 // referring to a chunk of file contents.
 func newTestNode[TMetadata model_core.ReferenceMetadata](reference object.LocalReference, metadata TMetadata, sizeBytes uint64) model_core.PatchedMessage[btree.NodeForTesting, TMetadata] {
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) btree.NodeForTesting {
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) btree.NodeForTesting {
 		return btree.NewLeaf[model_filesystem_pb.FilePartView, model_filesystem_pb.FileSummaryView](
 			(&model_filesystem_pb.FilePartBuilder{}).
 				SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).

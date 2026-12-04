@@ -46,7 +46,7 @@ func newParentNodeComputer[
 		if err != nil {
 			return model_core.PatchedMessage[Node[TLeafView, TSummaryView, TSummary], TMetadata]{}, err
 		}
-		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+		patcher := model_core.NewReferencePatcher[TMetadata]()
 		return model_core.NewPatchedMessage(
 			Node[TLeafView, TSummaryView, TSummary]{
 				Built: (&model_core_btree_pb.NodeBuilder[TLeafView, TSummaryView]{}).

@@ -229,7 +229,7 @@ func newAspectPropagationEdges[TReference any, TMetadata model_core.ReferenceMet
 // encodeAspectPropagationEdges converts the edges along which an
 // aspect propagates to a Protobuf message. If the aspect does not
 // propagate, nil is returned.
-func encodeAspectPropagationEdges[TReference any, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, pe AspectPropagationEdges[TReference, TMetadata], path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_starlark_pb.Aspect_PropagationEdgesBuilder, error) {
+func encodeAspectPropagationEdges[TReference any, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, pe AspectPropagationEdges[TReference, TMetadata], path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferencePatcher[TMetadata]) (*model_starlark_pb.Aspect_PropagationEdgesBuilder, error) {
 	if pe == nil {
 		return nil, nil
 	}
@@ -302,7 +302,7 @@ func NewStarlarkAspectDefinition[TReference any, TMetadata model_core.ReferenceM
 }
 
 func (ad *starlarkAspectDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Aspect_DefinitionBuilder, TMetadata], error) {
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 
 	// Release all references that have been added to the patcher if
 	// encoding fails.

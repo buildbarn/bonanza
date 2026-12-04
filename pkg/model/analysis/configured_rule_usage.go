@@ -300,7 +300,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleUsageValue(ct
 	// provided by ConfiguredRule, because they depend on which public
 	// attrs are explicitly set.
 	ruleLabelAttrs := newIndexedConfiguredLabelAttrCursor(model_core.Nested(configuredRule, configuredRule.Message.GetLabelAttrs()))
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.ConfiguredRuleUsage_ValueBuilder, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.ConfiguredRuleUsage_ValueBuilder, error) {
 		missingDependencies := false
 		var labelAttrs []*model_analysis_pb.IndexedConfiguredLabelAttrBuilder
 		for attrIndex, namedAttr := range ruleDefinition.Message.GetAttrs().All() {

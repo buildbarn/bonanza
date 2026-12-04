@@ -31,16 +31,16 @@ func TestPackageGroupContains(t *testing.T) {
 		e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
 		e.EXPECT().GetTargetValue(
 			eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//:group")),
-		).Return(testMessageBuilderView[model_analysis_pb.Target_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Target_ValueBuilder {
+		).Return(testMessageBuilderView[model_analysis_pb.Target_ValueView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Target_ValueBuilder {
 			return (&model_analysis_pb.Target_ValueBuilder{}).
 				SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 					SetPackageGroup((&model_starlark_pb.PackageGroupBuilder{}).
 						SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-							SetOverrides(newSpilledPackageGroupOverrides(patcher, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.PackageGroup_PackageBuilder {
+							SetOverrides(newSpilledPackageGroupOverrides(patcher, func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.PackageGroup_PackageBuilder {
 								return []*model_starlark_pb.PackageGroup_PackageBuilder{(&model_starlark_pb.PackageGroup_PackageBuilder{}).
 									SetComponent("main+").
 									SetSubpackages((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
-										SetOverrides(newSpilledPackageGroupOverrides(patcher, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.PackageGroup_PackageBuilder {
+										SetOverrides(newSpilledPackageGroupOverrides(patcher, func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.PackageGroup_PackageBuilder {
 											return []*model_starlark_pb.PackageGroup_PackageBuilder{(&model_starlark_pb.PackageGroup_PackageBuilder{}).
 												SetComponent("foo").
 												SetIncludePackage(true).
@@ -83,11 +83,11 @@ func newInlinePackageGroupOverrides(packages []*model_starlark_pb.PackageGroup_P
 // newInlinePackageGroupOverrides(), except that the list of packages is
 // stored in a spill object.
 func newSpilledPackageGroupOverrides(
-	patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree],
-	build func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.PackageGroup_PackageBuilder,
+	patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree],
+	build func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.PackageGroup_PackageBuilder,
 ) protorecord.Built[model_core_spill_pb.SpillableListView[model_starlark_pb.PackageGroup_SubpackagesView, model_starlark_pb.PackageGroup_PackageNodeView]] {
 	return (&model_core_spill_pb.SpillableListBuilder[model_starlark_pb.PackageGroup_SubpackagesView, model_starlark_pb.PackageGroup_PackageNodeView]{}).
-		SetSpilled(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
+		SetSpilled(attachObject(patcher, newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
 			return (&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
 				SetOverrides(newInlinePackageGroupOverrides(build(patcher)))
 		})).Build()).

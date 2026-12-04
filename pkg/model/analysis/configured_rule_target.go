@@ -149,7 +149,7 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) getLabelAttrAspects(namedAtt
 		attrAspectParameters = append(attrAspectParameters, parameters)
 	}
 
-	patchedAspects, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (protorecord.Built[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView]], error) {
+	patchedAspects, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (protorecord.Built[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView]], error) {
 		aspects := make([]protorecord.Built[model_starlark_pb.AppliedAspectView], 0, len(propagatedAspects.Message)+len(attrAspectParameters))
 		createMetadata := model_core.NewExistingObjectMetadataCreator(propagatedAspects.OutgoingReferences, e)
 		for _, aspect := range propagatedAspects.Message {
@@ -1249,7 +1249,7 @@ func (c *baseComputer[TReference, TMetadata]) encodeRuleTargetValue(
 	outputRegistrar *targetOutputRegistrar[TReference, TMetadata],
 	tc *targetContext[TReference, TMetadata],
 ) (PatchedConfiguredTargetValue[TMetadata], error) {
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.ConfiguredTarget_ValueBuilder, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.ConfiguredTarget_ValueBuilder, error) {
 		// Convert list of providers to a map where the provider
 		// identifier is the key.
 		providersSeen := make(map[string]struct{}, len(providerInstances)+1)
@@ -1818,7 +1818,7 @@ func (rc *targetContext[TReference, TMetadata]) setOutputToStaticDirectory(outpu
 		return err
 	}
 
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	staticPackageDirectory := &list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}
 	model_filesystem.SetCreatedDirectoryEntries(&createdDirectory, patcher, staticPackageDirectory.SetElements)
 	return output.setDefinition(
@@ -2007,7 +2007,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doExpandTemplate(thread 
 	if output.fileType != model_starlark_pb.File_Owner_FILE {
 		return nil, errors.New("output was not declared as a regular file")
 	}
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	templateDefinition := template.GetDefinition()
 	sortedSubstitutions := make([]protorecord.Built[model_analysis_pb.TargetOutputDefinition_ExpandTemplate_SubstitutionView], 0, len(substitutions))
 	for _, needle := range slices.Sorted(maps.Keys(substitutions)) {
@@ -2595,7 +2595,7 @@ func (rca *targetContextActions[TReference, TMetadata]) doSymlink(thread *eval.T
 			return nil, errors.New("output and target_file have different file types")
 		}
 
-		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+		patcher := model_core.NewReferencePatcher[TMetadata]()
 		return eval.None, output.setDefinition(
 			model_core.NewPatchedMessage(
 				(&model_analysis_pb.TargetOutputDefinitionBuilder{}).SetSymlink(
@@ -2976,7 +2976,7 @@ func (a *args[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Va
 	defer addsListBuilder.Discard()
 
 	for _, add := range a.adds {
-		node, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (argsAddListNode, error) {
+		node, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (argsAddListNode, error) {
 			encodedValues, err := model_starlark.EncodeValue(thread, add.values, nil, nil, options)
 			if err != nil {
 				return argsAddListNode{}, err

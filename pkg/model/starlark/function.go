@@ -75,7 +75,7 @@ func EncodeFunction[TReference any, TMetadata model_core.ReferenceMetadata](thre
 		return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata]{}, err
 	}
 
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	if len(defaults) > 0 || len(freeVars) > 0 {
 		defaultParameters := make([]protorecord.Built[model_starlark_pb.Function_Closure_DefaultParameterView], 0, len(defaults))
 		for index, defaultValue := range defaults {
@@ -482,7 +482,7 @@ func (f *storedFunction[TReference, TMetadata]) FreeVars(thread *eval.Thread) ([
 }
 
 func (f *storedFunction[TReference, TMetadata]) encodeFunction(options *ValueEncodingOptions[TReference, TMetadata]) model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata] {
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	return model_core.NewPatchedMessage(
 		model_core.EmbedView(patcher, f.message, model_core.NewExistingObjectMetadataCreator(f.message.OutgoingReferences, options.ObjectCapturer)),
 		patcher,

@@ -82,7 +82,7 @@ func NewNodeFromView[
 		return model_core.PatchedMessage[Node[TLeafView, TSummaryView, TSummary], TMetadata]{}, errInvalidNode
 	}
 
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	return model_core.NewPatchedMessage(
 		Node[TLeafView, TSummaryView, TSummary]{
 			Built: model_core.EmbedView(

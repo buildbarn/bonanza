@@ -56,7 +56,7 @@ func TestEmbedView(t *testing.T) {
 	// Actual outcome: copy the list as is using a view, and
 	// construct the new message using builders.
 	sourceView := model_core.MustBuildView[list_pb.ListView[model_starlark_pb.ValueListView]](sourceList(0, 2))
-	patcher := model_core.NewReferenceMessagePatcher[model_core.NoopReferenceMetadata]()
+	patcher := model_core.NewReferencePatcher[model_core.NoopReferenceMetadata]()
 	embedded := model_core.EmbedView(patcher, model_core.NewMessage(sourceView, sourceReferences), createMetadata)
 	builder := (&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 		SetElements(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
@@ -115,7 +115,7 @@ func TestEmbedTopLevelOpaque(t *testing.T) {
 		// Empty payloads should yield a set message, so that
 		// they can be distinguished from payloads that are not
 		// set.
-		patcher := model_core.NewReferenceMessagePatcher[model_core.NoopReferenceMetadata]()
+		patcher := model_core.NewReferencePatcher[model_core.NoopReferenceMetadata]()
 		embedded := model_core.EmbedTopLevelOpaque(
 			patcher,
 			model_core.NewDiscardingObjectCapturer[object.LocalReference](),
@@ -125,7 +125,7 @@ func TestEmbedTopLevelOpaque(t *testing.T) {
 	})
 
 	t.Run("NotSet", func(t *testing.T) {
-		patcher := model_core.NewReferenceMessagePatcher[model_core.NoopReferenceMetadata]()
+		patcher := model_core.NewReferencePatcher[model_core.NoopReferenceMetadata]()
 		embedded := model_core.EmbedTopLevelOpaque(
 			patcher,
 			model_core.NewDiscardingObjectCapturer[object.LocalReference](),

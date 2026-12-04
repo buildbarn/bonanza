@@ -14,7 +14,7 @@ go_library(
         "object_capturer.go",
         "patched_message.go",
         "patched_message_list.go",
-        "reference_message_patcher.go",
+        "reference_patcher.go",
         "top_level_message.go",
         "walkable_reference_metadata.go",
     ],
@@ -46,7 +46,7 @@ go_test(
         "message_view_test.go",
         "mocks_core_test.go",
         "patched_message_test.go",
-        "reference_message_patcher_test.go",
+        "reference_patcher_test.go",
     ],
     embed = [":core"],
     deps = [

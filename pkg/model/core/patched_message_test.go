@@ -26,7 +26,7 @@ func TestEmbedViewPatching(t *testing.T) {
 
 	t.Run("Nil", func(t *testing.T) {
 		metadataCreator := NewMockReferenceMetadataCreatorForTesting(ctrl)
-		patcher := model_core.NewReferenceMessagePatcher[model_core.ReferenceMetadata]()
+		patcher := model_core.NewReferencePatcher[model_core.ReferenceMetadata]()
 		embedded := model_core.EmbedView(
 			patcher,
 			model_core.NewMessage(
@@ -51,7 +51,7 @@ func TestEmbedViewPatching(t *testing.T) {
 		metadataCreator := NewMockReferenceMetadataCreatorForTesting(ctrl)
 		metadata1 := NewMockReferenceMetadata(ctrl)
 		metadataCreator.EXPECT().Call(1).Return(metadata1)
-		patcher := model_core.NewReferenceMessagePatcher[model_core.ReferenceMetadata]()
+		patcher := model_core.NewReferencePatcher[model_core.ReferenceMetadata]()
 		embedded := model_core.EmbedView(
 			patcher,
 			model_core.NewMessage(
@@ -88,7 +88,7 @@ func TestEmbedViewPatching(t *testing.T) {
 		// contains an index that is out of range thus indicates
 		// a programming error.
 		metadataCreator := NewMockReferenceMetadataCreatorForTesting(ctrl)
-		patcher := model_core.NewReferenceMessagePatcher[model_core.ReferenceMetadata]()
+		patcher := model_core.NewReferencePatcher[model_core.ReferenceMetadata]()
 		require.Panics(t, func() {
 			model_core.EmbedView(
 				patcher,
@@ -117,7 +117,7 @@ func TestMarshalOpaqueBuilder(t *testing.T) {
 		metadataCreator := NewMockReferenceMetadataCreatorForTesting(ctrl)
 		metadata1 := NewMockReferenceMetadata(ctrl)
 		metadataCreator.EXPECT().Call(2).Return(metadata1)
-		patcher := model_core.NewReferenceMessagePatcher[model_core.ReferenceMetadata]()
+		patcher := model_core.NewReferencePatcher[model_core.ReferenceMetadata]()
 		embedded := model_core.EmbedView(
 			patcher,
 			model_core.NewMessage(
@@ -166,7 +166,7 @@ func TestMarshalOpaqueBuilder(t *testing.T) {
 // newReferenceListForTesting creates a message for testing
 // MarshalAndEncodeDeterministic(), containing a list of references.
 func newReferenceListForTesting(referencesCount int) model_core.PatchedMessage[[]*model_core_pb.Reference, model_core.NoopReferenceMetadata] {
-	patcher := model_core.NewReferenceMessagePatcher[model_core.NoopReferenceMetadata]()
+	patcher := model_core.NewReferencePatcher[model_core.NoopReferenceMetadata]()
 	references := make([]*model_core_pb.Reference, 0, referencesCount)
 	for i := range referencesCount {
 		hash := sha256.Sum256([]byte{byte(i), byte(i >> 8)})

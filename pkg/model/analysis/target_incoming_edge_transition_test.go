@@ -21,7 +21,7 @@ func TestTargetIncomingEdgeTransition(t *testing.T) {
 	bct := newBaseComputerTester(ctrl)
 
 	newConfiguration := func(platform string) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
-		return newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
+		return newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
 			return model_format.MessageListMarshaler[*model_starlark_pb.BuildSettingOverrideListBuilder]{}.NewMarshaler([]*model_starlark_pb.BuildSettingOverrideListBuilder{
 				(&model_starlark_pb.BuildSettingOverrideListBuilder{}).
 					SetLeaf((&model_starlark_pb.BuildSettingOverrideBuilder{}).
@@ -68,7 +68,7 @@ func TestTargetIncomingEdgeTransition(t *testing.T) {
 	compute := func(e *MockTargetIncomingEdgeTransitionEnvironmentForTesting, label string) (model_core.PatchedMessage[*model_analysis_pb.TargetIncomingEdgeTransition_ValueBuilder, model_core.CreatedObjectTree], error) {
 		return bct.computer.ComputeTargetIncomingEdgeTransitionValue(
 			ctx,
-			testMessageBuilderView[model_analysis_pb.TargetIncomingEdgeTransition_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder {
+			testMessageBuilderView[model_analysis_pb.TargetIncomingEdgeTransition_KeyView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder {
 				return (&model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder{}).
 					SetLabel(label).
 					SetConfigurationReference(attachObject(patcher, requestedConfiguration).Build())
@@ -77,7 +77,7 @@ func TestTargetIncomingEdgeTransition(t *testing.T) {
 		)
 	}
 	requireOutputConfiguration := func(t *testing.T, want model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]], got model_core.PatchedMessage[*model_analysis_pb.TargetIncomingEdgeTransition_ValueBuilder, model_core.CreatedObjectTree]) {
-		requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetIncomingEdgeTransition_ValueBuilder {
+		requireEqualPatchedBuilders(t, func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetIncomingEdgeTransition_ValueBuilder {
 			return (&model_analysis_pb.TargetIncomingEdgeTransition_ValueBuilder{}).
 				SetOutputConfigurationReference(attachObject(patcher, want).Build())
 		}, got)
@@ -134,12 +134,12 @@ func TestTargetIncomingEdgeTransition(t *testing.T) {
 			SetPredeclaredOutputFileTarget((&model_starlark_pb.PredeclaredOutputFileTargetBuilder{}).
 				SetOwnerTargetName("foo").Build()))
 		e.EXPECT().GetTargetIncomingEdgeTransitionValue(
-			eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder {
+			eqPatchedBuilder(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder {
 				return (&model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder{}).
 					SetLabel("@@main+//:foo").
 					SetConfigurationReference(attachObject(patcher, requestedConfiguration).Build())
 			}),
-		).Return(testMessageBuilderView[model_analysis_pb.TargetIncomingEdgeTransition_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetIncomingEdgeTransition_ValueBuilder {
+		).Return(testMessageBuilderView[model_analysis_pb.TargetIncomingEdgeTransition_ValueView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetIncomingEdgeTransition_ValueBuilder {
 			return (&model_analysis_pb.TargetIncomingEdgeTransition_ValueBuilder{}).
 				SetOutputConfigurationReference(attachObject(patcher, transitionedConfiguration).Build())
 		})))
@@ -171,12 +171,12 @@ func TestTargetIncomingEdgeTransition(t *testing.T) {
 			SetCfgTransition((&model_starlark_pb.Transition_UserDefinedBuilder{}).
 				SetIdentifier("@@rules+//:defs.bzl%my_transition").Build()))
 		e.EXPECT().GetRuleUsageIncomingEdgeTransitionValue(
-			eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.RuleUsageIncomingEdgeTransition_KeyBuilder {
+			eqPatchedBuilder(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.RuleUsageIncomingEdgeTransition_KeyBuilder {
 				return setTestIntList((&model_analysis_pb.RuleUsageIncomingEdgeTransition_KeyBuilder{}).
 					SetIdentifier("@@rules+//:defs.bzl%my_rule").
 					SetConfigurationReference(attachObject(patcher, requestedConfiguration).Build()), []uint32{1}, (*model_analysis_pb.RuleUsageIncomingEdgeTransition_KeyBuilder).SetExplicitPublicAttrIndices)
 			}),
-		).Return(testMessageBuilderView[model_analysis_pb.RuleUsageIncomingEdgeTransition_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.RuleUsageIncomingEdgeTransition_ValueBuilder {
+		).Return(testMessageBuilderView[model_analysis_pb.RuleUsageIncomingEdgeTransition_ValueView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.RuleUsageIncomingEdgeTransition_ValueBuilder {
 			return (&model_analysis_pb.RuleUsageIncomingEdgeTransition_ValueBuilder{}).
 				SetOutputConfigurationReference(attachObject(patcher, transitionedConfiguration).Build())
 		})))

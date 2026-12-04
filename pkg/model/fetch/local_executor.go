@@ -206,7 +206,7 @@ func (e *localExecutor) Execute(ctx context.Context, namespacedAction *model_exe
 	)
 
 	var virtualExecutionDuration time.Duration
-	result := model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) *model_fetch_pb.ResultBuilder {
+	result := model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[dag.ObjectContentsWalker]) *model_fetch_pb.ResultBuilder {
 		result := &model_fetch_pb.ResultBuilder{}
 		actionReader := model_parser.LookupParsedObjectReader[object.LocalReference](
 			parsedObjectPoolIngester,

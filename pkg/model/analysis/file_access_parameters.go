@@ -15,7 +15,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFileAccessParametersValue(ctx 
 	if !fileCreationParameters.IsSet() {
 		return PatchedFileAccessParametersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	return model_core.NewPatchedMessage(
 		(&model_analysis_pb.FileAccessParameters_ValueBuilder{}).SetFileAccessParameters(
 			model_core.Patch(e, model_core.Nested(fileCreationParameters, fileCreationParameters.Message.GetFileCreationParameters().GetAccess())).Merge(patcher),

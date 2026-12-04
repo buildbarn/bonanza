@@ -37,7 +37,7 @@ type moduleExtensionUser struct {
 
 type usedModuleExtensionOptions[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
 	labelResolver label.Resolver
-	patcher       *model_core.ReferenceMessagePatcher[TMetadata]
+	patcher       *model_core.ReferencePatcher[TMetadata]
 }
 
 type usedModuleExtensionProxy[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
@@ -188,7 +188,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeUsedModuleExtensionsValue(c
 
 	options := usedModuleExtensionOptions[TReference, TMetadata]{
 		labelResolver: newLabelResolver(e),
-		patcher:       model_core.NewReferenceMessagePatcher[TMetadata](),
+		patcher:       model_core.NewReferencePatcher[TMetadata](),
 	}
 	usedModuleExtensions := map[label.ModuleExtension]*usedModuleExtension{}
 	isRoot := true

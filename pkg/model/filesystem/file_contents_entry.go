@@ -266,7 +266,7 @@ func FileContentsEntryToBuilder[TReference object.BasicReference](
 		)
 	}
 
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) protorecord.Built[model_filesystem_pb.FileContentsView] {
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[dag.ObjectContentsWalker]) protorecord.Built[model_filesystem_pb.FileContentsView] {
 		reference := (&model_core_pb.DecodableReferenceBuilder{}).
 			SetReference(patcher.AddReference(model_core.MetadataEntry[dag.ObjectContentsWalker]{
 				LocalReference: entry.reference.Value.GetLocalReference(),

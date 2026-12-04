@@ -42,7 +42,7 @@ func mergeProviderInstances[TReference object.BasicReference, TMetadata model_co
 	valueReaders *model_starlark.ValueReaders[TReference],
 	valueEncodingOptions *model_starlark.ValueEncodingOptions[TReference, TMetadata],
 	sources []providerInstanceSource[TReference],
-	patcher *model_core.ReferenceMessagePatcher[TMetadata],
+	patcher *model_core.ReferencePatcher[TMetadata],
 ) ([]protorecord.Built[model_starlark_pb.StructView], error) {
 	type providerInstance struct {
 		source   *providerInstanceSource[TReference]
@@ -126,7 +126,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetProvidersValue(ctx co
 	// are requested in different configurations that transition to
 	// the same configuration are only analyzed once.
 	incomingEdgeTransition := e.GetTargetIncomingEdgeTransitionValue(
-		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder {
+		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder {
 			return (&model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder{}).
 				SetLabel(key.Message.GetLabel()).
 				SetConfigurationReference(model_core.Patch(e, model_core.Nested(key, key.Message.GetVariant().GetConfigurationReference())).Merge(patcher))
@@ -138,7 +138,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetProvidersValue(ctx co
 
 	configurationReference := model_core.Nested(incomingEdgeTransition, incomingEdgeTransition.Message.GetOutputConfigurationReference())
 	configuredTarget := e.GetConfiguredTargetValue(
-		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
+		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
 			return (&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
 				SetLabel(key.Message.GetLabel()).
 				SetVariant(newTargetVariant(patcher, e, model_core.Patch(e, configurationReference).Merge(patcher), model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference]{}).Build())
@@ -161,7 +161,7 @@ func newTargetProvidersValueWithoutAspects[TReference object.BasicReference, TMe
 	e model_core.ObjectManager[TReference, TMetadata],
 	configuredTarget model_core.Message[model_analysis_pb.ConfiguredTarget_ValueView, TReference],
 ) PatchedTargetProvidersValue[TMetadata] {
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetProviders_ValueBuilder {
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.TargetProviders_ValueBuilder {
 		value := (&model_analysis_pb.TargetProviders_ValueBuilder{}).SetIsFileTarget(configuredTarget.Message.GetIsFileTarget())
 		value.SetProviderInstances(model_core.Patch(e, model_core.Nested(configuredTarget, configuredTarget.Message.GetProviderInstances())).Merge(patcher))
 		return value
@@ -197,7 +197,7 @@ func (c *baseComputer[TReference, TMetadata]) computeTargetProvidersValueWithAsp
 	missingDependencies := false
 	for i, aspect := range aspects {
 		aspectConfiguredTarget := e.GetConfiguredTargetValue(
-			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
+			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
 				return (&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
 					SetLabel(key.Message.GetLabel()).
 					SetVariant(newTargetVariantBuilderWithAspectsPrefix(
@@ -220,7 +220,7 @@ func (c *baseComputer[TReference, TMetadata]) computeTargetProvidersValueWithAsp
 		return PatchedTargetProvidersValue[TMetadata]{}, model_evaluation.ErrMissingDependency
 	}
 
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.TargetProviders_ValueBuilder, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.TargetProviders_ValueBuilder, error) {
 		providerInstances, err := mergeProviderInstances(
 			ctx,
 			e,

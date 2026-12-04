@@ -142,7 +142,7 @@ func (s *Select[TReference, TMetadata]) Binary(thread *eval.Thread, op syntax.To
 // package.
 func (s *Select[TReference, TMetadata]) EncodeGroups(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[[]*model_starlark_pb.Select_GroupBuilder, TMetadata], error) {
 	groups := make([]*model_starlark_pb.Select_GroupBuilder, 0, len(s.groups))
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 
 	for _, group := range s.groups {
 		encodedGroup := &model_starlark_pb.Select_GroupBuilder{}

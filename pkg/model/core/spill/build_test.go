@@ -77,7 +77,7 @@ func newSpillTester(t *testing.T) *spillTester {
 // data. If withChild is set, it refers to an object, causing its
 // height to be greater than that of values that don't.
 func (st *spillTester) newInner(sizeBytes int, withChild bool) model_core.PatchedMessage[protorecord.Built[testmessages_pb.InnerView], model_core.NoopReferenceMetadata] {
-	patcher := model_core.NewReferenceMessagePatcher[model_core.NoopReferenceMetadata]()
+	patcher := model_core.NewReferencePatcher[model_core.NoopReferenceMetadata]()
 	inner := (&testmessages_pb.InnerBuilder{}).SetData(bytes.Repeat([]byte("x"), sizeBytes))
 	if withChild {
 		child := util.Must(model_core.MarshalAndEncodeDeterministic(
@@ -406,7 +406,7 @@ func TestGet(t *testing.T) {
 			st.options.ReferenceFormat,
 			st.options.Encoder,
 		))
-		patcher := model_core.NewReferenceMessagePatcher[model_core.NoopReferenceMetadata]()
+		patcher := model_core.NewReferencePatcher[model_core.NoopReferenceMetadata]()
 		reference := util.Must(patcher.CaptureAndAddDecodableReference(t.Context(), spillObject, st.store))
 		outer := st.toView(model_core.NewPatchedMessage(
 			(&testmessages_pb.OuterBuilder{}).SetA(

@@ -19,8 +19,8 @@ func TestQueryTargets(t *testing.T) {
 	ctrl, ctx := gomock.WithContext(t.Context(), t)
 	bct := newBaseComputerTester(ctrl)
 
-	newTargetLabelsObject := func(build func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
-		return newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
+	newTargetLabelsObject := func(build func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
+		return newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
 			return model_format.MessageListMarshaler[*model_analysis_pb.TargetLabelListBuilder]{}.NewMarshaler(build(patcher))
 		})
 	}
@@ -56,9 +56,9 @@ func TestQueryTargets(t *testing.T) {
 
 		value, err := bct.computer.ComputeQueryTargetsValue(
 			ctx,
-			testMessageBuilderView[model_analysis_pb.QueryTargets_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
+			testMessageBuilderView[model_analysis_pb.QueryTargets_KeyView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
 				return (&model_analysis_pb.QueryTargets_KeyBuilder{}).
-					SetTargetLabelsReference(attachObject(patcher, newTargetLabelsObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+					SetTargetLabelsReference(attachObject(patcher, newTargetLabelsObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 						return []*model_analysis_pb.TargetLabelListBuilder{
 							leafTargetLabel("@@main+//:a"),
 							leafTargetLabel("@@main+//:b"),
@@ -99,9 +99,9 @@ func TestQueryTargets(t *testing.T) {
 
 		value, err := bct.computer.ComputeQueryTargetsValue(
 			ctx,
-			testMessageBuilderView[model_analysis_pb.QueryTargets_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
+			testMessageBuilderView[model_analysis_pb.QueryTargets_KeyView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
 				return (&model_analysis_pb.QueryTargets_KeyBuilder{}).
-					SetTargetLabelsReference(attachObject(patcher, newTargetLabelsObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+					SetTargetLabelsReference(attachObject(patcher, newTargetLabelsObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 						return []*model_analysis_pb.TargetLabelListBuilder{
 							leafTargetLabel("@@main+//:a"),
 							leafTargetLabel("@@main+//:b"),
@@ -126,9 +126,9 @@ func TestQueryTargets(t *testing.T) {
 
 		_, err := bct.computer.ComputeQueryTargetsValue(
 			ctx,
-			testMessageBuilderView[model_analysis_pb.QueryTargets_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
+			testMessageBuilderView[model_analysis_pb.QueryTargets_KeyView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
 				return (&model_analysis_pb.QueryTargets_KeyBuilder{}).
-					SetTargetLabelsReference(attachObject(patcher, newTargetLabelsObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+					SetTargetLabelsReference(attachObject(patcher, newTargetLabelsObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 						return []*model_analysis_pb.TargetLabelListBuilder{
 							leafTargetLabel("@@main+//:missing"),
 						}
@@ -153,7 +153,7 @@ func TestQueryTargets(t *testing.T) {
 				return reference
 			}).
 			AnyTimes()
-		childObject := newTargetLabelsObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+		childObject := newTargetLabelsObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 			return []*model_analysis_pb.TargetLabelListBuilder{
 				leafTargetLabel("@@main+//:b"),
 				leafTargetLabel("@@main+//:c"),
@@ -161,7 +161,7 @@ func TestQueryTargets(t *testing.T) {
 		})
 		expectTarget(e, "@@main+//:a", ruleTargetDefinition)
 		e.EXPECT().GetQueryTargetsValue(
-			eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
+			eqPatchedBuilder(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
 				return (&model_analysis_pb.QueryTargets_KeyBuilder{}).
 					SetTargetLabelsReference(attachObject(patcher, childObject).Build()).
 					SetDefinitionDetail(model_analysis_pb.QueryTarget_KIND)
@@ -172,9 +172,9 @@ func TestQueryTargets(t *testing.T) {
 
 		value, err := bct.computer.ComputeQueryTargetsValue(
 			ctx,
-			testMessageBuilderView[model_analysis_pb.QueryTargets_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
+			testMessageBuilderView[model_analysis_pb.QueryTargets_KeyView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
 				return (&model_analysis_pb.QueryTargets_KeyBuilder{}).
-					SetTargetLabelsReference(attachObject(patcher, newTargetLabelsObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+					SetTargetLabelsReference(attachObject(patcher, newTargetLabelsObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 						return []*model_analysis_pb.TargetLabelListBuilder{
 							leafTargetLabel("@@main+//:a"),
 							(&model_analysis_pb.TargetLabelListBuilder{}).

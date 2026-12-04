@@ -169,7 +169,7 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 			return PatchedConfiguredTargetValue[TMetadata]{}, fmt.Errorf("visible aspect index %d is out of range", prefixLength-1)
 		}
 		prefixConfiguredTarget := e.GetConfiguredTargetValue(
-			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
+			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
 				return (&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
 					SetLabel(targetLabel.String()).
 					SetVariant(newTargetVariantBuilderWithAspectsPrefix(
@@ -296,7 +296,7 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 	// function of the aspect.
 	targetProviders := targetProviderSources[0].providerInstances
 	if len(targetProviderSources) > 1 {
-		mergedTargetProviders, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (protorecord.Built[protorecord.RepeatedMessage[model_starlark_pb.StructView]], error) {
+		mergedTargetProviders, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (protorecord.Built[protorecord.RepeatedMessage[model_starlark_pb.StructView]], error) {
 			instances, err := mergeProviderInstances(
 				ctx,
 				e,
@@ -418,7 +418,7 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 		return PatchedConfiguredTargetValue[TMetadata]{}, fmt.Errorf("failed to unpack aspect implementation function return value: %w", err)
 	}
 
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.ConfiguredTarget_ValueBuilder, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.ConfiguredTarget_ValueBuilder, error) {
 		defaultInfoProviderIdentifierStr := defaultInfoProviderIdentifier.String()
 		providersSeen := make(map[string]struct{}, len(providerInstances))
 		encodedProviderInstances := make([]encodedProviderInstance, 0, len(providerInstances))
@@ -761,7 +761,7 @@ func getRuleToolchainTargets[TReference object.BasicReference, TMetadata model_c
 			}
 
 			targetProviders := e.GetTargetProvidersValue(
-				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetProviders_KeyBuilder {
+				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.TargetProviders_KeyBuilder {
 					return (&model_analysis_pb.TargetProviders_KeyBuilder{}).
 						SetLabel(toolchainIdentifier).
 						SetVariant(newTargetVariant(

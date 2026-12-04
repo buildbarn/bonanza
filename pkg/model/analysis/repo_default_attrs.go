@@ -52,7 +52,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoDefaultAttrsValue(ctx c
 	// Extract the default inheritable attrs from REPO.bazel.
 	// Calls to ignore_directories() are discarded, as directories
 	// are already ignored by the client when uploading sources.
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.RepoDefaultAttrs_ValueBuilder, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.RepoDefaultAttrs_ValueBuilder, error) {
 		thread := eval.NewThread(ctx, eval.Universe())
 		thread.Print = func(_ *eval.Thread, msg string) error {
 			// TODO: Provide logging sink.

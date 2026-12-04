@@ -166,7 +166,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeFilesInPackageValue(ctx conte
 		return PatchedFilesInPackageValue[TMetadata]{}, err
 	}
 
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	value := &model_analysis_pb.FilesInPackage_ValueBuilder{}
 	model_filesystem.SetCreatedDirectoryEntries(&trimmedPackageDirectory, patcher, value.SetDirectory)
 	return model_core.NewPatchedMessage(value, patcher), nil

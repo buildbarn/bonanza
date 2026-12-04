@@ -117,7 +117,7 @@ func (c *baseComputer[TReference, TMetadata]) getTopLevelAspects(
 		}
 	}
 
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (protorecord.Built[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView]], error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (protorecord.Built[protorecord.RepeatedMessage[model_starlark_pb.AppliedAspectView]], error) {
 		aspects := make([]protorecord.Built[model_starlark_pb.AppliedAspectView], 0, labelAttrAspects.Message.GetAspects().Len())
 		for i, aspect := range labelAttrAspects.Message.GetAspects().All() {
 			appliedAspect := (&model_starlark_pb.AppliedAspectBuilder{}).SetIdentifier(aspect.GetIdentifier())

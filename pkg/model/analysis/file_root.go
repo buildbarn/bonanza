@@ -752,7 +752,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 				return PatchedFileRootValue[TMetadata]{}, err
 			}
 
-			patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+			patcher := model_core.NewReferencePatcher[TMetadata]()
 			value := &model_analysis_pb.FileRoot_ValueBuilder{}
 			model_filesystem.SetCreatedDirectoryEntries(&createdDirectory, patcher, value.SetRootDirectory)
 			return model_core.NewPatchedMessage(value, patcher), nil
@@ -796,7 +796,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 				return PatchedFileRootValue[TMetadata]{}, err
 			}
 
-			patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+			patcher := model_core.NewReferencePatcher[TMetadata]()
 			value := &model_analysis_pb.FileRoot_ValueBuilder{}
 			model_filesystem.SetCreatedDirectoryEntries(&createdDirectory, patcher, value.SetRootDirectory)
 			return model_core.NewPatchedMessage(value, patcher), nil
@@ -907,7 +907,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 			if err != nil {
 				return PatchedFileRootValue[TMetadata]{}, err
 			}
-			patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+			patcher := model_core.NewReferencePatcher[TMetadata]()
 			value := &model_analysis_pb.FileRoot_ValueBuilder{}
 			model_filesystem.SetCreatedDirectoryEntries(&createdRootDirectory, patcher, value.SetRootDirectory)
 			return model_core.NewPatchedMessage(value, patcher), nil
@@ -1003,7 +1003,7 @@ func createFileRootFromChangeTrackingDirectory[TReference object.BasicReference,
 		return PatchedFileRootValue[TMetadata]{}, err
 	}
 
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	value := &model_analysis_pb.FileRoot_ValueBuilder{}
 	model_filesystem.SetCreatedDirectoryEntries(&createdRootDirectory, patcher, value.SetRootDirectory)
 	return model_core.NewPatchedMessage(value, patcher), nil

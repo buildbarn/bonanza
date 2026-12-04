@@ -32,7 +32,7 @@ func TestResolvedToolchains(t *testing.T) {
 			SetExecutionPlatforms(protorecord.BuildRepeatedMessage((&model_analysis_pb.ExecutionPlatformBuilder{}).
 				SetLabel("@@platforms//host").Build())))))
 		e.EXPECT().GetVisibleTargetValue(
-			eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.VisibleTarget_KeyBuilder {
+			eqPatchedBuilder(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.VisibleTarget_KeyBuilder {
 				return (&model_analysis_pb.VisibleTarget_KeyBuilder{}).
 					SetFromPackage("@@rules+//toolchains").
 					SetToLabel(toolchainType)
@@ -40,7 +40,7 @@ func TestResolvedToolchains(t *testing.T) {
 		).Return(testMessageBuilderView[model_analysis_pb.VisibleTarget_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.VisibleTarget_ValueBuilder{}).
 			SetLabel(toolchainType))))
 		e.EXPECT().GetCompatibleToolchainsForTypeValue(
-			eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.CompatibleToolchainsForType_KeyBuilder {
+			eqPatchedBuilder(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.CompatibleToolchainsForType_KeyBuilder {
 				return (&model_analysis_pb.CompatibleToolchainsForType_KeyBuilder{}).
 					SetToolchainType(toolchainType)
 			}),
@@ -51,7 +51,7 @@ func TestResolvedToolchains(t *testing.T) {
 		e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 		e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 		e.EXPECT().GetTargetProviderValue(
-			eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetProvider_KeyBuilder {
+			eqPatchedBuilder(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.TargetProvider_KeyBuilder {
 				return (&model_analysis_pb.TargetProvider_KeyBuilder{}).
 					SetLabel(toolchainType).
 					SetProviderIdentifier("@@builtins_core+//:exports.bzl%ToolchainTypeInfo")

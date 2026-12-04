@@ -91,7 +91,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 			&iterErr,
 		) {
 			visibleTargetValue := e.GetVisibleTargetValue(
-				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.VisibleTarget_KeyBuilder {
+				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.VisibleTarget_KeyBuilder {
 					return (&model_analysis_pb.VisibleTarget_KeyBuilder{}).
 						SetFromPackage(canonicalTargetLabel.GetCanonicalPackage().String()).
 						SetToLabel(canonicalTargetLabel.String()).
@@ -104,7 +104,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 			}
 
 			targetCompletionValue := e.GetTargetCompletionValue(
-				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetCompletion_KeyBuilder {
+				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.TargetCompletion_KeyBuilder {
 					return (&model_analysis_pb.TargetCompletion_KeyBuilder{}).
 						SetLabel(visibleTargetValue.Message.GetLabel()).
 						SetVariant(newTargetVariant(
@@ -127,7 +127,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 			// after the aspects preceding it.
 			for i := range topLevelAspects.Message {
 				aspectCompletionValue := e.GetTargetCompletionValue(
-					model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetCompletion_KeyBuilder {
+					model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.TargetCompletion_KeyBuilder {
 						return (&model_analysis_pb.TargetCompletion_KeyBuilder{}).
 							SetLabel(visibleTargetValue.Message.GetLabel()).
 							SetVariant(newTargetVariantBuilderWithAspectsPrefix(
