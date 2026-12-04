@@ -103,4 +103,35 @@ func TestKey(t *testing.T) {
 		require.False(t, view.HasUnknownFields())
 		require.Equal(t, util.Must(protorecord.NewKey(parent)), util.Must(protorecord.NewKey(protorecordtest.EmbedWithSameLinks(view))))
 	})
+
+	t.Run("FromView", func(t *testing.T) {
+		// Converting a view to a key directly should be
+		// equivalent to embedding it and calling NewKey().
+		k := util.Must(protorecord.NewKey(scalars("hello")))
+		data := protorecord.ToView(scalars("hello")).Raw()
+		v := util.Must(protorecord.Parse[testmessages.ScalarsView](data, 0))
+		kv := util.Must(protorecord.NewKeyFromView(v))
+		require.Equal(t, k, kv)
+
+		// The key should not refer to the data of the view.
+		data[len(data)-1] ^= 1
+		require.Equal(t, "hello", kv.View().GetString_())
+		require.Equal(t, k, kv)
+
+		_, err := protorecord.NewKeyFromView(testmessages.ScalarsView{})
+		require.EqualError(t, err, "message is not set")
+
+		_, err = protorecord.NewKeyFromView(unknownNested)
+		require.EqualError(t, err, "message contains fields that are unknown to the schema")
+
+		links := util.Must(protorecord.Parse[testlinks_pb.LinksView](
+			(&testlinks_pb.LinksBuilder{}).
+				SetLinks(protorecord.BuildRepeatedLink(new(testlinks_pb.Link(0)))).
+				Build().
+				Marshal(),
+			1,
+		))
+		_, err = protorecord.NewKeyFromView(links)
+		require.EqualError(t, err, "message contains links")
+	})
 }

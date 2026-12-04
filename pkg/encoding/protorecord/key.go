@@ -40,7 +40,29 @@ func NewKey[TView ValidatedViewConstructor[TView]](m Built[TView]) (Key[TView], 
 	case m.flags&PayloadContainsLinksOrUnknownFields != 0:
 		return Key[TView]{}, errKeyHasUnknownFields
 	}
-	return Key[TView]{data: string(m.Marshal())}, nil
+	// The marshaled data isn't referenced by anything else, so it
+	// can be converted to a string without copying it.
+	data := m.Marshal()
+	return Key[TView]{data: unsafe.String(unsafe.SliceData(data), len(data))}, nil
+}
+
+// NewKeyFromView converts a message backed by a view to a key. It is
+// equivalent to embedding the message using NewEmbedded() and calling
+// NewKey(), but only copies the data of the message once.
+func NewKeyFromView[TView interface {
+	ValidatedViewConstructor[TView]
+	Embeddable
+}](view TView) (Key[TView], error) {
+	data := view.Raw()
+	switch {
+	case data == nil:
+		return Key[TView]{}, errKeyMessageNotSet
+	case view.ContainsLinks():
+		return Key[TView]{}, errKeyContainsLinks
+	case view.HasUnknownFields():
+		return Key[TView]{}, errKeyHasUnknownFields
+	}
+	return Key[TView]{data: string(data)}, nil
 }
 
 // raw returns the marshaled form of the message, without copying it.

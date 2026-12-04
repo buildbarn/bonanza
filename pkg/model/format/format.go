@@ -81,10 +81,7 @@ func NewProtoFormat(messageType protorecord.Built[messagetype_pb.TypeView]) Form
 // (e.g., because it describes a format that is not known), the zero
 // value is returned.
 func NewFormatFromView(m model_format_pb.FormatView) Format {
-	if !m.IsSet() || m.ContainsLinks() {
-		return Format{}
-	}
-	f, err := protorecord.NewKey(protorecord.NewEmbedded(m, func(int) *int { panic("formats cannot contain links") }))
+	f, err := protorecord.NewKeyFromView(m)
 	if err != nil {
 		return Format{}
 	}
