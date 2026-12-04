@@ -201,13 +201,16 @@ func TestLinks(t *testing.T) {
 		1: {payload: []byte("name")},
 		2: {payload: link(2), layout: protorecord.FieldLayoutLinkOrMessageWithLinks},
 	})
+	elementWithOnlyLink := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
+		2: {payload: link(3), layout: protorecord.FieldLayoutLinkOrMessageWithLinks},
+	})
 	elementWithoutLinks := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
 		1: {payload: []byte("abc")},
 	})
-	elements := [][]byte{element, link(3), elementWithoutLinks}
+	elements := [][]byte{element, elementWithOnlyLink, elementWithoutLinks}
 	list := protorecord.AppendList(
 		nil,
-		[]int{len(element), 4, len(elementWithoutLinks)},
+		[]int{len(element), len(elementWithOnlyLink), len(elementWithoutLinks)},
 		func(i int) bool { return i < 2 },
 		func(dst []byte, i int) []byte { return append(dst, elements[i]...) },
 	)
@@ -236,6 +239,15 @@ func TestLinks(t *testing.T) {
 		require.NoError(t, protorecord.ValidateLinksOfLayout(mustNewRegion(link(0)), protorecord.FieldLayoutLinkOrMessageWithLinks, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
 		// Payloads smaller than a link cannot contain any.
 		require.Error(t, protorecord.ValidateLinksOfLayout(mustNewRegion([]byte{0x01, 0x02}), protorecord.FieldLayoutLinkOrMessageWithLinks, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
+		// Elements of lists are records, meaning that lists
+		// can't contain links directly.
+		linkList := protorecord.AppendList(
+			nil,
+			[]int{len(element), 4},
+			func(int) bool { return true },
+			func(dst []byte, i int) []byte { return append(dst, [][]byte{element, link(3)}[i]...) },
+		)
+		require.Error(t, protorecord.ValidateLinksOfLayout(mustNewRegion(linkList), protorecord.FieldLayoutListOfFlaggedElements, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
 	})
 
 	t.Run("MarkedWithoutLinks", func(t *testing.T) {

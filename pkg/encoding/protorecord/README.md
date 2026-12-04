@@ -155,7 +155,7 @@ and whether it contains links:
 | --- | --- | --- |
 | 0 | `FieldLayoutValueWithoutLinks` | A single value of any type that does not contain any links, or the values of a bool field, stored as a bitmask. |
 | 1 | `FieldLayoutLinkOrMessageWithLinks` | A single value that contains at least one link. If the payload is exactly 4 bytes, it is a link. Otherwise, it is a record in which at least one field is marked as containing links. |
-| 2 | `FieldLayoutListOfFlaggedElements` | Two or more strings, byte sequences or messages stored in the list layout. The flag of each element in the header of the list is set if and only if the element is a link or a record containing links. |
+| 2 | `FieldLayoutListOfFlaggedElements` | Two or more strings, byte sequences or messages stored in the list layout. The flag of each element in the header of the list is set if and only if the element is a record containing links. |
 | 3 | `FieldLayoutPackedScalarsOrLinks` | Two or more scalar values or links stored in the packed layout. The stride stored in the header of the packed list is zero if and only if the values are links. |
 
 A payload is thus **marked** as containing links in one of three ways:
@@ -224,9 +224,8 @@ which is the smallest number of bytes for which *L < 2^(8w - 1)*. The
 lowest bit of each integer indicates whether the corresponding element
 contains links (the lowest bit of *k* for the first element, and
 the lowest bit of each cumulative size for the element starting at that
-offset). A flagged element is a link if it is exactly 4 bytes in size,
-and a record otherwise. The values themselves are shifted left by
-one bit.
+offset). Flagged elements are records. The values themselves are
+shifted left by one bit.
 
 Lists of up to 127 bytes thus have a per-element overhead of a single
 byte. For example, the list `["a", "bc"]` is stored as `02 02 61 62 63`.

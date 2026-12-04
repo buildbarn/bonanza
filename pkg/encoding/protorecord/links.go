@@ -55,7 +55,7 @@ func AppendRecordLinkSlots(dst []LinkSlot, r Region, offset int) []LinkSlot {
 // contained in a list, without relying on a schema.
 func AppendListLinkSlots(dst []LinkSlot, r Region, offset int) []LinkSlot {
 	ForEachListElement(r, offset, func(element Region, elementOffset int) {
-		dst = AppendLinkSlotsOfLayout(dst, element, elementOffset, FieldLayoutLinkOrMessageWithLinks)
+		dst = AppendRecordLinkSlots(dst, element, elementOffset)
 	})
 	return dst
 }
@@ -156,7 +156,8 @@ func ValidateLinksOfLayout(payload Region, layout FieldLayout, maximumDepth, lin
 			if !hasLinks {
 				return nil
 			}
-			return validateSingleLinks(element, maximumDepth, linkTableSize)
+			// Elements of lists are never links.
+			return validateRecordLinks(element, maximumDepth, linkTableSize)
 		})
 	case FieldLayoutPackedScalarsOrLinks:
 		// The type of the values is not known. Only validate
@@ -188,6 +189,12 @@ func validateSingleLinks(payload Region, maximumDepth, linkTableSize int) error 
 	if len(b) < LinkSizeBytes {
 		return fmt.Errorf("payload of %d bytes is marked as containing links, which is too small to hold a link", len(b))
 	}
+	return validateRecordLinks(payload, maximumDepth, linkTableSize)
+}
+
+// validateRecordLinks validates the structure of a record that is
+// marked as containing links, to the extent needed to locate them.
+func validateRecordLinks(payload Region, maximumDepth, linkTableSize int) error {
 	if err := CheckDepth(maximumDepth); err != nil {
 		return err
 	}
