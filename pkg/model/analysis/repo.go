@@ -2361,10 +2361,23 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doGetenv(thread *ev
 	if err != nil {
 		return nil, err
 	}
-	if value, ok, err := environ.lookup(mrc.context, name); err != nil {
+	variable, err := btree.Find(
+		mrc.context,
+		environ.reader,
+		environ.root,
+		environmentVariableListSummarizer,
+		func(leaf model_command_pb.EnvironmentVariableView) int {
+			return strings.Compare(name, leaf.GetName())
+		},
+		func(firstName string) int {
+			return strings.Compare(name, firstName)
+		},
+	)
+	if err != nil {
 		return nil, err
-	} else if ok {
-		return eval.String(value), nil
+	}
+	if variable.IsSet() {
+		return eval.String(variable.Message.GetValue()), nil
 	}
 	if defaultValue == nil {
 		return eval.None, nil

@@ -69,10 +69,6 @@ func TestRepoPlatformEnviron(t *testing.T) {
 	t.Run("Empty", func(t *testing.T) {
 		environ := newEnviron(t, map[string]string{})
 
-		_, ok, err := environ.lookup(ctx, "PATH")
-		require.NoError(t, err)
-		require.False(t, ok)
-
 		environment, err := environ.toMap(ctx)
 		require.NoError(t, err)
 		require.Empty(t, environment)
@@ -84,15 +80,6 @@ func TestRepoPlatformEnviron(t *testing.T) {
 			"HOME": "/home/user",
 			"PATH": "/bin:/usr/bin",
 		})
-
-		value, ok, err := environ.lookup(ctx, "PATH")
-		require.NoError(t, err)
-		require.True(t, ok)
-		require.Equal(t, "/bin:/usr/bin", value)
-
-		_, ok, err = environ.lookup(ctx, "LANG")
-		require.NoError(t, err)
-		require.False(t, ok)
 
 		environment, err := environ.toMap(ctx)
 		require.NoError(t, err)
@@ -113,16 +100,6 @@ func TestRepoPlatformEnviron(t *testing.T) {
 		}
 		environ := newEnviron(t, want)
 		require.Less(t, environ.root.Message.Len(), len(want))
-
-		for _, name := range []string{"VAR_0000", "VAR_1234", "VAR_1999"} {
-			value, ok, err := environ.lookup(ctx, name)
-			require.NoError(t, err)
-			require.True(t, ok, name)
-			require.Equal(t, want[name], value)
-		}
-		_, ok, err := environ.lookup(ctx, "VAR_2000")
-		require.NoError(t, err)
-		require.False(t, ok)
 
 		environment, err := environ.toMap(ctx)
 		require.NoError(t, err)

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"iter"
-	"strings"
 
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
@@ -242,27 +241,6 @@ func getRepoPlatformEnviron[TReference any](ctx context.Context, e repoPlatformE
 // by name.
 func (rpe *repoPlatformEnviron[TReference]) all(ctx context.Context, errOut *error) iter.Seq[model_core.Message[model_command_pb.EnvironmentVariableView, TReference]] {
 	return btree.AllLeaves(ctx, rpe.reader, rpe.root, errOut)
-}
-
-// lookup returns the value of a single environment variable of the
-// repo platform.
-func (rpe *repoPlatformEnviron[TReference]) lookup(ctx context.Context, name string) (string, bool, error) {
-	variable, err := btree.Find(
-		ctx,
-		rpe.reader,
-		rpe.root,
-		environmentVariableListSummarizer,
-		func(leaf model_command_pb.EnvironmentVariableView) int {
-			return strings.Compare(name, leaf.GetName())
-		},
-		func(firstName string) int {
-			return strings.Compare(name, firstName)
-		},
-	)
-	if err != nil || !variable.IsSet() {
-		return "", false, err
-	}
-	return variable.Message.GetValue(), true, nil
 }
 
 // toMap returns all environment variables of the repo platform as a
