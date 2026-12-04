@@ -55,7 +55,7 @@ func (TypeView) validate(r protorecord.Region, maximumDepth, linkTableSize int) 
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -64,13 +64,13 @@ func (TypeView) validate(r protorecord.Region, maximumDepth, linkTableSize int) 
 				return protorecord.FieldError("bonanza.encoding.protorecord.messagetype.Type", "package", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Type_MessageView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[Type_MessageView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.messagetype.Type", "messages", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -163,7 +163,7 @@ func (Type_MessageView) validate(r protorecord.Region, maximumDepth, linkTableSi
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -172,13 +172,13 @@ func (Type_MessageView) validate(r protorecord.Region, maximumDepth, linkTableSi
 				return protorecord.FieldError("bonanza.encoding.protorecord.messagetype.Type.Message", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[TypeView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TypeView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.messagetype.Type.Message", "arguments", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}

@@ -58,7 +58,7 @@ func (OuterView) validate(r protorecord.Region, maximumDepth, linkTableSize int)
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -67,21 +67,21 @@ func (OuterView) validate(r protorecord.Region, maximumDepth, linkTableSize int)
 				return protorecord.FieldError("bonanza.model.core.spill.testmessages.Outer", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[OuterView, InnerView]](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[OuterView, InnerView]](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.spill.testmessages.Outer", "a", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[OuterView, InnerView]](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[OuterView, InnerView]](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.spill.testmessages.Outer", "b", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[OuterView, InnerView]](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[OuterView, InnerView]](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.spill.testmessages.Outer", "c", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -188,7 +188,7 @@ func (InnerView) validate(r protorecord.Region, maximumDepth, linkTableSize int)
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -197,13 +197,13 @@ func (InnerView) validate(r protorecord.Region, maximumDepth, linkTableSize int)
 				return protorecord.FieldError("bonanza.model.core.spill.testmessages.Inner", "data", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.spill.testmessages.Inner", "child", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}

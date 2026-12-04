@@ -76,20 +76,20 @@ func (b *NodeBuilder[TLeaf, TSummary]) ComputeSize() (int, protorecord.PayloadFl
 func (b *NodeBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
 		sizes[n] = b.oneofLevelPayload.SizeBytes()
 		if b.oneofLevelPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0xc != 0 {
 		dst = b.oneofLevelPayload.AppendTo(dst)
 	}
@@ -163,13 +163,13 @@ func (b *Node_ParentBuilder[TLeaf, TSummary]) ComputeSize() (int, protorecord.Pa
 func (b *Node_ParentBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -177,14 +177,14 @@ func (b *Node_ParentBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}

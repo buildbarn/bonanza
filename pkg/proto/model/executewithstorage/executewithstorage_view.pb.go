@@ -60,25 +60,25 @@ func (ActionView) validate(r protorecord.Region, maximumDepth, linkTableSize int
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[object.NamespaceView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[object.NamespaceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.executewithstorage.Action", "namespace", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[encoding.BinaryEncoderView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[encoding.BinaryEncoderView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.executewithstorage.Action", "action_encoders", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[core.WeakDecodableReferenceView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[core.WeakDecodableReferenceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.executewithstorage.Action", "action_reference", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[format.FormatView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[format.FormatView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.executewithstorage.Action", "action_format", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -186,13 +186,13 @@ func (EventView) validate(r protorecord.Region, maximumDepth, linkTableSize int)
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.WeakDecodableReferenceView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[core.WeakDecodableReferenceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.executewithstorage.Event", "event_reference", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -279,13 +279,13 @@ func (ResultView) validate(r protorecord.Region, maximumDepth, linkTableSize int
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.WeakDecodableReferenceView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[core.WeakDecodableReferenceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.executewithstorage.Result", "result_reference", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}

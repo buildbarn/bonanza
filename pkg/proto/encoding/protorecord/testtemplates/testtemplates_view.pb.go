@@ -59,17 +59,17 @@ func (PairView[TFirst, TSecond]) validate(r protorecord.Region, maximumDepth, li
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[TFirst](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TFirst](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Pair", "first", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[TSecond](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TSecond](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Pair", "second", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -164,21 +164,21 @@ func (TreeView[TLeaf, TSummary]) validate(r protorecord.Region, maximumDepth, li
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[TLeaf](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TLeaf](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree", "leaf", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Tree_ParentView[TLeaf, TSummary]](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[Tree_ParentView[TLeaf, TSummary]](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree", "parent", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[TLeaf](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TLeaf](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree", "all_leaves", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -309,21 +309,21 @@ func (Tree_ParentView[TLeaf, TSummary]) validate(r protorecord.Region, maximumDe
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[TreeView[TLeaf, TSummary]](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TreeView[TLeaf, TSummary]](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.Parent", "children", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[TSummary](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TSummary](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.Parent", "summary", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[testmessages.LinkView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[testmessages.LinkView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.Parent", "link", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -422,29 +422,29 @@ func (ContainerView) validate(r protorecord.Region, maximumDepth, linkTableSize 
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[TreeView[testmessages.ScalarsView, testmessages.AnnotationView]](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TreeView[testmessages.ScalarsView, testmessages.AnnotationView]](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Container", "tree", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[PairView[testmessages.ScalarsView, TreeView[testmessages.ScalarsView, testmessages.AnnotationView]]](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[PairView[testmessages.ScalarsView, TreeView[testmessages.ScalarsView, testmessages.AnnotationView]]](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Container", "pairs", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[Tree_ParentView[testmessages.ScalarsView, testmessages.AnnotationView]](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[Tree_ParentView[testmessages.ScalarsView, testmessages.AnnotationView]](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Container", "parent", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[PairView[PairView[testmessages.AnnotationView, testmessages.AnnotationView], testmessages.AnnotationView]](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[PairView[PairView[testmessages.AnnotationView, testmessages.AnnotationView], testmessages.AnnotationView]](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Container", "nested_pair", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[testmessages.ScalarsView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[testmessages.ScalarsView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Container", "plain", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}

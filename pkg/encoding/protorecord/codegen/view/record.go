@@ -175,7 +175,7 @@ func (gen *generator) generateRecordValidate(message *schema.Message, viewName s
 	g.P("default:")
 	g.P("// Unknown fields can only be validated to the extent needed to locate")
 	g.P("// the links contained in them.")
-	g.P("if err := ", gen.pv("ValidateLinksOfKind"), "(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {")
+	g.P("if err := ", gen.pv("ValidateLinksOfLayout"), "(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {")
 	g.P("return err")
 	g.P("}")
 	g.P("}")
@@ -197,7 +197,7 @@ func (*generator) oneofMask(oneof *schema.Oneof) string {
 }
 
 // generateRecordValidateField emits code that validates the payload and
-// the link kind of a single field. Singular and repeated fields are
+// the field layout of a single field. Singular and repeated fields are
 // validated identically, as a repeated field holding a single value is
 // encoded identically to a singular field, and singular fields accept
 // multiple values.
@@ -222,12 +222,12 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 		g.P("if err := ", gen.pv("ValidateLinkSet"), "(payload, linkTableSize); err != nil {")
 		g.P("return ", fieldError("err"))
 		g.P("}")
-		g.P("if expectedKind := ", gen.pv("LinkSetKind"), "(len(payload)); field.LinkKind != expectedKind {")
-		g.P("return ", fieldError(gen.pv("LinkKindError")+"(field.LinkKind, expectedKind)"))
+		g.P("if expectedKind := ", gen.pv("LinkSetLayout"), "(len(payload)); field.Layout != expectedKind {")
+		g.P("return ", fieldError(gen.pv("FieldLayoutError")+"(field.Layout, expectedKind)"))
 		g.P("}")
 	case field.Kind == protoreflect.MessageKind:
 		childView := gen.fieldViewType(field)
-		g.P("if err := ", gen.pv("ValidateMessageField"), "[", childView, "](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {")
+		g.P("if err := ", gen.pv("ValidateMessageField"), "[", childView, "](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {")
 		g.P("return ", fieldError("err"))
 		g.P("}")
 	case field.Kind == protoreflect.StringKind || field.Kind == protoreflect.BytesKind:
@@ -235,7 +235,7 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 		if err != nil {
 			return err
 		}
-		g.P("if err := ", gen.pv("ValidateFieldElements"), "(field.Region, field.LinkKind, func(_ int, element ", gen.pv("Region"), ", flagged bool) error {")
+		g.P("if err := ", gen.pv("ValidateFieldElements"), "(field.Region, field.Layout, func(_ int, element ", gen.pv("Region"), ", flagged bool) error {")
 		g.P("if flagged {")
 		g.P("return ", gen.pv("ErrLinkFlagMismatch"))
 		g.P("}")
@@ -248,7 +248,7 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 		if err != nil {
 			return err
 		}
-		g.P("if err := ", gen.pv("ValidatePackedField"), "(payload, field.LinkKind, ", s.packedWidth, ", func(value []byte) error {")
+		g.P("if err := ", gen.pv("ValidatePackedField"), "(payload, field.Layout, ", s.packedWidth, ", func(value []byte) error {")
 		g.P("return ", s.validate("value"))
 		g.P("}, func(value []byte) error {")
 		g.P("return ", s.validatePacked("value"))
@@ -365,7 +365,7 @@ func (gen *generator) generateRecordLinkSlots(message *schema.Message, viewName 
 	case message.IsLinkSet:
 		g.P("dst = ", gen.pv("AppendLinkSetSlots"), "(dst, v.Raw(), offset)")
 	default:
-		// The link kinds stored in records suffice to locate
+		// The field layouts stored in records suffice to locate
 		// all links, including those in unknown fields.
 		g.P("dst = ", gen.pv("AppendRecordLinkSlots"), "(dst, v.Region(), offset)")
 	}
@@ -388,7 +388,7 @@ func (gen *generator) generateContainsLinks(message *schema.Message, viewName st
 	case message.IsLinkSet:
 		g.P("return len(v.Raw()) > 0")
 	default:
-		// Unknown fields may contain links, so the link kinds
+		// Unknown fields may contain links, so the field layouts
 		// need to be inspected.
 		g.P("return ", gen.pv("RecordHasLinks"), "(v.Region())")
 	}

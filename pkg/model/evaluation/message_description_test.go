@@ -106,7 +106,7 @@ func newKeyMessageDescriptor(t *testing.T, template string) reflection.MessageDe
 type recordField struct {
 	number  protorecord.FieldNumber
 	payload []byte
-	kind    protorecord.LinkKind
+	layout  protorecord.FieldLayout
 }
 
 // newRecord constructs a record. Fields must be provided in increasing
@@ -114,13 +114,13 @@ type recordField struct {
 func newRecord(fields ...recordField) []byte {
 	var mask uint64
 	sizes := make([]int, 0, len(fields))
-	kinds := make([]protorecord.LinkKind, 0, len(fields))
+	layouts := make([]protorecord.FieldLayout, 0, len(fields))
 	for _, field := range fields {
 		mask |= protorecord.RecordFieldBit(field.number)
 		sizes = append(sizes, len(field.payload))
-		kinds = append(kinds, field.kind)
+		layouts = append(layouts, field.layout)
 	}
-	return protorecord.AppendRecord(nil, mask, sizes, kinds, func(dst []byte, i int) []byte {
+	return protorecord.AppendRecord(nil, mask, sizes, layouts, func(dst []byte, i int) []byte {
 		return append(dst, fields[i].payload...)
 	})
 }
@@ -195,7 +195,7 @@ func TestDescribeKey(t *testing.T) {
 		messageDescriptor := newKeyMessageDescriptor(t, "{{{label}}} [{names}] {color} {nested.value}")
 		key, err := reflection.ParseDynamicMessage(messageDescriptor, newRecord(
 			recordField{number: 1, payload: []byte("a")},
-			recordField{number: 2, payload: newStringList("b", "c"), kind: protorecord.LinkKindList},
+			recordField{number: 2, payload: newStringList("b", "c"), layout: protorecord.FieldLayoutListOfFlaggedElements},
 			recordField{number: 3, payload: protorecord.AppendInt(nil, 1)},
 			recordField{number: 4, payload: newRecord(recordField{number: 1, payload: []byte("d")})},
 		), protorecord.UnknownLinkTableSize)

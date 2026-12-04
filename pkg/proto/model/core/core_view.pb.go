@@ -131,11 +131,11 @@ func (DecodableReferenceView) validate(r protorecord.Region, maximumDepth, linkT
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[ReferenceView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[ReferenceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.DecodableReference", "reference", err)
 			}
 		case 2:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -146,7 +146,7 @@ func (DecodableReferenceView) validate(r protorecord.Region, maximumDepth, linkT
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -233,7 +233,7 @@ func (WeakDecodableReferenceView) validate(r protorecord.Region, maximumDepth, l
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -242,7 +242,7 @@ func (WeakDecodableReferenceView) validate(r protorecord.Region, maximumDepth, l
 				return protorecord.FieldError("bonanza.model.core.WeakDecodableReference", "reference", err)
 			}
 		case 2:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -253,7 +253,7 @@ func (WeakDecodableReferenceView) validate(r protorecord.Region, maximumDepth, l
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -413,11 +413,11 @@ func (TopLevelAnyView) validate(r protorecord.Region, maximumDepth, linkTableSiz
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[format.FormatView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[format.FormatView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.TopLevelAny", "format", err)
 			}
 		case 2:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -428,7 +428,7 @@ func (TopLevelAnyView) validate(r protorecord.Region, maximumDepth, linkTableSiz
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -521,7 +521,7 @@ func (AnyView) validate(r protorecord.Region, maximumDepth, linkTableSize int) e
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[TopLevelAnyView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TopLevelAnyView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.Any", "value", err)
 			}
 		case 2:
@@ -529,13 +529,13 @@ func (AnyView) validate(r protorecord.Region, maximumDepth, linkTableSize int) e
 			if err := protorecord.ValidateLinkSet(payload, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.Any", "references", err)
 			}
-			if expectedKind := protorecord.LinkSetKind(len(payload)); field.LinkKind != expectedKind {
-				return protorecord.FieldError("bonanza.model.core.Any", "references", protorecord.LinkKindError(field.LinkKind, expectedKind))
+			if expectedKind := protorecord.LinkSetLayout(len(payload)); field.Layout != expectedKind {
+				return protorecord.FieldError("bonanza.model.core.Any", "references", protorecord.FieldLayoutError(field.Layout, expectedKind))
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -627,7 +627,7 @@ func (OpaqueView) validate(r protorecord.Region, maximumDepth, linkTableSize int
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -640,13 +640,13 @@ func (OpaqueView) validate(r protorecord.Region, maximumDepth, linkTableSize int
 			if err := protorecord.ValidateLinkSet(payload, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.Opaque", "references", err)
 			}
-			if expectedKind := protorecord.LinkSetKind(len(payload)); field.LinkKind != expectedKind {
-				return protorecord.FieldError("bonanza.model.core.Opaque", "references", protorecord.LinkKindError(field.LinkKind, expectedKind))
+			if expectedKind := protorecord.LinkSetLayout(len(payload)); field.Layout != expectedKind {
+				return protorecord.FieldError("bonanza.model.core.Opaque", "references", protorecord.FieldLayoutError(field.Layout, expectedKind))
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}

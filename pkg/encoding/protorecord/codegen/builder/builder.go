@@ -170,7 +170,7 @@ func oneofSlotSuffix(field *schema.Field) string {
 
 // builtBit is the bit in the state of a builder that indicates that
 // Build() has been called. It corresponds to the bits that hold the
-// link kind of the first field in the presence mask of a record, which
+// field layout of the first field in the presence mask of a record, which
 // are not used by any field.
 const builtBit = "0x1"
 

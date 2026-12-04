@@ -30,11 +30,11 @@ type packedValues struct {
 // provides access to the values of a repeated scalar field contained in
 // a validated record.
 func newPackedValuesFromValidatedField(m Message, num FieldNumber) packedValues {
-	payload, kind, ok := GetRecordFieldOfKind(m.region, num)
+	payload, layout, ok := GetRecordFieldWithLayout(m.region, num)
 	switch {
 	case !ok:
 		return packedValues{}
-	case kind == LinkKindPacked:
+	case layout == FieldLayoutPackedScalarsOrLinks:
 		return packedValues{list: readPacked(payload.Raw())}
 	default:
 		return packedValues{
@@ -129,8 +129,8 @@ func (p packedValues) embed(e *embeddedMessage) *embeddedList {
 				prefix: AppendPackedHeader(nil, 1, len(e.data), false),
 				data:   e.data,
 			},
-			field:     e,
-			fieldKind: LinkKindNone,
+			field:       e,
+			fieldLayout: FieldLayoutValueWithoutLinks,
 		}
 	case p.list.count == 1:
 		// Values whose bytes are all zero need to be stored as
@@ -143,15 +143,15 @@ func (p packedValues) embed(e *embeddedMessage) *embeddedList {
 			}, 0)
 		}
 		return &embeddedList{
-			list:      e,
-			field:     field,
-			fieldKind: LinkKindNone,
+			list:        e,
+			field:       field,
+			fieldLayout: FieldLayoutValueWithoutLinks,
 		}
 	default:
 		return &embeddedList{
-			list:      e,
-			field:     e,
-			fieldKind: LinkKindPacked,
+			list:        e,
+			field:       e,
+			fieldLayout: FieldLayoutPackedScalarsOrLinks,
 		}
 	}
 }
@@ -202,14 +202,14 @@ func (b *packedBuilder[T]) fieldEncoding() fieldEncoding {
 		return fieldEncoding{
 			payload:   value,
 			sizeBytes: len(value),
-			kind:      LinkKindNone,
+			layout:    FieldLayoutValueWithoutLinks,
 		}
 	}
 	sizeBytes, _ := b.ComputeSize()
 	return fieldEncoding{
 		payload:   b,
 		sizeBytes: sizeBytes,
-		kind:      LinkKindPacked,
+		layout:    FieldLayoutPackedScalarsOrLinks,
 	}
 }
 

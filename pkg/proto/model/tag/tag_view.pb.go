@@ -58,7 +58,7 @@ func (CommonKeyDataView) validate(r protorecord.Region, maximumDepth, linkTableS
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -68,7 +68,7 @@ func (CommonKeyDataView) validate(r protorecord.Region, maximumDepth, linkTableS
 			}
 		case 2:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 32)
@@ -76,13 +76,13 @@ func (CommonKeyDataView) validate(r protorecord.Region, maximumDepth, linkTableS
 				return protorecord.FieldError("bonanza.model.tag.CommonKeyData", "reference_format", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[encoding.BinaryEncoderView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[encoding.BinaryEncoderView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.tag.CommonKeyData", "object_encoders", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}

@@ -81,7 +81,7 @@ func WithoutFields(t testing.TB, b []byte, nums ...protorecord.FieldNumber) []by
 	require.NoError(t, err)
 	var mask uint64
 	var sizes []int
-	var kinds []protorecord.LinkKind
+	var layouts []protorecord.FieldLayout
 	var payloads [][]byte
 	for num, field := range r.Fields() {
 		if slices.Contains(nums, num) {
@@ -90,10 +90,10 @@ func WithoutFields(t testing.TB, b []byte, nums ...protorecord.FieldNumber) []by
 		mask |= protorecord.RecordFieldBit(num)
 		payload := field.Region.Raw()
 		sizes = append(sizes, len(payload))
-		kinds = append(kinds, field.LinkKind)
+		layouts = append(layouts, field.Layout)
 		payloads = append(payloads, payload)
 	}
-	return protorecord.AppendRecord(nil, mask, sizes, kinds, func(dst []byte, i int) []byte {
+	return protorecord.AppendRecord(nil, mask, sizes, layouts, func(dst []byte, i int) []byte {
 		return append(dst, payloads[i]...)
 	})
 }

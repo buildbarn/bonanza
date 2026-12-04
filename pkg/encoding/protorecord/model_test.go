@@ -37,7 +37,7 @@ func TestValidation(t *testing.T) {
 		// may have been written by a schema in which the field
 		// is repeated. The last value is used.
 		data := record(map[protorecord.FieldNumber]testField{
-			4: {payload: appendTestList(nil, []byte("len"), []byte("print")), kind: protorecord.LinkKindList},
+			4: {payload: appendTestList(nil, []byte("len"), []byte("print")), layout: protorecord.FieldLayoutListOfFlaggedElements},
 		})
 		v, err := protorecord.Parse[model_starlark_pb.ValueView](data, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
@@ -59,10 +59,10 @@ func TestValidation(t *testing.T) {
 		require.ErrorContains(t, err, "UTF-8")
 	})
 
-	t.Run("WrongLinkKind", func(t *testing.T) {
+	t.Run("WrongFieldLayout", func(t *testing.T) {
 		// Strings cannot contain links.
 		_, err := protorecord.Parse[model_starlark_pb.ValueView](record(map[protorecord.FieldNumber]testField{
-			4: {payload: []byte("print"), kind: protorecord.LinkKindSingle},
+			4: {payload: []byte("print"), layout: protorecord.FieldLayoutLinkOrMessageWithLinks},
 		}), protorecord.UnknownLinkTableSize)
 		require.ErrorIs(t, err, protorecord.ErrLinkFlagMismatch)
 	})

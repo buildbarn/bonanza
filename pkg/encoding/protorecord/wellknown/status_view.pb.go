@@ -58,7 +58,7 @@ func (StatusView) validate(r protorecord.Region, maximumDepth, linkTableSize int
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 32)
@@ -66,7 +66,7 @@ func (StatusView) validate(r protorecord.Region, maximumDepth, linkTableSize int
 				return protorecord.FieldError("google.rpc.Status", "code", err)
 			}
 		case 2:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -75,13 +75,13 @@ func (StatusView) validate(r protorecord.Region, maximumDepth, linkTableSize int
 				return protorecord.FieldError("google.rpc.Status", "message", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[AnyView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[AnyView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("google.rpc.Status", "details", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}

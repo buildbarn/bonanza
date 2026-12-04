@@ -34,7 +34,7 @@ func TestRecordGenerated(t *testing.T) {
 	t.Run("MultipleElements", func(t *testing.T) {
 		data := (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
 			SetPreviousExecutions(protorecord.BuildRepeatedMessage(failed().Build(), failed().Build())).Build().Marshal()
-		// Field 1 with link kind 2, holding a list of two elements.
+		// Field 1 with field layout 2, holding a list of two elements.
 		require.Equal(t, []byte{0x06, 0x02, 0x02, 0x04, 0x04}, data)
 
 		v, err := protorecord.Parse[model_initialsizeclass_pb.PerSizeClassStatsView](data, protorecord.UnknownLinkTableSize)

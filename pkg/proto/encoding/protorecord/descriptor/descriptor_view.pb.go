@@ -120,15 +120,15 @@ func (FileRecordView) validate(r protorecord.Region, maximumDepth, linkTableSize
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[MessageRecordView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[MessageRecordView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.FileRecord", "messages", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[EnumRecordView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[EnumRecordView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.FileRecord", "enums", err)
 			}
 		case 3:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -139,7 +139,7 @@ func (FileRecordView) validate(r protorecord.Region, maximumDepth, linkTableSize
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -232,7 +232,7 @@ func (MessageRecordView) validate(r protorecord.Region, maximumDepth, linkTableS
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -241,16 +241,16 @@ func (MessageRecordView) validate(r protorecord.Region, maximumDepth, linkTableS
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.MessageRecord", "full_name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[FieldRecordView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[FieldRecordView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.MessageRecord", "fields", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[OptionRecordView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[OptionRecordView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.MessageRecord", "options", err)
 			}
 		case 5:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateBool(value)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 1)
@@ -259,7 +259,7 @@ func (MessageRecordView) validate(r protorecord.Region, maximumDepth, linkTableS
 			}
 		case 6:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateBool(value)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 1)
@@ -268,7 +268,7 @@ func (MessageRecordView) validate(r protorecord.Region, maximumDepth, linkTableS
 			}
 		case 7:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 32)
@@ -278,7 +278,7 @@ func (MessageRecordView) validate(r protorecord.Region, maximumDepth, linkTableS
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -389,7 +389,7 @@ func (FieldRecordView) validate(r protorecord.Region, maximumDepth, linkTableSiz
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -399,7 +399,7 @@ func (FieldRecordView) validate(r protorecord.Region, maximumDepth, linkTableSiz
 			}
 		case 2:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 32)
@@ -408,7 +408,7 @@ func (FieldRecordView) validate(r protorecord.Region, maximumDepth, linkTableSiz
 			}
 		case 3:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 32)
@@ -417,7 +417,7 @@ func (FieldRecordView) validate(r protorecord.Region, maximumDepth, linkTableSiz
 			}
 		case 4:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 32)
@@ -426,7 +426,7 @@ func (FieldRecordView) validate(r protorecord.Region, maximumDepth, linkTableSiz
 			}
 		case 5:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 32)
@@ -435,7 +435,7 @@ func (FieldRecordView) validate(r protorecord.Region, maximumDepth, linkTableSiz
 			}
 		case 6:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 32)
@@ -443,12 +443,12 @@ func (FieldRecordView) validate(r protorecord.Region, maximumDepth, linkTableSiz
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.FieldRecord", "type_index", err)
 			}
 		case 7:
-			if err := protorecord.ValidateMessageField[OptionRecordView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[OptionRecordView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.FieldRecord", "options", err)
 			}
 		case 8:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 32)
@@ -456,13 +456,13 @@ func (FieldRecordView) validate(r protorecord.Region, maximumDepth, linkTableSiz
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.FieldRecord", "type_parameter", err)
 			}
 		case 9:
-			if err := protorecord.ValidateMessageField[TypeReferenceView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TypeReferenceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.FieldRecord", "type_arguments", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -597,7 +597,7 @@ func (TypeReferenceView) validate(r protorecord.Region, maximumDepth, linkTableS
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 32)
@@ -606,7 +606,7 @@ func (TypeReferenceView) validate(r protorecord.Region, maximumDepth, linkTableS
 			}
 		case 2:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 32)
@@ -615,7 +615,7 @@ func (TypeReferenceView) validate(r protorecord.Region, maximumDepth, linkTableS
 			}
 		case 3:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 32)
@@ -623,13 +623,13 @@ func (TypeReferenceView) validate(r protorecord.Region, maximumDepth, linkTableS
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeReference", "parameter", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[TypeReferenceView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TypeReferenceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeReference", "arguments", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -732,13 +732,13 @@ func (EnumRecordView) validate(r protorecord.Region, maximumDepth, linkTableSize
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[EnumValueRecordView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[EnumValueRecordView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.EnumRecord", "values", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -818,7 +818,7 @@ func (EnumValueRecordView) validate(r protorecord.Region, maximumDepth, linkTabl
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -828,7 +828,7 @@ func (EnumValueRecordView) validate(r protorecord.Region, maximumDepth, linkTabl
 			}
 		case 2:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 32)
@@ -838,7 +838,7 @@ func (EnumValueRecordView) validate(r protorecord.Region, maximumDepth, linkTabl
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -919,7 +919,7 @@ func (OptionRecordView) validate(r protorecord.Region, maximumDepth, linkTableSi
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -928,7 +928,7 @@ func (OptionRecordView) validate(r protorecord.Region, maximumDepth, linkTableSi
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.OptionRecord", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -937,13 +937,13 @@ func (OptionRecordView) validate(r protorecord.Region, maximumDepth, linkTableSi
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.OptionRecord", "value", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[OptionLocationView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[OptionLocationView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.OptionRecord", "type_expressions", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -1035,13 +1035,13 @@ func (OptionLocationView) validate(r protorecord.Region, maximumDepth, linkTable
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[OptionLocation_StepView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[OptionLocation_StepView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.OptionLocation", "steps", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -1122,7 +1122,7 @@ func (OptionLocation_StepView) validate(r protorecord.Region, maximumDepth, link
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 32)
@@ -1131,7 +1131,7 @@ func (OptionLocation_StepView) validate(r protorecord.Region, maximumDepth, link
 			}
 		case 2:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 32)
@@ -1141,7 +1141,7 @@ func (OptionLocation_StepView) validate(r protorecord.Region, maximumDepth, link
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -1222,7 +1222,7 @@ func (TypeExpressionView) validate(r protorecord.Region, maximumDepth, linkTable
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -1231,12 +1231,12 @@ func (TypeExpressionView) validate(r protorecord.Region, maximumDepth, linkTable
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeExpression", "package", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[TypeExpression_MessageView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TypeExpression_MessageView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeExpression", "messages", err)
 			}
 		case 3:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 32)
@@ -1246,7 +1246,7 @@ func (TypeExpressionView) validate(r protorecord.Region, maximumDepth, linkTable
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -1343,7 +1343,7 @@ func (TypeExpression_MessageView) validate(r protorecord.Region, maximumDepth, l
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateFieldElements(field.Region, field.LinkKind, func(_ int, element protorecord.Region, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -1352,13 +1352,13 @@ func (TypeExpression_MessageView) validate(r protorecord.Region, maximumDepth, l
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeExpression.Message", "name", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[TypeExpressionView](field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TypeExpressionView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.TypeExpression.Message", "arguments", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}

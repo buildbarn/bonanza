@@ -103,7 +103,7 @@ stored as zero bytes. Otherwise, a record containing *m* fields is
 stored as follows:
 
 1. The **presence mask**: a stream of bits in which bit *k + 1* is set
-   if field number *k* is present, and bits 0 and 1 hold the link kind
+   if field number *k* is present, and bits 0 and 1 hold the field layout
    of the first field that is present (see below). The stream is
    stored as a sequence of tokens. Each token starts with a byte whose
    top bit is set if more tokens follow, and whose lowest 7 bits hold
@@ -113,11 +113,11 @@ stored as follows:
    - Otherwise, the token is a **skip**. The byte is followed by an
      unsigned LEB128 integer *n*, as written by Go's
      `binary.AppendUvarint()`. The next *7 + n* bits of the stream are
-     all zero, apart from the link kind if the skip is the first
+     all zero, apart from the field layout if the skip is the first
      token, and the bit after that is set.
 
    At the start of the stream, the lowest two bits of the first byte
-   hold the link kind of the first field for either kind of token. A
+   hold the field layout of the first field for either kind of token. A
    first byte of `0x00`–`0x03` (or `0x80`–`0x83` if more tokens follow)
    is therefore a skip.
 
@@ -142,34 +142,40 @@ stored as follows:
 2. *m - 1* **cumulative sizes**: for every field but the first, the
    offset at which its payload starts, relative to the start of the
    payloads. Each is shifted left by two bits, with the lowest two bits
-   holding the link kind of that field. They are stored as unsigned
+   holding the field layout of that field. They are stored as unsigned
    integers of width *w*, where *w* is the smallest number of bytes for
    which *L < 2^(8w - 2)*.
 3. The **payloads** of the *m* fields, concatenated in field number
    order. The last payload runs to the end of the record.
 
-The **link kind** of a field describes how its payload is stored, and
-whether it contains links:
+The **field layout** of a field describes how its payload is stored,
+and whether it contains links:
 
-| Kind | Name | Meaning |
+| Layout | Name | Meaning |
 | --- | --- | --- |
-| 0 | `LinkKindNone` | A single value that does not contain any links. |
-| 1 | `LinkKindSingle` | A single value that contains links. If the payload is exactly 4 bytes, it is a link. Otherwise, it is a record. |
-| 2 | `LinkKindList` | Two or more values stored in the list layout. The header of the list flags which elements contain links. |
-| 3 | `LinkKindPacked` | Two or more values stored in the packed layout. The header of the packed list states whether the values are links. |
+| 0 | `FieldLayoutValueWithoutLinks` | A single value of any type that does not contain any links. |
+| 1 | `FieldLayoutLinkOrMessageWithLinks` | A single value that contains at least one link. If the payload is exactly 4 bytes, it is a link. Otherwise, it is a record in which at least one field is marked as containing links. |
+| 2 | `FieldLayoutListOfFlaggedElements` | Two or more strings, byte sequences or messages stored in the list layout. The flag of each element in the header of the list is set if and only if the element is a link or a record containing links. |
+| 3 | `FieldLayoutPackedScalarsOrLinks` | Two or more scalar values stored in the packed layout. The link bit in the header of the packed list is set if and only if the values are links, which is only the case for sets of links. |
+
+A payload is thus **marked** as containing links in one of three ways:
+by having field layout 1, by being a flagged element of a list, or by
+being a packed list whose link bit is set. Views reject messages in
+which a payload is marked without containing any links, or contains
+links without being marked. This also applies to fields that are
+unknown to the schema. Code that does not know the schema of a message
+can therefore locate all of its links, or rule out their existence, by
+inspecting the marks.
 
 For example, a message whose field 1 is `uint32` 300 and whose field 2
 is the string `"hi"` is stored as follows:
 
 ```
-0c        presence mask: fields 1 and 2 (bits 2 and 3), first field has kind 0
-08        field 2 starts at offset 2 (2 << 2), kind 0
+0c        presence mask: fields 1 and 2 (bits 2 and 3), first field has layout 0
+08        field 2 starts at offset 2 (2 << 2), layout 0
 2c 01     field 1: 300
 68 69     field 2: "hi"
 ```
-
-As the link kinds suffice to locate all links, the links contained in a
-record can be found without knowing its schema.
 
 ### Repeated fields
 
@@ -251,8 +257,8 @@ Generated views and builders provide access to the index through
 `bonanza.model.core.Reference` is a link, whose index refers to an
 outgoing reference of the object containing it. A record whose field 3
 holds a reference to outgoing reference 7 is thus stored as
-`11 07 00 00 00`: presence mask `10` (field 3) combined with link kind
-1.
+`11 07 00 00 00`: presence mask `10` (field 3) combined with field
+layout 1.
 
 Messages declaring option `bonanza.encoding.protorecord.link_set`, such as
 `bonanza.model.core.ReferenceSet`, are sets of links. They follow the
@@ -287,7 +293,8 @@ addition to the rules described above, this means that:
 - Fields with implicit presence holding their zero value are omitted.
 - At most one member of each oneof is present.
 - Lists and packed lists contain at least two values.
-- Link kinds and the flags in list headers match the data.
+- Field layouts, the flags in list headers and the link bits of packed
+  lists match the data.
 
 Views reject encodings that builders don't produce, with one exception:
 as fields can be changed from repeated to singular, singular fields

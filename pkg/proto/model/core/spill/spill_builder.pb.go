@@ -77,20 +77,20 @@ func (b *SpillableBuilder[TOuter, TInner]) ComputeSize() (int, protorecord.Paylo
 func (b *SpillableBuilder[TOuter, TInner]) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
 		sizes[n] = b.oneofLocationPayload.SizeBytes()
 		if b.oneofLocationPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0xc != 0 {
 		dst = b.oneofLocationPayload.AppendTo(dst)
 	}

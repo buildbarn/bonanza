@@ -100,7 +100,7 @@ func (b *OuterBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *OuterBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [4]int
-	var kinds [4]protorecord.LinkKind
+	var layouts [4]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -111,7 +111,7 @@ func (b *OuterBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -119,7 +119,7 @@ func (b *OuterBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x10
 		sizes[n] = b.f3.SizeBytes()
 		if b.f3.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -127,14 +127,14 @@ func (b *OuterBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x20
 		sizes[n] = b.f4.SizeBytes()
 		if b.f4.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -218,7 +218,7 @@ func (b *InnerBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *InnerBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -229,14 +229,14 @@ func (b *InnerBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}

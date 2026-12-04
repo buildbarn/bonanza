@@ -22,7 +22,7 @@ func MarshalRecord(m protoreflect.Message) ([]byte, error) {
 
 type recordField struct {
 	payload  []byte
-	kind     protorecord.LinkKind
+	layout   protorecord.FieldLayout
 	hasLinks bool
 }
 
@@ -69,7 +69,7 @@ func marshalRecordMessage(m protoreflect.Message) ([]byte, bool, error) {
 				}
 				elements = append(elements, newRecordElement(element, elementHasLinks))
 			}
-			field = joinRecordElements(elements, protorecord.LinkKindList)
+			field = joinRecordElements(elements, protorecord.FieldLayoutListOfFlaggedElements)
 		case fd.Kind() == protoreflect.MessageKind:
 			if !m.Has(fd) {
 				continue
@@ -81,9 +81,9 @@ func marshalRecordMessage(m protoreflect.Message) ([]byte, bool, error) {
 			field.payload = payload
 			field.hasLinks = hasLinks
 			if IsLinkSet(fd.Message()) {
-				field.kind = protorecord.LinkSetKind(len(payload))
+				field.layout = protorecord.LinkSetLayout(len(payload))
 			} else if hasLinks {
-				field.kind = protorecord.LinkKindSingle
+				field.layout = protorecord.FieldLayoutLinkOrMessageWithLinks
 			}
 		case fd.IsList():
 			list := m.Get(fd).List()
@@ -120,7 +120,7 @@ func marshalRecordMessage(m protoreflect.Message) ([]byte, bool, error) {
 
 func newRecordElement(payload []byte, hasLinks bool) recordField {
 	if hasLinks {
-		return recordField{payload: payload, kind: protorecord.LinkKindSingle, hasLinks: true}
+		return recordField{payload: payload, layout: protorecord.FieldLayoutLinkOrMessageWithLinks, hasLinks: true}
 	}
 	return recordField{payload: payload}
 }
@@ -128,7 +128,7 @@ func newRecordElement(payload []byte, hasLinks bool) recordField {
 // joinRecordElements creates the payload of a repeated field. A single
 // element is stored as if the field were singular. Multiple elements
 // are stored in the list layout.
-func joinRecordElements(elements []recordField, kind protorecord.LinkKind) recordField {
+func joinRecordElements(elements []recordField, layout protorecord.FieldLayout) recordField {
 	if len(elements) == 1 {
 		return elements[0]
 	}
@@ -146,18 +146,18 @@ func joinRecordElements(elements []recordField, kind protorecord.LinkKind) recor
 			func(i int) bool { return elements[i].hasLinks },
 			func(dst []byte, i int) []byte { return append(dst, elements[i].payload...) },
 		),
-		kind: kind,
+		layout: layout,
 	}
 }
 
 func appendRecordFields(dst []byte, mask uint64, fields []recordField) []byte {
 	sizes := make([]int, 0, len(fields))
-	kinds := make([]protorecord.LinkKind, 0, len(fields))
+	layouts := make([]protorecord.FieldLayout, 0, len(fields))
 	for _, field := range fields {
 		sizes = append(sizes, len(field.payload))
-		kinds = append(kinds, field.kind)
+		layouts = append(layouts, field.layout)
 	}
-	return protorecord.AppendRecord(dst, mask, sizes, kinds, func(dst []byte, i int) []byte {
+	return protorecord.AppendRecord(dst, mask, sizes, layouts, func(dst []byte, i int) []byte {
 		return append(dst, fields[i].payload...)
 	})
 }
@@ -180,7 +180,7 @@ func marshalRecordRepeatedScalar(fd protoreflect.FieldDescriptor, values []proto
 			}
 			elements = append(elements, recordField{payload: payload})
 		}
-		return joinRecordElements(elements, protorecord.LinkKindList), nil
+		return joinRecordElements(elements, protorecord.FieldLayoutListOfFlaggedElements), nil
 	}
 
 	// Determine the width of the values in the packed layout.
@@ -204,7 +204,7 @@ func marshalRecordRepeatedScalar(fd protoreflect.FieldDescriptor, values []proto
 			payload = protorecord.AppendPaddedFloat(payload, recordFloatValue(kind, value), width)
 		}
 	}
-	return recordField{payload: payload, kind: protorecord.LinkKindPacked}, nil
+	return recordField{payload: payload, layout: protorecord.FieldLayoutPackedScalarsOrLinks}, nil
 }
 
 // recordFloatValue returns the value of a floating point field in the

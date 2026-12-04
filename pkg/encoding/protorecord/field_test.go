@@ -40,7 +40,7 @@ func TestField(t *testing.T) {
 
 	t.Run("List", func(t *testing.T) {
 		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
-			1: {payload: appendTestList(nil, []byte("a"), []byte("b")), kind: protorecord.LinkKindList},
+			1: {payload: appendTestList(nil, []byte("a"), []byte("b")), layout: protorecord.FieldLayoutListOfFlaggedElements},
 		})
 		require.Equal(t, [][]byte{[]byte("a"), []byte("b")}, protorecord.NewRepeatedBytesFromValidatedField(protorecord.NewValidatedMessage(data), 1).ToSlice())
 		require.False(t, protorecord.RecordHasLinks(mustNewRegion(data)))
@@ -53,7 +53,7 @@ func TestField(t *testing.T) {
 
 	t.Run("Packed", func(t *testing.T) {
 		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
-			1: {payload: protorecord.AppendPackedInts(nil, []int64{1, 300}), kind: protorecord.LinkKindPacked},
+			1: {payload: protorecord.AppendPackedInts(nil, []int64{1, 300}), layout: protorecord.FieldLayoutPackedScalarsOrLinks},
 			2: {payload: protorecord.AppendInt(nil, 5)},
 		})
 		require.False(t, protorecord.RecordHasLinks(mustNewRegion(data)))
@@ -67,19 +67,19 @@ func TestField(t *testing.T) {
 	})
 
 	t.Run("Validate", func(t *testing.T) {
-		require.NoError(t, protorecord.ValidateFieldElements(mustNewRegion([]byte("abc")), protorecord.LinkKindNone, noLinks))
-		require.NoError(t, protorecord.ValidateFieldElements(mustNewRegion(appendTestList(nil, []byte("a"), []byte("b"))), protorecord.LinkKindList, noLinks))
+		require.NoError(t, protorecord.ValidateFieldElements(mustNewRegion([]byte("abc")), protorecord.FieldLayoutValueWithoutLinks, noLinks))
+		require.NoError(t, protorecord.ValidateFieldElements(mustNewRegion(appendTestList(nil, []byte("a"), []byte("b"))), protorecord.FieldLayoutListOfFlaggedElements, noLinks))
 		// Lists holding a single element must be stored as a
 		// single element.
-		require.Error(t, protorecord.ValidateFieldElements(mustNewRegion(appendTestList(nil, []byte("a"))), protorecord.LinkKindList, noLinks))
-		require.Error(t, protorecord.ValidateFieldElements(mustNewRegion([]byte("abc")), protorecord.LinkKindPacked, noLinks))
+		require.Error(t, protorecord.ValidateFieldElements(mustNewRegion(appendTestList(nil, []byte("a"))), protorecord.FieldLayoutListOfFlaggedElements, noLinks))
+		require.Error(t, protorecord.ValidateFieldElements(mustNewRegion([]byte("abc")), protorecord.FieldLayoutPackedScalarsOrLinks, noLinks))
 
 		validateInt := func(b []byte) error { return protorecord.ValidateInt(b, 64) }
 		validatePackedInt := func(b []byte) error { return protorecord.ValidatePackedInt(b, 64) }
-		require.NoError(t, protorecord.ValidatePackedField(protorecord.AppendInt(nil, 7), protorecord.LinkKindNone, 0, validateInt, validatePackedInt))
-		require.NoError(t, protorecord.ValidatePackedField(protorecord.AppendPackedInts(nil, []int64{7, 8}), protorecord.LinkKindPacked, 0, validateInt, validatePackedInt))
-		require.Error(t, protorecord.ValidatePackedField(protorecord.AppendPackedInts(nil, []int64{7}), protorecord.LinkKindPacked, 0, validateInt, validatePackedInt))
-		require.Error(t, protorecord.ValidatePackedField(protorecord.AppendInt(nil, 7), protorecord.LinkKindList, 0, validateInt, validatePackedInt))
+		require.NoError(t, protorecord.ValidatePackedField(protorecord.AppendInt(nil, 7), protorecord.FieldLayoutValueWithoutLinks, 0, validateInt, validatePackedInt))
+		require.NoError(t, protorecord.ValidatePackedField(protorecord.AppendPackedInts(nil, []int64{7, 8}), protorecord.FieldLayoutPackedScalarsOrLinks, 0, validateInt, validatePackedInt))
+		require.Error(t, protorecord.ValidatePackedField(protorecord.AppendPackedInts(nil, []int64{7}), protorecord.FieldLayoutPackedScalarsOrLinks, 0, validateInt, validatePackedInt))
+		require.Error(t, protorecord.ValidatePackedField(protorecord.AppendInt(nil, 7), protorecord.FieldLayoutListOfFlaggedElements, 0, validateInt, validatePackedInt))
 	})
 
 	t.Run("ReferenceSet", func(t *testing.T) {
@@ -87,12 +87,12 @@ func TestField(t *testing.T) {
 		single := protorecord.AppendLinkSet(nil, []uint32{3})
 		require.Equal(t, []byte{0x03, 0x00, 0x00, 0x00}, single)
 		require.Len(t, single, protorecord.ComputeLinkSetSizeBytes(1))
-		require.Equal(t, protorecord.LinkKindSingle, protorecord.LinkSetKind(len(single)))
+		require.Equal(t, protorecord.FieldLayoutLinkOrMessageWithLinks, protorecord.LinkSetLayout(len(single)))
 		require.Equal(t, []uint32{3}, protorecord.GetLinkSetIndices(single))
 
 		multiple := protorecord.AppendLinkSet(nil, []uint32{1, 3})
 		require.Len(t, multiple, protorecord.ComputeLinkSetSizeBytes(2))
-		require.Equal(t, protorecord.LinkKindPacked, protorecord.LinkSetKind(len(multiple)))
+		require.Equal(t, protorecord.FieldLayoutPackedScalarsOrLinks, protorecord.LinkSetLayout(len(multiple)))
 		require.NoError(t, protorecord.ValidateLinkSet(multiple, protorecord.UnknownLinkTableSize))
 
 		// Indices are checked against the number of outgoing
@@ -107,7 +107,7 @@ func TestField(t *testing.T) {
 		}, protorecord.AppendLinkSetSlots(nil, multiple, 0))
 
 		require.Empty(t, protorecord.AppendLinkSet(nil, nil))
-		require.Equal(t, protorecord.LinkKindNone, protorecord.LinkSetKind(0))
+		require.Equal(t, protorecord.FieldLayoutValueWithoutLinks, protorecord.LinkSetLayout(0))
 
 		// Packed lists of scalars and lists containing a single
 		// link are not valid sets of links.
@@ -118,8 +118,8 @@ func TestField(t *testing.T) {
 		// schema, but only if the list is flagged as holding
 		// links.
 		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
-			1: {payload: multiple, kind: protorecord.LinkKindPacked},
-			2: {payload: protorecord.AppendPackedFixed(nil, []uint64{1, 3}, 4), kind: protorecord.LinkKindPacked},
+			1: {payload: multiple, layout: protorecord.FieldLayoutPackedScalarsOrLinks},
+			2: {payload: protorecord.AppendPackedFixed(nil, []uint64{1, 3}, 4), layout: protorecord.FieldLayoutPackedScalarsOrLinks},
 		})
 		require.True(t, protorecord.RecordHasLinks(mustNewRegion(data)))
 		require.Len(t, protorecord.AppendRecordLinkSlots(nil, mustNewRegion(data), 0), 2)

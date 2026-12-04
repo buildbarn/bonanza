@@ -30,17 +30,17 @@ func newValidatedRepeatedList(r Region) repeatedList {
 // provides access to the elements of a repeated field contained in a
 // validated record.
 func newRepeatedListFromValidatedField(m Message, num FieldNumber) repeatedList {
-	payload, kind, ok := GetRecordFieldOfKind(m.region, num)
+	payload, layout, ok := GetRecordFieldWithLayout(m.region, num)
 	switch {
 	case !ok:
 		return repeatedList{}
-	case kind == LinkKindList:
+	case layout == FieldLayoutListOfFlaggedElements:
 		return newValidatedRepeatedList(payload)
 	default:
 		return repeatedList{
 			list:           List{region: payload},
 			single:         true,
-			singleHasLinks: kind == LinkKindSingle,
+			singleHasLinks: layout == FieldLayoutLinkOrMessageWithLinks,
 		}
 	}
 }
@@ -123,8 +123,8 @@ func (r repeatedList) embed(e *embeddedMessage) *embeddedList {
 				slots:  e.slots,
 				flags:  e.flags,
 			},
-			field:     e,
-			fieldKind: linkKindForFlags(e.flags),
+			field:       e,
+			fieldLayout: fieldLayoutForFlags(e.flags),
 		}
 	case r.list.count == 1:
 		flags := e.flags
@@ -132,15 +132,15 @@ func (r repeatedList) embed(e *embeddedMessage) *embeddedList {
 			flags &^= PayloadContainsLinks
 		}
 		return &embeddedList{
-			list:      e,
-			field:     e.nested(r.list.elementSpan(0), flags),
-			fieldKind: linkKindForFlags(flags),
+			list:        e,
+			field:       e.nested(r.list.elementSpan(0), flags),
+			fieldLayout: fieldLayoutForFlags(flags),
 		}
 	default:
 		return &embeddedList{
-			list:      e,
-			field:     e,
-			fieldKind: LinkKindList,
+			list:        e,
+			field:       e,
+			fieldLayout: FieldLayoutListOfFlaggedElements,
 		}
 	}
 }

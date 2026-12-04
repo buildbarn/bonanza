@@ -192,7 +192,7 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 		g.P()
 		return nil
 	}
-	// Compute the presence mask, and the sizes and link kinds of
+	// Compute the presence mask, and the sizes and field layouts of
 	// all fields that are present, so that the header can be
 	// emitted.
 	// At most one member of each oneof is present, so the number
@@ -211,7 +211,7 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 	}
 	g.P("var mask uint64")
 	g.P("var sizes [", maximumPresentFields, "]int")
-	g.P("var kinds [", maximumPresentFields, "]", gen.pv("LinkKind"))
+	g.P("var layouts [", maximumPresentFields, "]", gen.pv("FieldLayout"))
 	g.P("n := 0")
 	units, err := gen.recordUnits(message, false)
 	if err != nil {
@@ -238,14 +238,14 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 		g.P("mask |= ", codegen.RecordFieldBit(field))
 		switch {
 		case field.IsList:
-			g.P("sizes[n], kinds[n] = ", name, ".FieldSize()")
+			g.P("sizes[n], layouts[n] = ", name, ".FieldSize()")
 		case field.Kind == protoreflect.MessageKind:
 			g.P("sizes[n] = ", name, ".SizeBytes()")
 			if field.IsLinkSet() {
-				g.P("kinds[n] = ", gen.pv("LinkSetKind"), "(sizes[n])")
+				g.P("layouts[n] = ", gen.pv("LinkSetLayout"), "(sizes[n])")
 			} else {
 				g.P("if ", name, ".ContainsLinks() {")
-				g.P("kinds[n] = ", gen.pv("LinkKindSingle"))
+				g.P("layouts[n] = ", gen.pv("FieldLayoutLinkOrMessageWithLinks"))
 				g.P("}")
 			}
 		default:
@@ -261,7 +261,7 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 	g.P("if mask == 0 {")
 	g.P("return dst")
 	g.P("}")
-	g.P("dst = ", gen.pv("AppendRecordHeader"), "(dst, mask, sizes[:n], kinds[:n])")
+	g.P("dst = ", gen.pv("AppendRecordHeader"), "(dst, mask, sizes[:n], layouts[:n])")
 
 	// Emit the payloads of all fields that are present.
 	for _, unit := range units {
@@ -315,7 +315,7 @@ func (gen *generator) oneofGroupKey(field *schema.Field) (string, error) {
 	slot := fieldName(field)
 	if field.Kind == protoreflect.MessageKind {
 		if field.IsLinkSet() {
-			// Sets of links have a link kind that depends
+			// Sets of links have a field layout that depends
 			// on their size.
 			return fmt.Sprint("link_set:", field.Number), nil
 		}
@@ -402,13 +402,13 @@ func (gen *generator) generateMergedOneofComputeSize(unit recordUnit) error {
 }
 
 // generateMergedOneofSize emits code for AppendTo() that computes the
-// size and link kind of a group of members of a oneof.
+// size and field layout of a group of members of a oneof.
 func (gen *generator) generateMergedOneofSize(unit recordUnit) error {
 	g := gen.g
 	g.P("if members := b.state & ", unit.mask(), "; members != 0 {")
 	g.P("mask |= uint64(members)")
 	if err := gen.generateMergedOneofSizeBody(unit, "sizes[n] =", func() {
-		g.P("kinds[n] = ", gen.pv("LinkKindSingle"))
+		g.P("layouts[n] = ", gen.pv("FieldLayoutLinkOrMessageWithLinks"))
 	}); err != nil {
 		return err
 	}

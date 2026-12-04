@@ -17,7 +17,7 @@ import (
 // have been replaced by the type arguments.
 //
 // Descriptors don't contain any links, meaning that all records are
-// constructed with link kinds that indicate the absence of links.
+// constructed with field layouts that indicate the absence of links.
 
 // Numbers of the fields of the messages declared in descriptor.proto
 // that are modified when expanding templates.
@@ -50,7 +50,7 @@ const (
 type recordField struct {
 	number  protorecord.FieldNumber
 	payload []byte
-	kind    protorecord.LinkKind
+	layout  protorecord.FieldLayout
 	// Whether the field is present, even if its payload is empty.
 	// This is the case for fields having explicit presence that are
 	// set to their zero value.
@@ -73,7 +73,7 @@ func readRecordFields(b []byte) []recordField {
 		fields = append(fields, recordField{
 			number:  number,
 			payload: field.Region.Raw(),
-			kind:    field.LinkKind,
+			layout:  field.Layout,
 			present: true,
 		})
 	}
@@ -86,7 +86,7 @@ func readRecordFields(b []byte) []recordField {
 func appendRecordFields(dst []byte, fields []recordField) []byte {
 	var mask uint64
 	var sizes []int
-	var kinds []protorecord.LinkKind
+	var layouts []protorecord.FieldLayout
 	var payloads [][]byte
 	for _, field := range fields {
 		if !field.present {
@@ -94,13 +94,13 @@ func appendRecordFields(dst []byte, fields []recordField) []byte {
 		}
 		mask |= protorecord.RecordFieldBit(field.number)
 		sizes = append(sizes, len(field.payload))
-		kinds = append(kinds, field.kind)
+		layouts = append(layouts, field.layout)
 		payloads = append(payloads, field.payload)
 	}
 	if mask == 0 {
 		return dst
 	}
-	return protorecord.AppendRecord(dst, mask, sizes, kinds, func(dst []byte, i int) []byte {
+	return protorecord.AppendRecord(dst, mask, sizes, layouts, func(dst []byte, i int) []byte {
 		return append(dst, payloads[i]...)
 	})
 }
@@ -108,7 +108,7 @@ func appendRecordFields(dst []byte, fields []recordField) []byte {
 // elementsOf returns the elements of a repeated field. A field holding
 // a single element is stored as if it were singular.
 func elementsOf(field recordField) [][]byte {
-	if field.kind == protorecord.LinkKindList {
+	if field.layout == protorecord.FieldLayoutListOfFlaggedElements {
 		r, err := protorecord.NewRegion(field.payload)
 		if err != nil {
 			panic(err)
@@ -129,7 +129,7 @@ func repeatedField(number protorecord.FieldNumber, elements [][]byte) recordFiel
 	case 0:
 		return recordField{number: number}
 	case 1:
-		return recordField{number: number, payload: elements[0], kind: protorecord.LinkKindNone, present: true}
+		return recordField{number: number, payload: elements[0], layout: protorecord.FieldLayoutValueWithoutLinks, present: true}
 	default:
 		sizes := make([]int, 0, len(elements))
 		for _, element := range elements {
@@ -140,7 +140,7 @@ func repeatedField(number protorecord.FieldNumber, elements [][]byte) recordFiel
 			payload: protorecord.AppendList(nil, sizes, protorecord.NoLinks, func(dst []byte, i int) []byte {
 				return append(dst, elements[i]...)
 			}),
-			kind:    protorecord.LinkKindList,
+			layout:  protorecord.FieldLayoutListOfFlaggedElements,
 			present: true,
 		}
 	}
@@ -269,10 +269,10 @@ func rewriteRecordAt(b []byte, steps []descriptor_pb.OptionLocation_StepView, re
 	}
 	elements = append([][]byte(nil), elements...)
 	elements[index] = rewritten
-	if field.kind == protorecord.LinkKindList {
+	if field.layout == protorecord.FieldLayoutListOfFlaggedElements {
 		fields = setRecordField(fields, repeatedField(field.number, elements))
 	} else {
-		fields = setRecordField(fields, recordField{number: field.number, payload: rewritten, kind: field.kind, present: true})
+		fields = setRecordField(fields, recordField{number: field.number, payload: rewritten, layout: field.layout, present: true})
 	}
 	return appendRecordFields(nil, fields), nil
 }

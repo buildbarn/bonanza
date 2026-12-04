@@ -165,10 +165,10 @@ func TestLinksInUnknownFields(t *testing.T) {
 	// Field "scalars" of Nested holds a Scalars message containing
 	// a link with index 5 in unknown field 60.
 	scalars := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
-		60: {payload: binary.LittleEndian.AppendUint32(nil, 5), kind: protorecord.LinkKindSingle},
+		60: {payload: binary.LittleEndian.AppendUint32(nil, 5), layout: protorecord.FieldLayoutLinkOrMessageWithLinks},
 	})
 	flagged := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
-		1: {payload: scalars, kind: protorecord.LinkKindSingle},
+		1: {payload: scalars, layout: protorecord.FieldLayoutLinkOrMessageWithLinks},
 	})
 	unflagged := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
 		1: {payload: scalars},
@@ -285,7 +285,7 @@ func TestParseMaximumDepth(t *testing.T) {
 		require.NoError(t, err)
 		_, err = (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 2, protorecord.UnknownLinkTableSize)
 		require.ErrorContains(t, err, "message exceeds maximum nesting depth")
-		require.NoError(t, protorecord.ValidateLinksOfKind(mustNewRegion(data), protorecord.LinkKindSingle, 3, protorecord.UnknownLinkTableSize))
-		require.ErrorContains(t, protorecord.ValidateLinksOfKind(mustNewRegion(data), protorecord.LinkKindSingle, 2, protorecord.UnknownLinkTableSize), "message exceeds maximum nesting depth")
+		require.NoError(t, protorecord.ValidateLinksOfLayout(mustNewRegion(data), protorecord.FieldLayoutLinkOrMessageWithLinks, 3, protorecord.UnknownLinkTableSize))
+		require.ErrorContains(t, protorecord.ValidateLinksOfLayout(mustNewRegion(data), protorecord.FieldLayoutLinkOrMessageWithLinks, 2, protorecord.UnknownLinkTableSize), "message exceeds maximum nesting depth")
 	})
 }

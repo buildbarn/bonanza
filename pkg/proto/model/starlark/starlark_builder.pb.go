@@ -69,13 +69,13 @@ func (b *CompiledProgramFunctionListSummaryBuilder) ComputeSize() (int, protorec
 func (b *CompiledProgramFunctionListSummaryBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -87,7 +87,7 @@ func (b *CompiledProgramFunctionListSummaryBuilder) AppendTo(dst []byte) []byte 
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -181,13 +181,13 @@ func (b *CompiledProgramBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *CompiledProgramBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [3]int
-	var kinds [3]protorecord.LinkKind
+	var layouts [3]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -195,19 +195,19 @@ func (b *CompiledProgramBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n] = b.f3.FieldSize()
+		sizes[n], layouts[n] = b.f3.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -289,13 +289,13 @@ func (b *CompiledProgram_FunctionEntryBuilder) ComputeSize() (int, protorecord.P
 func (b *CompiledProgram_FunctionEntryBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -303,14 +303,14 @@ func (b *CompiledProgram_FunctionEntryBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -879,13 +879,13 @@ func (b *ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *ValueBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if members := b.state & 0xffefcfcc; members != 0 {
 		mask |= uint64(members)
 		sizes[n] = b.oneofKindPayload.SizeBytes()
 		if b.oneofKindPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -907,7 +907,7 @@ func (b *ValueBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0xffefcfcc != 0 {
 		dst = b.oneofKindPayload.AppendTo(dst)
 	}
@@ -992,13 +992,13 @@ func (b *AliasBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *AliasBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -1006,14 +1006,14 @@ func (b *AliasBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -1109,7 +1109,7 @@ func (b *AspectBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *AspectBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.state&0x4 != 0 {
 		mask |= 0x4
@@ -1120,14 +1120,14 @@ func (b *AspectBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.oneofKindPayload.SizeBytes()
 		if b.oneofKindPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.oneofKindString...)
 	}
@@ -1235,20 +1235,20 @@ func (b *Aspect_PropagationEdgesBuilder) ComputeSize() (int, protorecord.Payload
 func (b *Aspect_PropagationEdgesBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if members := b.state & 0x1c; members != 0 {
 		mask |= uint64(members)
 		sizes[n] = b.oneofKindPayload.SizeBytes()
 		if b.oneofKindPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x1c != 0 {
 		dst = b.oneofKindPayload.AppendTo(dst)
 	}
@@ -1303,17 +1303,17 @@ func (b *Aspect_PropagationEdges_FixedBuilder) ComputeSize() (int, protorecord.P
 func (b *Aspect_PropagationEdges_FixedBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -1550,52 +1550,52 @@ func (b *Aspect_DefinitionBuilder) ComputeSize() (int, protorecord.PayloadFlags)
 func (b *Aspect_DefinitionBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [12]int
-	var kinds [12]protorecord.LinkKind
+	var layouts [12]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n] = b.f3.FieldSize()
+		sizes[n], layouts[n] = b.f3.FieldSize()
 		n++
 	}
 	if b.f4.IsSet() {
 		mask |= 0x20
 		sizes[n] = b.f4.SizeBytes()
 		if b.f4.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f5.IsSet() {
 		mask |= 0x40
-		sizes[n], kinds[n] = b.f5.FieldSize()
+		sizes[n], layouts[n] = b.f5.FieldSize()
 		n++
 	}
 	if b.f6.IsSet() {
 		mask |= 0x80
-		sizes[n], kinds[n] = b.f6.FieldSize()
+		sizes[n], layouts[n] = b.f6.FieldSize()
 		n++
 	}
 	if b.f7.IsSet() {
 		mask |= 0x100
-		sizes[n], kinds[n] = b.f7.FieldSize()
+		sizes[n], layouts[n] = b.f7.FieldSize()
 		n++
 	}
 	if b.f8.IsSet() {
 		mask |= 0x200
-		sizes[n], kinds[n] = b.f8.FieldSize()
+		sizes[n], layouts[n] = b.f8.FieldSize()
 		n++
 	}
 	if b.state&0x400 != 0 {
@@ -1605,14 +1605,14 @@ func (b *Aspect_DefinitionBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f10.IsSet() {
 		mask |= 0x800
-		sizes[n], kinds[n] = b.f10.FieldSize()
+		sizes[n], layouts[n] = b.f10.FieldSize()
 		n++
 	}
 	if b.f11.IsSet() {
 		mask |= 0x1000
 		sizes[n] = b.f11.SizeBytes()
 		if b.f11.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -1620,14 +1620,14 @@ func (b *Aspect_DefinitionBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x2000
 		sizes[n] = b.f12.SizeBytes()
 		if b.f12.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -1735,7 +1735,7 @@ func (b *AppliedAspectBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *AppliedAspectBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -1746,14 +1746,14 @@ func (b *AppliedAspectBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -1831,7 +1831,7 @@ func (b *BuildSettingOverrideBuilder) ComputeSize() (int, protorecord.PayloadFla
 func (b *BuildSettingOverrideBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -1842,14 +1842,14 @@ func (b *BuildSettingOverrideBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -1909,7 +1909,7 @@ func (b *BuildSettingOverrideListSummaryBuilder) ComputeSize() (int, protorecord
 func (b *BuildSettingOverrideListSummaryBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -1919,7 +1919,7 @@ func (b *BuildSettingOverrideListSummaryBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -1992,25 +1992,25 @@ func (b *TargetVariantBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *TargetVariantBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = b.f2.FieldSize()
+		sizes[n], layouts[n] = b.f2.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -2326,13 +2326,13 @@ func (b *AttrBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *AttrBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [3]int
-	var kinds [3]protorecord.LinkKind
+	var layouts [3]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -2340,7 +2340,7 @@ func (b *AttrBuilder) AppendTo(dst []byte) []byte {
 		mask |= uint64(members)
 		sizes[n] = b.oneofTypePayload.SizeBytes()
 		if b.oneofTypePayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -2352,7 +2352,7 @@ func (b *AttrBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -2415,7 +2415,7 @@ func (b *Attr_AllowFilesBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *Attr_AllowFilesBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -2425,7 +2425,7 @@ func (b *Attr_AllowFilesBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -2531,23 +2531,23 @@ func (b *Attr_LabelOptionsBuilder) ComputeSize() (int, protorecord.PayloadFlags)
 func (b *Attr_LabelOptionsBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [4]int
-	var kinds [4]protorecord.LinkKind
+	var layouts [4]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = b.f2.FieldSize()
+		sizes[n], layouts[n] = b.f2.FieldSize()
 		n++
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
 		sizes[n] = b.f3.SizeBytes()
 		if b.f3.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -2555,14 +2555,14 @@ func (b *Attr_LabelOptionsBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x20
 		sizes[n] = b.f4.SizeBytes()
 		if b.f4.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -2631,7 +2631,7 @@ func (b *Attr_CompositeOptionsBuilder) ComputeSize() (int, protorecord.PayloadFl
 func (b *Attr_CompositeOptionsBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.state&0x4 != 0 {
 		mask |= 0x4
@@ -2641,7 +2641,7 @@ func (b *Attr_CompositeOptionsBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = protorecord.AppendBool(dst, (b.state&0x4 != 0))
 	}
@@ -2696,17 +2696,17 @@ func (b *Attr_IntTypeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *Attr_IntTypeBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -2764,20 +2764,20 @@ func (b *Attr_IntListTypeBuilder) ComputeSize() (int, protorecord.PayloadFlags) 
 func (b *Attr_IntListTypeBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -2895,13 +2895,13 @@ func (b *Attr_LabelTypeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *Attr_LabelTypeBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [4]int
-	var kinds [4]protorecord.LinkKind
+	var layouts [4]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -2923,7 +2923,7 @@ func (b *Attr_LabelTypeBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -3008,13 +3008,13 @@ func (b *Attr_LabelKeyedStringDictTypeBuilder) ComputeSize() (int, protorecord.P
 func (b *Attr_LabelKeyedStringDictTypeBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -3022,14 +3022,14 @@ func (b *Attr_LabelKeyedStringDictTypeBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -3108,13 +3108,13 @@ func (b *Attr_LabelListTypeBuilder) ComputeSize() (int, protorecord.PayloadFlags
 func (b *Attr_LabelListTypeBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -3122,14 +3122,14 @@ func (b *Attr_LabelListTypeBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -3189,7 +3189,7 @@ func (b *Attr_OutputTypeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *Attr_OutputTypeBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -3199,7 +3199,7 @@ func (b *Attr_OutputTypeBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -3257,20 +3257,20 @@ func (b *Attr_OutputListTypeBuilder) ComputeSize() (int, protorecord.PayloadFlag
 func (b *Attr_OutputListTypeBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -3325,17 +3325,17 @@ func (b *Attr_StringTypeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *Attr_StringTypeBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -3393,20 +3393,20 @@ func (b *Attr_StringDictTypeBuilder) ComputeSize() (int, protorecord.PayloadFlag
 func (b *Attr_StringDictTypeBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -3464,20 +3464,20 @@ func (b *Attr_StringListTypeBuilder) ComputeSize() (int, protorecord.PayloadFlag
 func (b *Attr_StringListTypeBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -3553,13 +3553,13 @@ func (b *Attr_StringKeyedLabelDictTypeBuilder) ComputeSize() (int, protorecord.P
 func (b *Attr_StringKeyedLabelDictTypeBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -3567,14 +3567,14 @@ func (b *Attr_StringKeyedLabelDictTypeBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -3635,20 +3635,20 @@ func (b *Attr_StringListDictTypeBuilder) ComputeSize() (int, protorecord.Payload
 func (b *Attr_StringListDictTypeBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -3807,7 +3807,7 @@ func (b *BuildSettingBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *BuildSettingBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.state&0x4 != 0 {
 		mask |= 0x4
@@ -3818,14 +3818,14 @@ func (b *BuildSettingBuilder) AppendTo(dst []byte) []byte {
 		mask |= uint64(members)
 		sizes[n] = b.oneofTypePayload.SizeBytes()
 		if b.oneofTypePayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = protorecord.AppendBool(dst, (b.state&0x4 != 0))
 	}
@@ -3888,7 +3888,7 @@ func (b *BuildSetting_ListTypeBuilder) ComputeSize() (int, protorecord.PayloadFl
 func (b *BuildSetting_ListTypeBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.state&0x4 != 0 {
 		mask |= 0x4
@@ -3898,7 +3898,7 @@ func (b *BuildSetting_ListTypeBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = protorecord.AppendBool(dst, (b.state&0x4 != 0))
 	}
@@ -3987,11 +3987,11 @@ func (b *DepsetBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *DepsetBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [3]int
-	var kinds [3]protorecord.LinkKind
+	var layouts [3]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if !(b.f2 == 0) {
@@ -4007,7 +4007,7 @@ func (b *DepsetBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -4068,17 +4068,17 @@ func (b *DictBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *DictBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -4154,13 +4154,13 @@ func (b *Dict_EntryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *Dict_EntryBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -4168,14 +4168,14 @@ func (b *Dict_EntryBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -4248,22 +4248,22 @@ func (b *ExecGroupBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *ExecGroupBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = b.f2.FieldSize()
+		sizes[n], layouts[n] = b.f2.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -4341,13 +4341,13 @@ func (b *FileBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *FileBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -4359,7 +4359,7 @@ func (b *FileBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -4454,13 +4454,13 @@ func (b *File_OwnerBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *File_OwnerBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [3]int
-	var kinds [3]protorecord.LinkKind
+	var layouts [3]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -4477,7 +4477,7 @@ func (b *File_OwnerBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -4573,7 +4573,7 @@ func (b *FunctionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *FunctionBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [3]int
-	var kinds [3]protorecord.LinkKind
+	var layouts [3]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -4582,21 +4582,21 @@ func (b *FunctionBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = b.f2.FieldSize()
+		sizes[n], layouts[n] = b.f2.FieldSize()
 		n++
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
 		sizes[n] = b.f3.SizeBytes()
 		if b.f3.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -4676,7 +4676,7 @@ func (b *Function_NameBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *Function_NameBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -4691,7 +4691,7 @@ func (b *Function_NameBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -4764,22 +4764,22 @@ func (b *Function_ClosureBuilder) ComputeSize() (int, protorecord.PayloadFlags) 
 func (b *Function_ClosureBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = b.f2.FieldSize()
+		sizes[n], layouts[n] = b.f2.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -4840,20 +4840,20 @@ func (b *Function_Closure_DefaultParameterBuilder) ComputeSize() (int, protoreco
 func (b *Function_Closure_DefaultParameterBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -5170,7 +5170,7 @@ func (b *FuncodeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *FuncodeBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [17]int
-	var kinds [17]protorecord.LinkKind
+	var layouts [17]protorecord.FieldLayout
 	n := 0
 	if !(b.f1 == 0) {
 		mask |= 0x4
@@ -5189,42 +5189,42 @@ func (b *FuncodeBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f4.IsSet() {
 		mask |= 0x20
-		sizes[n], kinds[n] = b.f4.FieldSize()
+		sizes[n], layouts[n] = b.f4.FieldSize()
 		n++
 	}
 	if b.f5.IsSet() {
 		mask |= 0x40
-		sizes[n], kinds[n] = b.f5.FieldSize()
+		sizes[n], layouts[n] = b.f5.FieldSize()
 		n++
 	}
 	if b.f6.IsSet() {
 		mask |= 0x80
-		sizes[n], kinds[n] = b.f6.FieldSize()
+		sizes[n], layouts[n] = b.f6.FieldSize()
 		n++
 	}
 	if b.f7.IsSet() {
 		mask |= 0x100
-		sizes[n], kinds[n] = b.f7.FieldSize()
+		sizes[n], layouts[n] = b.f7.FieldSize()
 		n++
 	}
 	if b.f8.IsSet() {
 		mask |= 0x200
-		sizes[n], kinds[n] = b.f8.FieldSize()
+		sizes[n], layouts[n] = b.f8.FieldSize()
 		n++
 	}
 	if b.f9.IsSet() {
 		mask |= 0x400
-		sizes[n], kinds[n] = b.f9.FieldSize()
+		sizes[n], layouts[n] = b.f9.FieldSize()
 		n++
 	}
 	if b.f10.IsSet() {
 		mask |= 0x800
-		sizes[n], kinds[n] = b.f10.FieldSize()
+		sizes[n], layouts[n] = b.f10.FieldSize()
 		n++
 	}
 	if b.f11.IsSet() {
 		mask |= 0x1000
-		sizes[n], kinds[n] = b.f11.FieldSize()
+		sizes[n], layouts[n] = b.f11.FieldSize()
 		n++
 	}
 	if !(b.f12 == 0) {
@@ -5254,13 +5254,13 @@ func (b *FuncodeBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f17.IsSet() {
 		mask |= 0x40000
-		sizes[n], kinds[n] = b.f17.FieldSize()
+		sizes[n], layouts[n] = b.f17.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = protorecord.AppendUint(dst, uint64(b.f1))
 	}
@@ -5400,7 +5400,7 @@ func (b *Funcode_NestedFunctionBuilder) ComputeSize() (int, protorecord.PayloadF
 func (b *Funcode_NestedFunctionBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [3]int
-	var kinds [3]protorecord.LinkKind
+	var layouts [3]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -5411,7 +5411,7 @@ func (b *Funcode_NestedFunctionBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -5423,7 +5423,7 @@ func (b *Funcode_NestedFunctionBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -5569,7 +5569,7 @@ func (b *InheritableAttrsBuilder) ComputeSize() (int, protorecord.PayloadFlags) 
 func (b *InheritableAttrsBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [6]int
-	var kinds [6]protorecord.LinkKind
+	var layouts [6]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -5578,7 +5578,7 @@ func (b *InheritableAttrsBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = b.f2.FieldSize()
+		sizes[n], layouts[n] = b.f2.FieldSize()
 		n++
 	}
 	if b.state&0x10 != 0 {
@@ -5590,24 +5590,24 @@ func (b *InheritableAttrsBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x20
 		sizes[n] = b.f4.SizeBytes()
 		if b.f4.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f5.IsSet() {
 		mask |= 0x40
-		sizes[n], kinds[n] = b.f5.FieldSize()
+		sizes[n], layouts[n] = b.f5.FieldSize()
 		n++
 	}
 	if b.f6.IsSet() {
 		mask |= 0x80
-		sizes[n], kinds[n] = b.f6.FieldSize()
+		sizes[n], layouts[n] = b.f6.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -5772,7 +5772,7 @@ func (b *LabelSettingBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *LabelSettingBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [6]int
-	var kinds [6]protorecord.LinkKind
+	var layouts [6]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -5793,7 +5793,7 @@ func (b *LabelSettingBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x20
 		sizes[n] = b.f4.SizeBytes()
 		if b.f4.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -5801,7 +5801,7 @@ func (b *LabelSettingBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x40
 		sizes[n] = b.f5.SizeBytes()
 		if b.f5.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -5813,7 +5813,7 @@ func (b *LabelSettingBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -5955,13 +5955,13 @@ func (b *BuildSettingScopeBuilder) ComputeSize() (int, protorecord.PayloadFlags)
 func (b *BuildSettingScopeBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if members := b.state & 0x1c; members != 0 {
 		mask |= uint64(members)
 		sizes[n] = b.oneofKindPayload.SizeBytes()
 		if b.oneofKindPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -5973,7 +5973,7 @@ func (b *BuildSettingScopeBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x1c != 0 {
 		dst = b.oneofKindPayload.AppendTo(dst)
 	}
@@ -6033,7 +6033,7 @@ func (b *ValueListSummaryBuilder) ComputeSize() (int, protorecord.PayloadFlags) 
 func (b *ValueListSummaryBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if !(b.f1 == 0) {
 		mask |= 0x4
@@ -6043,7 +6043,7 @@ func (b *ValueListSummaryBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = protorecord.AppendUint(dst, uint64(b.f1))
 	}
@@ -6136,7 +6136,7 @@ func (b *MacroBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *MacroBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.state&0x4 != 0 {
 		mask |= 0x4
@@ -6147,14 +6147,14 @@ func (b *MacroBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.oneofKindPayload.SizeBytes()
 		if b.oneofKindPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.oneofKindString...)
 	}
@@ -6250,18 +6250,18 @@ func (b *Macro_DefinitionBuilder) ComputeSize() (int, protorecord.PayloadFlags) 
 func (b *Macro_DefinitionBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [3]int
-	var kinds [3]protorecord.LinkKind
+	var layouts [3]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -6273,7 +6273,7 @@ func (b *Macro_DefinitionBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -6354,7 +6354,7 @@ func (b *MacroExpansionContextBuilder) ComputeSize() (int, protorecord.PayloadFl
 func (b *MacroExpansionContextBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -6365,14 +6365,14 @@ func (b *MacroExpansionContextBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -6478,35 +6478,35 @@ func (b *MacroExpansionContext_DefinitionBuilder) ComputeSize() (int, protorecor
 func (b *MacroExpansionContext_DefinitionBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [4]int
-	var kinds [4]protorecord.LinkKind
+	var layouts [4]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = b.f2.FieldSize()
+		sizes[n], layouts[n] = b.f2.FieldSize()
 		n++
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n] = b.f3.FieldSize()
+		sizes[n], layouts[n] = b.f3.FieldSize()
 		n++
 	}
 	if b.f4.IsSet() {
 		mask |= 0x20
-		sizes[n], kinds[n] = b.f4.FieldSize()
+		sizes[n], layouts[n] = b.f4.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -6572,7 +6572,7 @@ func (b *MacroExpansionContextListSummaryBuilder) ComputeSize() (int, protorecor
 func (b *MacroExpansionContextListSummaryBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -6582,7 +6582,7 @@ func (b *MacroExpansionContextListSummaryBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -6657,7 +6657,7 @@ func (b *MacroInstanceBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *MacroInstanceBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -6668,14 +6668,14 @@ func (b *MacroInstanceBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -6785,7 +6785,7 @@ func (b *MacroInstance_DefinitionBuilder) ComputeSize() (int, protorecord.Payloa
 func (b *MacroInstance_DefinitionBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [4]int
-	var kinds [4]protorecord.LinkKind
+	var layouts [4]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -6794,14 +6794,14 @@ func (b *MacroInstance_DefinitionBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = b.f2.FieldSize()
+		sizes[n], layouts[n] = b.f2.FieldSize()
 		n++
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
 		sizes[n] = b.f3.SizeBytes()
 		if b.f3.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -6813,7 +6813,7 @@ func (b *MacroInstance_DefinitionBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -6895,25 +6895,25 @@ func (b *ModuleExtensionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *ModuleExtensionBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = b.f2.FieldSize()
+		sizes[n], layouts[n] = b.f2.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -6991,7 +6991,7 @@ func (b *ModuleExtension_NamedTagClassBuilder) ComputeSize() (int, protorecord.P
 func (b *ModuleExtension_NamedTagClassBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -7002,14 +7002,14 @@ func (b *ModuleExtension_NamedTagClassBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -7069,7 +7069,7 @@ func (b *PredeclaredOutputFileTargetBuilder) ComputeSize() (int, protorecord.Pay
 func (b *PredeclaredOutputFileTargetBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -7079,7 +7079,7 @@ func (b *PredeclaredOutputFileTargetBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -7136,7 +7136,7 @@ func (b *PackageGroupPackageNodeSummaryBuilder) ComputeSize() (int, protorecord.
 func (b *PackageGroupPackageNodeSummaryBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -7146,7 +7146,7 @@ func (b *PackageGroupPackageNodeSummaryBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -7219,25 +7219,25 @@ func (b *PackageGroupBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *PackageGroupBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = b.f2.FieldSize()
+		sizes[n], layouts[n] = b.f2.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -7335,7 +7335,7 @@ func (b *PackageGroup_PackageBuilder) ComputeSize() (int, protorecord.PayloadFla
 func (b *PackageGroup_PackageBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [3]int
-	var kinds [3]protorecord.LinkKind
+	var layouts [3]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -7351,14 +7351,14 @@ func (b *PackageGroup_PackageBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x10
 		sizes[n] = b.f3.SizeBytes()
 		if b.f3.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -7442,7 +7442,7 @@ func (b *PackageGroup_SubpackagesBuilder) ComputeSize() (int, protorecord.Payloa
 func (b *PackageGroup_SubpackagesBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.state&0x4 != 0 {
 		mask |= 0x4
@@ -7453,14 +7453,14 @@ func (b *PackageGroup_SubpackagesBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = protorecord.AppendBool(dst, (b.state&0x4 != 0))
 	}
@@ -7554,13 +7554,13 @@ func (b *ProviderBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *ProviderBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [3]int
-	var kinds [3]protorecord.LinkKind
+	var layouts [3]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -7568,19 +7568,19 @@ func (b *ProviderBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n] = b.f3.FieldSize()
+		sizes[n], layouts[n] = b.f3.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -7695,7 +7695,7 @@ func (b *Provider_InstancePropertiesBuilder) ComputeSize() (int, protorecord.Pay
 func (b *Provider_InstancePropertiesBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [4]int
-	var kinds [4]protorecord.LinkKind
+	var layouts [4]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -7709,7 +7709,7 @@ func (b *Provider_InstancePropertiesBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n] = b.f3.FieldSize()
+		sizes[n], layouts[n] = b.f3.FieldSize()
 		n++
 	}
 	if !(len(b.f4) == 0) {
@@ -7720,7 +7720,7 @@ func (b *Provider_InstancePropertiesBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -7804,7 +7804,7 @@ func (b *Provider_InstanceProperties_ComputedFieldBuilder) ComputeSize() (int, p
 func (b *Provider_InstanceProperties_ComputedFieldBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -7815,14 +7815,14 @@ func (b *Provider_InstanceProperties_ComputedFieldBuilder) AppendTo(dst []byte) 
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -7901,13 +7901,13 @@ func (b *StructBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *StructBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -7915,14 +7915,14 @@ func (b *StructBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -7995,22 +7995,22 @@ func (b *Struct_FieldsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *Struct_FieldsBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = b.f2.FieldSize()
+		sizes[n], layouts[n] = b.f2.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -8068,17 +8068,17 @@ func (b *TagClassBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *TagClassBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -8153,7 +8153,7 @@ func (b *TargetReferenceBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *TargetReferenceBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -8164,14 +8164,14 @@ func (b *TargetReferenceBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -8246,7 +8246,7 @@ func (b *TargetReference_ConfiguredBuilder) ComputeSize() (int, protorecord.Payl
 func (b *TargetReference_ConfiguredBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -8255,13 +8255,13 @@ func (b *TargetReference_ConfiguredBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = b.f2.FieldSize()
+		sizes[n], layouts[n] = b.f2.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -8319,17 +8319,17 @@ func (b *ProviderSetBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *ProviderSetBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -8406,7 +8406,7 @@ func (b *ToolchainTypeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *ToolchainTypeBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -8421,7 +8421,7 @@ func (b *ToolchainTypeBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -8499,7 +8499,7 @@ func (b *NamedAttrBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *NamedAttrBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -8510,14 +8510,14 @@ func (b *NamedAttrBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -8595,7 +8595,7 @@ func (b *NamedExecGroupBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *NamedExecGroupBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -8606,14 +8606,14 @@ func (b *NamedExecGroupBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -8691,7 +8691,7 @@ func (b *RepoBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *RepoBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -8702,14 +8702,14 @@ func (b *RepoBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -8787,7 +8787,7 @@ func (b *Repo_DefinitionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *Repo_DefinitionBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -8798,14 +8798,14 @@ func (b *Repo_DefinitionBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -8901,7 +8901,7 @@ func (b *RepositoryRuleBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *RepositoryRuleBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.state&0x4 != 0 {
 		mask |= 0x4
@@ -8912,14 +8912,14 @@ func (b *RepositoryRuleBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.oneofKindPayload.SizeBytes()
 		if b.oneofKindPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.oneofKindString...)
 	}
@@ -8995,25 +8995,25 @@ func (b *RepositoryRule_DefinitionBuilder) ComputeSize() (int, protorecord.Paylo
 func (b *RepositoryRule_DefinitionBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -9109,7 +9109,7 @@ func (b *RuleBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *RuleBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.state&0x4 != 0 {
 		mask |= 0x4
@@ -9120,14 +9120,14 @@ func (b *RuleBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.oneofKindPayload.SizeBytes()
 		if b.oneofKindPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.oneofKindString...)
 	}
@@ -9319,18 +9319,18 @@ func (b *Rule_DefinitionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *Rule_DefinitionBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [9]int
-	var kinds [9]protorecord.LinkKind
+	var layouts [9]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -9338,20 +9338,20 @@ func (b *Rule_DefinitionBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x10
 		sizes[n] = b.f3.SizeBytes()
 		if b.f3.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f4.IsSet() {
 		mask |= 0x20
-		sizes[n], kinds[n] = b.f4.FieldSize()
+		sizes[n], layouts[n] = b.f4.FieldSize()
 		n++
 	}
 	if b.f5.IsSet() {
 		mask |= 0x40
 		sizes[n] = b.f5.SizeBytes()
 		if b.f5.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -9359,13 +9359,13 @@ func (b *Rule_DefinitionBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x80
 		sizes[n] = b.f6.SizeBytes()
 		if b.f6.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f7.IsSet() {
 		mask |= 0x100
-		sizes[n], kinds[n] = b.f7.FieldSize()
+		sizes[n], layouts[n] = b.f7.FieldSize()
 		n++
 	}
 	if !(b.f8 == 0) {
@@ -9375,13 +9375,13 @@ func (b *Rule_DefinitionBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f9.IsSet() {
 		mask |= 0x400
-		sizes[n], kinds[n] = b.f9.FieldSize()
+		sizes[n], layouts[n] = b.f9.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -9576,7 +9576,7 @@ func (b *RuleTargetBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *RuleTargetBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [8]int
-	var kinds [8]protorecord.LinkKind
+	var layouts [8]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -9585,29 +9585,29 @@ func (b *RuleTargetBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = b.f2.FieldSize()
+		sizes[n], layouts[n] = b.f2.FieldSize()
 		n++
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n] = b.f3.FieldSize()
+		sizes[n], layouts[n] = b.f3.FieldSize()
 		n++
 	}
 	if b.f4.IsSet() {
 		mask |= 0x20
-		sizes[n], kinds[n] = b.f4.FieldSize()
+		sizes[n], layouts[n] = b.f4.FieldSize()
 		n++
 	}
 	if b.f5.IsSet() {
 		mask |= 0x40
-		sizes[n], kinds[n] = b.f5.FieldSize()
+		sizes[n], layouts[n] = b.f5.FieldSize()
 		n++
 	}
 	if b.f6.IsSet() {
 		mask |= 0x80
 		sizes[n] = b.f6.SizeBytes()
 		if b.f6.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -9615,7 +9615,7 @@ func (b *RuleTargetBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x100
 		sizes[n] = b.f7.SizeBytes()
 		if b.f7.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -9623,14 +9623,14 @@ func (b *RuleTargetBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x200
 		sizes[n] = b.f8.SizeBytes()
 		if b.f8.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -9706,17 +9706,17 @@ func (b *RuleTarget_PublicAttrValueBuilder) ComputeSize() (int, protorecord.Payl
 func (b *RuleTarget_PublicAttrValueBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = b.f2.FieldSize()
+		sizes[n], layouts[n] = b.f2.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x8 != 0 {
 		dst = b.f2.AppendFieldTo(dst)
 	}
@@ -9810,13 +9810,13 @@ func (b *RuleTarget_BuildSettingBuilder) ComputeSize() (int, protorecord.Payload
 func (b *RuleTarget_BuildSettingBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [3]int
-	var kinds [3]protorecord.LinkKind
+	var layouts [3]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -9824,7 +9824,7 @@ func (b *RuleTarget_BuildSettingBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -9832,14 +9832,14 @@ func (b *RuleTarget_BuildSettingBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x10
 		sizes[n] = b.f3.SizeBytes()
 		if b.f3.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -9989,7 +9989,7 @@ func (b *RuleTarget_TestBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *RuleTarget_TestBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [6]int
-	var kinds [6]protorecord.LinkKind
+	var layouts [6]protorecord.FieldLayout
 	n := 0
 	if !(b.f1 == 0) {
 		mask |= 0x4
@@ -10013,18 +10013,18 @@ func (b *RuleTarget_TestBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f5.IsSet() {
 		mask |= 0x40
-		sizes[n], kinds[n] = b.f5.FieldSize()
+		sizes[n], layouts[n] = b.f5.FieldSize()
 		n++
 	}
 	if b.f6.IsSet() {
 		mask |= 0x80
-		sizes[n], kinds[n] = b.f6.FieldSize()
+		sizes[n], layouts[n] = b.f6.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = protorecord.AppendInt(dst, int64(b.f1))
 	}
@@ -10177,33 +10177,33 @@ func (b *TestSuiteBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *TestSuiteBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [6]int
-	var kinds [6]protorecord.LinkKind
+	var layouts [6]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = b.f2.FieldSize()
+		sizes[n], layouts[n] = b.f2.FieldSize()
 		n++
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n] = b.f3.FieldSize()
+		sizes[n], layouts[n] = b.f3.FieldSize()
 		n++
 	}
 	if b.f4.IsSet() {
 		mask |= 0x20
-		sizes[n], kinds[n] = b.f4.FieldSize()
+		sizes[n], layouts[n] = b.f4.FieldSize()
 		n++
 	}
 	if b.f5.IsSet() {
 		mask |= 0x40
 		sizes[n] = b.f5.SizeBytes()
 		if b.f5.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -10215,7 +10215,7 @@ func (b *TestSuiteBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -10302,11 +10302,11 @@ func (b *SelectBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *SelectBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if !(b.f2 == 0) {
@@ -10317,7 +10317,7 @@ func (b *SelectBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -10395,7 +10395,7 @@ func (b *Select_ConditionBuilder) ComputeSize() (int, protorecord.PayloadFlags) 
 func (b *Select_ConditionBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -10406,14 +10406,14 @@ func (b *Select_ConditionBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -10524,18 +10524,18 @@ func (b *Select_GroupBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *Select_GroupBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.state&0x8 != 0 {
 		mask |= 0x8
 		sizes[n] = b.oneofNoMatchPayload.SizeBytes()
 		if b.oneofNoMatchPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -10547,7 +10547,7 @@ func (b *Select_GroupBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -10611,20 +10611,20 @@ func (b *SourceFileTargetBuilder) ComputeSize() (int, protorecord.PayloadFlags) 
 func (b *SourceFileTargetBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.f4.IsSet() {
 		mask |= 0x20
 		sizes[n] = b.f4.SizeBytes()
 		if b.f4.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x20 != 0 {
 		dst = b.f4.AppendTo(dst)
 	}
@@ -10717,7 +10717,7 @@ func (b *SubruleBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *SubruleBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.state&0x4 != 0 {
 		mask |= 0x4
@@ -10728,14 +10728,14 @@ func (b *SubruleBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.oneofKindPayload.SizeBytes()
 		if b.oneofKindPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.oneofKindString...)
 	}
@@ -10826,30 +10826,30 @@ func (b *Subrule_DefinitionBuilder) ComputeSize() (int, protorecord.PayloadFlags
 func (b *Subrule_DefinitionBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [3]int
-	var kinds [3]protorecord.LinkKind
+	var layouts [3]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n] = b.f1.FieldSize()
+		sizes[n], layouts[n] = b.f1.FieldSize()
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n] = b.f3.FieldSize()
+		sizes[n], layouts[n] = b.f3.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendFieldTo(dst)
 	}
@@ -10930,7 +10930,7 @@ func (b *TargetBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *TargetBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -10941,14 +10941,14 @@ func (b *TargetBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.f2.SizeBytes()
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -11124,20 +11124,20 @@ func (b *Target_DefinitionBuilder) ComputeSize() (int, protorecord.PayloadFlags)
 func (b *Target_DefinitionBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if members := b.state & 0x1fc; members != 0 {
 		mask |= uint64(members)
 		sizes[n] = b.oneofKindPayload.SizeBytes()
 		if b.oneofKindPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x1fc != 0 {
 		dst = b.oneofKindPayload.AppendTo(dst)
 	}
@@ -11281,7 +11281,7 @@ func (b *TransitionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *TransitionBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.state&0x4 != 0 {
 		mask |= 0x4
@@ -11292,14 +11292,14 @@ func (b *TransitionBuilder) AppendTo(dst []byte) []byte {
 		mask |= uint64(members)
 		sizes[n] = b.oneofKindPayload.SizeBytes()
 		if b.oneofKindPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.oneofKindString...)
 	}
@@ -11395,7 +11395,7 @@ func (b *Transition_UserDefinedBuilder) ComputeSize() (int, protorecord.PayloadF
 func (b *Transition_UserDefinedBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.state&0x4 != 0 {
 		mask |= 0x4
@@ -11406,14 +11406,14 @@ func (b *Transition_UserDefinedBuilder) AppendTo(dst []byte) []byte {
 		mask |= 0x8
 		sizes[n] = b.oneofKindPayload.SizeBytes()
 		if b.oneofKindPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.oneofKindString...)
 	}
@@ -11521,24 +11521,24 @@ func (b *Transition_UserDefined_DefinitionBuilder) ComputeSize() (int, protoreco
 func (b *Transition_UserDefined_DefinitionBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [4]int
-	var kinds [4]protorecord.LinkKind
+	var layouts [4]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
 		sizes[n] = b.f1.SizeBytes()
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = b.f2.FieldSize()
+		sizes[n], layouts[n] = b.f2.FieldSize()
 		n++
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n] = b.f3.FieldSize()
+		sizes[n], layouts[n] = b.f3.FieldSize()
 		n++
 	}
 	if !(len(b.f4) == 0) {
@@ -11549,7 +11549,7 @@ func (b *Transition_UserDefined_DefinitionBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}

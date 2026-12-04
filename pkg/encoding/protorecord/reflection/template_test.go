@@ -135,10 +135,10 @@ func TestTemplateOptionExpansion(t *testing.T) {
 	// bonanza.model.format.Format, whose proto field refers to the
 	// type parameter. The type parameter is referred to by index,
 	// which is zero, meaning its payload is empty.
-	typeParameter := protorecord.AppendRecord(nil, protorecord.RecordFieldBit(3), []int{0}, []protorecord.LinkKind{protorecord.LinkKindNone}, func(dst []byte, _ int) []byte {
+	typeParameter := protorecord.AppendRecord(nil, protorecord.RecordFieldBit(3), []int{0}, []protorecord.FieldLayout{protorecord.FieldLayoutValueWithoutLinks}, func(dst []byte, _ int) []byte {
 		return dst
 	})
-	formatWithTypeParameter := protorecord.AppendRecord(nil, protorecord.RecordFieldBit(2), []int{len(typeParameter)}, []protorecord.LinkKind{protorecord.LinkKindNone}, func(dst []byte, _ int) []byte {
+	formatWithTypeParameter := protorecord.AppendRecord(nil, protorecord.RecordFieldBit(2), []int{len(typeParameter)}, []protorecord.FieldLayout{protorecord.FieldLayoutValueWithoutLinks}, func(dst []byte, _ int) []byte {
 		return append(dst, typeParameter...)
 	})
 	data, _, err := codegen.MarshalFileDescriptor(&codegen.FileDescriptorData{

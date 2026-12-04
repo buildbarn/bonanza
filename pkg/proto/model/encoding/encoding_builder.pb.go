@@ -46,7 +46,7 @@ func (b *EncryptingBinaryEncoderBuilder) ComputeSize() (int, protorecord.Payload
 func (b *EncryptingBinaryEncoderBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -56,7 +56,7 @@ func (b *EncryptingBinaryEncoderBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -139,7 +139,7 @@ func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) ComputeSize() (int, 
 func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(b.f1 == 0) {
 		mask |= 0x4
@@ -148,13 +148,13 @@ func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) AppendTo(dst []byte)
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n] = b.f2.FieldSize()
+		sizes[n], layouts[n] = b.f2.FieldSize()
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = protorecord.AppendInt(dst, int64(b.f1))
 	}
@@ -263,20 +263,20 @@ func (b *BinaryEncoderBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *BinaryEncoderBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
 		sizes[n] = b.oneofEncoderPayload.SizeBytes()
 		if b.oneofEncoderPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0xc != 0 {
 		dst = b.oneofEncoderPayload.AppendTo(dst)
 	}

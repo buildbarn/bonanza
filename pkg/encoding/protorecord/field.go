@@ -11,13 +11,13 @@ import (
 //
 //   - A field holding no values is absent.
 //   - A field holding a single value is stored as if the field were
-//     singular, having link kind LinkKindNone or
-//     LinkKindSingle.
+//     singular, having field layout FieldLayoutValueWithoutLinks or
+//     FieldLayoutLinkOrMessageWithLinks.
 //   - A field holding two or more strings, byte sequences or messages
-//     is stored in the list layout, having link kind
-//     LinkKindList.
+//     is stored in the list layout, having field layout
+//     FieldLayoutListOfFlaggedElements.
 //   - A field holding two or more other scalar values is stored in the
-//     packed layout, having link kind LinkKindPacked.
+//     packed layout, having field layout FieldLayoutPackedScalarsOrLinks.
 //
 // This ensures that every value has exactly one encoding, and that a
 // field holding a single value is encoded identically to its singular
@@ -32,20 +32,20 @@ var (
 	errSingletonPacked = errors.New("packed list contains fewer than two values, meaning it should have been stored as a single value")
 )
 
-// GetRecordFieldOfKind returns the region and link kind of the payload
+// GetRecordFieldWithLayout returns the region and field layout of the payload
 // of a field contained in a validated record. The boolean return value
 // indicates whether the field is present.
-func GetRecordFieldOfKind(r Region, num FieldNumber) (Region, LinkKind, bool) {
+func GetRecordFieldWithLayout(r Region, num FieldNumber) (Region, FieldLayout, bool) {
 	b := r.Raw()
 	if len(b) == 0 {
-		return Region{}, LinkKindNone, false
+		return Region{}, FieldLayoutValueWithoutLinks, false
 	}
 	h := readRecordHeader(b)
 	i, ok := h.fieldIndex(num)
 	if !ok {
-		return Region{}, LinkKindNone, false
+		return Region{}, FieldLayoutValueWithoutLinks, false
 	}
-	return r.nested(h.fieldSpan(b, i)), h.fieldKind(b, i), true
+	return r.nested(h.fieldSpan(b, i)), h.fieldLayout(b, i), true
 }
 
 // GetRecordSingularField returns the payload of a singular field
@@ -53,12 +53,12 @@ func GetRecordFieldOfKind(r Region, num FieldNumber) (Region, LinkKind, bool) {
 // holds multiple values, as it was written using a schema in which the
 // field is repeated, the last value is returned.
 func GetRecordSingularField(r Region, num FieldNumber) ([]byte, bool) {
-	payload, kind, ok := GetRecordFieldOfKind(r, num)
-	switch kind {
-	case LinkKindList:
+	payload, layout, ok := GetRecordFieldWithLayout(r, num)
+	switch layout {
+	case FieldLayoutListOfFlaggedElements:
 		l := NewValidatedList(payload)
 		return l.At(l.count - 1).Raw(), true
-	case LinkKindPacked:
+	case FieldLayoutPackedScalarsOrLinks:
 		p := readPacked(payload.Raw())
 		return p.At(p.count - 1), true
 	default:
@@ -70,11 +70,11 @@ func GetRecordSingularField(r Region, num FieldNumber) ([]byte, bool) {
 // or more strings, byte sequences or messages, calling a function to
 // validate each of them. It is used by generated code for both
 // singular and repeated fields.
-func ValidateFieldElements(payload Region, kind LinkKind, validateElement func(index int, element Region, hasLinks bool) error) error {
-	switch kind {
-	case LinkKindNone, LinkKindSingle:
-		return validateElement(0, payload, kind == LinkKindSingle)
-	case LinkKindList:
+func ValidateFieldElements(payload Region, layout FieldLayout, validateElement func(index int, element Region, hasLinks bool) error) error {
+	switch layout {
+	case FieldLayoutValueWithoutLinks, FieldLayoutLinkOrMessageWithLinks:
+		return validateElement(0, payload, layout == FieldLayoutLinkOrMessageWithLinks)
+	case FieldLayoutListOfFlaggedElements:
 		l, err := ParseList(payload)
 		if err != nil {
 			return err
@@ -89,7 +89,7 @@ func ValidateFieldElements(payload Region, kind LinkKind, validateElement func(i
 		}
 		return nil
 	default:
-		return fmt.Errorf("field has link kind %d, while a single element or a list was expected", kind)
+		return fmt.Errorf("field has field layout %d, while a single element or a list was expected", layout)
 	}
 }
 
@@ -98,11 +98,11 @@ func ValidateFieldElements(payload Region, kind LinkKind, validateElement func(i
 // value is validated using validateSingle, while values contained in a
 // packed list are validated using validatePacked. It is used by
 // generated code for both singular and repeated fields.
-func ValidatePackedField(payload []byte, kind LinkKind, width PackedWidth, validateSingle, validatePacked func([]byte) error) error {
-	switch kind {
-	case LinkKindNone:
+func ValidatePackedField(payload []byte, layout FieldLayout, width PackedWidth, validateSingle, validatePacked func([]byte) error) error {
+	switch layout {
+	case FieldLayoutValueWithoutLinks:
 		return validateSingle(payload)
-	case LinkKindPacked:
+	case FieldLayoutPackedScalarsOrLinks:
 		p, err := ParsePacked(payload, width)
 		if err != nil {
 			return err
@@ -117,7 +117,7 @@ func ValidatePackedField(payload []byte, kind LinkKind, width PackedWidth, valid
 		}
 		return nil
 	default:
-		return fmt.Errorf("field has link kind %d, while a single value or a packed list was expected", kind)
+		return fmt.Errorf("field has field layout %d, while a single value or a packed list was expected", layout)
 	}
 }
 
@@ -164,8 +164,8 @@ func ValidateLinkSet(b []byte, linkTableSize int) error {
 func ValidateMessageField[TView interface {
 	ParsableView[TView]
 	ContainsLinks() bool
-}](payload Region, kind LinkKind, maximumDepth, linkTableSize int) error {
-	return ValidateFieldElements(payload, kind, func(_ int, element Region, flagged bool) error {
+}](payload Region, layout FieldLayout, maximumDepth, linkTableSize int) error {
+	return ValidateFieldElements(payload, layout, func(_ int, element Region, flagged bool) error {
 		var zero TView
 		view, err := zero.Parse(element, maximumDepth, linkTableSize)
 		if err != nil {
@@ -178,16 +178,16 @@ func ValidateMessageField[TView interface {
 	})
 }
 
-// LinkSetKind returns the link kind of a field containing a set of
+// LinkSetLayout returns the field layout of a field containing a set of
 // links, given the size of its encoded form.
-func LinkSetKind(sizeBytes int) LinkKind {
+func LinkSetLayout(sizeBytes int) FieldLayout {
 	switch sizeBytes {
 	case 0:
-		return LinkKindNone
+		return FieldLayoutValueWithoutLinks
 	case LinkSizeBytes:
-		return LinkKindSingle
+		return FieldLayoutLinkOrMessageWithLinks
 	default:
-		return LinkKindPacked
+		return FieldLayoutPackedScalarsOrLinks
 	}
 }
 

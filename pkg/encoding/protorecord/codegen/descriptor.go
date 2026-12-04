@@ -201,20 +201,20 @@ type descriptorChunk struct {
 type descriptorRecordWriter struct {
 	mask     uint64
 	sizes    []int
-	kinds    []protorecord.LinkKind
+	layouts  []protorecord.FieldLayout
 	payloads []descriptorChunk
 }
 
-func (w *descriptorRecordWriter) add(num protorecord.FieldNumber, payload descriptorChunk, kind protorecord.LinkKind) {
+func (w *descriptorRecordWriter) add(num protorecord.FieldNumber, payload descriptorChunk, layout protorecord.FieldLayout) {
 	w.mask |= protorecord.RecordFieldBit(num)
 	w.sizes = append(w.sizes, len(payload.data))
-	w.kinds = append(w.kinds, kind)
+	w.layouts = append(w.layouts, layout)
 	w.payloads = append(w.payloads, payload)
 }
 
 func (w *descriptorRecordWriter) bytes(num protorecord.FieldNumber, v []byte) {
 	if len(v) > 0 {
-		w.add(num, descriptorChunk{data: v}, protorecord.LinkKindNone)
+		w.add(num, descriptorChunk{data: v}, protorecord.FieldLayoutValueWithoutLinks)
 	}
 }
 
@@ -249,7 +249,7 @@ func (w *descriptorRecordWriter) records(num protorecord.FieldNumber, elements [
 		w.add(num, descriptorChunk{
 			data:   elements[0].data,
 			breaks: append([]int{0}, elements[0].breaks...),
-		}, protorecord.LinkKindNone)
+		}, protorecord.FieldLayoutValueWithoutLinks)
 	default:
 		sizes := make([]int, 0, len(elements))
 		for _, element := range elements {
@@ -263,7 +263,7 @@ func (w *descriptorRecordWriter) records(num protorecord.FieldNumber, elements [
 			}
 			return append(dst, elements[i].data...)
 		})
-		w.add(num, descriptorChunk{data: data, breaks: breaks}, protorecord.LinkKindList)
+		w.add(num, descriptorChunk{data: data, breaks: breaks}, protorecord.FieldLayoutListOfFlaggedElements)
 	}
 }
 
@@ -295,7 +295,7 @@ func (w *descriptorRecordWriter) options(num protorecord.FieldNumber, options []
 // presentUint adds an unsigned integer field that has explicit
 // presence, meaning it is also emitted if its value is zero.
 func (w *descriptorRecordWriter) presentUint(num protorecord.FieldNumber, v uint64) {
-	w.add(num, descriptorChunk{data: protorecord.AppendUint(nil, v)}, protorecord.LinkKindNone)
+	w.add(num, descriptorChunk{data: protorecord.AppendUint(nil, v)}, protorecord.FieldLayoutValueWithoutLinks)
 }
 
 // marshalTypeReference converts a reference to a type argument to a
@@ -317,7 +317,7 @@ func marshalTypeReference(reference TypeReferenceData) descriptorChunk {
 
 func (w *descriptorRecordWriter) marshal() descriptorChunk {
 	var breaks []int
-	data := protorecord.AppendRecord(nil, w.mask, w.sizes, w.kinds, func(dst []byte, i int) []byte {
+	data := protorecord.AppendRecord(nil, w.mask, w.sizes, w.layouts, func(dst []byte, i int) []byte {
 		for _, b := range w.payloads[i].breaks {
 			breaks = append(breaks, len(dst)+b)
 		}

@@ -1869,7 +1869,7 @@ dependencies through the IR is simpler.
   level of B-trees into other messages (see
   [Option A](#option-a-storing-cumulative-values-in-objects)).
 - **Making B-trees part of the record layout.** The record layout could
-  gain a link kind for B-tree roots, allowing views to traverse B-trees
+  gain a field layout for B-tree roots, allowing views to traverse B-trees
   transparently. This would require views to perform I/O, which they
   currently never do, and it would make `pkg/encoding/protorecord`
   depend on the object store.

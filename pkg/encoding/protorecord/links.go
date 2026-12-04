@@ -19,20 +19,20 @@ type LinkSlot struct {
 	Index uint32
 }
 
-// AppendLinkSlotsOfKind appends the locations of the indices of all
-// links contained in a payload of a given link kind, without relying on
+// AppendLinkSlotsOfLayout appends the locations of the indices of all
+// links contained in a payload of a given field layout, without relying on
 // a schema. offset is the offset of the payload relative to the start
 // of the enclosing object. The payload must have been validated.
-func AppendLinkSlotsOfKind(dst []LinkSlot, r Region, offset int, kind LinkKind) []LinkSlot {
-	switch kind {
-	case LinkKindSingle:
+func AppendLinkSlotsOfLayout(dst []LinkSlot, r Region, offset int, layout FieldLayout) []LinkSlot {
+	switch layout {
+	case FieldLayoutLinkOrMessageWithLinks:
 		if b := r.Raw(); len(b) == LinkSizeBytes {
 			return append(dst, LinkSlot{Offset: offset, Index: binary.LittleEndian.Uint32(b)})
 		}
 		return AppendRecordLinkSlots(dst, r, offset)
-	case LinkKindList:
+	case FieldLayoutListOfFlaggedElements:
 		return AppendListLinkSlots(dst, r, offset)
-	case LinkKindPacked:
+	case FieldLayoutPackedScalarsOrLinks:
 		if b := r.Raw(); readPacked(b).hasLinks {
 			ForEachPackedValue(b, offset, func(value []byte, valueOffset int) {
 				dst = append(dst, LinkSlot{Offset: valueOffset, Index: binary.LittleEndian.Uint32(value)})
@@ -47,8 +47,8 @@ func AppendLinkSlotsOfKind(dst []LinkSlot, r Region, offset int, kind LinkKind) 
 // AppendRecordLinkSlots appends the locations of the indices of all
 // links contained in a record, without relying on a schema.
 func AppendRecordLinkSlots(dst []LinkSlot, r Region, offset int) []LinkSlot {
-	ForEachRecordField(r, offset, func(_ FieldNumber, payload Region, payloadOffset int, kind LinkKind) {
-		dst = AppendLinkSlotsOfKind(dst, payload, payloadOffset, kind)
+	ForEachRecordField(r, offset, func(_ FieldNumber, payload Region, payloadOffset int, layout FieldLayout) {
+		dst = AppendLinkSlotsOfLayout(dst, payload, payloadOffset, layout)
 	})
 	return dst
 }
@@ -57,7 +57,7 @@ func AppendRecordLinkSlots(dst []LinkSlot, r Region, offset int) []LinkSlot {
 // contained in a list, without relying on a schema.
 func AppendListLinkSlots(dst []LinkSlot, r Region, offset int) []LinkSlot {
 	ForEachListElement(r, offset, func(element Region, elementOffset int) {
-		dst = AppendLinkSlotsOfKind(dst, element, elementOffset, LinkKindSingle)
+		dst = AppendLinkSlotsOfLayout(dst, element, elementOffset, FieldLayoutLinkOrMessageWithLinks)
 	})
 	return dst
 }
@@ -66,26 +66,26 @@ func AppendListLinkSlots(dst []LinkSlot, r Region, offset int) []LinkSlot {
 // index.
 const LinkSizeBytes = 4
 
-// ValidateLinksOfKind validates the structure of a payload of a given
-// link kind, to the extent needed to locate the links contained in it.
+// ValidateLinksOfLayout validates the structure of a payload of a given
+// field layout, to the extent needed to locate the links contained in it.
 // It is used by generated code to validate unknown fields, whose schema
 // is not known. The maximumDepth is the number of levels of nested
 // messages that are permitted below the payload. It only applies to
 // payloads that are known to be messages, as they contain links.
-func ValidateLinksOfKind(payload Region, kind LinkKind, maximumDepth, linkTableSize int) error {
-	switch kind {
-	case LinkKindNone:
+func ValidateLinksOfLayout(payload Region, layout FieldLayout, maximumDepth, linkTableSize int) error {
+	switch layout {
+	case FieldLayoutValueWithoutLinks:
 		return nil
-	case LinkKindSingle:
+	case FieldLayoutLinkOrMessageWithLinks:
 		return validateSingleLinks(payload, maximumDepth, linkTableSize)
-	case LinkKindList:
-		return ValidateFieldElements(payload, kind, func(_ int, element Region, hasLinks bool) error {
+	case FieldLayoutListOfFlaggedElements:
+		return ValidateFieldElements(payload, layout, func(_ int, element Region, hasLinks bool) error {
 			if !hasLinks {
 				return nil
 			}
 			return validateSingleLinks(element, maximumDepth, linkTableSize)
 		})
-	case LinkKindPacked:
+	case FieldLayoutPackedScalarsOrLinks:
 		// The type of the values is not known. Only validate
 		// the structure of the list, which suffices to locate
 		// any links.
@@ -101,7 +101,7 @@ func ValidateLinksOfKind(payload Region, kind LinkKind, maximumDepth, linkTableS
 		}
 		return nil
 	default:
-		return fmt.Errorf("invalid link kind %d", kind)
+		return fmt.Errorf("invalid field layout %d", layout)
 	}
 }
 
@@ -121,7 +121,7 @@ func validateSingleLinks(payload Region, maximumDepth, linkTableSize int) error 
 		return err
 	}
 	for num, field := range r.Fields() {
-		if err := ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+		if err := ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 			return fmt.Errorf("field %d: %w", num, err)
 		}
 	}
@@ -182,8 +182,8 @@ func validatePackedLinkIndices(p PackedList, linkTableSize int) error {
 // does not match whether the element contains links.
 var ErrLinkFlagMismatch = errors.New("link flag does not match whether the element contains links")
 
-// LinkKindError returns an error indicating that a field of a record
-// has a different link kind than expected.
-func LinkKindError(actual, expected LinkKind) error {
-	return fmt.Errorf("field has link kind %d, while %d was expected", actual, expected)
+// FieldLayoutError returns an error indicating that a field of a record
+// has a different field layout than expected.
+func FieldLayoutError(actual, expected FieldLayout) error {
+	return fmt.Errorf("field has field layout %d, while %d was expected", actual, expected)
 }

@@ -73,7 +73,7 @@ type Built[TView any] struct {
 type fieldEncoding struct {
 	payload   PayloadBuilder
 	sizeBytes int
-	kind      LinkKind
+	layout    FieldLayout
 }
 
 // fieldEncoder is implemented by payloads that are stored differently
@@ -99,13 +99,13 @@ func buildFieldEncoder[TView any](m fieldEncoder) Built[TView] {
 	}
 }
 
-// linkKindForFlags returns the link kind of a field holding a single
+// fieldLayoutForFlags returns the field layout of a field holding a single
 // payload having a given set of flags.
-func linkKindForFlags(flags PayloadFlags) LinkKind {
+func fieldLayoutForFlags(flags PayloadFlags) FieldLayout {
 	if flags&PayloadContainsLinks != 0 {
-		return LinkKindSingle
+		return FieldLayoutLinkOrMessageWithLinks
 	}
-	return LinkKindNone
+	return FieldLayoutValueWithoutLinks
 }
 
 var _ PayloadBuilder = Built[[]byte]{}
@@ -151,13 +151,13 @@ func (m Built[TView]) Marshal() []byte {
 	return m.AppendTo(make([]byte, 0, m.sizeBytes))
 }
 
-// FieldSize returns the size of the payload and its link kind if it is
+// FieldSize returns the size of the payload and its field layout if it is
 // stored as the value of a field of a record. This may differ from the
 // size of the marshaled payload. For example, lists of messages
 // holding a single element are stored as if the field were singular.
 // It is used by generated code.
-func (m Built[TView]) FieldSize() (int, LinkKind) {
-	return m.field.sizeBytes, m.field.kind
+func (m Built[TView]) FieldSize() (int, FieldLayout) {
+	return m.field.sizeBytes, m.field.layout
 }
 
 // AppendFieldTo appends the payload to a buffer, as it is stored if it
@@ -197,7 +197,7 @@ func BuildPayload[TView any](m PayloadBuilder) Built[TView] {
 		field: fieldEncoding{
 			payload:   m,
 			sizeBytes: sizeBytes,
-			kind:      linkKindForFlags(flags),
+			layout:    fieldLayoutForFlags(flags),
 		},
 	}
 }
@@ -347,14 +347,14 @@ func (b *listBuilder[TElement]) fieldEncoding() fieldEncoding {
 		return fieldEncoding{
 			payload:   element,
 			sizeBytes: element.SizeBytes(),
-			kind:      linkKindForFlags(element.Flags()),
+			layout:    fieldLayoutForFlags(element.Flags()),
 		}
 	}
 	sizeBytes, _ := b.ComputeSize()
 	return fieldEncoding{
 		payload:   b,
 		sizeBytes: sizeBytes,
-		kind:      LinkKindList,
+		layout:    FieldLayoutListOfFlaggedElements,
 	}
 }
 
@@ -479,9 +479,9 @@ func embedView[TView any](view any, e *embeddedMessage) Built[TView] {
 // depending on whether they are the value of a field, it holds both
 // forms.
 type embeddedList struct {
-	list      *embeddedMessage
-	field     *embeddedMessage
-	fieldKind LinkKind
+	list        *embeddedMessage
+	field       *embeddedMessage
+	fieldLayout FieldLayout
 }
 
 func (e *embeddedList) ComputeSize() (int, PayloadFlags) {
@@ -497,7 +497,7 @@ func (e *embeddedList) fieldEncoding() fieldEncoding {
 	return fieldEncoding{
 		payload:   e.field,
 		sizeBytes: sizeBytes,
-		kind:      e.fieldKind,
+		layout:    e.fieldLayout,
 	}
 }
 

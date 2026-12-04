@@ -23,13 +23,13 @@ func mustNewRegion(b []byte) protorecord.Region {
 // getRecordField returns the payload of a field contained in a
 // validated record, and whether the field is present.
 func getRecordField(b []byte, num protorecord.FieldNumber) ([]byte, bool) {
-	payload, _, ok := protorecord.GetRecordFieldOfKind(mustNewRegion(b), num)
+	payload, _, ok := protorecord.GetRecordFieldWithLayout(mustNewRegion(b), num)
 	return payload.Raw(), ok
 }
 
 type testField struct {
 	payload []byte
-	kind    protorecord.LinkKind
+	layout  protorecord.FieldLayout
 }
 
 // appendTestRecord appends a record containing a set of fields, keyed
@@ -44,12 +44,12 @@ func appendTestRecord(dst []byte, fields map[protorecord.FieldNumber]testField) 
 		}
 	}
 	sizes := make([]int, 0, len(nums))
-	kinds := make([]protorecord.LinkKind, 0, len(nums))
+	layouts := make([]protorecord.FieldLayout, 0, len(nums))
 	for _, num := range nums {
 		sizes = append(sizes, len(fields[num].payload))
-		kinds = append(kinds, fields[num].kind)
+		layouts = append(layouts, fields[num].layout)
 	}
-	return protorecord.AppendRecord(dst, mask, sizes, kinds, func(dst []byte, i int) []byte {
+	return protorecord.AppendRecord(dst, mask, sizes, layouts, func(dst []byte, i int) []byte {
 		return append(dst, fields[nums[i]].payload...)
 	})
 }
@@ -68,7 +68,7 @@ func TestRecord(t *testing.T) {
 	t.Run("SingleField", func(t *testing.T) {
 		// A record with a single field carries no sizes: it is
 		// only prefixed with its presence mask. Field 3 is
-		// stored in bit 4, as bits 0 and 1 hold a link kind.
+		// stored in bit 4, as bits 0 and 1 hold a field layout.
 		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{3: {payload: []byte("abc")}})
 		require.Equal(t, []byte{0x10, 'a', 'b', 'c'}, data)
 
@@ -92,14 +92,14 @@ func TestRecord(t *testing.T) {
 		require.Empty(t, payload)
 	})
 
-	t.Run("LinkKinds", func(t *testing.T) {
-		// The kind of the first field is stored in the presence
-		// mask, and the kinds of the other fields are stored in
+	t.Run("FieldLayouts", func(t *testing.T) {
+		// The layout of the first field is stored in the presence
+		// mask, and the layouts of the other fields are stored in
 		// the lowest two bits of their sizes.
 		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
-			1: {payload: []byte{0x01, 0x00, 0x00, 0x00}, kind: protorecord.LinkKindSingle},
+			1: {payload: []byte{0x01, 0x00, 0x00, 0x00}, layout: protorecord.FieldLayoutLinkOrMessageWithLinks},
 			2: {payload: []byte("x")},
-			3: {payload: protorecord.AppendPackedLinks(nil, []uint32{2, 3}), kind: protorecord.LinkKindPacked},
+			3: {payload: protorecord.AppendPackedLinks(nil, []uint32{2, 3}), layout: protorecord.FieldLayoutPackedScalarsOrLinks},
 		})
 		require.Equal(t, []byte{
 			0x1d, 0x10, 0x17,
@@ -111,11 +111,11 @@ func TestRecord(t *testing.T) {
 
 		r, err := protorecord.ParseRecord(mustNewRegion(data))
 		require.NoError(t, err)
-		var kinds []protorecord.LinkKind
+		var layouts []protorecord.FieldLayout
 		for _, field := range r.Fields() {
-			kinds = append(kinds, field.LinkKind)
+			layouts = append(layouts, field.Layout)
 		}
-		require.Equal(t, []protorecord.LinkKind{protorecord.LinkKindSingle, protorecord.LinkKindNone, protorecord.LinkKindPacked}, kinds)
+		require.Equal(t, []protorecord.FieldLayout{protorecord.FieldLayoutLinkOrMessageWithLinks, protorecord.FieldLayoutValueWithoutLinks, protorecord.FieldLayoutPackedScalarsOrLinks}, layouts)
 
 		// Links can be located without a schema.
 		require.Equal(t, []protorecord.LinkSlot{
@@ -123,7 +123,7 @@ func TestRecord(t *testing.T) {
 			{Offset: 9, Index: 2},
 			{Offset: 13, Index: 3},
 		}, protorecord.AppendRecordLinkSlots(nil, mustNewRegion(data), 0))
-		require.NoError(t, protorecord.ValidateLinksOfKind(mustNewRegion(data), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
+		require.NoError(t, protorecord.ValidateLinksOfLayout(mustNewRegion(data), protorecord.FieldLayoutLinkOrMessageWithLinks, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
 	})
 
 	t.Run("Which", func(t *testing.T) {
@@ -148,7 +148,7 @@ func TestRecord(t *testing.T) {
 				if random.IntN(8) == 0 {
 					fields[num] = testField{
 						payload: bytes.Repeat([]byte{byte(num)}, random.IntN(1<<random.IntN(17))),
-						kind:    protorecord.LinkKind(random.IntN(4)),
+						layout:  protorecord.FieldLayout(random.IntN(4)),
 					}
 				}
 			}
@@ -159,7 +159,7 @@ func TestRecord(t *testing.T) {
 			seen := 0
 			for num, field := range r.Fields() {
 				require.Equal(t, fields[num].payload, field.Region.Raw())
-				require.Equal(t, fields[num].kind, field.LinkKind)
+				require.Equal(t, fields[num].layout, field.Layout)
 				seen++
 			}
 			require.Equal(t, len(fields), seen)
@@ -199,7 +199,7 @@ func TestLinks(t *testing.T) {
 	// A record containing a link, used as an element of a list.
 	element := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
 		1: {payload: []byte("name")},
-		2: {payload: link(2), kind: protorecord.LinkKindSingle},
+		2: {payload: link(2), layout: protorecord.FieldLayoutLinkOrMessageWithLinks},
 	})
 	elementWithoutLinks := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
 		1: {payload: []byte("abc")},
@@ -212,9 +212,9 @@ func TestLinks(t *testing.T) {
 		func(dst []byte, i int) []byte { return append(dst, elements[i]...) },
 	)
 	data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
-		1: {payload: link(1), kind: protorecord.LinkKindSingle},
+		1: {payload: link(1), layout: protorecord.FieldLayoutLinkOrMessageWithLinks},
 		// An unknown field holding a list.
-		7: {payload: list, kind: protorecord.LinkKindList},
+		7: {payload: list, layout: protorecord.FieldLayoutListOfFlaggedElements},
 	})
 
 	t.Run("Walk", func(t *testing.T) {
@@ -228,14 +228,14 @@ func TestLinks(t *testing.T) {
 	})
 
 	t.Run("Validate", func(t *testing.T) {
-		require.NoError(t, protorecord.ValidateLinksOfKind(mustNewRegion(data), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
+		require.NoError(t, protorecord.ValidateLinksOfLayout(mustNewRegion(data), protorecord.FieldLayoutLinkOrMessageWithLinks, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
 		// Indices are zero-based, meaning an object containing
 		// index 3 needs to have a degree of at least 4.
-		require.NoError(t, protorecord.ValidateLinksOfKind(mustNewRegion(data), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, 4))
-		require.ErrorContains(t, protorecord.ValidateLinksOfKind(mustNewRegion(data), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, 3), "link index 3 is out of range, as the link table only has 3 entries")
-		require.NoError(t, protorecord.ValidateLinksOfKind(mustNewRegion(link(0)), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
+		require.NoError(t, protorecord.ValidateLinksOfLayout(mustNewRegion(data), protorecord.FieldLayoutLinkOrMessageWithLinks, protorecord.DefaultMaximumDepth, 4))
+		require.ErrorContains(t, protorecord.ValidateLinksOfLayout(mustNewRegion(data), protorecord.FieldLayoutLinkOrMessageWithLinks, protorecord.DefaultMaximumDepth, 3), "link index 3 is out of range, as the link table only has 3 entries")
+		require.NoError(t, protorecord.ValidateLinksOfLayout(mustNewRegion(link(0)), protorecord.FieldLayoutLinkOrMessageWithLinks, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
 		// Payloads smaller than a link cannot contain any.
-		require.Error(t, protorecord.ValidateLinksOfKind(mustNewRegion([]byte{0x01, 0x02}), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
+		require.Error(t, protorecord.ValidateLinksOfLayout(mustNewRegion([]byte{0x01, 0x02}), protorecord.FieldLayoutLinkOrMessageWithLinks, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
 	})
 
 	t.Run("MarkedWithoutLinks", func(t *testing.T) {
@@ -249,22 +249,22 @@ func TestLinks(t *testing.T) {
 		recordWithoutLinks := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
 			1: {payload: []byte("abcdef")},
 		})
-		require.ErrorContains(t, protorecord.ValidateLinksOfKind(mustNewRegion(recordWithoutLinks), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize), errRecordWithoutLinks)
+		require.ErrorContains(t, protorecord.ValidateLinksOfLayout(mustNewRegion(recordWithoutLinks), protorecord.FieldLayoutLinkOrMessageWithLinks, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize), errRecordWithoutLinks)
 
 		// The same applies to records nested in fields and
 		// elements of lists.
 		nested := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
-			1: {payload: link(0), kind: protorecord.LinkKindSingle},
-			2: {payload: recordWithoutLinks, kind: protorecord.LinkKindSingle},
+			1: {payload: link(0), layout: protorecord.FieldLayoutLinkOrMessageWithLinks},
+			2: {payload: recordWithoutLinks, layout: protorecord.FieldLayoutLinkOrMessageWithLinks},
 		})
-		require.ErrorContains(t, protorecord.ValidateLinksOfKind(mustNewRegion(nested), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize), errRecordWithoutLinks)
+		require.ErrorContains(t, protorecord.ValidateLinksOfLayout(mustNewRegion(nested), protorecord.FieldLayoutLinkOrMessageWithLinks, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize), errRecordWithoutLinks)
 		flaggedList := protorecord.AppendList(
 			nil,
 			[]int{len(element), len(recordWithoutLinks)},
 			func(int) bool { return true },
 			func(dst []byte, i int) []byte { return append(dst, [][]byte{element, recordWithoutLinks}[i]...) },
 		)
-		require.ErrorContains(t, protorecord.ValidateLinksOfKind(mustNewRegion(flaggedList), protorecord.LinkKindList, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize), errRecordWithoutLinks)
+		require.ErrorContains(t, protorecord.ValidateLinksOfLayout(mustNewRegion(flaggedList), protorecord.FieldLayoutListOfFlaggedElements, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize), errRecordWithoutLinks)
 	})
 }
 
@@ -273,7 +273,7 @@ func TestLinks(t *testing.T) {
 // AppendRecord(), meaning that it supports field numbers above
 // protorecord.MaximumRecordFieldNumber.
 func appendLargeTestRecord(dst []byte, nums []protorecord.FieldNumber, fields map[protorecord.FieldNumber]testField) []byte {
-	maskBits := protorecord.AppendReferencePresenceMask(nil, nums, fields[nums[0]].kind)
+	maskBits := protorecord.AppendReferencePresenceMask(nil, nums, fields[nums[0]].layout)
 
 	// Determine the width of the cumulative sizes.
 	payloadsSizeBytes := 0
@@ -289,7 +289,7 @@ func appendLargeTestRecord(dst []byte, nums []protorecord.FieldNumber, fields ma
 	offset := 0
 	for i, num := range nums[1:] {
 		offset += len(fields[nums[i]].payload)
-		value := offset<<2 | int(fields[num].kind)
+		value := offset<<2 | int(fields[num].layout)
 		for j := range w {
 			dst = append(dst, byte(value>>(8*j)))
 		}
@@ -357,7 +357,7 @@ func TestRecordLargeFieldNumbers(t *testing.T) {
 		3:    {payload: []byte("abc")},
 		62:   {payload: []byte("x")},
 		63:   {payload: []byte("yz")},
-		100:  {payload: []byte{5, 0, 0, 0}, kind: protorecord.LinkKindSingle},
+		100:  {payload: []byte{5, 0, 0, 0}, layout: protorecord.FieldLayoutLinkOrMessageWithLinks},
 		1000: {payload: []byte("hello")},
 	}
 	data := appendLargeTestRecord(nil, nums, fields)
@@ -402,14 +402,14 @@ func TestRecordLargeFieldNumbers(t *testing.T) {
 			expected := fields[nums[len(actualNums)]]
 			actualNums = append(actualNums, num)
 			require.Equal(t, expected.payload, field.Region.Raw(), "field %d", num)
-			require.Equal(t, expected.kind, field.LinkKind, "field %d", num)
+			require.Equal(t, expected.layout, field.Layout, "field %d", num)
 		}
 		require.Equal(t, reportedNums, actualNums)
 	})
 
 	t.Run("ForEachRecordField", func(t *testing.T) {
 		var actualNums []protorecord.FieldNumber
-		protorecord.ForEachRecordField(mustNewRegion(data), 10, func(num protorecord.FieldNumber, payload protorecord.Region, payloadOffset int, kind protorecord.LinkKind) {
+		protorecord.ForEachRecordField(mustNewRegion(data), 10, func(num protorecord.FieldNumber, payload protorecord.Region, payloadOffset int, layout protorecord.FieldLayout) {
 			expected := fields[nums[len(actualNums)]]
 			actualNums = append(actualNums, num)
 			require.Equal(t, expected.payload, payload.Raw(), "field %d", num)
@@ -427,16 +427,16 @@ func TestRecordLargeFieldNumbers(t *testing.T) {
 		require.Equal(t, []byte{5, 0, 0, 0}, data[slots[0].Offset:slots[0].Offset+4])
 		require.True(t, protorecord.RecordHasLinks(mustNewRegion(data)))
 
-		require.NoError(t, protorecord.ValidateLinksOfKind(mustNewRegion(data), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, 6))
-		require.ErrorContains(t, protorecord.ValidateLinksOfKind(mustNewRegion(data), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, 5), "link index 5 is out of range")
+		require.NoError(t, protorecord.ValidateLinksOfLayout(mustNewRegion(data), protorecord.FieldLayoutLinkOrMessageWithLinks, protorecord.DefaultMaximumDepth, 6))
+		require.ErrorContains(t, protorecord.ValidateLinksOfLayout(mustNewRegion(data), protorecord.FieldLayoutLinkOrMessageWithLinks, protorecord.DefaultMaximumDepth, 5), "link index 5 is out of range")
 	})
 
 	t.Run("SingleHighField", func(t *testing.T) {
 		// A record in which only a field with a high number is
-		// present. Its link kind is stored in the lowest bits of
+		// present. Its field layout is stored in the lowest bits of
 		// the presence mask.
 		data := appendLargeTestRecord(nil, []protorecord.FieldNumber{70}, map[protorecord.FieldNumber]testField{
-			70: {payload: []byte{1, 0, 0, 0}, kind: protorecord.LinkKindSingle},
+			70: {payload: []byte{1, 0, 0, 0}, layout: protorecord.FieldLayoutLinkOrMessageWithLinks},
 		})
 		_, err := protorecord.ParseRecord(mustNewRegion(data))
 		require.NoError(t, err)

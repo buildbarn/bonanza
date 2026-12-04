@@ -91,19 +91,19 @@ func validateDynamicMessage(descriptor MessageDescriptor, region protorecord.Reg
 			// Unknown fields can only be validated to the
 			// extent needed to locate the links contained
 			// in them.
-			if err := protorecord.ValidateLinksOfKind(field.Region, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 			continue
 		}
-		if err := validateDynamicField(fd, field.Region, field.LinkKind, maximumDepth, linkTableSize); err != nil {
+		if err := validateDynamicField(fd, field.Region, field.Layout, maximumDepth, linkTableSize); err != nil {
 			return protorecord.FieldError(descriptor.FullName(), fd.JSONName(), err)
 		}
 	}
 	return nil
 }
 
-func validateDynamicField(fd FieldDescriptor, payload protorecord.Region, kind protorecord.LinkKind, maximumDepth, linkTableSize int) error {
+func validateDynamicField(fd FieldDescriptor, payload protorecord.Region, layout protorecord.FieldLayout, maximumDepth, linkTableSize int) error {
 	switch fd.Kind() {
 	case MessageKind:
 		message := fd.Message()
@@ -112,12 +112,12 @@ func validateDynamicField(fd FieldDescriptor, payload protorecord.Region, kind p
 			if err := protorecord.ValidateLinkSet(b, linkTableSize); err != nil {
 				return err
 			}
-			if expectedKind := protorecord.LinkSetKind(len(b)); kind != expectedKind {
-				return protorecord.LinkKindError(kind, expectedKind)
+			if expectedLayout := protorecord.LinkSetLayout(len(b)); layout != expectedLayout {
+				return protorecord.FieldLayoutError(layout, expectedLayout)
 			}
 			return nil
 		}
-		return protorecord.ValidateFieldElements(payload, kind, func(_ int, element protorecord.Region, flagged bool) error {
+		return protorecord.ValidateFieldElements(payload, layout, func(_ int, element protorecord.Region, flagged bool) error {
 			if err := validateDynamicMessage(message, element, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
@@ -128,7 +128,7 @@ func validateDynamicField(fd FieldDescriptor, payload protorecord.Region, kind p
 		})
 	case StringKind, BytesKind:
 		isString := fd.Kind() == StringKind
-		return protorecord.ValidateFieldElements(payload, kind, func(_ int, element protorecord.Region, flagged bool) error {
+		return protorecord.ValidateFieldElements(payload, layout, func(_ int, element protorecord.Region, flagged bool) error {
 			if flagged {
 				return protorecord.ErrLinkFlagMismatch
 			}
@@ -142,7 +142,7 @@ func validateDynamicField(fd FieldDescriptor, payload protorecord.Region, kind p
 		if err != nil {
 			return err
 		}
-		return protorecord.ValidatePackedField(payload.Raw(), kind, width, validateSingle, validatePacked)
+		return protorecord.ValidatePackedField(payload.Raw(), layout, width, validateSingle, validatePacked)
 	}
 }
 
@@ -253,13 +253,13 @@ func (m DynamicMessage) LinkIndices() []uint32 {
 	return protorecord.GetLinkSetIndices(m.region.Raw())
 }
 
-// getField returns the payload and link kind of a field. Messages that
+// getField returns the payload and field layout of a field. Messages that
 // are links or sets of links don't have any fields.
-func (m DynamicMessage) getField(fd FieldDescriptor) (protorecord.Region, protorecord.LinkKind, bool) {
+func (m DynamicMessage) getField(fd FieldDescriptor) (protorecord.Region, protorecord.FieldLayout, bool) {
 	if getMessageEncoding(m.descriptor) != messageEncodingRecord {
-		return protorecord.Region{}, protorecord.LinkKindNone, false
+		return protorecord.Region{}, protorecord.FieldLayoutValueWithoutLinks, false
 	}
-	return protorecord.GetRecordFieldOfKind(m.region, fd.Number())
+	return protorecord.GetRecordFieldWithLayout(m.region, fd.Number())
 }
 
 // Has returns whether a field is present in the message.
@@ -301,15 +301,15 @@ func (m DynamicMessage) Get(fd FieldDescriptor) DynamicValue {
 // a list containing zero or one values is returned. Maps are returned
 // as lists of entries.
 func (m DynamicMessage) GetList(fd FieldDescriptor) DynamicList {
-	payload, kind, ok := m.getField(fd)
+	payload, layout, ok := m.getField(fd)
 	if !ok {
 		return DynamicList{field: fd}
 	}
-	switch kind {
-	case protorecord.LinkKindList:
+	switch layout {
+	case protorecord.FieldLayoutListOfFlaggedElements:
 		l := protorecord.NewValidatedList(payload)
 		return DynamicList{field: fd, list: l, count: l.Len()}
-	case protorecord.LinkKindPacked:
+	case protorecord.FieldLayoutPackedScalarsOrLinks:
 		if fd.Kind() == MessageKind {
 			// Messages are never stored in the packed
 			// layout. This is a single set of links, which

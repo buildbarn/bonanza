@@ -13,13 +13,13 @@ import (
 // Otherwise, a record containing m present fields is stored as follows:
 //
 //   - The presence mask: a stream of bits in which bits 0 and 1 hold
-//     the link kind of the first present field, and bit k + 1 is set
+//     the field layout of the first present field, and bit k + 1 is set
 //     if field k is present. It is stored as a sequence of groups of
 //     seven bits, and skips over large ranges of absent fields (see
 //     presence_mask.go).
 //   - m - 1 cumulative sizes: the offset at which each field but the
 //     first starts, relative to the start of the payloads. The lowest
-//     two bits of each size hold the link kind of the field that
+//     two bits of each size hold the field layout of the field that
 //     starts at that offset. The offsets themselves are shifted left by
 //     two bits.
 //   - The payloads of the m fields, concatenated in field number order.
@@ -30,31 +30,49 @@ import (
 // of bytes for which L < 2^(8w-2), L being the total size of the
 // record.
 //
-// The link kinds permit locating all links contained in a record
+// The field layouts permit locating all links contained in a record
 // without knowing its schema. This allows links contained in unknown
 // fields to be patched.
 
-// LinkKind indicates how a field of a record is stored, and whether it
-// contains links.
-type LinkKind uint8
+// FieldLayout indicates how the payload of a field of a record is
+// stored, and whether it contains links.
+//
+// A payload contains links if it is a link, or if it is a record or
+// list in which a field or element is marked as containing links.
+// Payloads are marked in one of three ways: by having layout
+// FieldLayoutLinkOrMessageWithLinks, by being an element of a list
+// whose flag is set, or by being a packed list whose header has its
+// link bit set. Validation ensures that a payload is marked if and
+// only if it contains at least one link. A payload that is not marked
+// therefore contains no links, regardless of the schema used to
+// interpret it. This allows code that does not know the schema of a
+// message to locate all of its links, or to rule out their existence.
+type FieldLayout uint8
 
 const (
-	// LinkKindNone indicates that the field holds a single value
-	// that does not contain any links.
-	LinkKindNone LinkKind = 0
-	// LinkKindSingle indicates that the field holds a single value
-	// that contains links. If its payload is exactly 4 bytes in
-	// size, it is a link. Otherwise, it is a record.
-	LinkKindSingle LinkKind = 1
-	// LinkKindList indicates that the field holds two or more
-	// values that are stored in the list layout. The header of the
-	// list flags the elements that contain links.
-	LinkKindList LinkKind = 2
-	// LinkKindPacked indicates that the field holds two or more
-	// values that are stored in the packed layout. The header of
-	// the packed list indicates whether the values are indices of
-	// links.
-	LinkKindPacked LinkKind = 3
+	// FieldLayoutValueWithoutLinks indicates that the field holds
+	// a single value of any type that does not contain any links.
+	// The payload is opaque without knowing the schema.
+	FieldLayoutValueWithoutLinks FieldLayout = 0
+	// FieldLayoutLinkOrMessageWithLinks indicates that the field
+	// holds a single value that contains at least one link. If its
+	// payload is exactly 4 bytes in size, it is a link. Otherwise,
+	// it is a record, in which at least one field is marked as
+	// containing links.
+	FieldLayoutLinkOrMessageWithLinks FieldLayout = 1
+	// FieldLayoutListOfFlaggedElements indicates that the field
+	// holds two or more strings, byte sequences or messages, stored
+	// in the list layout. The flag of each element is set if and
+	// only if the element is a link or a record containing links,
+	// in which case it is interpreted like a payload having layout
+	// FieldLayoutLinkOrMessageWithLinks.
+	FieldLayoutListOfFlaggedElements FieldLayout = 2
+	// FieldLayoutPackedScalarsOrLinks indicates that the field
+	// holds two or more scalar values, stored in the packed layout.
+	// The link bit in the header of the packed list is set if and
+	// only if the values are links, which is only the case for
+	// sets of links.
+	FieldLayoutPackedScalarsOrLinks FieldLayout = 3
 )
 
 const (
@@ -62,7 +80,7 @@ const (
 	// records written by this implementation may contain. The
 	// format itself permits any field number, as the presence mask
 	// is LEB128 encoded. Generated code accesses fields using a
-	// 64-bit mask whose lowest two bits hold a link kind, which
+	// 64-bit mask whose lowest two bits hold a field layout, which
 	// limits field numbers to 62.
 	//
 	// Records containing fields with higher numbers can still be
@@ -72,7 +90,7 @@ const (
 	// causing existing implementations to reject records.
 	MaximumRecordFieldNumber = 62
 
-	recordKindMask uint64 = 3
+	recordLayoutMask uint64 = 3
 )
 
 // RecordFieldBit returns the bit in the presence mask of a record that
@@ -88,7 +106,7 @@ func RecordFieldBit(num FieldNumber) uint64 {
 // from its header.
 type recordHeader struct {
 	// The lowest 64 bits of the presence mask. These contain the
-	// link kind of the first field, and the bits of fields 1 to
+	// field layout of the first field, and the bits of fields 1 to
 	// 62. As fields are stored in field number order, these bits
 	// suffice to locate these fields, even if fields with higher
 	// numbers are present.
@@ -111,7 +129,7 @@ type recordHeader struct {
 func (h recordHeader) fieldNumbers() iter.Seq2[int, FieldNumber] {
 	return func(yield func(int, FieldNumber) bool) {
 		i := 0
-		for remaining := h.mask &^ recordKindMask; remaining != 0; remaining &= remaining - 1 {
+		for remaining := h.mask &^ recordLayoutMask; remaining != 0; remaining &= remaining - 1 {
 			if !yield(i, FieldNumber(bits.TrailingZeros64(remaining)-1)) {
 				return
 			}
@@ -155,7 +173,7 @@ func readRecordHeader(b []byte) recordHeader {
 		highFieldsCount: highFieldsCount,
 		maskSizeBytes:   maskSizeBytes,
 		width:           widthBytes(len(b), 2),
-		count:           bits.OnesCount64(mask&^recordKindMask) + highFieldsCount,
+		count:           bits.OnesCount64(mask&^recordLayoutMask) + highFieldsCount,
 	}
 	h.payloadsStart = maskSizeBytes + (h.count-1)*h.width
 	return h
@@ -219,13 +237,13 @@ func (h recordHeader) fieldSpan(b []byte, i int) span {
 	return newSpan(start, end)
 }
 
-// fieldKind returns the link kind of the i-th field that is present in
+// fieldLayout returns the field layout of the i-th field that is present in
 // the record.
-func (h recordHeader) fieldKind(b []byte, i int) LinkKind {
+func (h recordHeader) fieldLayout(b []byte, i int) FieldLayout {
 	if i == 0 {
-		return LinkKind(h.mask & recordKindMask)
+		return FieldLayout(h.mask & recordLayoutMask)
 	}
-	return LinkKind(h.sizeEntry(b, i) & 3)
+	return FieldLayout(h.sizeEntry(b, i) & 3)
 }
 
 // fieldIndex returns the index of a field among the fields present in
@@ -235,7 +253,7 @@ func (h recordHeader) fieldIndex(num FieldNumber) (int, bool) {
 	if h.mask&bit == 0 {
 		return 0, false
 	}
-	return bits.OnesCount64(h.mask & (bit - 1) &^ recordKindMask), true
+	return bits.OnesCount64(h.mask & (bit - 1) &^ recordLayoutMask), true
 }
 
 // HasRecordField returns whether a field is present in a validated
@@ -250,17 +268,17 @@ func RecordHasLinks(r Region) bool {
 	b := r.Raw()
 	h := readRecordHeader(b)
 	for i := range h.count {
-		switch h.fieldKind(b, i) {
-		case LinkKindSingle:
+		switch h.fieldLayout(b, i) {
+		case FieldLayoutLinkOrMessageWithLinks:
 			return true
-		case LinkKindList:
+		case FieldLayoutListOfFlaggedElements:
 			l := NewValidatedList(r.nested(h.fieldSpan(b, i)))
 			for j := range l.count {
 				if l.elementHasLinks(j) {
 					return true
 				}
 			}
-		case LinkKindPacked:
+		case FieldLayoutPackedScalarsOrLinks:
 			if readPacked(h.fieldSpan(b, i).slice(b)).hasLinks {
 				return true
 			}
@@ -282,7 +300,7 @@ func RecordHasUnknownFields(m Message, knownFields, messageFields uint64, elemen
 		return false
 	}
 	h := readRecordHeader(b)
-	if h.highFieldsCount > 0 || h.mask&^recordKindMask&^knownFields != 0 {
+	if h.highFieldsCount > 0 || h.mask&^recordLayoutMask&^knownFields != 0 {
 		return true
 	}
 	if h.mask&messageFields == 0 {
@@ -293,7 +311,7 @@ func RecordHasUnknownFields(m Message, knownFields, messageFields uint64, elemen
 			continue
 		}
 		payload := m.region.nested(h.fieldSpan(b, i))
-		if h.fieldKind(b, i) == LinkKindList {
+		if h.fieldLayout(b, i) == FieldLayoutListOfFlaggedElements {
 			l := NewValidatedList(payload)
 			for j := range l.count {
 				if elementHasUnknownFields(num, Message{region: l.At(j)}) {
@@ -324,7 +342,7 @@ func RecordFieldMask(nums ...FieldNumber) uint64 {
 // of a oneof is set. If none of the fields are present, zero is
 // returned.
 func WhichRecordField(r Region, members uint64) FieldNumber {
-	present := readRecordHeader(r.Raw()).mask & members &^ recordKindMask
+	present := readRecordHeader(r.Raw()).mask & members &^ recordLayoutMask
 	if present == 0 {
 		return 0
 	}
@@ -333,8 +351,8 @@ func WhichRecordField(r Region, members uint64) FieldNumber {
 
 // RecordField is a field contained in a record.
 type RecordField struct {
-	Region   Region
-	LinkKind LinkKind
+	Region Region
+	Layout FieldLayout
 }
 
 // Record provides access to the fields of a record whose header has been
@@ -356,7 +374,7 @@ func ParseRecord(r Region) (Record, error) {
 	return Record{region: r, data: b, header: h}, nil
 }
 
-// Fields returns an iterator over the numbers, regions and link kinds
+// Fields returns an iterator over the numbers, regions and field layouts
 // of all fields that are present in the record, in field number order.
 // Fields whose numbers exceed MaximumRecordFieldNumber are reported as
 // having number 0.
@@ -367,8 +385,8 @@ func (r Record) Fields() iter.Seq2[FieldNumber, RecordField] {
 		}
 		for i, num := range r.header.fieldNumbers() {
 			if !yield(num, RecordField{
-				Region:   r.region.nested(r.header.fieldSpan(r.data, i)),
-				LinkKind: r.header.fieldKind(r.data, i),
+				Region: r.region.nested(r.header.fieldSpan(r.data, i)),
+				Layout: r.header.fieldLayout(r.data, i),
 			}) {
 				return
 			}
@@ -379,7 +397,7 @@ func (r Record) Fields() iter.Seq2[FieldNumber, RecordField] {
 // CheckOneof returns an error if more than one member of a oneof is
 // present in a record.
 func (r Record) CheckOneof(members uint64) error {
-	if bits.OnesCount64(r.header.mask&members&^recordKindMask) > 1 {
+	if bits.OnesCount64(r.header.mask&members&^recordLayoutMask) > 1 {
 		return OneofError()
 	}
 	return nil
@@ -387,13 +405,13 @@ func (r Record) CheckOneof(members uint64) error {
 
 // ComputeRecordSizeBytes returns the total size of a record having a
 // given presence mask, whose fields have payloads of a given total
-// size. The presence mask must not contain a link kind.
+// size. The presence mask must not contain a field layout.
 func ComputeRecordSizeBytes(mask uint64, payloadsSizeBytes int) int {
 	count := bits.OnesCount64(mask)
 	if count == 0 {
 		return 0
 	}
-	// The link kind of the first field is stored in the lowest two
+	// The field layout of the first field is stored in the lowest two
 	// bits of the presence mask. These never affect its size.
 	return computeContainerSizeBytes(presenceMaskSizeBytes(mask), count-1, payloadsSizeBytes, 2)
 }
@@ -437,17 +455,17 @@ func WorstCaseMessageFieldSizeBytes(messageSizeBytes int, fieldNumber FieldNumbe
 }
 
 // AppendRecordHeader appends the presence mask and the cumulative sizes
-// of a record to a byte slice. The sizes and link kinds of the fields
+// of a record to a byte slice. The sizes and field layouts of the fields
 // that are present must be provided in field number order. The payloads
 // themselves need to be appended separately, in the same order. It is
 // used by generated code.
-func AppendRecordHeader(dst []byte, mask uint64, sizes []int, kinds []LinkKind) []byte {
-	if mask&recordKindMask != 0 {
-		panic("presence mask contains a link kind")
+func AppendRecordHeader(dst []byte, mask uint64, sizes []int, layouts []FieldLayout) []byte {
+	if mask&recordLayoutMask != 0 {
+		panic("presence mask contains a field layout")
 	}
 	count := bits.OnesCount64(mask)
-	if count != len(sizes) || count != len(kinds) {
-		panic(fmt.Sprintf("presence mask contains %d fields, while %d sizes and %d kinds were provided", count, len(sizes), len(kinds)))
+	if count != len(sizes) || count != len(layouts) {
+		panic(fmt.Sprintf("presence mask contains %d fields, while %d sizes and %d layouts were provided", count, len(sizes), len(layouts)))
 	}
 	if count == 0 {
 		return dst
@@ -457,22 +475,22 @@ func AppendRecordHeader(dst []byte, mask uint64, sizes []int, kinds []LinkKind) 
 		payloadsSizeBytes += size
 	}
 	w := widthBytes(ComputeRecordSizeBytes(mask, payloadsSizeBytes), 2)
-	dst = appendPresenceMask(dst, mask, kinds[0])
+	dst = appendPresenceMask(dst, mask, layouts[0])
 	offset := 0
 	for i, size := range sizes[:len(sizes)-1] {
 		offset += size
-		dst = appendListInteger(dst, offset<<2|int(kinds[i+1]), w)
+		dst = appendListInteger(dst, offset<<2|int(layouts[i+1]), w)
 	}
 	return dst
 }
 
 // AppendRecord appends a record to a byte slice. The sizes and link
-// kinds of the payloads of the fields that are present must be provided
+// layouts of the payloads of the fields that are present must be provided
 // in field number order. The payloads are appended by calling
 // appendField, which must append exactly the number of bytes indicated
 // by the field's size.
-func AppendRecord(dst []byte, mask uint64, sizes []int, kinds []LinkKind, appendField func(dst []byte, index int) []byte) []byte {
-	dst = AppendRecordHeader(dst, mask, sizes, kinds)
+func AppendRecord(dst []byte, mask uint64, sizes []int, layouts []FieldLayout, appendField func(dst []byte, index int) []byte) []byte {
+	dst = AppendRecordHeader(dst, mask, sizes, layouts)
 	for i, size := range sizes {
 		start := len(dst)
 		dst = appendField(dst, i)
@@ -487,11 +505,11 @@ func AppendRecord(dst []byte, mask uint64, sizes []int, kinds []LinkKind, append
 // validated record. If the field is absent, the returned Message is not
 // set.
 func GetRecordMessage(m Message, num FieldNumber) Message {
-	payload, kind, ok := GetRecordFieldOfKind(m.region, num)
+	payload, layout, ok := GetRecordFieldWithLayout(m.region, num)
 	if !ok {
 		return Message{}
 	}
-	if kind == LinkKindList {
+	if layout == FieldLayoutListOfFlaggedElements {
 		// The field holds multiple values, as it was written
 		// using a schema in which the field is repeated.
 		l := NewValidatedList(payload)
@@ -505,7 +523,7 @@ func GetRecordMessage(m Message, num FieldNumber) Message {
 // interpret packed lists as multiple values. If the field is absent,
 // the returned Message is not set.
 func GetRecordLinkSet(m Message, num FieldNumber) Message {
-	payload, _, ok := GetRecordFieldOfKind(m.region, num)
+	payload, _, ok := GetRecordFieldWithLayout(m.region, num)
 	if !ok {
 		return Message{}
 	}
@@ -515,16 +533,16 @@ func GetRecordLinkSet(m Message, num FieldNumber) Message {
 // ForEachRecordField calls a function for every field that is present
 // in a validated record, providing the offset of the field's payload
 // relative to the start of the enclosing object and the field's link
-// kind. It is used by generated code to locate links. Fields whose
+// layout. It is used by generated code to locate links. Fields whose
 // numbers exceed MaximumRecordFieldNumber are reported as having number
 // 0.
-func ForEachRecordField(r Region, offset int, f func(num FieldNumber, payload Region, payloadOffset int, kind LinkKind)) {
+func ForEachRecordField(r Region, offset int, f func(num FieldNumber, payload Region, payloadOffset int, layout FieldLayout)) {
 	b := r.Raw()
 	if len(b) == 0 {
 		return
 	}
 	h := readRecordHeader(b)
 	for i, num := range h.fieldNumbers() {
-		f(num, r.nested(h.fieldSpan(b, i)), offset+h.fieldStart(b, i), h.fieldKind(b, i))
+		f(num, r.nested(h.fieldSpan(b, i)), offset+h.fieldStart(b, i), h.fieldLayout(b, i))
 	}
 }

@@ -226,7 +226,7 @@ func (p *Packages) OmitReflection() bool {
 
 // RecordFieldBit returns the bit in the presence mask of a record that
 // indicates that a field is present, as a Go literal. Bits 0 and 1 of
-// the presence mask hold a link kind.
+// the presence mask hold a field layout.
 func RecordFieldBit(field *schema.Field) string {
 	return fmt.Sprintf("0x%x", uint64(1)<<(field.Number+1))
 }

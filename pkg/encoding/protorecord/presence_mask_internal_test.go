@@ -12,7 +12,7 @@ import (
 // appendReferencePresenceMask is a reference implementation of the
 // presence mask encoding, operating on a sorted list of field numbers.
 // Unlike appendPresenceMask(), it supports any field number.
-func appendReferencePresenceMask(dst []byte, nums []FieldNumber, kind LinkKind) []byte {
+func appendReferencePresenceMask(dst []byte, nums []FieldNumber, layout FieldLayout) []byte {
 	positions := make([]int, 0, len(nums))
 	for _, num := range nums {
 		positions = append(positions, int(num)+1)
@@ -22,7 +22,7 @@ func appendReferencePresenceMask(dst []byte, nums []FieldNumber, kind LinkKind) 
 		next := positions[i]
 		var c byte
 		if pos == 0 {
-			c = byte(kind)
+			c = byte(layout)
 		}
 		if next-pos >= 7 {
 			// Skip, storing the number of bits it covers
@@ -53,16 +53,16 @@ func appendReferencePresenceMask(dst []byte, nums []FieldNumber, kind LinkKind) 
 // decoding presence masks. Unlike readPresenceMask(), it
 // returns the exact numbers of all fields, even if they exceed
 // MaximumRecordFieldNumber.
-func decodeReferencePresenceMask(b []byte) ([]FieldNumber, LinkKind) {
+func decodeReferencePresenceMask(b []byte) ([]FieldNumber, FieldLayout) {
 	var nums []FieldNumber
-	kind := LinkKind(b[0] & byte(recordKindMask))
+	layout := FieldLayout(b[0] & byte(recordLayoutMask))
 	pos := 0
 	for i := 0; ; {
 		c := b[i]
 		i++
 		data := c & 0x7f
 		if i == 1 {
-			data &^= byte(recordKindMask)
+			data &^= byte(recordLayoutMask)
 		}
 		if data != 0 {
 			for bit := range 7 {
@@ -79,7 +79,7 @@ func decodeReferencePresenceMask(b []byte) ([]FieldNumber, LinkKind) {
 			pos = landing + 1
 		}
 		if c < 0x80 {
-			return nums, kind
+			return nums, layout
 		}
 	}
 }
@@ -136,21 +136,21 @@ func randomFieldNumbers(r *rand.Rand, maximum int) []FieldNumber {
 func TestPresenceMaskExamples(t *testing.T) {
 	for name, tc := range map[string]struct {
 		nums     []FieldNumber
-		kind     LinkKind
+		layout   FieldLayout
 		expected []byte
 	}{
 		// Fields 1 to 5 fit in a single group.
 		"Fields1To5": {nums: []FieldNumber{1, 2, 3, 4, 5}, expected: []byte{0x7c}},
-		"Field1Kind": {nums: []FieldNumber{1}, kind: LinkKindSingle, expected: []byte{0x05}},
+		"Field1Kind": {nums: []FieldNumber{1}, layout: FieldLayoutLinkOrMessageWithLinks, expected: []byte{0x05}},
 		// Field 6 is stored in bit 7, which lies outside the
 		// first group. A skip covering the minimum of 7 bits is
 		// used, meaning its value is zero.
 		"Field6": {nums: []FieldNumber{6}, expected: []byte{0x00, 0x00}},
 		// After a skip, more tokens may follow.
 		"Fields6To8": {nums: []FieldNumber{6, 7, 8}, expected: []byte{0x80, 0x00, 0x03}},
-		// A skip at the start holds the link kind in its lowest
+		// A skip at the start holds the field layout in its lowest
 		// bits, just like a group.
-		"Field30": {nums: []FieldNumber{30}, kind: LinkKindList, expected: []byte{0x02, 31 - 7}},
+		"Field30": {nums: []FieldNumber{30}, layout: FieldLayoutListOfFlaggedElements, expected: []byte{0x02, 31 - 7}},
 		// Fields up to 133 can be reached using a skip whose value
 		// fits in a single byte.
 		"Field133": {nums: []FieldNumber{133}, expected: []byte{0x00, 0x7f}},
@@ -165,7 +165,7 @@ func TestPresenceMaskExamples(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			actual := appendReferencePresenceMask(nil, tc.nums, tc.kind)
+			actual := appendReferencePresenceMask(nil, tc.nums, tc.layout)
 			require.Equal(t, tc.expected, actual)
 
 			sizeBytes, err := validatePresenceMask(actual)
@@ -173,7 +173,7 @@ func TestPresenceMaskExamples(t *testing.T) {
 			require.Equal(t, len(actual), sizeBytes)
 			require.Equal(t, reportedFieldNumbers(tc.nums), decodedFieldNumbers(actual))
 			mask, _, _ := readPresenceMask(actual)
-			require.Equal(t, tc.kind, LinkKind(mask&recordKindMask))
+			require.Equal(t, tc.layout, FieldLayout(mask&recordLayoutMask))
 		})
 	}
 }
@@ -185,11 +185,11 @@ func TestPresenceMaskLowFields(t *testing.T) {
 	r := rand.New(rand.NewPCG(1, 2))
 	for range 100000 {
 		nums := randomFieldNumbers(r, MaximumRecordFieldNumber)
-		kind := LinkKind(r.IntN(4))
+		layout := FieldLayout(r.IntN(4))
 		mask := RecordFieldMask(nums...)
 
-		encoded := appendPresenceMask(nil, mask, kind)
-		require.Equal(t, appendReferencePresenceMask(nil, nums, kind), encoded, "fields %v", nums)
+		encoded := appendPresenceMask(nil, mask, layout)
+		require.Equal(t, appendReferencePresenceMask(nil, nums, layout), encoded, "fields %v", nums)
 		require.Equal(t, len(encoded), presenceMaskSizeBytes(mask), "fields %v", nums)
 
 		sizeBytes, err := validatePresenceMask(append(encoded, 0xff))
@@ -197,7 +197,7 @@ func TestPresenceMaskLowFields(t *testing.T) {
 		require.Equal(t, len(encoded), sizeBytes)
 
 		decodedMask, decodedSizeBytes, highFieldsCount := readPresenceMask(encoded)
-		require.Equal(t, mask|uint64(kind), decodedMask, "fields %v", nums)
+		require.Equal(t, mask|uint64(layout), decodedMask, "fields %v", nums)
 		require.Equal(t, len(encoded), decodedSizeBytes)
 		require.Equal(t, 0, highFieldsCount)
 		require.Equal(t, nums, decodedFieldNumbers(encoded))
@@ -208,8 +208,8 @@ func TestPresenceMaskHighFields(t *testing.T) {
 	r := rand.New(rand.NewPCG(3, 4))
 	for range 100000 {
 		nums := randomFieldNumbers(r, 5000)
-		kind := LinkKind(r.IntN(4))
-		encoded := appendReferencePresenceMask(nil, nums, kind)
+		layout := FieldLayout(r.IntN(4))
+		encoded := appendReferencePresenceMask(nil, nums, layout)
 
 		sizeBytes, err := validatePresenceMask(encoded)
 		require.NoError(t, err, "fields %v", nums)
@@ -222,7 +222,7 @@ func TestPresenceMaskHighFields(t *testing.T) {
 			}
 		}
 		mask, decodedSizeBytes, highFieldsCount := readPresenceMask(encoded)
-		require.Equal(t, RecordFieldMask(lowNums...)|uint64(kind), mask, "fields %v", nums)
+		require.Equal(t, RecordFieldMask(lowNums...)|uint64(layout), mask, "fields %v", nums)
 		require.Equal(t, len(encoded), decodedSizeBytes)
 		require.Equal(t, len(nums)-len(lowNums), highFieldsCount)
 		require.Equal(t, reportedFieldNumbers(nums), decodedFieldNumbers(encoded))
@@ -248,7 +248,7 @@ func TestPresenceMaskCanonical(t *testing.T) {
 				c = byte(r.IntN(0x80))
 			} else if j == 0 {
 				// Skip at the start, which may
-				// contain a link kind.
+				// contain a field layout.
 				c = byte(r.IntN(4))
 			}
 			if more {
@@ -267,14 +267,14 @@ func TestPresenceMaskCanonical(t *testing.T) {
 		// Random tokens may be followed by trailing data,
 		// which is not part of the presence mask.
 		b = b[:sizeBytes]
-		nums, kind := decodeReferencePresenceMask(b)
+		nums, layout := decodeReferencePresenceMask(b)
 		require.NotEmpty(t, nums)
 		accepted++
-		require.Equal(t, appendReferencePresenceMask(nil, nums, kind), b, "fields %v", nums)
+		require.Equal(t, appendReferencePresenceMask(nil, nums, layout), b, "fields %v", nums)
 
 		mask, decodedSizeBytes, _ := readPresenceMask(b)
 		require.Equal(t, sizeBytes, decodedSizeBytes)
-		require.Equal(t, kind, LinkKind(mask&recordKindMask))
+		require.Equal(t, layout, FieldLayout(mask&recordLayoutMask))
 		require.Equal(t, reportedFieldNumbers(nums), decodedFieldNumbers(b))
 	}
 	require.Greater(t, accepted, 10000)
@@ -311,7 +311,7 @@ func TestPresenceMaskHugeSkip(t *testing.T) {
 	require.Equal(t, len(b), sizeBytes)
 
 	mask, decodedSizeBytes, highFieldsCount := readPresenceMask(b)
-	require.Equal(t, uint64(LinkKindSingle), mask)
+	require.Equal(t, uint64(FieldLayoutLinkOrMessageWithLinks), mask)
 	require.Equal(t, len(b), decodedSizeBytes)
 	require.Equal(t, 2, highFieldsCount)
 	require.Equal(t, []FieldNumber{0, 0}, decodedFieldNumbers(b))
