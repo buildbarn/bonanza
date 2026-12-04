@@ -389,7 +389,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 		}
 		defer moduleContext.release()
 
-		repositoryOS, err := newRepositoryOS[TReference, TMetadata](thread, repoPlatform.Message)
+		repositoryOS, err := newRepositoryOS[TReference, TMetadata](ctx, thread, e, repoPlatform)
 		if err != nil {
 			return PatchedModuleExtensionReposValue[TMetadata]{}, err
 		}

@@ -3,6 +3,7 @@ package analysis
 import (
 	"context"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	"bonanza.build/pkg/model/evaluation"
@@ -26,8 +27,9 @@ func (baseComputer[TReference, TMetadata]) ComputeActionEncodersValue(ctx contex
 // references to objects that are encoded using the action encoders that
 // are part of the BuildSpecification.
 type ActionReaders[TReference any] struct {
-	CommandAction model_parser.MessageObjectReader[TReference, model_command_pb.ActionView]
-	CommandResult model_parser.MessageObjectReader[TReference, model_command_pb.ResultView]
+	CommandAction                  model_parser.MessageObjectReader[TReference, model_command_pb.ActionView]
+	CommandEnvironmentVariableList model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_command_pb.EnvironmentVariableListView]]
+	CommandResult                  model_parser.MessageObjectReader[TReference, model_command_pb.ResultView]
 
 	FetchEvent  model_parser.MessageObjectReader[TReference, model_fetch_pb.EventView]
 	FetchResult model_parser.MessageObjectReader[TReference, model_fetch_pb.ResultView]
@@ -59,6 +61,13 @@ func (c *baseComputer[TReference, TMetadata]) ComputeActionEncodersObject(value 
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
 					model_parser.NewProtoObjectParser[TReference, model_command_pb.ActionView](),
+				),
+			),
+			CommandEnvironmentVariableList: model_parser.LookupParsedObjectReader(
+				c.parsedObjectPoolIngester,
+				model_parser.NewChainedObjectParser(
+					encodedObjectParser,
+					model_parser.NewProtoListObjectParser[TReference, model_command_pb.EnvironmentVariableListView](),
 				),
 			),
 			CommandResult: model_parser.LookupParsedObjectReader(

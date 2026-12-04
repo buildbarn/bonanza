@@ -38,6 +38,7 @@ type Readers[TReference any] struct {
 	ModuleExtensionRepoMappingValueMapping model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.ModuleExtensionRepoMapping_Value_RepoMappingNodeView]]
 	ModuleExtensionReposValueRepo          model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.ModuleExtensionRepos_Value_RepoNodeView]]
 	PackageValueTarget                     model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.TargetListView]]
+	RegisteredRepoPlatformValue            model_parser.MessageObjectReader[TReference, model_analysis_pb.RegisteredRepoPlatform_ValueView]
 	TargetActionDefinition                 model_parser.MessageObjectReader[TReference, model_analysis_pb.TargetActionDefinitionView]
 	TargetLabel                            model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.TargetLabelListView]]
 	TestSuiteTest                          model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView]]
@@ -152,6 +153,13 @@ func (c *baseComputer[TReference, TMetadata]) ComputeAnalysisEncodersObject(valu
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
 					model_parser.NewProtoListObjectParser[TReference, model_analysis_pb.TargetListView](),
+				),
+			),
+			RegisteredRepoPlatformValue: model_parser.LookupParsedObjectReader(
+				c.parsedObjectPoolIngester,
+				model_parser.NewChainedObjectParser(
+					encodedObjectParser,
+					model_parser.NewProtoObjectParser[TReference, model_analysis_pb.RegisteredRepoPlatform_ValueView](),
 				),
 			),
 			TargetActionDefinition: model_parser.LookupParsedObjectReader(

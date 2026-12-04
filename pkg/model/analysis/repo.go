@@ -1461,20 +1461,27 @@ func applyPatch[TReference object.BasicReference, TMetadata model_core.Reference
 
 // newRepositoryOS creates a repository_os object that can be embedded
 // into module_ctx and repository_ctx objects.
-func newRepositoryOS[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, repoPlatform model_analysis_pb.RegisteredRepoPlatform_ValueView) (eval.Value, error) {
-	environ := repoPlatform.GetRepositoryOsEnviron()
-	environEntries := make([][2]eval.Value, 0, environ.Len())
-	for entry := range environ.Values() {
-		environEntries = append(environEntries, [2]eval.Value{eval.String(entry.GetName()), eval.String(entry.GetValue())})
+func newRepositoryOS[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](ctx context.Context, thread *eval.Thread, e repoPlatformEnvironEnvironment[TReference], repoPlatform model_core.Message[model_analysis_pb.RegisteredRepoPlatform_ValueView, TReference]) (eval.Value, error) {
+	environ, err := getRepoPlatformEnviron(ctx, e, repoPlatform)
+	if err != nil {
+		return nil, err
+	}
+	var environEntries [][2]eval.Value
+	var errIter error
+	for variable := range environ.all(ctx, &errIter) {
+		environEntries = append(environEntries, [2]eval.Value{eval.String(variable.Message.GetName()), eval.String(variable.Message.GetValue())})
+	}
+	if errIter != nil {
+		return nil, errIter
 	}
 	environDict, err := eval.NewImmutableDict(thread, environEntries)
 	if err != nil {
 		return nil, err
 	}
 	return model_starlark.NewStructFromDict[TReference, TMetadata](nil, map[string]any{
-		"arch":    eval.String(repoPlatform.GetRepositoryOsArch()),
+		"arch":    eval.String(repoPlatform.Message.GetRepositoryOsArch()),
 		"environ": environDict,
-		"name":    eval.String(repoPlatform.GetRepositoryOsName()),
+		"name":    eval.String(repoPlatform.Message.GetRepositoryOsName()),
 	}), nil
 }
 
@@ -1483,6 +1490,7 @@ type moduleOrRepositoryContextEnvironment[TReference object.BasicReference, TMet
 
 	ActionEncodersObjectGetter[TReference]
 	ActionResultValueGetter[TReference, TMetadata]
+	AnalysisEncodersObjectGetter[TReference]
 	DirectoryCreationParametersObjectGetter
 	DirectoryCreationParametersValueGetter[TReference]
 	DirectoryAccessParametersObjectGetter[TReference]
@@ -2047,10 +2055,18 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 
 	// Inherit environment variables from
 	// the repo platform.
-	for environmentVariable := range mrc.repoPlatform.Message.GetRepositoryOsEnviron().Values() {
-		if _, ok := environment[environmentVariable.GetName()]; !ok {
-			environment[environmentVariable.GetName()] = environmentVariable.GetValue()
+	environ, err := getRepoPlatformEnviron(mrc.context, mrc.environment, mrc.repoPlatform)
+	if err != nil {
+		return nil, err
+	}
+	var errIter error
+	for environmentVariable := range environ.all(mrc.context, &errIter) {
+		if _, ok := environment[environmentVariable.Message.GetName()]; !ok {
+			environment[environmentVariable.Message.GetName()] = environmentVariable.Message.GetValue()
 		}
+	}
+	if errIter != nil {
+		return nil, errIter
 	}
 
 	// Convert arguments and environment
@@ -2341,12 +2357,14 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doGetenv(thread *ev
 	if !mrc.repoPlatform.IsSet() {
 		return nil, evaluation.ErrMissingDependency
 	}
-	environ := mrc.repoPlatform.Message.GetRepositoryOsEnviron()
-	if index, ok := sort.Find(
-		environ.Len(),
-		func(i int) int { return strings.Compare(name, environ.At(i).GetName()) },
-	); ok {
-		return eval.String(environ.At(index).GetValue()), nil
+	environ, err := getRepoPlatformEnviron(mrc.context, mrc.environment, mrc.repoPlatform)
+	if err != nil {
+		return nil, err
+	}
+	if value, ok, err := environ.lookup(mrc.context, name); err != nil {
+		return nil, err
+	} else if ok {
+		return eval.String(value), nil
 	}
 	if defaultValue == nil {
 		return eval.None, nil
@@ -2443,23 +2461,12 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doRead(thread *eval
 		return nil, stableInputRootPathError
 	}
 
-	environment := map[string]string{}
-	for environmentVariable := range mrc.repoPlatform.Message.GetRepositoryOsEnviron().Values() {
-		if _, ok := environment[environmentVariable.GetName()]; !ok {
-			environment[environmentVariable.GetName()] = environmentVariable.GetValue()
-		}
-	}
-	referenceFormat := mrc.computer.referenceFormat
-	environmentVariableList, err := convertDictToEnvironmentVariableList(
-		mrc.context,
-		environment,
-		mrc.actionEncoder,
-		referenceFormat,
-		mrc.environment,
-	)
+	environ, err := getRepoPlatformEnviron(mrc.context, mrc.environment, mrc.repoPlatform)
 	if err != nil {
 		return nil, err
 	}
+	environmentVariableList := embedRepoPlatformEnviron(environ, mrc.environment)
+	referenceFormat := mrc.computer.referenceFormat
 
 	command, err := buildCommand(
 		mrc.context,
@@ -2594,21 +2601,12 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doWhich(thread *eva
 		return nil, err
 	}
 
-	environment := map[string]string{}
-	for environmentVariable := range mrc.repoPlatform.Message.GetRepositoryOsEnviron().Values() {
-		environment[environmentVariable.GetName()] = environmentVariable.GetValue()
-	}
-	referenceFormat := mrc.computer.referenceFormat
-	environmentVariableList, err := convertDictToEnvironmentVariableList(
-		mrc.context,
-		environment,
-		mrc.actionEncoder,
-		referenceFormat,
-		mrc.environment,
-	)
+	environ, err := getRepoPlatformEnviron(mrc.context, mrc.environment, mrc.repoPlatform)
 	if err != nil {
 		return nil, err
 	}
+	environmentVariableList := embedRepoPlatformEnviron(environ, mrc.environment)
+	referenceFormat := mrc.computer.referenceFormat
 
 	command, err := buildCommand(
 		mrc.context,
@@ -2794,23 +2792,12 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) newHostCommandExecu
 		return model_core.PatchedMessage[*model_analysis_pb.ExecuteRequestBuilder, TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	environment := map[string]string{}
-	for environmentVariable := range mrc.repoPlatform.Message.GetRepositoryOsEnviron().Values() {
-		if _, ok := environment[environmentVariable.GetName()]; !ok {
-			environment[environmentVariable.GetName()] = environmentVariable.GetValue()
-		}
-	}
-	referenceFormat := mrc.computer.referenceFormat
-	environmentVariableList, err := convertDictToEnvironmentVariableList(
-		mrc.context,
-		environment,
-		mrc.actionEncoder,
-		referenceFormat,
-		mrc.environment,
-	)
+	environ, err := getRepoPlatformEnviron(mrc.context, mrc.environment, mrc.repoPlatform)
 	if err != nil {
 		return model_core.PatchedMessage[*model_analysis_pb.ExecuteRequestBuilder, TMetadata]{}, err
 	}
+	environmentVariableList := embedRepoPlatformEnviron(environ, mrc.environment)
+	referenceFormat := mrc.computer.referenceFormat
 
 	command, err := buildCommand(
 		mrc.context,
@@ -3240,7 +3227,7 @@ func (rc *repositoryContext[TReference, TMetadata]) Attr(thread *eval.Thread, na
 		if !mrc.repoPlatform.IsSet() {
 			return nil, evaluation.ErrMissingDependency
 		}
-		return newRepositoryOS[TReference, TMetadata](thread, mrc.repoPlatform.Message)
+		return newRepositoryOS[TReference, TMetadata](mrc.context, thread, mrc.environment, mrc.repoPlatform)
 	case "path":
 		return eval.NewBuiltin("repository_ctx.path", mrc.doPath), nil
 	case "read":

@@ -17094,7 +17094,7 @@ func (b *RegisteredRepoPlatform_KeyBuilder) Build() protorecord.Built[Registered
 type RegisteredRepoPlatform_ValueBuilder struct {
 	f1    []byte
 	f2    string
-	f3    []protorecord.Built[RegisteredRepoPlatform_Value_EnvironmentVariableView]
+	f3    protorecord.Built[spill.SpillableView[RegisteredRepoPlatform_ValueView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]]
 	f4    string
 	state uint8
 }
@@ -17115,17 +17115,10 @@ func (b *RegisteredRepoPlatform_ValueBuilder) SetRepositoryOsArch(value string) 
 	return b
 }
 
-// AddRepositoryOsEnviron appends an element to repeated field repository_os_environ.
-func (b *RegisteredRepoPlatform_ValueBuilder) AddRepositoryOsEnviron(value protorecord.Built[RegisteredRepoPlatform_Value_EnvironmentVariableView]) *RegisteredRepoPlatform_ValueBuilder {
+// SetRepositoryOsEnviron sets field repository_os_environ. Providing an unset value clears the field.
+func (b *RegisteredRepoPlatform_ValueBuilder) SetRepositoryOsEnviron(value protorecord.Built[spill.SpillableView[RegisteredRepoPlatform_ValueView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]]) *RegisteredRepoPlatform_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = append(b.f3, value)
-	return b
-}
-
-// SetRepositoryOsEnviron replaces the elements of repeated field repository_os_environ.
-func (b *RegisteredRepoPlatform_ValueBuilder) SetRepositoryOsEnviron(values []protorecord.Built[RegisteredRepoPlatform_Value_EnvironmentVariableView]) *RegisteredRepoPlatform_ValueBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = values
+	b.f3 = value
 	return b
 }
 
@@ -17144,6 +17137,11 @@ func (b *RegisteredRepoPlatform_ValueBuilder) GetExecPkixPublicKey() []byte {
 // GetRepositoryOsArch returns the value of field repository_os_arch.
 func (b *RegisteredRepoPlatform_ValueBuilder) GetRepositoryOsArch() string {
 	return b.f2
+}
+
+// HasRepositoryOsEnviron returns whether field repository_os_environ is set.
+func (b *RegisteredRepoPlatform_ValueBuilder) HasRepositoryOsEnviron() bool {
+	return b.f3.IsSet()
 }
 
 // GetRepositoryOsName returns the value of field repository_os_name.
@@ -17165,11 +17163,10 @@ func (b *RegisteredRepoPlatform_ValueBuilder) ComputeSize() (int, protorecord.Pa
 		mask |= 0x8
 		payloadsSize += len(b.f2)
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f3)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		payloadsSize += b.f3.SizeBytes()
+		flags |= b.f3.Flags()
 	}
 	if !(len(b.f4) == 0) {
 		mask |= 0x20
@@ -17194,9 +17191,12 @@ func (b *RegisteredRepoPlatform_ValueBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = len(b.f2)
 		n++
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f3)
+		sizes[n] = b.f3.SizeBytes()
+		if b.f3.ContainsLinks() {
+			kinds[n] = protorecord.LinkKindSingle
+		}
 		n++
 	}
 	if !(len(b.f4) == 0) {
@@ -17215,7 +17215,7 @@ func (b *RegisteredRepoPlatform_ValueBuilder) AppendTo(dst []byte) []byte {
 		dst = append(dst, b.f2...)
 	}
 	if mask&0x10 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f3)
+		dst = b.f3.AppendTo(dst)
 	}
 	if mask&0x20 != 0 {
 		dst = append(dst, b.f4...)
@@ -17234,98 +17234,6 @@ func (b *RegisteredRepoPlatform_ValueBuilder) Build() protorecord.Built[Register
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[RegisteredRepoPlatform_ValueView](b)
-}
-
-// RegisteredRepoPlatform_Value_EnvironmentVariableBuilder constructs message bonanza.model.analysis.RegisteredRepoPlatform.Value.EnvironmentVariable.
-type RegisteredRepoPlatform_Value_EnvironmentVariableBuilder struct {
-	f1    string
-	f2    string
-	state uint8
-}
-
-var _ protorecord.MessageBuilder = (*RegisteredRepoPlatform_Value_EnvironmentVariableBuilder)(nil)
-
-// SetName sets field name.
-func (b *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder) SetName(value string) *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = value
-	return b
-}
-
-// SetValue sets field value.
-func (b *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder) SetValue(value string) *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = value
-	return b
-}
-
-// GetName returns the value of field name.
-func (b *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder) GetName() string {
-	return b.f1
-}
-
-// GetValue returns the value of field value.
-func (b *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder) GetValue() string {
-	return b.f2
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	var mask uint64
-	payloadsSize := 0
-	var flags protorecord.PayloadFlags
-	if !(len(b.f1) == 0) {
-		mask |= 0x4
-		payloadsSize += len(b.f1)
-	}
-	if !(len(b.f2) == 0) {
-		mask |= 0x8
-		payloadsSize += len(b.f2)
-	}
-	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder) AppendTo(dst []byte) []byte {
-	var mask uint64
-	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
-	n := 0
-	if !(len(b.f1) == 0) {
-		mask |= 0x4
-		sizes[n] = len(b.f1)
-		n++
-	}
-	if !(len(b.f2) == 0) {
-		mask |= 0x8
-		sizes[n] = len(b.f2)
-		n++
-	}
-	if mask == 0 {
-		return dst
-	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x4 != 0 {
-		dst = append(dst, b.f1...)
-	}
-	if mask&0x8 != 0 {
-		dst = append(dst, b.f2...)
-	}
-	return dst
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder) Build() protorecord.Built[RegisteredRepoPlatform_Value_EnvironmentVariableView] {
-	if b == nil {
-		return protorecord.Built[RegisteredRepoPlatform_Value_EnvironmentVariableView]{}
-	}
-	b.state |= 0x1
-	return protorecord.NewBuilt[RegisteredRepoPlatform_Value_EnvironmentVariableView](b)
 }
 
 // RegisteredToolchainBuilder constructs message bonanza.model.analysis.RegisteredToolchain.
