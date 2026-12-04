@@ -108,11 +108,23 @@ func (r repeatedList) Raw() []byte {
 	return r.list.region.Raw()
 }
 
-// embed returns a PayloadBuilder for copying the list into a message
+// embed returns a payload for copying the list into a message under
+// construction. It is part of Embeddable.
+func (r repeatedList) embed(links *embeddedMessage, flags PayloadFlags) Built[[]byte] {
+	if links == nil && !r.single && r.list.count > 1 {
+		// Lists holding multiple elements are stored
+		// identically regardless of whether they are the value
+		// of a field, meaning they can be copied verbatim.
+		return newVerbatimPayload(r.list.region, flags, FieldLayoutListOfFlaggedElements)
+	}
+	return buildFieldEncoder[[]byte](r.embedList(setEmbeddedData(links, r.Raw(), flags)))
+}
+
+// embedList returns a payload for copying the list into a message
 // under construction, given its marshaled form. Lists holding a single
 // element are stored as if the field were singular if they are the
 // value of a field, and in the list layout otherwise.
-func (r repeatedList) embed(e *embeddedMessage) *embeddedList {
+func (r repeatedList) embedList(e *embeddedMessage) *embeddedList {
 	switch {
 	case r.single:
 		header := AppendListHeader(nil, 1, len(e.data), func(int) int { return len(e.data) }, func(int) bool { return r.singleHasLinks })

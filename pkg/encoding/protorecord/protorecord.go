@@ -182,6 +182,13 @@ func (m Message) Region() Region {
 	return m.region
 }
 
+// embed returns a payload for copying the message into a message
+// under construction. Messages are stored identically regardless of
+// whether they are the value of a field. It is part of Embeddable.
+func (m Message) embed(links *embeddedMessage, flags PayloadFlags) Built[[]byte] {
+	return embedRegion(m.region, links, flags)
+}
+
 // CloneString copies a string, so that it no longer refers to the data
 // of a view.
 func CloneString(s string) string {

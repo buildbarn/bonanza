@@ -118,11 +118,23 @@ func (packedValues) AppendLinkSlots(dst []LinkSlot, offset int) []LinkSlot {
 	return dst
 }
 
-// embed returns a PayloadBuilder for copying the list into a message
+// embed returns a payload for copying the list into a message under
+// construction. It is part of Embeddable.
+func (p packedValues) embed(links *embeddedMessage, flags PayloadFlags) Built[[]byte] {
+	if links == nil && !p.single && p.list.count > 1 {
+		// Lists holding multiple values are stored identically
+		// regardless of whether they are the value of a field,
+		// meaning they can be copied verbatim.
+		return newVerbatimPayload(p.list.region, flags, FieldLayoutPackedScalarsOrLinks)
+	}
+	return buildFieldEncoder[[]byte](p.embedList(setEmbeddedData(links, p.Raw(), flags)))
+}
+
+// embedList returns a payload for copying the list into a message
 // under construction, given its marshaled form. Lists holding a single
 // value are stored as if the field were singular if they are the value
 // of a field, and in the packed layout otherwise.
-func (p packedValues) embed(e *embeddedMessage) *embeddedList {
+func (p packedValues) embedList(e *embeddedMessage) *embeddedList {
 	switch {
 	case p.single:
 		// Values in packed lists take at least one byte, while

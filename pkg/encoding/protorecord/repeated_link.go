@@ -58,11 +58,17 @@ func (r RepeatedLink[T]) AppendLinkSlots(dst []LinkSlot, offset int) []LinkSlot 
 	return dst
 }
 
-// embed returns a PayloadBuilder for copying the list into a message
+// embed returns a payload for copying the list into a message under
+// construction. It is part of Embeddable.
+func (r RepeatedLink[T]) embed(links *embeddedMessage, flags PayloadFlags) Built[[]byte] {
+	return buildFieldEncoder[[]byte](r.embedList(setEmbeddedData(links, r.Raw(), flags)))
+}
+
+// embedList returns a payload for copying the list into a message
 // under construction, given its marshaled form. Lists holding a single
 // link are stored as if the field were singular if they are the value
 // of a field, and in the packed layout otherwise.
-func (r RepeatedLink[T]) embed(e *embeddedMessage) *embeddedList {
+func (r RepeatedLink[T]) embedList(e *embeddedMessage) *embeddedList {
 	switch {
 	case r.single:
 		return &embeddedList{

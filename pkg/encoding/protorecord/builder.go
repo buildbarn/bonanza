@@ -65,7 +65,12 @@ type Built[TView any] struct {
 	payload   PayloadBuilder
 	sizeBytes int
 	flags     PayloadFlags
-	field     fieldEncoding
+	// If payload is a *verbatimPayload, which points to the Buffer
+	// containing the data of the payload, the offset of the data
+	// within that Buffer. It is placed after flags, so that it
+	// doesn't increase the size of Built.
+	offset uint32
+	field  fieldEncoding
 }
 
 // fieldEncoding describes how a payload is stored if it is the value of
@@ -74,6 +79,60 @@ type fieldEncoding struct {
 	payload   PayloadBuilder
 	sizeBytes int
 	layout    FieldLayout
+	offset    uint32
+}
+
+// verbatimPayload is stored in Built.payload for payloads whose data is
+// copied verbatim from a Buffer, such as views of messages without
+// links that are embedded into messages under construction. A
+// *verbatimPayload is the *Buffer containing the data, converted to a
+// distinct type, so that it can be stored in an interface without
+// requiring an allocation. As the Buffer may contain more than the
+// payload, the payload is located by Built.offset and Built.sizeBytes,
+// meaning that it can't be marshaled on its own. Built handles it
+// explicitly.
+type verbatimPayload Buffer
+
+func (*verbatimPayload) ComputeSize() (int, PayloadFlags) {
+	panic("verbatim payloads can only be marshaled through Built")
+}
+
+func (*verbatimPayload) AppendTo([]byte) []byte {
+	panic("verbatim payloads can only be marshaled through Built")
+}
+
+// newVerbatimPayload returns a payload whose data is copied verbatim
+// from a region. The payload is stored identically regardless of
+// whether it is the value of a field of a record, using a given field
+// layout.
+func newVerbatimPayload(r Region, flags PayloadFlags, layout FieldLayout) Built[[]byte] {
+	payload := (*verbatimPayload)(r.buffer)
+	sizeBytes := int(r.span.length)
+	return Built[[]byte]{
+		payload:   payload,
+		sizeBytes: sizeBytes,
+		flags:     flags,
+		offset:    r.span.offset,
+		field: fieldEncoding{
+			payload:   payload,
+			sizeBytes: sizeBytes,
+			layout:    layout,
+			offset:    r.span.offset,
+		},
+	}
+}
+
+// appendPayload appends a payload to a buffer, given its location if it
+// is a verbatimPayload.
+func appendPayload(dst []byte, payload PayloadBuilder, offset uint32, sizeBytes int) []byte {
+	switch p := payload.(type) {
+	case nil:
+		return dst
+	case *verbatimPayload:
+		return append(dst, p.data[offset:offset+uint32(sizeBytes)]...)
+	default:
+		return p.AppendTo(dst)
+	}
 }
 
 // fieldEncoder is implemented by payloads that are stored differently
@@ -139,10 +198,7 @@ func (m Built[TView]) ComputeSize() (int, PayloadFlags) {
 
 // AppendTo appends the marshaled payload to a buffer.
 func (m Built[TView]) AppendTo(dst []byte) []byte {
-	if m.payload == nil {
-		return dst
-	}
-	return m.payload.AppendTo(dst)
+	return appendPayload(dst, m.payload, m.offset, m.sizeBytes)
 }
 
 // Marshal returns the marshaled payload. As the size of the payload is
@@ -163,10 +219,7 @@ func (m Built[TView]) FieldSize() (int, FieldLayout) {
 // AppendFieldTo appends the payload to a buffer, as it is stored if it
 // is the value of a field of a record. It is used by generated code.
 func (m Built[TView]) AppendFieldTo(dst []byte) []byte {
-	if m.field.payload == nil {
-		return dst
-	}
-	return m.field.payload.AppendTo(dst)
+	return appendPayload(dst, m.field.payload, m.field.offset, m.field.sizeBytes)
 }
 
 // Untyped converts a payload to a Built[[]byte], so that it can be
@@ -414,6 +467,18 @@ type embeddedMessage struct {
 	flags  PayloadFlags
 }
 
+// setEmbeddedData sets the data of an embeddedMessage whose slots have
+// been filled in by NewEmbedded(). If the data does not contain any
+// links, NewEmbedded() does not allocate an embeddedMessage, meaning
+// that one is allocated here.
+func setEmbeddedData(e *embeddedMessage, data []byte, flags PayloadFlags) *embeddedMessage {
+	if e == nil {
+		e = &embeddedMessage{flags: flags}
+	}
+	e.data = data
+	return e
+}
+
 func (e *embeddedMessage) ComputeSize() (int, PayloadFlags) {
 	return len(e.prefix) + len(e.data), e.flags
 }
@@ -445,22 +510,6 @@ func (e *embeddedMessage) nested(s span, flags PayloadFlags) *embeddedMessage {
 		}
 	}
 	return n
-}
-
-// fieldEncodingEmbedder is implemented by views whose marshaled form
-// is stored differently if it is the value of a field of a record. It
-// is implemented by RepeatedMessage.
-type fieldEncodingEmbedder interface {
-	embed(e *embeddedMessage) *embeddedList
-}
-
-// embedView builds a payload for a view whose marshaled form is copied
-// into a message under construction.
-func embedView[TView any](view any, e *embeddedMessage) Built[TView] {
-	if embedder, ok := view.(fieldEncodingEmbedder); ok {
-		return buildFieldEncoder[TView](embedder.embed(e))
-	}
-	return BuildPayload[TView](e)
 }
 
 // embeddedList is a list of messages in marshaled form that is copied
@@ -497,14 +546,9 @@ type UnknownFieldsReporter interface {
 	HasUnknownFields() bool
 }
 
-// viewFlags computes the flags of a message that is copied from a view.
-// Unknown fields are only looked for if the message does not contain
-// any links, as messages containing links cannot be converted to keys
-// regardless.
-func viewFlags(containsLinks bool, view UnknownFieldsReporter) PayloadFlags {
-	if containsLinks {
-		return PayloadContainsLinks | PayloadContainsLinksOrUnknownFields
-	}
+// linkFreeViewFlags computes the flags of a message without links that
+// is copied from a view.
+func linkFreeViewFlags[TView UnknownFieldsReporter](view TView) PayloadFlags {
 	if view.HasUnknownFields() {
 		return PayloadContainsLinksOrUnknownFields
 	}
@@ -513,10 +557,40 @@ func viewFlags(containsLinks bool, view UnknownFieldsReporter) PayloadFlags {
 
 // Embeddable is implemented by views of messages that can be embedded
 // into a message under construction using NewEmbedded().
+//
+// As it contains an unexported method, it can only be implemented by
+// types in this package, and by views that embed Message.
 type Embeddable interface {
 	UnknownFieldsReporter
 	Raw() []byte
+	ContainsLinks() bool
 	AppendLinkSlots(dst []LinkSlot, offset int) []LinkSlot
+
+	// embed returns a payload for copying the view into a message
+	// under construction, given its flags. If the view contains
+	// links, an embeddedMessage is provided that contains the
+	// locations of the links, but whose data still needs to be
+	// set. Lists are stored differently depending on whether they
+	// are the value of a field of a record, while other payloads
+	// are copied verbatim.
+	//
+	// This is a method of the view, as opposed to an interface
+	// that is checked for using a type assertion, so that the view
+	// doesn't need to be converted to an interface, which would
+	// require it to be allocated on the heap.
+	embed(links *embeddedMessage, flags PayloadFlags) Built[[]byte]
+}
+
+// embedRegion returns a payload for copying the data contained in a
+// region into a message under construction, rewriting the indices of
+// the links contained in it. Data without links is copied verbatim,
+// which doesn't require any allocations.
+func embedRegion(r Region, links *embeddedMessage, flags PayloadFlags) Built[[]byte] {
+	if links == nil {
+		return newVerbatimPayload(r, flags, fieldLayoutForFlags(flags))
+	}
+	links.data = r.Raw()
+	return BuildPayload[[]byte](links)
 }
 
 // NewEmbedded embeds a message backed by a view into a message under
@@ -532,27 +606,29 @@ type Embeddable interface {
 // obtained from a source without a link table, may be embedded by
 // providing a function that panics.
 func NewEmbedded[TView Embeddable](view TView, getNewIndex func(oldIndex int) *int) Built[TView] {
-	data := view.Raw()
-	if data == nil {
+	if view.Raw() == nil {
 		// Messages copied from absent fields of views remain
 		// absent.
 		return Built[TView]{}
 	}
-	slots := view.AppendLinkSlots(nil, 0)
-	e := &embeddedMessage{
-		data:  data,
-		flags: viewFlags(len(slots) > 0, view),
+	if !view.ContainsLinks() {
+		return Built[TView](view.embed(nil, linkFreeViewFlags(view)))
 	}
-	if len(slots) > 0 {
-		e.slots = make([]embeddedSlot, 0, len(slots))
-		for _, slot := range slots {
-			e.slots = append(e.slots, embeddedSlot{
-				offset: slot.Offset,
-				index:  getNewIndex(slot.Index),
-			})
-		}
+
+	linkSlots := view.AppendLinkSlots(nil, 0)
+	// Messages containing links cannot be converted to keys,
+	// meaning there is no need to look for unknown fields.
+	links := &embeddedMessage{
+		slots: make([]embeddedSlot, 0, len(linkSlots)),
+		flags: PayloadContainsLinks | PayloadContainsLinksOrUnknownFields,
 	}
-	return embedView[TView](view, e)
+	for _, slot := range linkSlots {
+		links.slots = append(links.slots, embeddedSlot{
+			offset: slot.Offset,
+			index:  getNewIndex(slot.Index),
+		})
+	}
+	return Built[TView](view.embed(links, links.flags))
 }
 
 // IsZeroFloat32 returns whether a float field holds a value that is

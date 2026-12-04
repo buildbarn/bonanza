@@ -153,6 +153,13 @@ func (RepeatedBool) AppendLinkSlots(dst []LinkSlot, offset int) []LinkSlot {
 	return dst
 }
 
+// embed returns a payload for copying the list into a message under
+// construction. Bitmasks are stored identically regardless of whether
+// they are the value of a field. It is part of Embeddable.
+func (r RepeatedBool) embed(links *embeddedMessage, flags PayloadFlags) Built[[]byte] {
+	return embedRegion(r.region, links, flags)
+}
+
 // boolListBuilder is a PayloadBuilder for a list of booleans, which
 // are stored as a bitmask.
 type boolListBuilder []bool
