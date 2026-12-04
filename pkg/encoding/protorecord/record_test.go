@@ -237,6 +237,35 @@ func TestLinks(t *testing.T) {
 		// Payloads smaller than a link cannot contain any.
 		require.Error(t, protorecord.ValidateLinksOfKind(mustNewRegion([]byte{0x01, 0x02}), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize))
 	})
+
+	t.Run("MarkedWithoutLinks", func(t *testing.T) {
+		// Payloads that are marked as containing links must
+		// actually contain at least one. Otherwise it would not
+		// be possible to determine whether a message contains
+		// links without knowing its schema.
+		const errRecordWithoutLinks = "record is marked as containing links, but none of its fields are"
+		// Payloads of exactly 4 bytes are links, so use a
+		// record that is larger.
+		recordWithoutLinks := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
+			1: {payload: []byte("abcdef")},
+		})
+		require.ErrorContains(t, protorecord.ValidateLinksOfKind(mustNewRegion(recordWithoutLinks), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize), errRecordWithoutLinks)
+
+		// The same applies to records nested in fields and
+		// elements of lists.
+		nested := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
+			1: {payload: link(0), kind: protorecord.LinkKindSingle},
+			2: {payload: recordWithoutLinks, kind: protorecord.LinkKindSingle},
+		})
+		require.ErrorContains(t, protorecord.ValidateLinksOfKind(mustNewRegion(nested), protorecord.LinkKindSingle, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize), errRecordWithoutLinks)
+		flaggedList := protorecord.AppendList(
+			nil,
+			[]int{len(element), len(recordWithoutLinks)},
+			func(int) bool { return true },
+			func(dst []byte, i int) []byte { return append(dst, [][]byte{element, recordWithoutLinks}[i]...) },
+		)
+		require.ErrorContains(t, protorecord.ValidateLinksOfKind(mustNewRegion(flaggedList), protorecord.LinkKindList, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize), errRecordWithoutLinks)
+	})
 }
 
 // appendLargeTestRecord appends a record containing a set of fields,

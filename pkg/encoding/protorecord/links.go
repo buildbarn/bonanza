@@ -125,8 +125,19 @@ func validateSingleLinks(payload Region, maximumDepth, linkTableSize int) error 
 			return fmt.Errorf("field %d: %w", num, err)
 		}
 	}
+	// As the fields have been validated, the marks on them are
+	// accurate. Require that at least one of them is marked, so
+	// that a record can't claim to contain links without actually
+	// containing any. Otherwise marks would only provide an upper
+	// bound, and could be used to let records that don't contain
+	// any links be treated as if they do.
+	if !RecordHasLinks(payload) {
+		return errRecordWithoutLinks
+	}
 	return nil
 }
+
+var errRecordWithoutLinks = errors.New("record is marked as containing links, but none of its fields are")
 
 // UnknownLinkTableSize can be provided as the size of the table that
 // links refer to when validating messages for which it is not known,
