@@ -90,7 +90,7 @@ type PackedLinks struct {
 // NewValidatedPackedLinks provides access to the links contained in a
 // packed list that has already been validated.
 func NewValidatedPackedLinks(r Region) PackedLinks {
-	return PackedLinks{region: r, count: readPacked(r.Raw()).count}
+	return PackedLinks{region: r, count: readPackedHeader(r.Raw()).count}
 }
 
 // Len returns the number of links in the packed list.
@@ -191,52 +191,76 @@ func AppendPackedLinks(dst []byte, indices []uint32) []byte {
 	return dst
 }
 
-// PackedList provides access to the values of a packed list.
-type PackedList struct {
-	data           []byte
+// packedHeader describes the values of a packed list, as stored in its
+// header. It is used to access the values of packed lists that are
+// being validated, for which no Region is available.
+type packedHeader struct {
 	count          int
 	valueSizeBytes int
 	hasLinks       bool
 }
 
-// readPacked reads the header of a packed list that has already been
-// validated.
-func readPacked(b []byte) PackedList {
+// readPackedHeader reads the header of a packed list that has already
+// been validated.
+func readPackedHeader(b []byte) packedHeader {
 	if len(b) == 0 {
-		return PackedList{}
+		return packedHeader{}
 	}
-	p := PackedList{
-		data:           b,
-		valueSizeBytes: int(b[0]),
+	h := packedHeader{valueSizeBytes: int(b[0])}
+	if h.valueSizeBytes == 0 {
+		h.valueSizeBytes = LinkSizeBytes
+		h.hasLinks = true
 	}
-	if p.valueSizeBytes == 0 {
-		p.valueSizeBytes = LinkSizeBytes
-		p.hasLinks = true
+	h.count = (len(b) - packedHeaderSizeBytes) / h.valueSizeBytes
+	return h
+}
+
+// valueAt returns the raw bytes of the value at a given index, given
+// the data of the packed list.
+func (h packedHeader) valueAt(b []byte, index int) []byte {
+	if index < 0 || index >= h.count {
+		panic(fmt.Sprintf("index %d out of range with length %d", index, h.count))
 	}
-	p.count = (len(b) - packedHeaderSizeBytes) / p.valueSizeBytes
-	return p
+	start := packedHeaderSizeBytes + index*h.valueSizeBytes
+	end := start + h.valueSizeBytes
+	return b[start:end:end]
 }
 
 // parsePackedStructure validates the header of a packed list, without
 // making any assumptions about the type of its values.
-func parsePackedStructure(b []byte) (PackedList, error) {
+func parsePackedStructure(b []byte) (packedHeader, error) {
 	if len(b) == 0 {
-		return PackedList{}, nil
+		return packedHeader{}, nil
 	}
 	if len(b) == packedHeaderSizeBytes {
-		return PackedList{}, errors.New("packed list has a header, but does not contain any values")
+		return packedHeader{}, errors.New("packed list has a header, but does not contain any values")
 	}
-	p := readPacked(b)
-	if (len(b)-packedHeaderSizeBytes)%p.valueSizeBytes != 0 {
-		return PackedList{}, fmt.Errorf("packed list of %d bytes cannot hold values of %d bytes", len(b), p.valueSizeBytes)
+	h := readPackedHeader(b)
+	if (len(b)-packedHeaderSizeBytes)%h.valueSizeBytes != 0 {
+		return packedHeader{}, fmt.Errorf("packed list of %d bytes cannot hold values of %d bytes", len(b), h.valueSizeBytes)
 	}
-	return p, nil
+	return h, nil
+}
+
+// PackedList provides access to the values of a packed list.
+type PackedList struct {
+	region Region
+	packedHeader
+}
+
+// readPacked reads the header of a packed list that has already been
+// validated.
+func readPacked(r Region) PackedList {
+	return PackedList{
+		region:       r,
+		packedHeader: readPackedHeader(r.Raw()),
+	}
 }
 
 // NewValidatedPackedList provides access to the values of a packed list
-// that has already been validated. It is used by generated code.
-func NewValidatedPackedList(b []byte) PackedList {
-	return readPacked(b)
+// that has already been validated.
+func NewValidatedPackedList(r Region) PackedList {
+	return readPacked(r)
 }
 
 var errPackedValueNotMinimal = errors.New("values of packed list are wider than necessary")
@@ -259,42 +283,52 @@ const (
 // ParsePacked validates the header of a packed list of scalar values,
 // and checks that the width of the values is permitted. The values
 // themselves are not validated.
-func ParsePacked(b []byte, width PackedWidth) (PackedList, error) {
-	p, err := parsePackedStructure(b)
-	if err != nil || p.count == 0 {
-		return p, err
+func ParsePacked(r Region, width PackedWidth) (PackedList, error) {
+	h, err := parsePacked(r.Raw(), width)
+	if err != nil {
+		return PackedList{}, err
 	}
-	if p.hasLinks {
-		return PackedList{}, errors.New("packed list of scalar values has stride zero, meaning it contains links")
+	return PackedList{region: r, packedHeader: h}, nil
+}
+
+// parsePacked is identical to ParsePacked, except that it operates on
+// the data of the packed list.
+func parsePacked(b []byte, width PackedWidth) (packedHeader, error) {
+	h, err := parsePackedStructure(b)
+	if err != nil || h.count == 0 {
+		return h, err
+	}
+	if h.hasLinks {
+		return packedHeader{}, errors.New("packed list of scalar values has stride zero, meaning it contains links")
 	}
 	var isMinimal func([]byte) bool
 	switch width {
 	case PackedWidthInteger:
-		if p.valueSizeBytes > maximumIntegerSizeBytes {
-			return PackedList{}, errIntegerOutOfRange
+		if h.valueSizeBytes > maximumIntegerSizeBytes {
+			return packedHeader{}, errIntegerOutOfRange
 		}
 		isMinimal = func(b []byte) bool { return checkIntegerMinimal(b) == nil }
 	case PackedWidthFloat:
-		if p.valueSizeBytes > 8 {
-			return PackedList{}, errors.New("floating point values of packed list are more than 8 bytes in size")
+		if h.valueSizeBytes > 8 {
+			return packedHeader{}, errors.New("floating point values of packed list are more than 8 bytes in size")
 		}
 		isMinimal = isMinimalPackedFloat
 	default:
-		if p.valueSizeBytes != int(width) {
-			return PackedList{}, fmt.Errorf("values of packed list are %d bytes in size, while %d bytes were expected", p.valueSizeBytes, width)
+		if h.valueSizeBytes != int(width) {
+			return packedHeader{}, fmt.Errorf("values of packed list are %d bytes in size, while %d bytes were expected", h.valueSizeBytes, width)
 		}
-		return p, nil
+		return h, nil
 	}
 	// The width is minimal if at least one value cannot be stored
 	// using one byte less. Values always take at least one byte.
-	minimal := p.valueSizeBytes == 1
-	for i := 0; i < p.count && !minimal; i++ {
-		minimal = isMinimal(p.At(i))
+	minimal := h.valueSizeBytes == 1
+	for i := 0; i < h.count && !minimal; i++ {
+		minimal = isMinimal(h.valueAt(b, i))
 	}
 	if !minimal {
-		return PackedList{}, errPackedValueNotMinimal
+		return packedHeader{}, errPackedValueNotMinimal
 	}
-	return p, nil
+	return h, nil
 }
 
 // HasLinks returns whether the values of the packed list are indices of
@@ -310,12 +344,7 @@ func (p PackedList) Len() int {
 
 // At returns the raw bytes of the value at a given index.
 func (p PackedList) At(index int) []byte {
-	if index < 0 || index >= p.count {
-		panic(fmt.Sprintf("index %d out of range with length %d", index, p.count))
-	}
-	start := packedHeaderSizeBytes + index*p.valueSizeBytes
-	end := start + p.valueSizeBytes
-	return p.data[start:end:end]
+	return p.valueAt(p.region.Raw(), index)
 }
 
 // AppendPaddedInt appends a signed integer to a byte slice, using
@@ -350,12 +379,12 @@ func AppendPaddedUint(dst []byte, v uint64, sizeBytes int) []byte {
 // function to validate each of its values. It is used by generated
 // code.
 func ValidatePacked(b []byte, width PackedWidth, validateValue func([]byte) error) error {
-	p, err := ParsePacked(b, width)
+	h, err := parsePacked(b, width)
 	if err != nil {
 		return err
 	}
-	for i := range p.count {
-		if err := validateValue(p.At(i)); err != nil {
+	for i := range h.count {
+		if err := validateValue(h.valueAt(b, i)); err != nil {
 			return fmt.Errorf("value %d: %w", i, err)
 		}
 	}
@@ -367,8 +396,8 @@ func ValidatePacked(b []byte, width PackedWidth, validateValue func([]byte) erro
 // relative to the start of the enclosing object. It is used by
 // generated code to locate indices of links.
 func ForEachPackedValue(b []byte, offset int, f func(value []byte, valueOffset int)) {
-	p := readPacked(b)
-	for i := range p.count {
-		f(p.At(i), offset+packedHeaderSizeBytes+i*p.valueSizeBytes)
+	h := readPackedHeader(b)
+	for i := range h.count {
+		f(h.valueAt(b, i), offset+packedHeaderSizeBytes+i*h.valueSizeBytes)
 	}
 }

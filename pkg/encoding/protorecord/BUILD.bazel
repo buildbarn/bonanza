@@ -47,6 +47,7 @@ go_test(
         "record_generated_test.go",
         "record_test.go",
         "repeated_message_test.go",
+        "repeated_test.go",
         "scalar_test.go",
         "template_test.go",
     ],

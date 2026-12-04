@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"sort"
+	"slices"
 	"strings"
 
 	"bonanza.build/pkg/dotbazel"
@@ -141,9 +141,7 @@ func (c *baseComputer[TReference, TMetadata]) computeTopLevelPackageValue(ctx co
 				return nil, evaluation.ErrMissingDependency
 			}
 			// Sort results in the same way as glob().
-			packagePaths := packagesAtAndBelowValue.Message.GetPackagesBelowBasePackage().ToSlice()
-			sort.Strings(packagePaths)
-			return packagePaths, nil
+			return slices.Sorted(packagesAtAndBelowValue.Message.GetPackagesBelowBasePackage().Values()), nil
 		})
 
 		targetRegistrar := model_starlark.NewTargetRegistrar(

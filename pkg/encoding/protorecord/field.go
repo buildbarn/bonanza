@@ -63,7 +63,7 @@ func GetRecordSingularField(r Region, num FieldNumber) ([]byte, bool) {
 		l := NewValidatedList(payload)
 		return l.At(l.count - 1).Raw(), true
 	case FieldLayoutPackedScalarsOrLinks:
-		p := readPacked(payload.Raw())
+		p := readPacked(payload)
 		return p.At(p.count - 1), true
 	default:
 		return payload.Raw(), ok
@@ -107,15 +107,15 @@ func ValidatePackedField(payload []byte, layout FieldLayout, width PackedWidth, 
 	case FieldLayoutValueWithoutLinks:
 		return validateSingle(payload)
 	case FieldLayoutPackedScalarsOrLinks:
-		p, err := ParsePacked(payload, width)
+		h, err := parsePacked(payload, width)
 		if err != nil {
 			return err
 		}
-		if p.count < 2 {
+		if h.count < 2 {
 			return errSingletonPacked
 		}
-		for i := range p.count {
-			if err := validatePacked(p.At(i)); err != nil {
+		for i := range h.count {
+			if err := validatePacked(h.valueAt(payload, i)); err != nil {
 				return fmt.Errorf("value %d: %w", i, err)
 			}
 		}

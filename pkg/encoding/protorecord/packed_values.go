@@ -20,10 +20,11 @@ import (
 type packedValues struct {
 	// The values, stored in the packed layout. If single is set,
 	// the field instead contains a single value, whose marshaled
-	// form is singleValue.
-	list        PackedList
-	single      bool
-	singleValue []byte
+	// form is the data contained in the region of the list. The
+	// region is also used to cache the slice returned by
+	// ToSlice().
+	list   PackedList
+	single bool
 }
 
 // newPackedValuesFromValidatedField creates a packedValues that
@@ -35,11 +36,11 @@ func newPackedValuesFromValidatedField(m Message, num FieldNumber) packedValues 
 	case !ok:
 		return packedValues{}
 	case layout == FieldLayoutPackedScalarsOrLinks:
-		return packedValues{list: readPacked(payload.Raw())}
+		return packedValues{list: readPacked(payload)}
 	default:
 		return packedValues{
-			single:      true,
-			singleValue: payload.Raw(),
+			list:   PackedList{region: payload},
+			single: true,
 		}
 	}
 }
@@ -47,7 +48,7 @@ func newPackedValuesFromValidatedField(m Message, num FieldNumber) packedValues 
 // newValidatedPackedValues creates a packedValues that provides access
 // to the values of a packed list that has already been validated.
 func newValidatedPackedValues(r Region) packedValues {
-	return packedValues{list: readPacked(r.Raw())}
+	return packedValues{list: readPacked(r)}
 }
 
 // Len returns the number of values.
@@ -69,7 +70,7 @@ func (p packedValues) value(index int) []byte {
 		if index != 0 {
 			panic(fmt.Sprintf("index %d out of range with length 1", index))
 		}
-		return p.singleValue
+		return p.list.region.Raw()
 	}
 	return p.list.At(index)
 }
@@ -90,14 +91,14 @@ func (p packedValues) Raw() []byte {
 		// Values may be stored using zero bytes. Return a
 		// non-nil slice, so that the value is not mistaken for
 		// an absent field.
-		if p.singleValue == nil {
-			return []byte{}
+		if value := p.list.region.Raw(); value != nil {
+			return value
 		}
-		return p.singleValue
+		return []byte{}
 	case p.list.count == 0:
 		return nil
 	default:
-		return p.list.data
+		return p.list.region.Raw()
 	}
 }
 
@@ -232,15 +233,17 @@ func buildPacked[TList, T any](values []T, sizeBytes func(v T) int, appendPadded
 }
 
 // packedToSlice returns all values of a list as a slice, given a
-// function to access them by index. If the list is empty, nil is
-// returned.
-func packedToSlice[T any](n int, at func(int) T) []T {
+// function to access them by index. The slice is cached in the Buffer
+// containing the list. If the list is empty, nil is returned.
+func packedToSlice[T any](r Region, n int, at func(int) T) []T {
 	if n == 0 {
 		return nil
 	}
-	values := make([]T, 0, n)
-	for i := range n {
-		values = append(values, at(i))
-	}
-	return values
+	return cachedSlice(r, func() []T {
+		values := make([]T, 0, n)
+		for i := range n {
+			values = append(values, at(i))
+		}
+		return values
+	})
 }

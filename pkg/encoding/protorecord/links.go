@@ -31,7 +31,7 @@ func AppendLinkSlotsOfLayout(dst []LinkSlot, r Region, offset int, layout FieldL
 	case FieldLayoutListOfFlaggedElements:
 		return AppendListLinkSlots(dst, r, offset)
 	case FieldLayoutPackedScalarsOrLinks:
-		if b := r.Raw(); readPacked(b).hasLinks {
+		if b := r.Raw(); readPackedHeader(b).hasLinks {
 			ForEachPackedValue(b, offset, func(value []byte, valueOffset int) {
 				dst = append(dst, LinkSlot{Offset: valueOffset, Index: decodeLink(value)})
 			})
@@ -123,17 +123,18 @@ func ValidateLinkField(payload Region, layout FieldLayout, linkTableSize int) er
 	case FieldLayoutLinkOrMessageWithLinks:
 		return ValidateLinkIndex(payload.Raw(), linkTableSize)
 	case FieldLayoutPackedScalarsOrLinks:
-		p, err := parsePackedStructure(payload.Raw())
+		b := payload.Raw()
+		h, err := parsePackedStructure(b)
 		if err != nil {
 			return err
 		}
-		if !p.hasLinks {
+		if !h.hasLinks {
 			return errors.New("packed list of scalar values was provided, while a packed list of links was expected")
 		}
-		if p.count < 2 {
+		if h.count < 2 {
 			return errSingletonPacked
 		}
-		return validatePackedLinkIndices(p, linkTableSize)
+		return validatePackedLinkIndices(h, b, linkTableSize)
 	default:
 		return fmt.Errorf("field has field layout %d, while a link or a packed list of links was expected", layout)
 	}
@@ -163,15 +164,16 @@ func ValidateLinksOfLayout(payload Region, layout FieldLayout, maximumDepth, lin
 		// The type of the values is not known. Only validate
 		// the structure of the list, which suffices to locate
 		// any links.
-		p, err := parsePackedStructure(payload.Raw())
+		b := payload.Raw()
+		h, err := parsePackedStructure(b)
 		if err != nil {
 			return err
 		}
-		if p.count < 2 {
+		if h.count < 2 {
 			return errSingletonPacked
 		}
-		if p.hasLinks {
-			return validatePackedLinkIndices(p, linkTableSize)
+		if h.hasLinks {
+			return validatePackedLinkIndices(h, b, linkTableSize)
 		}
 		return nil
 	default:
@@ -247,13 +249,14 @@ func ValidateLinkIndex(b []byte, linkTableSize int) error {
 }
 
 // validatePackedLinkIndices checks that all values of a packed list
-// holding links are below linkTableSize.
-func validatePackedLinkIndices(p PackedList, linkTableSize int) error {
+// holding links are below linkTableSize, given the header and data of
+// the packed list.
+func validatePackedLinkIndices(h packedHeader, b []byte, linkTableSize int) error {
 	if linkTableSize == UnknownLinkTableSize {
 		return nil
 	}
-	for i := range p.count {
-		if err := checkLinkIndex(binary.LittleEndian.Uint32(p.At(i)), linkTableSize); err != nil {
+	for i := range h.count {
+		if err := checkLinkIndex(binary.LittleEndian.Uint32(h.valueAt(b, i)), linkTableSize); err != nil {
 			return err
 		}
 	}

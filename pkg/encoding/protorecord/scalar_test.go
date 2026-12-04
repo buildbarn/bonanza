@@ -141,7 +141,7 @@ func TestPackedList(t *testing.T) {
 		// A stride of 2, followed by four 2-byte values.
 		require.Equal(t, []byte{0x02, 0x01, 0x00, 0xff, 0xff, 0x2c, 0x01, 0x00, 0x00}, data)
 
-		p, err := protorecord.ParsePacked(data, 0)
+		p, err := protorecord.ParsePacked(mustNewRegion(data), 0)
 		require.NoError(t, err)
 		require.Equal(t, 4, p.Len())
 		for i, v := range values {
@@ -157,7 +157,7 @@ func TestPackedList(t *testing.T) {
 		data := protorecord.AppendPackedInts(nil, []int64{0, 0, 0})
 		require.Equal(t, []byte{0x01, 0x00, 0x00, 0x00}, data)
 
-		p, err := protorecord.ParsePacked(data, 0)
+		p, err := protorecord.ParsePacked(mustNewRegion(data), 0)
 		require.NoError(t, err)
 		require.Equal(t, 3, p.Len())
 		require.Equal(t, int64(0), protorecord.DecodeInt(p.At(2)))
@@ -168,7 +168,7 @@ func TestPackedList(t *testing.T) {
 		for _, n := range []int{128, 129, 200} {
 			data := protorecord.AppendPackedInts(nil, make([]int64, n))
 			require.Len(t, data, n+1)
-			p, err := protorecord.ParsePacked(data, 0)
+			p, err := protorecord.ParsePacked(mustNewRegion(data), 0)
 			require.NoError(t, err)
 			require.Equal(t, n, p.Len())
 		}
@@ -177,7 +177,7 @@ func TestPackedList(t *testing.T) {
 	t.Run("Uints", func(t *testing.T) {
 		values := []uint64{0, 1, math.MaxUint64}
 		data := protorecord.AppendPackedUints(nil, values)
-		p, err := protorecord.ParsePacked(data, 0)
+		p, err := protorecord.ParsePacked(mustNewRegion(data), 0)
 		require.NoError(t, err)
 		for i, v := range values {
 			require.NoError(t, protorecord.ValidatePackedUint(p.At(i), 64))
@@ -189,9 +189,9 @@ func TestPackedList(t *testing.T) {
 		data := protorecord.AppendPackedFixed(nil, []uint64{1, 2}, 4)
 		require.Equal(t, []byte{0x04, 0x01, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00}, data)
 
-		_, err := protorecord.ParsePacked(data, 4)
+		_, err := protorecord.ParsePacked(mustNewRegion(data), 4)
 		require.NoError(t, err)
-		_, err = protorecord.ParsePacked(data, 8)
+		_, err = protorecord.ParsePacked(mustNewRegion(data), 8)
 		require.Error(t, err)
 	})
 
@@ -205,7 +205,7 @@ func TestPackedList(t *testing.T) {
 		}
 		require.Equal(t, []byte{0x02, 0x3f, 0xf0, 0x3f, 0xe0, 0x40, 0x04, 0x00, 0x00}, data)
 
-		p, err := protorecord.ParsePacked(data, protorecord.PackedWidthFloat)
+		p, err := protorecord.ParsePacked(mustNewRegion(data), protorecord.PackedWidthFloat)
 		require.NoError(t, err)
 		for i, v := range values {
 			require.NoError(t, protorecord.ValidatePackedFloat(p.At(i), 64))
@@ -213,7 +213,7 @@ func TestPackedList(t *testing.T) {
 		}
 
 		// Values wider than necessary.
-		_, err = protorecord.ParsePacked([]byte{0x03, 0x3f, 0xf0, 0x00, 0x3f, 0xe0, 0x00}, protorecord.PackedWidthFloat)
+		_, err = protorecord.ParsePacked(mustNewRegion([]byte{0x03, 0x3f, 0xf0, 0x00, 0x3f, 0xe0, 0x00}), protorecord.PackedWidthFloat)
 		require.Error(t, err)
 	})
 
@@ -229,19 +229,19 @@ func TestPackedList(t *testing.T) {
 
 	t.Run("Invalid", func(t *testing.T) {
 		// Values wider than necessary.
-		_, err := protorecord.ParsePacked([]byte{0x02, 0x01, 0x00, 0x02, 0x00}, 0)
+		_, err := protorecord.ParsePacked(mustNewRegion([]byte{0x02, 0x01, 0x00, 0x02, 0x00}), 0)
 		require.Error(t, err)
-		_, err = protorecord.ParsePacked([]byte{0x02, 0x00, 0x00, 0x00, 0x00}, 0)
+		_, err = protorecord.ParsePacked(mustNewRegion([]byte{0x02, 0x00, 0x00, 0x00, 0x00}), 0)
 		require.Error(t, err)
 		// Size not divisible by the stride.
-		_, err = protorecord.ParsePacked([]byte{0x02, 0x01, 0x02, 0x03}, 0)
+		_, err = protorecord.ParsePacked(mustNewRegion([]byte{0x02, 0x01, 0x02, 0x03}), 0)
 		require.Error(t, err)
 		// A header without any values.
-		_, err = protorecord.ParsePacked([]byte{0x01}, 0)
+		_, err = protorecord.ParsePacked(mustNewRegion([]byte{0x01}), 0)
 		require.Error(t, err)
 		// Scalar values having stride zero, which is used for
 		// links.
-		_, err = protorecord.ParsePacked([]byte{0x00, 0x01, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00}, 4)
+		_, err = protorecord.ParsePacked(mustNewRegion([]byte{0x00, 0x01, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00}), 4)
 		require.Error(t, err)
 		// Links not having stride zero.
 		require.Error(t, protorecord.ValidateFieldElements(mustNewRegion([]byte{0x04, 0x01, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00}), protorecord.FieldLayoutPackedScalarsOrLinks, acceptLinks))

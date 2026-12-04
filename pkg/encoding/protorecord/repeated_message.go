@@ -129,15 +129,20 @@ func (r RepeatedMessage[T]) Values() iter.Seq[T] {
 	return elementValues(r.Len(), r.At)
 }
 
-// ToSlice returns all elements as a slice of views. This allocates
-// memory in proportion to the number of elements, so it should only
-// be used if this is unavoidable.
+// ToSlice returns all elements as a slice of views, which is cached in
+// the Buffer containing the list and must not be modified. If the list
+// is empty, nil is returned.
 func (r RepeatedMessage[T]) ToSlice() []T {
-	elements := make([]T, 0, r.Len())
-	for element := range r.Values() {
-		elements = append(elements, element)
+	if r.IsEmpty() {
+		return nil
 	}
-	return elements
+	return cachedSlice(r.list.region, func() []T {
+		elements := make([]T, 0, r.Len())
+		for element := range r.Values() {
+			elements = append(elements, element)
+		}
+		return elements
+	})
 }
 
 // AppendLinkSlots appends the locations of the indices of all links

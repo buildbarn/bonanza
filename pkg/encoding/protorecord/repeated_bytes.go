@@ -48,17 +48,20 @@ func (r RepeatedBytes) Values() iter.Seq[[]byte] {
 	return elementValues(r.Len(), r.At)
 }
 
-// ToSlice returns all values as a slice. If the list is empty, nil is
-// returned.
+// ToSlice returns all values as a slice, which is cached in the Buffer
+// containing the list and must not be modified. If the list is empty,
+// nil is returned.
 func (r RepeatedBytes) ToSlice() [][]byte {
 	if r.IsEmpty() {
 		return nil
 	}
-	values := make([][]byte, 0, r.Len())
-	for value := range r.Values() {
-		values = append(values, value)
-	}
-	return values
+	return cachedSlice(r.list.region, func() [][]byte {
+		values := make([][]byte, 0, r.Len())
+		for value := range r.Values() {
+			values = append(values, value)
+		}
+		return values
+	})
 }
 
 // ContainsLinks returns false, as byte sequences cannot contain links.

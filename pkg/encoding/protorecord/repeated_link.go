@@ -47,7 +47,7 @@ func (r RepeatedLink[T]) ContainsLinks() bool {
 // relative to the start of the enclosing object.
 func (r RepeatedLink[T]) AppendLinkSlots(dst []LinkSlot, offset int) []LinkSlot {
 	if r.single {
-		return append(dst, LinkSlot{Offset: offset, Index: decodeLink(r.singleValue)})
+		return append(dst, LinkSlot{Offset: offset, Index: decodeLink(r.list.region.Raw())})
 	}
 	for i := range r.list.count {
 		dst = append(dst, LinkSlot{
@@ -108,10 +108,11 @@ func (r RepeatedLink[T]) Values() iter.Seq[T] {
 	return elementValues(r.Len(), r.At)
 }
 
-// ToSlice returns all values as a slice. If the list is empty, nil is
-// returned.
+// ToSlice returns all values as a slice, which is cached in the Buffer
+// containing the list and must not be modified. If the list is empty,
+// nil is returned.
 func (r RepeatedLink[T]) ToSlice() []T {
-	return packedToSlice(r.Len(), r.At)
+	return packedToSlice(r.list.region, r.Len(), r.At)
 }
 
 // linkListBuilder is a PayloadBuilder for a list of links, stored in

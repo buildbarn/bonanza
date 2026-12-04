@@ -73,10 +73,11 @@ func (r RepeatedFloat[T]) Values() iter.Seq[T] {
 	return elementValues(r.Len(), r.At)
 }
 
-// ToSlice returns all values as a slice. If the list is empty, nil is
-// returned.
+// ToSlice returns all values as a slice, which is cached in the Buffer
+// containing the list and must not be modified. If the list is empty,
+// nil is returned.
 func (r RepeatedFloat[T]) ToSlice() []T {
-	return packedToSlice(r.Len(), r.At)
+	return packedToSlice(r.list.region, r.Len(), r.At)
 }
 
 // BuildRepeatedFloat builds the value of a repeated float or double

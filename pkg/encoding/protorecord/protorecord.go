@@ -30,6 +30,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"unsafe"
 )
 
@@ -94,9 +95,9 @@ func StringFromBytes(b []byte) string {
 // lists contained in it refer to the Buffer, and identify the message
 // or list by its offset and length within the data.
 //
-// A Buffer may be used to cache information that is derived from its
-// contents, such as the positions of elements of lists, keyed by the
-// offset at which the information is stored. Distinct non-empty lists
+// A Buffer is used to cache information that is derived from its
+// contents, such as the values of lists returned by ToSlice(), keyed by
+// the offset at which the information is stored. Distinct non-empty lists
 // contained in a buffer start at distinct offsets, as each of them
 // stores either a header or the payload of its single element at its
 // start. This requires that the data contained in a buffer is only
@@ -105,7 +106,20 @@ func StringFromBytes(b []byte) string {
 // data needs to be interpreted using another schema, it needs to be
 // placed in a separate Buffer.
 type Buffer struct {
-	data []byte
+	data    []byte
+	derived sync.Map
+}
+
+// loadOrComputeDerived returns information that is derived from the
+// contents of a Buffer, which is computed once and cached in it. Every
+// kind of information uses its own type of key, which also determines
+// the type of the information.
+func loadOrComputeDerived[T any](b *Buffer, key any, compute func() T) T {
+	if cached, ok := b.derived.Load(key); ok {
+		return cached.(T)
+	}
+	cached, _ := b.derived.LoadOrStore(key, compute())
+	return cached.(T)
 }
 
 // Message refers to the marshaled data of a message contained in a

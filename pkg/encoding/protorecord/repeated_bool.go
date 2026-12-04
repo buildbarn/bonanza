@@ -49,21 +49,23 @@ func BitmaskAt(b []byte, index int) bool {
 // RepeatedBool provides read-only access to the values of a repeated
 // bool field.
 type RepeatedBool struct {
-	// The values, stored as a bitmask, and the number of values
-	// contained in it.
-	bitmask []byte
-	count   int
+	// The region containing the values, stored as a bitmask, and
+	// the number of values contained in it. The region is also
+	// used to cache the slice returned by ToSlice().
+	region Region
+	count  int
 }
 
 var _ repeated[bool] = RepeatedBool{}
 
 // newRepeatedBool creates a RepeatedBool that provides access to the
 // values of a bitmask that has already been validated.
-func newRepeatedBool(b []byte) RepeatedBool {
+func newRepeatedBool(r Region) RepeatedBool {
+	b := r.Raw()
 	if len(b) == 0 {
 		return RepeatedBool{}
 	}
-	return RepeatedBool{bitmask: b, count: BitmaskLen(b)}
+	return RepeatedBool{region: r, count: BitmaskLen(b)}
 }
 
 // NewRepeatedBoolFromValidatedField creates a RepeatedBool that
@@ -74,14 +76,14 @@ func NewRepeatedBoolFromValidatedField(m Message, num FieldNumber) RepeatedBool 
 	if !ok {
 		return RepeatedBool{}
 	}
-	return newRepeatedBool(payload.Raw())
+	return newRepeatedBool(payload)
 }
 
 // FromValidatedRegion creates a RepeatedBool that provides access to
 // the values of a bitmask that has already been validated. This allows
 // lists that have been built to be converted to views using ToView().
 func (RepeatedBool) FromValidatedRegion(r Region) RepeatedBool {
-	return newRepeatedBool(r.Raw())
+	return newRepeatedBool(r)
 }
 
 // Len returns the number of values.
@@ -99,7 +101,7 @@ func (r RepeatedBool) At(index int) bool {
 	if index < 0 || index >= r.count {
 		panic(fmt.Sprintf("index %d out of range with length %d", index, r.count))
 	}
-	return BitmaskAt(r.bitmask, index)
+	return BitmaskAt(r.region.Raw(), index)
 }
 
 // All returns an iterator over all values and their indices.
@@ -119,10 +121,11 @@ func (r RepeatedBool) IsSet() bool {
 	return !r.IsEmpty()
 }
 
-// ToSlice returns all values as a slice. If the list is empty, nil is
-// returned.
+// ToSlice returns all values as a slice, which is cached in the Buffer
+// containing the list and must not be modified. If the list is empty,
+// nil is returned.
 func (r RepeatedBool) ToSlice() []bool {
-	return packedToSlice(r.Len(), r.At)
+	return packedToSlice(r.region, r.Len(), r.At)
 }
 
 // Raw returns the marshaled form of the list. If the list is empty,
@@ -131,7 +134,7 @@ func (r RepeatedBool) Raw() []byte {
 	if r.count == 0 {
 		return nil
 	}
-	return r.bitmask
+	return r.region.Raw()
 }
 
 // ContainsLinks returns false, as scalar values are never links.

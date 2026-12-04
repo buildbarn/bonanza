@@ -30,8 +30,27 @@ type repeated[T any] interface {
 	// IsSet returns whether the list contains any values. Repeated
 	// fields are absent if they don't contain any values.
 	IsSet() bool
-	// ToSlice returns all values as a slice. This allocates memory
-	// in proportion to the number of values, so it should only be
-	// used if this is unavoidable.
+	// ToSlice returns all values as a slice. The slice is computed
+	// once, and cached in the Buffer containing the list, meaning
+	// that it is shared by all callers and must not be modified.
+	// As the slice has no spare capacity, appending to it yields a
+	// new slice.
 	ToSlice() []T
+}
+
+// sliceKey is the key of slices returned by ToSlice() that are cached
+// in a Buffer, identifying the list by its offset.
+type sliceKey[T any] struct {
+	offset uint32
+}
+
+// cachedSlice returns the values of the list contained in a region as
+// a slice, which is computed once and cached in the Buffer containing
+// the list. Slices are only cached for non-empty lists, as only those
+// have a unique offset.
+func cachedSlice[T any](r Region, compute func() []T) []T {
+	if r.buffer == nil || r.span.length == 0 {
+		return compute()
+	}
+	return loadOrComputeDerived(r.buffer, sliceKey[T]{offset: r.span.offset}, compute)
 }

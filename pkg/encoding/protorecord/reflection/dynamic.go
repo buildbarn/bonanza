@@ -293,7 +293,7 @@ func (m DynamicMessage) GetList(fd FieldDescriptor) DynamicList {
 			l := protorecord.NewValidatedPackedLinks(payload)
 			return DynamicList{field: fd, links: l, count: l.Len()}
 		}
-		p := protorecord.NewValidatedPackedList(payload.Raw())
+		p := protorecord.NewValidatedPackedList(payload)
 		return DynamicList{field: fd, packed: p, count: p.Len()}
 	}
 	if fd.Kind() == BoolKind {

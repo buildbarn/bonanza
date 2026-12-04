@@ -279,7 +279,7 @@ func RecordHasLinks(r Region) bool {
 				}
 			}
 		case FieldLayoutPackedScalarsOrLinks:
-			if readPacked(h.fieldSpan(b, i).slice(b)).hasLinks {
+			if readPackedHeader(h.fieldSpan(b, i).slice(b)).hasLinks {
 				return true
 			}
 		}
