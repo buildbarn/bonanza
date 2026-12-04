@@ -118,14 +118,22 @@ func (lt *leaseTracker) record(location uint64) {
 
 // update the watermark after the minimum or maximum location of the
 // data stored in the location-blob map has changed.
-func (lt *leaseTracker) update(minimumLocation, maximumLocation uint64) {
+//
+// Data at a given location is overwritten once the maximum location
+// exceeds it by more than maximumLocationSpan. The watermark therefore
+// accounts for the data below the location that will be reached by
+// writing the lookahead's worth of data, which is only above the
+// minimum location if the location-blob map has no free space left to
+// absorb these writes.
+func (lt *leaseTracker) update(minimumLocation, maximumLocation, maximumLocationSpan uint64) {
 	if lt != nil {
 		now := lt.clock.Now()
 		lt.locationTimeline.prune(minimumLocation)
-		lt.watermark = lt.locationTimeline.getWatermark(
-			minimumLocation+lt.locationTimeline.getLookaheadBytes(maximumLocation, lt.watermarkLookahead, now),
-			now,
-		)
+		overwrittenLocation := minimumLocation
+		if futureMaximumLocation := maximumLocation + lt.locationTimeline.getLookaheadBytes(maximumLocation, lt.watermarkLookahead, now); futureMaximumLocation > maximumLocationSpan && futureMaximumLocation-maximumLocationSpan > overwrittenLocation {
+			overwrittenLocation = futureMaximumLocation - maximumLocationSpan
+		}
+		lt.watermark = lt.locationTimeline.getWatermark(overwrittenLocation, now)
 	}
 }
 

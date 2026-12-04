@@ -121,7 +121,7 @@ func NewPersistentEpochList(
 
 	el.leaseTracker = newLeaseTracker(leaseTracking, persistentState.GetLeaseTracking(), maximumLocation)
 	el.pruneStaleEpochs()
-	el.leaseTracker.update(el.minimumLocation, maximumLocation)
+	el.leaseTracker.update(el.minimumLocation, maximumLocation, el.maximumLocationSpan)
 	return el
 }
 
@@ -203,7 +203,7 @@ func (el *PersistentEpochList) FinalizeWriteUpToLocation(location uint64) error 
 			el.minimumLocation = location - el.maximumLocationSpan
 		}
 		el.pruneStaleEpochs()
-		el.leaseTracker.update(el.minimumLocation, location)
+		el.leaseTracker.update(el.minimumLocation, location, el.maximumLocationSpan)
 		el.locationsChangedWakeup.unblock()
 	} else if len(el.epochs) == el.synchronizingEpochs {
 		// Writes to the location-blob map may complete out of
@@ -228,7 +228,7 @@ func (el *PersistentEpochList) DiscardUpToLocation(location uint64) {
 	if el.minimumLocation < location {
 		el.minimumLocation = location
 		el.pruneStaleEpochs()
-		el.leaseTracker.update(el.minimumLocation, el.getMaximumLocation())
+		el.leaseTracker.update(el.minimumLocation, el.getMaximumLocation(), el.maximumLocationSpan)
 		el.locationsChangedWakeup.unblock()
 	}
 }
@@ -351,7 +351,7 @@ func (el *PersistentEpochList) GetIncarnation() ([]byte, []byte) {
 func (el *PersistentEpochList) DiscardLocation(location uint64) {
 	if el.leaseTracker != nil {
 		el.leaseTracker.discardLocation(location)
-		el.leaseTracker.update(el.minimumLocation, el.getMaximumLocation())
+		el.leaseTracker.update(el.minimumLocation, el.getMaximumLocation(), el.maximumLocationSpan)
 		el.locationsChangedWakeup.unblock()
 	}
 }
@@ -361,6 +361,6 @@ func (el *PersistentEpochList) DiscardLocation(location uint64) {
 func (el *PersistentEpochList) InvalidateLeases() {
 	if el.leaseTracker != nil {
 		el.leaseTracker.invalidate()
-		el.leaseTracker.update(el.minimumLocation, el.getMaximumLocation())
+		el.leaseTracker.update(el.minimumLocation, el.getMaximumLocation(), el.maximumLocationSpan)
 	}
 }

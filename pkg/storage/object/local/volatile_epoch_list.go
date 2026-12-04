@@ -56,7 +56,7 @@ func (el *volatileEpochList) GetIncarnation() ([]byte, []byte) {
 }
 
 func (el *volatileEpochList) updateWatermark() {
-	el.leaseTracker.update(el.epochState.MinimumLocation, el.epochState.MaximumLocation)
+	el.leaseTracker.update(el.epochState.MinimumLocation, el.epochState.MaximumLocation, el.maximumLocationSpan)
 }
 
 func (el *volatileEpochList) FinalizeWriteUpToLocation(location uint64) error {
