@@ -288,9 +288,8 @@ func (m MessageDescriptor) FieldByNumber(number protorecord.FieldNumber) (FieldD
 	return FieldDescriptor{}, false
 }
 
-// IsLink returns whether the message has option
-// bonanza.encoding.protorecord.link set, meaning that it is stored as a plain
-// 4-byte index, as opposed to a record.
+// IsLink returns whether the message is a link, meaning that it is
+// stored as a plain 4-byte index, as opposed to a record.
 func (m MessageDescriptor) IsLink() bool {
 	return m.record().GetIsLink()
 }

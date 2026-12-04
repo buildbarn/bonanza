@@ -2,7 +2,6 @@ package codegen
 
 import (
 	"cmp"
-	"encoding/binary"
 	"fmt"
 	"slices"
 
@@ -28,13 +27,6 @@ type recordField struct {
 
 func marshalRecordMessage(m protoreflect.Message) ([]byte, bool, error) {
 	md := m.Descriptor()
-	// Regular messages cannot hold the indices of links, as
-	// messages that are links don't declare any fields. Marshal
-	// these as a link having index zero.
-	if IsLink(md) {
-		return binary.LittleEndian.AppendUint32(nil, 0), true, nil
-	}
-
 	fieldDescriptors := md.Fields()
 	sortedFields := make([]protoreflect.FieldDescriptor, 0, fieldDescriptors.Len())
 	for i := range fieldDescriptors.Len() {

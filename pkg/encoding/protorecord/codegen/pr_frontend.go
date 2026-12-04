@@ -44,7 +44,6 @@ var scalarKinds = map[string]protoreflect.Kind{
 // pkg/proto/encoding/protorecord/protorecord.proto, which are stored in
 // the schema explicitly.
 const (
-	linkOptionName                  = "bonanza.encoding.protorecord.link"
 	deferredPayloadOptionName       = "bonanza.encoding.protorecord.deferred_payload"
 	notDirectlyEmbeddableOptionName = "bonanza.encoding.protorecord.not_directly_embeddable"
 )
@@ -1004,8 +1003,6 @@ func (c *prFileConverter) applyMessageOptions(message *schema.Message, options [
 			return err
 		}
 		switch name := string(extensionType.TypeDescriptor().FullName()); name {
-		case linkOptionName:
-			return option.Position.Errorf("option %s can only be used in .proto files, as links are declared using link declarations in .pr files", option.Name)
 		case notDirectlyEmbeddableOptionName:
 			message.NotDirectlyEmbeddable = true
 		default:

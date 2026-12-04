@@ -66,7 +66,7 @@ func TestTemplateExpansion(t *testing.T) {
 		require.Equal(t, parent, lookedUpParent)
 		require.Equal(t, tree, fieldByJSONName(t, parent, "children").Message())
 		require.Equal(t, testmessagesPackage+".Annotation", fieldByJSONName(t, parent, "summary").Message().FullName())
-		require.Equal(t, testmessagesPackage+".Link", fieldByJSONName(t, parent, "link").Message().FullName())
+		require.Equal(t, "bonanza.encoding.protorecord.testlinks.Link", fieldByJSONName(t, parent, "link").Message().FullName())
 
 		// The types of instances should be identical to the ones
 		// returned by the generated views.

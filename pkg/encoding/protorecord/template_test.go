@@ -6,6 +6,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
+	"bonanza.build/pkg/proto/encoding/protorecord/testlinks"
 	"bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 	"bonanza.build/pkg/proto/encoding/protorecord/testtemplates"
 
@@ -55,7 +56,7 @@ func TestTemplate(t *testing.T) {
 					).
 					Build())).
 				SetSummary(annotation("a-c")).
-				SetLink((&testmessages.LinkBuilder{}).SetIndex(0).Build()).
+				SetLink((&testlinks.LinkBuilder{}).SetIndex(0).Build()).
 				Build(),
 		).
 		SetAllLeaves(protorecord.BuildRepeatedMessage(scalars("a"), scalars("b"))).

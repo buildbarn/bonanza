@@ -14,6 +14,7 @@ RECORD_LAYOUT_PACKAGES = [
     "bonanza.build/pkg/proto/encoding/protorecord/list",
     "bonanza.build/pkg/proto/encoding/protorecord/messagetype",
     "bonanza.build/pkg/proto/encoding/protorecord/testmessages",
+    "bonanza.build/pkg/proto/encoding/protorecord/testlinks",
     "bonanza.build/pkg/proto/encoding/protorecord/testtemplates",
     "bonanza.build/pkg/proto/model/",
     "bonanza.build/pkg/proto/storage/object",

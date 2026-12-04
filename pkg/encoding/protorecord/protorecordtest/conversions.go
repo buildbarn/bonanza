@@ -82,7 +82,6 @@ var conversions = map[protoreflect.FullName]Conversions{
 
 	"bonanza.encoding.protorecord.testmessages.Annotation":       newConversions(testmessages_pb.NewAnnotationBuilderFromProto, protorecord.Parse[testmessages_pb.AnnotationView]),
 	"bonanza.encoding.protorecord.testmessages.ExplicitPresence": newConversions(testmessages_pb.NewExplicitPresenceBuilderFromProto, protorecord.Parse[testmessages_pb.ExplicitPresenceView]),
-	"bonanza.encoding.protorecord.testmessages.Link":             newConversions(testmessages_pb.NewLinkBuilderFromProto, protorecord.Parse[testmessages_pb.LinkView]),
 	"bonanza.encoding.protorecord.testmessages.Nested":           newConversions(testmessages_pb.NewNestedBuilderFromProto, protorecord.Parse[testmessages_pb.NestedView]),
 	"bonanza.encoding.protorecord.testmessages.RepeatedScalars":  newConversions(testmessages_pb.NewRepeatedScalarsBuilderFromProto, protorecord.Parse[testmessages_pb.RepeatedScalarsView]),
 	"bonanza.encoding.protorecord.testmessages.Scalars":          newConversions(testmessages_pb.NewScalarsBuilderFromProto, protorecord.Parse[testmessages_pb.ScalarsView]),

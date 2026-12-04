@@ -6,6 +6,7 @@ package testtemplates
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
+	testlinks "bonanza.build/pkg/proto/encoding/protorecord/testlinks"
 	testmessages "bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 	bits "math/bits"
 )
@@ -234,7 +235,7 @@ func (b *TreeBuilder[TLeaf, TSummary]) Build() protorecord.Built[TreeView[TLeaf,
 type Tree_ParentBuilder[TLeaf messagetype.TemplateArgument[TLeaf], TSummary messagetype.TemplateArgument[TSummary]] struct {
 	f1    protorecord.Built[protorecord.RepeatedMessage[TreeView[TLeaf, TSummary]]]
 	f2    protorecord.Built[TSummary]
-	f3    protorecord.Built[testmessages.LinkView]
+	f3    protorecord.Built[testlinks.LinkView]
 	state uint8
 }
 
@@ -254,7 +255,7 @@ func (b *Tree_ParentBuilder[TLeaf, TSummary]) SetSummary(value protorecord.Built
 }
 
 // SetLink sets field link. Providing an unset value clears the field.
-func (b *Tree_ParentBuilder[TLeaf, TSummary]) SetLink(value protorecord.Built[testmessages.LinkView]) *Tree_ParentBuilder[TLeaf, TSummary] {
+func (b *Tree_ParentBuilder[TLeaf, TSummary]) SetLink(value protorecord.Built[testlinks.LinkView]) *Tree_ParentBuilder[TLeaf, TSummary] {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f3 = value
 	return b

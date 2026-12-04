@@ -5,7 +5,6 @@ package testmessages
 
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
-	binary "encoding/binary"
 	bits "math/bits"
 )
 
@@ -84,66 +83,6 @@ func NewAnnotationBuilderFromProto(m *Annotation) *AnnotationBuilder {
 	}
 	b := &AnnotationBuilder{}
 	b.f1 = m.GetText()
-	return b
-}
-
-// LinkBuilder constructs message bonanza.encoding.protorecord.testmessages.Link.
-type LinkBuilder struct {
-	index uint32
-	state uint8
-}
-
-var _ protorecord.PayloadBuilder = (*LinkBuilder)(nil)
-
-// SetIndex sets the index of the link.
-func (b *LinkBuilder) SetIndex(value uint32) *LinkBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.index = value
-	return b
-}
-
-// GetIndex returns the index of the link.
-func (b *LinkBuilder) GetIndex() uint32 {
-	return b.index
-}
-
-// GetIndexPointer returns a pointer to the index of the link, so that
-// it can be assigned once the final value is known.
-func (b *LinkBuilder) GetIndexPointer() *uint32 {
-	return &b.index
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *LinkBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	return 4, protorecord.PayloadContainsLinks | protorecord.PayloadContainsLinksOrUnknownFields
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *LinkBuilder) AppendTo(dst []byte) []byte {
-	return binary.LittleEndian.AppendUint32(dst, b.index)
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *LinkBuilder) Build() protorecord.Built[LinkView] {
-	if b == nil {
-		return protorecord.Built[LinkView]{}
-	}
-	b.state |= 0x1
-	return protorecord.BuildPayload[LinkView](b)
-}
-
-// NewLinkBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewLinkBuilderFromProto(m *Link) *LinkBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &LinkBuilder{}
 	return b
 }
 
@@ -1514,8 +1453,6 @@ type NestedBuilder struct {
 	f3                 protorecord.Built[RepeatedScalarsView]
 	f4                 protorecord.Built[NestedView]
 	f5                 protorecord.Built[protorecord.RepeatedMessage[NestedView]]
-	f12                protorecord.Built[LinkView]
-	f13                protorecord.Built[protorecord.RepeatedMessage[LinkView]]
 	f15                string
 	oneofChoiceString  string
 	oneofChoicePayload protorecord.Built[[]byte]
@@ -1564,7 +1501,7 @@ func (b *NestedBuilder) SetChildren(value protorecord.Built[protorecord.Repeated
 func (b *NestedBuilder) SetText(value string) *NestedBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.oneofChoiceString = value
-	b.state = b.state&^0x1c00 | 0x400
+	b.state = b.state&^0xc00 | 0x400
 	return b
 }
 
@@ -1573,37 +1510,10 @@ func (b *NestedBuilder) SetChoiceScalars(value protorecord.Built[ScalarsView]) *
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
 		b.oneofChoicePayload = value.Untyped()
-		b.state = b.state&^0x1c00 | 0x800
+		b.state = b.state&^0xc00 | 0x800
 	} else {
 		b.state &^= 0x800
 	}
-	return b
-}
-
-// SetChoiceLink sets field choice_link. Providing an unset value clears the field.
-func (b *NestedBuilder) SetChoiceLink(value protorecord.Built[LinkView]) *NestedBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofChoicePayload = value.Untyped()
-		b.state = b.state&^0x1c00 | 0x1000
-	} else {
-		b.state &^= 0x1000
-	}
-	return b
-}
-
-// SetLink sets field link. Providing an unset value clears the field.
-func (b *NestedBuilder) SetLink(value protorecord.Built[LinkView]) *NestedBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f12 = value
-	return b
-}
-
-// SetLinks sets repeated field links. Providing an
-// unset value clears the field.
-func (b *NestedBuilder) SetLinks(value protorecord.Built[protorecord.RepeatedMessage[LinkView]]) *NestedBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f13 = value
 	return b
 }
 
@@ -1648,16 +1558,6 @@ func (b *NestedBuilder) HasChoiceScalars() bool {
 	return b.state&0x800 != 0
 }
 
-// HasChoiceLink returns whether field choice_link is set.
-func (b *NestedBuilder) HasChoiceLink() bool {
-	return b.state&0x1000 != 0
-}
-
-// HasLink returns whether field link is set.
-func (b *NestedBuilder) HasLink() bool {
-	return b.f12.IsSet()
-}
-
 // GetSecret returns the value of field secret.
 func (b *NestedBuilder) GetSecret() string {
 	return b.f15
@@ -1665,7 +1565,7 @@ func (b *NestedBuilder) GetSecret() string {
 
 // WhichChoice returns which member of oneof choice is set.
 func (b *NestedBuilder) WhichChoice() case_Nested_Choice {
-	if members := uint64(b.state & 0x1c00); members != 0 {
+	if members := uint64(b.state & 0xc00); members != 0 {
 		return case_Nested_Choice(bits.TrailingZeros64(members) - 1)
 	}
 	return 0
@@ -1707,21 +1607,10 @@ func (b *NestedBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		mask |= 0x400
 		payloadsSize += len(b.oneofChoiceString)
 	}
-	if members := b.state & 0x1800; members != 0 {
-		mask |= uint64(members)
+	if b.state&0x800 != 0 {
+		mask |= 0x800
 		payloadsSize += b.oneofChoicePayload.SizeBytes()
 		flags |= b.oneofChoicePayload.Flags()
-	}
-	if b.f12.IsSet() {
-		mask |= 0x2000
-		payloadsSize += b.f12.SizeBytes()
-		flags |= b.f12.Flags()
-	}
-	if b.f13.IsSet() {
-		mask |= 0x4000
-		elementsSize, _ := b.f13.FieldSize()
-		payloadsSize += elementsSize
-		flags |= b.f13.Flags()
 	}
 	if !(len(b.f15) == 0) {
 		mask |= 0x10000
@@ -1733,8 +1622,8 @@ func (b *NestedBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 // AppendTo appends the marshaled message to a buffer.
 func (b *NestedBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
-	var sizes [9]int
-	var layouts [9]protorecord.FieldLayout
+	var sizes [7]int
+	var layouts [7]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
@@ -1778,25 +1667,12 @@ func (b *NestedBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = len(b.oneofChoiceString)
 		n++
 	}
-	if members := b.state & 0x1800; members != 0 {
-		mask |= uint64(members)
+	if b.state&0x800 != 0 {
+		mask |= 0x800
 		sizes[n] = b.oneofChoicePayload.SizeBytes()
 		if b.oneofChoicePayload.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
-		n++
-	}
-	if b.f12.IsSet() {
-		mask |= 0x2000
-		sizes[n] = b.f12.SizeBytes()
-		if b.f12.ContainsLinks() {
-			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
-		}
-		n++
-	}
-	if b.f13.IsSet() {
-		mask |= 0x4000
-		sizes[n], layouts[n] = b.f13.FieldSize()
 		n++
 	}
 	if !(len(b.f15) == 0) {
@@ -1826,14 +1702,8 @@ func (b *NestedBuilder) AppendTo(dst []byte) []byte {
 	if mask&0x400 != 0 {
 		dst = append(dst, b.oneofChoiceString...)
 	}
-	if mask&0x1800 != 0 {
+	if mask&0x800 != 0 {
 		dst = b.oneofChoicePayload.AppendTo(dst)
-	}
-	if mask&0x2000 != 0 {
-		dst = b.f12.AppendTo(dst)
-	}
-	if mask&0x4000 != 0 {
-		dst = b.f13.AppendFieldTo(dst)
 	}
 	if mask&0x10000 != 0 {
 		dst = append(dst, b.f15...)
@@ -1880,24 +1750,12 @@ func NewNestedBuilderFromProto(m *Nested) *NestedBuilder {
 		}
 		b.SetChildren(protorecord.BuildRepeatedMessage(built...))
 	}
-	if value := m.GetLink(); value != nil {
-		b.SetLink(NewLinkBuilderFromProto(value).Build())
-	}
-	if elements := m.GetLinks(); len(elements) > 0 {
-		built := make([]protorecord.Built[LinkView], 0, len(elements))
-		for _, element := range elements {
-			built = append(built, NewLinkBuilderFromProto(element).Build())
-		}
-		b.SetLinks(protorecord.BuildRepeatedMessage(built...))
-	}
 	b.f15 = m.GetSecret()
 	switch m.WhichChoice() {
 	case Nested_Text_case:
 		b.SetText(m.GetText())
 	case Nested_ChoiceScalars_case:
 		b.SetChoiceScalars(protorecord.OrEmptyBuilder(NewScalarsBuilderFromProto(m.GetChoiceScalars())).Build())
-	case Nested_ChoiceLink_case:
-		b.SetChoiceLink(protorecord.OrEmptyBuilder(NewLinkBuilderFromProto(m.GetChoiceLink())).Build())
 	}
 	return b
 }

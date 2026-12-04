@@ -1,0 +1,22 @@
+// Links that are used to test the code generated for them.
+package bonanza.encoding.protorecord.testlinks;
+
+import "bonanza.build/pkg/proto/encoding/protorecord/testmessages/testmessages.proto";
+
+// A link, which is stored as a 4-byte index.
+link Link;
+
+// A message containing links in singular fields, repeated fields and
+// oneofs.
+message Links {
+  Links child = 1;
+
+  oneof choice {
+    string text = 2;
+    testmessages.Scalars choice_scalars = 3;
+    Link choice_link = 4;
+  }
+
+  Link link = 5;
+  repeated Link links = 6;
+}

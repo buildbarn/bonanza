@@ -12,22 +12,8 @@ option go_package = "bonanza.build/pkg/proto/encoding/protorecord";
 // The options below don't hold any value. They are set by assigning
 // them an empty message, e.g.:
 //
-//   option (bonanza.encoding.protorecord.link) = {};
+//   option (bonanza.encoding.protorecord.not_directly_embeddable) = {};
 extend google.protobuf.MessageOptions {
-  // Declares that the message is a link: a 32-bit index into a table
-  // that is stored outside of the message, such as a list of other
-  // objects that the message refers to. This option can only be used
-  // in .proto files. .pr files declare links using link declarations.
-  //
-  // The message must not declare any fields, as its contents are
-  // opaque. Instead of being stored as a record, the message is stored
-  // as exactly 4 bytes, holding the index as a little endian integer.
-  // This permits links to be located and their indices to be changed
-  // without knowing the schema, and without affecting the encoding of
-  // the rest of the message. Generated code provides access to the
-  // index through methods GetIndex() and SetIndex().
-  google.protobuf.Empty link = 66944;
-
   // Declares that views of the message can't be embedded into other
   // messages under construction directly (e.g., using
   // model_core.Patch()). They can still be embedded as part of an

@@ -6,6 +6,7 @@ package testtemplates
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
+	testlinks "bonanza.build/pkg/proto/encoding/protorecord/testlinks"
 	testmessages "bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 	strconv "strconv"
 )
@@ -317,7 +318,7 @@ func (Tree_ParentView[TLeaf, TSummary]) validate(r protorecord.Region, maximumDe
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.Parent", "summary", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[testmessages.LinkView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[testlinks.LinkView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.Parent", "link", err)
 			}
 		default:
@@ -342,8 +343,8 @@ func (v Tree_ParentView[TLeaf, TSummary]) GetSummary() TSummary {
 }
 
 // GetLink returns the value of field link.
-func (v Tree_ParentView[TLeaf, TSummary]) GetLink() testmessages.LinkView {
-	return testmessages.LinkView{Message: protorecord.GetRecordMessage(v.Message, 3)}
+func (v Tree_ParentView[TLeaf, TSummary]) GetLink() testlinks.LinkView {
+	return testlinks.LinkView{Message: protorecord.GetRecordMessage(v.Message, 3)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links

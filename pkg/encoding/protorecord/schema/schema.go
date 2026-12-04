@@ -77,9 +77,9 @@ type Message struct {
 	Extensions []*Extension
 	Aliases    []*Alias
 
-	// Whether the message has option bonanza.encoding.protorecord.link
-	// set, meaning that it is encoded as a plain 4-byte index in the
-	// record layout.
+	// Whether the message is a link, declared using a link
+	// declaration in a .pr file, meaning that it is encoded as a
+	// plain 4-byte index in the record layout.
 	IsLink bool
 	// Whether the message has option
 	// bonanza.encoding.protorecord.not_directly_embeddable set,

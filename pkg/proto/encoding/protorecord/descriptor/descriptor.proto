@@ -44,9 +44,8 @@ message MessageRecord {
   // Values of custom options set on the message.
   repeated OptionRecord options = 4;
 
-  // Whether the message has option bonanza.encoding.protorecord.link set,
-  // meaning that it is stored as a 4-byte index, as opposed to a
-  // record.
+  // Whether the message is a link, meaning that it is stored as a
+  // 4-byte index, as opposed to a record.
   bool is_link = 5;
 
   // If the message is a template, the number of its type parameters.

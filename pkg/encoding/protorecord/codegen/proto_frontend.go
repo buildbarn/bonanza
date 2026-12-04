@@ -131,7 +131,6 @@ func (f *protoFrontend) newMessage(message *protogen.Message, file *schema.File,
 		GoIdent:  message.GoIdent,
 		APILevel: message.APILevel,
 		Desc:     message.Desc,
-		IsLink:   IsLink(message.Desc),
 
 		NotDirectlyEmbeddable: IsNotDirectlyEmbeddable(message.Desc),
 	}

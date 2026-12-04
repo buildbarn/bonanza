@@ -78,14 +78,6 @@ func newOptionTypes(t *testing.T) *protoregistry.Types {
 			Syntax:     proto.String("proto3"),
 			Extension: []*descriptorpb.FieldDescriptorProto{
 				{
-					Name:     proto.String("link"),
-					Number:   proto.Int32(66944),
-					Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
-					Type:     descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(),
-					TypeName: proto.String(".google.protobuf.Empty"),
-					Extendee: proto.String(".google.protobuf.MessageOptions"),
-				},
-				{
 					Name:     proto.String("deferred_payload"),
 					Number:   proto.Int32(66946),
 					Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
@@ -670,10 +662,6 @@ message Bar {
 			"LowerCaseTypeParameter": {
 				"package example.v1;\nmessage Pair<t> { t a = 1; }",
 				"example/v1/v1.pr:2:14: type parameter t of template example.v1.Pair must start with an upper case letter",
-			},
-			"LinkOption": {
-				"package example.v1;\nmessage Link { option (bonanza.encoding.protorecord.link) = {}; }",
-				"example/v1/v1.pr:2:23: option (bonanza.encoding.protorecord.link) can only be used in .proto files, as links are declared using link declarations in .pr files",
 			},
 			"LinkInTemplate": {
 				"package example.v1;\nmessage Pair<T> { T a = 1; link Reference; }",

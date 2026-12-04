@@ -128,7 +128,7 @@ func TestDynamicMessage(t *testing.T) {
 	// Only messages for which protoc-gen-go generates code can be
 	// tested against protobuf-go. These include the well-known
 	// types and the messages declared in testmessages.proto.
-	require.Greater(t, messageTypes, 19)
+	require.Greater(t, messageTypes, 18)
 }
 
 func TestDynamicMessageValidation(t *testing.T) {

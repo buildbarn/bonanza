@@ -3,13 +3,13 @@ package protorecord_test
 import (
 	"encoding/binary"
 	"math/rand/v2"
-	"slices"
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/codegen"
 	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/encoding/protorecord/reflection"
+	testlinks_pb "bonanza.build/pkg/proto/encoding/protorecord/testlinks"
 	testmessages_pb "bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 
 	"github.com/stretchr/testify/require"
@@ -85,75 +85,6 @@ func TestMarshalRecord(t *testing.T) {
 	}
 }
 
-// appendLinkIndices appends the indices of all links contained in a
-// message, in the order in which they are marshaled.
-func appendLinkIndices(indices []uint32, m protoreflect.Message) []uint32 {
-	// Regular messages cannot hold the indices of links. Links are
-	// marshaled as having index zero.
-	if codegen.IsLink(m.Descriptor()) {
-		return append(indices, 0)
-	}
-	fields := m.Descriptor().Fields()
-	for i := 0; i < fields.Len(); i++ {
-		field := fields.Get(i)
-		if !m.Has(field) {
-			continue
-		}
-		switch {
-		case field.Message() != nil && field.IsList():
-			list := m.Get(field).List()
-			for j := 0; j < list.Len(); j++ {
-				indices = appendLinkIndices(indices, list.Get(j).Message())
-			}
-		case field.Message() != nil:
-			indices = appendLinkIndices(indices, m.Get(field).Message())
-		}
-	}
-	return indices
-}
-
-func TestLinkSlots(t *testing.T) {
-	// The link slots reported by views of messages should point to
-	// the indices of all links contained in them.
-	messageTypes := getTestedMessageTypes(t)
-
-	r := rand.New(rand.NewPCG(7, 8))
-	sawLinks := false
-	for _, mt := range messageTypes {
-		conversions, ok := protorecordtest.GetConversions(mt)
-		if !ok {
-			continue
-		}
-		parse := conversions.LinkSlots
-		for i := 0; i < 20; i++ {
-			m := mt.New()
-			protorecordtest.FillRandom(r, m, 3)
-			data := protorecordtest.MarshalRegular(t, m.Interface())
-
-			expectedIndices := appendLinkIndices(nil, m)
-			slots, err := parse(data)
-			require.NoError(t, err)
-			var actualIndices []uint32
-			for _, slot := range slots {
-				require.Equal(t, slot.Index, binary.LittleEndian.Uint32(data[slot.Offset:]))
-				actualIndices = append(actualIndices, slot.Index)
-			}
-			// Slots are reported in the order in which
-			// fields are stored, which may differ from the
-			// order in which they are declared. For example,
-			// members of oneofs are stored last by the
-			// Protobuf wire format.
-			slices.Sort(expectedIndices)
-			slices.Sort(actualIndices)
-			require.Equal(t, expectedIndices, actualIndices, mt.Descriptor().FullName())
-			if len(slots) > 0 {
-				sawLinks = true
-			}
-		}
-	}
-	require.True(t, sawLinks)
-}
-
 func TestLinksInUnknownFields(t *testing.T) {
 	// Message types that don't declare any links may still contain
 	// them in fields that are unknown to the schema (e.g., because
@@ -208,13 +139,13 @@ func TestOneofSharedPayload(t *testing.T) {
 	// oneof in a single field. Setting one member to an unset value
 	// should only clear the oneof if that member is set.
 	scalars := (&testmessages_pb.ScalarsBuilder{}).SetInt32(42).Build()
-	b := (&testmessages_pb.NestedBuilder{}).SetChoiceScalars(scalars)
-	b.SetChoiceLink(protorecord.Built[testmessages_pb.LinkView]{})
+	b := (&testlinks_pb.LinksBuilder{}).SetChoiceScalars(scalars)
+	b.SetChoiceLink(protorecord.Built[testlinks_pb.LinkView]{})
 	require.True(t, b.HasChoiceScalars())
 	require.False(t, b.HasChoiceLink())
-	view, err := protorecord.Parse[testmessages_pb.NestedView](protorecord.BuildPayload[[]byte](b).Marshal(), 0)
+	view, err := protorecord.Parse[testlinks_pb.LinksView](protorecord.BuildPayload[[]byte](b).Marshal(), 0)
 	require.NoError(t, err)
-	require.Equal(t, testmessages_pb.Nested_ChoiceScalars_case, view.WhichChoice())
+	require.Equal(t, testlinks_pb.Links_ChoiceScalars_case, view.WhichChoice())
 	require.Equal(t, int32(42), view.GetChoiceScalars().GetInt32())
 
 	// Setting the member that is set to an unset value clears it.
@@ -225,9 +156,9 @@ func TestOneofSharedPayload(t *testing.T) {
 	// Setting a scalar member replaces a message-typed member.
 	b.SetChoiceScalars(scalars).SetText("hello")
 	require.False(t, b.HasChoiceScalars())
-	view, err = protorecord.Parse[testmessages_pb.NestedView](protorecord.BuildPayload[[]byte](b).Marshal(), 0)
+	view, err = protorecord.Parse[testlinks_pb.LinksView](protorecord.BuildPayload[[]byte](b).Marshal(), 0)
 	require.NoError(t, err)
-	require.Equal(t, testmessages_pb.Nested_Text_case, view.WhichChoice())
+	require.Equal(t, testlinks_pb.Links_Text_case, view.WhichChoice())
 	require.Equal(t, "hello", view.GetText())
 }
 
@@ -274,12 +205,15 @@ func TestParseMaximumDepth(t *testing.T) {
 		// messages, meaning they are subject to the same limit.
 		// Links count as a level, as is the case for known
 		// fields.
-		data := nested().SetChild(nested().SetChild(nested().
-			SetLink((&testmessages_pb.LinkBuilder{}).SetIndex(0).Build()).
+		links := func() *testlinks_pb.LinksBuilder {
+			return &testlinks_pb.LinksBuilder{}
+		}
+		data := links().SetChild(links().SetChild(links().
+			SetLink((&testlinks_pb.LinkBuilder{}).SetIndex(0).Build()).
 			Build()).Build()).Build().Marshal()
-		_, err := (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 3, protorecord.UnknownLinkTableSize)
+		_, err := (testlinks_pb.LinksView{}).Parse(mustNewRegion(data), 3, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
-		_, err = (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 2, protorecord.UnknownLinkTableSize)
+		_, err = (testlinks_pb.LinksView{}).Parse(mustNewRegion(data), 2, protorecord.UnknownLinkTableSize)
 		require.ErrorContains(t, err, "message exceeds maximum nesting depth")
 		require.NoError(t, protorecord.ValidateLinksOfLayout(mustNewRegion(data), protorecord.FieldLayoutLinkOrMessageWithLinks, 3, protorecord.UnknownLinkTableSize))
 		require.ErrorContains(t, protorecord.ValidateLinksOfLayout(mustNewRegion(data), protorecord.FieldLayoutLinkOrMessageWithLinks, 2, protorecord.UnknownLinkTableSize), "message exceeds maximum nesting depth")

@@ -112,90 +112,6 @@ func (v AnnotationView) ToProto() *Annotation {
 	return m
 }
 
-// LinkView is a read-only view of message bonanza.encoding.protorecord.testmessages.Link.
-type LinkView struct {
-	protorecord.Message
-}
-
-// FromValidatedRegion creates a view of a message contained in a
-// region of a buffer that has already been validated. It is
-// provided, so that generic code can create views of a given type.
-func (LinkView) FromValidatedRegion(r protorecord.Region) LinkView {
-	return LinkView{Message: r.ValidatedMessage()}
-}
-
-// Type returns the type of message bonanza.encoding.protorecord.testmessages.Link. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (LinkView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Link").Build())).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Link
-// contained in a region of a buffer, and returns a view of it. The
-// view refers to the data in the buffer, which must therefore not be
-// modified while the view is in use. As it has a value receiver, it can
-// be called against the zero value of the view.
-//
-// The message may contain up to maximumDepth levels of nested
-// messages. All links contained in the message must have an index
-// below linkTableSize, which is the number of entries in the table
-// that links refer to.
-func (v LinkView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (LinkView, error) {
-	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
-		return LinkView{}, err
-	}
-	return LinkView{Message: r.ValidatedMessage()}, nil
-}
-
-// validate validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Link.
-func (LinkView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(maximumDepth); err != nil {
-		return err
-	}
-	if err := protorecord.ValidateLinkIndex(r.Raw(), linkTableSize); err != nil {
-		return err
-	}
-	return nil
-}
-
-// GetIndex returns the index of the link.
-func (v LinkView) GetIndex() uint32 {
-	return uint32(protorecord.DecodeFixed(v.Raw()))
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v LinkView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	if len(v.Raw()) == 4 {
-		dst = append(dst, protorecord.LinkSlot{Offset: offset, Index: uint32(protorecord.DecodeFixed(v.Raw()))})
-	}
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v LinkView) ContainsLinks() bool {
-	return v.IsSet()
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v LinkView) HasUnknownFields() bool {
-	return false
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v LinkView) ToProto() *Link {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Link{}
-	return m
-}
-
 // NotDirectlyEmbeddableView is a read-only view of message bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddable.
 type NotDirectlyEmbeddableView struct {
 	protorecord.Message
@@ -1484,18 +1400,6 @@ func (NestedView) validate(r protorecord.Region, maximumDepth, linkTableSize int
 			if err := protorecord.ValidateMessageField[ScalarsView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "choice_scalars", err)
 			}
-		case 11:
-			if err := protorecord.ValidateMessageField[LinkView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "choice_link", err)
-			}
-		case 12:
-			if err := protorecord.ValidateMessageField[LinkView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "link", err)
-			}
-		case 13:
-			if err := protorecord.ValidateMessageField[LinkView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "links", err)
-			}
 		case 15:
 			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
@@ -1513,7 +1417,7 @@ func (NestedView) validate(r protorecord.Region, maximumDepth, linkTableSize int
 			}
 		}
 	}
-	if err := record.CheckOneof(0x1c00); err != nil {
+	if err := record.CheckOneof(0xc00); err != nil {
 		return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "choice", err)
 	}
 	return nil
@@ -1521,7 +1425,7 @@ func (NestedView) validate(r protorecord.Region, maximumDepth, linkTableSize int
 
 // WhichChoice returns which member of oneof choice is set.
 func (v NestedView) WhichChoice() case_Nested_Choice {
-	return case_Nested_Choice(protorecord.WhichRecordField(v.Region(), 0x1c00))
+	return case_Nested_Choice(protorecord.WhichRecordField(v.Region(), 0xc00))
 }
 
 // GetScalars returns the value of field scalars.
@@ -1560,21 +1464,6 @@ func (v NestedView) GetChoiceScalars() ScalarsView {
 	return ScalarsView{Message: protorecord.GetRecordMessage(v.Message, 10)}
 }
 
-// GetChoiceLink returns the value of field choice_link.
-func (v NestedView) GetChoiceLink() LinkView {
-	return LinkView{Message: protorecord.GetRecordMessage(v.Message, 11)}
-}
-
-// GetLink returns the value of field link.
-func (v NestedView) GetLink() LinkView {
-	return LinkView{Message: protorecord.GetRecordMessage(v.Message, 12)}
-}
-
-// GetLinks returns the value of field links.
-func (v NestedView) GetLinks() protorecord.RepeatedMessage[LinkView] {
-	return protorecord.NewRepeatedMessageFromValidatedField[LinkView](v.Message, 13)
-}
-
 // GetSecret returns the value of field secret.
 func (v NestedView) GetSecret() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 15)
@@ -1598,7 +1487,7 @@ func (v NestedView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v NestedView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Message, 0x17c7c, 0x87c, func(num protorecord.FieldNumber, element protorecord.Message) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0x10c7c, 0x87c, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
 			return ScalarsView{Message: element}.HasUnknownFields()
@@ -1643,16 +1532,6 @@ func (v NestedView) ToProto() *Nested {
 		}
 		m.SetChildren(values)
 	}
-	if value := v.GetLink().ToProto(); value != nil {
-		m.SetLink(value)
-	}
-	if elements := v.GetLinks(); !elements.IsEmpty() {
-		values := make([]*Link, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetLinks(values)
-	}
 	m.SetSecret(protorecord.CloneString(v.GetSecret()))
 	switch v.WhichChoice() {
 	case Nested_Text_case:
@@ -1663,12 +1542,6 @@ func (v NestedView) ToProto() *Nested {
 			value = &Scalars{}
 		}
 		m.SetChoiceScalars(value)
-	case Nested_ChoiceLink_case:
-		value := v.GetChoiceLink().ToProto()
-		if value == nil {
-			value = &Link{}
-		}
-		m.SetChoiceLink(value)
 	}
 	return m
 }

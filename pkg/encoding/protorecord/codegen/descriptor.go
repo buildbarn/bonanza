@@ -111,8 +111,7 @@ type MessageDescriptorData struct {
 	FullName string
 	Fields   []FieldDescriptorData
 	Options  []OptionData
-	// Whether the message has option bonanza.encoding.protorecord.link
-	// set.
+	// Whether the message is a link.
 	IsLink bool
 	// If the message is a template, the number of its type
 	// parameters.

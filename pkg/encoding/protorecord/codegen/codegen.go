@@ -244,7 +244,6 @@ func RecordFieldsMask(fields []*schema.Field) string {
 // Field numbers of the options declared in
 // pkg/proto/encoding/protorecord/protorecord.proto.
 const (
-	linkOptionNumber                  protowire.Number = 66944
 	deferredPayloadOptionNumber       protowire.Number = 66946
 	notDirectlyEmbeddableOptionNumber protowire.Number = 66947
 )
@@ -274,14 +273,6 @@ func hasMessageOption(options proto.Message, number protowire.Number) bool {
 		data = data[n:]
 	}
 	return false
-}
-
-// IsLink returns whether a message has option bonanza.encoding.protorecord.link
-// set, meaning that it is encoded as a plain 4-byte index in the record
-// layout.
-func IsLink(message protoreflect.MessageDescriptor) bool {
-	options, ok := message.Options().(*descriptorpb.MessageOptions)
-	return ok && options != nil && hasMessageOption(options, linkOptionNumber)
 }
 
 // IsNotDirectlyEmbeddable returns whether a message has option

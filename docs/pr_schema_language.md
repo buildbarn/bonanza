@@ -241,9 +241,8 @@ messages, including as the types of repeated fields and as type
 arguments of templates. Generated views and builders provide access to
 the index through `GetIndex()` and `SetIndex()`.
 
-In `.proto` files, links are declared as messages that don't have any
-fields and set option `bonanza.encoding.protorecord.link`. This option
-can't be used in `.pr` files.
+Links can only be declared in `.pr` files. As `.proto` files can't
+import `.pr` files, they can't contain links.
 
 ## Options
 
@@ -406,10 +405,10 @@ alternatives:
 - **No oneof members without a type.** Members of type
   `google.protobuf.Empty` are already stored as an empty payload, and a
   more convenient API can be provided by the code generators.
-- **A dedicated declaration for links.** In `.proto` files, links are
-  messages without fields, having an option set. As their encoding has
-  nothing in common with that of messages, `.pr` declares them
-  separately. A built-in `link` type was considered as well, but would
+- **A dedicated declaration for links.** Links used to be declared in
+  `.proto` files as messages without fields, having an option set. As
+  their encoding has nothing in common with that of messages, `.pr`
+  declares them separately. A built-in `link` type was considered as well, but would
   not allow distinguishing different kinds of links by name.
 - **One file per package.** Splitting large schemas across files may be
   reconsidered later.

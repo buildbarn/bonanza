@@ -5,6 +5,7 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
+	testlinks_pb "bonanza.build/pkg/proto/encoding/protorecord/testlinks"
 	"bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
@@ -60,8 +61,8 @@ func TestKey(t *testing.T) {
 
 	t.Run("Links", func(t *testing.T) {
 		_, err := protorecord.NewKey(
-			(&testmessages.NestedBuilder{}).
-				SetLinks(protorecord.BuildRepeatedMessage((&testmessages.LinkBuilder{}).SetIndex(0).Build())).
+			(&testlinks_pb.LinksBuilder{}).
+				SetLinks(protorecord.BuildRepeatedMessage((&testlinks_pb.LinkBuilder{}).SetIndex(0).Build())).
 				Build(),
 		)
 		require.EqualError(t, err, "message contains links")

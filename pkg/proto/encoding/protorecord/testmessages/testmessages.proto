@@ -24,12 +24,6 @@ message Annotation {
   string text = 1;
 }
 
-// A link, which is stored as a 4-byte index.
-message Link {
-  option (bonanza.encoding.protorecord.link) = {
-  };
-}
-
 // A message whose views can only be embedded as part of an enclosing
 // message.
 message NotDirectlyEmbeddable {
@@ -102,7 +96,7 @@ message RepeatedScalars {
   repeated Color color = 16;
 }
 
-// Nested messages, lists of messages, oneofs and links.
+// Nested messages, lists of messages and oneofs.
 message Nested {
   Scalars scalars = 1;
   ExplicitPresence explicit_presence = 2;
@@ -117,11 +111,9 @@ message Nested {
   oneof choice {
     string text = 9;
     Scalars choice_scalars = 10;
-    Link choice_link = 11;
   }
 
-  Link link = 12;
-  repeated Link links = 13;
+  reserved 11, 12, 13;
 
   string secret = 15 [debug_redact = true];
 }
