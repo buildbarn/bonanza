@@ -32,8 +32,8 @@ type File struct {
 	Doc     []string
 	Package string
 	Imports []*Import
-	// Top-level messages, enums, aliases and links, in declaration
-	// order.
+	// Top-level messages, enums, aliases, links and extensions, in
+	// declaration order.
 	Declarations []Declaration
 }
 
@@ -43,7 +43,8 @@ type Import struct {
 	Path     string
 }
 
-// Declaration is a message, an enum, an alias or a link.
+// Declaration is a message, an enum, an alias, a link or an extend
+// block.
 type Declaration interface {
 	isDeclaration()
 }
@@ -102,6 +103,18 @@ type Link struct {
 
 func (*Link) isDeclaration()    {}
 func (*Link) isMessageElement() {}
+
+// Extend block, declaring custom options by extending
+// google.protobuf.MessageOptions or google.protobuf.FieldOptions.
+// Extend blocks may only be declared at the top level of a file.
+type Extend struct {
+	Position Position
+	Doc      []string
+	Extendee TypeReference
+	Fields   []*Field
+}
+
+func (*Extend) isDeclaration() {}
 
 // TypeReference refers to a scalar type, to a message, enum or alias by
 // name, or to an instance of a template. Names may contain dots, and may

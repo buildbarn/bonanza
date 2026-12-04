@@ -11,8 +11,12 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/encoding/prototext"
+	"google.golang.org/protobuf/encoding/protowire"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
+	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/dynamicpb"
 )
 
@@ -72,6 +76,8 @@ type prFileConverter struct {
 	messages map[string]*schema.Message
 	enums    map[string]*schema.Enum
 	aliases  map[string]*aliasState
+	// Options declared in the file.
+	extensions map[string]struct{}
 
 	// Messages declared in the file, together with their syntax
 	// trees, so that their contents can be converted after all
@@ -115,6 +121,7 @@ func (f *PrFrontend) ConvertFile(syntax *pr.File, filePath string, goImportPath 
 		messages:    map[string]*schema.Message{},
 		enums:       map[string]*schema.Enum{},
 		aliases:     map[string]*aliasState{},
+		extensions:  map[string]struct{}{},
 		positions:   map[*schema.Message]pr.Position{},
 		optionTypes: map[*schema.Message][]*schema.TypeExpression{},
 	}
@@ -165,10 +172,19 @@ func (f *PrFrontend) ConvertFile(syntax *pr.File, filePath string, goImportPath 
 		}
 	}
 
-	// Second pass: convert aliases, fields, oneofs and options.
+	// Second pass: convert aliases, extensions, fields, oneofs and
+	// options. Extensions are converted before options are, so
+	// that options declared in the file can be set in the file.
 	for _, alias := range AllAliases(c.file) {
 		if _, err := c.resolveAlias(c.aliases[alias.FullName]); err != nil {
 			return nil, err
+		}
+	}
+	for _, declaration := range syntax.Declarations {
+		if d, ok := declaration.(*pr.Extend); ok {
+			if err := c.convertExtend(d); err != nil {
+				return nil, err
+			}
 		}
 	}
 	for _, pending := range c.pending {
@@ -212,6 +228,9 @@ func (c *prFileConverter) checkUnique(position pr.Position, fullName string) err
 		return position.Errorf("%s is already declared", fullName)
 	}
 	if _, ok := c.aliases[fullName]; ok {
+		return position.Errorf("%s is already declared", fullName)
+	}
+	if _, ok := c.extensions[fullName]; ok {
 		return position.Errorf("%s is already declared", fullName)
 	}
 	return nil
@@ -1127,4 +1146,108 @@ func jsonCamelCase(s string) string {
 		wasUnderscore = c == '_'
 	}
 	return string(b)
+}
+
+// convertExtend converts an extend block, declaring custom options. As
+// values of options are parsed using protobuf-go, the types of options
+// must be messages declared in .proto files. The options are registered
+// in the set of option types of the front end, so that files importing
+// this file may use them.
+func (c *prFileConverter) convertExtend(syntax *pr.Extend) error {
+	extendee := strings.TrimPrefix(syntax.Extendee.Name, ".")
+	if !syntax.Extendee.IsPlainName() || (extendee != "google.protobuf.MessageOptions" && extendee != "google.protobuf.FieldOptions") {
+		return syntax.Extendee.Position.Errorf("only google.protobuf.MessageOptions and google.protobuf.FieldOptions can be extended, not %s", syntax.Extendee.String())
+	}
+
+	// Construct a descriptor of a file containing the extensions,
+	// which can be resolved against the files declaring the types
+	// of the extensions.
+	files := &protoregistry.Files{}
+	var registerFile func(file protoreflect.FileDescriptor) error
+	registerFile = func(file protoreflect.FileDescriptor) error {
+		if _, err := files.FindFileByPath(file.Path()); err == nil {
+			return nil
+		}
+		imports := file.Imports()
+		for i := range imports.Len() {
+			if err := registerFile(imports.Get(i).FileDescriptor); err != nil {
+				return err
+			}
+		}
+		return files.RegisterFile(file)
+	}
+	fileDescriptor := &descriptorpb.FileDescriptorProto{
+		Name:    proto.String(c.file.Path),
+		Package: proto.String(c.file.Package),
+		Syntax:  proto.String("proto3"),
+	}
+	dependencies := map[string]struct{}{}
+	addDependency := func(file protoreflect.FileDescriptor) error {
+		if err := registerFile(file); err != nil {
+			return err
+		}
+		if _, ok := dependencies[file.Path()]; !ok {
+			dependencies[file.Path()] = struct{}{}
+			fileDescriptor.Dependency = append(fileDescriptor.Dependency, file.Path())
+		}
+		return nil
+	}
+	var extensions []*schema.Extension
+	for _, field := range syntax.Fields {
+		fullName := c.fullName(nil, field.Name)
+		if err := c.checkUnique(field.Position, fullName); err != nil {
+			return err
+		}
+		if field.Repeated {
+			return field.Position.Errorf("option %s is repeated, while only singular options are supported", fullName)
+		}
+		if len(field.Options) > 0 {
+			return field.Options[0].Position.Errorf("options cannot be set on option %s", fullName)
+		}
+		if field.Number < 1 || field.Number > int64(protowire.MaxValidNumber) {
+			return field.Position.Errorf("option %s has number %d, while option numbers must be between 1 and %d", fullName, field.Number, protowire.MaxValidNumber)
+		}
+		expression, err := c.resolveMessageType(typeContext{scope: c.file.Package}, field.Type)
+		if err != nil {
+			return err
+		}
+		message := expression.Message
+		if message == nil || message.Desc == nil {
+			return field.Type.Position.Errorf("option %s has type %s, while the types of options must be messages declared in .proto files", fullName, field.Type.String())
+		}
+		if err := addDependency(message.Desc.ParentFile()); err != nil {
+			return err
+		}
+		fileDescriptor.Extension = append(fileDescriptor.Extension, &descriptorpb.FieldDescriptorProto{
+			Name:     proto.String(field.Name),
+			Number:   proto.Int32(int32(field.Number)),
+			Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
+			Type:     descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(),
+			TypeName: proto.String("." + string(message.Desc.FullName())),
+			Extendee: proto.String("." + extendee),
+			JsonName: proto.String(jsonCamelCase(field.Name)),
+		})
+		extensions = append(extensions, &schema.Extension{
+			FullName: fullName,
+			GoIdent:  c.file.GoImportPath.Ident("E_" + goCamelCase(field.Name)),
+			Extendee: extendee,
+			Kind:     protoreflect.MessageKind,
+			Message:  message,
+		})
+	}
+	if err := addDependency(descriptorpb.File_google_protobuf_descriptor_proto); err != nil {
+		return err
+	}
+	file, err := protodesc.NewFile(fileDescriptor, files)
+	if err != nil {
+		return syntax.Position.Errorf("invalid options: %s", err)
+	}
+	for i := range file.Extensions().Len() {
+		if err := c.frontend.options.RegisterExtension(dynamicpb.NewExtensionType(file.Extensions().Get(i))); err != nil {
+			return syntax.Fields[i].Position.Errorf("cannot register option %s: %s", extensions[i].FullName, err)
+		}
+		c.extensions[extensions[i].FullName] = struct{}{}
+	}
+	c.file.Extensions = append(c.file.Extensions, extensions...)
+	return nil
 }

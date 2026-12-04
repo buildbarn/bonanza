@@ -514,11 +514,91 @@ message Foo {
 		require.Equal(t, "example.v1.Pair<example.v2.Foo,example.v1.Outer.Inner>", codegen.TypeExpressionString(importer.Messages[0].Fields[0].Type()))
 	})
 
+	// Options declared in .pr files must have types declared in
+	// .proto files, as their values are parsed using protobuf-go.
+	emptyFile := &schema.File{Path: "google/protobuf/empty.proto", Package: "google.protobuf"}
+	emptyFile.Messages = []*schema.Message{{
+		File:     emptyFile,
+		FullName: "google.protobuf.Empty",
+		Desc:     (&emptypb.Empty{}).ProtoReflect().Descriptor(),
+	}}
+
+	t.Run("Extend", func(t *testing.T) {
+		declaring, err := convert(t, frontend, "example/opts/opts.pr", `package example.opts;
+
+import "google/protobuf/empty.proto";
+
+extend google.protobuf.FieldOptions {
+  google.protobuf.Empty field_marker = 70000;
+}
+
+extend .google.protobuf.MessageOptions {
+  google.protobuf.Empty message_marker = 70001;
+}
+
+message Foo {
+  option (message_marker) = {};
+
+  string a = 1 [(field_marker) = {}];
+}
+`, map[string]*schema.File{"google/protobuf/empty.proto": emptyFile})
+		require.NoError(t, err)
+
+		require.Len(t, declaring.Extensions, 2)
+		fieldMarker := declaring.Extensions[0]
+		require.Equal(t, "example.opts.field_marker", fieldMarker.FullName)
+		require.Equal(t, "E_FieldMarker", fieldMarker.GoIdent.GoName)
+		require.Equal(t, "google.protobuf.FieldOptions", fieldMarker.Extendee)
+		require.Equal(t, protoreflect.MessageKind, fieldMarker.Kind)
+		require.False(t, fieldMarker.IsList)
+		require.Equal(t, emptyFile.Messages[0], fieldMarker.Message)
+		require.Equal(t, "google.protobuf.MessageOptions", declaring.Extensions[1].Extendee)
+
+		// Options may be set in the file declaring them.
+		foo := declaring.Messages[0]
+		require.Len(t, foo.Options, 1)
+		require.Equal(t, "example.opts.message_marker", foo.Options[0].Name)
+		require.Len(t, foo.Fields[0].Options, 1)
+		require.Equal(t, "example.opts.field_marker", foo.Fields[0].Options[0].Name)
+
+		// Files importing the file may use them as well.
+		importing, err := convert(t, frontend, "example/user/user.pr", `package example.user;
+
+import "example/opts/opts.pr";
+
+message Bar {
+  string b = 1 [(opts.field_marker) = {}];
+}
+`, map[string]*schema.File{"example/opts/opts.pr": declaring})
+		require.NoError(t, err)
+		require.Equal(t, "example.opts.field_marker", importing.Messages[0].Fields[0].Options[0].Name)
+	})
+
 	t.Run("Errors", func(t *testing.T) {
 		for name, test := range map[string]struct {
 			source string
 			err    string
 		}{
+			"ExtendUnsupportedMessage": {
+				"package example.v1;\nextend example.v1.Foo { google.protobuf.Empty a = 70100; }\nmessage Foo {}",
+				"example/v1/v1.pr:2:8: only google.protobuf.MessageOptions and google.protobuf.FieldOptions can be extended, not example.v1.Foo",
+			},
+			"OptionOfScalarType": {
+				"package example.v1;\nextend google.protobuf.FieldOptions { string a = 70101; }",
+				"example/v1/v1.pr:2:39: unknown type string",
+			},
+			"OptionOfPrType": {
+				"package example.v1;\nextend google.protobuf.FieldOptions { Foo a = 70102; }\nmessage Foo {}",
+				"example/v1/v1.pr:2:39: option example.v1.a has type Foo, while the types of options must be messages declared in .proto files",
+			},
+			"RepeatedOption": {
+				"package example.v1;\nimport \"google/protobuf/empty.proto\";\nextend google.protobuf.FieldOptions { repeated google.protobuf.Empty a = 70104; }",
+				"example/v1/v1.pr:3:39: option example.v1.a is repeated, while only singular options are supported",
+			},
+			"OptionNameClash": {
+				"package example.v1;\nimport \"google/protobuf/empty.proto\";\nextend google.protobuf.FieldOptions { google.protobuf.Empty Foo = 70103; }\nmessage Foo {}",
+				"example/v1/v1.pr:3:39: example.v1.Foo is already declared",
+			},
 			"UnknownType": {
 				"package example.v1;\nmessage Foo { Bar bar = 1; }",
 				"example/v1/v1.pr:2:15: unknown type Bar",
@@ -665,7 +745,7 @@ message Foo {
 			},
 		} {
 			t.Run(name, func(t *testing.T) {
-				_, err := convert(t, frontend, "example/v1/v1.pr", test.source, map[string]*schema.File{})
+				_, err := convert(t, frontend, "example/v1/v1.pr", test.source, map[string]*schema.File{"google/protobuf/empty.proto": emptyFile})
 				require.Error(t, err)
 				require.True(t, strings.HasPrefix(err.Error(), test.err), "Error %q does not start with %q", err, test.err)
 			})

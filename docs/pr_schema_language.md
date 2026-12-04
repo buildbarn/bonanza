@@ -38,7 +38,7 @@ The following example is a fragment of `starlark.proto`, written as a
 // Messages for storing Starlark values.
 package bonanza.model.starlark;
 
-import "bonanza.build/pkg/proto/model/core/core.proto";
+import "bonanza.build/pkg/proto/model/core/core.pr";
 import "bonanza.build/pkg/proto/model/filesystem/filesystem.proto";
 import "google/protobuf/empty.proto";
 
@@ -103,7 +103,7 @@ The sections below describe each part of the language.
 - **String literals** are enclosed in double quotes, and use the same
   escape sequences as Go's interpreted string literals.
 - **Keywords** are `package`, `import`, `message`, `enum`, `alias`,
-  `link`, `oneof`, `repeated`, `map`, `option`, `true` and `false`,
+  `link`, `extend`, `oneof`, `repeated`, `map`, `option`, `true` and `false`,
   together with the names of the scalar types. Keywords can't be used
   as identifiers, except as names of fields.
 
@@ -135,7 +135,7 @@ mapping between `.proto` files and the packages they declare (e.g.,
 all of `google/protobuf/*.proto` declare package `google.protobuf`):
 
 ```
-import "bonanza.build/pkg/proto/model/core/core.proto";
+import "bonanza.build/pkg/proto/model/core/core.pr";
 import "bonanza.build/pkg/proto/model/btree/btree.pr";
 import "google/protobuf/empty.proto";
 ```
@@ -262,10 +262,25 @@ core.DecodableReference reference = 1 [
 
 Option names are resolved like the names of types, and refer to
 extensions of `google.protobuf.MessageOptions` or
-`google.protobuf.FieldOptions` declared in imported files. Options
-can't be declared in `.pr` files, as they are declared by extending
-messages from `google/protobuf/descriptor.proto`. Files declaring options
-remain `.proto` files.
+`google.protobuf.FieldOptions` declared in the file itself or in
+imported files.
+
+Options are declared using `extend` blocks at the top level of a file,
+as in `.proto`:
+
+```
+extend google.protobuf.FieldOptions {
+  // The format of the data contained in the referenced object.
+  format.Format object_format = 66941;
+}
+```
+
+As values of options are parsed using protobuf-go, the types of options
+declared in `.pr` files must be messages declared in `.proto` files.
+Options can't be repeated. The number of an option is not stored in
+any data, as descriptors refer to options by name. It is still required,
+as options need to be registered as Protobuf extensions while
+compiling.
 
 Values of options are written as text format literals, as in `.proto`.
 Fields of literals are separated by whitespace or commas. Fields of

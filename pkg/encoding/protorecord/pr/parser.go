@@ -400,8 +400,14 @@ func (p *parser) parseFile() (*File, error) {
 				return nil, err
 			}
 			file.Declarations = append(file.Declarations, link)
+		case p.is("extend"):
+			extend, err := p.parseExtend()
+			if err != nil {
+				return nil, err
+			}
+			file.Declarations = append(file.Declarations, extend)
 		default:
-			return nil, p.current.position.Errorf("expected message, enum, alias or link declaration, got %s", p.describe())
+			return nil, p.current.position.Errorf("expected message, enum, alias, link or extend declaration, got %s", p.describe())
 		}
 	}
 	return file, nil
@@ -437,6 +443,8 @@ func (p *parser) parseMessage() (*Message, error) {
 			element, err = p.parseAlias()
 		case p.is("link"):
 			element, err = p.parseLink()
+		case p.is("extend"):
+			err = p.current.position.Errorf("extend blocks can only be declared at the top level of a file")
 		case p.is("oneof"):
 			element, err = p.parseOneof()
 		case p.is("map"):
@@ -558,6 +566,32 @@ func (p *parser) parseTypeReference() (TypeReference, error) {
 		}
 	}
 	return reference, nil
+}
+
+func (p *parser) parseExtend() (*Extend, error) {
+	extend := &Extend{Position: p.current.position, Doc: p.current.doc}
+	if err := p.expect("extend"); err != nil {
+		return nil, err
+	}
+	extendee, err := p.parseTypeReference()
+	if err != nil {
+		return nil, err
+	}
+	extend.Extendee = extendee
+	if err := p.expect("{"); err != nil {
+		return nil, err
+	}
+	for !p.is("}") {
+		if p.current.kind == tokenEOF {
+			return nil, p.current.position.Errorf("expected \"}\", got end of file")
+		}
+		field, err := p.parseField(true)
+		if err != nil {
+			return nil, err
+		}
+		extend.Fields = append(extend.Fields, field)
+	}
+	return extend, p.advance()
 }
 
 func (p *parser) parseLink() (*Link, error) {
