@@ -129,7 +129,7 @@ func (v StatusView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v StatusView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x10, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x10, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 3:
 			return AnyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()

@@ -22,33 +22,33 @@ import (
 // Numbers of the fields of the messages declared in descriptor.proto
 // that are modified when expanding templates.
 const (
-	fileFieldMessages protorecord.Number = 1
-	fileFieldPackage  protorecord.Number = 3
+	fileFieldMessages protorecord.FieldNumber = 1
+	fileFieldPackage  protorecord.FieldNumber = 3
 
-	messageFieldFullName           protorecord.Number = 1
-	messageFieldFields             protorecord.Number = 2
-	messageFieldOptions            protorecord.Number = 4
-	messageFieldTypeParameterCount protorecord.Number = 7
+	messageFieldFullName           protorecord.FieldNumber = 1
+	messageFieldFields             protorecord.FieldNumber = 2
+	messageFieldOptions            protorecord.FieldNumber = 4
+	messageFieldTypeParameterCount protorecord.FieldNumber = 7
 
-	fieldFieldTypeFile      protorecord.Number = 5
-	fieldFieldTypeIndex     protorecord.Number = 6
-	fieldFieldOptions       protorecord.Number = 7
-	fieldFieldTypeParameter protorecord.Number = 8
-	fieldFieldTypeArguments protorecord.Number = 9
+	fieldFieldTypeFile      protorecord.FieldNumber = 5
+	fieldFieldTypeIndex     protorecord.FieldNumber = 6
+	fieldFieldOptions       protorecord.FieldNumber = 7
+	fieldFieldTypeParameter protorecord.FieldNumber = 8
+	fieldFieldTypeArguments protorecord.FieldNumber = 9
 
-	optionFieldValue           protorecord.Number = 2
-	optionFieldTypeExpressions protorecord.Number = 3
+	optionFieldValue           protorecord.FieldNumber = 2
+	optionFieldTypeExpressions protorecord.FieldNumber = 3
 
-	typeFieldPackage  protorecord.Number = 1
-	typeFieldMessages protorecord.Number = 2
+	typeFieldPackage  protorecord.FieldNumber = 1
+	typeFieldMessages protorecord.FieldNumber = 2
 
-	typeMessageFieldName      protorecord.Number = 1
-	typeMessageFieldArguments protorecord.Number = 2
+	typeMessageFieldName      protorecord.FieldNumber = 1
+	typeMessageFieldArguments protorecord.FieldNumber = 2
 )
 
 // recordField is a field of a record that is being rewritten.
 type recordField struct {
-	number  protorecord.Number
+	number  protorecord.FieldNumber
 	payload []byte
 	kind    protorecord.LinkKind
 	// Whether the field is present, even if its payload is empty.
@@ -111,7 +111,7 @@ func elementsOf(field recordField) [][]byte {
 }
 
 // repeatedField creates a repeated field holding a list of elements.
-func repeatedField(number protorecord.Number, elements [][]byte) recordField {
+func repeatedField(number protorecord.FieldNumber, elements [][]byte) recordField {
 	switch len(elements) {
 	case 0:
 		return recordField{number: number}
@@ -150,17 +150,17 @@ func setRecordField(fields []recordField, field recordField) []recordField {
 
 // uintField creates an unsigned integer field having implicit
 // presence, meaning that it is omitted if its value is zero.
-func uintField(number protorecord.Number, v uint64) recordField {
+func uintField(number protorecord.FieldNumber, v uint64) recordField {
 	return recordField{number: number, payload: protorecord.AppendUint(nil, v), present: v != 0}
 }
 
 // stringField creates a string field having implicit presence.
-func stringField(number protorecord.Number, v string) recordField {
+func stringField(number protorecord.FieldNumber, v string) recordField {
 	return recordField{number: number, payload: []byte(v), present: v != ""}
 }
 
 // getRecordField returns a field of a record, if present.
-func getRecordField(fields []recordField, number protorecord.Number) (recordField, bool) {
+func getRecordField(fields []recordField, number protorecord.FieldNumber) (recordField, bool) {
 	for _, field := range fields {
 		if field.number == number {
 			return field, true
@@ -241,7 +241,7 @@ func rewriteRecordAt(b []byte, steps []descriptor_pb.OptionLocation_StepView, re
 	}
 	step := steps[0]
 	fields := readRecordFields(b)
-	field, ok := getRecordField(fields, protorecord.Number(step.GetNumber()))
+	field, ok := getRecordField(fields, protorecord.FieldNumber(step.GetNumber()))
 	if !ok {
 		return nil, fmt.Errorf("field %d is not present", step.GetNumber())
 	}

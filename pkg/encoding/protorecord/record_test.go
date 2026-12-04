@@ -17,10 +17,10 @@ type testField struct {
 
 // appendTestRecord appends a record containing a set of fields, keyed
 // by field number.
-func appendTestRecord(dst []byte, fields map[protorecord.Number]testField) []byte {
+func appendTestRecord(dst []byte, fields map[protorecord.FieldNumber]testField) []byte {
 	var mask uint64
-	var nums []protorecord.Number
-	for num := protorecord.Number(1); num <= protorecord.MaximumRecordFieldNumber; num++ {
+	var nums []protorecord.FieldNumber
+	for num := protorecord.FieldNumber(1); num <= protorecord.MaximumRecordFieldNumber; num++ {
 		if _, ok := fields[num]; ok {
 			mask |= protorecord.RecordFieldBit(num)
 			nums = append(nums, num)
@@ -52,7 +52,7 @@ func TestRecord(t *testing.T) {
 		// A record with a single field carries no sizes: it is
 		// only prefixed with its presence mask. Field 3 is
 		// stored in bit 4, as bits 0 and 1 hold a link kind.
-		data := appendTestRecord(nil, map[protorecord.Number]testField{3: {payload: []byte("abc")}})
+		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{3: {payload: []byte("abc")}})
 		require.Equal(t, []byte{0x10, 'a', 'b', 'c'}, data)
 
 		payload, ok := protorecord.GetRecordField(data, 3)
@@ -66,7 +66,7 @@ func TestRecord(t *testing.T) {
 	t.Run("PresentButEmpty", func(t *testing.T) {
 		// A field that is present with an empty payload must
 		// be distinguishable from an absent field.
-		data := appendTestRecord(nil, map[protorecord.Number]testField{1: {payload: []byte{}}, 2: {payload: []byte("x")}})
+		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{1: {payload: []byte{}}, 2: {payload: []byte("x")}})
 		require.Equal(t, []byte{0x0c, 0x00, 'x'}, data)
 
 		payload, ok := protorecord.GetRecordField(data, 1)
@@ -79,7 +79,7 @@ func TestRecord(t *testing.T) {
 		// The kind of the first field is stored in the presence
 		// mask, and the kinds of the other fields are stored in
 		// the lowest two bits of their sizes.
-		data := appendTestRecord(nil, map[protorecord.Number]testField{
+		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
 			1: {payload: []byte{0x01, 0x00, 0x00, 0x00}, kind: protorecord.LinkKindSingle},
 			2: {payload: []byte("x")},
 			3: {payload: protorecord.AppendPackedLinks(nil, []uint32{2, 3}), kind: protorecord.LinkKindPacked},
@@ -110,10 +110,10 @@ func TestRecord(t *testing.T) {
 	})
 
 	t.Run("Which", func(t *testing.T) {
-		data := appendTestRecord(nil, map[protorecord.Number]testField{2: {}, 30: {payload: []byte("macro")}})
+		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{2: {}, 30: {payload: []byte("macro")}})
 		members := protorecord.RecordFieldMask(29, 30)
-		require.Equal(t, protorecord.Number(30), protorecord.WhichRecordField(data, members))
-		require.Equal(t, protorecord.Number(0), protorecord.WhichRecordField(data, protorecord.RecordFieldBit(3)))
+		require.Equal(t, protorecord.FieldNumber(30), protorecord.WhichRecordField(data, members))
+		require.Equal(t, protorecord.FieldNumber(0), protorecord.WhichRecordField(data, protorecord.RecordFieldBit(3)))
 
 		r, err := protorecord.ParseRecord(data)
 		require.NoError(t, err)
@@ -126,8 +126,8 @@ func TestRecord(t *testing.T) {
 		// enough to require wider sizes.
 		random := rand.New(rand.NewPCG(1, 2))
 		for range 1000 {
-			fields := map[protorecord.Number]testField{}
-			for num := protorecord.Number(1); num <= protorecord.MaximumRecordFieldNumber; num++ {
+			fields := map[protorecord.FieldNumber]testField{}
+			for num := protorecord.FieldNumber(1); num <= protorecord.MaximumRecordFieldNumber; num++ {
 				if random.IntN(8) == 0 {
 					fields[num] = testField{
 						payload: bytes.Repeat([]byte{byte(num)}, random.IntN(1<<random.IntN(17))),
@@ -146,7 +146,7 @@ func TestRecord(t *testing.T) {
 				seen++
 			}
 			require.Equal(t, len(fields), seen)
-			for num := protorecord.Number(1); num <= protorecord.MaximumRecordFieldNumber; num++ {
+			for num := protorecord.FieldNumber(1); num <= protorecord.MaximumRecordFieldNumber; num++ {
 				payload, ok := protorecord.GetRecordField(data, num)
 				expected, expectedOK := fields[num]
 				require.Equal(t, expectedOK, ok)
@@ -180,11 +180,11 @@ func TestLinks(t *testing.T) {
 		return []byte{index, 0x00, 0x00, 0x00}
 	}
 	// A record containing a link, used as an element of a list.
-	element := appendTestRecord(nil, map[protorecord.Number]testField{
+	element := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
 		1: {payload: []byte("name")},
 		2: {payload: link(2), kind: protorecord.LinkKindSingle},
 	})
-	elementWithoutLinks := appendTestRecord(nil, map[protorecord.Number]testField{
+	elementWithoutLinks := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
 		1: {payload: []byte("abc")},
 	})
 	elements := [][]byte{element, link(3), elementWithoutLinks}
@@ -194,7 +194,7 @@ func TestLinks(t *testing.T) {
 		func(i int) bool { return i < 2 },
 		func(dst []byte, i int) []byte { return append(dst, elements[i]...) },
 	)
-	data := appendTestRecord(nil, map[protorecord.Number]testField{
+	data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
 		1: {payload: link(1), kind: protorecord.LinkKindSingle},
 		// An unknown field holding a list.
 		7: {payload: list, kind: protorecord.LinkKindList},
@@ -226,7 +226,7 @@ func TestLinks(t *testing.T) {
 // keyed by field number. Unlike appendTestRecord, it does not rely on
 // AppendRecord(), meaning that it supports field numbers above
 // protorecord.MaximumRecordFieldNumber.
-func appendLargeTestRecord(dst []byte, nums []protorecord.Number, fields map[protorecord.Number]testField) []byte {
+func appendLargeTestRecord(dst []byte, nums []protorecord.FieldNumber, fields map[protorecord.FieldNumber]testField) []byte {
 	maskBits := protorecord.AppendReferencePresenceMask(nil, nums, fields[nums[0]].kind)
 
 	// Determine the width of the cumulative sizes.
@@ -258,10 +258,10 @@ func TestWorstCaseMessageFieldSize(t *testing.T) {
 	t.Run("Examples", func(t *testing.T) {
 		// Fields 1 to 5 lie in the first token of the presence
 		// mask, which is always a group.
-		require.Equal(t, 1+1+10, protorecord.WorstCaseMessageFieldSize(20, 5, 10))
-		require.Equal(t, 2+1+10, protorecord.WorstCaseMessageFieldSize(20, 6, 10))
-		require.Equal(t, 2+2+10, protorecord.WorstCaseMessageFieldSize(1<<6, 62, 10))
-		require.Equal(t, 2+3+10, protorecord.WorstCaseMessageFieldSize(1<<14, 62, 10))
+		require.Equal(t, 1+1+10, protorecord.WorstCaseMessageFieldSizeBytes(20, 5, 10))
+		require.Equal(t, 2+1+10, protorecord.WorstCaseMessageFieldSizeBytes(20, 6, 10))
+		require.Equal(t, 2+2+10, protorecord.WorstCaseMessageFieldSizeBytes(1<<6, 62, 10))
+		require.Equal(t, 2+3+10, protorecord.WorstCaseMessageFieldSizeBytes(1<<14, 62, 10))
 	})
 
 	t.Run("Subsets", func(t *testing.T) {
@@ -271,8 +271,8 @@ func TestWorstCaseMessageFieldSize(t *testing.T) {
 		random := rand.New(rand.NewPCG(1, 2))
 		for range 10000 {
 			var mask uint64
-			payloadSizes := map[protorecord.Number]int{}
-			for num := protorecord.Number(1); num <= protorecord.MaximumRecordFieldNumber; num++ {
+			payloadSizes := map[protorecord.FieldNumber]int{}
+			for num := protorecord.FieldNumber(1); num <= protorecord.MaximumRecordFieldNumber; num++ {
 				if random.IntN(4) == 0 {
 					mask |= protorecord.RecordFieldBit(num)
 					payloadSizes[num] = random.IntN(1 << random.IntN(17))
@@ -292,7 +292,7 @@ func TestWorstCaseMessageFieldSize(t *testing.T) {
 					if random.IntN(2) == 0 {
 						subsetMask |= protorecord.RecordFieldBit(num)
 						subsetPayloadsSizeBytes += size
-						worstCaseSizeBytes += protorecord.WorstCaseMessageFieldSize(messageSizeBytes, num, size)
+						worstCaseSizeBytes += protorecord.WorstCaseMessageFieldSizeBytes(messageSizeBytes, num, size)
 					}
 				}
 				require.LessOrEqual(t, protorecord.ComputeRecordSizeBytes(subsetMask, subsetPayloadsSizeBytes), worstCaseSizeBytes)
@@ -306,8 +306,8 @@ func TestRecordLargeFieldNumbers(t *testing.T) {
 	// supported by generated code. These need to be parsed
 	// correctly, so that the limit can be raised in the future
 	// without causing existing implementations to reject records.
-	nums := []protorecord.Number{3, 62, 63, 100, 1000}
-	fields := map[protorecord.Number]testField{
+	nums := []protorecord.FieldNumber{3, 62, 63, 100, 1000}
+	fields := map[protorecord.FieldNumber]testField{
 		3:    {payload: []byte("abc")},
 		62:   {payload: []byte("x")},
 		63:   {payload: []byte("yz")},
@@ -317,7 +317,7 @@ func TestRecordLargeFieldNumbers(t *testing.T) {
 	data := appendLargeTestRecord(nil, nums, fields)
 	// Fields whose numbers exceed the maximum are reported as
 	// having number 0.
-	reportedNums := []protorecord.Number{3, 62, 0, 0, 0}
+	reportedNums := []protorecord.FieldNumber{3, 62, 0, 0, 0}
 
 	t.Run("Parse", func(t *testing.T) {
 		_, err := protorecord.ParseRecord(data)
@@ -341,7 +341,7 @@ func TestRecordLargeFieldNumbers(t *testing.T) {
 	})
 
 	t.Run("FieldNumbers", func(t *testing.T) {
-		var actual []protorecord.Number
+		var actual []protorecord.FieldNumber
 		for num := range protorecord.RecordFieldNumbers(data) {
 			actual = append(actual, num)
 		}
@@ -351,7 +351,7 @@ func TestRecordLargeFieldNumbers(t *testing.T) {
 	t.Run("Fields", func(t *testing.T) {
 		r, err := protorecord.ParseRecord(data)
 		require.NoError(t, err)
-		var actualNums []protorecord.Number
+		var actualNums []protorecord.FieldNumber
 		for num, field := range r.Fields() {
 			expected := fields[nums[len(actualNums)]]
 			actualNums = append(actualNums, num)
@@ -362,8 +362,8 @@ func TestRecordLargeFieldNumbers(t *testing.T) {
 	})
 
 	t.Run("ForEachRecordField", func(t *testing.T) {
-		var actualNums []protorecord.Number
-		protorecord.ForEachRecordField(data, 10, func(num protorecord.Number, payload []byte, payloadOffset int, kind protorecord.LinkKind) {
+		var actualNums []protorecord.FieldNumber
+		protorecord.ForEachRecordField(data, 10, func(num protorecord.FieldNumber, payload []byte, payloadOffset int, kind protorecord.LinkKind) {
 			expected := fields[nums[len(actualNums)]]
 			actualNums = append(actualNums, num)
 			require.Equal(t, expected.payload, payload, "field %d", num)
@@ -389,18 +389,18 @@ func TestRecordLargeFieldNumbers(t *testing.T) {
 		// A record in which only a field with a high number is
 		// present. Its link kind is stored in the lowest bits of
 		// the presence mask.
-		data := appendLargeTestRecord(nil, []protorecord.Number{70}, map[protorecord.Number]testField{
+		data := appendLargeTestRecord(nil, []protorecord.FieldNumber{70}, map[protorecord.FieldNumber]testField{
 			70: {payload: []byte{1, 0, 0, 0}, kind: protorecord.LinkKindSingle},
 		})
 		_, err := protorecord.ParseRecord(data)
 		require.NoError(t, err)
 		_, ok := protorecord.GetRecordField(data, 62)
 		require.False(t, ok)
-		var actual []protorecord.Number
+		var actual []protorecord.FieldNumber
 		for num := range protorecord.RecordFieldNumbers(data) {
 			actual = append(actual, num)
 		}
-		require.Equal(t, []protorecord.Number{0}, actual)
+		require.Equal(t, []protorecord.FieldNumber{0}, actual)
 		require.Len(t, protorecord.AppendRecordLinkSlots(nil, data, 0), 1)
 	})
 

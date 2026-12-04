@@ -479,7 +479,7 @@ func (v TopLevelAnyView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v TopLevelAnyView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return format.FormatView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -589,7 +589,7 @@ func (v AnyView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v AnyView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return TopLevelAnyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()

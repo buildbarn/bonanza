@@ -18,13 +18,13 @@ import (
 // in testmessages.proto.
 
 func TestValidation(t *testing.T) {
-	record := func(fields map[protorecord.Number]testField) []byte {
+	record := func(fields map[protorecord.FieldNumber]testField) []byte {
 		return appendTestRecord(nil, fields)
 	}
 
 	t.Run("Valid", func(t *testing.T) {
 		// Field 4 is stored in bit 5 of the presence mask.
-		data := record(map[protorecord.Number]testField{4: {payload: []byte("print")}})
+		data := record(map[protorecord.FieldNumber]testField{4: {payload: []byte("print")}})
 		require.Equal(t, []byte("\x20print"), data)
 		v, err := protorecord.Parse[model_starlark_pb.ValueView](data, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
@@ -36,7 +36,7 @@ func TestValidation(t *testing.T) {
 		// Singular fields may hold multiple values, as they
 		// may have been written by a schema in which the field
 		// is repeated. The last value is used.
-		data := record(map[protorecord.Number]testField{
+		data := record(map[protorecord.FieldNumber]testField{
 			4: {payload: appendTestList(nil, []byte("len"), []byte("print")), kind: protorecord.LinkKindList},
 		})
 		v, err := protorecord.Parse[model_starlark_pb.ValueView](data, protorecord.UnknownLinkTableSize)
@@ -47,7 +47,7 @@ func TestValidation(t *testing.T) {
 	t.Run("MultipleOneofMembers", func(t *testing.T) {
 		// Value.builtin and Value.label are both members of
 		// oneof "kind".
-		_, err := protorecord.Parse[model_starlark_pb.ValueView](record(map[protorecord.Number]testField{
+		_, err := protorecord.Parse[model_starlark_pb.ValueView](record(map[protorecord.FieldNumber]testField{
 			4:  {payload: []byte("print")},
 			12: {payload: []byte("//foo")},
 		}), protorecord.UnknownLinkTableSize)
@@ -55,20 +55,20 @@ func TestValidation(t *testing.T) {
 	})
 
 	t.Run("InvalidUTF8", func(t *testing.T) {
-		_, err := protorecord.Parse[model_starlark_pb.ValueView](record(map[protorecord.Number]testField{4: {payload: []byte("\xff")}}), protorecord.UnknownLinkTableSize)
+		_, err := protorecord.Parse[model_starlark_pb.ValueView](record(map[protorecord.FieldNumber]testField{4: {payload: []byte("\xff")}}), protorecord.UnknownLinkTableSize)
 		require.ErrorContains(t, err, "UTF-8")
 	})
 
 	t.Run("WrongLinkKind", func(t *testing.T) {
 		// Strings cannot contain links.
-		_, err := protorecord.Parse[model_starlark_pb.ValueView](record(map[protorecord.Number]testField{
+		_, err := protorecord.Parse[model_starlark_pb.ValueView](record(map[protorecord.FieldNumber]testField{
 			4: {payload: []byte("print"), kind: protorecord.LinkKindSingle},
 		}), protorecord.UnknownLinkTableSize)
 		require.ErrorIs(t, err, protorecord.ErrLinkFlagMismatch)
 	})
 
 	t.Run("Truncated", func(t *testing.T) {
-		b := record(map[protorecord.Number]testField{
+		b := record(map[protorecord.FieldNumber]testField{
 			1: {payload: []byte("a")},
 			2: {payload: []byte("b")},
 		})

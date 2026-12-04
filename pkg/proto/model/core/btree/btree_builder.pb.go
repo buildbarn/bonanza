@@ -11,7 +11,7 @@ import (
 )
 
 // NodeBuilder constructs message bonanza.model.core.btree.Node.
-type NodeBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
+type NodeBuilder[TLeaf messagetype.TemplateArgument[TLeaf], TSummary messagetype.TemplateArgument[TSummary]] struct {
 	oneofLevelPayload protorecord.Built[[]byte]
 	state             uint8
 }
@@ -110,7 +110,7 @@ func (b *NodeBuilder[TLeaf, TSummary]) Build() protorecord.Built[NodeView[TLeaf,
 }
 
 // Node_ParentBuilder constructs message bonanza.model.core.btree.Node.Parent.
-type Node_ParentBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
+type Node_ParentBuilder[TLeaf messagetype.TemplateArgument[TLeaf], TSummary messagetype.TemplateArgument[TSummary]] struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
 	f2    protorecord.Built[TSummary]
 	state uint8

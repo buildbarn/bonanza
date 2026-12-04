@@ -12,7 +12,7 @@ import (
 )
 
 // SpillableView is a read-only view of message bonanza.model.core.spill.Spillable.
-type SpillableView[TOuter messagetype.MessageView[TOuter], TInner messagetype.MessageView[TInner]] struct {
+type SpillableView[TOuter messagetype.TemplateArgument[TOuter], TInner messagetype.TemplateArgument[TInner]] struct {
 	protorecord.Message
 }
 
@@ -83,7 +83,7 @@ func (SpillableView[TOuter, TInner]) validate(b []byte, maximumDepth, linkTableS
 }
 
 // case_Spillable_Location indicates which member of oneof bonanza.model.core.spill.Spillable.location is set.
-type case_Spillable_Location protorecord.Number
+type case_Spillable_Location protorecord.FieldNumber
 
 const Spillable_Location_not_set_case case_Spillable_Location = 0
 const Spillable_Inline_case case_Spillable_Location = 1
@@ -128,7 +128,7 @@ func (v SpillableView[TOuter, TInner]) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v SpillableView[TOuter, TInner]) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return protorecord.ViewFromValidatedMessage[TInner](protorecord.NewValidatedMessage(element)).HasUnknownFields()
@@ -140,4 +140,4 @@ func (v SpillableView[TOuter, TInner]) HasUnknownFields() bool {
 }
 
 // SpillableListView is an alias of bonanza.model.core.spill.Spillable<TOuter,bonanza.encoding.protorecord.list.List<TElement>>.
-type SpillableListView[TOuter messagetype.MessageView[TOuter], TElement messagetype.MessageView[TElement]] = SpillableView[TOuter, list.ListView[TElement]]
+type SpillableListView[TOuter messagetype.TemplateArgument[TOuter], TElement messagetype.TemplateArgument[TElement]] = SpillableView[TOuter, list.ListView[TElement]]

@@ -249,8 +249,8 @@ func (sr *StarlarkRenderer) renderListViews(elements model_core.Message[protorec
 // renderStarlarkNode renders a single node of a B-tree, using separate
 // functions for rendering leaves and parent nodes.
 func renderStarlarkNode[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 ](
 	node model_core.Message[model_core_btree_pb.NodeView[TLeafView, TSummaryView], object.LocalReference],
 	renderLeaf func(model_core.Message[TLeafView, object.LocalReference]) Doc,
@@ -272,8 +272,8 @@ func renderStarlarkNode[
 // nodes at the top level are rendered, displaying parent nodes as
 // links.
 func renderStarlarkViews[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 ](
 	ctx context.Context,
 	reader model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],

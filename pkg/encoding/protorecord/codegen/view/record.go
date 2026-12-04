@@ -441,7 +441,7 @@ func (gen *generator) generateHasUnknownFields(message *schema.Message, viewName
 	if len(messageFields) == 0 {
 		g.P("return ", gen.pv("RecordHasUnknownFields"), "(v.Raw(), ", codegen.RecordFieldsMask(message.Fields), ", 0, nil)")
 	} else {
-		g.P("return ", gen.pv("RecordHasUnknownFields"), "(v.Raw(), ", codegen.RecordFieldsMask(message.Fields), ", ", codegen.RecordFieldsMask(messageFields), ", func(num ", gen.pv("Number"), ", element []byte) bool {")
+		g.P("return ", gen.pv("RecordHasUnknownFields"), "(v.Raw(), ", codegen.RecordFieldsMask(message.Fields), ", ", codegen.RecordFieldsMask(messageFields), ", func(num ", gen.pv("FieldNumber"), ", element []byte) bool {")
 		g.P("switch num {")
 		for _, field := range messageFields {
 			g.P("case ", field.Number, ":")

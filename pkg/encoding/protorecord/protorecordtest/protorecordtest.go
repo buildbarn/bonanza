@@ -73,7 +73,7 @@ func rawOf(t testing.TB, m any) []byte {
 // WithoutFields returns a copy of a message stored in the record
 // layout, from which a set of fields have been removed. This can be
 // used by tests to ignore fields whose values are not of interest.
-func WithoutFields(t testing.TB, b []byte, nums ...protorecord.Number) []byte {
+func WithoutFields(t testing.TB, b []byte, nums ...protorecord.FieldNumber) []byte {
 	t.Helper()
 	r, err := protorecord.ParseRecord(b)
 	require.NoError(t, err)

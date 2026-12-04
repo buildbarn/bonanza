@@ -120,7 +120,7 @@ func (m PatchedMessage[T, TMetadata]) Merge(patcher *ReferenceMessagePatcher[TMe
 // with the metadata of the outgoing references. It is similar to
 // Unpatch(), except that the outgoing references are returned in the
 // form of local references.
-func SortAndSetReferences[TView protorecord.ViewConstructor[TView], TMetadata ReferenceMetadata](m PatchedMessage[protorecord.Built[TView], TMetadata]) (TopLevelMessage[TView, object.LocalReference], []TMetadata) {
+func SortAndSetReferences[TView protorecord.ValidatedViewConstructor[TView], TMetadata ReferenceMetadata](m PatchedMessage[protorecord.Built[TView], TMetadata]) (TopLevelMessage[TView, object.LocalReference], []TMetadata) {
 	references, metadata := m.Patcher.SortAndSetReferences()
 	return NewTopLevelMessage(protorecord.ToView(m.Message), references), metadata
 }

@@ -11,7 +11,7 @@ import (
 )
 
 // NodeView is a read-only view of message bonanza.model.core.btree.Node.
-type NodeView[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
+type NodeView[TLeaf messagetype.TemplateArgument[TLeaf], TSummary messagetype.TemplateArgument[TSummary]] struct {
 	protorecord.Message
 }
 
@@ -82,7 +82,7 @@ func (NodeView[TLeaf, TSummary]) validate(b []byte, maximumDepth, linkTableSize 
 }
 
 // case_Node_Level indicates which member of oneof bonanza.model.core.btree.Node.level is set.
-type case_Node_Level protorecord.Number
+type case_Node_Level protorecord.FieldNumber
 
 const Node_Level_not_set_case case_Node_Level = 0
 const Node_Leaf_case case_Node_Level = 1
@@ -134,7 +134,7 @@ func (v NodeView[TLeaf, TSummary]) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v NodeView[TLeaf, TSummary]) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return protorecord.ViewFromValidatedMessage[TLeaf](protorecord.NewValidatedMessage(element)).HasUnknownFields()
@@ -146,7 +146,7 @@ func (v NodeView[TLeaf, TSummary]) HasUnknownFields() bool {
 }
 
 // Node_ParentView is a read-only view of message bonanza.model.core.btree.Node.Parent.
-type Node_ParentView[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
+type Node_ParentView[TLeaf messagetype.TemplateArgument[TLeaf], TSummary messagetype.TemplateArgument[TSummary]] struct {
 	protorecord.Message
 }
 
@@ -240,7 +240,7 @@ func (v Node_ParentView[TLeaf, TSummary]) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Node_ParentView[TLeaf, TSummary]) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()

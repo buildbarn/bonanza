@@ -167,7 +167,7 @@ func (v ActionTagKeyDataView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v ActionTagKeyDataView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x14, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x14, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return tag.CommonKeyDataView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -272,7 +272,7 @@ func (v DependenciesHashRecordView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v DependenciesHashRecordView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return core.OpaqueView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -384,7 +384,7 @@ func (v LookupTagKeyDataView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v LookupTagKeyDataView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x10, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x10, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 3:
 			return LookupTagKeyData_SubsequentLookupView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -586,7 +586,7 @@ func (LookupResultView) validate(b []byte, maximumDepth, linkTableSize int) erro
 }
 
 // case_LookupResult_Result indicates which member of oneof bonanza.model.evaluation.cache.LookupResult.result is set.
-type case_LookupResult_Result protorecord.Number
+type case_LookupResult_Result protorecord.FieldNumber
 
 const LookupResult_Result_not_set_case case_LookupResult_Result = 0
 const LookupResult_Initial_case case_LookupResult_Result = 1
@@ -654,7 +654,7 @@ func (v LookupResultView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v LookupResultView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x3c, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x3c, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return LookupResult_InitialView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -772,7 +772,7 @@ func (v LookupResult_InitialView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v LookupResult_InitialView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return spill.SpillableView[LookupResult_InitialView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()

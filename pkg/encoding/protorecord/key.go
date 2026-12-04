@@ -18,7 +18,7 @@ import (
 // equal could otherwise yield keys that differ.
 //
 // The zero value corresponds to an empty message.
-type Key[TView ViewConstructor[TView]] struct {
+type Key[TView ValidatedViewConstructor[TView]] struct {
 	data string
 }
 
@@ -31,7 +31,7 @@ var (
 // NewKey converts a message that has been built to a key. This fails
 // if the message contains links, or fields that are unknown to the
 // schema.
-func NewKey[TView ViewConstructor[TView]](m Built[TView]) (Key[TView], error) {
+func NewKey[TView ValidatedViewConstructor[TView]](m Built[TView]) (Key[TView], error) {
 	switch {
 	case !m.IsSet():
 		return Key[TView]{}, errKeyMessageNotSet

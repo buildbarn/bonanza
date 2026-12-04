@@ -24,8 +24,8 @@ import (
 // contain messages of the same type as the one containing the field,
 // the same getter is used for both, and a single reader suffices.
 func Get[
-	TOuterView messagetype.MessageView[TOuterView],
-	TInnerView messagetype.MessageView[TInnerView],
+	TOuterView messagetype.TemplateArgument[TOuterView],
+	TInnerView messagetype.TemplateArgument[TInnerView],
 	TReference any,
 ](
 	ctx context.Context,
@@ -61,8 +61,8 @@ func Get[
 // the list, it returns its elements. If the field is not set, an empty
 // list of elements is returned.
 func GetList[
-	TOuterView messagetype.MessageView[TOuterView],
-	TElementView messagetype.MessageView[TElementView],
+	TOuterView messagetype.TemplateArgument[TOuterView],
+	TElementView messagetype.TemplateArgument[TElementView],
 	TReference any,
 ](
 	ctx context.Context,

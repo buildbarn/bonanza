@@ -14,7 +14,7 @@ import (
 
 // countLeaves counts the leaves of a tree. As it is generic, it can be
 // used for any instance of template Tree.
-func countLeaves[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]](tree testtemplates.TreeView[TLeaf, TSummary]) int {
+func countLeaves[TLeaf messagetype.TemplateArgument[TLeaf], TSummary messagetype.TemplateArgument[TSummary]](tree testtemplates.TreeView[TLeaf, TSummary]) int {
 	switch tree.WhichLevel() {
 	case testtemplates.Tree_Leaf_case:
 		return 1

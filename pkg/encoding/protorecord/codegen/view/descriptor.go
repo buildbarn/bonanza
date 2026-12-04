@@ -88,7 +88,7 @@ func (*generator) newFileDescriptorData(file *schema.File, dependencies []*schem
 		for _, field := range message.Fields {
 			fieldData := codegen.FieldDescriptorData{
 				JSONName:    field.JSONName,
-				Number:      protorecord.Number(field.Number),
+				Number:      protorecord.FieldNumber(field.Number),
 				Kind:        field.Kind,
 				IsList:      field.IsList,
 				DebugRedact: field.DebugRedact,

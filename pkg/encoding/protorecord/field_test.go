@@ -21,7 +21,7 @@ func TestField(t *testing.T) {
 	t.Run("Single", func(t *testing.T) {
 		// A repeated field holding a single value is encoded
 		// identically to a singular field.
-		data := appendTestRecord(nil, map[protorecord.Number]testField{1: {payload: []byte("abc")}})
+		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{1: {payload: []byte("abc")}})
 
 		require.Equal(t, [][]byte{[]byte("abc")}, protorecord.GetValidatedFieldElements(data, 1, identity))
 		// Repeated does not inspect the contents of elements,
@@ -39,7 +39,7 @@ func TestField(t *testing.T) {
 	})
 
 	t.Run("List", func(t *testing.T) {
-		data := appendTestRecord(nil, map[protorecord.Number]testField{
+		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
 			1: {payload: appendTestList(nil, []byte("a"), []byte("b")), kind: protorecord.LinkKindList},
 		})
 		require.Equal(t, [][]byte{[]byte("a"), []byte("b")}, protorecord.GetValidatedFieldElements(data, 1, identity))
@@ -52,7 +52,7 @@ func TestField(t *testing.T) {
 	})
 
 	t.Run("Packed", func(t *testing.T) {
-		data := appendTestRecord(nil, map[protorecord.Number]testField{
+		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
 			1: {payload: protorecord.AppendPackedInts(nil, []int64{1, 300}), kind: protorecord.LinkKindPacked},
 			2: {payload: protorecord.AppendInt(nil, 5)},
 		})
@@ -115,7 +115,7 @@ func TestField(t *testing.T) {
 		// Links in packed lists can be located without a
 		// schema, but only if the list is flagged as holding
 		// links.
-		data := appendTestRecord(nil, map[protorecord.Number]testField{
+		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
 			1: {payload: multiple, kind: protorecord.LinkKindPacked},
 			2: {payload: protorecord.AppendPackedFixed(nil, []uint64{1, 3}, 4), kind: protorecord.LinkKindPacked},
 		})

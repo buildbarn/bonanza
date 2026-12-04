@@ -164,13 +164,13 @@ func TestLinksInUnknownFields(t *testing.T) {
 	// the message was written using a newer version of the schema).
 	// Field "scalars" of Nested holds a Scalars message containing
 	// a link with index 5 in unknown field 60.
-	scalars := appendTestRecord(nil, map[protorecord.Number]testField{
+	scalars := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
 		60: {payload: binary.LittleEndian.AppendUint32(nil, 5), kind: protorecord.LinkKindSingle},
 	})
-	flagged := appendTestRecord(nil, map[protorecord.Number]testField{
+	flagged := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
 		1: {payload: scalars, kind: protorecord.LinkKindSingle},
 	})
-	unflagged := appendTestRecord(nil, map[protorecord.Number]testField{
+	unflagged := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
 		1: {payload: scalars},
 	})
 

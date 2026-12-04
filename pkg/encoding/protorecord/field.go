@@ -35,7 +35,7 @@ var (
 // GetRecordFieldOfKind returns the payload and link kind of a field
 // contained in a validated record. The boolean return value indicates
 // whether the field is present.
-func GetRecordFieldOfKind(b []byte, num Number) ([]byte, LinkKind, bool) {
+func GetRecordFieldOfKind(b []byte, num FieldNumber) ([]byte, LinkKind, bool) {
 	if len(b) == 0 {
 		return nil, LinkKindNone, false
 	}
@@ -51,7 +51,7 @@ func GetRecordFieldOfKind(b []byte, num Number) ([]byte, LinkKind, bool) {
 // contained in a validated record. If the field holds multiple values,
 // as it was written using a schema in which the field is repeated, the
 // last value is returned.
-func GetRecordSingularField(b []byte, num Number) ([]byte, bool) {
+func GetRecordSingularField(b []byte, num FieldNumber) ([]byte, bool) {
 	payload, kind, ok := GetRecordFieldOfKind(b, num)
 	switch kind {
 	case LinkKindList:
@@ -123,7 +123,7 @@ func ValidatePackedField(payload []byte, kind LinkKind, width PackedWidth, valid
 // NewRepeatedFromValidatedField creates a Repeated that provides access
 // to the elements of a repeated message field contained in a validated
 // record. It is used by generated code.
-func NewRepeatedFromValidatedField[T RepeatedElement[T]](b []byte, num Number) Repeated[T] {
+func NewRepeatedFromValidatedField[T RepeatedElement[T]](b []byte, num FieldNumber) Repeated[T] {
 	payload, kind, ok := GetRecordFieldOfKind(b, num)
 	switch {
 	case !ok:
@@ -142,7 +142,7 @@ func NewRepeatedFromValidatedField[T RepeatedElement[T]](b []byte, num Number) R
 // GetValidatedFieldElements converts the elements of a repeated field
 // holding strings, byte sequences or messages contained in a validated
 // record. It is used by generated code.
-func GetValidatedFieldElements[T any](b []byte, num Number, convert func([]byte) T) []T {
+func GetValidatedFieldElements[T any](b []byte, num FieldNumber, convert func([]byte) T) []T {
 	payload, kind, ok := GetRecordFieldOfKind(b, num)
 	switch {
 	case !ok:
@@ -156,7 +156,7 @@ func GetValidatedFieldElements[T any](b []byte, num Number, convert func([]byte)
 
 // DecodePackedField decodes the values of a repeated scalar field
 // contained in a validated record. It is used by generated code.
-func DecodePackedField[T any](b []byte, num Number, decode func([]byte) T) []T {
+func DecodePackedField[T any](b []byte, num FieldNumber, decode func([]byte) T) []T {
 	payload, kind, ok := GetRecordFieldOfKind(b, num)
 	switch {
 	case !ok:
@@ -215,7 +215,7 @@ func ValidateLinkSet(b []byte, linkTableSize int) error {
 // contain links in fields that are unknown to the schema, the contents
 // of each element are inspected. It is used by generated code.
 func ValidateMessageField[TView interface {
-	View[TView]
+	ParsableView[TView]
 	ContainsLinks() bool
 }](payload []byte, kind LinkKind, maximumDepth, linkTableSize int) error {
 	return ValidateFieldElements(payload, kind, func(_ int, element []byte, flagged bool) error {

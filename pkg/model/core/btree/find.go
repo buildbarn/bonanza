@@ -18,8 +18,8 @@ import (
 // parent node, respectively. If no leaf matches, a message that is not
 // set is returned.
 func Find[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
 	TReference any,
 ](
@@ -39,8 +39,8 @@ func Find[
 // properties of everything ordered before the leaf, such as its index.
 // Predecessors are only reported if a matching leaf is found.
 func FindWithPredecessors[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
 	TReference any,
 ](

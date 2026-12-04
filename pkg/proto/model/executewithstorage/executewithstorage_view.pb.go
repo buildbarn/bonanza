@@ -124,7 +124,7 @@ func (v ActionView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v ActionView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x3c, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x3c, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return object.NamespaceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -224,7 +224,7 @@ func (v EventView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v EventView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return core.WeakDecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -318,7 +318,7 @@ func (v ResultView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v ResultView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return core.WeakDecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()

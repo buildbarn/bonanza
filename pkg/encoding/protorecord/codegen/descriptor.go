@@ -17,45 +17,45 @@ import (
 // below. TestDescriptorsValid in package reflection checks that the
 // descriptors written are consistent with the schema.
 const (
-	fileFieldMessages protorecord.Number = 1
-	fileFieldEnums    protorecord.Number = 2
-	fileFieldPackage  protorecord.Number = 3
+	fileFieldMessages protorecord.FieldNumber = 1
+	fileFieldEnums    protorecord.FieldNumber = 2
+	fileFieldPackage  protorecord.FieldNumber = 3
 
-	messageFieldFullName           protorecord.Number = 1
-	messageFieldFields             protorecord.Number = 2
-	messageFieldOptions            protorecord.Number = 4
-	messageFieldIsLink             protorecord.Number = 5
-	messageFieldIsLinkSet          protorecord.Number = 6
-	messageFieldTypeParameterCount protorecord.Number = 7
+	messageFieldFullName           protorecord.FieldNumber = 1
+	messageFieldFields             protorecord.FieldNumber = 2
+	messageFieldOptions            protorecord.FieldNumber = 4
+	messageFieldIsLink             protorecord.FieldNumber = 5
+	messageFieldIsLinkSet          protorecord.FieldNumber = 6
+	messageFieldTypeParameterCount protorecord.FieldNumber = 7
 
-	fieldFieldName          protorecord.Number = 1
-	fieldFieldNumber        protorecord.Number = 2
-	fieldFieldKind          protorecord.Number = 3
-	fieldFieldFlags         protorecord.Number = 4
-	fieldFieldTypeFile      protorecord.Number = 5
-	fieldFieldTypeIndex     protorecord.Number = 6
-	fieldFieldOptions       protorecord.Number = 7
-	fieldFieldTypeParameter protorecord.Number = 8
-	fieldFieldTypeArguments protorecord.Number = 9
+	fieldFieldName          protorecord.FieldNumber = 1
+	fieldFieldNumber        protorecord.FieldNumber = 2
+	fieldFieldKind          protorecord.FieldNumber = 3
+	fieldFieldFlags         protorecord.FieldNumber = 4
+	fieldFieldTypeFile      protorecord.FieldNumber = 5
+	fieldFieldTypeIndex     protorecord.FieldNumber = 6
+	fieldFieldOptions       protorecord.FieldNumber = 7
+	fieldFieldTypeParameter protorecord.FieldNumber = 8
+	fieldFieldTypeArguments protorecord.FieldNumber = 9
 
-	enumFieldValues protorecord.Number = 1
+	enumFieldValues protorecord.FieldNumber = 1
 
-	enumValueFieldName   protorecord.Number = 1
-	enumValueFieldNumber protorecord.Number = 2
+	enumValueFieldName   protorecord.FieldNumber = 1
+	enumValueFieldNumber protorecord.FieldNumber = 2
 
-	optionFieldName            protorecord.Number = 1
-	optionFieldValue           protorecord.Number = 2
-	optionFieldTypeExpressions protorecord.Number = 3
+	optionFieldName            protorecord.FieldNumber = 1
+	optionFieldValue           protorecord.FieldNumber = 2
+	optionFieldTypeExpressions protorecord.FieldNumber = 3
 
-	optionLocationFieldSteps protorecord.Number = 1
+	optionLocationFieldSteps protorecord.FieldNumber = 1
 
-	optionLocationStepFieldNumber protorecord.Number = 1
-	optionLocationStepFieldIndex  protorecord.Number = 2
+	optionLocationStepFieldNumber protorecord.FieldNumber = 1
+	optionLocationStepFieldIndex  protorecord.FieldNumber = 2
 
-	typeReferenceFieldFile      protorecord.Number = 1
-	typeReferenceFieldIndex     protorecord.Number = 2
-	typeReferenceFieldParameter protorecord.Number = 3
-	typeReferenceFieldArguments protorecord.Number = 4
+	typeReferenceFieldFile      protorecord.FieldNumber = 1
+	typeReferenceFieldIndex     protorecord.FieldNumber = 2
+	typeReferenceFieldParameter protorecord.FieldNumber = 3
+	typeReferenceFieldArguments protorecord.FieldNumber = 4
 )
 
 const (
@@ -126,7 +126,7 @@ type FieldDescriptorData struct {
 	// Name of the field, as it is used when the message is
 	// converted to JSON.
 	JSONName string
-	Number   protorecord.Number
+	Number   protorecord.FieldNumber
 	Kind     protoreflect.Kind
 	// Whether the field is repeated. This is also the case for maps.
 	IsList      bool
@@ -205,36 +205,36 @@ type descriptorRecordWriter struct {
 	payloads []descriptorChunk
 }
 
-func (w *descriptorRecordWriter) add(num protorecord.Number, payload descriptorChunk, kind protorecord.LinkKind) {
+func (w *descriptorRecordWriter) add(num protorecord.FieldNumber, payload descriptorChunk, kind protorecord.LinkKind) {
 	w.mask |= protorecord.RecordFieldBit(num)
 	w.sizes = append(w.sizes, len(payload.data))
 	w.kinds = append(w.kinds, kind)
 	w.payloads = append(w.payloads, payload)
 }
 
-func (w *descriptorRecordWriter) bytes(num protorecord.Number, v []byte) {
+func (w *descriptorRecordWriter) bytes(num protorecord.FieldNumber, v []byte) {
 	if len(v) > 0 {
 		w.add(num, descriptorChunk{data: v}, protorecord.LinkKindNone)
 	}
 }
 
-func (w *descriptorRecordWriter) string(num protorecord.Number, v string) {
+func (w *descriptorRecordWriter) string(num protorecord.FieldNumber, v string) {
 	w.bytes(num, []byte(v))
 }
 
-func (w *descriptorRecordWriter) uint(num protorecord.Number, v uint64) {
+func (w *descriptorRecordWriter) uint(num protorecord.FieldNumber, v uint64) {
 	if v != 0 {
 		w.bytes(num, protorecord.AppendUint(nil, v))
 	}
 }
 
-func (w *descriptorRecordWriter) int(num protorecord.Number, v int64) {
+func (w *descriptorRecordWriter) int(num protorecord.FieldNumber, v int64) {
 	if v != 0 {
 		w.bytes(num, protorecord.AppendInt(nil, v))
 	}
 }
 
-func (w *descriptorRecordWriter) bool(num protorecord.Number, v bool) {
+func (w *descriptorRecordWriter) bool(num protorecord.FieldNumber, v bool) {
 	if v {
 		w.bytes(num, protorecord.AppendBool(nil, v))
 	}
@@ -242,7 +242,7 @@ func (w *descriptorRecordWriter) bool(num protorecord.Number, v bool) {
 
 // records adds a repeated field whose values are records. The offsets
 // at which the records start are retained.
-func (w *descriptorRecordWriter) records(num protorecord.Number, elements []descriptorChunk) {
+func (w *descriptorRecordWriter) records(num protorecord.FieldNumber, elements []descriptorChunk) {
 	switch len(elements) {
 	case 0:
 	case 1:
@@ -267,7 +267,7 @@ func (w *descriptorRecordWriter) records(num protorecord.Number, elements []desc
 	}
 }
 
-func (w *descriptorRecordWriter) options(num protorecord.Number, options []OptionData) {
+func (w *descriptorRecordWriter) options(num protorecord.FieldNumber, options []OptionData) {
 	elements := make([]descriptorChunk, 0, len(options))
 	for _, option := range options {
 		var ow descriptorRecordWriter
@@ -294,7 +294,7 @@ func (w *descriptorRecordWriter) options(num protorecord.Number, options []Optio
 
 // presentUint adds an unsigned integer field that has explicit
 // presence, meaning it is also emitted if its value is zero.
-func (w *descriptorRecordWriter) presentUint(num protorecord.Number, v uint64) {
+func (w *descriptorRecordWriter) presentUint(num protorecord.FieldNumber, v uint64) {
 	w.add(num, descriptorChunk{data: protorecord.AppendUint(nil, v)}, protorecord.LinkKindNone)
 }
 

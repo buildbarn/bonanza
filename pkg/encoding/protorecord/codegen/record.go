@@ -112,7 +112,7 @@ func marshalRecordMessage(m protoreflect.Message) ([]byte, bool, error) {
 		if field.hasLinks {
 			containsLinks = true
 		}
-		mask |= protorecord.RecordFieldBit(protorecord.Number(fd.Number()))
+		mask |= protorecord.RecordFieldBit(protorecord.FieldNumber(fd.Number()))
 		fields = append(fields, field)
 	}
 	return appendRecordFields(nil, mask, fields), containsLinks, nil

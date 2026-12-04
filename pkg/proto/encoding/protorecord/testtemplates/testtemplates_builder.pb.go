@@ -11,7 +11,7 @@ import (
 )
 
 // PairBuilder constructs message bonanza.encoding.protorecord.testtemplates.Pair.
-type PairBuilder[TFirst messagetype.MessageView[TFirst], TSecond messagetype.MessageView[TSecond]] struct {
+type PairBuilder[TFirst messagetype.TemplateArgument[TFirst], TSecond messagetype.TemplateArgument[TSecond]] struct {
 	f1    protorecord.Built[TFirst]
 	f2    protorecord.Built[TSecond]
 	state uint8
@@ -109,7 +109,7 @@ func (b *PairBuilder[TFirst, TSecond]) Build() protorecord.Built[PairView[TFirst
 }
 
 // TreeBuilder constructs message bonanza.encoding.protorecord.testtemplates.Tree.
-type TreeBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
+type TreeBuilder[TLeaf messagetype.TemplateArgument[TLeaf], TSummary messagetype.TemplateArgument[TSummary]] struct {
 	f4                []protorecord.Built[TLeaf]
 	oneofLevelPayload protorecord.Built[[]byte]
 	state             uint8
@@ -237,7 +237,7 @@ func (b *TreeBuilder[TLeaf, TSummary]) Build() protorecord.Built[TreeView[TLeaf,
 }
 
 // Tree_ParentBuilder constructs message bonanza.encoding.protorecord.testtemplates.Tree.Parent.
-type Tree_ParentBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
+type Tree_ParentBuilder[TLeaf messagetype.TemplateArgument[TLeaf], TSummary messagetype.TemplateArgument[TSummary]] struct {
 	f1    []protorecord.Built[TreeView[TLeaf, TSummary]]
 	f2    protorecord.Built[TSummary]
 	f3    protorecord.Built[testmessages.LinkView]

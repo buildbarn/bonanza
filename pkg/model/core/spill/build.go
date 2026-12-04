@@ -64,7 +64,7 @@ func Build[
 		protorecord.PayloadBuilder
 		Build() protorecord.Built[TOuterView]
 	},
-	TOuterView messagetype.MessageView[TOuterView],
+	TOuterView messagetype.TemplateArgument[TOuterView],
 	TMetadata model_core.ReferenceMetadata,
 ](
 	ctx context.Context,
@@ -92,7 +92,7 @@ type builder[
 		protorecord.PayloadBuilder
 		Build() protorecord.Built[TOuterView]
 	},
-	TOuterView messagetype.MessageView[TOuterView],
+	TOuterView messagetype.TemplateArgument[TOuterView],
 	TMetadata model_core.ReferenceMetadata,
 ] struct {
 	options Options[TMetadata]
@@ -101,7 +101,7 @@ type builder[
 
 	// Field numbers of the fields, which are computed when the
 	// fields are sorted by field number.
-	fieldNumbers []protorecord.Number
+	fieldNumbers []protorecord.FieldNumber
 	// Fields that may be spilled. Once it has been determined that
 	// the message is at least the minimum size, fields are sorted
 	// by field number, meaning that iterating over this set yields
@@ -166,7 +166,7 @@ func (b *builder[TBuilder, TBuilderPtr, TOuterView, TMetadata]) build(ctx contex
 	// Sort the fields by field number, so that the order in which
 	// they are provided does not affect how they are placed in
 	// spill objects. Fields without a value are dropped.
-	fieldNumbers := make([]protorecord.Number, len(b.fields))
+	fieldNumbers := make([]protorecord.FieldNumber, len(b.fields))
 	for i := range b.candidates.indices() {
 		fieldNumbers[i] = b.fields[i].getFieldNumber()
 	}
@@ -179,7 +179,7 @@ func (b *builder[TBuilder, TBuilderPtr, TOuterView, TMetadata]) build(ctx contex
 		}
 	}
 	sortedFields := make([]Field[TBuilderPtr, TOuterView, TMetadata], 0, len(order))
-	sortedFieldNumbers := make([]protorecord.Number, 0, len(order))
+	sortedFieldNumbers := make([]protorecord.FieldNumber, 0, len(order))
 	for _, i := range order {
 		sortedFields = append(sortedFields, b.fields[i])
 		sortedFieldNumbers = append(sortedFieldNumbers, fieldNumbers[i])
@@ -229,7 +229,7 @@ func (b *builder[TBuilder, TBuilderPtr, TOuterView, TMetadata]) build(ctx contex
 		inlineSizeBytes := field.getInlineSizeBytes()
 		fieldReferencesSizeBytes := field.getPatcher().GetReferencesSizeBytes()
 		b.spilledSavingsSizeBytes[i] = inlineSizeBytes + fieldReferencesSizeBytes - spilledSizeBytes
-		b.spillObjectFieldSizeBytes[i] = protorecord.WorstCaseMessageFieldSize(messageSizeBytes, b.fieldNumbers[i], inlineSizeBytes) + fieldReferencesSizeBytes
+		b.spillObjectFieldSizeBytes[i] = protorecord.WorstCaseMessageFieldSizeBytes(messageSizeBytes, b.fieldNumbers[i], inlineSizeBytes) + fieldReferencesSizeBytes
 
 		// Keep fields inline that take up no more space inline
 		// than when spilled, as spilling them would only make
@@ -357,7 +357,7 @@ func (b *builder[TBuilder, TBuilderPtr, TOuterView, TMetadata]) placeInSpillObje
 	}
 	var cuts [maximumFields]cut
 	cutsCount := 0
-	previousFieldNumber := protorecord.Number(0)
+	previousFieldNumber := protorecord.FieldNumber(0)
 	for i := range spilled.indices() {
 		fieldNumber := b.fieldNumbers[i]
 		if previousFieldNumber != 0 {

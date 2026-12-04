@@ -104,7 +104,7 @@ func newKeyMessageDescriptor(t *testing.T, template string) reflection.MessageDe
 
 // recordField is a field of a record that is constructed by tests.
 type recordField struct {
-	number  protorecord.Number
+	number  protorecord.FieldNumber
 	payload []byte
 	kind    protorecord.LinkKind
 }
@@ -260,7 +260,7 @@ func newProgressMessageDescriptor(t *testing.T, template string, fields []codege
 	}, model_evaluation_pb.EvaluationFileDescriptor, model_core_pb.CoreFileDescriptor)
 }
 
-func progressCounterField(t *testing.T, name string, number protorecord.Number, repeated bool) codegen.FieldDescriptorData {
+func progressCounterField(t *testing.T, name string, number protorecord.FieldNumber, repeated bool) codegen.FieldDescriptorData {
 	return codegen.FieldDescriptorData{
 		JSONName:  name,
 		Number:    number,

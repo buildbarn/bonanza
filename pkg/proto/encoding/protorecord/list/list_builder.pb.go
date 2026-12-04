@@ -9,7 +9,7 @@ import (
 )
 
 // ListBuilder constructs message bonanza.encoding.protorecord.list.List.
-type ListBuilder[T messagetype.MessageView[T]] struct {
+type ListBuilder[T messagetype.TemplateArgument[T]] struct {
 	f1    []protorecord.Built[T]
 	state uint8
 }

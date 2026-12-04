@@ -117,7 +117,7 @@ func (v FilePropertiesView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FilePropertiesView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return btree.NodeView[FilePartView, FileSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -390,7 +390,7 @@ func (DirectoryLeafView) validate(b []byte, maximumDepth, linkTableSize int) err
 }
 
 // case_DirectoryLeaf_Kind indicates which member of oneof bonanza.model.filesystem.DirectoryLeaf.kind is set.
-type case_DirectoryLeaf_Kind protorecord.Number
+type case_DirectoryLeaf_Kind protorecord.FieldNumber
 
 const DirectoryLeaf_Kind_not_set_case case_DirectoryLeaf_Kind = 0
 const DirectoryLeaf_DirectoryContents_case case_DirectoryLeaf_Kind = 1
@@ -442,7 +442,7 @@ func (v DirectoryLeafView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v DirectoryLeafView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return list.ListView[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -540,7 +540,7 @@ func (DirectoryLeaf_NodeView) validate(b []byte, maximumDepth, linkTableSize int
 }
 
 // case_DirectoryLeaf_Node_Kind indicates which member of oneof bonanza.model.filesystem.DirectoryLeaf.Node.kind is set.
-type case_DirectoryLeaf_Node_Kind protorecord.Number
+type case_DirectoryLeaf_Node_Kind protorecord.FieldNumber
 
 const DirectoryLeaf_Node_Kind_not_set_case case_DirectoryLeaf_Node_Kind = 0
 const DirectoryLeaf_Node_File_case case_DirectoryLeaf_Node_Kind = 2
@@ -606,7 +606,7 @@ func (v DirectoryLeaf_NodeView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v DirectoryLeaf_NodeView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x38, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x38, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return FilePropertiesView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -907,7 +907,7 @@ func (v DirectoryReferenceView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v DirectoryReferenceView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -1104,7 +1104,7 @@ func (FilePartView) validate(b []byte, maximumDepth, linkTableSize int) error {
 }
 
 // case_FilePart_Kind indicates which member of oneof bonanza.model.filesystem.FilePart.kind is set.
-type case_FilePart_Kind protorecord.Number
+type case_FilePart_Kind protorecord.FieldNumber
 
 const FilePart_Kind_not_set_case case_FilePart_Kind = 0
 const FilePart_ChunkReference_case case_FilePart_Kind = 1
@@ -1161,7 +1161,7 @@ func (v FilePartView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FilePartView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -1276,7 +1276,7 @@ func (v FileSummaryView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FileSummaryView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return FileContentsStatsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -1361,7 +1361,7 @@ func (MaybeInlineFileContentsView) validate(b []byte, maximumDepth, linkTableSiz
 }
 
 // case_MaybeInlineFileContents_Level indicates which member of oneof bonanza.model.filesystem.MaybeInlineFileContents.level is set.
-type case_MaybeInlineFileContents_Level protorecord.Number
+type case_MaybeInlineFileContents_Level protorecord.FieldNumber
 
 const MaybeInlineFileContents_Level_not_set_case case_MaybeInlineFileContents_Level = 0
 const MaybeInlineFileContents_ContentsInline_case case_MaybeInlineFileContents_Level = 1
@@ -1414,7 +1414,7 @@ func (v MaybeInlineFileContentsView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v MaybeInlineFileContentsView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return btree.NodeView[FilePartView, FileSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -1508,7 +1508,7 @@ func (v DirectoryAccessParametersView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v DirectoryAccessParametersView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return encoding.BinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -1611,7 +1611,7 @@ func (v DirectoryCreationParametersView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v DirectoryCreationParametersView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return DirectoryAccessParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -1716,7 +1716,7 @@ func (v FileAccessParametersView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FileAccessParametersView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return encoding.BinaryEncoderView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -1848,7 +1848,7 @@ func (v FileCreationParametersView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FileCreationParametersView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x2c, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x2c, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return FileAccessParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()

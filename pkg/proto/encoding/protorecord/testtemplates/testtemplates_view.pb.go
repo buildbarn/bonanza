@@ -11,7 +11,7 @@ import (
 )
 
 // PairView is a read-only view of message bonanza.encoding.protorecord.testtemplates.Pair.
-type PairView[TFirst messagetype.MessageView[TFirst], TSecond messagetype.MessageView[TSecond]] struct {
+type PairView[TFirst messagetype.TemplateArgument[TFirst], TSecond messagetype.TemplateArgument[TSecond]] struct {
 	protorecord.Message
 }
 
@@ -105,7 +105,7 @@ func (v PairView[TFirst, TSecond]) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v PairView[TFirst, TSecond]) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return protorecord.ViewFromValidatedMessage[TFirst](protorecord.NewValidatedMessage(element)).HasUnknownFields()
@@ -117,7 +117,7 @@ func (v PairView[TFirst, TSecond]) HasUnknownFields() bool {
 }
 
 // TreeView is a read-only view of message bonanza.encoding.protorecord.testtemplates.Tree.
-type TreeView[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
+type TreeView[TLeaf messagetype.TemplateArgument[TLeaf], TSummary messagetype.TemplateArgument[TSummary]] struct {
 	protorecord.Message
 }
 
@@ -192,7 +192,7 @@ func (TreeView[TLeaf, TSummary]) validate(b []byte, maximumDepth, linkTableSize 
 }
 
 // case_Tree_Level indicates which member of oneof bonanza.encoding.protorecord.testtemplates.Tree.level is set.
-type case_Tree_Level protorecord.Number
+type case_Tree_Level protorecord.FieldNumber
 
 const Tree_Level_not_set_case case_Tree_Level = 0
 const Tree_Leaf_case case_Tree_Level = 1
@@ -249,7 +249,7 @@ func (v TreeView[TLeaf, TSummary]) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v TreeView[TLeaf, TSummary]) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x2c, 0x2c, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x2c, 0x2c, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return protorecord.ViewFromValidatedMessage[TLeaf](protorecord.NewValidatedMessage(element)).HasUnknownFields()
@@ -263,7 +263,7 @@ func (v TreeView[TLeaf, TSummary]) HasUnknownFields() bool {
 }
 
 // Tree_ParentView is a read-only view of message bonanza.encoding.protorecord.testtemplates.Tree.Parent.
-type Tree_ParentView[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
+type Tree_ParentView[TLeaf messagetype.TemplateArgument[TLeaf], TSummary messagetype.TemplateArgument[TSummary]] struct {
 	protorecord.Message
 }
 
@@ -366,7 +366,7 @@ func (v Tree_ParentView[TLeaf, TSummary]) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Tree_ParentView[TLeaf, TSummary]) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return TreeView[TLeaf, TSummary]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -498,7 +498,7 @@ func (v ContainerView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v ContainerView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x7c, 0x7c, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x7c, 0x7c, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return TreeView[testmessages.ScalarsView, testmessages.AnnotationView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()

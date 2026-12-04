@@ -77,7 +77,7 @@ const (
 
 // RecordFieldBit returns the bit in the presence mask of a record that
 // indicates that a given field is present.
-func RecordFieldBit(num Number) uint64 {
+func RecordFieldBit(num FieldNumber) uint64 {
 	if num <= 0 || num > MaximumRecordFieldNumber {
 		panic(fmt.Sprintf("field number %d cannot be stored in a record", num))
 	}
@@ -108,11 +108,11 @@ type recordHeader struct {
 // a validated record, yielding the index of each field among the fields
 // that are present and its number. Fields whose numbers exceed 62 are
 // reported as having number 0.
-func (h recordHeader) fieldNumbers() iter.Seq2[int, Number] {
-	return func(yield func(int, Number) bool) {
+func (h recordHeader) fieldNumbers() iter.Seq2[int, FieldNumber] {
+	return func(yield func(int, FieldNumber) bool) {
 		i := 0
 		for remaining := h.mask &^ recordKindMask; remaining != 0; remaining &= remaining - 1 {
-			if !yield(i, Number(bits.TrailingZeros64(remaining)-1)) {
+			if !yield(i, FieldNumber(bits.TrailingZeros64(remaining)-1)) {
 				return
 			}
 			i++
@@ -129,8 +129,8 @@ func (h recordHeader) fieldNumbers() iter.Seq2[int, Number] {
 // RecordFieldNumbers returns the numbers of the fields that are present
 // in a validated record, in increasing order. Fields whose numbers
 // exceed MaximumRecordFieldNumber are reported as having number 0.
-func RecordFieldNumbers(b []byte) iter.Seq[Number] {
-	return func(yield func(Number) bool) {
+func RecordFieldNumbers(b []byte) iter.Seq[FieldNumber] {
+	return func(yield func(FieldNumber) bool) {
 		if len(b) == 0 {
 			return
 		}
@@ -229,7 +229,7 @@ func (h recordHeader) fieldKind(b []byte, i int) LinkKind {
 
 // fieldIndex returns the index of a field among the fields present in
 // the record, and whether the field is present.
-func (h recordHeader) fieldIndex(num Number) (int, bool) {
+func (h recordHeader) fieldIndex(num FieldNumber) (int, bool) {
 	bit := RecordFieldBit(num)
 	if h.mask&bit == 0 {
 		return 0, false
@@ -241,7 +241,7 @@ func (h recordHeader) fieldIndex(num Number) (int, bool) {
 // validated record. The boolean return value indicates whether the
 // field is present. The payload of a field that is present is never
 // nil, even if it is empty.
-func GetRecordField(b []byte, num Number) ([]byte, bool) {
+func GetRecordField(b []byte, num FieldNumber) ([]byte, bool) {
 	if len(b) == 0 {
 		return nil, false
 	}
@@ -255,7 +255,7 @@ func GetRecordField(b []byte, num Number) ([]byte, bool) {
 
 // HasRecordField returns whether a field is present in a validated
 // record.
-func HasRecordField(b []byte, num Number) bool {
+func HasRecordField(b []byte, num FieldNumber) bool {
 	return readRecordHeader(b).mask&RecordFieldBit(num) != 0
 }
 
@@ -290,7 +290,7 @@ func RecordHasLinks(b []byte) bool {
 // messages. For each element of these fields, elementHasUnknownFields
 // is called to determine whether the element contains unknown fields.
 // It is used by generated code.
-func RecordHasUnknownFields(b []byte, knownFields, messageFields uint64, elementHasUnknownFields func(num Number, element []byte) bool) bool {
+func RecordHasUnknownFields(b []byte, knownFields, messageFields uint64, elementHasUnknownFields func(num FieldNumber, element []byte) bool) bool {
 	if len(b) == 0 {
 		return false
 	}
@@ -323,7 +323,7 @@ func RecordHasUnknownFields(b []byte, knownFields, messageFields uint64, element
 // RecordFieldMask returns the bits in the presence mask of a record
 // that correspond to a set of fields. It is used by generated code to
 // compute masks of oneofs.
-func RecordFieldMask(nums ...Number) uint64 {
+func RecordFieldMask(nums ...FieldNumber) uint64 {
 	var mask uint64
 	for _, num := range nums {
 		mask |= RecordFieldBit(num)
@@ -336,12 +336,12 @@ func RecordFieldMask(nums ...Number) uint64 {
 // whose bits are provided. This can be used to determine which member
 // of a oneof is set. If none of the fields are present, zero is
 // returned.
-func WhichRecordField(b []byte, members uint64) Number {
+func WhichRecordField(b []byte, members uint64) FieldNumber {
 	present := readRecordHeader(b).mask & members &^ recordKindMask
 	if present == 0 {
 		return 0
 	}
-	return Number(bits.TrailingZeros64(present) - 1)
+	return FieldNumber(bits.TrailingZeros64(present) - 1)
 }
 
 // RecordField is a field contained in a record.
@@ -371,8 +371,8 @@ func ParseRecord(b []byte) (Record, error) {
 // of all fields that are present in the record, in field number order.
 // Fields whose numbers exceed MaximumRecordFieldNumber are reported as
 // having number 0.
-func (r Record) Fields() iter.Seq2[Number, RecordField] {
-	return func(yield func(Number, RecordField) bool) {
+func (r Record) Fields() iter.Seq2[FieldNumber, RecordField] {
+	return func(yield func(FieldNumber, RecordField) bool) {
 		if len(r.data) == 0 {
 			return
 		}
@@ -409,10 +409,11 @@ func ComputeRecordSizeBytes(mask uint64, payloadsSizeBytes int) int {
 	return computeContainerSizeBytes(presenceMaskSizeBytes(mask), count-1, payloadsSizeBytes, 2)
 }
 
-// WorstCaseMessageFieldSize returns an upper bound on the number of
-// bytes that a field contributes to the size of a record, given the
-// field's number and the size of its payload. The size of any record
-// is at most the sum of these bounds for the fields it contains.
+// WorstCaseMessageFieldSizeBytes returns an upper bound on the
+// number of bytes that a field contributes to the size of a record,
+// given the field's number and the size of its payload. The size of
+// any record is at most the sum of these bounds for the fields it
+// contains.
 //
 // The bound includes the payload, a cumulative size, and the token of
 // the presence mask that introduces the field. Fields whose bits lie
@@ -435,7 +436,7 @@ func ComputeRecordSizeBytes(mask uint64, payloadsSizeBytes int) int {
 //
 // This function can be used to estimate the size of records containing
 // arbitrary subsets of a given set of fields, without encoding them.
-func WorstCaseMessageFieldSize(messageSizeBytes int, fieldNumber Number, fieldSizeBytes int) int {
+func WorstCaseMessageFieldSizeBytes(messageSizeBytes int, fieldNumber FieldNumber, fieldSizeBytes int) int {
 	if fieldNumber < 1 || fieldNumber > MaximumRecordFieldNumber {
 		panic(fmt.Sprintf("field number %d is not between 1 and %d", fieldNumber, MaximumRecordFieldNumber))
 	}
@@ -496,7 +497,7 @@ func AppendRecord(dst []byte, mask uint64, sizes []int, kinds []LinkKind, append
 // GetRecordMessage returns a singular message field contained in a
 // validated record. If the field is absent, the returned Message is not
 // set.
-func GetRecordMessage(b []byte, num Number) Message {
+func GetRecordMessage(b []byte, num FieldNumber) Message {
 	payload, ok := GetRecordSingularField(b, num)
 	if !ok {
 		return Message{}
@@ -510,7 +511,7 @@ func GetRecordMessage(b []byte, num Number) Message {
 // kind. It is used by generated code to locate links. Fields whose
 // numbers exceed MaximumRecordFieldNumber are reported as having number
 // 0.
-func ForEachRecordField(b []byte, offset int, f func(num Number, payload []byte, payloadOffset int, kind LinkKind)) {
+func ForEachRecordField(b []byte, offset int, f func(num FieldNumber, payload []byte, payloadOffset int, kind LinkKind)) {
 	if len(b) == 0 {
 		return
 	}

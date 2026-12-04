@@ -12,7 +12,7 @@ import (
 )
 
 // SpillableBuilder constructs message bonanza.model.core.spill.Spillable.
-type SpillableBuilder[TOuter messagetype.MessageView[TOuter], TInner messagetype.MessageView[TInner]] struct {
+type SpillableBuilder[TOuter messagetype.TemplateArgument[TOuter], TInner messagetype.TemplateArgument[TInner]] struct {
 	oneofLocationPayload protorecord.Built[[]byte]
 	state                uint8
 }
@@ -111,4 +111,4 @@ func (b *SpillableBuilder[TOuter, TInner]) Build() protorecord.Built[SpillableVi
 }
 
 // SpillableListBuilder is an alias of bonanza.model.core.spill.Spillable<TOuter,bonanza.encoding.protorecord.list.List<TElement>>.
-type SpillableListBuilder[TOuter messagetype.MessageView[TOuter], TElement messagetype.MessageView[TElement]] = SpillableBuilder[TOuter, list.ListView[TElement]]
+type SpillableListBuilder[TOuter messagetype.TemplateArgument[TOuter], TElement messagetype.TemplateArgument[TElement]] = SpillableBuilder[TOuter, list.ListView[TElement]]

@@ -184,7 +184,7 @@ func (v FileRecordView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FileRecordView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return MessageRecordView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -351,7 +351,7 @@ func (v MessageRecordView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v MessageRecordView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1ec, 0x28, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1ec, 0x28, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return FieldRecordView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -571,7 +571,7 @@ func (v FieldRecordView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FieldRecordView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x7fc, 0x500, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x7fc, 0x500, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 7:
 			return OptionRecordView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -713,7 +713,7 @@ func (v TypeReferenceView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v TypeReferenceView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x20, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x20, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 4:
 			return TypeReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -800,7 +800,7 @@ func (v EnumRecordView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v EnumRecordView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return EnumValueRecordView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -1030,7 +1030,7 @@ func (v OptionRecordView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v OptionRecordView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x10, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x10, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 3:
 			return OptionLocationView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -1117,7 +1117,7 @@ func (v OptionLocationView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v OptionLocationView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return OptionLocation_StepView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -1347,7 +1347,7 @@ func (v TypeExpressionView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v TypeExpressionView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return TypeExpression_MessageView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -1452,7 +1452,7 @@ func (v TypeExpression_MessageView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v TypeExpression_MessageView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return TypeExpressionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()

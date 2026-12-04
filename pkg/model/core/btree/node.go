@@ -13,8 +13,8 @@ import (
 // built can't be read back, the summary of the node is kept next to it,
 // so that the summaries of parent nodes can be computed.
 type Node[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
 ] struct {
 	protorecord.Built[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]
@@ -39,8 +39,8 @@ func (n Node[TLeafView, TSummaryView, TSummary]) IsParent() bool {
 // NewLeaf creates a leaf node of a B-tree under construction, given the
 // leaf and its summary.
 func NewLeaf[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
 ](leaf protorecord.Built[TLeafView], summary TSummary) Node[TLeafView, TSummaryView, TSummary] {
 	return Node[TLeafView, TSummaryView, TSummary]{
@@ -54,8 +54,8 @@ func NewLeaf[
 // can be used to construct B-trees that share subtrees with existing
 // ones.
 func NewNodeFromView[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
 	TReference object.BasicReference,
 	TMetadata model_core.ReferenceMetadata,
@@ -101,8 +101,8 @@ func NewNodeFromView[
 // construction, so that they can be stored in a repeated field of a
 // message under construction.
 func BuildAll[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
 ](nodes []Node[TLeafView, TSummaryView, TSummary]) []protorecord.Built[model_core_btree_pb.NodeView[TLeafView, TSummaryView]] {
 	built := make([]protorecord.Built[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], 0, len(nodes))

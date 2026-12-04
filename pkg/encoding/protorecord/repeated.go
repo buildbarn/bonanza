@@ -60,7 +60,7 @@ func NewRepeatedFromList[T RepeatedElement[T]](data []byte, validate func([]byte
 // RepeatedElement is the constraint for the element type of a
 // Repeated. It is implemented by all generated views.
 type RepeatedElement[T any] interface {
-	ViewConstructor[T]
+	ValidatedViewConstructor[T]
 	Raw() []byte
 	ContainsLinks() bool
 	AppendLinkSlots(dst []LinkSlot, offset int) []LinkSlot

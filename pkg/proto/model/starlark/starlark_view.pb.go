@@ -392,7 +392,7 @@ func (v CompiledProgramFunctionListSummaryView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v CompiledProgramFunctionListSummaryView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return Function_NameView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -510,7 +510,7 @@ func (v CompiledProgramView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v CompiledProgramView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return spill.SpillableView[CompiledProgramView, Struct_FieldsView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -615,7 +615,7 @@ func (v CompiledProgram_FunctionEntryView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v CompiledProgram_FunctionEntryView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return Function_NameView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -824,7 +824,7 @@ func (ValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
 }
 
 // case_Value_Kind indicates which member of oneof bonanza.model.starlark.Value.kind is set.
-type case_Value_Kind protorecord.Number
+type case_Value_Kind protorecord.FieldNumber
 
 const Value_Kind_not_set_case case_Value_Kind = 0
 const Value_Aspect_case case_Value_Kind = 1
@@ -1096,7 +1096,7 @@ func (v ValueView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v ValueView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xffeffffc, 0xffefcfcc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xffeffffc, 0xffefcfcc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return AspectView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -1247,7 +1247,7 @@ func (v AliasView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v AliasView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return Select_GroupView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -1334,7 +1334,7 @@ func (AspectView) validate(b []byte, maximumDepth, linkTableSize int) error {
 }
 
 // case_Aspect_Kind indicates which member of oneof bonanza.model.starlark.Aspect.kind is set.
-type case_Aspect_Kind protorecord.Number
+type case_Aspect_Kind protorecord.FieldNumber
 
 const Aspect_Kind_not_set_case case_Aspect_Kind = 0
 const Aspect_Reference_case case_Aspect_Kind = 1
@@ -1387,7 +1387,7 @@ func (v AspectView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v AspectView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return Aspect_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -1471,7 +1471,7 @@ func (Aspect_PropagationEdgesView) validate(b []byte, maximumDepth, linkTableSiz
 }
 
 // case_Aspect_PropagationEdges_Kind indicates which member of oneof bonanza.model.starlark.Aspect.PropagationEdges.kind is set.
-type case_Aspect_PropagationEdges_Kind protorecord.Number
+type case_Aspect_PropagationEdges_Kind protorecord.FieldNumber
 
 const Aspect_PropagationEdges_Kind_not_set_case case_Aspect_PropagationEdges_Kind = 0
 const Aspect_PropagationEdges_Fixed_case case_Aspect_PropagationEdges_Kind = 1
@@ -1531,7 +1531,7 @@ func (v Aspect_PropagationEdgesView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Aspect_PropagationEdgesView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return Aspect_PropagationEdges_FixedView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -1844,7 +1844,7 @@ func (v Aspect_DefinitionView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Aspect_DefinitionView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3ffc, 0x30fc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3ffc, 0x30fc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return NamedAttrView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -1970,7 +1970,7 @@ func (v AppliedAspectView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v AppliedAspectView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -2082,7 +2082,7 @@ func (v BuildSettingOverrideView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v BuildSettingOverrideView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return ValueView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -2282,7 +2282,7 @@ func (v TargetVariantView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v TargetVariantView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -2423,7 +2423,7 @@ func (AttrView) validate(b []byte, maximumDepth, linkTableSize int) error {
 }
 
 // case_Attr_Type indicates which member of oneof bonanza.model.starlark.Attr.type is set.
-type case_Attr_Type protorecord.Number
+type case_Attr_Type protorecord.FieldNumber
 
 const Attr_Type_not_set_case case_Attr_Type = 0
 const Attr_Bool_case case_Attr_Type = 2
@@ -2574,7 +2574,7 @@ func (v AttrView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v AttrView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1fffc, 0xfffc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1fffc, 0xfffc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return ValueView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -2823,7 +2823,7 @@ func (v Attr_LabelOptionsView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Attr_LabelOptionsView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x34, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x34, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return ProviderSetView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -3111,7 +3111,7 @@ func (v Attr_IntListTypeView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Attr_IntListTypeView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return Attr_CompositeOptionsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -3256,7 +3256,7 @@ func (v Attr_LabelTypeView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Attr_LabelTypeView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return Attr_LabelOptionsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -3359,7 +3359,7 @@ func (v Attr_LabelKeyedStringDictTypeView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Attr_LabelKeyedStringDictTypeView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return Attr_CompositeOptionsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -3464,7 +3464,7 @@ func (v Attr_LabelListTypeView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Attr_LabelListTypeView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return Attr_CompositeOptionsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -3657,7 +3657,7 @@ func (v Attr_OutputListTypeView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Attr_OutputListTypeView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return Attr_CompositeOptionsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -3844,7 +3844,7 @@ func (v Attr_StringDictTypeView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Attr_StringDictTypeView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return Attr_CompositeOptionsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -3938,7 +3938,7 @@ func (v Attr_StringListTypeView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Attr_StringListTypeView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return Attr_CompositeOptionsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -4041,7 +4041,7 @@ func (v Attr_StringKeyedLabelDictTypeView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Attr_StringKeyedLabelDictTypeView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return Attr_CompositeOptionsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -4137,7 +4137,7 @@ func (v Attr_StringListDictTypeView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Attr_StringListDictTypeView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return Attr_CompositeOptionsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -4240,7 +4240,7 @@ func (BuildSettingView) validate(b []byte, maximumDepth, linkTableSize int) erro
 }
 
 // case_BuildSetting_Type indicates which member of oneof bonanza.model.starlark.BuildSetting.type is set.
-type case_BuildSetting_Type protorecord.Number
+type case_BuildSetting_Type protorecord.FieldNumber
 
 const BuildSetting_Type_not_set_case case_BuildSetting_Type = 0
 const BuildSetting_Bool_case case_BuildSetting_Type = 2
@@ -4322,7 +4322,7 @@ func (v BuildSettingView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v BuildSettingView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xfc, 0xf8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xfc, 0xf8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return wellknown.EmptyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -4555,7 +4555,7 @@ func (v DepsetView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v DepsetView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return btree.NodeView[ValueView, ValueListSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -4649,7 +4649,7 @@ func (v DictView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v DictView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return btree.NodeView[Dict_EntryView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -4752,7 +4752,7 @@ func (v Dict_EntryView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Dict_EntryView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return ValueView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -4862,7 +4862,7 @@ func (v ExecGroupView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v ExecGroupView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return ToolchainTypeView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -4974,7 +4974,7 @@ func (v FileView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FileView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return File_OwnerView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -5103,7 +5103,7 @@ func (v File_OwnerView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v File_OwnerView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return TargetVariantView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -5224,7 +5224,7 @@ func (v FunctionView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FunctionView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x18, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x18, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return Function_NameView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -5443,7 +5443,7 @@ func (v Function_ClosureView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Function_ClosureView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return Function_Closure_DefaultParameterView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -5539,7 +5539,7 @@ func (v Function_Closure_DefaultParameterView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Function_Closure_DefaultParameterView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return ValueView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -5885,7 +5885,7 @@ func (v FuncodeView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FuncodeView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x7fffc, 0x40000, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x7fffc, 0x40000, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 17:
 			return Funcode_NestedFunctionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -6014,7 +6014,7 @@ func (v Funcode_NestedFunctionView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Funcode_NestedFunctionView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return FuncodeView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -6185,7 +6185,7 @@ func (v InheritableAttrsView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v InheritableAttrsView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xfc, 0x20, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xfc, 0x20, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 4:
 			return PackageGroupView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -6358,7 +6358,7 @@ func (v LabelSettingView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v LabelSettingView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xfc, 0x60, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xfc, 0x60, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 4:
 			return PackageGroupView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -6453,7 +6453,7 @@ func (BuildSettingScopeView) validate(b []byte, maximumDepth, linkTableSize int)
 }
 
 // case_BuildSettingScope_Kind indicates which member of oneof bonanza.model.starlark.BuildSettingScope.kind is set.
-type case_BuildSettingScope_Kind protorecord.Number
+type case_BuildSettingScope_Kind protorecord.FieldNumber
 
 const BuildSettingScope_Kind_not_set_case case_BuildSettingScope_Kind = 0
 const BuildSettingScope_Target_case case_BuildSettingScope_Kind = 1
@@ -6522,7 +6522,7 @@ func (v BuildSettingScopeView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v BuildSettingScopeView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x1c, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x1c, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return wellknown.EmptyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -6707,7 +6707,7 @@ func (MacroView) validate(b []byte, maximumDepth, linkTableSize int) error {
 }
 
 // case_Macro_Kind indicates which member of oneof bonanza.model.starlark.Macro.kind is set.
-type case_Macro_Kind protorecord.Number
+type case_Macro_Kind protorecord.FieldNumber
 
 const Macro_Kind_not_set_case case_Macro_Kind = 0
 const Macro_Reference_case case_Macro_Kind = 1
@@ -6760,7 +6760,7 @@ func (v MacroView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v MacroView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return Macro_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -6880,7 +6880,7 @@ func (v Macro_DefinitionView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Macro_DefinitionView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return NamedAttrView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -6994,7 +6994,7 @@ func (v MacroExpansionContextView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v MacroExpansionContextView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return MacroExpansionContext_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -7125,7 +7125,7 @@ func (v MacroExpansionContext_DefinitionView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v MacroExpansionContext_DefinitionView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x24, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x24, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return MacroInstance_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -7336,7 +7336,7 @@ func (v MacroInstanceView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v MacroInstanceView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return MacroInstance_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -7474,7 +7474,7 @@ func (v MacroInstance_DefinitionView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v MacroInstance_DefinitionView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x18, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x18, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return RuleTarget_PublicAttrValueView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -7579,7 +7579,7 @@ func (v ModuleExtensionView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v ModuleExtensionView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return FunctionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -7693,7 +7693,7 @@ func (v ModuleExtension_NamedTagClassView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v ModuleExtension_NamedTagClassView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return TagClassView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -7995,7 +7995,7 @@ func (v PackageGroupView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v PackageGroupView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return PackageGroup_SubpackagesView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -8124,7 +8124,7 @@ func (v PackageGroup_PackageView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v PackageGroup_PackageView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x10, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x10, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 3:
 			return PackageGroup_SubpackagesView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -8235,7 +8235,7 @@ func (v PackageGroup_SubpackagesView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v PackageGroup_SubpackagesView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return spill.SpillableView[PackageGroup_SubpackagesView, list.ListView[btree.NodeView[PackageGroup_PackageView, PackageGroupPackageNodeSummaryView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -8352,7 +8352,7 @@ func (v ProviderView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v ProviderView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return Provider_InstancePropertiesView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -8501,7 +8501,7 @@ func (v Provider_InstancePropertiesView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Provider_InstancePropertiesView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x10, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x10, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 3:
 			return Provider_InstanceProperties_ComputedFieldView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -8613,7 +8613,7 @@ func (v Provider_InstanceProperties_ComputedFieldView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Provider_InstanceProperties_ComputedFieldView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return FunctionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -8716,7 +8716,7 @@ func (v StructView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v StructView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return Struct_FieldsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -8826,7 +8826,7 @@ func (v Struct_FieldsView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Struct_FieldsView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return btree.NodeView[ValueView, ValueListSummaryView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -8920,7 +8920,7 @@ func (v TagClassView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v TagClassView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return NamedAttrView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -9032,7 +9032,7 @@ func (v TargetReferenceView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v TargetReferenceView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return TargetReference_ConfiguredView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -9144,7 +9144,7 @@ func (v TargetReference_ConfiguredView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v TargetReference_ConfiguredView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return StructView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -9463,7 +9463,7 @@ func (v NamedAttrView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v NamedAttrView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return AttrView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -9575,7 +9575,7 @@ func (v NamedExecGroupView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v NamedExecGroupView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return ExecGroupView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -9687,7 +9687,7 @@ func (v RepoView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v RepoView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return Repo_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -9799,7 +9799,7 @@ func (v Repo_DefinitionView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Repo_DefinitionView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return Struct_FieldsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -9884,7 +9884,7 @@ func (RepositoryRuleView) validate(b []byte, maximumDepth, linkTableSize int) er
 }
 
 // case_RepositoryRule_Kind indicates which member of oneof bonanza.model.starlark.RepositoryRule.kind is set.
-type case_RepositoryRule_Kind protorecord.Number
+type case_RepositoryRule_Kind protorecord.FieldNumber
 
 const RepositoryRule_Kind_not_set_case case_RepositoryRule_Kind = 0
 const RepositoryRule_Reference_case case_RepositoryRule_Kind = 1
@@ -9937,7 +9937,7 @@ func (v RepositoryRuleView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v RepositoryRuleView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return RepositoryRule_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -10040,7 +10040,7 @@ func (v RepositoryRule_DefinitionView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v RepositoryRule_DefinitionView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return NamedAttrView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -10127,7 +10127,7 @@ func (RuleView) validate(b []byte, maximumDepth, linkTableSize int) error {
 }
 
 // case_Rule_Kind indicates which member of oneof bonanza.model.starlark.Rule.kind is set.
-type case_Rule_Kind protorecord.Number
+type case_Rule_Kind protorecord.FieldNumber
 
 const Rule_Kind_not_set_case case_Rule_Kind = 0
 const Rule_Reference_case case_Rule_Kind = 1
@@ -10180,7 +10180,7 @@ func (v RuleView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v RuleView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return Rule_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -10364,7 +10364,7 @@ func (v Rule_DefinitionView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Rule_DefinitionView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x7fc, 0xfc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x7fc, 0xfc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return NamedAttrView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -10550,7 +10550,7 @@ func (v RuleTargetView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v RuleTargetView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3fc, 0x3c8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3fc, 0x3c8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return RuleTarget_PublicAttrValueView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -10652,7 +10652,7 @@ func (v RuleTarget_PublicAttrValueView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v RuleTarget_PublicAttrValueView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x8, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x8, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return Select_GroupView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -10764,7 +10764,7 @@ func (v RuleTarget_BuildSettingView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v RuleTarget_BuildSettingView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return ValueView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -10939,7 +10939,7 @@ func (v RuleTarget_TestView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v RuleTarget_TestView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xfc, 0xc0, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xfc, 0xc0, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 5:
 			return Select_GroupView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -11104,7 +11104,7 @@ func (v TestSuiteView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v TestSuiteView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xfc, 0x44, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xfc, 0x44, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -11217,7 +11217,7 @@ func (v SelectView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v SelectView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return Select_GroupView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -11329,7 +11329,7 @@ func (v Select_ConditionView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Select_ConditionView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return ValueView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -11418,7 +11418,7 @@ func (Select_GroupView) validate(b []byte, maximumDepth, linkTableSize int) erro
 }
 
 // case_Select_Group_NoMatch indicates which member of oneof bonanza.model.starlark.Select.Group.no_match is set.
-type case_Select_Group_NoMatch protorecord.Number
+type case_Select_Group_NoMatch protorecord.FieldNumber
 
 const Select_Group_NoMatch_not_set_case case_Select_Group_NoMatch = 0
 const Select_Group_NoMatchValue_case case_Select_Group_NoMatch = 2
@@ -11476,7 +11476,7 @@ func (v Select_GroupView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Select_GroupView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return Select_ConditionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -11572,7 +11572,7 @@ func (v SourceFileTargetView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v SourceFileTargetView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x20, 0x20, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x20, 0x20, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 4:
 			return PackageGroupView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -11657,7 +11657,7 @@ func (SubruleView) validate(b []byte, maximumDepth, linkTableSize int) error {
 }
 
 // case_Subrule_Kind indicates which member of oneof bonanza.model.starlark.Subrule.kind is set.
-type case_Subrule_Kind protorecord.Number
+type case_Subrule_Kind protorecord.FieldNumber
 
 const Subrule_Kind_not_set_case case_Subrule_Kind = 0
 const Subrule_Reference_case case_Subrule_Kind = 1
@@ -11710,7 +11710,7 @@ func (v SubruleView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v SubruleView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return Subrule_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -11827,7 +11827,7 @@ func (v Subrule_DefinitionView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Subrule_DefinitionView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return NamedAttrView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -11941,7 +11941,7 @@ func (v TargetView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v TargetView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return Target_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -12041,7 +12041,7 @@ func (Target_DefinitionView) validate(b []byte, maximumDepth, linkTableSize int)
 }
 
 // case_Target_Definition_Kind indicates which member of oneof bonanza.model.starlark.Target.Definition.kind is set.
-type case_Target_Definition_Kind protorecord.Number
+type case_Target_Definition_Kind protorecord.FieldNumber
 
 const Target_Definition_Kind_not_set_case case_Target_Definition_Kind = 0
 const Target_Definition_Alias_case case_Target_Definition_Kind = 1
@@ -12133,7 +12133,7 @@ func (v Target_DefinitionView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Target_DefinitionView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1fc, 0x1fc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1fc, 0x1fc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return AliasView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -12242,7 +12242,7 @@ func (TransitionView) validate(b []byte, maximumDepth, linkTableSize int) error 
 }
 
 // case_Transition_Kind indicates which member of oneof bonanza.model.starlark.Transition.kind is set.
-type case_Transition_Kind protorecord.Number
+type case_Transition_Kind protorecord.FieldNumber
 
 const Transition_Kind_not_set_case case_Transition_Kind = 0
 const Transition_ExecGroup_case case_Transition_Kind = 1
@@ -12319,7 +12319,7 @@ func (v TransitionView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v TransitionView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x7c, 0x78, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x7c, 0x78, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return wellknown.EmptyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -12410,7 +12410,7 @@ func (Transition_UserDefinedView) validate(b []byte, maximumDepth, linkTableSize
 }
 
 // case_Transition_UserDefined_Kind indicates which member of oneof bonanza.model.starlark.Transition.UserDefined.kind is set.
-type case_Transition_UserDefined_Kind protorecord.Number
+type case_Transition_UserDefined_Kind protorecord.FieldNumber
 
 const Transition_UserDefined_Kind_not_set_case case_Transition_UserDefined_Kind = 0
 const Transition_UserDefined_Identifier_case case_Transition_UserDefined_Kind = 1
@@ -12463,7 +12463,7 @@ func (v Transition_UserDefinedView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Transition_UserDefinedView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0x8, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 2:
 			return Transition_UserDefined_DefinitionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -12603,7 +12603,7 @@ func (v Transition_UserDefined_DefinitionView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Transition_UserDefined_DefinitionView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return FunctionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()

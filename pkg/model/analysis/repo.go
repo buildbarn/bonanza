@@ -1978,8 +1978,8 @@ type (
 // built form, so that they can be provided to spill.NewListField().
 // Ownership of the references is transferred to the returned message.
 func buildAllPatched[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
 	TMetadata model_core.ReferenceMetadata,
 ](nodes model_core.PatchedMessage[[]btree.Node[TLeafView, TSummaryView, TSummary], TMetadata]) model_core.PatchedMessage[[]protorecord.Built[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TMetadata] {

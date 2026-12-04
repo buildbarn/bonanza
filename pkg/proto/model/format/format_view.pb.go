@@ -85,7 +85,7 @@ func (FormatView) validate(b []byte, maximumDepth, linkTableSize int) error {
 }
 
 // case_Format_Format indicates which member of oneof bonanza.model.format.Format.format is set.
-type case_Format_Format protorecord.Number
+type case_Format_Format protorecord.FieldNumber
 
 const Format_Format_not_set_case case_Format_Format = 0
 const Format_Raw_case case_Format_Format = 1
@@ -145,7 +145,7 @@ func (v FormatView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FormatView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return wellknown.EmptyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()

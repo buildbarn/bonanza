@@ -104,14 +104,14 @@ func requireEqualMessageDescriptors(t *testing.T, expected protoreflect.MessageD
 		expectedField := fields.Get(i)
 		actualField := actualFields[i]
 		require.Equal(t, expectedField.JSONName(), actualField.JSONName())
-		require.Equal(t, protorecord.Number(expectedField.Number()), actualField.Number())
+		require.Equal(t, protorecord.FieldNumber(expectedField.Number()), actualField.Number())
 		require.Equal(t, kindsFromProtoreflect[expectedField.Kind()], actualField.Kind(), expectedField.FullName())
 		require.Equal(t, expectedField.Cardinality() == protoreflect.Repeated, actualField.IsList(), expectedField.FullName())
 		require.Equal(t, actual, actualField.ContainingMessage())
 		byName, ok := actual.FieldByJSONName(expectedField.JSONName())
 		require.True(t, ok)
 		require.Equal(t, actualField, byName)
-		byNumber, ok := actual.FieldByNumber(protorecord.Number(expectedField.Number()))
+		byNumber, ok := actual.FieldByNumber(protorecord.FieldNumber(expectedField.Number()))
 		require.True(t, ok)
 		require.Equal(t, actualField, byNumber)
 		if message := expectedField.Message(); message != nil {

@@ -343,7 +343,7 @@ don't provide method `AppendLinkSlots()`, which is required by
 own are rejected at compile time. Messages containing them locate their
 links using the link flags stored in records, meaning that they can
 still be embedded. As `AppendLinkSlots()` is also required by
-`protorecord.MessageView`, such messages can't be used as elements of
+`protorecord.TemplateArgument`, such messages can't be used as elements of
 repeated fields, or as type arguments of templates.
 
 For code that needs to process messages whose type is only known at

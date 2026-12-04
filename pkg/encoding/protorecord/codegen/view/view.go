@@ -288,7 +288,7 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 		caseName := oneofCaseTypeName(message, oneof)
 		if !gen.reusesOneofCases(message) {
 			g.P("// ", caseName, " indicates which member of oneof ", oneof.FullName, " is set.")
-			g.P("type ", caseName, " ", gen.pv("Number"))
+			g.P("type ", caseName, " ", gen.pv("FieldNumber"))
 			g.P()
 			g.P("const ", oneofNotSetCaseName(message, oneof), " ", caseName, " = 0")
 			for _, field := range oneof.Fields {

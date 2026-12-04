@@ -47,7 +47,7 @@ func AppendLinkSlotsOfKind(dst []LinkSlot, b []byte, offset int, kind LinkKind) 
 // AppendRecordLinkSlots appends the locations of the indices of all
 // links contained in a record, without relying on a schema.
 func AppendRecordLinkSlots(dst []LinkSlot, b []byte, offset int) []LinkSlot {
-	ForEachRecordField(b, offset, func(_ Number, payload []byte, payloadOffset int, kind LinkKind) {
+	ForEachRecordField(b, offset, func(_ FieldNumber, payload []byte, payloadOffset int, kind LinkKind) {
 		dst = AppendLinkSlotsOfKind(dst, payload, payloadOffset, kind)
 	})
 	return dst

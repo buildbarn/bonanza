@@ -468,7 +468,7 @@ func (v ContainsNotDirectlyEmbeddableView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v ContainsNotDirectlyEmbeddableView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return NotDirectlyEmbeddableView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -1711,7 +1711,7 @@ func (v NestedView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v NestedView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1fc7c, 0x87c, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1fc7c, 0x87c, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return ScalarsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()

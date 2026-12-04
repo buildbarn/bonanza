@@ -416,14 +416,14 @@ func HasExplicitPresence(field *schema.Field) bool {
 // TypeParameterLists returns the lists of Go type parameters of the
 // views and builders of a message that is a template or is nested in
 // one: one for declaring the generic types, including constraints
-// (e.g., "[TLeaf protorecord.MessageView[TLeaf]]"), and one for
+// (e.g., "[TLeaf protorecord.TemplateArgument[TLeaf]]"), and one for
 // instantiating them with their own type parameters (e.g., "[TLeaf]").
 // For other messages, empty strings are returned.
 //
-// Type parameters are constrained by messagetype.MessageView, which
-// requires views to provide Type(), unless no reflection is generated.
-// This is the case for the views of descriptors, which package
-// messagetype itself depends on.
+// Type parameters are constrained by messagetype.TemplateArgument,
+// which requires views to provide Type(), unless no reflection is
+// generated. This is the case for the views of descriptors, which
+// package messagetype itself depends on.
 func (p *Packages) TypeParameterLists(g *protogen.GeneratedFile, message *schema.Message) (declaration, use string) {
 	template := message.Template()
 	if template == nil {
@@ -438,9 +438,9 @@ func (p *Packages) typeParameterLists(g *protogen.GeneratedFile, parameters []*s
 	if len(parameters) == 0 {
 		return "", ""
 	}
-	constraint := g.QualifiedGoIdent(MessagetypePackage.Ident("MessageView"))
+	constraint := g.QualifiedGoIdent(MessagetypePackage.Ident("TemplateArgument"))
 	if p.OmitReflection() {
-		constraint = g.QualifiedGoIdent(ProtorecordPackage.Ident("MessageView"))
+		constraint = g.QualifiedGoIdent(ProtorecordPackage.Ident("TemplateArgument"))
 	}
 	var declarations, uses []string
 	for _, parameter := range parameters {

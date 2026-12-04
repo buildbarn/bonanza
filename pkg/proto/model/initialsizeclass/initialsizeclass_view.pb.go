@@ -86,7 +86,7 @@ func (PreviousExecutionView) validate(b []byte, maximumDepth, linkTableSize int)
 }
 
 // case_PreviousExecution_Outcome indicates which member of oneof bonanza.model.initialsizeclass.PreviousExecution.outcome is set.
-type case_PreviousExecution_Outcome protorecord.Number
+type case_PreviousExecution_Outcome protorecord.FieldNumber
 
 const PreviousExecution_Outcome_not_set_case case_PreviousExecution_Outcome = 0
 const PreviousExecution_Failed_case case_PreviousExecution_Outcome = 1
@@ -146,7 +146,7 @@ func (v PreviousExecutionView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v PreviousExecutionView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x1c, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return wellknown.EmptyView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -278,7 +278,7 @@ func (v PerSizeClassStatsView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v PerSizeClassStatsView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1c, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return PreviousExecutionView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
@@ -381,7 +381,7 @@ func (v PreviousExecutionStatsView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v PreviousExecutionStatsView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return PerSizeClassStatsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()

@@ -12,8 +12,8 @@ import (
 // bonanza.model.core.btree.Node template. Summaries of parent nodes are
 // computed using a Summarizer.
 type Builder[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
 	TMetadata model_core.ReferenceMetadata,
 ] struct {
@@ -25,8 +25,8 @@ type Builder[
 // objects that are created, until the Builder is finalized or
 // discarded.
 func NewBuilder[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
 	TMetadata model_core.ReferenceMetadata,
 ](

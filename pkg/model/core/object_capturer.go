@@ -126,7 +126,7 @@ func unpatchReferences[TReference any, TMetadata ReferenceMetadata](
 // assigned, it is marshaled, and a view of it is returned. Lists of
 // messages can be unpatched by combining them using
 // protorecord.BuildList(), yielding a protorecord.Repeated.
-func Unpatch[TView protorecord.ViewConstructor[TView], TReference any, TMetadata ReferenceMetadata](
+func Unpatch[TView protorecord.ValidatedViewConstructor[TView], TReference any, TMetadata ReferenceMetadata](
 	referencer ObjectReferencer[TReference, TMetadata],
 	m PatchedMessage[protorecord.Built[TView], TMetadata],
 ) TopLevelMessage[TView, TReference] {

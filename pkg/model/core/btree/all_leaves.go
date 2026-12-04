@@ -19,8 +19,8 @@ var errInvalidNode = errors.New("node is neither a leaf nor a parent")
 // If parentsSeen is not nil, it is used to only traverse the first
 // occurrence of every parent object.
 func allLeaves[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TReference any,
 ](
 	ctx context.Context,
@@ -82,8 +82,8 @@ func allLeaves[
 // errOut that are raised while processing leaves. Callers should
 // therefore initialize errOut to nil prior to iteration.
 func AllLeaves[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TReference any,
 ](
 	ctx context.Context,
@@ -110,8 +110,8 @@ func AllLeaves[
 // Note that this function does not perform deduplication of leaves.
 // Only parents are deduplicated.
 func AllLeavesSkippingDuplicateParents[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TReference object.BasicReference,
 ](
 	ctx context.Context,

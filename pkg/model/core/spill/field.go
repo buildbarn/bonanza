@@ -17,7 +17,7 @@ import (
 type Field[TBuilderPtr any, TOuterView any, TMetadata model_core.ReferenceMetadata] interface {
 	getValue() protorecord.Built[[]byte]
 	getPatcher() *model_core.ReferenceMessagePatcher[TMetadata]
-	getFieldNumber() protorecord.Number
+	getFieldNumber() protorecord.FieldNumber
 	getInlineSizeBytes() int
 	setInline(b TBuilderPtr)
 	setSpilled(b TBuilderPtr, reference protorecord.Built[model_core_pb.DecodableReferenceView])
@@ -33,8 +33,8 @@ type field[
 		*TBuilder
 		protorecord.PayloadBuilder
 	},
-	TOuterView messagetype.MessageView[TOuterView],
-	TInnerView messagetype.MessageView[TInnerView],
+	TOuterView messagetype.TemplateArgument[TOuterView],
+	TInnerView messagetype.TemplateArgument[TInnerView],
 	TMetadata model_core.ReferenceMetadata,
 ] struct {
 	setter func(TBuilderPtr, protorecord.Built[model_core_spill_pb.SpillableView[TOuterView, TInnerView]]) TBuilderPtr
@@ -55,8 +55,8 @@ func NewField[
 		*TBuilder
 		protorecord.PayloadBuilder
 	},
-	TOuterView messagetype.MessageView[TOuterView],
-	TInnerView messagetype.MessageView[TInnerView],
+	TOuterView messagetype.TemplateArgument[TOuterView],
+	TInnerView messagetype.TemplateArgument[TInnerView],
 	TMetadata model_core.ReferenceMetadata,
 ](
 	setter func(TBuilderPtr, protorecord.Built[model_core_spill_pb.SpillableView[TOuterView, TInnerView]]) TBuilderPtr,
@@ -86,8 +86,8 @@ func NewListField[
 		*TBuilder
 		protorecord.PayloadBuilder
 	},
-	TOuterView messagetype.MessageView[TOuterView],
-	TElementView messagetype.MessageView[TElementView],
+	TOuterView messagetype.TemplateArgument[TOuterView],
+	TElementView messagetype.TemplateArgument[TElementView],
 	TMetadata model_core.ReferenceMetadata,
 ](
 	setter func(TBuilderPtr, protorecord.Built[model_core_spill_pb.SpillableListView[TOuterView, TElementView]]) TBuilderPtr,
@@ -115,7 +115,7 @@ func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getPat
 	return f.value.Patcher
 }
 
-func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getFieldNumber() protorecord.Number {
+func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getFieldNumber() protorecord.FieldNumber {
 	return protorecord.FieldNumberForSetter(f.setter)
 }
 
@@ -154,7 +154,7 @@ func (noField[TBuilderPtr, TOuterView, TMetadata]) getPatcher() *model_core.Refe
 	return nil
 }
 
-func (noField[TBuilderPtr, TOuterView, TMetadata]) getFieldNumber() protorecord.Number {
+func (noField[TBuilderPtr, TOuterView, TMetadata]) getFieldNumber() protorecord.FieldNumber {
 	panic("field without a value is not set by Build()")
 }
 

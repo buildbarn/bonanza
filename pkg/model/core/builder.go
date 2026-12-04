@@ -174,7 +174,7 @@ func NewTopLevelAny(messageType protorecord.Built[messagetype_pb.TypeView], buil
 // process, parsing it is not expected to fail. This function is
 // intended to be used by tests. Messages may contain arbitrary
 // indices, as the outgoing references are provided separately.
-func MustBuildView[TView protorecord.View[TView]](b protorecord.PayloadBuilder) TView {
+func MustBuildView[TView protorecord.ParsableView[TView]](b protorecord.PayloadBuilder) TView {
 	v, err := protorecord.Parse[TView](protorecord.BuildPayload[[]byte](b).Marshal(), protorecord.UnknownLinkTableSize)
 	if err != nil {
 		panic(err)
@@ -187,7 +187,7 @@ func MustBuildView[TView protorecord.View[TView]](b protorecord.PayloadBuilder) 
 // is typically used by tests.
 func MustBuildRepeated[TView interface {
 	protorecord.RepeatedElement[TView]
-	protorecord.View[TView]
+	protorecord.ParsableView[TView]
 }, TBuilder protorecord.PayloadBuilder](builders ...TBuilder) protorecord.Repeated[TView] {
 	views := make([]TView, 0, len(builders))
 	for _, b := range builders {

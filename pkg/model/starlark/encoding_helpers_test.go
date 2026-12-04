@@ -19,7 +19,7 @@ import (
 // toTopLevelView sets the indices of the references contained in a
 // message under construction, and returns a view of it, so that tests
 // can inspect it. The metadata of the references is discarded.
-func toTopLevelView[TView protorecord.ViewConstructor[TView], TBuilder protorecord.PayloadBuilder, TMetadata model_core.ReferenceMetadata](m model_core.PatchedMessage[TBuilder, TMetadata], err error) (model_core.TopLevelMessage[TView, object.LocalReference], error) {
+func toTopLevelView[TView protorecord.ValidatedViewConstructor[TView], TBuilder protorecord.PayloadBuilder, TMetadata model_core.ReferenceMetadata](m model_core.PatchedMessage[TBuilder, TMetadata], err error) (model_core.TopLevelMessage[TView, object.LocalReference], error) {
 	if err != nil {
 		return model_core.TopLevelMessage[TView, object.LocalReference]{}, err
 	}

@@ -64,7 +64,7 @@ func requireEqualDynamicMessage(t *testing.T, expected protoreflect.Message, act
 	presentFields := 0
 	for i := range fields.Len() {
 		fd := fields.Get(i)
-		actualField, ok := actual.Descriptor().FieldByNumber(protorecord.Number(fd.Number()))
+		actualField, ok := actual.Descriptor().FieldByNumber(protorecord.FieldNumber(fd.Number()))
 		require.True(t, ok, fd.FullName())
 		switch {
 		case fd.IsList():

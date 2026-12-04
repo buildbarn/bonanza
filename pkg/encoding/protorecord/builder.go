@@ -166,7 +166,7 @@ func FieldNumberForSetter[
 		PayloadBuilder
 	},
 	TView any,
-](setter func(TBuilderPtr, Built[TView]) TBuilderPtr) Number {
+](setter func(TBuilderPtr, Built[TView]) TBuilderPtr) FieldNumber {
 	b := TBuilderPtr(new(TBuilder))
 	setter(b, Built[TView](BuildPayload[[]byte](emptyMessage{})))
 	for fieldNumber := range RecordFieldNumbers(BuildPayload[[]byte](b).Marshal()) {
@@ -191,11 +191,11 @@ func (emptyMessage) AppendTo(dst []byte) []byte {
 	return dst
 }
 
-// ViewConstructor is the constraint for views that can be created from
-// messages that have already been validated. It is implemented by all
-// generated views. As FromValidatedMessage() has a value receiver, it
-// can be called against the zero value of the view.
-type ViewConstructor[TView any] interface {
+// ValidatedViewConstructor is the constraint for views that can be
+// created from messages that have already been validated. It is
+// implemented by all generated views. As FromValidatedMessage() has a
+// value receiver, it can be called against the zero value of the view.
+type ValidatedViewConstructor[TView any] interface {
 	FromValidatedMessage(Message) TView
 }
 
@@ -205,7 +205,7 @@ type ViewConstructor[TView any] interface {
 // As marshaling a message causes the indices of its links to be
 // frozen, this function should only be called after the indices of all
 // links contained in the message have been assigned.
-func ToView[TView ViewConstructor[TView]](m Built[TView]) TView {
+func ToView[TView ValidatedViewConstructor[TView]](m Built[TView]) TView {
 	var view TView
 	if !m.IsSet() {
 		return view

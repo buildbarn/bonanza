@@ -9,7 +9,7 @@ import (
 )
 
 // ListView is a read-only view of message bonanza.encoding.protorecord.list.List.
-type ListView[T messagetype.MessageView[T]] struct {
+type ListView[T messagetype.TemplateArgument[T]] struct {
 	protorecord.Message
 }
 
@@ -94,7 +94,7 @@ func (v ListView[T]) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v ListView[T]) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.FieldNumber, element []byte) bool {
 		switch num {
 		case 1:
 			return protorecord.ViewFromValidatedMessage[T](protorecord.NewValidatedMessage(element)).HasUnknownFields()

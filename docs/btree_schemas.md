@@ -633,8 +633,8 @@ messages, locating links, and obtaining message types.
 `bonanza.encoding.protorecord.messagetype.Type` describing the
 canonical form of the instance's type expression, which is computed
 from the types of its type arguments. For this reason, type parameters
-are constrained by `messagetype.MessageView`, which extends
-`protorecord.MessageView` with `Type()`. As Go has no storage that is
+are constrained by `messagetype.TemplateArgument`, which extends
+`protorecord.TemplateArgument` with `Type()`. As Go has no storage that is
 specific to an instantiation of a generic type, this message either
 needs to be constructed on every call, or cached in a map keyed by the
 instantiation. It is currently constructed on every call. Views provide
@@ -963,8 +963,8 @@ summaries, inferring them from their arguments:
 
 ```go
 func AllLeaves[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TReference any,
 ](
 	ctx context.Context,
@@ -985,8 +985,8 @@ summary of a node is kept next to it, using a single generic type in
 
 ```go
 type Node[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
 ] struct {
 	protorecord.Built[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]
@@ -1509,7 +1509,7 @@ messages:
   spilled `Spillable`s.
 - Spill objects contain arbitrary subsets of the fields, which affects
   the size of the presence mask and the number of cumulative sizes.
-  `protorecord.WorstCaseMessageFieldSize()` returns an upper bound on
+  `protorecord.WorstCaseMessageFieldSizeBytes()` returns an upper bound on
   the number of bytes that a field contributes to a record, given its
   field number, the size of its payload, and an upper bound on the size
   of the record, which determines the width of the cumulative sizes.
@@ -1660,7 +1660,7 @@ as remaining.
 4. **Fitting messages into objects.** Add the `Spillable` template,
    `spill.Build()` and `spill.Get()`, together with
    `protorecord.FieldNumberForSetter()` and
-   `protorecord.WorstCaseMessageFieldSize()`. Migrate the callers of
+   `protorecord.WorstCaseMessageFieldSizeBytes()`. Migrate the callers of
    `inlinedtree.Build()`, replacing pairs of inline and external
    fields, and fields holding the roots of B-trees that may need to be
    moved out of a message, by `Spillable` fields. Remove `pkg/model/core/inlinedtree` and

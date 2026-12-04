@@ -54,7 +54,7 @@ func toDynamic(b protorecord.PayloadBuilder) reflection.DynamicMessage {
 // DynamicMessage, obtaining the name of its message type from its view.
 // Unlike toDynamic(), this also works for instances of templates, whose
 // names can't be derived from the names of their Go types.
-func toDynamicOf[TView messagetype.MessageView[TView]](b protorecord.PayloadBuilder) reflection.DynamicMessage {
+func toDynamicOf[TView messagetype.TemplateArgument[TView]](b protorecord.PayloadBuilder) reflection.DynamicMessage {
 	var view TView
 	return toDynamicWithName(model_format.TypeName(view.Type()), b)
 }
@@ -71,7 +71,7 @@ func toDynamicWithName(messageName string, b protorecord.PayloadBuilder) reflect
 // DynamicMessage. As opposed to toDynamic(), it obtains the name of
 // the message type from the view, meaning it can also be used for
 // instances of templates.
-func toDynamicFromBuilt[TView messagetype.MessageView[TView]](b protorecord.Built[TView]) reflection.DynamicMessage {
+func toDynamicFromBuilt[TView messagetype.TemplateArgument[TView]](b protorecord.Built[TView]) reflection.DynamicMessage {
 	var view TView
 	messageName := model_format.TypeName(view.Type())
 	descriptor, ok := testRegistry.FindMessageByName(messageName)
