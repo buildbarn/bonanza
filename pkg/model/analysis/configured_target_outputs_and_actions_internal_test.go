@@ -116,7 +116,8 @@ func TestEncodeTargetOutputsAndActions(t *testing.T) {
 				case model_core_btree_pb.Node_Parent_case:
 					parentsSeen++
 					parent := output.GetParent()
-					child := metadata[parent.GetReference().GetReference().GetIndex()]
+					reference, _ := parent.GetReference().GetReference()
+					child := metadata[reference]
 					childOutputs, err := model_format.NewProtoList[model_analysis_pb.ConfiguredTarget_Value_OutputNodeView]().Unmarshal(child.Contents.GetPayload(), child.Contents.GetDegree())
 					require.NoError(t, err)
 					require.False(t, childOutputs.IsEmpty())
@@ -148,7 +149,8 @@ func TestEncodeTargetOutputsAndActions(t *testing.T) {
 				case model_core_btree_pb.Node_Parent_case:
 					parentsSeen++
 					parent := action.GetParent()
-					child := metadata[parent.GetReference().GetReference().GetIndex()]
+					reference, _ := parent.GetReference().GetReference()
+					child := metadata[reference]
 					childActions, err := model_format.NewProtoList[model_analysis_pb.ConfiguredTarget_Value_ActionNodeView]().Unmarshal(child.Contents.GetPayload(), child.Contents.GetDegree())
 					require.NoError(t, err)
 					require.False(t, childActions.IsEmpty())

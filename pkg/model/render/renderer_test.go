@@ -510,9 +510,9 @@ func TestRendererOpaque(t *testing.T) {
 		r.Message(model_core.NewMessage(
 			toDynamic((&model_core_pb.OpaqueBuilder{}).
 				SetValue([]byte("Hello")).
-				SetReferences(protorecord.BuildRepeatedMessage(
-					(&model_core_pb.ReferenceBuilder{}).SetIndex(0).Build(),
-					(&model_core_pb.ReferenceBuilder{}).SetIndex(2).Build(),
+				SetReferences(protorecord.BuildRepeatedLink(
+					new(model_core_pb.Reference(0)),
+					new(model_core_pb.Reference(2)),
 				))),
 			object.OutgoingReferencesList[object.LocalReference]{reference1, reference2, reference3},
 		)),
@@ -586,8 +586,7 @@ func parentEntry(summary *model_filesystem_pb.DirectorySummaryBuilder) *model_fi
 	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
 		SetParent((&model_filesystem_pb.DirectoryEntry_ParentBuilder{}).
 			SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).
-					SetIndex(0).Build()).Build()).
+				SetReference(new(model_core_pb.Reference(0))).Build()).
 			SetSummary(summary.Build()).Build())
 }
 
@@ -620,7 +619,7 @@ func TestRendererDirectoryChunkReference(t *testing.T) {
 			SetContents((&model_filesystem_pb.FileContentsBuilder{}).
 				SetLeaf((&model_filesystem_pb.FilePartBuilder{}).
 					SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-						SetReference((&model_core_pb.ReferenceBuilder{}).SetIndex(0).Build()).Build()).
+						SetReference(new(model_core_pb.Reference(0))).Build()).
 					SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).
 						SetTotalSizeBytes(5).Build()).Build()).Build())),
 	}
@@ -941,8 +940,7 @@ func TestRendererSpillable(t *testing.T) {
 				SetData([]byte("inline")).Build()).Build()).
 		SetB((&model_core_spill_pb.SpillableBuilder[model_core_spill_testmessages_pb.OuterView, model_core_spill_testmessages_pb.InnerView]{}).
 			SetSpilled((&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).
-					SetIndex(0).Build()).Build()).Build())
+				SetReference(new(model_core_pb.Reference(0))).Build()).Build())
 	renderOuter := func(pretty bool) []render.Block {
 		r := render.Renderer{Pretty: pretty, Registry: testRegistry}
 		return render.Layout(

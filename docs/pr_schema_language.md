@@ -236,10 +236,11 @@ link Reference;
 ```
 
 Links may be declared at the top level of a file, or be nested in
-messages, but not in templates. They can be used in the same places as
-messages, including as the types of repeated fields and as type
-arguments of templates. Generated views and builders provide access to
-the index through `GetIndex()` and `SetIndex()`.
+messages, but not in templates. They can be used as the types of
+singular, repeated and oneof fields, but not as type arguments of
+templates. The generated Go code represents links as integers holding
+their index (e.g., `type Reference int`), as opposed to views and
+builders (see the protorecord README).
 
 Links can only be declared in `.pr` files. As `.proto` files can't
 import `.pr` files, they can't contain links.

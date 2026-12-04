@@ -360,17 +360,17 @@ func (w *recomputingConcatenatedFileWalker) GetContents(ctx context.Context) (*o
 		r.Close()
 		return nil, nil, status.Errorf(codes.InvalidArgument, "File %#v no longer has any contents", w.pathTrace.GetUNIXString())
 	}
-	contents := protorecord.ToView(fileContents.Message)
+	topLevelContents, objects := model_core.SortAndSetReferences(fileContents)
+	contents := topLevelContents.Message
 	if contents.WhichLevel() != model_core_btree_pb.Node_Parent_case {
 		r.Close()
 		fileContents.Discard()
 		return nil, nil, status.Errorf(codes.InvalidArgument, "File %#v no longer has a contents list", w.pathTrace.GetUNIXString())
 	}
 
-	references, objects := fileContents.Patcher.SortAndSetReferences()
-	if references[0] != w.reference {
+	if reference := topLevelContents.OutgoingReferences.GetOutgoingReference(0); reference != w.reference {
 		r.Close()
-		return nil, nil, status.Errorf(codes.InvalidArgument, "File %#v has reference %s, while %s was expected", w.pathTrace.GetUNIXString(), references[0], w.reference)
+		return nil, nil, status.Errorf(codes.InvalidArgument, "File %#v has reference %s, while %s was expected", w.pathTrace.GetUNIXString(), reference, w.reference)
 	}
 
 	options := newComputedConcatenatedFileObjectOptions(w.options.fileParameters, w.pathTrace, r)

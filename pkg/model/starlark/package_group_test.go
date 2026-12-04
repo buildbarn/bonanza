@@ -290,8 +290,7 @@ func TestAddPackageToPackageGroup(t *testing.T) {
 				SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
 					SetOverrides((&model_core_spill_pb.SpillableListBuilder[model_starlark_pb.PackageGroup_SubpackagesView, model_starlark_pb.PackageGroup_PackageNodeView]{}).
 						SetSpilled((&model_core_pb.DecodableReferenceBuilder{}).
-							SetReference((&model_core_pb.ReferenceBuilder{}).
-								SetIndex(0).Build()).Build()).Build()).Build()).
+							SetReference(new(model_core_pb.Reference(0))).Build()).Build()).Build()).
 				SetIncludePackageGroups(protorecord.BuildRepeatedString("@@a+//:group"))),
 			object.OutgoingReferencesList[object.LocalReference]{
 				object.MustNewSHA256V1LocalReference("629db2c2c2a8ae9445ffed22cbf2f3b5a89d7062a7eb4cbdf369217b10e99838", 1337, 0, 0, 0),

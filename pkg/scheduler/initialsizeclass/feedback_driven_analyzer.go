@@ -77,7 +77,7 @@ func (a *feedbackDrivenAnalyzer) Analyze(ctx context.Context, action *encrypteda
 		return (&model_initialsizeclass_pb.TagKeyDataBuilder{}).
 			SetCommonKeyDataReference(patcher.AddReference(model_core.MetadataEntry[model_core.NoopReferenceMetadata]{
 				LocalReference: a.commonKeyDataReference,
-			}).Build()).
+			})).
 			SetPlatformPkixPublicKey(action.GetPlatformPkixPublicKey()).
 			SetStableFingerprint(stableFingerprint).
 			Build()

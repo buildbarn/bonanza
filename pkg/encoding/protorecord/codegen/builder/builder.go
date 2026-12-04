@@ -85,7 +85,9 @@ func (gen *generator) repeatedType(field *schema.Field) (string, string, error) 
 	}
 	typeArguments := ""
 	if generic {
-		if field.Kind == protoreflect.MessageKind {
+		if codegen.IsLinkField(field) {
+			typeArguments = "[" + gen.packages.LinkType(gen.g, field.Message) + "]"
+		} else if field.Kind == protoreflect.MessageKind {
 			typeArguments = "[" + gen.packages.GeneratedType(gen.g, field.Type(), "View") + "]"
 		} else {
 			s, err := gen.fieldScalar(field)
@@ -139,6 +141,9 @@ func isRealOneof(field *schema.Field) bool {
 func oneofSlotSuffix(field *schema.Field) string {
 	switch field.Kind {
 	case protoreflect.MessageKind:
+		if codegen.IsLinkField(field) {
+			return "Link" + field.Message.GoIdent.GoName
+		}
 		return "Payload"
 	case protoreflect.BytesKind:
 		if field.DeferredPayload {
@@ -178,7 +183,7 @@ const builtBit = "0x1"
 // state. Builders of messages that have no fields can't be modified,
 // meaning there is no need to track whether Build() has been called.
 func hasState(message *schema.Message) bool {
-	return len(message.Fields) > 0 || message.IsLink
+	return len(message.Fields) > 0
 }
 
 // stateType returns the type of the field of a builder that holds its
@@ -384,6 +389,11 @@ func (gen *generator) fieldScalar(field *schema.Field) (scalar, error) {
 
 func (gen *generator) generateMessage(message *schema.Message) error {
 	g := gen.g
+	if message.IsLink {
+		// Links are set by providing pointers to their indices,
+		// whose type is emitted alongside the views.
+		return nil
+	}
 	// Templates and messages nested in them are lowered to generic
 	// types. builderName is the name of the type, while builderType
 	// is the type instantiated with its own type parameters, as used
@@ -410,10 +420,6 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	if hasState(message) {
 		stateType := stateType(message)
 		fields = append(fields, structField{name: "state", goType: stateType, alignment: typeAlignment(stateType)})
-	}
-	switch {
-	case message.IsLink:
-		fields = append(fields, structField{name: "index", goType: "uint32", alignment: 4})
 	}
 	if boolsType := boolsType(message); boolsType != "" {
 		fields = append(fields, structField{name: "bools", goType: boolsType, alignment: typeAlignment(boolsType)})
@@ -472,7 +478,6 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	if err := gen.generateGetters(message, builderType); err != nil {
 		return err
 	}
-	gen.generateLinkAccessors(message, builderType)
 	if err := gen.generateRecordComputeSize(message, builderType); err != nil {
 		return err
 	}
@@ -503,40 +508,17 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	return nil
 }
 
-// generateLinkAccessors generates accessors for the index stored in
-// messages that are links. As the contents of these messages are
-// opaque, they don't declare any fields for which accessors would
-// otherwise be generated.
-func (gen *generator) generateLinkAccessors(message *schema.Message, builderName string) {
-	g := gen.g
-	switch {
-	case message.IsLink:
-		g.P("// SetIndex sets the index of the link.")
-		g.P("func (b *", builderName, ") SetIndex(value uint32) *", builderName, " {")
-		gen.checkMutable()
-		g.P("b.index = value")
-		g.P("return b")
-		g.P("}")
-		g.P()
-		g.P("// GetIndex returns the index of the link.")
-		g.P("func (b *", builderName, ") GetIndex() uint32 {")
-		g.P("return b.index")
-		g.P("}")
-		g.P()
-		g.P("// GetIndexPointer returns a pointer to the index of the link, so that")
-		g.P("// it can be assigned once the final value is known.")
-		g.P("func (b *", builderName, ") GetIndexPointer() *uint32 {")
-		g.P("return &b.index")
-		g.P("}")
-		g.P()
-	}
-}
-
 // storageType returns the type of the struct field in which the value of
 // a field is stored.
 func (gen *generator) storageType(field *schema.Field) (string, error) {
 	if field.IsList {
 		return gen.builtListType(field)
+	}
+	if codegen.IsLinkField(field) {
+		// Links are stored as pointers to their indices, which
+		// are only read when marshaling. This permits indices
+		// to be assigned after the field is set.
+		return "*" + gen.packages.LinkType(gen.g, field.Message), nil
 	}
 	if field.Kind == protoreflect.MessageKind {
 		return gen.builtType(field), nil
@@ -563,6 +545,28 @@ func (gen *generator) generateSetters(message *schema.Message, builderName strin
 			}
 		}
 		switch {
+		case codegen.IsLinkField(field) && !field.IsList:
+			linkType := gen.packages.LinkType(g, field.Message)
+			g.P("// Set", field.GoName, " sets field ", field.Name, ". Providing nil clears the field.")
+			g.P("// The index is not copied, as it is only read when the message is")
+			g.P("// marshaled. This permits it to be assigned after the field is set,")
+			g.P("// but also means that modifying it afterwards, even after Build() has")
+			g.P("// been called, affects the marshaled message.")
+			g.P("func (b *", builderName, ") Set", field.GoName, "(value *", linkType, ") *", builderName, " {")
+			gen.checkMutable()
+			if isRealOneof(field) {
+				g.P("if value != nil {")
+				g.P("b.", name, " = value")
+				setOneof()
+				g.P("} else {")
+				g.P("b.state &^= ", codegen.RecordFieldBit(field))
+				g.P("}")
+			} else {
+				g.P("b.", name, " = value")
+			}
+			g.P("return b")
+			g.P("}")
+			g.P()
 		case field.IsList:
 			// Lists can be built using functions such as
 			// BuildRepeatedMessage() and
@@ -664,6 +668,8 @@ func (gen *generator) isPresentExpr(field *schema.Field) (string, error) {
 	switch {
 	case isRealOneof(field), codegen.HasExplicitPresence(field):
 		return "b.state&" + codegen.RecordFieldBit(field) + " != 0", nil
+	case codegen.IsLinkField(field):
+		return name + " != nil", nil
 	case field.Kind == protoreflect.MessageKind:
 		return name + ".IsSet()", nil
 	case isStateBool(field):

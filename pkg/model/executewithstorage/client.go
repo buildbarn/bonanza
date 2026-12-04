@@ -78,7 +78,7 @@ func (c *client) RunAction(
 		SetNamespace(action.Namespace.ToBuilder().Build()).
 		SetActionReference(model_core.OptionalDecodableLocalReferenceToWeakBuilder(action.Reference).Build()).
 		SetActionFormat(action.Format.Built()).
-		SetActionEncoders(protorecord.NewEmbedded(action.Encoders, func(uint32) *uint32 { panic("binary encoder configurations cannot contain links") }))
+		SetActionEncoders(protorecord.NewEmbedded(action.Encoders, func(int) *int { panic("binary encoder configurations cannot contain links") }))
 
 	var resultMessage model_executewithstorage_pb.ResultView
 	var errBase error

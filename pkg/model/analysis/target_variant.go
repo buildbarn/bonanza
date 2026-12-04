@@ -14,7 +14,7 @@ func targetVariantWithConfiguration[TReference any](configuration model_core.Mes
 	var variant model_starlark_pb.TargetVariantView
 	if configuration.Message.IsSet() {
 		variant = protorecord.ToView((&model_starlark_pb.TargetVariantBuilder{}).
-			SetConfigurationReference(protorecord.NewEmbedded(configuration.Message, func(oldIndex uint32) *uint32 { return &oldIndex })).
+			SetConfigurationReference(protorecord.NewEmbedded(configuration.Message, func(oldIndex int) *int { return &oldIndex })).
 			Build())
 	}
 	return model_core.Nested(configuration, variant)
@@ -24,7 +24,7 @@ func targetVariantWithConfiguration[TReference any](configuration model_core.Mes
 func newOwnedFileView[TReference any](variant model_core.Message[model_starlark_pb.TargetVariantView, TReference], owner string, fileType model_starlark_pb.File_Owner_Type, label string) model_core.Message[model_starlark_pb.FileView, TReference] {
 	builder := (&model_starlark_pb.FileBuilder{}).
 		SetOwner((&model_starlark_pb.File_OwnerBuilder{}).
-			SetVariant(protorecord.NewEmbedded(variant.Message, func(oldIndex uint32) *uint32 { return &oldIndex })).
+			SetVariant(protorecord.NewEmbedded(variant.Message, func(oldIndex int) *int { return &oldIndex })).
 			SetTargetName(owner).
 			SetType(fileType).Build()).
 		SetLabel(label)

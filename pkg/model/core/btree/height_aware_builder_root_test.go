@@ -84,6 +84,9 @@ func TestHeightAwareBuilderRootSize(t *testing.T) {
 		}
 		root, err := builder.FinalizeList()
 		require.NoError(t, err)
+		// Assign the indices of the references contained in
+		// the root, so that it can be marshaled.
+		root.Patcher.SortAndSetReferences()
 		return root.Message
 	}
 	rootSizeBytes := func(root []btree.Node[model_filesystem_pb.FilePartView, model_filesystem_pb.FileSummaryView, uint64]) int {

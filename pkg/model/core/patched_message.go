@@ -2,7 +2,6 @@ package core
 
 import (
 	"bytes"
-	"math"
 	"slices"
 
 	"bonanza.build/pkg/encoding/protorecord"
@@ -121,6 +120,12 @@ func (m PatchedMessage[T, TMetadata]) Merge(patcher *ReferenceMessagePatcher[TMe
 // with the metadata of the outgoing references. It is similar to
 // Unpatch(), except that the outgoing references are returned in the
 // form of local references.
+//
+// As messages can only be marshaled after the indices of their
+// references are assigned, this function can also be used to inspect a
+// message that is still under construction. The patcher may afterwards
+// be merged into that of an enclosing message, in which case the
+// indices are reassigned when that patcher is sorted.
 func SortAndSetReferences[TView protorecord.ValidatedViewConstructor[TView], TMetadata ReferenceMetadata](m PatchedMessage[protorecord.Built[TView], TMetadata]) (TopLevelMessage[TView, object.LocalReference], []TMetadata) {
 	references, metadata := m.Patcher.SortAndSetReferences()
 	return NewTopLevelMessage(protorecord.ToView(m.Message), references), metadata
@@ -221,16 +226,13 @@ func newReferencesPatcher[TMetadata ReferenceMetadata](
 	outgoingReferences object.OutgoingReferences[object.LocalReference],
 	metadata []TMetadata,
 	height int,
-) (protorecord.Built[protorecord.RepeatedMessage[model_core_pb.ReferenceView]], *ReferenceMessagePatcher[TMetadata]) {
+) (protorecord.Built[protorecord.RepeatedLink[model_core_pb.Reference]], *ReferenceMessagePatcher[TMetadata]) {
 	// Construct a table for remapping references contained in the
 	// message to indices on the other message.
 	degree := outgoingReferences.GetDegree()
-	references := make([]*model_core_pb.ReferenceBuilder, 0, degree)
-	elements := make([]protorecord.Built[model_core_pb.ReferenceView], 0, degree)
+	references := make([]*model_core_pb.Reference, 0, degree)
 	for i := 0; i < degree; i++ {
-		reference := (&model_core_pb.ReferenceBuilder{}).SetIndex(math.MaxUint32)
-		references = append(references, reference)
-		elements = append(elements, reference.Build())
+		references = append(references, (*model_core_pb.Reference)(newUnassignedIndex()))
 	}
 
 	// Create a new reference message patcher that contains the same
@@ -243,10 +245,10 @@ func newReferencesPatcher[TMetadata ReferenceMetadata](
 	for i := 0; i < degree; i++ {
 		patcher.messagesByReference[outgoingReferences.GetOutgoingReference(i)] = referenceMessages[TMetadata]{
 			metadata: metadata[i],
-			indices:  []*uint32{references[i].GetIndexPointer()},
+			indices:  []*int{(*int)(references[i])},
 		}
 	}
-	return protorecord.BuildRepeatedMessage(elements...), patcher
+	return protorecord.BuildRepeatedLink(references...), patcher
 }
 
 // ToMarshaler converts a PatchedMessage to one that is marshalable,

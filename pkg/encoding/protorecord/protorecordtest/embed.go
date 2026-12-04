@@ -9,5 +9,5 @@ import (
 // is only correct if the resulting message shares the table of
 // outgoing references with the original message.
 func EmbedWithSameLinks[TView protorecord.Embeddable](view TView) protorecord.Built[TView] {
-	return protorecord.NewEmbedded(view, func(oldIndex uint32) *uint32 { return &oldIndex })
+	return protorecord.NewEmbedded(view, func(oldIndex int) *int { return &oldIndex })
 }

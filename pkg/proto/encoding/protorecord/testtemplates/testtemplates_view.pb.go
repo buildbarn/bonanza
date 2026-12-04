@@ -91,8 +91,7 @@ func (v PairView[TFirst, TSecond]) GetSecond() TSecond {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v PairView[TFirst, TSecond]) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -234,8 +233,7 @@ func (v TreeView[TLeaf, TSummary]) GetAllLeaves() protorecord.RepeatedMessage[TL
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v TreeView[TLeaf, TSummary]) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -318,7 +316,7 @@ func (Tree_ParentView[TLeaf, TSummary]) validate(r protorecord.Region, maximumDe
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.Parent", "summary", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[testlinks.LinkView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinkField(field.Region, field.Layout, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testtemplates.Tree.Parent", "link", err)
 			}
 		default:
@@ -343,15 +341,15 @@ func (v Tree_ParentView[TLeaf, TSummary]) GetSummary() TSummary {
 }
 
 // GetLink returns the value of field link.
-func (v Tree_ParentView[TLeaf, TSummary]) GetLink() testlinks.LinkView {
-	return testlinks.LinkView{Message: protorecord.GetRecordMessage(v.Message, 3)}
+// The boolean return value indicates whether the field is set.
+func (v Tree_ParentView[TLeaf, TSummary]) GetLink() (testlinks.Link, bool) {
+	return protorecord.GetRecordLink[testlinks.Link](v.Message, 3)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v Tree_ParentView[TLeaf, TSummary]) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -481,8 +479,7 @@ func (v ContainerView) GetPlain() testmessages.ScalarsView {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ContainerView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,

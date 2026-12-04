@@ -616,7 +616,8 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 				log := (&model_command_pb.LogBuilder{}).SetName(name)
 				var sizeBytes uint64
 				if contents.Message.IsSet() {
-					sizeBytes = model_filesystem.GetFileContentsStats(protorecord.ToView(contents.Message)).GetTotalSizeBytes()
+					topLevelContents, _ := model_core.SortAndSetReferences(contents)
+					sizeBytes = model_filesystem.GetFileContentsStats(topLevelContents.Message).GetTotalSizeBytes()
 					log.SetContents(contents.Merge(outputsPatcher))
 				} else {
 					contents.Discard()

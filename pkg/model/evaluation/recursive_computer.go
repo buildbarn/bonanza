@@ -518,7 +518,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) computeDependenciesHashRecor
 		return (&model_evaluation_cache_pb.DependenciesHashRecordBuilder{}).
 			SetKeyReference(patcher.AddReference(model_core.MetadataEntry[model_core.NoopReferenceMetadata]{
 				LocalReference: keyReference,
-			}).Build()).
+			})).
 			SetValue(model_core.EmbedTopLevelOpaque(patcher, model_core.NewDiscardingObjectCapturer[TReference](), value).Build()).
 			Build()
 	}))
@@ -769,10 +769,10 @@ func (rc *RecursiveComputer[TReference, TMetadata]) getCacheLookupTagKeyHash(ks 
 		return (&model_evaluation_cache_pb.LookupTagKeyDataBuilder{}).
 			SetActionTagKeyReference(patcher.AddReference(model_core.MetadataEntry[model_core.NoopReferenceMetadata]{
 				LocalReference: rc.actionTagKeyReference,
-			}).Build()).
+			})).
 			SetEvaluationKeyReference(patcher.AddReference(model_core.MetadataEntry[model_core.NoopReferenceMetadata]{
 				LocalReference: ks.keyReference,
-			}).Build()).
+			})).
 			SetSubsequentLookup(subsequentLookup.Build()).
 			Build()
 	}))

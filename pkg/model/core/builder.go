@@ -1,8 +1,6 @@
 package core
 
 import (
-	"math"
-
 	"bonanza.build/pkg/encoding/protorecord"
 	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
@@ -33,17 +31,15 @@ func EmbedView[
 	view Message[TView, TReference],
 	createMetadata ReferenceMetadataCreator[TMetadata],
 ) protorecord.Built[TView] {
-	newIndices := map[uint32]*uint32{}
-	return protorecord.NewEmbedded(view.Message, func(oldIndex uint32) *uint32 {
+	newIndices := map[int]*int{}
+	return protorecord.NewEmbedded(view.Message, func(oldIndex int) *int {
 		if newIndex, ok := newIndices[oldIndex]; ok {
 			return newIndex
 		}
-		newIndex := new(uint32)
-		*newIndex = math.MaxUint32
-		index := int(oldIndex)
+		newIndex := newUnassignedIndex()
 		patcher.addIndex(newIndex, MetadataEntry[TMetadata]{
-			LocalReference: view.OutgoingReferences.GetOutgoingReference(index).GetLocalReference(),
-			Metadata:       createMetadata(index),
+			LocalReference: view.OutgoingReferences.GetOutgoingReference(oldIndex).GetLocalReference(),
+			Metadata:       createMetadata(oldIndex),
 		})
 		newIndices[oldIndex] = newIndex
 		return newIndex
@@ -74,13 +70,13 @@ func addTopLevelReferences[TReference object.BasicReference, TMetadata Reference
 	patcher *ReferenceMessagePatcher[TMetadata],
 	capturer ExistingObjectCapturer[TReference, TMetadata],
 	references object.OutgoingReferences[TReference],
-) protorecord.Built[protorecord.RepeatedMessage[model_core_pb.ReferenceView]] {
+) protorecord.Built[protorecord.RepeatedLink[model_core_pb.Reference]] {
 	degree := references.GetDegree()
-	elements := make([]protorecord.Built[model_core_pb.ReferenceView], 0, degree)
+	elements := make([]*model_core_pb.Reference, 0, degree)
 	for index := range degree {
-		elements = append(elements, patcher.AddReference(CaptureExistingObject(capturer, references.GetOutgoingReference(index))).Build())
+		elements = append(elements, patcher.AddReference(CaptureExistingObject(capturer, references.GetOutgoingReference(index))))
 	}
-	return protorecord.BuildRepeatedMessage(elements...)
+	return protorecord.BuildRepeatedLink(elements...)
 }
 
 // EmbedTopLevelAny embeds a key or other typed payload without decoding it.
@@ -90,7 +86,7 @@ func EmbedTopLevelAny[TReference object.BasicReference, TMetadata ReferenceMetad
 	message TopLevelMessage[model_core_pb.TopLevelAnyView, TReference],
 ) *model_core_pb.AnyBuilder {
 	return (&model_core_pb.AnyBuilder{}).
-		SetValue(protorecord.NewEmbedded(message.Message, func(oldIndex uint32) *uint32 { return &oldIndex })).
+		SetValue(protorecord.NewEmbedded(message.Message, func(oldIndex int) *int { return &oldIndex })).
 		SetReferences(addTopLevelReferences(patcher, capturer, message.OutgoingReferences))
 }
 

@@ -15,8 +15,8 @@ import (
 //   - A field holding two or more strings, byte sequences or messages
 //     is stored in the list layout, having field layout
 //     FieldLayoutListOfFlaggedElements.
-//   - A field holding two or more other scalar values, apart from
-//     booleans, is stored in the packed layout, having field layout
+//   - A field holding two or more links or other scalar values, apart
+//     from booleans, is stored in the packed layout, having field layout
 //     FieldLayoutPackedScalarsOrLinks.
 //
 // Bool fields are an exception. They store their values as a bitmask

@@ -48,19 +48,13 @@ var emptyLeaves = &testLeaves{}
 func newTestDirectory(leaves *testLeaves) []*model_filesystem_pb.DirectoryEntryBuilder {
 	var entries []*model_filesystem_pb.DirectoryEntryBuilder
 	for _, file := range leaves.Files {
-		entries = append(entries, (&model_filesystem_pb.DirectoryEntryBuilder{}).
-			SetLeaf((&model_filesystem_pb.DirectoryLeafBuilder{}).
-				SetNode((&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
-					SetName(file.Name).
-					SetFile(file.Properties.Build()).Build()).Build()))
+		entries = append(entries, newTestDirectoryEntry(file.Name, false, (&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
+			SetFile(file.Properties.Build())))
 	}
 	for _, symlink := range leaves.Symlinks {
-		entries = append(entries, (&model_filesystem_pb.DirectoryEntryBuilder{}).
-			SetLeaf((&model_filesystem_pb.DirectoryLeafBuilder{}).
-				SetNode((&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
-					SetName(symlink.Name).
-					SetSymlink((&model_filesystem_pb.SymlinkPropertiesBuilder{}).
-						SetTarget(symlink.Target).Build()).Build()).Build()))
+		entries = append(entries, newTestDirectoryEntry(symlink.Name, false, (&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
+			SetSymlink((&model_filesystem_pb.SymlinkPropertiesBuilder{}).
+				SetTarget(symlink.Target).Build())))
 	}
 	return sortTestDirectory(entries, nil)
 }
@@ -71,12 +65,12 @@ func newTestDirectory(leaves *testLeaves) []*model_filesystem_pb.DirectoryEntryB
 // subdirectories in the same order.
 func sortTestDirectory(nodes []*model_filesystem_pb.DirectoryEntryBuilder, contents map[string][]*model_filesystem_pb.DirectoryEntryBuilder) []*model_filesystem_pb.DirectoryEntryBuilder {
 	sort.Slice(nodes, func(i, j int) bool {
-		return testDirectoryEntryNode(nodes[i]).GetName() < testDirectoryEntryNode(nodes[j]).GetName()
+		return testDirectoryEntryNodes[nodes[i]].name < testDirectoryEntryNodes[nodes[j]].name
 	})
 	var entries []*model_filesystem_pb.DirectoryEntryBuilder
 	for _, node := range nodes {
-		if nodeView := testDirectoryEntryNode(node); nodeView.GetDirectory().IsSet() {
-			children := contents[nodeView.GetName()]
+		if info := testDirectoryEntryNodes[node]; info.isDirectory {
+			children := contents[info.name]
 			entry := (&model_filesystem_pb.DirectoryEntryBuilder{}).
 				SetLeaf((&model_filesystem_pb.DirectoryLeafBuilder{}).
 					SetDirectoryContents((&list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}).
@@ -94,12 +88,32 @@ func sortTestDirectory(nodes []*model_filesystem_pb.DirectoryEntryBuilder, conte
 // builders, as these don't provide access to message fields.
 var testDirectoryContentsChildren = map[*model_filesystem_pb.DirectoryEntryBuilder][]*model_filesystem_pb.DirectoryEntryBuilder{}
 
-// testDirectoryEntryNode returns the node contained in a DirectoryEntry
-// message constructed by a test. As the indices of references
-// contained in the message are not set yet, only the properties of the
-// node that are not references may be inspected.
-func testDirectoryEntryNode(entry *model_filesystem_pb.DirectoryEntryBuilder) model_filesystem_pb.DirectoryLeaf_NodeView {
-	return model_core.MustBuildView[model_filesystem_pb.DirectoryEntryView](entry).GetLeaf().GetNode()
+// testDirectoryEntryNodeInfo contains the properties of the node
+// contained in a DirectoryEntry message constructed by a test that are
+// needed to construct directories.
+type testDirectoryEntryNodeInfo struct {
+	name        string
+	isDirectory bool
+}
+
+// testDirectoryEntryNodes keeps track of the properties of the nodes
+// contained in DirectoryEntry messages created by
+// newTestDirectoryEntry(). These cannot be obtained by marshaling the
+// messages, as the indices of the references contained in them are
+// not assigned yet.
+var testDirectoryEntryNodes = map[*model_filesystem_pb.DirectoryEntryBuilder]testDirectoryEntryNodeInfo{}
+
+// newTestDirectoryEntry creates a DirectoryEntry message containing a
+// node, setting its name.
+func newTestDirectoryEntry(name string, isDirectory bool, node *model_filesystem_pb.DirectoryLeaf_NodeBuilder) *model_filesystem_pb.DirectoryEntryBuilder {
+	entry := (&model_filesystem_pb.DirectoryEntryBuilder{}).
+		SetLeaf((&model_filesystem_pb.DirectoryLeafBuilder{}).
+			SetNode(node.SetName(name).Build()).Build())
+	testDirectoryEntryNodes[entry] = testDirectoryEntryNodeInfo{
+		name:        name,
+		isDirectory: isDirectory,
+	}
+	return entry
 }
 
 // testDirectoryDirectoriesCount returns the number of subdirectories
@@ -107,7 +121,7 @@ func testDirectoryEntryNode(entry *model_filesystem_pb.DirectoryEntryBuilder) mo
 func testDirectoryDirectoriesCount(directory []*model_filesystem_pb.DirectoryEntryBuilder) uint32 {
 	count := uint32(0)
 	for _, entry := range directory {
-		if testDirectoryEntryNode(entry).GetDirectory().IsSet() {
+		if testDirectoryEntryNodes[entry].isDirectory {
 			count++
 		}
 	}
@@ -140,7 +154,7 @@ func withDirectories(directory []*model_filesystem_pb.DirectoryEntryBuilder, chi
 	var nodes []*model_filesystem_pb.DirectoryEntryBuilder
 	var existingContents [][]*model_filesystem_pb.DirectoryEntryBuilder
 	for _, entry := range directory {
-		if node := testDirectoryEntryNode(entry); node.IsSet() {
+		if _, ok := testDirectoryEntryNodes[entry]; ok {
 			nodes = append(nodes, entry)
 		} else {
 			existingContents = append(existingContents, testDirectoryContentsChildren[entry])
@@ -149,18 +163,15 @@ func withDirectories(directory []*model_filesystem_pb.DirectoryEntryBuilder, chi
 	contents := map[string][]*model_filesystem_pb.DirectoryEntryBuilder{}
 	directoryIndex := 0
 	for _, node := range nodes {
-		if nodeView := testDirectoryEntryNode(node); nodeView.GetDirectory().IsSet() {
-			contents[nodeView.GetName()] = existingContents[directoryIndex]
+		if info := testDirectoryEntryNodes[node]; info.isDirectory {
+			contents[info.name] = existingContents[directoryIndex]
 			directoryIndex++
 		}
 	}
 	for _, child := range children {
-		nodes = append(nodes, (&model_filesystem_pb.DirectoryEntryBuilder{}).
-			SetLeaf((&model_filesystem_pb.DirectoryLeafBuilder{}).
-				SetNode((&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
-					SetName(child.name).
-					SetDirectory((&model_filesystem_pb.DirectoryPropertiesBuilder{}).
-						SetDirectoriesCount(testDirectoryDirectoriesCount(child.directory)).Build()).Build()).Build()))
+		nodes = append(nodes, newTestDirectoryEntry(child.name, true, (&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
+			SetDirectory((&model_filesystem_pb.DirectoryPropertiesBuilder{}).
+				SetDirectoriesCount(testDirectoryDirectoriesCount(child.directory)).Build())))
 		contents[child.name] = child.directory
 	}
 	return sortTestDirectory(nodes, contents)

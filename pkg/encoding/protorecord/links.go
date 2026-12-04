@@ -14,7 +14,7 @@ type LinkSlot struct {
 	// start of the marshaled message.
 	Offset int
 	// The index currently stored in the slot.
-	Index uint32
+	Index int
 }
 
 // AppendLinkSlotsOfLayout appends the locations of the indices of all
@@ -25,7 +25,7 @@ func AppendLinkSlotsOfLayout(dst []LinkSlot, r Region, offset int, layout FieldL
 	switch layout {
 	case FieldLayoutLinkOrMessageWithLinks:
 		if b := r.Raw(); len(b) == LinkSizeBytes {
-			return append(dst, LinkSlot{Offset: offset, Index: binary.LittleEndian.Uint32(b)})
+			return append(dst, LinkSlot{Offset: offset, Index: decodeLink(b)})
 		}
 		return AppendRecordLinkSlots(dst, r, offset)
 	case FieldLayoutListOfFlaggedElements:
@@ -33,7 +33,7 @@ func AppendLinkSlotsOfLayout(dst []LinkSlot, r Region, offset int, layout FieldL
 	case FieldLayoutPackedScalarsOrLinks:
 		if b := r.Raw(); readPacked(b).hasLinks {
 			ForEachPackedValue(b, offset, func(value []byte, valueOffset int) {
-				dst = append(dst, LinkSlot{Offset: valueOffset, Index: binary.LittleEndian.Uint32(value)})
+				dst = append(dst, LinkSlot{Offset: valueOffset, Index: decodeLink(value)})
 			})
 		}
 		return dst
@@ -63,6 +63,81 @@ func AppendListLinkSlots(dst []LinkSlot, r Region, offset int) []LinkSlot {
 // LinkSizeBytes is the size of a link, being a 4-byte little endian
 // index.
 const LinkSizeBytes = 4
+
+// Link is the constraint for the types that are generated for links
+// declared in schemas (e.g., "link Reference;"). The value of a link is
+// the zero-based index of the entry in the table that links refer to,
+// such as the outgoing references of the object containing the
+// message.
+//
+// The number of bits used to store indices is an implementation detail
+// of the encoding, which is why links are represented as plain
+// integers.
+type Link interface {
+	~int
+}
+
+// LinkFlags are the flags of a payload that is a link.
+const LinkFlags = PayloadContainsLinks | PayloadContainsLinksOrUnknownFields
+
+// AppendLink appends the encoded form of the index of a link to a
+// buffer. It panics if the index is negative or does not fit in the
+// encoding, which may happen if the index of a link is never assigned.
+func AppendLink(dst []byte, index int) []byte {
+	return binary.LittleEndian.AppendUint32(dst, encodeLink(index))
+}
+
+// encodeLink converts the index of a link to the form in which it is
+// stored. It panics if the index is negative or does not fit.
+func encodeLink(index int) uint32 {
+	if index < 0 || uint64(index) > math.MaxUint32 {
+		panic(fmt.Sprintf("link index %d cannot be marshaled", index))
+	}
+	return uint32(index)
+}
+
+// decodeLink returns the index of a link stored in a validated payload.
+func decodeLink(b []byte) int {
+	return int(binary.LittleEndian.Uint32(b))
+}
+
+// GetRecordLink returns the value of a singular link field contained in
+// a validated record. If the field holds multiple links, as it was
+// written using a schema in which the field is repeated, the last link
+// is returned. The boolean return value indicates whether the field is
+// present.
+func GetRecordLink[T Link](m Message, num FieldNumber) (T, bool) {
+	payload, ok := GetRecordSingularField(m.region, num)
+	if !ok {
+		return 0, false
+	}
+	return T(decodeLink(payload)), true
+}
+
+// ValidateLinkField validates the payload of a singular or repeated
+// field whose elements are links. A field holding a single link stores
+// it as if the field were singular. A field holding two or more links
+// stores them in the packed layout. It is used by generated code.
+func ValidateLinkField(payload Region, layout FieldLayout, linkTableSize int) error {
+	switch layout {
+	case FieldLayoutLinkOrMessageWithLinks:
+		return ValidateLinkIndex(payload.Raw(), linkTableSize)
+	case FieldLayoutPackedScalarsOrLinks:
+		p, err := parsePackedStructure(payload.Raw())
+		if err != nil {
+			return err
+		}
+		if !p.hasLinks {
+			return errors.New("packed list of scalar values was provided, while a packed list of links was expected")
+		}
+		if p.count < 2 {
+			return errSingletonPacked
+		}
+		return validatePackedLinkIndices(p, linkTableSize)
+	default:
+		return fmt.Errorf("field has field layout %d, while a link or a packed list of links was expected", layout)
+	}
+}
 
 // ValidateLinksOfLayout validates the structure of a payload of a given
 // field layout, to the extent needed to locate the links contained in it.

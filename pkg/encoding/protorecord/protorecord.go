@@ -134,7 +134,7 @@ type ParsableView[TView any] interface {
 // is called on the view. This permits views to be obtained in a single
 // expression:
 //
-//	v, err := protorecord.Parse[model_core_pb.ReferenceView](data, linkTableSize)
+//	v, err := protorecord.Parse[model_core_pb.DecodableReferenceView](data, linkTableSize)
 //
 // The view refers to the data provided, which must therefore not be
 // modified while the view is in use.

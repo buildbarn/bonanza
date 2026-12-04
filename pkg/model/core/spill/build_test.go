@@ -281,7 +281,7 @@ func TestBuild(t *testing.T) {
 		outer := st.toView(m)
 		requireLocations(t, outer.Message, spilled, spilled, spilled)
 		require.Equal(t, 2, outer.OutgoingReferences.GetDegree())
-		require.Equal(t, outer.Message.GetB().GetSpilled().GetReference().GetIndex(), outer.Message.GetC().GetSpilled().GetReference().GetIndex())
+		require.Equal(t, util.Must(model_core.GetIndexFromReference(outer.Message.GetB().GetSpilled().GetReference())), util.Must(model_core.GetIndexFromReference(outer.Message.GetC().GetSpilled().GetReference())))
 		require.Equal(t, data(1100), st.getData(outer, testmessages_pb.OuterView.GetA))
 		require.Equal(t, data(100), st.getData(outer, testmessages_pb.OuterView.GetC))
 	})
@@ -299,7 +299,7 @@ func TestBuild(t *testing.T) {
 		outer := st.toView(m)
 		requireLocations(t, outer.Message, spilled, spilled, spilled)
 		require.Equal(t, 2, outer.OutgoingReferences.GetDegree())
-		require.Equal(t, outer.Message.GetA().GetSpilled().GetReference().GetIndex(), outer.Message.GetB().GetSpilled().GetReference().GetIndex())
+		require.Equal(t, util.Must(model_core.GetIndexFromReference(outer.Message.GetA().GetSpilled().GetReference())), util.Must(model_core.GetIndexFromReference(outer.Message.GetB().GetSpilled().GetReference())))
 		require.Equal(t, data(200), st.getData(outer, testmessages_pb.OuterView.GetB))
 		require.Equal(t, data(1100), st.getData(outer, testmessages_pb.OuterView.GetC))
 	})
@@ -313,7 +313,7 @@ func TestBuild(t *testing.T) {
 		spillObjectOfC := func(aSizeBytes int) object.LocalReference {
 			outer := st.toView(util.Must(st.build(5, st.newInner(aSizeBytes, false), st.newInner(200, false), st.newInner(1100, false))))
 			require.Equal(t, 2, outer.OutgoingReferences.GetDegree())
-			return outer.OutgoingReferences.GetOutgoingReference(int(outer.Message.GetC().GetSpilled().GetReference().GetIndex()))
+			return outer.OutgoingReferences.GetOutgoingReference(util.Must(model_core.GetIndexFromReference(outer.Message.GetC().GetSpilled().GetReference())))
 		}
 		require.Equal(t, spillObjectOfC(900), spillObjectOfC(1100))
 	})

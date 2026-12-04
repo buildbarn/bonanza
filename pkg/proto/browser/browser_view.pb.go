@@ -89,8 +89,7 @@ func (v RecentlyObservedEncoderView) GetLastObservation() RecentlyObservedEncode
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v RecentlyObservedEncoderView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -234,8 +233,7 @@ func (v RecentlyObservedEncoder_LastObservationView) GetFieldName() string {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v RecentlyObservedEncoder_LastObservationView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -356,8 +354,7 @@ func (v CookieView) GetEcdhPrivateKeys() protorecord.RepeatedBytes {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v CookieView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -473,8 +470,7 @@ func (v LinkedEncodersView) GetEncoders() protorecord.RepeatedMessage[RecentlyOb
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v LinkedEncodersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,

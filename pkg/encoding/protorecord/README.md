@@ -156,7 +156,7 @@ and whether it contains links:
 | 0 | `FieldLayoutValueWithoutLinks` | A single value of any type that does not contain any links, or the values of a bool field, stored as a bitmask. |
 | 1 | `FieldLayoutLinkOrMessageWithLinks` | A single value that contains at least one link. If the payload is exactly 4 bytes, it is a link. Otherwise, it is a record in which at least one field is marked as containing links. |
 | 2 | `FieldLayoutListOfFlaggedElements` | Two or more strings, byte sequences or messages stored in the list layout. The flag of each element in the header of the list is set if and only if the element is a link or a record containing links. |
-| 3 | `FieldLayoutPackedScalarsOrLinks` | Two or more scalar values stored in the packed layout. The stride stored in the header of the packed list is zero if and only if the values are links, which is only the case for sets of links. |
+| 3 | `FieldLayoutPackedScalarsOrLinks` | Two or more scalar values or links stored in the packed layout. The stride stored in the header of the packed list is zero if and only if the values are links. |
 
 A payload is thus **marked** as containing links in one of three ways:
 by having field layout 1, by being a flagged element of a list, or by
@@ -185,8 +185,9 @@ holds:
 - A field holding no values is absent.
 - A field holding a single value is stored as if the field were
   singular.
+- A field holding two or more links is stored in the packed layout.
 - A field holding two or more strings, byte sequences or messages is
-  stored in the list layout.
+  otherwise stored in the list layout.
 - A field holding two or more other scalars, apart from booleans, is
   stored in the packed layout.
 
@@ -231,17 +232,19 @@ Lists of up to 127 bytes thus have a per-element overhead of a single
 byte. For example, the list `["a", "bc"]` is stored as `02 02 61 62 63`.
 
 Lists are also used as the contents of objects that hold a list of
-messages, such as the nodes of B-trees.
+messages, such as the nodes of B-trees. Such lists always use the list
+layout. Links can't be stored in lists of their own.
 
 ### Packed lists
 
 The packed layout stores repeated scalars other than strings and bytes,
-and sets of links. As all values have the same width, it contains no
-sizes. Packed lists always hold *n > 1* values, as fields holding fewer
-values are either absent or stored as if they were singular. A packed
-list is stored as a single byte holding the stride *s*, followed by the
-*n* values, each *s* bytes in size. The number of values is not stored,
-but follows from the size of the list: *n = (L - 1) / s*.
+and repeated fields whose values are all links. As all values have the
+same width, it contains no sizes. Packed lists always hold *n > 1*
+values, as fields holding fewer values are either absent or stored as
+if they were singular. A packed list is stored as a single byte holding
+the stride *s*, followed by the *n* values, each *s* bytes in size. The
+number of values is not stored, but follows from the size of the list:
+*n = (L - 1) / s*.
 
 A stride of zero indicates that the values are links, each 4 bytes in
 size, meaning that *n = (L - 1) / 4*. Strides 1 to 255 are used for
@@ -262,8 +265,25 @@ Instead of being stored as a record, a link is stored as exactly 4
 bytes, holding its index as a little endian integer. This permits
 indices to be changed in place when messages are copied between
 objects, without affecting the encoding of the rest of the message.
-Generated views and builders provide access to the index through
-`GetIndex()` and `SetIndex()`.
+
+As links have no contents other than their index, protoc-gen-go-view
+emits an integer type for them (e.g., `type Reference int`), as opposed
+to a view and a builder. That indices are stored using 32 bits is an
+implementation detail of the encoding. Getters of singular link fields
+return the index and whether the field is set, while getters of repeated
+link fields return a `protorecord.RepeatedLink`. Setters of singular
+link fields accept a pointer to an index (e.g., `*Reference`), while
+setters of repeated link fields accept a
+`protorecord.Built[protorecord.RepeatedLink]`. These can be built from
+pointers to indices using `protorecord.BuildRepeatedLink()`, or be
+copied from views using `protorecord.NewEmbedded()`, which rewrites the
+indices. Indices
+are only read when the message is marshaled. This permits them to be
+assigned after a field is set, which is what `ReferenceMessagePatcher`
+in `pkg/model/core` does. It also means that modifying an index after
+calling `Build()` affects the marshaled message. Marshaling a negative
+index, or one that doesn't fit in 32 bits, causes a panic. As links
+aren't messages, they can't be used as type arguments of templates.
 
 `bonanza.model.core.Reference` is a link, whose index refers to an
 outgoing reference of the object containing it. A record whose field 3
@@ -275,7 +295,10 @@ Repeated fields of links, such as the outgoing references of
 `bonanza.model.core.Any`, follow the rules of repeated fields: a field
 holding no links is absent, a field holding a single link stores it as
 a plain 4-byte index, and a field holding two or more links stores
-them in the list layout, with every element flagged as holding links.
+them in the packed layout with stride zero. For example, a record whose
+field 2 holds references to outgoing references 1 and 3 is stored as
+`0b 00 01 00 00 00 03 00 00 00`: presence mask `08` (field 2) combined
+with field layout 3, followed by stride 0 and both indices.
 
 Bytes fields declaring option
 `bonanza.encoding.protorecord.deferred_payload`, such as the payload of

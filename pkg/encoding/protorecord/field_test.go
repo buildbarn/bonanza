@@ -92,5 +92,14 @@ func TestField(t *testing.T) {
 		})
 		require.True(t, protorecord.RecordHasLinks(mustNewRegion(data)))
 		require.Len(t, protorecord.AppendRecordLinkSlots(nil, mustNewRegion(data), 0), 2)
+
+		// Packed lists of links must hold two or more links.
+		require.NoError(t, protorecord.ValidateLinkField(mustNewRegion(protorecord.AppendPackedLinks(nil, []uint32{1, 3})), protorecord.FieldLayoutPackedScalarsOrLinks, 4))
+		require.ErrorContains(t, protorecord.ValidateLinkField(mustNewRegion(protorecord.AppendPackedLinks(nil, []uint32{1, 3})), protorecord.FieldLayoutPackedScalarsOrLinks, 3), "link index 3 is out of range")
+		require.Error(t, protorecord.ValidateLinkField(mustNewRegion(protorecord.AppendPackedLinks(nil, []uint32{1})), protorecord.FieldLayoutPackedScalarsOrLinks, protorecord.UnknownLinkTableSize))
+
+		// Lists of messages can't be stored in the packed
+		// layout.
+		require.Error(t, protorecord.ValidateFieldElements(mustNewRegion(protorecord.AppendPackedLinks(nil, []uint32{1, 3})), protorecord.FieldLayoutPackedScalarsOrLinks, acceptLinks))
 	})
 }

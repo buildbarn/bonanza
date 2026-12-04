@@ -12,30 +12,20 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// GetIndexFromReference extracts the zero-based index contained in
-// a Reference message, so that it can, for example, be provided to
-// OutgoingReferences.GetOutgoingReference(). An error is only returned
-// if the Reference message is not set.
+// GetIndexFromReference returns the zero-based index of a reference
+// obtained from a field of a view, so that it can, for example, be
+// provided to OutgoingReferences.GetOutgoingReference(). Its arguments
+// match the return values of getters of Reference fields. An error is
+// only returned if the field is not set.
 //
 // The index is in bounds, as messages are checked against their
 // outgoing references when they are unmarshaled (see
 // model_format.Unmarshaler).
-func GetIndexFromReference(reference model_core_pb.ReferenceView) (int, error) {
-	if !reference.IsSet() {
-		return -1, status.Error(codes.InvalidArgument, "No reference message provided")
+func GetIndexFromReference(reference model_core_pb.Reference, ok bool) (int, error) {
+	if !ok {
+		return -1, status.Error(codes.InvalidArgument, "No reference provided")
 	}
-	return int(reference.GetIndex()), nil
-}
-
-// FlattenReference returns the actual reference that is associated
-// with a given Reference message.
-func FlattenReference[TReference any](m Message[model_core_pb.ReferenceView, TReference]) (TReference, error) {
-	index, err := GetIndexFromReference(m.Message)
-	if err != nil {
-		var badReference TReference
-		return badReference, err
-	}
-	return m.OutgoingReferences.GetOutgoingReference(index), nil
+	return int(reference), nil
 }
 
 // FlattenDecodableReference returns the actual reference that is
@@ -46,11 +36,11 @@ func FlattenDecodableReference[TReference any](m Message[model_core_pb.Decodable
 	if !m.Message.IsSet() {
 		return badReference, status.Error(codes.InvalidArgument, "No decodable reference message provided")
 	}
-	reference, err := FlattenReference(Nested(m, m.Message.GetReference()))
+	index, err := GetIndexFromReference(m.Message.GetReference())
 	if err != nil {
 		return badReference, err
 	}
-	return NewDecodable[TReference](reference, m.Message.GetDecodingParameters())
+	return NewDecodable[TReference](m.OutgoingReferences.GetOutgoingReference(index), m.Message.GetDecodingParameters())
 }
 
 // ViewsEqual returns true if two messages backed by views contain the
@@ -106,10 +96,10 @@ func ViewsEqualList[
 
 // FlattenReferences returns the outgoing references selected by a list
 // of references.
-func FlattenReferences[TReference any](m Message[protorecord.RepeatedMessage[model_core_pb.ReferenceView], TReference]) (object.OutgoingReferences[TReference], error) {
-	indices := make([]uint32, 0, m.Message.Len())
-	for _, reference := range m.Message.All() {
-		indices = append(indices, reference.GetIndex())
+func FlattenReferences[TReference any](m Message[protorecord.RepeatedLink[model_core_pb.Reference], TReference]) (object.OutgoingReferences[TReference], error) {
+	indices := make([]int, 0, m.Message.Len())
+	for reference := range m.Message.Values() {
+		indices = append(indices, int(reference))
 	}
 	return flattenReferenceIndices(indices, m.OutgoingReferences)
 }

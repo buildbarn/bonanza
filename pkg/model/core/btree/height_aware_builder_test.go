@@ -24,7 +24,7 @@ func newTestNode[TMetadata model_core.ReferenceMetadata](reference object.LocalR
 					SetReference(patcher.AddReference(model_core.MetadataEntry[TMetadata]{
 						LocalReference: reference,
 						Metadata:       metadata,
-					}).Build()).Build()).
+					})).Build()).
 				SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).
 					SetTotalSizeBytes(sizeBytes).Build()).
 				Build(),

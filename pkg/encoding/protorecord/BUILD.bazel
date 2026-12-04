@@ -20,6 +20,7 @@ go_library(
         "repeated_bytes.go",
         "repeated_float.go",
         "repeated_int.go",
+        "repeated_link.go",
         "repeated_list.go",
         "repeated_message.go",
         "repeated_string.go",

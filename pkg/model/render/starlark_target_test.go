@@ -271,8 +271,7 @@ func TestStarlarkRendererExternalListViews(t *testing.T) {
 	parent := (&model_starlark_pb.ValueListBuilder{}).
 		SetParent((&model_starlark_pb.ValueList_ParentBuilder{}).
 			SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).
-					SetIndex(0).Build()).Build()).Build())
+				SetReference(new(model_core_pb.Reference(0))).Build()).Build())
 	view := func(element *model_starlark_pb.ValueListBuilder) model_starlark_pb.ValueListView {
 		data := element.Build().Marshal()
 		elementView, err := protorecord.Parse[model_starlark_pb.ValueListView](data, protorecord.UnknownLinkTableSize)

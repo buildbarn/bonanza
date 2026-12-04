@@ -667,6 +667,14 @@ message Bar {
 				"package example.v1;\nmessage Pair<T> { T a = 1; link Reference; }",
 				"example/v1/v1.pr:2:28: link example.v1.Pair.Reference cannot be nested in template example.v1.Pair, and needs to be declared outside of it",
 			},
+			"LinkAsTypeArgument": {
+				"package example.v1;\nmessage Pair<T> { T a = 1; }\nlink Reference;\nmessage Foo { Pair<Reference> a = 1; }",
+				"example/v1/v1.pr:4:20: example.v1.Reference is a link, which cannot be used as a type argument",
+			},
+			"LinkAsAliasTypeArgument": {
+				"package example.v1;\nmessage Pair<T> { T a = 1; }\nalias P<T> = Pair<T>;\nlink Reference;\nmessage Foo { P<Reference> a = 1; }",
+				"example/v1/v1.pr:5:17: example.v1.Reference is a link, which cannot be used as a type argument",
+			},
 			"DuplicateLink": {
 				"package example.v1;\nmessage Foo {}\nlink Foo;",
 				"example/v1/v1.pr:3:1: example.v1.Foo is already declared",

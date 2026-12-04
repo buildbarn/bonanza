@@ -4,7 +4,7 @@ package analysis
 // messages that cannot contain any references, either because they are
 // lists of scalars, or because they are part of keys of computed
 // values, which have no outgoing references.
-func noReferences(uint32) *uint32 {
+func noReferences(int) *int {
 	panic("message that cannot contain references contains references")
 }
 

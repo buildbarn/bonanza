@@ -3,7 +3,6 @@ package core
 import (
 	"bytes"
 	"context"
-	"math"
 	"sort"
 
 	"bonanza.build/pkg/ds"
@@ -34,7 +33,7 @@ type ReferenceMetadataCreator[T any] func(index int) T
 
 type referenceMessages[TMetadata ReferenceMetadata] struct {
 	metadata TMetadata
-	indices  []*uint32
+	indices  []*int
 }
 
 // ReferenceMessagePatcher keeps track of all Reference messages that
@@ -71,13 +70,27 @@ type MetadataEntry[TMetadata any] struct {
 	Metadata TMetadata
 }
 
-// AddReference allocates a new Reference message builder that is
-// associated with a given object.LocalReference and caller provided
-// metadata.
-func (p *ReferenceMessagePatcher[TMetadata]) AddReference(capturedObject MetadataEntry[TMetadata]) *model_core_pb.ReferenceBuilder {
-	b := (&model_core_pb.ReferenceBuilder{}).SetIndex(math.MaxUint32)
-	p.addIndex(b.GetIndexPointer(), capturedObject)
-	return b
+// AddReference allocates a new reference that is associated with a
+// given object.LocalReference and caller provided metadata. The
+// reference can be stored in Reference fields of messages under
+// construction. Its index is assigned by SortAndSetReferences().
+func (p *ReferenceMessagePatcher[TMetadata]) AddReference(capturedObject MetadataEntry[TMetadata]) *model_core_pb.Reference {
+	index := newUnassignedIndex()
+	p.addIndex(index, capturedObject)
+	return (*model_core_pb.Reference)(index)
+}
+
+// unassignedIndex is the value of the indices of references that have
+// not been assigned by SortAndSetReferences() yet. Attempting to
+// marshal messages containing them causes a panic.
+const unassignedIndex = -1
+
+// newUnassignedIndex allocates storage for the index of a reference,
+// which is assigned by SortAndSetReferences().
+func newUnassignedIndex() *int {
+	index := new(int)
+	*index = unassignedIndex
+	return index
 }
 
 // AddDecodableReference is a helper function for
@@ -85,7 +98,7 @@ func (p *ReferenceMessagePatcher[TMetadata]) AddReference(capturedObject Metadat
 // DecodableReference needs to be emitted.
 func (p *ReferenceMessagePatcher[TMetadata]) AddDecodableReference(capturedObject Decodable[MetadataEntry[TMetadata]]) *model_core_pb.DecodableReferenceBuilder {
 	return (&model_core_pb.DecodableReferenceBuilder{}).
-		SetReference(p.AddReference(capturedObject.Value).Build()).
+		SetReference(p.AddReference(capturedObject.Value)).
 		SetDecodingParameters(capturedObject.GetDecodingParameters())
 }
 
@@ -103,7 +116,7 @@ func (p *ReferenceMessagePatcher[TMetadata]) CaptureAndAddDecodableReference(
 	return p.AddDecodableReference(CopyDecodable(createdObject, capturedObject)), nil
 }
 
-func (p *ReferenceMessagePatcher[TMetadata]) addIndex(index *uint32, capturedObject MetadataEntry[TMetadata]) {
+func (p *ReferenceMessagePatcher[TMetadata]) addIndex(index *int, capturedObject MetadataEntry[TMetadata]) {
 	if p.messagesByReference == nil {
 		p.messagesByReference = map[object.LocalReference]referenceMessages[TMetadata]{}
 	}
@@ -117,7 +130,7 @@ func (p *ReferenceMessagePatcher[TMetadata]) addIndex(index *uint32, capturedObj
 	} else {
 		p.messagesByReference[reference] = referenceMessages[TMetadata]{
 			metadata: capturedObject.Metadata,
-			indices:  []*uint32{index},
+			indices:  []*int{index},
 		}
 		p.maybeIncreaseHeight(reference.GetHeight() + 1)
 	}
@@ -200,7 +213,7 @@ func (p *ReferenceMessagePatcher[TMetadata]) SortAndSetReferences() (object.Outg
 	for i, reference := range sortedReferences.Slice {
 		referenceMessages := p.messagesByReference[reference]
 		for _, index := range referenceMessages.indices {
-			*index = uint32(i)
+			*index = i
 		}
 		sortedMetadata = append(sortedMetadata, referenceMessages.metadata)
 	}

@@ -9,79 +9,10 @@ import (
 	format "bonanza.build/pkg/proto/model/format"
 )
 
-// ReferenceView is a read-only view of message bonanza.model.core.Reference.
-type ReferenceView struct {
-	protorecord.Message
-}
-
-// FromValidatedRegion creates a view of a message contained in a
-// region of a buffer that has already been validated. It is
-// provided, so that generic code can create views of a given type.
-func (ReferenceView) FromValidatedRegion(r protorecord.Region) ReferenceView {
-	return ReferenceView{Message: r.ValidatedMessage()}
-}
-
-// Type returns the type of message bonanza.model.core.Reference. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (ReferenceView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Reference").Build())).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.core.Reference
-// contained in a region of a buffer, and returns a view of it. The
-// view refers to the data in the buffer, which must therefore not be
-// modified while the view is in use. As it has a value receiver, it can
-// be called against the zero value of the view.
-//
-// The message may contain up to maximumDepth levels of nested
-// messages. All links contained in the message must have an index
-// below linkTableSize, which is the number of entries in the table
-// that links refer to.
-func (v ReferenceView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (ReferenceView, error) {
-	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
-		return ReferenceView{}, err
-	}
-	return ReferenceView{Message: r.ValidatedMessage()}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.core.Reference.
-func (ReferenceView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(maximumDepth); err != nil {
-		return err
-	}
-	if err := protorecord.ValidateLinkIndex(r.Raw(), linkTableSize); err != nil {
-		return err
-	}
-	return nil
-}
-
-// GetIndex returns the index of the link.
-func (v ReferenceView) GetIndex() uint32 {
-	return uint32(protorecord.DecodeFixed(v.Raw()))
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v ReferenceView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	if len(v.Raw()) == 4 {
-		dst = append(dst, protorecord.LinkSlot{Offset: offset, Index: uint32(protorecord.DecodeFixed(v.Raw()))})
-	}
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v ReferenceView) ContainsLinks() bool {
-	return v.IsSet()
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v ReferenceView) HasUnknownFields() bool {
-	return false
-}
+// Reference is the index of link bonanza.model.core.Reference, referring to
+// an entry in the table that links refer to, such as the outgoing
+// references of the object containing the message.
+type Reference int
 
 // DecodableReferenceView is a read-only view of message bonanza.model.core.DecodableReference.
 type DecodableReferenceView struct {
@@ -131,7 +62,7 @@ func (DecodableReferenceView) validate(r protorecord.Region, maximumDepth, linkT
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[ReferenceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinkField(field.Region, field.Layout, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.DecodableReference", "reference", err)
 			}
 		case 2:
@@ -155,8 +86,9 @@ func (DecodableReferenceView) validate(r protorecord.Region, maximumDepth, linkT
 }
 
 // GetReference returns the value of field reference.
-func (v DecodableReferenceView) GetReference() ReferenceView {
-	return ReferenceView{Message: protorecord.GetRecordMessage(v.Message, 1)}
+// The boolean return value indicates whether the field is set.
+func (v DecodableReferenceView) GetReference() (Reference, bool) {
+	return protorecord.GetRecordLink[Reference](v.Message, 1)
 }
 
 // GetDecodingParameters returns the value of field decoding_parameters.
@@ -168,8 +100,7 @@ func (v DecodableReferenceView) GetDecodingParameters() []byte {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DecodableReferenceView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -276,8 +207,7 @@ func (v WeakDecodableReferenceView) GetDecodingParameters() []byte {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v WeakDecodableReferenceView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -378,8 +308,7 @@ func (v TopLevelAnyView) GetValue() []byte {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v TopLevelAnyView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -453,7 +382,7 @@ func (AnyView) validate(r protorecord.Region, maximumDepth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.model.core.Any", "value", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[ReferenceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinkField(field.Region, field.Layout, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.Any", "references", err)
 			}
 		default:
@@ -473,15 +402,14 @@ func (v AnyView) GetValue() TopLevelAnyView {
 }
 
 // GetReferences returns the value of field references.
-func (v AnyView) GetReferences() protorecord.RepeatedMessage[ReferenceView] {
-	return protorecord.NewRepeatedMessageFromValidatedField[ReferenceView](v.Message, 2)
+func (v AnyView) GetReferences() protorecord.RepeatedLink[Reference] {
+	return protorecord.NewRepeatedLinkFromValidatedField[Reference](v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v AnyView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -560,7 +488,7 @@ func (OpaqueView) validate(r protorecord.Region, maximumDepth, linkTableSize int
 				return protorecord.FieldError("bonanza.model.core.Opaque", "value", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[ReferenceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinkField(field.Region, field.Layout, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.Opaque", "references", err)
 			}
 		default:
@@ -581,15 +509,14 @@ func (v OpaqueView) GetValue() []byte {
 }
 
 // GetReferences returns the value of field references.
-func (v OpaqueView) GetReferences() protorecord.RepeatedMessage[ReferenceView] {
-	return protorecord.NewRepeatedMessageFromValidatedField[ReferenceView](v.Message, 2)
+func (v OpaqueView) GetReferences() protorecord.RepeatedLink[Reference] {
+	return protorecord.NewRepeatedLinkFromValidatedField[Reference](v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v OpaqueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,

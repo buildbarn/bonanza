@@ -339,7 +339,7 @@ func (b *PreviousExecutionStatsBuilder) Build() protorecord.Built[PreviousExecut
 
 // TagKeyDataBuilder constructs message bonanza.model.initialsizeclass.TagKeyData.
 type TagKeyDataBuilder struct {
-	f1    protorecord.Built[core.ReferenceView]
+	f1    *core.Reference
 	f2    []byte
 	f3    []byte
 	state uint8
@@ -347,8 +347,12 @@ type TagKeyDataBuilder struct {
 
 var _ protorecord.PayloadBuilder = (*TagKeyDataBuilder)(nil)
 
-// SetCommonKeyDataReference sets field common_key_data_reference. Providing an unset value clears the field.
-func (b *TagKeyDataBuilder) SetCommonKeyDataReference(value protorecord.Built[core.ReferenceView]) *TagKeyDataBuilder {
+// SetCommonKeyDataReference sets field common_key_data_reference. Providing nil clears the field.
+// The index is not copied, as it is only read when the message is
+// marshaled. This permits it to be assigned after the field is set,
+// but also means that modifying it afterwards, even after Build() has
+// been called, affects the marshaled message.
+func (b *TagKeyDataBuilder) SetCommonKeyDataReference(value *core.Reference) *TagKeyDataBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
@@ -370,7 +374,7 @@ func (b *TagKeyDataBuilder) SetStableFingerprint(value []byte) *TagKeyDataBuilde
 
 // HasCommonKeyDataReference returns whether field common_key_data_reference is set.
 func (b *TagKeyDataBuilder) HasCommonKeyDataReference() bool {
-	return b.f1.IsSet()
+	return b.f1 != nil
 }
 
 // GetPlatformPkixPublicKey returns the value of field platform_pkix_public_key.
@@ -389,10 +393,10 @@ func (b *TagKeyDataBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if b.f1.IsSet() {
+	if b.f1 != nil {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
-		flags |= b.f1.Flags()
+		payloadsSize += protorecord.LinkSizeBytes
+		flags |= protorecord.LinkFlags
 	}
 	if !(len(b.f2) == 0) {
 		mask |= 0x8
@@ -411,12 +415,9 @@ func (b *TagKeyDataBuilder) AppendTo(dst []byte) []byte {
 	var sizes [3]int
 	var layouts [3]protorecord.FieldLayout
 	n := 0
-	if b.f1.IsSet() {
+	if b.f1 != nil {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
-		}
+		sizes[n], layouts[n] = protorecord.LinkSizeBytes, protorecord.FieldLayoutLinkOrMessageWithLinks
 		n++
 	}
 	if !(len(b.f2) == 0) {
@@ -434,7 +435,7 @@ func (b *TagKeyDataBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
-		dst = b.f1.AppendTo(dst)
+		dst = protorecord.AppendLink(dst, int(*b.f1))
 	}
 	if mask&0x8 != 0 {
 		dst = append(dst, b.f2...)

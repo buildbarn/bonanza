@@ -90,7 +90,7 @@ func NewFormatFromView(m model_format_pb.FormatView) Format {
 	if !m.IsSet() || m.ContainsLinks() {
 		return Format{}
 	}
-	f, err := protorecord.NewKey(protorecord.NewEmbedded(m, func(uint32) *uint32 { panic("formats cannot contain links") }))
+	f, err := protorecord.NewKey(protorecord.NewEmbedded(m, func(int) *int { panic("formats cannot contain links") }))
 	if err != nil {
 		return Format{}
 	}

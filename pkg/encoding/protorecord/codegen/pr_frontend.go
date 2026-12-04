@@ -621,7 +621,7 @@ func (c *prFileConverter) resolveMessageType(context typeContext, reference pr.T
 			}
 			arguments := make([]*schema.TypeExpression, 0, len(reference.Arguments))
 			for _, argumentReference := range reference.Arguments {
-				argument, err := c.resolveMessageType(context, argumentReference)
+				argument, err := c.resolveTypeArgument(context, argumentReference)
 				if err != nil {
 					return nil, err
 				}
@@ -662,7 +662,7 @@ func (c *prFileConverter) resolveMessageType(context typeContext, reference pr.T
 	}
 	expression := &schema.TypeExpression{Message: message}
 	for _, argumentReference := range reference.Arguments {
-		argument, err := c.resolveMessageType(context, argumentReference)
+		argument, err := c.resolveTypeArgument(context, argumentReference)
 		if err != nil {
 			return nil, err
 		}
@@ -672,6 +672,21 @@ func (c *prFileConverter) resolveMessageType(context typeContext, reference pr.T
 		return c.resolveNested(reference, expression, reference.Suffix)
 	}
 	return expression, nil
+}
+
+// resolveTypeArgument resolves a type argument of a template or an
+// alias. Links cannot be used as type arguments, as code generated for
+// templates accesses the values of fields whose type is a type
+// parameter through views, while links don't have any.
+func (c *prFileConverter) resolveTypeArgument(context typeContext, reference pr.TypeReference) (*schema.TypeExpression, error) {
+	argument, err := c.resolveMessageType(context, reference)
+	if err != nil {
+		return nil, err
+	}
+	if argument.Message != nil && argument.Message.IsLink {
+		return nil, reference.Position.Errorf("%s is a link, which cannot be used as a type argument", argument.Message.FullName)
+	}
+	return argument, nil
 }
 
 // checkNestedMessagesDependOnTypeParameters returns an error if a

@@ -363,7 +363,7 @@ func getReferenceFromRequest(r *http.Request) (model_core.Decodable[object.Globa
 // noLinks can be provided to protorecord.NewEmbedded() to embed
 // messages that are parsed without a link table, or are constructed
 // locally without any links. Such messages cannot contain any links.
-func noLinks(uint32) *uint32 {
+func noLinks(int) *int {
 	panic("message without a link table contains links")
 }
 

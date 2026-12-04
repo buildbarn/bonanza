@@ -156,8 +156,7 @@ func (v ProgressCounterView) GetUnit() ProgressCounter_Unit {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ProgressCounterView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -252,8 +251,7 @@ func (v EvaluationView) GetDirectVariableDependencyKeys() spill.SpillableView[Ev
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v EvaluationView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -356,8 +354,7 @@ func (v GraphletView) GetDependencyEvaluations() spill.SpillableView[GraphletVie
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v GraphletView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -457,8 +454,7 @@ func (v EvaluationsSummaryView) GetFirstKeyReference() []byte {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v EvaluationsSummaryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -559,8 +555,7 @@ func (v EvaluatedKeyView) GetGraphlet() GraphletView {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v EvaluatedKeyView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -670,8 +665,7 @@ func (v ActionView) GetChunkingParameters() chunking.ParametersView {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ActionView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -857,8 +851,7 @@ func (v ProgressView) GetCompletedKeysCount() uint64 {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ProgressView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -1003,8 +996,7 @@ func (v Progress_EvaluatingKeyView) HasProgress() bool {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v Progress_EvaluatingKeyView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -1109,8 +1101,7 @@ func (v ResultView) GetOutcomesReference() core.DecodableReferenceView {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ResultView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -1213,8 +1204,7 @@ func (v Result_FailureView) GetStatus() wellknown.StatusView {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v Result_FailureView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,

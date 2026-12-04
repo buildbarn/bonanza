@@ -70,8 +70,7 @@ func (ReferenceFormatView) validate(r protorecord.Region, maximumDepth, linkTabl
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ReferenceFormatView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -188,8 +187,7 @@ func (v NamespaceView) GetReferenceFormat() ReferenceFormat_Value {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v NamespaceView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -302,8 +300,7 @@ func (v DownloadObjectRequestView) GetReference() []byte {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DownloadObjectRequestView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -415,8 +412,7 @@ func (v DownloadObjectResponseView) GetContents() []byte {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DownloadObjectResponseView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -577,8 +573,7 @@ func (v UploadObjectRequestView) GetLeaseValidationContext() LeaseValidationCont
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v UploadObjectRequestView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -715,8 +710,7 @@ func (v UploadObjectResponseView) GetIncomplete() UploadObjectResponse_Incomplet
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v UploadObjectResponseView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -840,8 +834,7 @@ func (v UploadObjectResponse_CompleteView) GetLease() []byte {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v UploadObjectResponse_CompleteView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -958,8 +951,7 @@ func (v UploadObjectResponse_IncompleteView) GetWantOutgoingReferencesLeases() p
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v UploadObjectResponse_IncompleteView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -1078,8 +1070,7 @@ func (v GetWatermarkResponseView) GetIncarnation() []byte {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v GetWatermarkResponseView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -1194,8 +1185,7 @@ func (v WatermarkView) GetObtainedAt() wellknown.TimestampView {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v WatermarkView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -1335,8 +1325,7 @@ func (v LeaseValidationContextView) GetExpectedIncarnation() []byte {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v LeaseValidationContextView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -1443,8 +1432,7 @@ func (v IncarnationsHashInputView) GetShards() protorecord.RepeatedMessage[Incar
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v IncarnationsHashInputView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -1589,8 +1577,7 @@ func (v IncarnationsHashInput_ShardView) GetIncarnation() []byte {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v IncarnationsHashInput_ShardView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -1710,8 +1697,7 @@ func (v LimitView) GetSizeBytes() uint64 {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v LimitView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,

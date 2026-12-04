@@ -17,8 +17,7 @@ func TestViewsEqual(t *testing.T) {
 	referenceB := object.MustNewSHA256V1LocalReference("2222222222222222222222222222222222222222222222222222222222222222", 200, 0, 0, 0)
 	newView := func(index uint32, decodingParameters string, references ...object.LocalReference) model_core.Message[model_core_pb.DecodableReferenceView, object.LocalReference] {
 		view := model_core.MustBuildView[model_core_pb.DecodableReferenceView]((&model_core_pb.DecodableReferenceBuilder{}).
-			SetReference((&model_core_pb.ReferenceBuilder{}).
-				SetIndex(index).Build()).
+			SetReference(new(model_core_pb.Reference(index))).
 			SetDecodingParameters([]byte(decodingParameters)))
 		return model_core.NewMessage(view, object.OutgoingReferencesList[object.LocalReference](references))
 	}

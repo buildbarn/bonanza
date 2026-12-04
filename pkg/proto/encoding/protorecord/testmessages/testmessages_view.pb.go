@@ -84,8 +84,7 @@ func (v AnnotationView) GetText() string {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v AnnotationView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -279,8 +278,7 @@ func (v ContainsNotDirectlyEmbeddableView) GetField() NotDirectlyEmbeddableView 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ContainsNotDirectlyEmbeddableView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -612,8 +610,7 @@ func (v ScalarsView) GetColor() Color {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ScalarsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -852,8 +849,7 @@ func (v ExplicitPresenceView) HasColor() bool {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ExplicitPresenceView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -1181,8 +1177,7 @@ func (v RepeatedScalarsView) GetColor() protorecord.RepeatedInt[Color] {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v RepeatedScalarsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -1473,8 +1468,7 @@ func (v NestedView) GetSecret() string {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v NestedView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,

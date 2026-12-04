@@ -92,8 +92,7 @@ func (v TypeView) GetMessages() protorecord.RepeatedMessage[Type_MessageView] {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v TypeView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -200,8 +199,7 @@ func (v Type_MessageView) GetArguments() protorecord.RepeatedMessage[TypeView] {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v Type_MessageView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,

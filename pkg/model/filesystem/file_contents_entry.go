@@ -271,7 +271,7 @@ func FileContentsEntryToBuilder[TReference object.BasicReference](
 			SetReference(patcher.AddReference(model_core.MetadataEntry[dag.ObjectContentsWalker]{
 				LocalReference: entry.reference.Value.GetLocalReference(),
 				Metadata:       dag.ExistingObjectContentsWalker,
-			}).Build()).
+			})).
 			SetDecodingParameters(entry.reference.GetDecodingParameters()).
 			Build()
 		stats := newFileContentsStats(entry.endBytes, entry.utf8Stat)

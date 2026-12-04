@@ -188,7 +188,7 @@ func (d *MergedDirectory[TReference]) GetOrCreateDirectory(name path.Component) 
 func (d *MergedDirectory[TReference]) AddFile(name path.Component, properties model_core.Message[model_filesystem_pb.FilePropertiesView, TReference]) {
 	builder := (&model_filesystem_pb.DirectoryLeaf_NodeBuilder{}).
 		SetName(name.String()).
-		SetFile(protorecord.NewEmbedded(properties.Message, func(oldIndex uint32) *uint32 { return &oldIndex }))
+		SetFile(protorecord.NewEmbedded(properties.Message, func(oldIndex int) *int { return &oldIndex }))
 	d.addSource(mergedDirectorySource[TReference]{
 		kind: mergedDirectorySourceExplicitLeaf,
 		name: name,

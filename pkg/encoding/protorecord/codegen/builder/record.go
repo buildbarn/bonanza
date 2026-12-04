@@ -8,7 +8,6 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/codegen"
 	"bonanza.build/pkg/encoding/protorecord/schema"
 
-	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
@@ -99,63 +98,67 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 	g.P("// ComputeSize returns the size of the marshaled message, and its")
 	g.P("// flags.")
 	g.P("func (b *", builderName, ") ComputeSize() (int, ", gen.pv("PayloadFlags"), ") {")
-	switch {
-	case message.IsLink:
-		// Links are stored as plain 4-byte indices.
-		g.P("return 4, ", gen.pv("PayloadContainsLinks"), "|", gen.pv("PayloadContainsLinksOrUnknownFields"))
-	default:
-		g.P("var mask uint64")
-		g.P("payloadsSize := 0")
-		g.P("var flags ", gen.pv("PayloadFlags"))
-		units, err := gen.recordUnits(message, true)
-		if err != nil {
-			return err
-		}
-		for _, unit := range units {
-			if len(unit.fields) > 1 {
-				if err := gen.generateMergedOneofComputeSize(unit); err != nil {
-					return err
-				}
-				continue
-			}
-			field := unit.fields[0]
-			name := valueExpr(field)
-			bit := codegen.RecordFieldBit(field)
-			switch {
-			case field.IsList:
-				g.P("if ", name, ".IsSet() {")
-				g.P("mask |= ", bit)
-				g.P("elementsSize, _ := ", name, ".FieldSize()")
-				g.P("payloadsSize += elementsSize")
-				g.P("flags |= ", name, ".Flags()")
-				g.P("}")
-			case field.Kind == protoreflect.MessageKind:
-				present, err := gen.isPresentExpr(field)
-				if err != nil {
-					return err
-				}
-				g.P("if ", present, " {")
-				g.P("mask |= ", bit)
-				g.P("payloadsSize += ", name, ".SizeBytes()")
-				g.P("flags |= ", name, ".Flags()")
-				g.P("}")
-			default:
-				s, err := gen.recordScalarOf(field)
-				if err != nil {
-					return err
-				}
-				present, err := gen.isPresentExpr(field)
-				if err != nil {
-					return err
-				}
-				g.P("if ", present, " {")
-				g.P("mask |= ", bit)
-				g.P("payloadsSize += ", s.sizeExpr(name))
-				g.P("}")
-			}
-		}
-		g.P("return ", gen.pv("ComputeRecordSizeBytes"), "(mask, payloadsSize), flags")
+	g.P("var mask uint64")
+	g.P("payloadsSize := 0")
+	g.P("var flags ", gen.pv("PayloadFlags"))
+	units, err := gen.recordUnits(message, true)
+	if err != nil {
+		return err
 	}
+	for _, unit := range units {
+		if len(unit.fields) > 1 {
+			if err := gen.generateMergedOneofComputeSize(unit); err != nil {
+				return err
+			}
+			continue
+		}
+		field := unit.fields[0]
+		name := valueExpr(field)
+		bit := codegen.RecordFieldBit(field)
+		switch {
+		case codegen.IsLinkField(field) && !field.IsList:
+			present, err := gen.isPresentExpr(field)
+			if err != nil {
+				return err
+			}
+			g.P("if ", present, " {")
+			g.P("mask |= ", bit)
+			g.P("payloadsSize += ", gen.pv("LinkSizeBytes"))
+			g.P("flags |= ", gen.pv("LinkFlags"))
+			g.P("}")
+		case field.IsList:
+			g.P("if ", name, ".IsSet() {")
+			g.P("mask |= ", bit)
+			g.P("elementsSize, _ := ", name, ".FieldSize()")
+			g.P("payloadsSize += elementsSize")
+			g.P("flags |= ", name, ".Flags()")
+			g.P("}")
+		case field.Kind == protoreflect.MessageKind:
+			present, err := gen.isPresentExpr(field)
+			if err != nil {
+				return err
+			}
+			g.P("if ", present, " {")
+			g.P("mask |= ", bit)
+			g.P("payloadsSize += ", name, ".SizeBytes()")
+			g.P("flags |= ", name, ".Flags()")
+			g.P("}")
+		default:
+			s, err := gen.recordScalarOf(field)
+			if err != nil {
+				return err
+			}
+			present, err := gen.isPresentExpr(field)
+			if err != nil {
+				return err
+			}
+			g.P("if ", present, " {")
+			g.P("mask |= ", bit)
+			g.P("payloadsSize += ", s.sizeExpr(name))
+			g.P("}")
+		}
+	}
+	g.P("return ", gen.pv("ComputeRecordSizeBytes"), "(mask, payloadsSize), flags")
 	g.P("}")
 	g.P()
 
@@ -166,13 +169,6 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 	g := gen.g
 	g.P("// AppendTo appends the marshaled message to a buffer.")
 	g.P("func (b *", builderName, ") AppendTo(dst []byte) []byte {")
-	switch {
-	case message.IsLink:
-		g.P("return ", g.QualifiedGoIdent(protogen.GoImportPath("encoding/binary").Ident("LittleEndian")), ".AppendUint32(dst, b.index)")
-		g.P("}")
-		g.P()
-		return nil
-	}
 	fields := recordFields(message)
 	if len(fields) == 0 {
 		g.P("return dst")
@@ -225,6 +221,8 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 		g.P("if ", present, " {")
 		g.P("mask |= ", codegen.RecordFieldBit(field))
 		switch {
+		case codegen.IsLinkField(field) && !field.IsList:
+			g.P("sizes[n], layouts[n] = ", gen.pv("LinkSizeBytes"), ", ", gen.pv("FieldLayoutLinkOrMessageWithLinks"))
 		case field.IsList:
 			g.P("sizes[n], layouts[n] = ", name, ".FieldSize()")
 		case field.Kind == protoreflect.MessageKind:
@@ -259,6 +257,8 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 		name := valueExpr(field)
 		g.P("if mask&", codegen.RecordFieldBit(field), " != 0 {")
 		switch {
+		case codegen.IsLinkField(field) && !field.IsList:
+			g.P("dst = ", gen.pv("AppendLink"), "(dst, int(*", name, "))")
 		case field.IsList:
 			g.P("dst = ", name, ".AppendFieldTo(dst)")
 		case field.Kind == protoreflect.MessageKind:
@@ -297,6 +297,9 @@ func (u recordUnit) mask() string {
 // that may be grouped.
 func (gen *generator) oneofGroupKey(field *schema.Field) (string, error) {
 	slot := fieldName(field)
+	if codegen.IsLinkField(field) {
+		return "link:" + slot, nil
+	}
 	if field.Kind == protoreflect.MessageKind {
 		return "message:" + slot, nil
 	}
@@ -348,6 +351,11 @@ func (gen *generator) generateMergedOneofSizeBody(unit recordUnit, sizeTarget st
 	g := gen.g
 	field := unit.fields[0]
 	name := valueExpr(field)
+	if codegen.IsLinkField(field) {
+		g.P(sizeTarget, " ", gen.pv("LinkSizeBytes"))
+		onLinks()
+		return nil
+	}
 	if field.Kind == protoreflect.MessageKind {
 		g.P(sizeTarget, " ", name, ".SizeBytes()")
 		g.P("if ", name, ".ContainsLinks() {")
@@ -369,7 +377,10 @@ func (gen *generator) generateMergedOneofComputeSize(unit recordUnit) error {
 	g := gen.g
 	g.P("if members := b.state & ", unit.mask(), "; members != 0 {")
 	g.P("mask |= uint64(members)")
-	if field := unit.fields[0]; field.Kind == protoreflect.MessageKind {
+	if field := unit.fields[0]; codegen.IsLinkField(field) {
+		g.P("payloadsSize += ", gen.pv("LinkSizeBytes"))
+		g.P("flags |= ", gen.pv("LinkFlags"))
+	} else if field.Kind == protoreflect.MessageKind {
 		name := valueExpr(field)
 		g.P("payloadsSize += ", name, ".SizeBytes()")
 		g.P("flags |= ", name, ".Flags()")
@@ -403,7 +414,9 @@ func (gen *generator) generateMergedOneofAppend(unit recordUnit) error {
 	field := unit.fields[0]
 	name := valueExpr(field)
 	g.P("if mask&", unit.mask(), " != 0 {")
-	if field.Kind == protoreflect.MessageKind {
+	if codegen.IsLinkField(field) {
+		g.P("dst = ", gen.pv("AppendLink"), "(dst, int(*", name, "))")
+	} else if field.Kind == protoreflect.MessageKind {
 		g.P("dst = ", name, ".AppendTo(dst)")
 	} else {
 		s, err := gen.recordScalarOf(field)

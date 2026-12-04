@@ -173,7 +173,9 @@ func (gen *generator) repeatedType(field *schema.Field) (string, string, error) 
 	}
 	typeArguments := ""
 	if generic {
-		if field.Kind == protoreflect.MessageKind {
+		if codegen.IsLinkField(field) {
+			typeArguments = "[" + gen.packages.LinkType(gen.g, field.Message) + "]"
+		} else if field.Kind == protoreflect.MessageKind {
 			typeArguments = "[" + gen.fieldViewType(field) + "]"
 		} else {
 			s, err := gen.fieldRecordScalar(field)
@@ -229,6 +231,10 @@ func (gen *generator) reusesOneofCases(message *schema.Message) bool {
 
 func (gen *generator) generateMessage(message *schema.Message) error {
 	g := gen.g
+	if message.IsLink {
+		gen.generateLink(message)
+		return nil
+	}
 	// Templates and messages nested in them are lowered to generic
 	// types. viewName is the name of the type, while viewType is the
 	// type instantiated with its own type parameters, as used by
@@ -350,7 +356,6 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	}
 
 	// Accessors.
-	gen.generateLinkAccessors(message, viewType)
 	for _, field := range message.Fields {
 		if err := gen.generateRecordAccessor(viewType, field); err != nil {
 			return err
@@ -368,6 +373,19 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 		}
 	}
 	return nil
+}
+
+// generateLink emits the type of a link. Links don't have views, as
+// their contents are not messages. Fields whose values are links
+// provide access to their indices directly.
+func (gen *generator) generateLink(message *schema.Message) {
+	g := gen.g
+	name := gen.packages.GeneratedIdent(message, "", "").GoName
+	g.P("// ", name, " is the index of link ", message.FullName, ", referring to")
+	g.P("// an entry in the table that links refer to, such as the outgoing")
+	g.P("// references of the object containing the message.")
+	g.P("type ", name, " int")
+	g.P()
 }
 
 // convertValue returns an expression that converts the value of a

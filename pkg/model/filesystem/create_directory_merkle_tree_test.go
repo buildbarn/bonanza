@@ -55,7 +55,7 @@ func newCreatedDirectory(t *testing.T, entries []*model_filesystem_pb.DirectoryE
 	view := model_core.MustBuildRepeatedMessage[model_filesystem_pb.DirectoryEntryView](entries...)
 	var outgoingReferences object.OutgoingReferencesList[object.LocalReference]
 	for _, slot := range view.AppendLinkSlots(nil, 0) {
-		for uint32(len(outgoingReferences)) <= slot.Index {
+		for len(outgoingReferences) <= slot.Index {
 			outgoingReferences = append(outgoingReferences, object.MustNewSHA256V1LocalReference("31233528b0ccc08d56724b2f132154967a89c4fb79de65fc65e3eeb42d9f89e4", 100, 0, 0, 0))
 		}
 	}
@@ -132,8 +132,7 @@ func TestNewCreatedDirectory(t *testing.T) {
 			[]*model_filesystem_pb.DirectoryEntryBuilder{(&model_filesystem_pb.DirectoryEntryBuilder{}).
 				SetParent((&model_filesystem_pb.DirectoryEntry_ParentBuilder{}).
 					SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-						SetReference((&model_core_pb.ReferenceBuilder{}).
-							SetIndex(0).Build()).Build()).
+						SetReference(new(model_core_pb.Reference(0))).Build()).
 					SetSummary((&model_filesystem_pb.DirectorySummaryBuilder{}).
 						SetFirstName("hello").
 						SetDirectoryNodesCount(1).
@@ -158,8 +157,7 @@ func TestNewCreatedDirectory(t *testing.T) {
 				directoryContentsEntry((&model_filesystem_pb.DirectoryEntryBuilder{}).
 					SetParent((&model_filesystem_pb.DirectoryEntry_ParentBuilder{}).
 						SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-							SetReference((&model_core_pb.ReferenceBuilder{}).
-								SetIndex(0).Build()).Build()).
+							SetReference(new(model_core_pb.Reference(0))).Build()).
 						SetSummary((&model_filesystem_pb.DirectorySummaryBuilder{}).
 							SetFirstName("a").
 							SetLeafNodesCount(100).

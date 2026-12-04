@@ -85,8 +85,7 @@ func (v DoubleValueView) GetValue() float64 {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DoubleValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -189,8 +188,7 @@ func (v FloatValueView) GetValue() float32 {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v FloatValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -293,8 +291,7 @@ func (v Int64ValueView) GetValue() int64 {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v Int64ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -397,8 +394,7 @@ func (v UInt64ValueView) GetValue() uint64 {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v UInt64ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -501,8 +497,7 @@ func (v Int32ValueView) GetValue() int32 {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v Int32ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -605,8 +600,7 @@ func (v UInt32ValueView) GetValue() uint32 {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v UInt32ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -705,8 +699,7 @@ func (v BoolValueView) GetValue() bool {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v BoolValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -809,8 +802,7 @@ func (v StringValueView) GetValue() string {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v StringValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -913,8 +905,7 @@ func (v BytesValueView) GetValue() []byte {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v BytesValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,

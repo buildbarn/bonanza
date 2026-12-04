@@ -96,8 +96,7 @@ func (v FilePropertiesView) GetIsExecutable() bool {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v FilePropertiesView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -195,8 +194,7 @@ func (v SymlinkPropertiesView) GetTarget() string {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v SymlinkPropertiesView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -288,8 +286,7 @@ func (v DirectoryPropertiesView) GetDirectoriesCount() uint32 {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DirectoryPropertiesView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -413,8 +410,7 @@ func (v DirectoryLeafView) GetNode() DirectoryLeaf_NodeView {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DirectoryLeafView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -573,8 +569,7 @@ func (v DirectoryLeaf_NodeView) GetDirectory() DirectoryPropertiesView {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DirectoryLeaf_NodeView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -741,8 +736,7 @@ func (v DirectorySummaryView) HasMaximumSymlinkEscapementLevels() bool {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DirectorySummaryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -863,8 +857,7 @@ func (v DirectoryReferenceView) HasMaximumSymlinkEscapementLevels() bool {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DirectoryReferenceView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -977,8 +970,7 @@ func (v FileContentsStatsView) GetUtf8Stat() uint64 {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v FileContentsStatsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -1111,8 +1103,7 @@ func (v FilePartView) GetStats() FileContentsStatsView {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v FilePartView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -1219,8 +1210,7 @@ func (v FileSummaryView) GetSparse() bool {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v FileSummaryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -1356,8 +1346,7 @@ func (v MaybeInlineFileContentsView) GetContentsExternal() btree.NodeView[FilePa
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v MaybeInlineFileContentsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -1449,8 +1438,7 @@ func (v DirectoryAccessParametersView) GetEncoders() protorecord.RepeatedMessage
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DirectoryAccessParametersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -1551,8 +1539,7 @@ func (v DirectoryCreationParametersView) GetDirectoriesParameters() chunking.Par
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DirectoryCreationParametersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -1655,8 +1642,7 @@ func (v FileAccessParametersView) GetFileContentsListEncoders() protorecord.Repe
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v FileAccessParametersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -1783,8 +1769,7 @@ func (v FileCreationParametersView) GetFileContentsListParameters() chunking.Par
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v FileCreationParametersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,

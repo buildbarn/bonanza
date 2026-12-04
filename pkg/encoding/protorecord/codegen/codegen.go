@@ -197,6 +197,19 @@ func (p *Packages) GeneratedPackage(message *schema.Message) (protogen.GoImportP
 	return "", false
 }
 
+// IsLinkField returns whether the values of a field are links, as
+// opposed to messages. Code is generated for these fields that
+// provides access to the indices of the links directly.
+func IsLinkField(field *schema.Field) bool {
+	return field.Message != nil && field.Message.IsLink
+}
+
+// LinkType returns the Go type that is generated for a link, being an
+// integer type holding the index of the link.
+func (p *Packages) LinkType(g *protogen.GeneratedFile, message *schema.Message) string {
+	return g.QualifiedGoIdent(p.GeneratedIdent(message, "", ""))
+}
+
 // HasGeneratedCode returns whether code is generated for a message.
 func (p *Packages) HasGeneratedCode(message *schema.Message) bool {
 	_, ok := p.GeneratedPackage(message)
@@ -381,6 +394,9 @@ func UsesAccessors(message *schema.Message) bool {
 func RepeatedTypeName(field *schema.Field) (typeName, buildName string, generic bool, err error) {
 	switch field.Kind {
 	case protoreflect.MessageKind:
+		if IsLinkField(field) {
+			return "RepeatedLink", "BuildRepeatedLink", true, nil
+		}
 		return "RepeatedMessage", "BuildRepeatedMessage", true, nil
 	case protoreflect.StringKind:
 		return "RepeatedString", "BuildRepeatedString", false, nil

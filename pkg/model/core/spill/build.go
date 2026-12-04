@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"math"
 	"math/bits"
 	"slices"
 
@@ -217,7 +216,7 @@ func (b *builder[TBuilder, TBuilderPtr, TOuterView, TMetadata]) build(ctx contex
 	spilledSizeBytes := (&model_core_spill_pb.SpillableBuilder[wellknown.EmptyView, wellknown.EmptyView]{}).
 		SetSpilled(
 			(&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).SetIndex(math.MaxUint32).Build()).
+				SetReference(new(model_core_pb.Reference)).
 				SetDecodingParameters(make([]byte, b.options.Encoder.GetDecodingParametersSizeBytes())).
 				Build(),
 		).

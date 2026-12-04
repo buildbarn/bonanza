@@ -24,7 +24,7 @@ func TestNewFileContentsEntryFromView(t *testing.T) {
 	}
 	decodableReference := func(index uint32) *model_core_pb.DecodableReferenceBuilder {
 		return (&model_core_pb.DecodableReferenceBuilder{}).
-			SetReference((&model_core_pb.ReferenceBuilder{}).SetIndex(index).Build()).
+			SetReference(new(model_core_pb.Reference(index))).
 			SetDecodingParameters([]byte("params"))
 	}
 	newEntry := func(fileContents *model_filesystem_pb.FileContentsBuilder) (model_filesystem.FileContentsEntry[object.LocalReference], error) {

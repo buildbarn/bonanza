@@ -54,7 +54,7 @@ func NewDecodableKeyHash[
 	m model_core.TopLevelMessage[TView, TReference],
 	decodingParametersSizeBytes int,
 ) (DecodableKeyHash, error) {
-	anyMessage := model_core.NewTopLevelMessage(model_core.PackAny(m.Message.Type(), protorecord.NewEmbedded(m.Message, func(oldIndex uint32) *uint32 { return &oldIndex })), m.OutgoingReferences)
+	anyMessage := model_core.NewTopLevelMessage(model_core.PackAny(m.Message.Type(), protorecord.NewEmbedded(m.Message, func(oldIndex int) *int { return &oldIndex })), m.OutgoingReferences)
 	marshaledMessage := model_core.MarshalTopLevelMessage(anyMessage)
 	messageHash := sha512.Sum512(marshaledMessage)
 	return model_core.NewDecodable(

@@ -6,70 +6,23 @@ package core
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	format "bonanza.build/pkg/proto/model/format"
-	binary "encoding/binary"
 )
-
-// ReferenceBuilder constructs message bonanza.model.core.Reference.
-type ReferenceBuilder struct {
-	index uint32
-	state uint8
-}
-
-var _ protorecord.PayloadBuilder = (*ReferenceBuilder)(nil)
-
-// SetIndex sets the index of the link.
-func (b *ReferenceBuilder) SetIndex(value uint32) *ReferenceBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.index = value
-	return b
-}
-
-// GetIndex returns the index of the link.
-func (b *ReferenceBuilder) GetIndex() uint32 {
-	return b.index
-}
-
-// GetIndexPointer returns a pointer to the index of the link, so that
-// it can be assigned once the final value is known.
-func (b *ReferenceBuilder) GetIndexPointer() *uint32 {
-	return &b.index
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *ReferenceBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	return 4, protorecord.PayloadContainsLinks | protorecord.PayloadContainsLinksOrUnknownFields
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *ReferenceBuilder) AppendTo(dst []byte) []byte {
-	return binary.LittleEndian.AppendUint32(dst, b.index)
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *ReferenceBuilder) Build() protorecord.Built[ReferenceView] {
-	if b == nil {
-		return protorecord.Built[ReferenceView]{}
-	}
-	b.state |= 0x1
-	return protorecord.BuildPayload[ReferenceView](b)
-}
 
 // DecodableReferenceBuilder constructs message bonanza.model.core.DecodableReference.
 type DecodableReferenceBuilder struct {
-	f1    protorecord.Built[ReferenceView]
+	f1    *Reference
 	f2    []byte
 	state uint8
 }
 
 var _ protorecord.PayloadBuilder = (*DecodableReferenceBuilder)(nil)
 
-// SetReference sets field reference. Providing an unset value clears the field.
-func (b *DecodableReferenceBuilder) SetReference(value protorecord.Built[ReferenceView]) *DecodableReferenceBuilder {
+// SetReference sets field reference. Providing nil clears the field.
+// The index is not copied, as it is only read when the message is
+// marshaled. This permits it to be assigned after the field is set,
+// but also means that modifying it afterwards, even after Build() has
+// been called, affects the marshaled message.
+func (b *DecodableReferenceBuilder) SetReference(value *Reference) *DecodableReferenceBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
@@ -84,7 +37,7 @@ func (b *DecodableReferenceBuilder) SetDecodingParameters(value []byte) *Decodab
 
 // HasReference returns whether field reference is set.
 func (b *DecodableReferenceBuilder) HasReference() bool {
-	return b.f1.IsSet()
+	return b.f1 != nil
 }
 
 // GetDecodingParameters returns the value of field decoding_parameters.
@@ -98,10 +51,10 @@ func (b *DecodableReferenceBuilder) ComputeSize() (int, protorecord.PayloadFlags
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if b.f1.IsSet() {
+	if b.f1 != nil {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
-		flags |= b.f1.Flags()
+		payloadsSize += protorecord.LinkSizeBytes
+		flags |= protorecord.LinkFlags
 	}
 	if !(len(b.f2) == 0) {
 		mask |= 0x8
@@ -116,12 +69,9 @@ func (b *DecodableReferenceBuilder) AppendTo(dst []byte) []byte {
 	var sizes [2]int
 	var layouts [2]protorecord.FieldLayout
 	n := 0
-	if b.f1.IsSet() {
+	if b.f1 != nil {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
-		}
+		sizes[n], layouts[n] = protorecord.LinkSizeBytes, protorecord.FieldLayoutLinkOrMessageWithLinks
 		n++
 	}
 	if !(len(b.f2) == 0) {
@@ -134,7 +84,7 @@ func (b *DecodableReferenceBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
-		dst = b.f1.AppendTo(dst)
+		dst = protorecord.AppendLink(dst, int(*b.f1))
 	}
 	if mask&0x8 != 0 {
 		dst = append(dst, b.f2...)
@@ -346,7 +296,7 @@ func (b *TopLevelAnyBuilder) Build() protorecord.Built[TopLevelAnyView] {
 // AnyBuilder constructs message bonanza.model.core.Any.
 type AnyBuilder struct {
 	f1    protorecord.Built[TopLevelAnyView]
-	f2    protorecord.Built[protorecord.RepeatedMessage[ReferenceView]]
+	f2    protorecord.Built[protorecord.RepeatedLink[Reference]]
 	state uint8
 }
 
@@ -361,7 +311,7 @@ func (b *AnyBuilder) SetValue(value protorecord.Built[TopLevelAnyView]) *AnyBuil
 
 // SetReferences sets repeated field references. Providing an
 // unset value clears the field.
-func (b *AnyBuilder) SetReferences(value protorecord.Built[protorecord.RepeatedMessage[ReferenceView]]) *AnyBuilder {
+func (b *AnyBuilder) SetReferences(value protorecord.Built[protorecord.RepeatedLink[Reference]]) *AnyBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = value
 	return b
@@ -440,7 +390,7 @@ func (b *AnyBuilder) Build() protorecord.Built[AnyView] {
 // OpaqueBuilder constructs message bonanza.model.core.Opaque.
 type OpaqueBuilder struct {
 	f1    []byte
-	f2    protorecord.Built[protorecord.RepeatedMessage[ReferenceView]]
+	f2    protorecord.Built[protorecord.RepeatedLink[Reference]]
 	state uint8
 }
 
@@ -455,7 +405,7 @@ func (b *OpaqueBuilder) SetValue(value []byte) *OpaqueBuilder {
 
 // SetReferences sets repeated field references. Providing an
 // unset value clears the field.
-func (b *OpaqueBuilder) SetReferences(value protorecord.Built[protorecord.RepeatedMessage[ReferenceView]]) *OpaqueBuilder {
+func (b *OpaqueBuilder) SetReferences(value protorecord.Built[protorecord.RepeatedLink[Reference]]) *OpaqueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = value
 	return b

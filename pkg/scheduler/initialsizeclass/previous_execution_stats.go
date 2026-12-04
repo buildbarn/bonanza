@@ -62,7 +62,7 @@ func (s *PreviousExecutionStats) Clone() *PreviousExecutionStats {
 // noReferences can be provided to protorecord.NewEmbedded() to embed
 // messages stored in PreviousExecutionStats. These messages are stored
 // in objects that have no outgoing references.
-func noReferences(uint32) *uint32 {
+func noReferences(int) *int {
 	panic("previous execution stats cannot contain references")
 }
 

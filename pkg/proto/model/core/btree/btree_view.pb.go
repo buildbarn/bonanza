@@ -119,8 +119,7 @@ func (v NodeView[TLeaf, TSummary]) GetParent() Node_ParentView[TLeaf, TSummary] 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v NodeView[TLeaf, TSummary]) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -224,8 +223,7 @@ func (v Node_ParentView[TLeaf, TSummary]) GetSummary() TSummary {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v Node_ParentView[TLeaf, TSummary]) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,

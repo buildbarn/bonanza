@@ -59,8 +59,7 @@ func TestEmbedViewPatching(t *testing.T) {
 					SetName("a").
 					SetFile((&model_filesystem_pb.FilePropertiesBuilder{}).
 						SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-							SetReference((&model_core_pb.ReferenceBuilder{}).
-								SetIndex(1).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(23).Build()).Build()).Build()).Build())),
+							SetReference(new(model_core_pb.Reference(1))).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(23).Build()).Build()).Build()).Build())),
 				object.OutgoingReferencesList[object.LocalReference]{
 					object.MustNewSHA256V1LocalReference("31233528b0ccc08d56724b2f132154967a89c4fb79de65fc65e3eeb42d9f89e4", 4828, 0, 0, 0),
 					object.MustNewSHA256V1LocalReference("46d71098267fa33992257c061ba8fc48017e2bcac8f9ac3be8853c8337ec896e", 58511, 0, 0, 0),
@@ -80,8 +79,7 @@ func TestEmbedViewPatching(t *testing.T) {
 			SetName("a").
 			SetFile((&model_filesystem_pb.FilePropertiesBuilder{}).
 				SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-					SetReference((&model_core_pb.ReferenceBuilder{}).
-						SetIndex(0).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(23).Build()).Build()).Build()).Build()), embedded)
+					SetReference(new(model_core_pb.Reference(0))).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(23).Build()).Build()).Build()).Build()), embedded)
 	})
 
 	t.Run("InvalidReference", func(t *testing.T) {
@@ -99,8 +97,7 @@ func TestEmbedViewPatching(t *testing.T) {
 						SetName("hello").
 						SetFile((&model_filesystem_pb.FilePropertiesBuilder{}).
 							SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-								SetReference((&model_core_pb.ReferenceBuilder{}).
-									SetIndex(41).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(583).Build()).Build()).Build()).Build())),
+								SetReference(new(model_core_pb.Reference(41))).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(583).Build()).Build()).Build()).Build())),
 					object.OutgoingReferencesList[object.LocalReference]{
 						object.MustNewSHA256V1LocalReference("31233528b0ccc08d56724b2f132154967a89c4fb79de65fc65e3eeb42d9f89e4", 4828, 0, 0, 0),
 					},
@@ -125,8 +122,7 @@ func TestMarshalOpaqueBuilder(t *testing.T) {
 			patcher,
 			model_core.NewMessage(
 				model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-					SetReference((&model_core_pb.ReferenceBuilder{}).
-						SetIndex(2).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(23).Build()).Build())),
+					SetReference(new(model_core_pb.Reference(2))).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(23).Build()).Build())),
 				object.OutgoingReferencesList[object.LocalReference]{
 					object.MustNewSHA256V1LocalReference("31233528b0ccc08d56724b2f132154967a89c4fb79de65fc65e3eeb42d9f89e4", 4828, 0, 0, 0),
 					object.MustNewSHA256V1LocalReference("46d71098267fa33992257c061ba8fc48017e2bcac8f9ac3be8853c8337ec896e", 58511, 0, 0, 0),
@@ -147,7 +143,7 @@ func TestMarshalOpaqueBuilder(t *testing.T) {
 		require.Equal(t, []model_core.ReferenceMetadata{metadata1}, metadata)
 		opaque := model_core.MustBuildView[model_core_pb.OpaqueView](m2.Message)
 		require.Equal(t, 1, opaque.GetReferences().Len())
-		require.Equal(t, uint32(0), opaque.GetReferences().At(0).GetIndex())
+		require.Equal(t, model_core_pb.Reference(0), opaque.GetReferences().At(0))
 
 		// Unmarshaling it should yield the original message,
 		// with the reference renumbered to be top-level.
@@ -157,8 +153,7 @@ func TestMarshalOpaqueBuilder(t *testing.T) {
 		)
 		require.NoError(t, err)
 		protorecordtest.RequireEqual(t, (&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-			SetReference((&model_core_pb.ReferenceBuilder{}).
-				SetIndex(0).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(23).Build()).Build()), m3.Message)
+			SetReference(new(model_core_pb.Reference(0))).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(23).Build()).Build()), m3.Message)
 		require.Equal(t, 1, m3.OutgoingReferences.GetDegree())
 		require.Equal(
 			t,
@@ -170,19 +165,27 @@ func TestMarshalOpaqueBuilder(t *testing.T) {
 
 // newReferenceListForTesting creates a message for testing
 // MarshalAndEncodeDeterministic(), containing a list of references.
-func newReferenceListForTesting(referencesCount int) model_core.PatchedMessage[[]protorecord.Built[model_core_pb.ReferenceView], model_core.NoopReferenceMetadata] {
+func newReferenceListForTesting(referencesCount int) model_core.PatchedMessage[[]*model_core_pb.Reference, model_core.NoopReferenceMetadata] {
 	patcher := model_core.NewReferenceMessagePatcher[model_core.NoopReferenceMetadata]()
-	references := make([]protorecord.Built[model_core_pb.ReferenceView], 0, referencesCount)
+	references := make([]*model_core_pb.Reference, 0, referencesCount)
 	for i := range referencesCount {
 		hash := sha256.Sum256([]byte{byte(i), byte(i >> 8)})
 		references = append(references, patcher.AddReference(model_core.MetadataEntry[model_core.NoopReferenceMetadata]{
 			LocalReference: object.MustNewSHA256V1LocalReference(hex.EncodeToString(hash[:]), 1000, 0, 0, 0),
-		}).Build())
+		}))
 	}
 	return model_core.NewPatchedMessage(references, patcher)
 }
 
-var referenceListMarshalerForTesting model_format.MessageListMarshaler[protorecord.Built[model_core_pb.ReferenceView]]
+// referenceListMarshaler marshals a list of references by storing them
+// in a message, as links can't be stored in lists of their own.
+type referenceListMarshaler struct{}
+
+func (referenceListMarshaler) NewMarshaler(references []*model_core_pb.Reference) protorecord.PayloadBuilder {
+	return (&model_core_pb.OpaqueBuilder{}).SetReferences(protorecord.BuildRepeatedLink(references...))
+}
+
+var referenceListMarshalerForTesting referenceListMarshaler
 
 func TestMarshalAndEncodeDeterministic(t *testing.T) {
 	encryptingEncoder := util.Must(model_encoding.NewEncryptingDeterministicBinaryEncoder(

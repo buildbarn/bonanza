@@ -102,7 +102,7 @@ func newTinyTestNode(i int, isParent bool) model_core.PatchedMessage[NodeForTest
 			SetReference(patcher.AddReference(model_core.MetadataEntry[model_core.NoopReferenceMetadata]{
 				LocalReference: object.MustNewSHA256V1LocalReference("5b2484693d5051be0fae63f4f862ce606cdc30ffbcd8a8a44b5b1b226b459262", uint32(i), 0, 0, 0),
 				Metadata:       model_core.NoopReferenceMetadata{},
-			}).Build()).Build()
+			})).Build()
 		stats := (&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(uint64(i)).Build()
 		node := &model_core_btree_pb.NodeBuilder[model_filesystem_pb.FilePartView, model_filesystem_pb.FileSummaryView]{}
 		if isParent {

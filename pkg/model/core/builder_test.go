@@ -25,8 +25,7 @@ func TestEmbedView(t *testing.T) {
 		return (&model_starlark_pb.ValueListBuilder{}).
 			SetParent((&model_starlark_pb.ValueList_ParentBuilder{}).
 				SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-					SetReference((&model_core_pb.ReferenceBuilder{}).
-						SetIndex(index).Build()).
+					SetReference(new(model_core_pb.Reference(index))).
 					SetDecodingParameters([]byte{decodingParameter}).Build()).
 				SetSummary((&model_starlark_pb.ValueListSummaryBuilder{}).SetCount(count).Build()).Build())
 	}

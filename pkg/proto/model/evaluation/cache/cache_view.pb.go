@@ -149,8 +149,7 @@ func (v ActionTagKeyDataView) GetChunkingParameters() chunking.ParametersView {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ActionTagKeyDataView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -222,7 +221,7 @@ func (DependenciesHashRecordView) validate(r protorecord.Region, maximumDepth, l
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.ReferenceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinkField(field.Region, field.Layout, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.cache.DependenciesHashRecord", "key_reference", err)
 			}
 		case 2:
@@ -241,8 +240,9 @@ func (DependenciesHashRecordView) validate(r protorecord.Region, maximumDepth, l
 }
 
 // GetKeyReference returns the value of field key_reference.
-func (v DependenciesHashRecordView) GetKeyReference() core.ReferenceView {
-	return core.ReferenceView{Message: protorecord.GetRecordMessage(v.Message, 1)}
+// The boolean return value indicates whether the field is set.
+func (v DependenciesHashRecordView) GetKeyReference() (core.Reference, bool) {
+	return protorecord.GetRecordLink[core.Reference](v.Message, 1)
 }
 
 // GetValue returns the value of field value.
@@ -253,8 +253,7 @@ func (v DependenciesHashRecordView) GetValue() core.OpaqueView {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DependenciesHashRecordView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -324,11 +323,11 @@ func (LookupTagKeyDataView) validate(r protorecord.Region, maximumDepth, linkTab
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.ReferenceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinkField(field.Region, field.Layout, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.cache.LookupTagKeyData", "action_tag_key_reference", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[core.ReferenceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinkField(field.Region, field.Layout, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.evaluation.cache.LookupTagKeyData", "evaluation_key_reference", err)
 			}
 		case 3:
@@ -347,13 +346,15 @@ func (LookupTagKeyDataView) validate(r protorecord.Region, maximumDepth, linkTab
 }
 
 // GetActionTagKeyReference returns the value of field action_tag_key_reference.
-func (v LookupTagKeyDataView) GetActionTagKeyReference() core.ReferenceView {
-	return core.ReferenceView{Message: protorecord.GetRecordMessage(v.Message, 1)}
+// The boolean return value indicates whether the field is set.
+func (v LookupTagKeyDataView) GetActionTagKeyReference() (core.Reference, bool) {
+	return protorecord.GetRecordLink[core.Reference](v.Message, 1)
 }
 
 // GetEvaluationKeyReference returns the value of field evaluation_key_reference.
-func (v LookupTagKeyDataView) GetEvaluationKeyReference() core.ReferenceView {
-	return core.ReferenceView{Message: protorecord.GetRecordMessage(v.Message, 2)}
+// The boolean return value indicates whether the field is set.
+func (v LookupTagKeyDataView) GetEvaluationKeyReference() (core.Reference, bool) {
+	return protorecord.GetRecordLink[core.Reference](v.Message, 2)
 }
 
 // GetSubsequentLookup returns the value of field subsequent_lookup.
@@ -364,8 +365,7 @@ func (v LookupTagKeyDataView) GetSubsequentLookup() LookupTagKeyData_SubsequentL
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v LookupTagKeyDataView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -478,8 +478,7 @@ func (v LookupTagKeyData_SubsequentLookupView) GetDependenciesHash() []byte {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v LookupTagKeyData_SubsequentLookupView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -627,8 +626,7 @@ func (v LookupResultView) GetHitValue() core.OpaqueView {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v LookupResultView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -744,8 +742,7 @@ func (v LookupResult_InitialView) GetContainsIndirectionSince() wellknown.Timest
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v LookupResult_InitialView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,

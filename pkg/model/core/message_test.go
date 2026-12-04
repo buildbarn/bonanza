@@ -22,16 +22,20 @@ func TestFlattenReferences(t *testing.T) {
 	reference3 := object.MustNewSHA256V1LocalReference("e1d1549332e44eddf28662dda4ca1aae36c3dcd597cd63b3c69737f88afd75d5", 300, 0, 0, 0)
 	outer := object.OutgoingReferencesList[object.LocalReference]{reference1, reference2, reference3}
 
-	buildReferences := func(indices ...uint32) protorecord.Built[protorecord.RepeatedMessage[model_core_pb.ReferenceView]] {
-		elements := make([]protorecord.Built[model_core_pb.ReferenceView], 0, len(indices))
+	buildReferences := func(indices ...int) protorecord.Built[protorecord.RepeatedLink[model_core_pb.Reference]] {
+		references := make([]*model_core_pb.Reference, 0, len(indices))
 		for _, index := range indices {
-			elements = append(elements, (&model_core_pb.ReferenceBuilder{}).SetIndex(index).Build())
+			references = append(references, new(model_core_pb.Reference(index)))
 		}
-		return protorecord.BuildRepeatedMessage(elements...)
+		return protorecord.BuildRepeatedLink(references...)
 	}
-	flatten := func(indices ...uint32) (object.OutgoingReferences[object.LocalReference], error) {
+	flatten := func(indices ...int) (object.OutgoingReferences[object.LocalReference], error) {
+		opaque := util.Must(protorecord.Parse[model_core_pb.OpaqueView](
+			(&model_core_pb.OpaqueBuilder{}).SetReferences(buildReferences(indices...)).Build().Marshal(),
+			protorecord.UnknownLinkTableSize,
+		))
 		return model_core.FlattenReferences(
-			model_core.NewMessage(protorecord.ToView(buildReferences(indices...)), object.OutgoingReferences[object.LocalReference](outer)),
+			model_core.NewMessage(opaque.GetReferences(), object.OutgoingReferences[object.LocalReference](outer)),
 		)
 	}
 

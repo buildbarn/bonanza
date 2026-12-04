@@ -10,79 +10,10 @@ import (
 	strconv "strconv"
 )
 
-// LinkView is a read-only view of message bonanza.encoding.protorecord.testlinks.Link.
-type LinkView struct {
-	protorecord.Message
-}
-
-// FromValidatedRegion creates a view of a message contained in a
-// region of a buffer that has already been validated. It is
-// provided, so that generic code can create views of a given type.
-func (LinkView) FromValidatedRegion(r protorecord.Region) LinkView {
-	return LinkView{Message: r.ValidatedMessage()}
-}
-
-// Type returns the type of message bonanza.encoding.protorecord.testlinks.Link. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (LinkView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testlinks").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Link").Build())).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.encoding.protorecord.testlinks.Link
-// contained in a region of a buffer, and returns a view of it. The
-// view refers to the data in the buffer, which must therefore not be
-// modified while the view is in use. As it has a value receiver, it can
-// be called against the zero value of the view.
-//
-// The message may contain up to maximumDepth levels of nested
-// messages. All links contained in the message must have an index
-// below linkTableSize, which is the number of entries in the table
-// that links refer to.
-func (v LinkView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (LinkView, error) {
-	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
-		return LinkView{}, err
-	}
-	return LinkView{Message: r.ValidatedMessage()}, nil
-}
-
-// validate validates the marshaled form of message bonanza.encoding.protorecord.testlinks.Link.
-func (LinkView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(maximumDepth); err != nil {
-		return err
-	}
-	if err := protorecord.ValidateLinkIndex(r.Raw(), linkTableSize); err != nil {
-		return err
-	}
-	return nil
-}
-
-// GetIndex returns the index of the link.
-func (v LinkView) GetIndex() uint32 {
-	return uint32(protorecord.DecodeFixed(v.Raw()))
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v LinkView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	if len(v.Raw()) == 4 {
-		dst = append(dst, protorecord.LinkSlot{Offset: offset, Index: uint32(protorecord.DecodeFixed(v.Raw()))})
-	}
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v LinkView) ContainsLinks() bool {
-	return v.IsSet()
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v LinkView) HasUnknownFields() bool {
-	return false
-}
+// Link is the index of link bonanza.encoding.protorecord.testlinks.Link, referring to
+// an entry in the table that links refer to, such as the outgoing
+// references of the object containing the message.
+type Link int
 
 // LinksView is a read-only view of message bonanza.encoding.protorecord.testlinks.Links.
 type LinksView struct {
@@ -149,15 +80,15 @@ func (LinksView) validate(r protorecord.Region, maximumDepth, linkTableSize int)
 				return protorecord.FieldError("bonanza.encoding.protorecord.testlinks.Links", "choice_scalars", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[LinkView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinkField(field.Region, field.Layout, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testlinks.Links", "choice_link", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[LinkView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinkField(field.Region, field.Layout, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testlinks.Links", "link", err)
 			}
 		case 6:
-			if err := protorecord.ValidateMessageField[LinkView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinkField(field.Region, field.Layout, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testlinks.Links", "links", err)
 			}
 		default:
@@ -220,25 +151,26 @@ func (v LinksView) GetChoiceScalars() testmessages.ScalarsView {
 }
 
 // GetChoiceLink returns the value of field choice_link.
-func (v LinksView) GetChoiceLink() LinkView {
-	return LinkView{Message: protorecord.GetRecordMessage(v.Message, 4)}
+// The boolean return value indicates whether the field is set.
+func (v LinksView) GetChoiceLink() (Link, bool) {
+	return protorecord.GetRecordLink[Link](v.Message, 4)
 }
 
 // GetLink returns the value of field link.
-func (v LinksView) GetLink() LinkView {
-	return LinkView{Message: protorecord.GetRecordMessage(v.Message, 5)}
+// The boolean return value indicates whether the field is set.
+func (v LinksView) GetLink() (Link, bool) {
+	return protorecord.GetRecordLink[Link](v.Message, 5)
 }
 
 // GetLinks returns the value of field links.
-func (v LinksView) GetLinks() protorecord.RepeatedMessage[LinkView] {
-	return protorecord.NewRepeatedMessageFromValidatedField[LinkView](v.Message, 6)
+func (v LinksView) GetLinks() protorecord.RepeatedLink[Link] {
+	return protorecord.NewRepeatedLinkFromValidatedField[Link](v.Message, 6)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v LinksView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,

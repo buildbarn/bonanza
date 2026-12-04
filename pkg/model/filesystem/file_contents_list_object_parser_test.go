@@ -41,8 +41,7 @@ func TestFileContentsListObjectParser(t *testing.T) {
 		// parts. If only a single part were present, the tree
 		// could have been collapsed.
 		data := marshalFileContentsList([]*model_filesystem_pb.FileContentsBuilder{(&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-			SetReference((&model_core_pb.ReferenceBuilder{}).
-				SetIndex(0).Build()).
+			SetReference(new(model_core_pb.Reference(0))).
 			SetDecodingParameters([]byte{1, 2, 3, 4}).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(42).Build()).Build())})
 		_, err := objectParser.ParseObject(
 			model_core.NewMessage(
@@ -62,16 +61,13 @@ func TestFileContentsListObjectParser(t *testing.T) {
 		// file contents list.
 		data := marshalFileContentsList([]*model_filesystem_pb.FileContentsBuilder{
 			(&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).
-					SetIndex(0).Build()).
+				SetReference(new(model_core_pb.Reference(0))).
 				SetDecodingParameters([]byte{1, 2, 3, 4}).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(12).Build()).Build()),
 			(&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).
-					SetIndex(1).Build()).
+				SetReference(new(model_core_pb.Reference(1))).
 				SetDecodingParameters([]byte{1, 2, 3, 4}).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(0).Build()).Build()),
 			(&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).
-					SetIndex(2).Build()).
+				SetReference(new(model_core_pb.Reference(2))).
 				SetDecodingParameters([]byte{1, 2, 3, 4}).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(70).Build()).Build()),
 		})
 		_, err := objectParser.ParseObject(
@@ -95,12 +91,10 @@ func TestFileContentsListObjectParser(t *testing.T) {
 		// message in the parent.
 		data := marshalFileContentsList([]*model_filesystem_pb.FileContentsBuilder{
 			(&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).
-					SetIndex(0).Build()).
+				SetReference(new(model_core_pb.Reference(0))).
 				SetDecodingParameters([]byte{1, 2, 3, 4}).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(0x8000000000000000).Build()).Build()).Build()),
 			(&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).
-					SetIndex(1).Build()).
+				SetReference(new(model_core_pb.Reference(1))).
 				SetDecodingParameters([]byte{1, 2, 3, 4}).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(0x8000000000000000).Build()).Build()).Build()),
 		})
 		_, err := objectParser.ParseObject(
@@ -119,12 +113,10 @@ func TestFileContentsListObjectParser(t *testing.T) {
 	t.Run("InvalidReferenceIndex", func(t *testing.T) {
 		data := marshalFileContentsList([]*model_filesystem_pb.FileContentsBuilder{
 			(&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).
-					SetIndex(6).Build()).
+				SetReference(new(model_core_pb.Reference(6))).
 				SetDecodingParameters([]byte{1, 2, 3, 4}).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(200).Build()).Build()),
 			(&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).
-					SetIndex(1).Build()).
+				SetReference(new(model_core_pb.Reference(1))).
 				SetDecodingParameters([]byte{1, 2, 3, 4}).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(300).Build()).Build()),
 		})
 		_, err := objectParser.ParseObject(
@@ -143,12 +135,10 @@ func TestFileContentsListObjectParser(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		data := marshalFileContentsList([]*model_filesystem_pb.FileContentsBuilder{
 			(&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).
-					SetIndex(0).Build()).
+				SetReference(new(model_core_pb.Reference(0))).
 				SetDecodingParameters([]byte{1, 2, 3, 4}).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(200).Build()).Build()),
 			(&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).
-					SetIndex(1).Build()).
+				SetReference(new(model_core_pb.Reference(1))).
 				SetDecodingParameters([]byte{1, 2, 3, 4}).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(300).Build()).Build()),
 		})
 		fileContentsList, err := objectParser.ParseObject(

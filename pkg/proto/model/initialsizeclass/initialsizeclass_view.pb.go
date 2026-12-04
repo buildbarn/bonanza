@@ -131,8 +131,7 @@ func (v PreviousExecutionView) GetSucceeded() wellknown.DurationView {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v PreviousExecutionView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -258,8 +257,7 @@ func (v PerSizeClassStatsView) GetSizeClass() uint32 {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v PerSizeClassStatsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -360,8 +358,7 @@ func (v PreviousExecutionStatsView) GetLastSeenFailure() wellknown.TimestampView
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v PreviousExecutionStatsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -433,7 +430,7 @@ func (TagKeyDataView) validate(r protorecord.Region, maximumDepth, linkTableSize
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.ReferenceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinkField(field.Region, field.Layout, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.initialsizeclass.TagKeyData", "common_key_data_reference", err)
 			}
 		case 2:
@@ -466,8 +463,9 @@ func (TagKeyDataView) validate(r protorecord.Region, maximumDepth, linkTableSize
 }
 
 // GetCommonKeyDataReference returns the value of field common_key_data_reference.
-func (v TagKeyDataView) GetCommonKeyDataReference() core.ReferenceView {
-	return core.ReferenceView{Message: protorecord.GetRecordMessage(v.Message, 1)}
+// The boolean return value indicates whether the field is set.
+func (v TagKeyDataView) GetCommonKeyDataReference() (core.Reference, bool) {
+	return protorecord.GetRecordLink[core.Reference](v.Message, 1)
 }
 
 // GetPlatformPkixPublicKey returns the value of field platform_pkix_public_key.
@@ -485,8 +483,7 @@ func (v TagKeyDataView) GetStableFingerprint() []byte {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v TagKeyDataView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,

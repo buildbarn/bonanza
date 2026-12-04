@@ -113,8 +113,7 @@ func (v OuterView) GetC() spill.SpillableView[OuterView, InnerView] {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v OuterView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -225,8 +224,7 @@ func (v InnerView) GetChild() core.DecodableReferenceView {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v InnerView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,

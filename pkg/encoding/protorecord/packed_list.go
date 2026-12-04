@@ -7,8 +7,9 @@ import (
 )
 
 // The packed layout is used to store repeated scalar fields, other than
-// strings and bytes. Unlike the list layout, it contains no sizes, as all values have the same width. This permits
-// constant time access to any value.
+// strings and bytes, and repeated fields holding two or more links.
+// Unlike the list layout, it contains no sizes, as all values have the
+// same width. This permits constant time access to any value.
 //
 // Packed lists always hold n > 1 values, as fields holding fewer values
 // are either absent or stored as if they were singular. A packed list
@@ -68,6 +69,41 @@ func AppendPackedHeader(dst []byte, valuesCount, valueSizeBytes int, hasLinks bo
 		panic(fmt.Sprintf("values of packed lists cannot be %d bytes in size", valueSizeBytes))
 	}
 	return append(dst, byte(valueSizeBytes))
+}
+
+// packedLinkSpan returns the span of the link at a given index of a
+// packed list of links, relative to the start of the list.
+func packedLinkSpan(index int) span {
+	return span{
+		offset: uint32(packedHeaderSizeBytes + index*LinkSizeBytes),
+		length: LinkSizeBytes,
+	}
+}
+
+// PackedLinks provides access to the links contained in a packed list
+// that has already been validated, as regions.
+type PackedLinks struct {
+	region Region
+	count  int
+}
+
+// NewValidatedPackedLinks provides access to the links contained in a
+// packed list that has already been validated.
+func NewValidatedPackedLinks(r Region) PackedLinks {
+	return PackedLinks{region: r, count: readPacked(r.Raw()).count}
+}
+
+// Len returns the number of links in the packed list.
+func (l PackedLinks) Len() int {
+	return l.count
+}
+
+// At returns the region of the link at a given index.
+func (l PackedLinks) At(index int) Region {
+	if index < 0 || index >= l.count {
+		panic(fmt.Sprintf("index %d out of range with length %d", index, l.count))
+	}
+	return l.region.nested(packedLinkSpan(index))
 }
 
 func appendPackedHeader(dst []byte, valuesCount, valueSizeBytes int) []byte {

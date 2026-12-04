@@ -219,12 +219,12 @@ func TestLinks(t *testing.T) {
 
 	t.Run("Walk", func(t *testing.T) {
 		slots := protorecord.AppendRecordLinkSlots(nil, mustNewRegion(data), 0)
-		var indices []uint32
+		var indices []int
 		for _, slot := range slots {
 			require.Equal(t, []byte{byte(slot.Index), 0x00, 0x00, 0x00}, data[slot.Offset:slot.Offset+4])
 			indices = append(indices, slot.Index)
 		}
-		require.Equal(t, []uint32{1, 2, 3}, indices)
+		require.Equal(t, []int{1, 2, 3}, indices)
 	})
 
 	t.Run("Validate", func(t *testing.T) {
@@ -423,7 +423,7 @@ func TestRecordLargeFieldNumbers(t *testing.T) {
 		// located and validated.
 		slots := protorecord.AppendRecordLinkSlots(nil, mustNewRegion(data), 0)
 		require.Len(t, slots, 1)
-		require.Equal(t, uint32(5), slots[0].Index)
+		require.Equal(t, 5, slots[0].Index)
 		require.Equal(t, []byte{5, 0, 0, 0}, data[slots[0].Offset:slots[0].Offset+4])
 		require.True(t, protorecord.RecordHasLinks(mustNewRegion(data)))
 

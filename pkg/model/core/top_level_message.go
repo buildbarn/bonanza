@@ -134,12 +134,14 @@ func UnmarshalTopLevelAny[TReference any](registry *reflection.Registry, m TopLe
 // buildIdentityReferences returns a list of references having indices
 // [0, 1, ..., degree-1], referring to all outgoing references of a
 // top-level message.
-func buildIdentityReferences(degree int) protorecord.Built[protorecord.RepeatedMessage[model_core_pb.ReferenceView]] {
-	elements := make([]protorecord.Built[model_core_pb.ReferenceView], 0, degree)
-	for i := range uint32(degree) {
-		elements = append(elements, (&model_core_pb.ReferenceBuilder{}).SetIndex(i).Build())
+func buildIdentityReferences(degree int) protorecord.Built[protorecord.RepeatedLink[model_core_pb.Reference]] {
+	indices := make([]model_core_pb.Reference, degree)
+	elements := make([]*model_core_pb.Reference, 0, degree)
+	for i := range indices {
+		indices[i] = model_core_pb.Reference(i)
+		elements = append(elements, &indices[i])
 	}
-	return protorecord.BuildRepeatedMessage(elements...)
+	return protorecord.BuildRepeatedLink(elements...)
 }
 
 // ComputeTopLevelMessageReference computes the local reference of an

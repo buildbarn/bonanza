@@ -39,8 +39,7 @@ func TestDirectoryClusterObjectParser(t *testing.T) {
 			directoryContentsEntry((&model_filesystem_pb.DirectoryEntryBuilder{}).
 				SetParent((&model_filesystem_pb.DirectoryEntry_ParentBuilder{}).
 					SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-						SetReference((&model_core_pb.ReferenceBuilder{}).
-							SetIndex(0).Build()).Build()).
+						SetReference(new(model_core_pb.Reference(0))).Build()).
 					SetSummary((&model_filesystem_pb.DirectorySummaryBuilder{}).
 						SetFirstName("x").
 						SetLeafNodesCount(100).Build()).Build())),

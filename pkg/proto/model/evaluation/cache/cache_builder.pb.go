@@ -143,15 +143,19 @@ func (b *ActionTagKeyDataBuilder) Build() protorecord.Built[ActionTagKeyDataView
 
 // DependenciesHashRecordBuilder constructs message bonanza.model.evaluation.cache.DependenciesHashRecord.
 type DependenciesHashRecordBuilder struct {
-	f1    protorecord.Built[core.ReferenceView]
+	f1    *core.Reference
 	f2    protorecord.Built[core.OpaqueView]
 	state uint8
 }
 
 var _ protorecord.PayloadBuilder = (*DependenciesHashRecordBuilder)(nil)
 
-// SetKeyReference sets field key_reference. Providing an unset value clears the field.
-func (b *DependenciesHashRecordBuilder) SetKeyReference(value protorecord.Built[core.ReferenceView]) *DependenciesHashRecordBuilder {
+// SetKeyReference sets field key_reference. Providing nil clears the field.
+// The index is not copied, as it is only read when the message is
+// marshaled. This permits it to be assigned after the field is set,
+// but also means that modifying it afterwards, even after Build() has
+// been called, affects the marshaled message.
+func (b *DependenciesHashRecordBuilder) SetKeyReference(value *core.Reference) *DependenciesHashRecordBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
@@ -166,7 +170,7 @@ func (b *DependenciesHashRecordBuilder) SetValue(value protorecord.Built[core.Op
 
 // HasKeyReference returns whether field key_reference is set.
 func (b *DependenciesHashRecordBuilder) HasKeyReference() bool {
-	return b.f1.IsSet()
+	return b.f1 != nil
 }
 
 // HasValue returns whether field value is set.
@@ -180,10 +184,10 @@ func (b *DependenciesHashRecordBuilder) ComputeSize() (int, protorecord.PayloadF
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if b.f1.IsSet() {
+	if b.f1 != nil {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
-		flags |= b.f1.Flags()
+		payloadsSize += protorecord.LinkSizeBytes
+		flags |= protorecord.LinkFlags
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
@@ -199,12 +203,9 @@ func (b *DependenciesHashRecordBuilder) AppendTo(dst []byte) []byte {
 	var sizes [2]int
 	var layouts [2]protorecord.FieldLayout
 	n := 0
-	if b.f1.IsSet() {
+	if b.f1 != nil {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
-		}
+		sizes[n], layouts[n] = protorecord.LinkSizeBytes, protorecord.FieldLayoutLinkOrMessageWithLinks
 		n++
 	}
 	if b.f2.IsSet() {
@@ -220,7 +221,7 @@ func (b *DependenciesHashRecordBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
-		dst = b.f1.AppendTo(dst)
+		dst = protorecord.AppendLink(dst, int(*b.f1))
 	}
 	if mask&0x8 != 0 {
 		dst = b.f2.AppendTo(dst)
@@ -243,23 +244,31 @@ func (b *DependenciesHashRecordBuilder) Build() protorecord.Built[DependenciesHa
 
 // LookupTagKeyDataBuilder constructs message bonanza.model.evaluation.cache.LookupTagKeyData.
 type LookupTagKeyDataBuilder struct {
-	f1    protorecord.Built[core.ReferenceView]
-	f2    protorecord.Built[core.ReferenceView]
+	f1    *core.Reference
+	f2    *core.Reference
 	f3    protorecord.Built[LookupTagKeyData_SubsequentLookupView]
 	state uint8
 }
 
 var _ protorecord.PayloadBuilder = (*LookupTagKeyDataBuilder)(nil)
 
-// SetActionTagKeyReference sets field action_tag_key_reference. Providing an unset value clears the field.
-func (b *LookupTagKeyDataBuilder) SetActionTagKeyReference(value protorecord.Built[core.ReferenceView]) *LookupTagKeyDataBuilder {
+// SetActionTagKeyReference sets field action_tag_key_reference. Providing nil clears the field.
+// The index is not copied, as it is only read when the message is
+// marshaled. This permits it to be assigned after the field is set,
+// but also means that modifying it afterwards, even after Build() has
+// been called, affects the marshaled message.
+func (b *LookupTagKeyDataBuilder) SetActionTagKeyReference(value *core.Reference) *LookupTagKeyDataBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
 }
 
-// SetEvaluationKeyReference sets field evaluation_key_reference. Providing an unset value clears the field.
-func (b *LookupTagKeyDataBuilder) SetEvaluationKeyReference(value protorecord.Built[core.ReferenceView]) *LookupTagKeyDataBuilder {
+// SetEvaluationKeyReference sets field evaluation_key_reference. Providing nil clears the field.
+// The index is not copied, as it is only read when the message is
+// marshaled. This permits it to be assigned after the field is set,
+// but also means that modifying it afterwards, even after Build() has
+// been called, affects the marshaled message.
+func (b *LookupTagKeyDataBuilder) SetEvaluationKeyReference(value *core.Reference) *LookupTagKeyDataBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = value
 	return b
@@ -274,12 +283,12 @@ func (b *LookupTagKeyDataBuilder) SetSubsequentLookup(value protorecord.Built[Lo
 
 // HasActionTagKeyReference returns whether field action_tag_key_reference is set.
 func (b *LookupTagKeyDataBuilder) HasActionTagKeyReference() bool {
-	return b.f1.IsSet()
+	return b.f1 != nil
 }
 
 // HasEvaluationKeyReference returns whether field evaluation_key_reference is set.
 func (b *LookupTagKeyDataBuilder) HasEvaluationKeyReference() bool {
-	return b.f2.IsSet()
+	return b.f2 != nil
 }
 
 // HasSubsequentLookup returns whether field subsequent_lookup is set.
@@ -293,15 +302,15 @@ func (b *LookupTagKeyDataBuilder) ComputeSize() (int, protorecord.PayloadFlags) 
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if b.f1.IsSet() {
+	if b.f1 != nil {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
-		flags |= b.f1.Flags()
+		payloadsSize += protorecord.LinkSizeBytes
+		flags |= protorecord.LinkFlags
 	}
-	if b.f2.IsSet() {
+	if b.f2 != nil {
 		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
-		flags |= b.f2.Flags()
+		payloadsSize += protorecord.LinkSizeBytes
+		flags |= protorecord.LinkFlags
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
@@ -317,20 +326,14 @@ func (b *LookupTagKeyDataBuilder) AppendTo(dst []byte) []byte {
 	var sizes [3]int
 	var layouts [3]protorecord.FieldLayout
 	n := 0
-	if b.f1.IsSet() {
+	if b.f1 != nil {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
-		if b.f1.ContainsLinks() {
-			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
-		}
+		sizes[n], layouts[n] = protorecord.LinkSizeBytes, protorecord.FieldLayoutLinkOrMessageWithLinks
 		n++
 	}
-	if b.f2.IsSet() {
+	if b.f2 != nil {
 		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
-		if b.f2.ContainsLinks() {
-			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
-		}
+		sizes[n], layouts[n] = protorecord.LinkSizeBytes, protorecord.FieldLayoutLinkOrMessageWithLinks
 		n++
 	}
 	if b.f3.IsSet() {
@@ -346,10 +349,10 @@ func (b *LookupTagKeyDataBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
-		dst = b.f1.AppendTo(dst)
+		dst = protorecord.AppendLink(dst, int(*b.f1))
 	}
 	if mask&0x8 != 0 {
-		dst = b.f2.AppendTo(dst)
+		dst = protorecord.AppendLink(dst, int(*b.f2))
 	}
 	if mask&0x10 != 0 {
 		dst = b.f3.AppendTo(dst)

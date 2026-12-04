@@ -256,7 +256,7 @@ func attachObject(
 		SetReference(parentPatcher.AddReference(model_core.MetadataEntry[model_core.CreatedObjectTree]{
 			LocalReference: createdObject.Value.GetLocalReference(),
 			Metadata:       model_core.CreatedObjectTree(createdObject.Value),
-		}).Build()).
+		})).
 		SetDecodingParameters(createdObject.GetDecodingParameters())
 }
 

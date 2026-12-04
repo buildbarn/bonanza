@@ -62,7 +62,7 @@ func TestKey(t *testing.T) {
 	t.Run("Links", func(t *testing.T) {
 		_, err := protorecord.NewKey(
 			(&testlinks_pb.LinksBuilder{}).
-				SetLinks(protorecord.BuildRepeatedMessage((&testlinks_pb.LinkBuilder{}).SetIndex(0).Build())).
+				SetLinks(protorecord.BuildRepeatedLink(new(testlinks_pb.Link(0)))).
 				Build(),
 		)
 		require.EqualError(t, err, "message contains links")

@@ -731,7 +731,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 						&createdObjectTree,
 						decodingParameters,
 					),
-				}).Build()).
+				})).
 				SetDecodingParameters(decodingParameters),
 		).Build())
 		modules = append(modules, module.Build())

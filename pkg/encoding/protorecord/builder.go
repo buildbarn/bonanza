@@ -409,7 +409,7 @@ func CheckMutable(built bool) {
 
 type embeddedSlot struct {
 	offset int
-	index  *uint32
+	index  *int
 }
 
 // embeddedMessage is a message in marshaled form that is copied as is
@@ -434,7 +434,7 @@ func (e *embeddedMessage) AppendTo(dst []byte) []byte {
 	start := len(dst)
 	dst = append(dst, e.data...)
 	for _, slot := range e.slots {
-		binary.LittleEndian.PutUint32(dst[start+slot.offset:], *slot.index)
+		binary.LittleEndian.PutUint32(dst[start+slot.offset:], encodeLink(*slot.index))
 	}
 	return dst
 }
@@ -542,7 +542,7 @@ type Embeddable interface {
 // Messages that are known not to contain any links, because they were
 // obtained from a source without a link table, may be embedded by
 // providing a function that panics.
-func NewEmbedded[TView Embeddable](view TView, getNewIndex func(oldIndex uint32) *uint32) Built[TView] {
+func NewEmbedded[TView Embeddable](view TView, getNewIndex func(oldIndex int) *int) Built[TView] {
 	data := view.Raw()
 	if data == nil {
 		// Messages copied from absent fields of views remain

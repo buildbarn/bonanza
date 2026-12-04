@@ -136,11 +136,12 @@ func TestLinksInUnknownFields(t *testing.T) {
 
 func TestOneofSharedPayload(t *testing.T) {
 	// Builders store the values of all message-typed members of a
-	// oneof in a single field. Setting one member to an unset value
-	// should only clear the oneof if that member is set.
+	// oneof in a single field, while links are stored separately.
+	// Setting one member to an unset value should only clear the
+	// oneof if that member is set.
 	scalars := (&testmessages_pb.ScalarsBuilder{}).SetInt32(42).Build()
 	b := (&testlinks_pb.LinksBuilder{}).SetChoiceScalars(scalars)
-	b.SetChoiceLink(protorecord.Built[testlinks_pb.LinkView]{})
+	b.SetChoiceLink(nil)
 	require.True(t, b.HasChoiceScalars())
 	require.False(t, b.HasChoiceLink())
 	view, err := protorecord.Parse[testlinks_pb.LinksView](protorecord.BuildPayload[[]byte](b).Marshal(), 0)
@@ -203,17 +204,17 @@ func TestParseMaximumDepth(t *testing.T) {
 	t.Run("UnknownFields", func(t *testing.T) {
 		// Unknown fields containing links are known to hold
 		// messages, meaning they are subject to the same limit.
-		// Links count as a level, as is the case for known
-		// fields.
+		// Links contained in unknown fields count as a level,
+		// whereas links in known fields don't.
 		links := func() *testlinks_pb.LinksBuilder {
 			return &testlinks_pb.LinksBuilder{}
 		}
 		data := links().SetChild(links().SetChild(links().
-			SetLink((&testlinks_pb.LinkBuilder{}).SetIndex(0).Build()).
+			SetLink(new(testlinks_pb.Link(0))).
 			Build()).Build()).Build().Marshal()
-		_, err := (testlinks_pb.LinksView{}).Parse(mustNewRegion(data), 3, protorecord.UnknownLinkTableSize)
+		_, err := (testlinks_pb.LinksView{}).Parse(mustNewRegion(data), 2, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
-		_, err = (testlinks_pb.LinksView{}).Parse(mustNewRegion(data), 2, protorecord.UnknownLinkTableSize)
+		_, err = (testlinks_pb.LinksView{}).Parse(mustNewRegion(data), 1, protorecord.UnknownLinkTableSize)
 		require.ErrorContains(t, err, "message exceeds maximum nesting depth")
 		require.NoError(t, protorecord.ValidateLinksOfLayout(mustNewRegion(data), protorecord.FieldLayoutLinkOrMessageWithLinks, 3, protorecord.UnknownLinkTableSize))
 		require.ErrorContains(t, protorecord.ValidateLinksOfLayout(mustNewRegion(data), protorecord.FieldLayoutLinkOrMessageWithLinks, 2, protorecord.UnknownLinkTableSize), "message exceeds maximum nesting depth")

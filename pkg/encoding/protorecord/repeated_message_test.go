@@ -22,8 +22,7 @@ func TestRepeated(t *testing.T) {
 		return (&model_starlark_pb.ValueListBuilder{}).
 			SetParent((&model_starlark_pb.ValueList_ParentBuilder{}).
 				SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-					SetReference((&model_core_pb.ReferenceBuilder{}).
-						SetIndex(index).Build()).Build()).Build())
+					SetReference(new(model_core_pb.Reference(index))).Build()).Build())
 	}
 	var elements []protorecord.Built[model_starlark_pb.ValueListView]
 	for i := uint32(1); i <= 5; i++ {
@@ -35,7 +34,8 @@ func TestRepeated(t *testing.T) {
 	require.NoError(t, err)
 
 	getIndex := func(element model_starlark_pb.ValueListView) uint32 {
-		return element.GetParent().GetReference().GetReference().GetIndex()
+		reference, _ := element.GetParent().GetReference().GetReference()
+		return uint32(reference)
 	}
 	getIndices := func(r protorecord.RepeatedMessage[model_starlark_pb.ValueListView]) []uint32 {
 		var indices []uint32

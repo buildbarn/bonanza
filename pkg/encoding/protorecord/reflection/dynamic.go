@@ -101,6 +101,11 @@ func validateDynamicField(fd FieldDescriptor, payload protorecord.Region, layout
 	switch fd.Kind() {
 	case MessageKind:
 		message := fd.Message()
+		if getMessageEncoding(message) == messageEncodingLink {
+			// Links are stored as plain indices, which
+			// don't count as a level of nesting.
+			return protorecord.ValidateLinkField(payload, layout, linkTableSize)
+		}
 		return protorecord.ValidateFieldElements(payload, layout, func(_ int, element protorecord.Region, flagged bool) error {
 			if err := validateDynamicMessage(message, element, maximumDepth-1, linkTableSize); err != nil {
 				return err
@@ -208,7 +213,7 @@ func (m DynamicMessage) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) 
 	switch getMessageEncoding(m.descriptor) {
 	case messageEncodingLink:
 		if b := m.region.Raw(); len(b) == protorecord.LinkSizeBytes {
-			dst = append(dst, protorecord.LinkSlot{Offset: offset, Index: binary.LittleEndian.Uint32(b)})
+			dst = append(dst, protorecord.LinkSlot{Offset: offset, Index: int(binary.LittleEndian.Uint32(b))})
 		}
 		return dst
 	default:
@@ -283,7 +288,12 @@ func (m DynamicMessage) GetList(fd FieldDescriptor) DynamicList {
 		l := protorecord.NewValidatedList(payload)
 		return DynamicList{field: fd, list: l, count: l.Len()}
 	case protorecord.FieldLayoutPackedScalarsOrLinks:
-		// Only scalar values are stored in the packed layout.
+		if fd.Kind() == MessageKind {
+			// Fields holding two or more links store them
+			// in the packed layout.
+			l := protorecord.NewValidatedPackedLinks(payload)
+			return DynamicList{field: fd, links: l, count: l.Len()}
+		}
 		p := protorecord.NewValidatedPackedList(payload.Raw())
 		return DynamicList{field: fd, packed: p, count: p.Len()}
 	}
@@ -302,6 +312,7 @@ type DynamicList struct {
 	single protorecord.Region
 	list   protorecord.List
 	packed protorecord.PackedList
+	links  protorecord.PackedLinks
 	// Values of bool fields, stored as a bitmask.
 	bitmask []byte
 	count   int
@@ -319,6 +330,8 @@ func (l DynamicList) At(index int) DynamicValue {
 		// Packed lists only hold scalar values, which don't
 		// need a region.
 		return DynamicValue{field: l.field, payload: l.packed.At(index)}
+	case l.links.Len() > 0:
+		return newDynamicValue(l.field, l.links.At(index))
 	case l.bitmask != nil:
 		if index < 0 || index >= l.count {
 			panic(fmt.Sprintf("index %d out of range with length %d", index, l.count))

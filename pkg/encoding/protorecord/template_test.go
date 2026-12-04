@@ -56,7 +56,7 @@ func TestTemplate(t *testing.T) {
 					).
 					Build())).
 				SetSummary(annotation("a-c")).
-				SetLink((&testlinks.LinkBuilder{}).SetIndex(0).Build()).
+				SetLink(new(testlinks.Link(0))).
 				Build(),
 		).
 		SetAllLeaves(protorecord.BuildRepeatedMessage(scalars("a"), scalars("b"))).
@@ -96,7 +96,9 @@ func TestTemplate(t *testing.T) {
 		require.Equal(t, testtemplates.Tree_Parent_case, tree.WhichLevel())
 		parent := tree.GetParent()
 		require.Equal(t, "a-c", parent.GetSummary().GetText())
-		require.Equal(t, uint32(0), parent.GetLink().GetIndex())
+		link, ok := parent.GetLink()
+		require.True(t, ok)
+		require.Equal(t, testlinks.Link(0), link)
 		require.Equal(t, "a", parent.GetChildren().At(0).GetLeaf().GetString_())
 		require.Equal(t, "c", parent.GetChildren().At(1).GetParent().GetChildren().At(1).GetLeaf().GetString_())
 

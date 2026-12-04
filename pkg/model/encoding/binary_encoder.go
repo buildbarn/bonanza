@@ -111,7 +111,7 @@ func newBinaryEncoder[T any](
 			// objects using the correct encoder.
 			additionalEncoders := make([]protorecord.Built[model_encoding_pb.BinaryEncoderView], 0, i)
 			for j := range i {
-				additionalEncoders = append(additionalEncoders, protorecord.NewEmbedded(configurations.At(j), func(uint32) *uint32 { panic("binary encoder configurations cannot contain links") }))
+				additionalEncoders = append(additionalEncoders, protorecord.NewEmbedded(configurations.At(j), func(int) *int { panic("binary encoder configurations cannot contain links") }))
 			}
 			additionalData := sha256.Sum256((&model_encoding_pb.EncryptingBinaryEncoderAdditionalDataInputBuilder{}).
 				SetEncodingMode(encodingMode).

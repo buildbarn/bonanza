@@ -112,17 +112,31 @@ func newRecordElement(payload []byte, hasLinks bool) recordField {
 }
 
 // joinRecordElements creates the payload of a repeated field. A single
-// element is stored as if the field were singular. Multiple elements
-// are stored in the list layout.
+// element is stored as if the field were singular. Multiple links are
+// stored in the packed layout, while other elements are stored in the
+// list layout.
 func joinRecordElements(elements []recordField, layout protorecord.FieldLayout) recordField {
 	if len(elements) == 1 {
 		return elements[0]
 	}
 	sizes := make([]int, 0, len(elements))
 	hasLinks := false
+	allLinks := true
 	for _, element := range elements {
 		sizes = append(sizes, len(element.payload))
 		hasLinks = hasLinks || element.hasLinks
+		allLinks = allLinks && element.hasLinks && len(element.payload) == protorecord.LinkSizeBytes
+	}
+	if allLinks {
+		payload := protorecord.AppendPackedHeader(nil, len(elements), protorecord.LinkSizeBytes, true)
+		for _, element := range elements {
+			payload = append(payload, element.payload...)
+		}
+		return recordField{
+			hasLinks: true,
+			payload:  payload,
+			layout:   protorecord.FieldLayoutPackedScalarsOrLinks,
+		}
 	}
 	return recordField{
 		hasLinks: hasLinks,

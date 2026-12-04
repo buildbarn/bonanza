@@ -221,6 +221,10 @@ func TestPackedList(t *testing.T) {
 		data := protorecord.AppendPackedLinks(nil, []uint32{1, 2})
 		// A stride of zero indicates that the values are links.
 		require.Equal(t, []byte{0x00, 0x01, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00}, data)
+		require.NoError(t, protorecord.ValidateLinkField(mustNewRegion(data), protorecord.FieldLayoutPackedScalarsOrLinks, protorecord.UnknownLinkTableSize))
+		links := protorecord.NewValidatedPackedLinks(mustNewRegion(data))
+		require.Equal(t, 2, links.Len())
+		require.Equal(t, []byte{0x02, 0x00, 0x00, 0x00}, links.At(1).Raw())
 	})
 
 	t.Run("Invalid", func(t *testing.T) {
@@ -239,5 +243,16 @@ func TestPackedList(t *testing.T) {
 		// links.
 		_, err = protorecord.ParsePacked([]byte{0x00, 0x01, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00}, 4)
 		require.Error(t, err)
+		// Links not having stride zero.
+		require.Error(t, protorecord.ValidateFieldElements(mustNewRegion([]byte{0x04, 0x01, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00}), protorecord.FieldLayoutPackedScalarsOrLinks, acceptLinks))
 	})
+}
+
+// acceptLinks is a function for validating elements of fields that
+// accepts all elements that are flagged as containing links.
+func acceptLinks(_ int, _ protorecord.Region, hasLinks bool) error {
+	if !hasLinks {
+		return protorecord.ErrLinkFlagMismatch
+	}
+	return nil
 }

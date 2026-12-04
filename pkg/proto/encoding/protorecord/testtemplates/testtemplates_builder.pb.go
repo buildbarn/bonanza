@@ -235,7 +235,7 @@ func (b *TreeBuilder[TLeaf, TSummary]) Build() protorecord.Built[TreeView[TLeaf,
 type Tree_ParentBuilder[TLeaf messagetype.TemplateArgument[TLeaf], TSummary messagetype.TemplateArgument[TSummary]] struct {
 	f1    protorecord.Built[protorecord.RepeatedMessage[TreeView[TLeaf, TSummary]]]
 	f2    protorecord.Built[TSummary]
-	f3    protorecord.Built[testlinks.LinkView]
+	f3    *testlinks.Link
 	state uint8
 }
 
@@ -254,8 +254,12 @@ func (b *Tree_ParentBuilder[TLeaf, TSummary]) SetSummary(value protorecord.Built
 	return b
 }
 
-// SetLink sets field link. Providing an unset value clears the field.
-func (b *Tree_ParentBuilder[TLeaf, TSummary]) SetLink(value protorecord.Built[testlinks.LinkView]) *Tree_ParentBuilder[TLeaf, TSummary] {
+// SetLink sets field link. Providing nil clears the field.
+// The index is not copied, as it is only read when the message is
+// marshaled. This permits it to be assigned after the field is set,
+// but also means that modifying it afterwards, even after Build() has
+// been called, affects the marshaled message.
+func (b *Tree_ParentBuilder[TLeaf, TSummary]) SetLink(value *testlinks.Link) *Tree_ParentBuilder[TLeaf, TSummary] {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f3 = value
 	return b
@@ -268,7 +272,7 @@ func (b *Tree_ParentBuilder[TLeaf, TSummary]) HasSummary() bool {
 
 // HasLink returns whether field link is set.
 func (b *Tree_ParentBuilder[TLeaf, TSummary]) HasLink() bool {
-	return b.f3.IsSet()
+	return b.f3 != nil
 }
 
 // ComputeSize returns the size of the marshaled message, and its
@@ -288,10 +292,10 @@ func (b *Tree_ParentBuilder[TLeaf, TSummary]) ComputeSize() (int, protorecord.Pa
 		payloadsSize += b.f2.SizeBytes()
 		flags |= b.f2.Flags()
 	}
-	if b.f3.IsSet() {
+	if b.f3 != nil {
 		mask |= 0x10
-		payloadsSize += b.f3.SizeBytes()
-		flags |= b.f3.Flags()
+		payloadsSize += protorecord.LinkSizeBytes
+		flags |= protorecord.LinkFlags
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -315,12 +319,9 @@ func (b *Tree_ParentBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
 		}
 		n++
 	}
-	if b.f3.IsSet() {
+	if b.f3 != nil {
 		mask |= 0x10
-		sizes[n] = b.f3.SizeBytes()
-		if b.f3.ContainsLinks() {
-			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
-		}
+		sizes[n], layouts[n] = protorecord.LinkSizeBytes, protorecord.FieldLayoutLinkOrMessageWithLinks
 		n++
 	}
 	if mask == 0 {
@@ -334,7 +335,7 @@ func (b *Tree_ParentBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
 		dst = b.f2.AppendTo(dst)
 	}
 	if mask&0x10 != 0 {
-		dst = b.f3.AppendTo(dst)
+		dst = protorecord.AppendLink(dst, int(*b.f3))
 	}
 	return dst
 }

@@ -86,8 +86,7 @@ func (v EncryptingBinaryEncoderView) GetEncryptionKey() []byte {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v EncryptingBinaryEncoderView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -199,8 +198,7 @@ func (v EncryptingBinaryEncoderAdditionalDataInputView) GetAdditionalEncoders() 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v EncryptingBinaryEncoderAdditionalDataInputView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
@@ -327,8 +325,7 @@ func (v BinaryEncoderView) GetEncrypting() EncryptingBinaryEncoderView {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v BinaryEncoderView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,

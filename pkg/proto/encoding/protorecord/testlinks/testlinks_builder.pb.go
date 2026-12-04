@@ -6,68 +6,18 @@ package testlinks
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	testmessages "bonanza.build/pkg/proto/encoding/protorecord/testmessages"
-	binary "encoding/binary"
 	bits "math/bits"
 )
 
-// LinkBuilder constructs message bonanza.encoding.protorecord.testlinks.Link.
-type LinkBuilder struct {
-	index uint32
-	state uint8
-}
-
-var _ protorecord.PayloadBuilder = (*LinkBuilder)(nil)
-
-// SetIndex sets the index of the link.
-func (b *LinkBuilder) SetIndex(value uint32) *LinkBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.index = value
-	return b
-}
-
-// GetIndex returns the index of the link.
-func (b *LinkBuilder) GetIndex() uint32 {
-	return b.index
-}
-
-// GetIndexPointer returns a pointer to the index of the link, so that
-// it can be assigned once the final value is known.
-func (b *LinkBuilder) GetIndexPointer() *uint32 {
-	return &b.index
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *LinkBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	return 4, protorecord.PayloadContainsLinks | protorecord.PayloadContainsLinksOrUnknownFields
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *LinkBuilder) AppendTo(dst []byte) []byte {
-	return binary.LittleEndian.AppendUint32(dst, b.index)
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *LinkBuilder) Build() protorecord.Built[LinkView] {
-	if b == nil {
-		return protorecord.Built[LinkView]{}
-	}
-	b.state |= 0x1
-	return protorecord.BuildPayload[LinkView](b)
-}
-
 // LinksBuilder constructs message bonanza.encoding.protorecord.testlinks.Links.
 type LinksBuilder struct {
-	f1                 protorecord.Built[LinksView]
-	f5                 protorecord.Built[LinkView]
-	f6                 protorecord.Built[protorecord.RepeatedMessage[LinkView]]
-	oneofChoiceString  string
-	oneofChoicePayload protorecord.Built[[]byte]
-	state              uint8
+	f1                  protorecord.Built[LinksView]
+	f5                  *Link
+	f6                  protorecord.Built[protorecord.RepeatedLink[Link]]
+	oneofChoiceString   string
+	oneofChoicePayload  protorecord.Built[[]byte]
+	oneofChoiceLinkLink *Link
+	state               uint8
 }
 
 var _ protorecord.PayloadBuilder = (*LinksBuilder)(nil)
@@ -99,11 +49,15 @@ func (b *LinksBuilder) SetChoiceScalars(value protorecord.Built[testmessages.Sca
 	return b
 }
 
-// SetChoiceLink sets field choice_link. Providing an unset value clears the field.
-func (b *LinksBuilder) SetChoiceLink(value protorecord.Built[LinkView]) *LinksBuilder {
+// SetChoiceLink sets field choice_link. Providing nil clears the field.
+// The index is not copied, as it is only read when the message is
+// marshaled. This permits it to be assigned after the field is set,
+// but also means that modifying it afterwards, even after Build() has
+// been called, affects the marshaled message.
+func (b *LinksBuilder) SetChoiceLink(value *Link) *LinksBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofChoicePayload = value.Untyped()
+	if value != nil {
+		b.oneofChoiceLinkLink = value
 		b.state = b.state&^0x38 | 0x20
 	} else {
 		b.state &^= 0x20
@@ -111,8 +65,12 @@ func (b *LinksBuilder) SetChoiceLink(value protorecord.Built[LinkView]) *LinksBu
 	return b
 }
 
-// SetLink sets field link. Providing an unset value clears the field.
-func (b *LinksBuilder) SetLink(value protorecord.Built[LinkView]) *LinksBuilder {
+// SetLink sets field link. Providing nil clears the field.
+// The index is not copied, as it is only read when the message is
+// marshaled. This permits it to be assigned after the field is set,
+// but also means that modifying it afterwards, even after Build() has
+// been called, affects the marshaled message.
+func (b *LinksBuilder) SetLink(value *Link) *LinksBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f5 = value
 	return b
@@ -120,7 +78,7 @@ func (b *LinksBuilder) SetLink(value protorecord.Built[LinkView]) *LinksBuilder 
 
 // SetLinks sets repeated field links. Providing an
 // unset value clears the field.
-func (b *LinksBuilder) SetLinks(value protorecord.Built[protorecord.RepeatedMessage[LinkView]]) *LinksBuilder {
+func (b *LinksBuilder) SetLinks(value protorecord.Built[protorecord.RepeatedLink[Link]]) *LinksBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f6 = value
 	return b
@@ -152,7 +110,7 @@ func (b *LinksBuilder) HasChoiceLink() bool {
 
 // HasLink returns whether field link is set.
 func (b *LinksBuilder) HasLink() bool {
-	return b.f5.IsSet()
+	return b.f5 != nil
 }
 
 // WhichChoice returns which member of oneof choice is set.
@@ -178,15 +136,20 @@ func (b *LinksBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		mask |= 0x8
 		payloadsSize += len(b.oneofChoiceString)
 	}
-	if members := b.state & 0x30; members != 0 {
-		mask |= uint64(members)
+	if b.state&0x10 != 0 {
+		mask |= 0x10
 		payloadsSize += b.oneofChoicePayload.SizeBytes()
 		flags |= b.oneofChoicePayload.Flags()
 	}
-	if b.f5.IsSet() {
+	if b.state&0x20 != 0 {
+		mask |= 0x20
+		payloadsSize += protorecord.LinkSizeBytes
+		flags |= protorecord.LinkFlags
+	}
+	if b.f5 != nil {
 		mask |= 0x40
-		payloadsSize += b.f5.SizeBytes()
-		flags |= b.f5.Flags()
+		payloadsSize += protorecord.LinkSizeBytes
+		flags |= protorecord.LinkFlags
 	}
 	if b.f6.IsSet() {
 		mask |= 0x80
@@ -216,20 +179,22 @@ func (b *LinksBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = len(b.oneofChoiceString)
 		n++
 	}
-	if members := b.state & 0x30; members != 0 {
-		mask |= uint64(members)
+	if b.state&0x10 != 0 {
+		mask |= 0x10
 		sizes[n] = b.oneofChoicePayload.SizeBytes()
 		if b.oneofChoicePayload.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
-	if b.f5.IsSet() {
+	if b.state&0x20 != 0 {
+		mask |= 0x20
+		sizes[n], layouts[n] = protorecord.LinkSizeBytes, protorecord.FieldLayoutLinkOrMessageWithLinks
+		n++
+	}
+	if b.f5 != nil {
 		mask |= 0x40
-		sizes[n] = b.f5.SizeBytes()
-		if b.f5.ContainsLinks() {
-			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
-		}
+		sizes[n], layouts[n] = protorecord.LinkSizeBytes, protorecord.FieldLayoutLinkOrMessageWithLinks
 		n++
 	}
 	if b.f6.IsSet() {
@@ -247,11 +212,14 @@ func (b *LinksBuilder) AppendTo(dst []byte) []byte {
 	if mask&0x8 != 0 {
 		dst = append(dst, b.oneofChoiceString...)
 	}
-	if mask&0x30 != 0 {
+	if mask&0x10 != 0 {
 		dst = b.oneofChoicePayload.AppendTo(dst)
 	}
+	if mask&0x20 != 0 {
+		dst = protorecord.AppendLink(dst, int(*b.oneofChoiceLinkLink))
+	}
 	if mask&0x40 != 0 {
-		dst = b.f5.AppendTo(dst)
+		dst = protorecord.AppendLink(dst, int(*b.f5))
 	}
 	if mask&0x80 != 0 {
 		dst = b.f6.AppendFieldTo(dst)

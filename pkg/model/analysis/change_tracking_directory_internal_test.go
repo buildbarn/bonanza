@@ -35,7 +35,7 @@ func newTestChunkReference(patcher *model_core.ReferenceMessagePatcher[model_cor
 		SetReference(patcher.AddReference(model_core.MetadataEntry[model_core.CreatedObjectTree]{
 			LocalReference: createdObject.Value.GetLocalReference(),
 			Metadata:       model_core.CreatedObjectTree(createdObject.Value),
-		}).Build()).
+		})).
 		SetDecodingParameters(createdObject.GetDecodingParameters())
 }
 

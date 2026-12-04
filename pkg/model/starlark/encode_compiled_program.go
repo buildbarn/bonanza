@@ -116,7 +116,7 @@ func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadat
 // messages that cannot contain any references, either because they are
 // lists of scalars, or because it has been checked that they don't
 // contain any links.
-func noReferences(uint32) *uint32 {
+func noReferences(int) *int {
 	panic("message that cannot contain references contains references")
 }
 
