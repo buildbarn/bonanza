@@ -124,9 +124,15 @@ func (packedValues) AppendLinkSlots(dst []LinkSlot, offset int) []LinkSlot {
 func (p packedValues) embed(e *embeddedMessage) *embeddedList {
 	switch {
 	case p.single:
+		// Values in packed lists take at least one byte, while
+		// singular fields store zero values as zero bytes.
+		prefix := AppendPackedHeader(nil, 1, max(len(e.data), 1), false)
+		if len(e.data) == 0 {
+			prefix = append(prefix, 0)
+		}
 		return &embeddedList{
 			list: &embeddedMessage{
-				prefix: AppendPackedHeader(nil, 1, len(e.data), false),
+				prefix: prefix,
 				data:   e.data,
 			},
 			field:       e,
@@ -138,7 +144,7 @@ func (p packedValues) embed(e *embeddedMessage) *embeddedList {
 		field := &embeddedMessage{}
 		if slices.ContainsFunc(p.list.At(0), func(b byte) bool { return b != 0 }) {
 			field = e.nested(span{
-				offset: uint32(p.list.width),
+				offset: packedHeaderSizeBytes,
 				length: uint32(p.list.valueSizeBytes),
 			}, 0)
 		}
@@ -170,9 +176,10 @@ type packedBuilder[T any] struct {
 // append values padded to a given width.
 func newPackedBuilder[T any](values []T, sizeBytes func(v T) int, appendPadded func(dst []byte, v T, sizeBytes int) []byte) *packedBuilder[T] {
 	b := &packedBuilder[T]{
-		values:       values,
-		sizeBytes:    sizeBytes,
-		appendPadded: appendPadded,
+		values:         values,
+		valueSizeBytes: 1,
+		sizeBytes:      sizeBytes,
+		appendPadded:   appendPadded,
 	}
 	for _, v := range values {
 		b.valueSizeBytes = max(b.valueSizeBytes, sizeBytes(v))

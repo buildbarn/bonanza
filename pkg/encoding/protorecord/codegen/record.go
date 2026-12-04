@@ -184,7 +184,8 @@ func marshalRecordRepeatedScalar(fd protoreflect.FieldDescriptor, values []proto
 	}
 
 	// Determine the width of the values in the packed layout.
-	width := 0
+	// Values take at least one byte.
+	width := 1
 	for _, value := range values {
 		width = max(width, packedScalarSizeBytes(kind, value))
 	}

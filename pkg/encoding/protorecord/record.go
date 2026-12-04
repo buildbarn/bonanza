@@ -41,9 +41,9 @@ import (
 // list in which a field or element is marked as containing links.
 // Payloads are marked in one of three ways: by having layout
 // FieldLayoutLinkOrMessageWithLinks, by being an element of a list
-// whose flag is set, or by being a packed list whose header has its
-// link bit set. Validation ensures that a payload is marked if and
-// only if it contains at least one link. A payload that is not marked
+// whose flag is set, or by being a packed list whose stride is zero.
+// Validation ensures that a payload is marked if and only if it
+// contains at least one link. A payload that is not marked
 // therefore contains no links, regardless of the schema used to
 // interpret it. This allows code that does not know the schema of a
 // message to locate all of its links, or to rule out their existence.
@@ -69,9 +69,9 @@ const (
 	FieldLayoutListOfFlaggedElements FieldLayout = 2
 	// FieldLayoutPackedScalarsOrLinks indicates that the field
 	// holds two or more scalar values, stored in the packed layout.
-	// The link bit in the header of the packed list is set if and
-	// only if the values are links, which is only the case for
-	// sets of links.
+	// The stride stored in the header of the packed list is zero
+	// if and only if the values are links, which is only the case
+	// for sets of links.
 	FieldLayoutPackedScalarsOrLinks FieldLayout = 3
 )
 

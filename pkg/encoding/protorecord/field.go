@@ -148,7 +148,7 @@ func ValidateLinkSet(b []byte, linkTableSize int) error {
 		return err
 	}
 	if !p.hasLinks {
-		return errors.New("packed list of links is not flagged as containing links")
+		return errors.New("packed list of links does not have stride zero")
 	}
 	if p.count < 2 {
 		return errSingletonPacked

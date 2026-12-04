@@ -7,28 +7,39 @@ import (
 )
 
 // The packed layout is used to store repeated scalar fields, other than
-// strings and bytes. Unlike the list layout, it contains no sizes, as
-// all values have the same width. This permits constant time access to
-// any value.
+// strings and bytes, and sets of links. Unlike the list layout, it
+// contains no sizes, as all values have the same width. This permits
+// constant time access to any value.
 //
-// An empty list is stored as zero bytes. A list containing n > 0 values
-// is stored as k = n - 1, followed by the n values, each v bytes in
-// size. k is stored as a little endian unsigned integer of width w,
-// where w is the smallest number of bytes for which L < 2^(8w-1), L
-// being the total size of the list. The lowest bit of this integer
-// indicates whether the values are indices of links to other objects,
-// while k itself is shifted left by one bit. The width of the values is
-// then v = (L - w) / n.
+// Packed lists always hold n > 1 values, as fields holding fewer values
+// are either absent or stored as if they were singular. A packed list
+// is stored as a single byte holding the stride s, followed by the n
+// values, each s bytes in size. The number of values is not stored. It
+// is derived from the size of the list: n = (L - 1) / s, L being the
+// total size of the list. As every value takes at least one byte, the
+// number of values is bounded by the size of the list.
 //
-// Integers are stored as v byte two's complement integers, where v is
-// the fewest bytes that hold every value. A list containing only zeros
-// thus has v = 0, and consists of its header only. Floating point
-// values are stored using the fewest bytes that hold every value, padded
-// with trailing zero bytes. Indices of links always have v = 4, so that
-// they can be patched in place.
+// A stride of zero indicates that the values are indices of links to
+// other objects, each 4 bytes in size. This permits locating links
+// without knowing the schema.
+//
+// Integers are stored as s byte two's complement integers, where s is
+// the fewest bytes that hold every value, but at least one. Floating
+// point values are stored using the fewest bytes that hold every value,
+// padded with trailing zero bytes, but at least one. Indices of links
+// are always stored using 4 bytes, so that they can be patched in
+// place.
 //
 // Fields of records only use the packed layout for two or more values.
 // A single value is stored as if the field were singular.
+
+// packedHeaderSizeBytes is the size of the header of a non-empty packed
+// list, holding its stride.
+const packedHeaderSizeBytes = 1
+
+// maximumPackedStride is the largest width of the values of a packed
+// list that can be stored in its header.
+const maximumPackedStride = 255
 
 // ComputePackedSizeBytes returns the total size of a packed list
 // containing a given number of values, each of a given width.
@@ -36,22 +47,28 @@ func ComputePackedSizeBytes(valuesCount, valueSizeBytes int) int {
 	if valuesCount == 0 {
 		return 0
 	}
-	return computeContainerSizeBytes(0, 1, valuesCount*valueSizeBytes, 1)
+	return packedHeaderSizeBytes + valuesCount*valueSizeBytes
 }
 
 // AppendPackedHeader appends the header of a packed list to a byte
 // slice. The values need to be appended separately, each padded to the
-// provided width. If hasLinks is set, the values are indices of links,
-// which must be 4 bytes in size. It is used by generated code.
+// provided width, which must be at least one byte. If hasLinks is set,
+// the values are indices of links, which must be 4 bytes in size. It is
+// used by generated code.
 func AppendPackedHeader(dst []byte, valuesCount, valueSizeBytes int, hasLinks bool) []byte {
 	if valuesCount == 0 {
 		return dst
 	}
-	if hasLinks && valueSizeBytes != LinkSizeBytes {
-		panic("indices of links must be 4 bytes in size")
+	if hasLinks {
+		if valueSizeBytes != LinkSizeBytes {
+			panic("indices of links must be 4 bytes in size")
+		}
+		return append(dst, 0)
 	}
-	w := widthBytes(ComputePackedSizeBytes(valuesCount, valueSizeBytes), 1)
-	return appendListInteger(dst, (valuesCount-1)<<1|flagBit(hasLinks), w)
+	if valueSizeBytes < 1 || valueSizeBytes > maximumPackedStride {
+		panic(fmt.Sprintf("values of packed lists cannot be %d bytes in size", valueSizeBytes))
+	}
+	return append(dst, byte(valueSizeBytes))
 }
 
 func appendPackedHeader(dst []byte, valuesCount, valueSizeBytes int) []byte {
@@ -59,9 +76,9 @@ func appendPackedHeader(dst []byte, valuesCount, valueSizeBytes int) []byte {
 }
 
 // PackedIntsValueSizeBytes returns the width of the values of a packed
-// list of signed integers.
+// list of signed integers. Values are at least one byte in size.
 func PackedIntsValueSizeBytes(values []int64) int {
-	valueSizeBytes := 0
+	valueSizeBytes := 1
 	for _, v := range values {
 		valueSizeBytes = max(valueSizeBytes, SizeInt(v))
 	}
@@ -85,9 +102,9 @@ func AppendPackedInts(dst []byte, values []int64) []byte {
 }
 
 // PackedUintsValueSizeBytes returns the width of the values of a packed
-// list of unsigned integers.
+// list of unsigned integers. Values are at least one byte in size.
 func PackedUintsValueSizeBytes(values []uint64) int {
-	valueSizeBytes := 0
+	valueSizeBytes := 1
 	for _, v := range values {
 		valueSizeBytes = max(valueSizeBytes, SizeUint(v))
 	}
@@ -142,7 +159,6 @@ func AppendPackedLinks(dst []byte, indices []uint32) []byte {
 // PackedList provides access to the values of a packed list.
 type PackedList struct {
 	data           []byte
-	width          int
 	count          int
 	valueSizeBytes int
 	hasLinks       bool
@@ -154,16 +170,16 @@ func readPacked(b []byte) PackedList {
 	if len(b) == 0 {
 		return PackedList{}
 	}
-	w := widthBytes(len(b), 1)
-	header := readListInteger(b[:w])
-	count := header>>1 + 1
-	return PackedList{
+	p := PackedList{
 		data:           b,
-		width:          w,
-		count:          count,
-		valueSizeBytes: (len(b) - w) / count,
-		hasLinks:       header&1 != 0,
+		valueSizeBytes: int(b[0]),
 	}
+	if p.valueSizeBytes == 0 {
+		p.valueSizeBytes = LinkSizeBytes
+		p.hasLinks = true
+	}
+	p.count = (len(b) - packedHeaderSizeBytes) / p.valueSizeBytes
+	return p
 }
 
 // parsePackedStructure validates the header of a packed list, without
@@ -172,20 +188,12 @@ func parsePackedStructure(b []byte) (PackedList, error) {
 	if len(b) == 0 {
 		return PackedList{}, nil
 	}
-	w := widthBytes(len(b), 1)
-	if len(b) < w {
-		return PackedList{}, errListTooSmall
-	}
-	// The number of values is bounded, even if the values have
-	// zero width. Such lists consist of a header only, meaning
-	// L = w = 1, and they thus contain at most 128 values.
-	count := readListInteger(b[:w])>>1 + 1
-	if (len(b)-w)%count != 0 {
-		return PackedList{}, fmt.Errorf("packed list of %d bytes cannot hold %d values of equal width", len(b), count)
+	if len(b) == packedHeaderSizeBytes {
+		return PackedList{}, errors.New("packed list has a header, but does not contain any values")
 	}
 	p := readPacked(b)
-	if p.hasLinks && p.valueSizeBytes != LinkSizeBytes {
-		return PackedList{}, fmt.Errorf("packed list holds links of %d bytes in size, while %d bytes were expected", p.valueSizeBytes, LinkSizeBytes)
+	if (len(b)-packedHeaderSizeBytes)%p.valueSizeBytes != 0 {
+		return PackedList{}, fmt.Errorf("packed list of %d bytes cannot hold values of %d bytes", len(b), p.valueSizeBytes)
 	}
 	return p, nil
 }
@@ -222,7 +230,7 @@ func ParsePacked(b []byte, width PackedWidth) (PackedList, error) {
 		return p, err
 	}
 	if p.hasLinks {
-		return PackedList{}, errors.New("packed list of scalar values is flagged as containing links")
+		return PackedList{}, errors.New("packed list of scalar values has stride zero, meaning it contains links")
 	}
 	var isMinimal func([]byte) bool
 	switch width {
@@ -243,8 +251,8 @@ func ParsePacked(b []byte, width PackedWidth) (PackedList, error) {
 		return p, nil
 	}
 	// The width is minimal if at least one value cannot be stored
-	// using one byte less.
-	minimal := p.valueSizeBytes == 0
+	// using one byte less. Values always take at least one byte.
+	minimal := p.valueSizeBytes == 1
 	for i := 0; i < p.count && !minimal; i++ {
 		minimal = isMinimal(p.At(i))
 	}
@@ -270,7 +278,7 @@ func (p PackedList) At(index int) []byte {
 	if index < 0 || index >= p.count {
 		panic(fmt.Sprintf("index %d out of range with length %d", index, p.count))
 	}
-	start := p.width + index*p.valueSizeBytes
+	start := packedHeaderSizeBytes + index*p.valueSizeBytes
 	end := start + p.valueSizeBytes
 	return p.data[start:end:end]
 }
@@ -340,6 +348,6 @@ func ValidatePacked(b []byte, width PackedWidth, validateValue func([]byte) erro
 func ForEachPackedValue(b []byte, offset int, f func(value []byte, valueOffset int)) {
 	p := readPacked(b)
 	for i := range p.count {
-		f(p.At(i), offset+p.width+i*p.valueSizeBytes)
+		f(p.At(i), offset+packedHeaderSizeBytes+i*p.valueSizeBytes)
 	}
 }

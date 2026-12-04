@@ -156,11 +156,11 @@ and whether it contains links:
 | 0 | `FieldLayoutValueWithoutLinks` | A single value of any type that does not contain any links. |
 | 1 | `FieldLayoutLinkOrMessageWithLinks` | A single value that contains at least one link. If the payload is exactly 4 bytes, it is a link. Otherwise, it is a record in which at least one field is marked as containing links. |
 | 2 | `FieldLayoutListOfFlaggedElements` | Two or more strings, byte sequences or messages stored in the list layout. The flag of each element in the header of the list is set if and only if the element is a link or a record containing links. |
-| 3 | `FieldLayoutPackedScalarsOrLinks` | Two or more scalar values stored in the packed layout. The link bit in the header of the packed list is set if and only if the values are links, which is only the case for sets of links. |
+| 3 | `FieldLayoutPackedScalarsOrLinks` | Two or more scalar values stored in the packed layout. The stride stored in the header of the packed list is zero if and only if the values are links, which is only the case for sets of links. |
 
 A payload is thus **marked** as containing links in one of three ways:
 by having field layout 1, by being a flagged element of a list, or by
-being a packed list whose link bit is set. Views reject messages in
+being a packed list whose stride is zero. Views reject messages in
 which a payload is marked without containing any links, or contains
 links without being marked. This also applies to fields that are
 unknown to the schema. Code that does not know the schema of a message
@@ -225,22 +225,23 @@ messages, such as the nodes of B-trees.
 
 ### Packed lists
 
-The packed layout stores repeated scalars other than strings and bytes.
-As all values have the same width, it contains no sizes. An empty list
-is stored as zero bytes. A list containing *n > 0* values is stored as
-*k = n - 1*, followed by the *n* values, each *v* bytes in size.
+The packed layout stores repeated scalars other than strings and bytes,
+and sets of links. As all values have the same width, it contains no
+sizes. Packed lists always hold *n > 1* values, as fields holding fewer
+values are either absent or stored as if they were singular. A packed
+list is stored as a single byte holding the stride *s*, followed by the
+*n* values, each *s* bytes in size. The number of values is not stored,
+but follows from the size of the list: *n = (L - 1) / s*.
 
-*k* is stored as an unsigned integer of width *w*, where *w* is the
-smallest number of bytes for which *L < 2^(8w - 1)*. The lowest bit of
-this integer indicates whether the values are links, while *k*
-itself is shifted left by one bit. The width of the values follows from
-the size of the list: *v = (L - w) / n*.
-
-Integers and floating point values are stored using the fewest bytes
-that hold every value, so a list containing only zeros consists of its
-header only. Floating point values are padded with trailing zero bytes.
-Links always have *v = 4*. For example, the packed list `[1, 300]` is
-stored as `02 01 00 2c 01`.
+A stride of zero indicates that the values are links, each 4 bytes in
+size, meaning that *n = (L - 1) / 4*. Strides 1 to 255 are used for
+scalars. Integers and floating point values are stored using the fewest
+bytes that hold every value, but at least one byte. Floating point
+values are padded with trailing zero bytes. As values never have zero
+width, the number of values is bounded by the size of the list, meaning
+that a small message cannot claim to hold a large number of values. For
+example, the packed list `[1, 300]` is stored as `02 01 00 2c 01`, while
+`[0, 0, 0]` is stored as `01 00 00 00`.
 
 ### Links
 
@@ -293,7 +294,7 @@ addition to the rules described above, this means that:
 - Fields with implicit presence holding their zero value are omitted.
 - At most one member of each oneof is present.
 - Lists and packed lists contain at least two values.
-- Field layouts, the flags in list headers and the link bits of packed
+- Field layouts, the flags in list headers and the strides of packed
   lists match the data.
 
 Views reject encodings that builders don't produce, with one exception:
