@@ -159,9 +159,10 @@ func TestTemplate(t *testing.T) {
 		// Fields whose type is a type parameter should be
 		// validated against the schema of the type argument.
 		// Field 1 of Annotation is a string, while it is a
-		// boolean for Scalars.
+		// boolean for Scalars. Booleans are stored as bitmasks,
+		// which never end with a zero byte.
 		data := (&testtemplates.TreeBuilder[testmessages.AnnotationView, testmessages.AnnotationView]{}).
-			SetLeaf(annotation("not a boolean")).
+			SetLeaf(annotation("not a boolean\x00")).
 			Build().Marshal()
 		_, err := protorecord.Parse[testtemplates.TreeView[testmessages.AnnotationView, testmessages.AnnotationView]](data, 0)
 		require.NoError(t, err)

@@ -22,6 +22,10 @@ type recordScalar struct {
 	// expression for the protorecord.PackedWidth of these values.
 	packedWidth    string
 	validatePacked func(b string) string
+	// For scalars that are not stored in the packed layout, an
+	// expression that validates the payload of a field given its
+	// field layout, regardless of whether the field is repeated.
+	validateField func(payload, layout string) string
 }
 
 func (gen *generator) recordScalarOf(field *schema.Field, enumIdent *protogen.GoIdent) (recordScalar, error) {
@@ -55,12 +59,15 @@ func (gen *generator) recordScalarOf(field *schema.Field, enumIdent *protogen.Go
 	}
 	switch field.Kind {
 	case protoreflect.BoolKind:
+		// Booleans are stored as a bitmask, even if the field
+		// holds a single value. Singular fields use the last
+		// value.
 		return recordScalar{
-			goType:         "bool",
-			decode:         func(b string) string { return pv("DecodeUint") + "(" + b + ") != 0" },
-			validate:       func(b string) string { return pv("ValidateBool") + "(" + b + ")" },
-			packedWidth:    pv("PackedWidthInteger"),
-			validatePacked: func(b string) string { return pv("ValidatePackedUint") + "(" + b + ", 1)" },
+			goType: "bool",
+			decode: func(b string) string { return pv("DecodeLastBool") + "(" + b + ")" },
+			validateField: func(payload, layout string) string {
+				return pv("ValidateBoolField") + "(" + payload + ", " + layout + ")"
+			},
 		}, nil
 	case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Sfixed32Kind:
 		return signed("int32", 32), nil
@@ -247,6 +254,12 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 		s, err := gen.fieldRecordScalar(field)
 		if err != nil {
 			return err
+		}
+		if s.validateField != nil {
+			g.P("if err := ", s.validateField("payload", "field.Layout"), "; err != nil {")
+			g.P("return ", fieldError("err"))
+			g.P("}")
+			return nil
 		}
 		g.P("if err := ", gen.pv("ValidatePackedField"), "(payload, field.Layout, ", s.packedWidth, ", func(value []byte) error {")
 		g.P("return ", s.validate("value"))

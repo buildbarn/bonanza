@@ -523,11 +523,7 @@ func (UploadObjectRequestView) validate(r protorecord.Region, maximumDepth, link
 			}
 		case 5:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.storage.object.UploadObjectRequest", "want_contents_if_incomplete", err)
 			}
 		case 6:
@@ -570,7 +566,7 @@ func (v UploadObjectRequestView) GetOutgoingReferencesLeases() protorecord.Repea
 // GetWantContentsIfIncomplete returns the value of field want_contents_if_incomplete.
 func (v UploadObjectRequestView) GetWantContentsIfIncomplete() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 5)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetLeaseValidationContext returns the value of field lease_validation_context.

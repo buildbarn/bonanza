@@ -163,10 +163,18 @@ func appendRecordFields(dst []byte, mask uint64, fields []recordField) []byte {
 }
 
 // marshalRecordRepeatedScalar creates the payload of a repeated scalar
-// field. Strings and bytes are stored in the list layout, while other
-// types are stored in the packed layout.
+// field. Strings and bytes are stored in the list layout, booleans are
+// stored as a bitmask, while other types are stored in the packed
+// layout.
 func marshalRecordRepeatedScalar(fd protoreflect.FieldDescriptor, values []protoreflect.Value) (recordField, error) {
 	kind := fd.Kind()
+	if kind == protoreflect.BoolKind {
+		bools := make([]bool, 0, len(values))
+		for _, value := range values {
+			bools = append(bools, value.Bool())
+		}
+		return recordField{payload: protorecord.AppendBitmask(nil, bools)}, nil
+	}
 	if len(values) == 1 {
 		payload, err := appendRecordScalar(nil, kind, values[0])
 		return recordField{payload: payload}, err
@@ -192,8 +200,6 @@ func marshalRecordRepeatedScalar(fd protoreflect.FieldDescriptor, values []proto
 	payload := protorecord.AppendPackedHeader(nil, len(values), width, false)
 	for _, value := range values {
 		switch kind {
-		case protoreflect.BoolKind:
-			payload = protorecord.AppendPaddedUint(payload, uint64(protorecord.SizeBool(value.Bool())), width)
 		case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Sfixed32Kind,
 			protoreflect.Int64Kind, protoreflect.Sint64Kind, protoreflect.Sfixed64Kind:
 			payload = protorecord.AppendPaddedInt(payload, value.Int(), width)
@@ -220,8 +226,6 @@ func recordFloatValue(kind protoreflect.Kind, value protoreflect.Value) float64 
 
 func packedScalarSizeBytes(kind protoreflect.Kind, value protoreflect.Value) int {
 	switch kind {
-	case protoreflect.BoolKind:
-		return protorecord.SizeBool(value.Bool())
 	case protoreflect.EnumKind:
 		return protorecord.SizeInt(int64(value.Enum()))
 	case protoreflect.Uint32Kind, protoreflect.Fixed32Kind, protoreflect.Uint64Kind, protoreflect.Fixed64Kind:

@@ -76,11 +76,19 @@ func TestScalar(t *testing.T) {
 	})
 
 	t.Run("Bool", func(t *testing.T) {
-		require.Empty(t, protorecord.AppendBool(nil, false))
-		require.Equal(t, []byte{0x01}, protorecord.AppendBool(nil, true))
-		require.True(t, protorecord.DecodeBool([]byte{0x01}))
-		require.NoError(t, protorecord.ValidateBool(nil))
-		require.Error(t, protorecord.ValidateBool([]byte{0x02}))
+		require.Equal(t, []byte{0x02}, protorecord.AppendBool(nil, false))
+		require.Equal(t, []byte{0x03}, protorecord.AppendBool(nil, true))
+		require.Equal(t, 1, protorecord.SizeBool(false))
+		require.Equal(t, 1, protorecord.SizeBool(true))
+		// Absent fields are false.
+		require.False(t, protorecord.DecodeLastBool(nil))
+		require.False(t, protorecord.DecodeLastBool([]byte{0x02}))
+		require.True(t, protorecord.DecodeLastBool([]byte{0x03}))
+		// Multiple values stored as a bitmask, of which the
+		// last one is used.
+		require.False(t, protorecord.DecodeLastBool([]byte{0x05}))
+		require.True(t, protorecord.DecodeLastBool([]byte{0x0d}))
+		require.True(t, protorecord.DecodeLastBool([]byte{0x00, 0x03}))
 	})
 
 	t.Run("Float", func(t *testing.T) {

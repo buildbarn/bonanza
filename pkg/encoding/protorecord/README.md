@@ -77,7 +77,7 @@ from the enclosing record or list.
 | --- | --- |
 | Integers (`int32`, `int64`, `uint32`, `uint64`, `sint32`, `sint64`, `fixed32`, `fixed64`, `sfixed32`, `sfixed64`, enums) | Little endian two's complement, using the fewest bytes that hold the value. Zero is stored as zero bytes. |
 | `float`, `double` | IEEE 754 double precision, big endian, with trailing zero bytes removed. Positive zero is stored as zero bytes. |
-| `bool` | `01` if true, zero bytes if false. |
+| `bool` | A bitmask holding a single value (see below): `03` if true, `02` if false. |
 | `string`, `bytes` | Stored as is. Strings must be valid UTF-8. |
 
 The size of an integer depends on its value, not on its type. Signed
@@ -153,7 +153,7 @@ and whether it contains links:
 
 | Layout | Name | Meaning |
 | --- | --- | --- |
-| 0 | `FieldLayoutValueWithoutLinks` | A single value of any type that does not contain any links. |
+| 0 | `FieldLayoutValueWithoutLinks` | A single value of any type that does not contain any links, or the values of a bool field, stored as a bitmask. |
 | 1 | `FieldLayoutLinkOrMessageWithLinks` | A single value that contains at least one link. If the payload is exactly 4 bytes, it is a link. Otherwise, it is a record in which at least one field is marked as containing links. |
 | 2 | `FieldLayoutListOfFlaggedElements` | Two or more strings, byte sequences or messages stored in the list layout. The flag of each element in the header of the list is set if and only if the element is a link or a record containing links. |
 | 3 | `FieldLayoutPackedScalarsOrLinks` | Two or more scalar values stored in the packed layout. The stride stored in the header of the packed list is zero if and only if the values are links, which is only the case for sets of links. |
@@ -187,14 +187,24 @@ holds:
   singular.
 - A field holding two or more strings, byte sequences or messages is
   stored in the list layout.
-- A field holding two or more other scalars is stored in the packed
-  layout.
+- A field holding two or more other scalars, apart from booleans, is
+  stored in the packed layout.
 
 A field holding a single value is therefore encoded identically to its
 singular counterpart, so fields can be changed from singular to
 repeated. Singular fields accept lists and packed lists as well, in
 which case the last value is used, so that fields can also be changed
 from repeated to singular, as is the case for the Protobuf wire format.
+
+Bool fields store their values as a **bitmask**, regardless of how many
+values they hold. Value *i* is stored in bit *i mod 8* of byte *i / 8*,
+followed by a single set bit. The number of values follows from the
+position of the highest set bit, meaning the last byte is never zero. A
+list of *n* values thus takes *n / 8 + 1* bytes. A singular bool field
+holds a bitmask containing a single value, meaning that `true` and
+`false` are stored as `03` and `02`, respectively. For example, the
+list `[true, false, true]` is stored as `0d`. As with other fields,
+singular bool fields holding multiple values use the last one.
 
 ### Lists
 

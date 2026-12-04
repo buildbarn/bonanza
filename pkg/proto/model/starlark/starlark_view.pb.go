@@ -677,11 +677,7 @@ func (ValueView) validate(r protorecord.Region, maximumDepth, linkTableSize int)
 			}
 		case 3:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Value", "bool", err)
 			}
 		case 4:
@@ -937,7 +933,7 @@ func (v ValueView) GetAttr() AttrView {
 // GetBool returns the value of field bool.
 func (v ValueView) GetBool() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 3)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetBuiltin returns the value of field builtin.
@@ -1718,11 +1714,7 @@ func (Aspect_DefinitionView) validate(r protorecord.Region, maximumDepth, linkTa
 			}
 		case 9:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Aspect.Definition", "apply_to_generating_rules", err)
 			}
 		case 10:
@@ -1796,7 +1788,7 @@ func (v Aspect_DefinitionView) GetRequires() protorecord.RepeatedString {
 // GetApplyToGeneratingRules returns the value of field apply_to_generating_rules.
 func (v Aspect_DefinitionView) GetApplyToGeneratingRules() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 9)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetSubruleIdentifiers returns the value of field subrule_identifiers.
@@ -2320,11 +2312,7 @@ func (AttrView) validate(r protorecord.Region, maximumDepth, linkTableSize int) 
 			}
 		case 15:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr", "configurable", err)
 			}
 		case 2:
@@ -2460,7 +2448,7 @@ func (v AttrView) GetDefault() ValueView {
 // GetConfigurable returns the value of field configurable.
 func (v AttrView) GetConfigurable() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 15)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetBool returns the value of field bool.
@@ -2851,11 +2839,7 @@ func (Attr_CompositeOptionsView) validate(r protorecord.Region, maximumDepth, li
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.CompositeOptions", "allow_empty", err)
 			}
 		default:
@@ -2872,7 +2856,7 @@ func (Attr_CompositeOptionsView) validate(r protorecord.Region, maximumDepth, li
 // GetAllowEmpty returns the value of field allow_empty.
 func (v Attr_CompositeOptionsView) GetAllowEmpty() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -3133,29 +3117,17 @@ func (Attr_LabelTypeView) validate(r protorecord.Region, maximumDepth, linkTable
 			}
 		case 2:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.LabelType", "allow_none", err)
 			}
 		case 3:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.LabelType", "allow_single_file", err)
 			}
 		case 4:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Attr.LabelType", "executable", err)
 			}
 		default:
@@ -3177,19 +3149,19 @@ func (v Attr_LabelTypeView) GetValueOptions() Attr_LabelOptionsView {
 // GetAllowNone returns the value of field allow_none.
 func (v Attr_LabelTypeView) GetAllowNone() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetAllowSingleFile returns the value of field allow_single_file.
 func (v Attr_LabelTypeView) GetAllowSingleFile() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 3)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetExecutable returns the value of field executable.
 func (v Attr_LabelTypeView) GetExecutable() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 4)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -4136,11 +4108,7 @@ func (BuildSettingView) validate(r protorecord.Region, maximumDepth, linkTableSi
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.BuildSetting", "flag", err)
 			}
 		case 2:
@@ -4215,7 +4183,7 @@ func (v BuildSettingView) WhichType() case_BuildSetting_Type {
 // GetFlag returns the value of field flag.
 func (v BuildSettingView) GetFlag() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetBool returns the value of field bool.
@@ -4326,11 +4294,7 @@ func (BuildSetting_ListTypeView) validate(r protorecord.Region, maximumDepth, li
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.BuildSetting.ListType", "repeatable", err)
 			}
 		default:
@@ -4347,7 +4311,7 @@ func (BuildSetting_ListTypeView) validate(r protorecord.Region, maximumDepth, li
 // GetRepeatable returns the value of field repeatable.
 func (v BuildSetting_ListTypeView) GetRepeatable() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -5618,20 +5582,12 @@ func (FuncodeView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 			}
 		case 14:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Funcode", "has_args", err)
 			}
 		case 15:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Funcode", "has_kwargs", err)
 			}
 		case 16:
@@ -5731,13 +5687,13 @@ func (v FuncodeView) GetNumKeywordOnlyParams() uint32 {
 // GetHasArgs returns the value of field has_args.
 func (v FuncodeView) GetHasArgs() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 14)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetHasKwargs returns the value of field has_kwargs.
 func (v FuncodeView) GetHasKwargs() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 15)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetMaxStack returns the value of field max_stack.
@@ -5967,11 +5923,7 @@ func (InheritableAttrsView) validate(r protorecord.Region, maximumDepth, linkTab
 			}
 		case 3:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.InheritableAttrs", "testonly", err)
 			}
 		case 4:
@@ -6021,7 +5973,7 @@ func (v InheritableAttrsView) GetPackageMetadata() protorecord.RepeatedString {
 // GetTestonly returns the value of field testonly.
 func (v InheritableAttrsView) GetTestonly() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 3)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetVisibility returns the value of field visibility.
@@ -6123,20 +6075,12 @@ func (LabelSettingView) validate(r protorecord.Region, maximumDepth, linkTableSi
 			}
 		case 2:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.LabelSetting", "flag", err)
 			}
 		case 3:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.LabelSetting", "singleton_list", err)
 			}
 		case 4:
@@ -6176,13 +6120,13 @@ func (v LabelSettingView) GetBuildSettingDefault() string {
 // GetFlag returns the value of field flag.
 func (v LabelSettingView) GetFlag() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetSingletonList returns the value of field singleton_list.
 func (v LabelSettingView) GetSingletonList() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 3)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetVisibility returns the value of field visibility.
@@ -6681,11 +6625,7 @@ func (Macro_DefinitionView) validate(r protorecord.Region, maximumDepth, linkTab
 			}
 		case 3:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Macro.Definition", "finalizer", err)
 			}
 		default:
@@ -6712,7 +6652,7 @@ func (v Macro_DefinitionView) GetImplementation() FunctionView {
 // GetFinalizer returns the value of field finalizer.
 func (v Macro_DefinitionView) GetFinalizer() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 3)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -7881,11 +7821,7 @@ func (PackageGroup_PackageView) validate(r protorecord.Region, maximumDepth, lin
 			}
 		case 2:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.PackageGroup.Package", "include_package", err)
 			}
 		case 3:
@@ -7912,7 +7848,7 @@ func (v PackageGroup_PackageView) GetComponent() string {
 // GetIncludePackage returns the value of field include_package.
 func (v PackageGroup_PackageView) GetIncludePackage() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetSubpackages returns the value of field subpackages.
@@ -7995,11 +7931,7 @@ func (PackageGroup_SubpackagesView) validate(r protorecord.Region, maximumDepth,
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.PackageGroup.Subpackages", "include_subpackages", err)
 			}
 		case 2:
@@ -8020,7 +7952,7 @@ func (PackageGroup_SubpackagesView) validate(r protorecord.Region, maximumDepth,
 // GetIncludeSubpackages returns the value of field include_subpackages.
 func (v PackageGroup_SubpackagesView) GetIncludeSubpackages() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetOverrides returns the value of field overrides.
@@ -8230,11 +8162,7 @@ func (Provider_InstancePropertiesView) validate(r protorecord.Region, maximumDep
 			}
 		case 2:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.Provider.InstanceProperties", "dict_like", err)
 			}
 		case 3:
@@ -8270,7 +8198,7 @@ func (v Provider_InstancePropertiesView) GetProviderIdentifier() string {
 // GetDictLike returns the value of field dict_like.
 func (v Provider_InstancePropertiesView) GetDictLike() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetComputedFields returns the value of field computed_fields.
@@ -9088,11 +9016,7 @@ func (ToolchainTypeView) validate(r protorecord.Region, maximumDepth, linkTableS
 			}
 		case 2:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.ToolchainType", "mandatory", err)
 			}
 		default:
@@ -9115,7 +9039,7 @@ func (v ToolchainTypeView) GetToolchainType() string {
 // GetMandatory returns the value of field mandatory.
 func (v ToolchainTypeView) GetMandatory() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -10594,20 +10518,12 @@ func (RuleTarget_TestView) validate(r protorecord.Region, maximumDepth, linkTabl
 			}
 		case 3:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.RuleTarget.Test", "flaky", err)
 			}
 		case 4:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.RuleTarget.Test", "local", err)
 			}
 		case 5:
@@ -10644,13 +10560,13 @@ func (v RuleTarget_TestView) GetTimeout() TestTimeout {
 // GetFlaky returns the value of field flaky.
 func (v RuleTarget_TestView) GetFlaky() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 3)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetLocal returns the value of field local.
 func (v RuleTarget_TestView) GetLocal() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 4)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetShardCount returns the value of field shard_count.
@@ -10775,11 +10691,7 @@ func (TestSuiteView) validate(r protorecord.Region, maximumDepth, linkTableSize 
 			}
 		case 6:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.starlark.TestSuite", "manual", err)
 			}
 		default:
@@ -10821,7 +10733,7 @@ func (v TestSuiteView) GetVisibility() PackageGroupView {
 // GetManual returns the value of field manual.
 func (v TestSuiteView) GetManual() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 6)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links

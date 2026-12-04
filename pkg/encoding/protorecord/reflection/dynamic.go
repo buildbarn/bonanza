@@ -137,6 +137,8 @@ func validateDynamicField(fd FieldDescriptor, payload protorecord.Region, layout
 			}
 			return nil
 		})
+	case BoolKind:
+		return protorecord.ValidateBoolField(payload.Raw(), layout)
 	default:
 		validateSingle, validatePacked, width, err := dynamicScalarValidators(fd.Kind())
 		if err != nil {
@@ -163,8 +165,6 @@ func dynamicScalarValidators(kind Kind) (validateSingle, validatePacked func([]b
 			protorecord.PackedWidthFloat, nil
 	}
 	switch kind {
-	case BoolKind:
-		return protorecord.ValidateBool, func(b []byte) error { return protorecord.ValidatePackedUint(b, 1) }, protorecord.PackedWidthInteger, nil
 	case Int32Kind, Sint32Kind, EnumKind:
 		return signed(32)
 	case Int64Kind, Sint64Kind:
@@ -318,9 +318,13 @@ func (m DynamicMessage) GetList(fd FieldDescriptor) DynamicList {
 		}
 		p := protorecord.NewValidatedPackedList(payload.Raw())
 		return DynamicList{field: fd, packed: p, count: p.Len()}
-	default:
-		return DynamicList{field: fd, single: payload, count: 1}
 	}
+	if fd.Kind() == BoolKind {
+		// Bool fields store their values as a bitmask.
+		b := payload.Raw()
+		return DynamicList{field: fd, bitmask: b, count: protorecord.BitmaskLen(b)}
+	}
+	return DynamicList{field: fd, single: payload, count: 1}
 }
 
 // DynamicList provides access to the values of a repeated field of a
@@ -330,7 +334,9 @@ type DynamicList struct {
 	single protorecord.Region
 	list   protorecord.List
 	packed protorecord.PackedList
-	count  int
+	// Values of bool fields, stored as a bitmask.
+	bitmask []byte
+	count   int
 }
 
 // Len returns the number of values contained in the list.
@@ -345,6 +351,11 @@ func (l DynamicList) At(index int) DynamicValue {
 		// Packed lists only hold scalar values, which don't
 		// need a region.
 		return DynamicValue{field: l.field, payload: l.packed.At(index)}
+	case l.bitmask != nil:
+		if index < 0 || index >= l.count {
+			panic(fmt.Sprintf("index %d out of range with length %d", index, l.count))
+		}
+		return DynamicValue{field: l.field, payload: protorecord.AppendBool(nil, protorecord.BitmaskAt(l.bitmask, index))}
 	default:
 		return newDynamicValue(l.field, l.single)
 	}
@@ -371,7 +382,7 @@ func newDynamicValue(field FieldDescriptor, region protorecord.Region) DynamicVa
 func (v DynamicValue) Field() FieldDescriptor { return v.field }
 
 // Bool returns the value of a field of kind BoolKind.
-func (v DynamicValue) Bool() bool { return protorecord.DecodeUint(v.payload) != 0 }
+func (v DynamicValue) Bool() bool { return protorecord.DecodeLastBool(v.payload) }
 
 // Int returns the value of a field of kind Int32Kind, Sint32Kind,
 // Int64Kind or Sint64Kind.

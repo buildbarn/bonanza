@@ -51,8 +51,9 @@ type FieldLayout uint8
 
 const (
 	// FieldLayoutValueWithoutLinks indicates that the field holds
-	// a single value of any type that does not contain any links.
-	// The payload is opaque without knowing the schema.
+	// a single value of any type that does not contain any links,
+	// or the values of a bool field, stored as a bitmask. The
+	// payload is opaque without knowing the schema.
 	FieldLayoutValueWithoutLinks FieldLayout = 0
 	// FieldLayoutLinkOrMessageWithLinks indicates that the field
 	// holds a single value that contains at least one link. If its

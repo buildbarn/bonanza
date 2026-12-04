@@ -530,11 +530,7 @@ func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "bool", err)
 			}
 		case 2:
@@ -686,7 +682,7 @@ func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 // GetBool returns the value of field bool.
 func (v ScalarsView) GetBool() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetInt32 returns the value of field int32.
@@ -874,11 +870,7 @@ func (ExplicitPresenceView) validate(r protorecord.Region, maximumDepth, linkTab
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.ExplicitPresence", "bool", err)
 			}
 		case 2:
@@ -949,7 +941,7 @@ func (ExplicitPresenceView) validate(r protorecord.Region, maximumDepth, linkTab
 // GetBool returns the value of field bool.
 func (v ExplicitPresenceView) GetBool() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // HasBool returns whether field bool is set.
@@ -1123,11 +1115,7 @@ func (RepeatedScalarsView) validate(r protorecord.Region, maximumDepth, linkTabl
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "bool", err)
 			}
 		case 2:

@@ -68,11 +68,7 @@ func (FilePropertiesView) validate(r protorecord.Region, maximumDepth, linkTable
 			}
 		case 2:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FileProperties", "is_executable", err)
 			}
 		default:
@@ -94,7 +90,7 @@ func (v FilePropertiesView) GetContents() btree.NodeView[FilePartView, FileSumma
 // GetIsExecutable returns the value of field is_executable.
 func (v FilePropertiesView) GetIsExecutable() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -1195,11 +1191,7 @@ func (FileSummaryView) validate(r protorecord.Region, maximumDepth, linkTableSiz
 			}
 		case 2:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.filesystem.FileSummary", "sparse", err)
 			}
 		default:
@@ -1221,7 +1213,7 @@ func (v FileSummaryView) GetStats() FileContentsStatsView {
 // GetSparse returns the value of field sparse.
 func (v FileSummaryView) GetSparse() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links

@@ -11,8 +11,8 @@ const rawTestmessagesFileDescriptor = "" +
 	"\x1e\xb0\x16`\x17\x10\x00~\x00\xe0\x00J\x01\xe0\x01\x8e\x02&\x05>\x06\x94\b" +
 	"\f\xd0bonanza.encoding.protorecord.testmessages.Annotation" +
 	"\x1c\x10\x14text\x01\n" +
-	"D\xb8bonanza.encoding.protorecord.testmessages.Link\x01" +
-	"\x84\x01\xc4bonanza.encoding.protorecord.testmessages.LinkSet\x01" +
+	"D\xb8bonanza.encoding.protorecord.testmessages.Link\x03" +
+	"\x84\x01\xc4bonanza.encoding.protorecord.testmessages.LinkSet\x03" +
 	"\f\xfc\x00bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddab" +
 	"le" +
 	"\x1c\x10\x14text\x01\n" +

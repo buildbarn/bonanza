@@ -101,11 +101,7 @@ func (CommandView) validate(r protorecord.Region, maximumDepth, linkTableSize in
 			}
 		case 8:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Command", "needs_writable_input_files", err)
 			}
 		default:
@@ -159,7 +155,7 @@ func (v CommandView) GetStableInputRootPathUuid() string {
 // GetNeedsWritableInputFiles returns the value of field needs_writable_input_files.
 func (v CommandView) GetNeedsWritableInputFiles() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 8)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links

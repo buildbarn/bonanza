@@ -130,6 +130,99 @@ func TestPacked(t *testing.T) {
 	})
 }
 
+func TestRepeatedBool(t *testing.T) {
+	t.Run("Encoding", func(t *testing.T) {
+		// Fields holding a single value store it as if the
+		// field were singular. Fields holding two or more
+		// values store them as a bitmask, followed by a set bit
+		// indicating the number of values.
+		for _, tc := range []struct {
+			values   []bool
+			expected []byte
+		}{
+			{[]bool{false}, []byte{0x02}},
+			{[]bool{true}, []byte{0x03}},
+			{[]bool{false, false}, []byte{0x04}},
+			{[]bool{true, false, true}, []byte{0x0d}},
+			{[]bool{true, true, true, true, true, true, true, false}, []byte{0x7f, 0x01}},
+			{[]bool{false, false, false, false, false, false, false, false, true}, []byte{0x00, 0x03}},
+		} {
+			v, err := protorecord.Parse[testmessages_pb.RepeatedScalarsView]((&testmessages_pb.RepeatedScalarsBuilder{}).
+				SetBool(protorecord.BuildRepeatedBool(tc.values...)).Build().Marshal(), protorecord.UnknownLinkTableSize)
+			require.NoError(t, err)
+			require.Equal(t, tc.values, v.GetBool().ToSlice())
+			payload, layout, ok := protorecord.GetRecordFieldWithLayout(v.Region(), 1)
+			require.True(t, ok)
+			require.Equal(t, protorecord.FieldLayoutValueWithoutLinks, layout)
+			require.Equal(t, tc.expected, payload.Raw())
+		}
+
+		// Lists that are not stored in a field are encoded
+		// identically.
+		require.Equal(t, []byte{0x02}, protorecord.BuildRepeatedBool(false).Marshal())
+		require.Equal(t, []byte{0x03}, protorecord.BuildRepeatedBool(true).Marshal())
+	})
+
+	t.Run("ToView", func(t *testing.T) {
+		for _, values := range [][]bool{{false}, {true}, {true, false}, {false, true, false, true, false, true, false, true, true}} {
+			p := protorecord.ToView(protorecord.BuildRepeatedBool(values...))
+			require.Equal(t, values, p.ToSlice())
+
+			// Storing such a list in a field should yield
+			// the same encoding as building the field.
+			v, err := protorecord.Parse[testmessages_pb.RepeatedScalarsView]((&testmessages_pb.RepeatedScalarsBuilder{}).
+				SetBool(protorecordtest.EmbedWithSameLinks(p)).Build().Marshal(), protorecord.UnknownLinkTableSize)
+			require.NoError(t, err)
+			require.Equal(t, values, v.GetBool().ToSlice())
+			require.Equal(
+				t,
+				(&testmessages_pb.RepeatedScalarsBuilder{}).
+					SetBool(protorecord.BuildRepeatedBool(values...)).Build().Marshal(),
+				v.Raw(),
+			)
+
+			// Copying the field to another message, and
+			// marshaling the list on its own, should yield
+			// identical results.
+			require.Equal(t, protorecord.BuildRepeatedBool(values...).Marshal(), protorecordtest.EmbedWithSameLinks(v.GetBool()).Marshal())
+		}
+	})
+
+	t.Run("SingularCompatibility", func(t *testing.T) {
+		// Fields can be changed from singular to repeated, and
+		// vice versa. Singular fields use the last value.
+		for _, values := range [][]bool{{true}, {true, false}, {false, true}, {false, false, false, false, false, false, false, false, true}} {
+			scalars, err := protorecord.Parse[testmessages_pb.ScalarsView]((&testmessages_pb.RepeatedScalarsBuilder{}).
+				SetBool(protorecord.BuildRepeatedBool(values...)).Build().Marshal(), protorecord.UnknownLinkTableSize)
+			require.NoError(t, err)
+			require.Equal(t, values[len(values)-1], scalars.GetBool())
+		}
+		repeated, err := protorecord.Parse[testmessages_pb.RepeatedScalarsView]((&testmessages_pb.ScalarsBuilder{}).
+			SetBool(true).Build().Marshal(), protorecord.UnknownLinkTableSize)
+		require.NoError(t, err)
+		require.Equal(t, []bool{true}, repeated.GetBool().ToSlice())
+	})
+
+	t.Run("Invalid", func(t *testing.T) {
+		for _, payload := range [][]byte{
+			// Missing the bit indicating the number of
+			// values.
+			{0x00},
+			{0x05, 0x00},
+			// Empty bitmasks, as fields holding no values
+			// must be omitted.
+			{},
+			{0x01},
+		} {
+			require.Error(t, protorecord.ValidateBoolField(payload, protorecord.FieldLayoutValueWithoutLinks))
+		}
+		require.Error(t, protorecord.ValidateBoolField([]byte{0x05}, protorecord.FieldLayoutPackedScalarsOrLinks))
+		require.NoError(t, protorecord.ValidateBoolField([]byte{0x02}, protorecord.FieldLayoutValueWithoutLinks))
+		require.NoError(t, protorecord.ValidateBoolField([]byte{0x03}, protorecord.FieldLayoutValueWithoutLinks))
+		require.NoError(t, protorecord.ValidateBoolField([]byte{0x05}, protorecord.FieldLayoutValueWithoutLinks))
+	})
+}
+
 func TestRepeatedSingleZeroAsSingular(t *testing.T) {
 	// A repeated field holding a single zero value is stored as if
 	// the field were singular, meaning it is present while holding

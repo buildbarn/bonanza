@@ -682,11 +682,7 @@ func (BoolValueView) validate(r protorecord.Region, maximumDepth, linkTableSize 
 		switch num {
 		case 1:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("google.protobuf.BoolValue", "value", err)
 			}
 		default:
@@ -703,7 +699,7 @@ func (BoolValueView) validate(r protorecord.Region, maximumDepth, linkTableSize 
 // GetValue returns the value of field value.
 func (v BoolValueView) GetValue() bool {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
-	return protorecord.DecodeUint(payload) != 0
+	return protorecord.DecodeLastBool(payload)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links

@@ -6,8 +6,8 @@ import (
 )
 
 // packedValues provides access to the values of a repeated field whose
-// values are stored in the packed layout, such as repeated boolean,
-// integer and floating point fields. Fields holding a single value
+// values are stored in the packed layout, such as repeated integer,
+// enumeration and floating point fields. Fields holding a single value
 // store it as if the field were singular. Fields holding two or more
 // values store them in the packed layout (see AppendPackedHeader).
 // Lists that are not stored in a field always use the packed layout.

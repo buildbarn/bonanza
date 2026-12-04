@@ -16,8 +16,13 @@ import (
 //   - A field holding two or more strings, byte sequences or messages
 //     is stored in the list layout, having field layout
 //     FieldLayoutListOfFlaggedElements.
-//   - A field holding two or more other scalar values is stored in the
-//     packed layout, having field layout FieldLayoutPackedScalarsOrLinks.
+//   - A field holding two or more other scalar values, apart from
+//     booleans, is stored in the packed layout, having field layout
+//     FieldLayoutPackedScalarsOrLinks.
+//
+// Bool fields are an exception. They store their values as a bitmask
+// (see AppendBitmask), having field layout FieldLayoutValueWithoutLinks,
+// regardless of how many values they hold.
 //
 // This ensures that every value has exactly one encoding, and that a
 // field holding a single value is encoded identically to its singular
@@ -118,6 +123,23 @@ func ValidatePackedField(payload []byte, layout FieldLayout, width PackedWidth, 
 		return nil
 	default:
 		return fmt.Errorf("field has field layout %d, while a single value or a packed list was expected", layout)
+	}
+}
+
+// ValidateBoolField validates the payload of a singular or repeated
+// bool field. Its values are stored as a bitmask (see AppendBitmask),
+// even if it holds a single value. These fields never contain links.
+func ValidateBoolField(payload []byte, layout FieldLayout) error {
+	if layout != FieldLayoutValueWithoutLinks {
+		return FieldLayoutError(layout, FieldLayoutValueWithoutLinks)
+	}
+	switch {
+	case len(payload) == 0 || payload[len(payload)-1] == 0:
+		return errors.New("bitmask of booleans does not end with a bit indicating its length")
+	case BitmaskLen(payload) == 0:
+		return errors.New("bitmask of booleans does not hold any values, meaning the field must be omitted")
+	default:
+		return nil
 	}
 }
 

@@ -10,14 +10,14 @@ import (
 
 const rawCoreFileDescriptor = "" +
 	"\x16t\x06\f\x00>\x00\xdc\x00\x82\x01\xc8\x01:\x02\xac\x02" +
-	"Dpbonanza.model.core.Reference\x01" +
+	"Dpbonanza.model.core.Reference\x03" +
 	"\f\x96\x00bonanza.model.core.DecodableReference\x02\x1c" +
 	"\x1c$(reference\x01\r" +
 	"\x1cHLdecodingParameters\x02\v" +
 	"\f\xa6\x00bonanza.model.core.WeakDecodableReference\x02\x1c" +
 	"\x1c$(reference\x01\v" +
 	"\x1cHLdecodingParameters\x02\v" +
-	"\x84\x01|bonanza.model.core.ReferenceSet\x01" +
+	"\x84\x01|bonanza.model.core.ReferenceSet\x03" +
 	"\fzbonanza.model.core.TopLevelAny\x02\x1a" +
 	"\\\x18\x1c format\x01\r\x01" +
 	"\x1c\x14\x18value\x02\v" +
