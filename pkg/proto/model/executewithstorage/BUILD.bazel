@@ -1,28 +1,23 @@
-load("@protobuf//bazel:proto_library.bzl", "proto_library")
-load("@rules_go//go:def.bzl", "go_library")
-load("@rules_go//proto:def.bzl", "go_proto_library")
+load("//tools/pr:defs.bzl", "go_pr_library", "pr_library")
 
-proto_library(
-    name = "executewithstorage_proto",
-    srcs = ["executewithstorage.proto"],
+pr_library(
+    name = "executewithstorage_pr",
+    src = "executewithstorage.pr",
     import_prefix = "bonanza.build",
+    importpath = "bonanza.build/pkg/proto/model/executewithstorage",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/proto/model/core:core_proto",
+        "//pkg/proto/model/core:core_pr",
         "//pkg/proto/model/encoding:encoding_proto",
         "//pkg/proto/model/format:format_proto",
         "//pkg/proto/storage/object:object_proto",
     ],
 )
 
-go_proto_library(
-    name = "executewithstorage_go_proto",
-    compilers = [
-        "//cmd/protoc-gen-go-view:go_view_only",
-        "//cmd/protoc-gen-go-builder:go_builder_only",
-    ],
+go_pr_library(
+    name = "executewithstorage",
     importpath = "bonanza.build/pkg/proto/model/executewithstorage",
-    proto = ":executewithstorage_proto",
+    pr = ":executewithstorage_pr",
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/proto/model/core",
@@ -30,11 +25,4 @@ go_proto_library(
         "//pkg/proto/model/format",
         "//pkg/proto/storage/object",
     ],
-)
-
-go_library(
-    name = "executewithstorage",
-    embed = [":executewithstorage_go_proto"],
-    importpath = "bonanza.build/pkg/proto/model/executewithstorage",
-    visibility = ["//visibility:public"],
 )

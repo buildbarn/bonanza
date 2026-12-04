@@ -16,7 +16,8 @@ option go_package = "bonanza.build/pkg/proto/encoding/protorecord";
 extend google.protobuf.MessageOptions {
   // Declares that the message is a link: a 32-bit index into a table
   // that is stored outside of the message, such as a list of other
-  // objects that the message refers to.
+  // objects that the message refers to. This option can only be used
+  // in .proto files. .pr files declare links using link declarations.
   //
   // The message must not declare any fields, as its contents are
   // opaque. Instead of being stored as a record, the message is stored

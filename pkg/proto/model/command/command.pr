@@ -2,7 +2,7 @@ package bonanza.model.command;
 
 import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
 import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
-import "bonanza.build/pkg/proto/model/core/core.proto";
+import "bonanza.build/pkg/proto/model/core/core.pr";
 import "bonanza.build/pkg/proto/model/core/spill/spill.pr";
 import "bonanza.build/pkg/proto/model/filesystem/filesystem.pr";
 import "google/protobuf/any.proto";

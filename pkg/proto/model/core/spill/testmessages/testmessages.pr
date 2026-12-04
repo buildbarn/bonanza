@@ -2,7 +2,7 @@
 // bonanza.build/pkg/model/core/spill.
 package bonanza.model.core.spill.testmessages;
 
-import "bonanza.build/pkg/proto/model/core/core.proto";
+import "bonanza.build/pkg/proto/model/core/core.pr";
 import "bonanza.build/pkg/proto/model/core/spill/spill.pr";
 
 // A message containing multiple fields that may be spilled.

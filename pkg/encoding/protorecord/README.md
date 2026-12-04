@@ -255,9 +255,12 @@ example, the packed list `[1, 300]` is stored as `02 01 00 2c 01`, while
 
 ### Links
 
-Messages declaring option `bonanza.encoding.protorecord.link` (see
-[protorecord.proto](../../proto/encoding/protorecord/protorecord.proto)) are
-links. They don't declare any fields, as their contents are opaque.
+Types declared using `link` declarations in `.pr` files (see
+[the `.pr` schema language](../../../docs/pr_schema_language.md#links))
+are links. In `.proto` files, links are declared as messages that set
+option `bonanza.encoding.protorecord.link` (see
+[protorecord.proto](../../proto/encoding/protorecord/protorecord.proto)).
+They don't declare any fields, as their contents are opaque.
 Instead of being stored as a record, a link is stored as exactly 4
 bytes, holding its index as a little endian integer. This permits
 indices to be changed in place when messages are copied between

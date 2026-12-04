@@ -2,7 +2,7 @@
 // data model.
 package bonanza.model.core.btree;
 
-import "bonanza.build/pkg/proto/model/core/core.proto";
+import "bonanza.build/pkg/proto/model/core/core.pr";
 
 // A node of a B-tree. The objects of a B-tree contain lists of nodes,
 // which are either leaves or parents referring to other objects.
