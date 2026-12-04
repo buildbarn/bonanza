@@ -32,7 +32,8 @@ type File struct {
 	Doc     []string
 	Package string
 	Imports []*Import
-	// Top-level messages, enums and aliases, in declaration order.
+	// Top-level messages, enums, aliases and links, in declaration
+	// order.
 	Declarations []Declaration
 }
 
@@ -42,13 +43,14 @@ type Import struct {
 	Path     string
 }
 
-// Declaration is a message, an enum or an alias.
+// Declaration is a message, an enum, an alias or a link.
 type Declaration interface {
 	isDeclaration()
 }
 
 // MessageElement is an element contained in a message: a field, a
-// oneof, a nested message, a nested enum, a nested alias, or an option.
+// oneof, a nested message, a nested enum, a nested alias, a nested
+// link, or an option.
 type MessageElement interface {
 	isMessageElement()
 }
@@ -87,6 +89,19 @@ func (*Alias) isMessageElement() {}
 
 func (*Message) isDeclaration()    {}
 func (*Message) isMessageElement() {}
+
+// Link declaration, declaring a type whose values are links to other
+// objects. Values of links are stored as 4-byte indices, as opposed to
+// records. Links may be declared at the top level of a file, or be
+// nested in messages.
+type Link struct {
+	Position Position
+	Doc      []string
+	Name     string
+}
+
+func (*Link) isDeclaration()    {}
+func (*Link) isMessageElement() {}
 
 // TypeReference refers to a scalar type, to a message, enum or alias by
 // name, or to an instance of a template. Names may contain dots, and may

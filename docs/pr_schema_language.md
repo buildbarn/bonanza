@@ -103,7 +103,7 @@ The sections below describe each part of the language.
 - **String literals** are enclosed in double quotes, and use the same
   escape sequences as Go's interpreted string literals.
 - **Keywords** are `package`, `import`, `message`, `enum`, `alias`,
-  `oneof`, `repeated`, `map`, `option`, `true` and `false`,
+  `link`, `oneof`, `repeated`, `map`, `option`, `true` and `false`,
   together with the names of the scalar types. Keywords can't be used
   as identifiers, except as names of fields.
 
@@ -160,13 +160,14 @@ looked up from the root. For example, from package
 `bonanza.model.core.DecodableReference`, and `storage.object.Namespace`
 to `bonanza.storage.object.Namespace`.
 
-All messages and enums are visible from other packages. There is no
+All messages, enums, aliases and links are visible from other packages. There is no
 equivalent of `export` and `local`.
 
 ## Messages and fields
 
 Messages are declared as in `.proto`. A message may contain fields,
-oneofs, nested messages, nested enums and options, in any order. The
+oneofs, nested messages, nested enums, nested aliases, nested links and
+options, in any order. The
 formatter does not reorder them.
 
 Fields are declared as:
@@ -223,6 +224,27 @@ generated Go constants, which are prefixed with the name of the
 enclosing message, not the name of the enum (e.g., `Depset_DEFAULT` for
 value `DEFAULT` of `Depset.Order`).
 
+## Links
+
+Links refer to other objects. A link is stored as exactly 4 bytes,
+holding the index of an outgoing reference of the object containing it
+(see the protorecord README). Types of links are declared as follows:
+
+```
+// Reference to another object.
+link Reference;
+```
+
+Links may be declared at the top level of a file, or be nested in
+messages, but not in templates. They can be used in the same places as
+messages, including as the types of repeated fields and as type
+arguments of templates. Generated views and builders provide access to
+the index through `GetIndex()` and `SetIndex()`.
+
+In `.proto` files, links are declared as messages that don't have any
+fields and set option `bonanza.encoding.protorecord.link`. This option
+can't be used in `.pr` files.
+
 ## Options
 
 Options are set on messages and fields using the same syntax as
@@ -231,10 +253,6 @@ Options are set on messages and fields using the same syntax as
 ```
 message Key {
   option (evaluation.key_description) = { template: "Obtaining action encoders" };
-}
-
-message Reference {
-  option (encoding.protorecord.link) = {};
 }
 
 core.DecodableReference reference = 1 [
@@ -373,5 +391,10 @@ alternatives:
 - **No oneof members without a type.** Members of type
   `google.protobuf.Empty` are already stored as an empty payload, and a
   more convenient API can be provided by the code generators.
+- **A dedicated declaration for links.** In `.proto` files, links are
+  messages without fields, having an option set. As their encoding has
+  nothing in common with that of messages, `.pr` declares them
+  separately. A built-in `link` type was considered as well, but would
+  not allow distinguishing different kinds of links by name.
 - **One file per package.** Splitting large schemas across files may be
   reconsidered later.

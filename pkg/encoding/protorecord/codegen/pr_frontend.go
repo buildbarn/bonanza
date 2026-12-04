@@ -156,6 +156,12 @@ func (f *PrFrontend) ConvertFile(syntax *pr.File, filePath string, goImportPath 
 				return nil, err
 			}
 			c.file.Aliases = append(c.file.Aliases, alias)
+		case *pr.Link:
+			link, err := c.declareLink(d, nil)
+			if err != nil {
+				return nil, err
+			}
+			c.file.Messages = append(c.file.Messages, link)
 		}
 	}
 
@@ -285,9 +291,40 @@ func (c *prFileConverter) declareMessage(syntax *pr.Message, parent *schema.Mess
 				return nil, err
 			}
 			message.Aliases = append(message.Aliases, alias)
+		case *pr.Link:
+			link, err := c.declareLink(e, message)
+			if err != nil {
+				return nil, err
+			}
+			message.Messages = append(message.Messages, link)
 		}
 	}
 	return message, nil
+}
+
+// declareLink declares a link at the top level of the file, or nested
+// in a message. Links are represented as messages that don't declare
+// any fields, having IsLink set.
+func (c *prFileConverter) declareLink(syntax *pr.Link, parent *schema.Message) (*schema.Message, error) {
+	fullName := c.fullName(parent, syntax.Name)
+	if err := c.checkUnique(syntax.Position, fullName); err != nil {
+		return nil, err
+	}
+	if template := parent.Template(); template != nil {
+		// Links can't depend on type parameters, meaning they
+		// would be duplicated for every instance.
+		return nil, syntax.Position.Errorf("link %s cannot be nested in template %s, and needs to be declared outside of it", fullName, template.FullName)
+	}
+	link := &schema.Message{
+		File:     c.file,
+		Parent:   parent,
+		FullName: fullName,
+		GoIdent:  c.goIdent(fullName),
+		IsLink:   true,
+	}
+	c.messages[fullName] = link
+	c.positions[link] = syntax.Position
+	return link, nil
 }
 
 // declareAlias declares an alias at the top level of the file, or
@@ -949,7 +986,7 @@ func (c *prFileConverter) applyMessageOptions(message *schema.Message, options [
 		}
 		switch name := string(extensionType.TypeDescriptor().FullName()); name {
 		case linkOptionName:
-			message.IsLink = true
+			return option.Position.Errorf("option %s can only be used in .proto files, as links are declared using link declarations in .pr files", option.Name)
 		case notDirectlyEmbeddableOptionName:
 			message.NotDirectlyEmbeddable = true
 		default:

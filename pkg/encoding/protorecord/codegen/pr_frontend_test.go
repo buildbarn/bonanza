@@ -232,9 +232,7 @@ message Outer {
   }
 }
 
-message Link {
-  option (bonanza.encoding.protorecord.link) = {};
-}
+link Link;
 `, map[string]*schema.File{"example/common.pr": common})
 		require.NoError(t, err)
 
@@ -592,6 +590,18 @@ message Foo {
 			"LowerCaseTypeParameter": {
 				"package example.v1;\nmessage Pair<t> { t a = 1; }",
 				"example/v1/v1.pr:2:14: type parameter t of template example.v1.Pair must start with an upper case letter",
+			},
+			"LinkOption": {
+				"package example.v1;\nmessage Link { option (bonanza.encoding.protorecord.link) = {}; }",
+				"example/v1/v1.pr:2:23: option (bonanza.encoding.protorecord.link) can only be used in .proto files, as links are declared using link declarations in .pr files",
+			},
+			"LinkInTemplate": {
+				"package example.v1;\nmessage Pair<T> { T a = 1; link Reference; }",
+				"example/v1/v1.pr:2:28: link example.v1.Pair.Reference cannot be nested in template example.v1.Pair, and needs to be declared outside of it",
+			},
+			"DuplicateLink": {
+				"package example.v1;\nmessage Foo {}\nlink Foo;",
+				"example/v1/v1.pr:3:1: example.v1.Foo is already declared",
 			},
 			"EnumInTemplate": {
 				"package example.v1;\nmessage Pair<T> { T a = 1; enum Kind { A = 0; } }",

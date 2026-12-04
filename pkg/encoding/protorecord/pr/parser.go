@@ -394,8 +394,14 @@ func (p *parser) parseFile() (*File, error) {
 				return nil, err
 			}
 			file.Declarations = append(file.Declarations, alias)
+		case p.is("link"):
+			link, err := p.parseLink()
+			if err != nil {
+				return nil, err
+			}
+			file.Declarations = append(file.Declarations, link)
 		default:
-			return nil, p.current.position.Errorf("expected message, enum or alias declaration, got %s", p.describe())
+			return nil, p.current.position.Errorf("expected message, enum, alias or link declaration, got %s", p.describe())
 		}
 	}
 	return file, nil
@@ -429,6 +435,8 @@ func (p *parser) parseMessage() (*Message, error) {
 			element, err = p.parseEnum()
 		case p.is("alias"):
 			element, err = p.parseAlias()
+		case p.is("link"):
+			element, err = p.parseLink()
 		case p.is("oneof"):
 			element, err = p.parseOneof()
 		case p.is("map"):
@@ -550,6 +558,19 @@ func (p *parser) parseTypeReference() (TypeReference, error) {
 		}
 	}
 	return reference, nil
+}
+
+func (p *parser) parseLink() (*Link, error) {
+	link := &Link{Position: p.current.position, Doc: p.current.doc}
+	if err := p.expect("link"); err != nil {
+		return nil, err
+	}
+	name, err := p.parseIdentifier()
+	if err != nil {
+		return nil, err
+	}
+	link.Name = name
+	return link, p.expect(";")
 }
 
 func (p *parser) parseAlias() (*Alias, error) {

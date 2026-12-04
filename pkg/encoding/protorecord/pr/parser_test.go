@@ -139,6 +139,29 @@ message Graphlet {
 		require.Equal(t, "Evaluations<Graphlet>", field.Type.String())
 	})
 
+	t.Run("Links", func(t *testing.T) {
+		file, err := pr.Parse("example.pr", []byte(`package example.v1;
+
+// A link to another object.
+link Reference;
+
+message Outer {
+  link Nested;
+
+  Reference reference = 1;
+}
+`))
+		require.NoError(t, err)
+		require.Len(t, file.Declarations, 2)
+
+		link := file.Declarations[0].(*pr.Link)
+		require.Equal(t, "Reference", link.Name)
+		require.Equal(t, []string{" A link to another object."}, link.Doc)
+		outer := file.Declarations[1].(*pr.Message)
+		require.Len(t, outer.Elements, 2)
+		require.Equal(t, "Nested", outer.Elements[0].(*pr.Link).Name)
+	})
+
 	t.Run("Errors", func(t *testing.T) {
 		for name, test := range map[string]struct {
 			source string
@@ -151,7 +174,8 @@ message Graphlet {
 			"RepeatedOneofMember":  {"package foo;\nmessage Foo { oneof a { repeated string b = 1; } }", `example.pr:2:25: members of oneofs cannot be repeated fields`},
 			"MapField":             {"package foo;\nmessage Foo { map<string, string> a = 1; }", `example.pr:2:15: map fields are not supported, as repeated fields of messages sorted by key can be used instead`},
 			"UnexpectedCharacter":  {"package foo;\nmessage Foo { string a = 1 @ }", `example.pr:2:28: unexpected character '@'`},
-			"TopLevelField":        {"package foo;\nstring a = 1;", `example.pr:2:1: expected message, enum or alias declaration, got "string"`},
+			"TopLevelField":        {"package foo;\nstring a = 1;", `example.pr:2:1: expected message, enum, alias or link declaration, got "string"`},
+			"LinkWithBody":         {"package foo;\nlink Foo {}", `example.pr:2:10: expected ";", got "{"`},
 			"MissingFieldNumber":   {"package foo;\nmessage Foo { string a; }", `example.pr:2:23: expected "=", got ";"`},
 			"FieldNumberTooLarge":  {"package foo;\nmessage Foo { string a = 99999999999; }", `example.pr:2:26: invalid integer 99999999999`},
 			"MissingImportedPath":  {"package foo;\nimport foo;", `example.pr:2:8: expected pathname of imported file, got "foo"`},
